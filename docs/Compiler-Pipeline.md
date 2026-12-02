@@ -535,7 +535,9 @@ passes, in order:
    `scrutinees`, `capture_scrutinees`, `narrow_captures`, `captures`,
    `initialisers`, `increments` (`x = x + 1;` written `++x;`),
    `template_names` (a type class instance named after its class, a
-   function's type variable after its Rocq binder or densely numbered).
+   function's type variable after its Rocq binder or densely numbered),
+   `own_members` (a member definition names another member of its own
+   struct bare, `Own_member`, where nothing it binds hides the name).
 
 Each obligation is discharged by one named pass (`describe` in
 `pipeline.ml` names it). Under `CRANE_CHECK_IR`, `finish` fails if any obligation is

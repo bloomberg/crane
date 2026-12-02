@@ -59,6 +59,7 @@ let iter ?(everywhere = false) (note : Names.GlobRef.t -> unit)
   and expr e =
     ( match e with
     | Entity (r, _, _)
+    | Own_member (r, _)
     | Foreign (_, {custom = r; _})
     | Mapped_operation (r, _)
     | Aggregate {struct_ = r; _}

@@ -118,6 +118,7 @@ and aggregate : 'n. ('n, l) Aggregate.t -> ('n, r) Aggregate.t =
 and expr : l Expr.t -> r Expr.t = function
   | Local x -> Local x
   | Entity (r, ts, c) -> Entity (r, list type_ ts, opt custom c)
+  | Own_member (r, ts) -> Own_member (r, list type_ ts)
   | Call (s, f, args) -> Call (signature s, expr f, list expr args)
   | Converting_construct (t, es) -> Converting_construct (type_ t, list expr es)
   | Box (t, e) -> Box (type_ t, expr e)

@@ -969,17 +969,21 @@ let bind_scrutinees_in_place (d : settled) : settled =
   and rw () = rewriter ~stmts ~expr:(fun e -> Map.expr (rw ()) e) ~stmt:(fun s -> Map.stmt (rw ()) s) ~type_:same_type () in
   Map.decl (rw ()) d
 
-(** Scalar replacement: a local's address dereferenced, [*&x], is [x].  A
+(** Scalar replacement: an address dereferenced, [*&x], is [x].  A
     mapped identity {!Local_storage} keeps in a local is reached through its
-    view, the local's address [&x]; an operation reading or writing through
-    the view -- [*%arg(ref)], [*%arg(ref) = %arg(a)] -- dereferences it.
-    Written together they are the local itself, read or assigned.  Only a
+    view, the local's address [&x], and one held by its owner through the
+    view its mapping makes of the owner, the address of what the owner
+    points to, [&*p]; an operation reading or writing through the view --
+    [*%arg(ref)], [*%arg(ref) = %arg(a)] -- dereferences it.  Written
+    together they are the local, or [*p], itself, read or assigned.  Only a
     dereference that opens the mapping's text, or stands alone, is dropped:
-    a [*] after other text could be a product. *)
+    a [*] after other text could be a product.  A read [*p] stays the
+    operation it was made of. *)
 let drop_local_derefs (d : settled) : settled =
-  let address_of (e : expr) =
+  let addressed (e : expr) : expr option =
     match e with
-    | Foreign (Call, {pieces = [Text "&"; Value 0]; values = [Local x]; _}) -> Some x
+    | Foreign (Call, {pieces = [Text "&"; Value 0]; values = [Local x]; _}) -> Some (Local x)
+    | Foreign (Call, {pieces = [Text "&*"; Value 0]; values = [p]; _}) -> Some (Dereference p)
     | _ -> None
   in
   let simplify (f : _ Cpp_ir.Foreign.t) : _ Cpp_ir.Foreign.t =
@@ -987,9 +991,9 @@ let drop_local_derefs (d : settled) : settled =
     let rec go first (ps : Cpp_ir.Foreign.piece list) : Cpp_ir.Foreign.piece list =
       match ps with
       | Text "*" :: (Value i as v) :: rest when first && i < Array.length values -> (
-        match address_of values.(i) with
+        match addressed values.(i) with
         | Some x ->
-          values.(i) <- Local x;
+          values.(i) <- x;
           v :: go false rest
         | None -> Text "*" :: v :: go false rest )
       | p :: rest -> p :: go false rest
@@ -1001,13 +1005,14 @@ let drop_local_derefs (d : settled) : settled =
   let rec fe (e : expr) : expr =
     match Map.expr (rw ()) e with
     | Foreign (use, f) -> (
-      (* A read through the view that is the local alone is the local, and
-         a store through it an assignment of the local. *)
+      (* A read through the view alone is what it views, and a store
+         through it an assignment of that. *)
       match simplify f with
-      | {pieces = [Value 0]; values = [v]; _} when f.pieces <> [Value 0] -> v
-      | {pieces = [Value 0; Text t; Value 1]; values = [Local x; v]; custom; _}
+      | {pieces = [Value 0]; values = [(Local _ as v)]; _} when f.pieces <> [Value 0] -> v
+      | {pieces = [Value 0]; values = [v]; custom; _} when f.pieces <> [Value 0] -> Mapped_operation (custom, v)
+      | {pieces = [Value 0; Text t; Value 1]; values = [x; v]; custom; _}
         when String.trim t = "=" && f.pieces <> [Value 0; Text t; Value 1] ->
-        Mapped_operation (custom, Binary (Assign, Local x, v))
+        Mapped_operation (custom, Binary (Assign, x, v))
       | f -> Foreign (use, f) )
     | e -> e
   and fs s : stmt =
@@ -2296,3 +2301,7 @@ let writes_unspellable_binder (d : settled) =
 
 (** Template parameters named for the reader ({!Template_names.decl}). *)
 let name_template_params (d : settled) : settled = Template_names.decl d
+
+(** The members of their own struct its member definitions name, bare
+    ({!Own_members.decl}). *)
+let name_own_members u (d : settled) : settled = Own_members.decl u d

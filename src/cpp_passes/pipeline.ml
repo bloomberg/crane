@@ -164,6 +164,8 @@ let narrow_captures = Base.Pipeline_trace.pass "narrow_captures" Erasure.narrow_
 let captures = Base.Pipeline_trace.pass "captures" Erasure.decide_captures
 let initialisers = Base.Pipeline_trace.pass "initialisers" Erasure.invoke_capturing_initialisers
 let template_names = Base.Pipeline_trace.pass "template_names" Erasure.name_template_params
+(* The members of its own struct a member definition of the unit [u] names. *)
+let own_members u = Base.Pipeline_trace.pass "own_members" (Erasure.name_own_members u)
 
 let coercions = on_decl "coercions" Coercions.decl
 
@@ -276,10 +278,12 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     lambda reading a few fields of a local record captures those fields.
     With every body final, what each lambda captures is written down; last, an
     initialiser holding a lambda that captures is invoked in place; and a
-    local stepped by one is written as the step.  [u] is
+    local stepped by one is written as the step.  Once the template
+    parameters are named, a member definition names the members of its own
+    struct bare.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; lent_moves u; depth; loop_shape; trailing_returns; common_suffixes; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; lent_moves u; depth; loop_shape; trailing_returns; common_suffixes; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

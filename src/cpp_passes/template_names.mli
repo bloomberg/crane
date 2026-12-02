@@ -15,6 +15,6 @@
     definitions -- is renamed with it.
 
     One of the per-declaration passes of {!Pipeline}, run through
-    {!Erasure}, last. *)
+    {!Erasure}, before {!Own_members}, which reads the names it settles. *)
 
 val decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

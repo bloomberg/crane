@@ -159,7 +159,9 @@ val bind_scrutinees_in_place : settled -> settled
 (** [drop_local_derefs decl] is scalar replacement: a dereference opening a
     mapping's text, [*%arg(ref)], applied to a local's address, [&x] -- the
     view of a mapped identity {!Local_storage} keeps in a local -- is the
-    local [x] itself, read or assigned. *)
+    local [x] itself, read or assigned; applied to the address of a
+    dereference, [&*p] -- the view a mapping makes of a pointer-like owner
+    -- it is [*p]. *)
 val drop_local_derefs : settled -> settled
 
 (** [drop_dead_stores decl]: a variable declared by value that nothing
@@ -288,6 +290,10 @@ val invoke_capturing_initialisers : settled -> settled
 (** [name_template_params decl]: [decl]'s template parameters named for
     the reader ({!Template_names.decl}). *)
 val name_template_params : settled -> settled
+
+(** [name_own_members u decl]: the members of their own struct the member
+    definitions of [decl], of the unit [u], name, bare ({!Own_members}). *)
+val name_own_members : Unit_plan.Context.t -> settled -> settled
 
 (** [instantiate_type u ty] instantiates the mappings [ty] applies, as
     {!instantiate_foreign} does a declaration's: for a type written outside

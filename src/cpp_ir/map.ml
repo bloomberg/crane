@@ -167,6 +167,7 @@ let expr : type p. p t -> p Expr.t -> p Expr.t =
   | Entity (r, ts, c) ->
     let c = opt (fun (c : p Foreign.custom) -> {c with custom_yields = opt ty c.custom_yields}) c in
     Entity (r, list ty ts, c)
+  | Own_member (r, ts) -> Own_member (r, list ty ts)
   | Call (s, f, args) ->
     let yields = value_type ty s.yields in
     let params : p Call.params = match s.params with Types ts -> Types (list ty ts) | Unknown -> Unknown in

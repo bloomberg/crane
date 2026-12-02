@@ -68,6 +68,7 @@ let expr : type p. p visitor -> p Expr.t -> unit =
   | Entity (_, ts, custom) ->
     each v.type_ ts;
     opt (fun (c : p Foreign.custom) -> opt v.type_ c.custom_yields) custom
+  | Own_member (_, ts) -> each v.type_ ts
   | Call (s, f, args) ->
     (match s.yields with
      | Typed t -> v.type_ t

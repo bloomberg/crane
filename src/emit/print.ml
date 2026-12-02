@@ -210,6 +210,30 @@ let note_file_scope_type ctx d = Option.iter (note_file_scope_name ctx) (decl_ty
 (** The C++ token an {!Cpp_ir.Expr.Access.t} prints as. *)
 let pp_obj_access : I.Expr.Access.t -> _ = function Dot -> "." | Arrow -> "->"
 
+(** The pointer [e] dereferences, where it is a dereference, as a mapped
+    operation's read too: a member of it is written with [->], which every
+    pointer-like type C++ or the runtime declares an [operator*] for
+    declares in agreement. *)
+let dereferenced : expr -> expr option = function
+  | Dereference p | Mapped_operation (_, Dereference p) -> Some p
+  | _ -> None
+
+(** The value [r], written [name], as it is read at the position [ctx]
+    ({!Unit_plan.Cpp_names.access}). *)
+let accessed ctx r name =
+  match Unit_plan.Cpp_names.access ctx r with
+  | Variable -> name
+  | Either_form ->
+    (* Reached through a bound module parameter, whose member shape is not
+       known here: the argument module may define this value as a static
+       data member or -- when it is itself inside a template, as a Meyers
+       singleton -- as a nullary accessor.  The generated concept accepts
+       both spellings (see [Concepts.pp_requirement]), so the use
+       site must accept both too. *)
+    let n = string_of_ppcmds name in
+    str ("[]{ if constexpr (requires { " ^ n ^ "(); }) return " ^ n ^ "(); else return " ^ n ^ "; }()")
+  | Accessor -> name ++ str "()"
+
 (** The C++ identifiers appearing in [text], as whole tokens: what the
     [CRANE_CHECK_IR] oracles read a rendered body's parameters off, to compare
     with what planning reads off its structure. *)
@@ -885,22 +909,10 @@ and pp_cpp_expr ctx env args (t : expr) =
             (str (String.capitalize_ascii struct_name) ++ str "<" ++ str placeholder_args ++ str ">")
           ++ match tys with [] -> str func_name | _ -> str "template " ++ str func_name ++ type_args () )
     in
-    let full_name =
-      match Unit_plan.Cpp_names.access ctx x with
-      | Variable -> full_name
-      | Either_form ->
-        (* Reached through a bound module parameter, whose member shape is not
-           known here: the argument module may define this value as a static
-           data member or -- when it is itself inside a template, as a Meyers
-           singleton -- as a nullary accessor.  The generated concept accepts
-           both spellings (see [Concepts.pp_requirement]), so the use
-           site must accept both too. *)
-        let n = string_of_ppcmds full_name in
-        str ("[]{ if constexpr (requires { " ^ n ^ "(); }) return " ^ n
-             ^ "(); else return " ^ n ^ "; }()")
-      | Accessor -> full_name ++ str "()"
-    in
-    apply full_name
+    apply (accessed ctx x full_name)
+  | Own_member (x, tys) ->
+    let name = str (short_name ctx Term x) in
+    apply (accessed ctx x (match tys with [] -> name | _ -> name ++ str "<" ++ pp_list (pp_cpp_type ctx false []) tys ++ str ">"))
   (* A callee's text was instantiated as the call's callee, and a template's
      or a block's as the whole call ({!Cpp_passes.Erasure.instantiate_foreign}). *)
   | Call (_, Entity (n, _, Some {inline = Some _; _}), _) -> Cpp_ir.Foreign.uninstantiated n
@@ -942,7 +954,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     pp_cpp_type ctx false [] ty ++ str "(" ++ pp_list (pp_delimited ctx env args) ts ++ str ")"
   | Dereference e ->
     let needs_parens = match e with
-      | Local _ | This | Call _ | Access _
+      | Local _ | This | Call _ | Access _ | Member _ | Project _ | Index _
       | Access_call _ | Method_call _ | Projection _ -> false
       | _ -> true
     in
@@ -1051,6 +1063,8 @@ and pp_cpp_expr ctx env args (t : expr) =
   | Member (e, id) ->
     ( match e with
     | Dereference This -> str "this->" ++ Id.print id
+    | _ when Option.has_some (dereferenced e) ->
+      pp_object ctx env args (Option.get (dereferenced e)) ++ str "->" ++ Id.print id
     | Dereference _ | Foreign_text _ ->
       str "(" ++ pp_cpp_expr ctx env args e ++ str ")." ++ Id.print id
     | e when foreign_prefix_operator e ->
@@ -1060,6 +1074,8 @@ and pp_cpp_expr ctx env args (t : expr) =
     let field_name = str (short_name ctx Type id) in
     ( match e with
     | Dereference This -> str "this->" ++ field_name
+    | _ when Option.has_some (dereferenced e) ->
+      pp_object ctx env args (Option.get (dereferenced e)) ++ str "->" ++ field_name
     | Dereference _ | Foreign_text _ ->
       str "(" ++ pp_cpp_expr ctx env args e ++ str ")." ++ field_name
     | e when foreign_prefix_operator e ->
@@ -1146,13 +1162,16 @@ and pp_cpp_expr ctx env args (t : expr) =
       ++ pp_cpp_type ctx false [] ty
       ++ str ">(this->shared_from_this())"
   | Access (acc, e, id) ->
-    ( match (acc, e) with
-    | Dot, Dereference inner ->
+    ( match (acc, dereferenced e) with
+    | Dot, Some inner ->
       (* Dot access on a dereferenced pointer is arrow access on the pointer. *)
       pp_object ctx env args inner ++ str "->" ++ Id.print id
     | _ -> pp_object ctx env args e ++ str (pp_obj_access acc) ++ Id.print id )
   | Access_call (acc, obj, method_name, call_args) ->
-    pp_object ctx env args obj ++ str (pp_obj_access acc) ++ Id.print method_name
+    ( match (acc, dereferenced obj) with
+    | Dot, Some inner -> pp_object ctx env args inner ++ str "->"
+    | _ -> pp_object ctx env args obj ++ str (pp_obj_access acc) )
+    ++ Id.print method_name
     ++ str "(" ++ pp_list (pp_delimited ctx env args) call_args ++ str ")"
   | Scope (e, id, []) ->
     pp_cpp_expr ctx env args e ++ str "::" ++ Id.print id
