@@ -141,6 +141,16 @@ let moves x (ss : stmt list) =
   in
   match List.iter (Cpp_ir.Children.stmt visitor) ss with () -> false | exception Found -> true
 
+(* Whether [ss] may leave before their end: a [return], a [throw], a
+   [break] or a [continue] anywhere in them. *)
+let may_leave (ss : stmt list) =
+  let exception Found in
+  let rec visitor : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor = {expr = ignore; stmt; type_ = ignore}
+  and stmt (s : stmt) =
+    match s with Return _ | Throw _ | Break | Continue -> raise_notrace Found | s -> Cpp_ir.Children.stmt visitor s
+  in
+  match List.iter stmt ss with () -> false | exception Found -> true
+
 (* [ss] with its statement [x = k;] -- in the list or a branch of it, not in
    a loop or a lambda -- replaced by [by x]. *)
 let rec update k (by : Id.t -> stmt) (ss : stmt list) : (stmt list * Id.t) option =
@@ -191,7 +201,8 @@ let next_value k e (rest : stmt list) : stmt list option =
    between after], each reading [x] for [k]: [x] steps first.  Where [x] is
    of [k]'s type and holds [k]'s value wherever [k] is read -- [between]
    neither reads nor writes [x], [after] does not write it where it reads [k]
-   -- nothing assigns or moves [k], and no lambda reads it. *)
+   -- every path through [between] reaches the update, nothing assigns or
+   moves [k], and no lambda reads it. *)
 let step_first types k t e (rest : stmt list) : stmt list option =
   let rec split before : stmt list -> _ = function
     | Bind_variable (x, Existing, Local k') :: after when Id.equal k k' -> Some (List.rev before, x, after)
@@ -209,6 +220,7 @@ let step_first types k t e (rest : stmt list) : stmt list option =
   | (Reference _ | Const _ | Auto), _ | _, None -> None
   | _, Some (between, x, after) ->
     if (not (Id.equal x k)) && same_type x
+       && (not (may_leave between))
        && (not (V.mem x (List.concat_map V.free_in_stmt between @ V.declared (between @ after))))
        && (reads k after = 0 || not (Id.Set.mem x (V.assigned after)))
        && (not (Id.Set.mem k (V.assigned rest)))
