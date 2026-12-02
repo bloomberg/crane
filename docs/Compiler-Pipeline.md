@@ -422,7 +422,9 @@ Control is lowered during generation:
 planned ControlIR loop into a CppIR loop, using the Loopify transforms
 (`control_to_cpp/tail.ml`; `control_to_cpp/tmc.ml` with
 [`control_to_cpp/reuse_cursor.ml`](../src/control_to_cpp/reuse_cursor.ml);
-`control_to_cpp/frame.ml`).
+`control_to_cpp/frame.ml`; a frame machine whose frames would all be empty
+and resume alike, `S (length l)`, is a tail loop counting its pending
+continuations instead, `control_to_cpp/pending.ml`).
 [`control_to_cpp/loopify.ml`](../src/control_to_cpp/loopify.ml) lowers the
 local fixpoints inside a loop and records each function's outcome for
 `Set Crane Loopify Diagnostics`. A recursive group is lowered once all its

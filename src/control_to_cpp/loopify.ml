@@ -184,6 +184,16 @@ let machine_disagreement ~unit l entries =
       Some Pp.(str "the calls the machine of " ++ what () ++ str " resumes after are not its Resumes' Continues")
     else None
 
+(** The loop counting the pending continuations of a recursion whose frames
+    would save nothing ({!Pending}), [tail] making the tail loop of a body
+    with its calls made tail calls; [None] where the recursion is not of the
+    shape, or the tail loop cannot be made. *)
+let counted_loop ~unit ~loop tail check ret_ty body =
+  try
+    Pending.loop check ret_ty body ~tail:(fun counted ->
+        checked_tail_loop ~unit loop (fun jumped -> tail ~jumped counted) )
+  with Not_linearisable _ -> None
+
 (** [transform entered], the machine with a stack of [loop] the frame
     transform makes, telling [entered] each call it enters the machine by and
     whether it resumes after it, with those calls; [None] where it enters it
@@ -659,15 +669,22 @@ let apply_nontail_loopification ~unit ?(param_inits = []) ?fn_name ?adopted ?ent
     {body = body; outcome = Declined reason; machine = false}
   in
   let frame () =
-    let machine =
-      checked_frame_machine ~unit loop (fun entered ->
-          transform_nontail ~unit ?fn_name ?loop ~varying ?adopted ?entered_by ~entered ?binders ~parts ~modes check
-            tparams params ret_ty body )
+    let counted =
+      if Option.has_some adopted then None
+      else
+        counted_loop ~unit ~loop (fun ~jumped body ->
+            transform_tail ~unit ~param_inits ~jumped ~varying ~parts ~modes tparams check params ret_ty body )
+          check ret_ty body
     in
-    { body = Option.cata fst body machine;
-      outcome = Frame;
-     
-      machine = Option.has_some machine }
+    match counted with
+    | Some body -> {body; outcome = Frame; machine = true}
+    | None ->
+      let machine =
+        checked_frame_machine ~unit loop (fun entered ->
+            transform_nontail ~unit ?fn_name ?loop ~varying ?adopted ?entered_by ~entered ?binders ~parts ~modes check
+              tparams params ret_ty body )
+      in
+      {body = Option.cata fst body machine; outcome = Frame; machine = Option.has_some machine}
   in
   (* A transform may discover mid-flight that the body's shape has no
      per-parameter correspondence to linearise (see {!Not_linearisable}).  That
@@ -832,6 +849,17 @@ let frame_machine ~unit ~loop ?entry ?entered_pointers ~varying ~parts ~tparams 
     declined
   end
   else
+    let counted =
+      if Option.has_some adopted then None
+      else
+        counted_loop ~unit ~loop:(Some loop) (fun ~jumped body ->
+            transform_tail ~unit ~jumped ~varying ~parts ~modes:(function_modes f params) tparams check params
+              f.return_type body )
+          check f.return_type body
+    in
+    match counted with
+    | Some made -> Ok (made, survived)
+    | None ->
     (* A machine leaving a call behind is the machine of its ControlIR
        where the calls entering it are its loop's: those it leaves are
        ordinary recursive calls there, each running a machine of its own,
