@@ -664,11 +664,12 @@ let opens_in_place (l : lambda) =
     not (List.exists (fun x -> IdSet.mem x (moved_from l.body)) captured)
 
 let rec run_statements fresh (stmts : stmt list) =
-  (* [l] applied to [args] and run in place, its locals fresh; [None] where
-     it may leave early. *)
+  (* [l] applied to [args] and run in place, its locals fresh and scoped to
+     a block, so they are destroyed where the call returned; [None] where it
+     may leave early.  A block that declares nothing is flattened later. *)
   let opened (l : lambda) args =
     match Option.bind (run_in_place l.body) (fun _ -> expand ~alias:true fresh l args) with
-    | Some ex -> Some (ex.bindings @ everywhere (run_statements fresh) (Option.get (run_in_place ex.body)))
+    | Some ex -> Some [(Block (ex.bindings @ everywhere (run_statements fresh) (Option.get (run_in_place ex.body))) : stmt)]
     | None -> None
   in
   (* The arguments of [s], a call of [f] as a statement or the first
