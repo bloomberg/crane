@@ -103,5 +103,20 @@ let decl (d : decl) : decl =
   let rec fixpoint params ss n =
     match body params ss with Some ss' when n > 0 -> fixpoint params ss' (n - 1) | Some ss' -> ss' | None -> ss
   in
-  Cpp_ir.Decl.map_bodies (fun s ss -> fixpoint s.params ss 64) d
+  (* A variable's initialiser computed by a lambda is that lambda's body. *)
+  let rec initialiser (e : expr) : expr =
+    match e with
+    | Lambda l ->
+      let params = List.filter_map (fun (t, x) -> Option.map (fun x -> (x, t)) x) l.params in
+      Lambda {l with body = fixpoint params l.body 64}
+    | e -> Map.expr (Map.make ~expr:initialiser ~stmt:Fun.id ~type_:Fun.id ()) e
+  in
+  let rec variables (d : decl) : decl =
+    match d with
+    | Variable v -> Variable {v with init = initialiser v.init}
+    | Template (ps, c, d) -> Template (ps, c, variables d)
+    | Namespace (w, ds) -> Namespace (w, List.map variables ds)
+    | d -> d
+  in
+  variables (Cpp_ir.Decl.map_bodies (fun s ss -> fixpoint s.params ss 64) d)
 

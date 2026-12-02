@@ -436,11 +436,12 @@ let decl defs r body ty =
   | _ -> None
 
 (** [body] with each call of a fixpoint on a constructor in the parameter
-    it matches reduced, where that shrinks it. *)
+    it matches reduced, where that shrinks it, and then normalized: a
+    reduced call may be a constructor a match around it takes apart. *)
 let reduce_matched defs body =
   let shrunk = ref false and left = ref budget in
   let body' = reduce ~iota:true defs left shrunk fuel body in
-  if !shrunk then body' else body
+  if !shrunk then Base.Core_util.normalize body' else body
 
 let structure struc =
   let defs = definitions struc in

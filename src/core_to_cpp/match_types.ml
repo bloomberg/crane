@@ -144,8 +144,11 @@ and scrutinee_head_is_callable cx h =
     expressions (function calls, constructor applications, etc.) should be
     cached in a temporary when the custom match template uses [%scrut] more
     than once.  A member access or dereference is trivial only as far as the
-    object it reads is: [mk(n).sub] calls [mk] at every mention. *)
+    object it reads is: [mk(n).sub] calls [mk] at every mention.  A
+    constructor is a temporary, which a field bound by reference would
+    outlive. *)
 let rec is_trivial_scrut : Cpp_ir.Lowered.Expr.t -> bool = function
+  | Entity (Names.GlobRef.ConstructRef _, _, _) -> false
   | Local _ | Scope _ | Type_member _ | Enum_value _ | Entity _ -> true
   | Member (e, _) | Project (e, _, _) | Access (_, e, _) | Dereference e -> is_trivial_scrut e
   | _ -> false

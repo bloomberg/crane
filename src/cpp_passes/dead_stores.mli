@@ -15,7 +15,8 @@
     read is a local only ever set, and a loop helper's parameter read only
     by such a write is only ever assigned.  Names are resolved over the
     whole body: a variable declared more than once, or at a reference type,
-    is left alone.
+    is left alone.  A body is a function's or a method's, or that of the
+    lambda computing a variable's initialiser.
 
     One of the per-declaration passes of {!Pipeline}, run through
     {!Erasure}. *)

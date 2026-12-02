@@ -17354,6 +17354,28 @@
   (deps list_literal_factory.t.exe)
   (action (run ./list_literal_factory.t.exe))))
 
+(subdir constant_unread_ascii_scrutinee
+ (rule
+  (targets constant_unread_ascii_scrutinee.t.exe)
+  (deps ConstantUnreadAsciiScrutinee.vo constant_unread_ascii_scrutinee.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} constant_unread_ascii_scrutinee.t.exe constant_unread_ascii_scrutinee.t.cpp constant_unread_ascii_scrutinee.cpp)))
+ (rule
+  (alias runtest)
+  (deps constant_unread_ascii_scrutinee.t.exe)
+  (action (run ./constant_unread_ascii_scrutinee.t.exe))))
+
+(subdir reduced_call_matched_constructor
+ (rule
+  (targets reduced_call_matched_constructor.t.exe)
+  (deps ReducedCallMatchedConstructor.vo reduced_call_matched_constructor.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} reduced_call_matched_constructor.t.exe reduced_call_matched_constructor.t.cpp reduced_call_matched_constructor.cpp)))
+ (rule
+  (alias runtest)
+  (deps reduced_call_matched_constructor.t.exe)
+  (action (run ./reduced_call_matched_constructor.t.exe))))
+
 (subdir st_loop_result_in_unit_action
  (rule
   (targets st_loop_result_in_unit_action.t.exe)
