@@ -91,8 +91,11 @@ module Ir = struct
           global r;
           List.iter ty tys )
       | Foreign fr -> foreign Foreign.Constant fr
-      (* Only its head is written. *)
-      | Type_constructor _ -> tyctor ~vl:!names ~owner:!owner t
+      (* Only its head is written: a member of a dependent qualifier
+         ([crane::constant_tc<T>::template c]) with the qualifier. *)
+      | Type_constructor x ->
+        (match x with Member (base, _) -> ty base | _ -> ());
+        tyctor ~vl:!names ~owner:!owner t
       | Type_of e -> expr e
       (* In the order written. *)
       | Function (dom, cod) ->
