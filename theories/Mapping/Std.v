@@ -56,14 +56,14 @@ Import Crane.Cpp.
      operation_contract :=
        PureOperation [{| argument_name := "s"; argument_use := Read |}] ReturnValue [] |}.
 
-(** [cat] reads both strings canonically and is [crane::pstring_cat]
-    (crane_string.h): their [+], so that a chain of concatenations appends
-    to one growing temporary, as C++ evaluates [a + b + c] -- through views
-    each link would allocate a string of its own -- cut to [max_length]
-    bytes, as Rocq's is. *)
+(** [cat] reads both strings canonically and is spelled as [+], so that a
+    chain of concatenations appends to one growing temporary, as C++
+    evaluates [a + b + c]; through views each link would allocate a string
+    of its own.  The result is cut to [max_length] bytes, as Rocq's is;
+    [substr] of the temporary takes over its buffer (C++23). *)
 #[export] Instance string_cat_mapping : OperationMapping (Ref PrimString.cat) :=
-  {| operation_headers := ["string"; "crane_string.h"];
-     operation_cpp := Structured (Call "crane::pstring_cat" [] [(Arg "s1"); (Arg "s2")]);
+  {| operation_headers := ["string"];
+     operation_cpp := Structured (Method (Binop (Add Unchecked) (Arg "s1") (Arg "s2")) "substr" [(lit 0); (lit 16777211)]);
      operation_contract :=
        PureOperation
          [{| argument_name := "s1"; argument_use := ReadCanonical |};
