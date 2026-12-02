@@ -394,18 +394,6 @@
   (deps st_ref_loop_helpers_mismatch.t.exe)
   (action (run ./st_ref_loop_helpers_mismatch.t.exe))))
 
-
-(subdir deque_alias_function_elements
- (rule
-  (targets deque_alias_function_elements.t.exe)
-  (deps DequeAliasFunctionElements.vo deque_alias_function_elements.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-std.sh %{project_root} deque_alias_function_elements.t.exe deque_alias_function_elements.t.cpp deque_alias_function_elements.cpp)))
- (rule
-  (alias runtest)
-  (deps deque_alias_function_elements.t.exe)
-  (action (run ./deque_alias_function_elements.t.exe))))
-
 (subdir mapped_operation_flat_lambda_argument
  (rule
   (targets mapped_operation_flat_lambda_argument.t.exe)

@@ -628,14 +628,26 @@ let rec unfold_cpp_typedef cx env (cpp_ty : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowe
     | None -> cpp_ty )
   | _ -> cpp_ty
 
-(** Whether [a] and [b] are one type with its arrows grouped otherwise
-    ({!Cpp_ir.Types.same_arrows}) once every alias in either is unfolded:
+(** [t] with every alias in it unfolded, an alias to an alias through to
+    the end, and no namespace qualifier left. *)
+let unfold_aliases cx env t =
+  let rec expand t =
+    let t' = unfold_cpp_typedef cx env t in
+    if t' = t then t else expand t'
+  in
+  Cpp_ir.Types.map expand t
+
+(** Whether [a] and [b] are one type, its arrows perhaps grouped otherwise
+    ({!Cpp_ir.Types.same_arrows}), once every alias in either is unfolded:
     [crane::fn<st<nat>(nat)>] and [crane::fn<std::pair<nat, nat>(nat,
-    nat)>] at [st A := nat -> A * nat].  Not two spellings of one type
-    that differ only in the aliases they write. *)
+    nat)>] at [st A := nat -> A * nat]. *)
+let same_through_aliases cx env a b =
+  Cpp_ir.Types.same_arrows (unfold_aliases cx env a) (unfold_aliases cx env b)
+
+(** {!same_through_aliases}, and grouped otherwise: not two spellings of
+    one type that differ only in the aliases they write. *)
 let regrouped_through_aliases cx env a b =
-  let unfold = Cpp_ir.Types.map (unfold_cpp_typedef cx env) in
-  let a = unfold a and b = unfold b in
+  let a = unfold_aliases cx env a and b = unfold_aliases cx env b in
   a <> b && Cpp_ir.Types.same_arrows a b
 
 (** [t] with every type variable named by the default spelling of its

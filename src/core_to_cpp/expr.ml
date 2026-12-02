@@ -548,7 +548,7 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
        built at, which may group a function type as its slot does. *)
     | Entity (_, _, Some {custom_yields = Some t; _}) as e -> (
       match form e with
-      | {ty = Typed t0; _} when t0 <> t && Cpp_ir.Types.same_arrows_unqualified t0 t -> Typed.v ~ty:(Typed t) e
+      | {ty = Typed t0; _} when t0 <> t && Types.same_through_aliases cx env t0 t -> Typed.v ~ty:(Typed t) e
       | x -> x )
     | e -> form e )
   | Core.Expr.Construct {result_type = ty; constructor = r; arguments = ts; _}

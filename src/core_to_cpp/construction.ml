@@ -292,7 +292,7 @@ let gen_expr_custom_cons cx (slot : Slot.slot) env
               (* At the grouping the destination writes, as the field's
                  instantiation is taken ({!Constructors.custom}). *)
               match List.nth_opt ctor_temps_at_slot (j - 1) with
-              | Some t when t <> f && Cpp_ir.Types.same_arrows_unqualified f t -> Some (Cpp_ir.Types.regroup_as f t)
+              | Some t when t <> f && Types.same_through_aliases cx env f t -> Some (Cpp_ir.Types.regroup_as f t)
               | _ -> Some f )
             | _ -> None )
           | _ -> None )
@@ -406,7 +406,7 @@ let gen_expr_custom_cons cx (slot : Slot.slot) env
       let temps =
         match Option.map (fun t -> Base.Type_util.unqualify_ty (Types.unfold_cpp_typedef cx env t)) expected_ty with
         | Some (Entity_application (n', etys, _)) when globref_equal n n' && List.compare_lengths etys temps = 0 ->
-          List.map2 (fun t e -> if t <> e && Cpp_ir.Types.same_arrows t e then e else t) temps etys
+          List.map2 (fun t e -> if t <> e && Types.same_through_aliases cx env t e then e else t) temps etys
         | _ -> temps
       in
       let temps = filter_erased_type_args temps in
