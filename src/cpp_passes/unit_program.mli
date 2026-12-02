@@ -161,8 +161,14 @@ val record_lifted_ahead : Cpp_ir.Lowered.Decl.t list -> unit
 (** [finish u jobs] is the program of the unit [u] with [jobs] finished,
     each once, in order: a job whose {!id} an earlier one finished already is that
     declaration.  What {!Demands} reads is read off the finished
-    declaration.  Under [CRANE_CHECK_IR], two different declarations under
-    one id are a violation. *)
+    declaration.  Each struct's conversions between instantiations of its
+    template (a [from_instantiation] constructor, an [is_conversion]
+    method) are kept only where
+    the finished program writes something a value may be converted at: the
+    erased type, a conversion, a box, or a construction of a generated type
+    at type arguments from one value.  Under
+    [CRANE_CHECK_IR], two different declarations under one id are a
+    violation. *)
 val finish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> job list -> t
 
 (** [without u drop t] is [t] without the source entities [drop] admits:

@@ -1264,8 +1264,9 @@ let accessor ?(is_const = true) ?(is_inline = false) ?(section = F.Section.Acces
 (** [constructor ?tparams ?explicit params inits] is a constructor of the
     struct with an empty body, [explicit] unless said otherwise, in the
     creators' section. *)
-let constructor ?(tparams = []) ?(explicit = true) params inits : Cpp_ir.Lowered.phase F.member =
-  (Constructor {type_params = tparams; params; inits; body = []; explicit; noexcept = false}, Public, Creators)
+let constructor ?(tparams = []) ?(explicit = true) ?(from_instantiation = false) params inits :
+    Cpp_ir.Lowered.phase F.member =
+  (Constructor {type_params = tparams; params; inits; body = []; explicit; noexcept = false; from_instantiation}, Public, Creators)
 
 (** [t] with each inductive it names wrapped in its namespace, those [skip] answers for and inline
     mappings excepted. *)
@@ -3322,7 +3323,7 @@ let gen_ind_header_v2 cx
                  fail with "no viable conversion".  Element recovery is a guarded
                  per-element [any_cast], so allowing the implicit conversion is
                  safe for well-typed extracted code. *)
-              [constructor ~tparams ~explicit:false ctor_params [(vmn_id, init)]]
+              [constructor ~tparams ~explicit:false ~from_instantiation:true ctor_params [(vmn_id, init)]]
           in
           converting_ctor
       in

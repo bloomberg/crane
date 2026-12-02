@@ -1215,7 +1215,9 @@ and Method : sig
     is_noexcept : bool;
     is_conversion : bool;
         (** a conversion function, written [operator R()] with no return
-            type of its own *)
+            type of its own: to another instantiation of the struct's
+            template, written only where the unit converts
+            ({!Cpp_passes.Unit_program}) *)
     binders : (Id.t * Core.Binder.t) list;
         (** the Core binder each parameter stands for, by the parameter's
             name, where translation bound it for one *)
@@ -1239,6 +1241,10 @@ and Constructor : sig
     body : 'p Stmt.t list;
     explicit : bool;
     noexcept : bool;
+    from_instantiation : bool;
+        (** converts from another instantiation of the struct's template;
+            written only where the unit converts
+            ({!Cpp_passes.Unit_program}) *)
   }
 end =
   Constructor

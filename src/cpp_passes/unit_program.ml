@@ -1,6 +1,8 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
+open Names
+
 
 type owner =
   | Source of Base.Entity_id.t
@@ -106,6 +108,9 @@ type t = {
   dropped : Id_set.t;
       (** The declarations {!without} took out: finished, and not
           written. *)
+  converts : bool;
+      (** Whether the structs keep their conversions between
+          instantiations ({!converted}). *)
 }
 
 and entry_point = {
@@ -123,7 +128,8 @@ let empty =
     globals = [];
     promoted = [];
     entry_point = None;
-    dropped = Id_set.empty }
+    dropped = Id_set.empty;
+    converts = false }
 
 let entities t = List.rev t.entities
 let declarations t = t.declarations
@@ -197,9 +203,56 @@ let record_ahead e =
 (* [compare] rather than [=]: a NaN literal is equal to itself. *)
 let same_source d d' = d == d' || compare d d' = 0
 
+(* [d] with its structs' conversions between instantiations of their
+   templates where [keep], and without them otherwise. *)
+let rec settle_conversions keep (d : Cpp_ir.Resolved.Decl.t) : Cpp_ir.Resolved.Decl.t =
+  let rec members ms = List.filter_map member ms
+  and member ((f, v, s) as m : Cpp_ir.Resolved.phase Cpp_ir.Field.member) =
+    match f with
+    | Cpp_ir.Field.Constructor {from_instantiation = true; _} | Method {is_conversion = true; _} ->
+      if keep then Some m else None
+    | Nested_struct (r, x, ms) -> Some (Cpp_ir.Field.Nested_struct (r, x, members ms), v, s)
+    | _ -> Some m
+  in
+  match d with
+  | Cpp_ir.Decl.Template (ps, c, d) -> Template (ps, c, settle_conversions keep d)
+  | Namespace (w, ds) -> Namespace (w, List.map (settle_conversions keep) ds)
+  | Struct st -> Struct {st with fields = members st.fields}
+  | Merged_struct_members st -> Merged_struct_members {st with fields = members st.fields}
+  | d -> d
+
+(* Whether the declarations [ds] of the unit [u], their conversions
+   between instantiations dropped, write anything a value may be converted
+   to another instantiation of its type at: the erased type or a type built
+   on it (what needs obj.h), which a value of any instantiation is boxed
+   into and recovered from; a conversion or a box; or a construction of a
+   generated type at type arguments, or of a type variable, from one value.
+   A program that writes none of them gives every value the type it is
+   used at, so it calls no conversion. *)
+let converted u (ds : Cpp_ir.Resolved.Decl.t list) =
+  let ds = List.map (settle_conversions false) ds in
+  let erases d = List.mem (Base.Table.Runtime Cpp_ir.Crane_rt.obj_header) (Demands.of_decl u d) in
+  let exception Found in
+  let rec converts_to (t : Cpp_ir.Resolved.Type.t) =
+    match t with
+    | In_namespace (_, t) -> converts_to t
+    | Entity_application (GlobRef.IndRef _ as g, _ :: _, _) -> not (Base.Table.is_custom g)
+    | Variable _ -> true
+    | _ -> false
+  in
+  let rec expr (e : Cpp_ir.Resolved.Expr.t) =
+    match e with
+    | Cpp_ir.Expr.Convert _ | Box _ -> raise_notrace Found
+    | Converting_construct (t, [_]) when converts_to t -> raise_notrace Found
+    | e -> Cpp_ir.Children.expr v e
+  and stmt s = Cpp_ir.Children.stmt v s
+  and v : Cpp_ir.Resolved.phase Cpp_ir.Children.visitor = {expr; stmt; type_ = ignore} in
+  List.exists erases ds
+  || match List.iter (Cpp_ir.Children.decl v) ds with () -> false | exception Found -> true
+
 let finish ~check_control u jobs =
-  let declarations = ref [] and demands = ref [] and globals = ref [] and promoted = ref [] in
-  let sources = ref Id_map.empty and by_id = ref Id_map.empty in
+  let finished = ref [] in
+  let sources = ref Id_map.empty in
   List.iter
     (fun (id, d) ->
       match Id_map.find_opt id !sources with
@@ -215,21 +268,21 @@ let finish ~check_control u jobs =
           | Generated g -> Option.map Base.Entity_id.to_ref (Base.Generated_entity_id.owner g)
         in
         let finish () = Pipeline.finish ~check_control u d in
-        let finished = match owner_ref with Some r -> Base.Table.with_decl_ref r finish | None -> finish () in
+        let f = match owner_ref with Some r -> Base.Table.with_decl_ref r finish | None -> finish () in
         Base.Probe.hit "cpp_ir" (fun () -> "converted");
-        demands := List.rev_append (Demands.of_decl u finished) !demands;
-        globals := List.rev_append (Demands.globals_of_decl finished) !globals;
-        promoted := List.rev_append (Demands.promoted_of_decl finished) !promoted;
-        declarations := {id; finished} :: !declarations;
-        sources := Id_map.add id d !sources;
-        by_id := Id_map.add id {id; finished} !by_id )
+        finished := (id, f) :: !finished;
+        sources := Id_map.add id d !sources )
     jobs;
+  let converts = converted u (List.map snd !finished) in
+  let declarations = List.rev_map (fun (id, f) -> {id; finished = settle_conversions converts f}) !finished in
+  let newest_first f = List.fold_left (fun acc d -> List.rev_append (f d.finished) acc) [] declarations in
   { !program with
-    declarations = List.rev !declarations;
-    by_id = !by_id;
-    demands = List.sort_uniq compare !demands;
-    globals = !globals;
-    promoted = List.rev !promoted }
+    declarations;
+    by_id = List.fold_left (fun m d -> Id_map.add d.id d m) Id_map.empty declarations;
+    demands = List.sort_uniq compare (newest_first (Demands.of_decl u));
+    globals = newest_first Demands.globals_of_decl;
+    promoted = List.rev (newest_first Demands.promoted_of_decl);
+    converts }
 
 let without u drop t =
   let dropped_entity = function
@@ -277,7 +330,7 @@ let installed_finished () = List.map (fun d -> d.finished) !program.declarations
 let installed_promoted () = !program.promoted
 
 let finishes_as ~check_control u d f =
-  compare f (Pipeline.finish ~check_control u d) = 0
+  compare f (settle_conversions !program.converts (Pipeline.finish ~check_control u d)) = 0
 
 let find_declaration id = Id_map.find_opt id !program.by_id
 
