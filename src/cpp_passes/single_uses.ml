@@ -146,9 +146,11 @@ let decl (d : decl) : decl =
        the statement leaves as they are. *)
     and after_each returns : (stmt * Uses.t Lazy.t) list -> stmt list = function
       (* A variable declared at the return type, returned at once: the
-         value initialises the result as it did the variable. *)
+         value initialises the result as it did the variable.  Not a
+         variable moved from, which [return std::move(z);] would keep from
+         being the result itself. *)
       | (Bind_variable (x, b, init), _) :: ((Return (Some (Local y | Move (Local y))) : stmt), after) :: rest
-        when Id.equal x y && returned_as returns b ->
+        when Id.equal x y && returned_as returns b && (match init with Move (Local _) -> false | _ -> true) ->
         after_each returns (((Return (Some init) : stmt), after) :: rest)
       | (Bind_variable (x, b, init) as d, _) :: (s, after) :: rest when movable init && fits b init -> (
         let after_s = Lazy.force after in

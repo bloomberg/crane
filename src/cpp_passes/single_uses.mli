@@ -16,7 +16,16 @@
     converts it at the binding.  The value is itself moved or a call's
     result, which a move's operand may be, or an element a pure operation
     reads out of a view ([T x = arr[i]; ... cons(std::move(x), ...)] is
-    [cons(arr[i], ...)]): one copy where there were a copy and a move.  An expression this nests deeper
+    [cons(arr[i], ...)]): one copy where there were a copy and a move, or a
+    value an operation mapping's structured body makes, a call or a
+    construction ([std::make_shared<T>(..)]), declared at the operation's
+    result type.
+
+    A variable declared by value at the return type and returned by the
+    very next statement is the value returned: [uint64_t v = 5; return v;]
+    is [return 5;], and the value initialises the result as it did the
+    variable -- not a variable moved from, whose [return std::move(z);]
+    would keep [z] from being the result.  An expression this nests deeper
     than a compiler parses is split again by {!Erasure.flatten_depth}, which runs
     after it.
 
