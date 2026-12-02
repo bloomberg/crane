@@ -321,11 +321,14 @@ let without u drop t =
   let entities = List.filter (fun e -> not (drop e.entity_id)) t.entities in
   let lifted = List.filter (fun h -> not (dropped_entity (Generated h.helper_id))) t.lifted in
   let kept, gone = List.partition (fun d -> not (dropped_entity d.id.owner)) t.declarations in
-  (* What was dropped may have been all that converts. *)
-  let converts = t.converts && (Base.Table.modular () || converted u (List.map (fun d -> d.finished) kept)) in
+  (* What was dropped may have been all that converts, or all that builds
+     a list literal. *)
+  let finished = List.map (fun d -> d.finished) kept in
+  let converts = t.converts && (Base.Table.modular () || converted u finished) in
+  let lists = if Base.Table.modular () then Every else Only (listed finished) in
   let kept =
-    if converts = t.converts then kept
-    else List.map (fun d -> {d with finished = settle_conversions false d.finished}) kept
+    if converts = t.converts && lists = t.lists then kept
+    else List.map (fun d -> {d with finished = settle ~converts ~lists d.finished}) kept
   in
   let collect f = List.concat_map (fun d -> f d.finished) kept in
   { t with
@@ -334,6 +337,7 @@ let without u drop t =
     declarations = kept;
     by_id = List.fold_left (fun m d -> Id_map.add d.id d m) Id_map.empty kept;
     converts;
+    lists;
     demands = List.sort_uniq compare (collect (Demands.of_decl u));
     globals = collect Demands.globals_of_decl;
     promoted = collect Demands.promoted_of_decl;
