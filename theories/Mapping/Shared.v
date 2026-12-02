@@ -135,13 +135,13 @@ Local Open Scope pstring_scope.
 (** [negb] is [!]. *)
 #[export] Instance negb_mapping : OperationMapping (Ref negb) :=
   {| operation_headers := [];
-     operation_cpp := Expr "!(%arg(b))";
+     operation_cpp := Structured (Crane.Cpp.Unop Crane.Cpp.Not (Crane.Cpp.Arg "b"));
      operation_contract :=
        PureOperation [{| argument_name := "b"; argument_use := Read |}] ReturnValue [] |}.
 (** [andb] is [&&]. *)
 #[export] Instance andb_mapping : OperationMapping (Ref andb) :=
   {| operation_headers := [];
-     operation_cpp := Expr "(%arg(b1) && %arg(b2))";
+     operation_cpp := Structured (Crane.Cpp.Binop Crane.Cpp.And (Crane.Cpp.Arg "b1") (Crane.Cpp.Arg "b2"));
      operation_contract :=
        PureOperation
          [{| argument_name := "b1"; argument_use := Read |};
@@ -150,7 +150,7 @@ Local Open Scope pstring_scope.
 (** [orb] is [||]. *)
 #[export] Instance orb_mapping : OperationMapping (Ref orb) :=
   {| operation_headers := [];
-     operation_cpp := Expr "(%arg(b1) || %arg(b2))";
+     operation_cpp := Structured (Crane.Cpp.Binop Crane.Cpp.Or (Crane.Cpp.Arg "b1") (Crane.Cpp.Arg "b2"));
      operation_contract :=
        PureOperation
          [{| argument_name := "b1"; argument_use := Read |};

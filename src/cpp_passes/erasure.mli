@@ -197,9 +197,26 @@ val hoist_common_suffixes : settled -> settled
     falls through follows the [if] ({!Branch_tails.flatten_exits}). *)
 val flatten_exits : settled -> settled
 
-(** [spell_contextually decl]: what the context states is not spelled
-    again ({!Contextual_spelling}). *)
-val spell_contextually : settled -> settled
+(** [choose_returns decl]: a choice between two returned values in [decl]
+    returns the choice ({!Branch_tails.choose_returns}). *)
+val choose_returns : settled -> settled
+
+(** [drop_lent_moves u decl]: [decl], a declaration of the unit [u],
+    without the moves into a [const] reference parameter
+    ({!Plain_moves.drop_lent}). *)
+val drop_lent_moves : Unit_plan.Context.t -> settled -> settled
+
+(** [shape_loops decl]: each loop of [decl] testing where it starts
+    ({!Loop_shape}). *)
+val shape_loops : settled -> settled
+
+(** [write_increments decl]: each statement of [decl] stepping a local by
+    one written as the step ({!Increments}). *)
+val write_increments : settled -> settled
+
+(** [spell_contextually u decl]: what the context states is not spelled
+    again ({!Contextual_spelling}), in a declaration of the unit [u]. *)
+val spell_contextually : Unit_plan.Context.t -> settled -> settled
 
 (** [lower_qualifiers decl] spells each type qualifying a member in value
     position as what the printer writes there: a named global becomes the

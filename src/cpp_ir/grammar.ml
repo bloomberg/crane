@@ -246,12 +246,16 @@ end =
   Unpacking
 
 and Unary_operator : sig
-  (** A unary operator: [!], [&] taking an address, [-] negating, [~]. *)
+  (** A unary operator: [!], [&] taking an address, [-] negating, [~], and
+      the prefix [++] and [--] that step a variable, written as a statement
+      ({!Cpp_passes.Increments}). *)
   type t =
     | Not
     | Address_of
     | Negate
     | Bit_not
+    | Increment
+    | Decrement
 end =
   Unary_operator
 

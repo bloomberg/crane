@@ -89,17 +89,61 @@ let split_suffix xs ys =
   in
   go (List.rev xs) (List.rev ys) []
 
+(* The pieces of a mapped type's view test, its scrutinee the value [0]. *)
+let test_pieces test : Cpp_ir.Foreign.piece list =
+  List.map
+    (function Cpp_ir.Foreign_template.Text t -> Cpp_ir.Foreign.Text t | _ -> Cpp_ir.Foreign.Value 0)
+    (Cpp_ir.Foreign_template.match_template test)
+
+(* The test written by [pieces], spaces aside, its scrutinee [%scrut]. *)
+let test_text (pieces : Cpp_ir.Foreign.piece list) =
+  String.concat ""
+    (List.map
+       (fun (p : Cpp_ir.Foreign.piece) ->
+         match p with Text t -> String.concat "" (String.split_on_char ' ' t) | Value _ -> "%scrut" | _ -> "\000")
+       pieces)
+
+(* The other constructor's test, where [c] tests a value of a mapped type of
+   two constructors for one of them: each view's test recognises its
+   constructor. *)
+let other_test (c : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t option =
+  match c with
+  | Foreign (use, ({custom = Names.GlobRef.IndRef ind as r; values = [_]; _} as fr)) when Base.Mapping_plan.is_type_head r -> (
+    match (Base.Mapping_plan.find r).interface with
+    | Algebraic ctors -> (
+      let views =
+        List.filter_map
+          (fun (k : Base.Mapping_plan.constructor) ->
+            if Names.Ind.CanOrd.equal (fst k.source) ind then Some k.view else None )
+          ctors
+      in
+      match views with
+      | [Some v1; Some v2] when String.trim v1.test <> "true" && String.trim v2.test <> "true" ->
+        let t = test_text fr.pieces in
+        let other =
+          if t = test_text (test_pieces v1.test) then Some v2.test
+          else if t = test_text (test_pieces v2.test) then Some v1.test
+          else None
+        in
+        Option.map (fun test -> (Foreign (use, {fr with pieces = test_pieces test}) : Cpp_ir.Lowered.Expr.t)) other
+      | _ -> None )
+    | Abstract -> None )
+  | _ -> None
+
 (* The negation of the condition [c], where it can be written without
    parentheses the printer might not supply: a comparison for equality
-   flipped, a negation dropped, a variable negated.  A mapping's text -- [a
-   < b] -- is not negated: [!] would bind to its first operand. *)
-let negation (c : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t option =
+   flipped, a negation dropped, a variable negated, one constructor's test
+   of a mapped type of two constructors the other's ({!other_test}).  Any
+   other mapping's text -- [a < b] -- is not negated: [!] would bind to its
+   first operand. *)
+let rec negation (c : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t option =
   match c with
   | Binary (Equal, a, b) -> Some (Binary (Not_equal, a, b))
   | Binary (Not_equal, a, b) -> Some (Binary (Equal, a, b))
+  | Mapped_operation (r, c) -> Option.map (fun c -> (Mapped_operation (r, c) : Cpp_ir.Lowered.Expr.t)) (negation c)
   | Unary (Not, a) -> Some a
   | Local _ -> Some (Unary (Not, c))
-  | _ -> None
+  | c -> other_test c
 
 (* An [if] whose branches share a suffix reading no variable either branch
    declares, followed by that suffix.  The suffix is cut down from its front
@@ -192,3 +236,66 @@ let flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
       and expr e = Cpp_ir.Map.expr (rw ()) e
       and rw () = Cpp_ir.Map.make ~stmts ~expr ~stmt ~type_:Fun.id () in
       stmts body )
+
+(** {2 Returned choices} *)
+
+type expr = Cpp_ir.Lowered.Expr.t
+
+(* The type a returned value is a prvalue of, where it is stated: a call's
+   result, a mapping's text's. *)
+let rec returned_type (e : expr) : Cpp_ir.Lowered.Type.t option =
+  match e with
+  | Call ({yields = Typed t; _}, _, _) | Foreign (_, {yields = Some t; _}) -> Some t
+  | Mapped_operation (_, e) -> returned_type e
+  | _ -> None
+
+(* How many expressions [e] holds; a lambda or a statement counts past any
+   bound. *)
+let size (e : expr) =
+  let n = ref 0 in
+  let rec visitor : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor =
+    {expr = (fun e -> expr e); stmt = (fun _ -> n := !n + 1000); type_ = ignore}
+  and expr (e : expr) =
+    incr n;
+    match e with Lambda _ -> n := !n + 1000 | e -> Cpp_ir.Children.expr visitor e
+  in
+  expr e;
+  !n
+
+(* At most this many expressions a branch's value may hold. *)
+let choice_size = 12
+
+(* The value a branch returns, its binding of a mapped type's field -- [const
+   A &x = *o;], a read of the scrutinee its test held of -- read once and
+   put where it is read. *)
+let branch_value (ss : stmt list) : expr option =
+  match (ss : stmt list) with
+  | [Return (Some e)] -> Some e
+  | [Bind_variable (x, Declare (Reference (Lvalue, Const _), _), (Foreign (_, {custom = Names.GlobRef.IndRef _ as r; _}) as init)); Return (Some e)]
+    when Base.Mapping_plan.is_type_head r ->
+    Local_facts.rewrite_read ~beside:(fun _ -> true) ~at:(function Local y when Names.Id.equal x y -> Some init | _ -> None) x e
+  | _ -> None
+
+(* [return c ? a : b;] for [if (c) return a; return b;]: two prvalues of
+   one stated type, each small. *)
+let choice c (a : expr) (b : expr) : stmt option =
+  match (returned_type a, returned_type b) with
+  | Some t, Some t' when t = t' && size a <= choice_size && size b <= choice_size -> Some (Return (Some (Conditional (c, a, b))))
+  | _ -> None
+
+let choose_returns : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
+  let rec stmts (ss : stmt list) : stmt list =
+    let ss = List.map stmt ss in
+    let chosen c then_ else_ =
+      match (branch_value then_, branch_value else_) with Some a, Some b -> choice c a b | _ -> None
+    in
+    match (List.rev ss : stmt list) with
+    | (Return (Some _) as r) :: If {condition; then_; else_ = []} :: rev_rest -> (
+      match chosen condition then_ [r] with Some s -> List.rev (s :: rev_rest) | None -> ss )
+    | If {condition; then_; else_} :: rev_rest -> (
+      match chosen condition then_ else_ with Some s -> List.rev (s :: rev_rest) | None -> ss )
+    | _ -> ss
+  and stmt s = Cpp_ir.Map.stmt (rw ()) s
+  and expr e = Cpp_ir.Map.expr (rw ()) e
+  and rw () = Cpp_ir.Map.make ~stmts ~expr ~stmt ~type_:Fun.id () in
+  Cpp_ir.Map.decl (rw ())

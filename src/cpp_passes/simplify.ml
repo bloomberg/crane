@@ -299,7 +299,14 @@ let borrow_const_matches =
   and within consts = Cpp_ir.Map.make ~stmts:(block consts) ~expr:(expr consts) ~stmt:(stmt consts) ~type_:Fun.id () in
   within Id.Set.empty
 
-let rec stmts ss = bind_by_reference (drop_unused (List.map stmt ss))
+(* A block declaring nothing at its top is its statements: it scopes
+   nothing. *)
+let unblock (ss : stmt list) : stmt list =
+  List.concat_map
+    (fun (s : stmt) -> match s with Block b when List.for_all (fun s -> V.declared_here s = []) b -> b | s -> [s])
+    ss
+
+let rec stmts ss = bind_by_reference (drop_unused (unblock (List.map stmt ss)))
 
 and stmt (s : stmt) : stmt =
   match s with

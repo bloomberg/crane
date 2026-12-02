@@ -18,6 +18,9 @@
        declared return type is the numeral's type (not deduced);}
     {- the value assigned to a variable declared at the numeral's type;}
     {- an index, [a[5]], converted to the subscript's own parameter type;}
+    {- an argument of a call of a function the unit plans, whose parameter
+       is declared at the numeral's type (not a template parameter), by
+       value or by reference;}
     {- an operand of an arithmetic, bitwise or comparison operator, or an
        arm of a conditional, whose other operand is not a literal and has
        the numeral's type (a local declared at it, an operation of the
@@ -25,12 +28,17 @@
        the usual arithmetic conversions then give the other operand's type,
        which is at least as wide as [int]; the count of a shift, whose type
        never decides the result's.}}
-    Everywhere else the numeral keeps its typed spelling: a call's
-    argument (nothing here knows whether the parameter's type is deduced),
+    Everywhere else the numeral keeps its typed spelling: an argument of
+    any other call (nothing there says whether the parameter's type is
+    deduced),
     a braced initialiser, a [std::make_pair] or [std::make_optional]
     argument, an [auto] variable, a deduced return, a conditional whose other
     arm is a literal too or has another type.  A numeral whose value is not
     an [int] -- [INT64_MIN], one above [INT32_MAX] -- has no bare spelling.
+
+    {b A counted pointer's raw pointer}, [crane_raw(p)], is [p.get()] where
+    [p] is a local declared a counted pointer: the overload [crane_raw]
+    chooses is the one its declared type states.
 
     {b A saturating operator's type}, [std::sub_sat<uint64_t>(a, b)], which
     a structured mapping writes where its operands' one type is known
@@ -43,4 +51,6 @@
     structured mapping lowers to, and before anything reads a numeral's
     spelling. *)
 
-val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
+(** [transform_decl u d]: [d], a declaration of the unit [u], with what its
+    contexts state not spelled again. *)
+val transform_decl : Unit_plan.Context.t -> Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

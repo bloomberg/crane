@@ -131,11 +131,28 @@ let common_suffixes = Base.Pipeline_trace.pass "common_suffixes" Erasure.hoist_c
     [else]. *)
 let flat_exits = Base.Pipeline_trace.pass "flat_exits" Erasure.flatten_exits
 
+(** A choice between two returned values returns the choice: after
+    {!flat_exits}, which writes the second after the [if]
+    ({!Erasure.choose_returns}). *)
+let return_choices = Base.Pipeline_trace.pass "return_choices" Erasure.choose_returns
+
+(** A loop tests where it starts, and takes its next values where it
+    assigns them ({!Erasure.shape_loops}): before {!trailing_returns},
+    which drops a [return;] the loop's exit leaves at the end. *)
+let loop_shape = Base.Pipeline_trace.pass "loop_shape" Erasure.shape_loops
+
+(** A local stepped by one is written as the step ({!Erasure.write_increments}). *)
+let increments = Base.Pipeline_trace.pass "increments" Erasure.write_increments
+
+(** A move into a [const] reference parameter is no move: after
+    {!single_uses}, which reads it as a last use ({!Erasure.drop_lent_moves}). *)
+let lent_moves u = Base.Pipeline_trace.pass "lent_moves" (Erasure.drop_lent_moves u)
+
 (** What a declaration, a return type, an assignment, an index or an
     operand states is not spelled again: a numeral is spelled bare, a
     saturating operator's type is deduced ({!Contextual_spelling}).  After
     {!foreign}, which lowers the operators of a structured mapping. *)
-let contextual_spelling = Base.Pipeline_trace.pass "contextual_spelling" Erasure.spell_contextually
+let contextual_spelling u = Base.Pipeline_trace.pass "contextual_spelling" (Erasure.spell_contextually u)
 
 let qualifiers = Base.Pipeline_trace.pass "qualifiers" Erasure.lower_qualifiers
 (* The slots of the pointers of a declaration of the unit [u]. *)
@@ -251,17 +268,18 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     checks of what a declaration moves and borrows read the instantiated
     pieces, a pair projection's included.
     A function's trailing [return;] is dropped, and what both branches of
-    an [if] end with is written once after it.  A type qualifying a member in value position is spelled as the value it
+    an [if] end with is written once after it.  A loop tests where it
+    starts.  A type qualifying a member in value position is spelled as the value it
     names.  A pointer is written in the slot its pointee is held in.  A match field
     its branch does not read is marked, to be written [_].  Each
     match's computed scrutinee is declared, named, in front of it.  A
     lambda reading a few fields of a local record captures those fields.
     With every body final, what each lambda captures is written down; last, an
-    initialiser holding a lambda that captures is invoked in place.  Then,
-    with nothing left to read them, template parameters are named for the
-    reader.  [u] is the unit the declaration is of. *)
+    initialiser holding a lambda that captures is invoked in place; and a
+    local stepped by one is written as the step.  [u] is
+    the unit the declaration is of. *)
 let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; depth; trailing_returns; common_suffixes; flat_exits; contextual_spelling; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; template_names]
+  [scrutinee_bindings; foreign; local_derefs; dead_stores; copies; single_uses; lent_moves u; depth; loop_shape; trailing_returns; common_suffixes; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names]
 
 let pass_names =
   Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)

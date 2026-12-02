@@ -493,9 +493,14 @@ let inductive_type_name ctx r =
     a class template. *)
 let needs_typename (ctx : render_ctx) n = ctx.in_template && Base.Cpp_name.is_qualified n
 
-(** The [typename] prefix the name [n] needs at the position [ctx]: C++
-    requires it in front of a qualified, possibly dependent, type name inside
-    a class template. *)
+(** Whether template arguments after the qualified name [n] need the
+    [template] disambiguator at the position [ctx]: inside a class template,
+    where any qualifier may name one of its members, or where a qualifier of
+    [n] is dependent wherever it is written. *)
+let needs_template_keyword (ctx : render_ctx) n = ctx.in_template || Base.Cpp_name.dependent n
+
+(** The [typename] prefix the name [n] needs at the position [ctx]
+    ({!needs_typename}). *)
 let typename_prefix_for (ctx : render_ctx) n =
   if needs_typename ctx n then str "typename " else mt ()
 
@@ -1094,7 +1099,7 @@ let live_glob_head ctx r : Cpp_resolution.head =
      where the name lives whenever they say anything, and stacking this one
      on top of them spells the same struct twice. *)
   let name = if enclosing = [] then wrapper_qualified_type_name ctx r bare else bare in
-  {outer = enclosing; head = name; typename = needs_typename ctx name; templated = true}
+  {outer = enclosing; head = name; typename = needs_typename ctx name; templated = needs_template_keyword ctx name}
 
 (* The head of the inductive type [Tnamespace (r, Core.Type.Global_app (r, _, _))].
 

@@ -37,7 +37,10 @@ let bound_otherwise (s : stmt) : Id.t list =
    replacement left ({!Erasure.drop_local_derefs}). *)
 let store (s : stmt) : (Id.t * expr) option =
   match s with
-  | Bind_variable (x, Existing, e) | Assign (Local x, e) | Expression (Binary (Assign, Local x, e)) -> Some (x, e)
+  | Bind_variable (x, Existing, e)
+  | Assign (Local x, e)
+  | Expression (Binary (Assign, Local x, e) | Mapped_operation (_, Binary (Assign, Local x, e))) ->
+    Some (x, e)
   | Expression (Foreign (_, {pieces = [Value 0; Text t; Value 1]; values = [Local x; e]; _})) when String.trim t = "=" ->
     Some (x, e)
   | _ -> None

@@ -558,6 +558,7 @@ type chain_item = Char of char | Hole of custom_case
 type chain_binding = {
   binder : int;
   type_ : custom_case list;
+  borrowed : bool;
   init : custom_case list;
 }
 
@@ -607,16 +608,17 @@ let conditional_chain s =
     in
     List.rev (flush buf acc)
   in
-  (* [T %b{i}a{j} = init;]: the binder's type, written as literal text, its
-     own type hole, the matched type or a type argument, by value -- no reference, no [auto] --
-     and its initialiser, the literal text and [%scrut]. *)
+  (* [T %b{i}a{j} = init;] or [const T &%b{i}a{j} = init;]: the binder's
+     type, written as literal text, its own type hole, the matched type or a
+     type argument, by value or by [const] reference -- never [auto] -- and
+     its initialiser, the literal text and [%scrut]. *)
   let rec bindings i acc l =
     match ws l with
     | Hole (Body i') :: rest when i' = i -> Some (List.rev acc, rest)
     | l ->
       let rec type_ ty = function
         | Hole (Br_var (i', j)) :: rest when i' = i -> Some (List.rev ty, j, rest)
-        | (Char c as x) :: rest when c <> '&' && c <> ';' && c <> '{' && c <> '}' -> type_ (x :: ty) rest
+        | (Char c as x) :: rest when c <> ';' && c <> '{' && c <> '}' -> type_ (x :: ty) rest
         | (Hole (Br_var_ty (i', _)) as x) :: rest when i' = i -> type_ (x :: ty) rest
         | (Hole (Ty_arg _ | Ty) as x) :: rest -> type_ (x :: ty) rest
         | _ -> None
@@ -625,12 +627,34 @@ let conditional_chain s =
       let ty =
         List.filter_map (function Text t -> ( match String.trim t with "" -> None | t -> Some (Text t) ) | h -> Some h) (tokens ty)
       in
+      (* [const T &]: the type [T] between the qualifier and the reference. *)
+      let borrowed, ty =
+        let strip_prefix p t =
+          if String.equal t (String.trim p) then Some ""
+          else if String.starts_with ~prefix:p t then Some (String.trim (String.sub t (String.length p) (String.length t - String.length p)))
+          else None
+        in
+        let strip_suffix p t = if String.ends_with ~suffix:p t then Some (String.trim (String.sub t 0 (String.length t - String.length p))) else None in
+        let text t = if t = "" then [] else [Text t] in
+        match (ty, List.rev ty) with
+        | Text first :: _, Text last :: _ -> (
+          match (strip_prefix "const " first, strip_suffix "&" last) with
+          | Some _, Some _ when List.length ty = 1 -> (
+            match Option.bind (strip_prefix "const " first) (strip_suffix "&") with
+            | Some t -> (true, text t)
+            | None -> (false, ty) )
+          | Some f, Some l ->
+            let middle = List.rev (List.tl (List.rev (List.tl ty))) in
+            (true, text f @ middle @ text l)
+          | _ -> (false, ty) )
+        | _ -> (false, ty)
+      in
       let written = String.trim (String.concat "" (List.map (function Text t -> t | _ -> "%") ty)) in
-      if written = "auto" || written = "" then None
+      if written = "auto" || written = "" || String.contains written '&' then None
       else
         let* rest = word "=" 0 (ws rest) in
         let* init, rest = upto ';' 0 [] rest in
-        bindings i ({binder = j; type_ = ty; init = tokens init} :: acc) rest
+        bindings i ({binder = j; type_ = ty; borrowed; init = tokens init} :: acc) rest
   in
   let braced l =
     let* l = word "{" 0 (ws l) in

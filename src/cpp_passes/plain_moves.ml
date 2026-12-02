@@ -78,3 +78,23 @@ and rw env = Cpp_ir.Map.make ~stmts:(block env) ~expr:(expr env) ~stmt:(stmt env
 let transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
   let params ps = List.fold_left (fun env (x, t) -> declare env x (Some t)) Id.Set.empty ps in
   Cpp_ir.Decl.map_bodies (fun s body -> block (params s.params) body)
+
+(* A move of an argument a call passes to a [const] reference parameter of
+   its callee, as the callee's plan in [u] says, moves nothing. *)
+let drop_lent u : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
+  let modes r = Option.bind (Core_plan.Callable_abi.lookup u.Unit_plan.Context.callables r) Core_plan.Callable_abi.modes in
+  let rec expr (e : expr) : expr =
+    match e with
+    | Call (sg, (Entity (r, _, _) as f), args) when not (Base.Table.is_custom r) -> (
+      let args = List.map expr args in
+      match modes r with
+      | Some modes when List.length modes = List.length args ->
+        let arg (m : Cpp_ir.Param_mode.t) (a : expr) : expr =
+          match (m.form, a) with By_const_reference, Move a -> a | _ -> a
+        in
+        Call (sg, f, List.map2 arg modes args)
+      | _ -> Call (sg, f, args) )
+    | _ -> Cpp_ir.Map.expr (children ()) e
+  and stmt s = Cpp_ir.Map.stmt (children ()) s
+  and children () = Cpp_ir.Map.make ~expr ~stmt ~type_:Fun.id () in
+  Cpp_ir.Map.decl (children ())

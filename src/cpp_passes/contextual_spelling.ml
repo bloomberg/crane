@@ -37,11 +37,13 @@ let bare_at ty (e : expr) : expr = match contextual e with Some (t, b) when same
 (* [e] spelled bare where it is a literal with a bare spelling. *)
 let bare (e : expr) : expr = match contextual e with Some (_, b) -> b | None -> e
 
-(* What is in scope: the type each local is declared at, and the return type
-   a [return] converts to, where it is stated. *)
+(* What is in scope: the type each local is declared at, the return type a
+   [return] converts to, where it is stated, and the unit, whose plans state
+   the parameter types of the functions it calls. *)
 type scope = {
   locals : ty Id.Map.t;
   returns : ty option;
+  unit : Unit_plan.Context.t;
 }
 
 let declare scope x ty = {scope with locals = Id.Map.add x ty scope.locals}
@@ -85,8 +87,18 @@ and evidently scope ty (e : expr) =
   | None, Some (t, _) -> same t ty
   | None, None -> ( match e with Numeral (r, _) | Mapped_operation (_, Numeral (r, _)) -> literal_type r ty | _ -> false )
 
-(* [v] converted to a variable or a return of type [ty]. *)
+(* [v] converted to a variable, a parameter or a return of type [ty]. *)
 let converted_to ty v = bare_at ty v
+
+(* The type a reference refers to; any other type. *)
+let dereferenced (ty : ty) : ty = match ty with Reference (_, t) -> t | t -> t
+
+(* A parameter's declared type as C++ spells it: a typed-mapped type its
+   canonical type ({!Structured_operation.mapped_type}). *)
+let spelled (ty : ty) : ty =
+  match Structured_operation.mapped_type ty with
+  | Some (g, tys) -> Base.Mapping_plan.cpp_type (Base.Mapping_plan.find g) tys
+  | None -> ty
 
 let local_type scope x = Id.Map.find_opt x scope.locals
 
@@ -104,6 +116,25 @@ let rec expr scope (e : expr) : expr =
     in
     Lambda (Cpp_ir.Map.lambda (rw inner) l)
   | Index (o, i) -> Index (sub o, bare (sub i))
+  (* The raw pointer a counted pointer holds is its [get()]: every counted
+     pointer a unit writes has one. *)
+  | Call (_, Runtime Cpp_ir.Crane_rt.Raw, [Local x])
+    when (match Option.map dereferenced (local_type scope x) with
+          | Some (Shared_pointer _ | Const (Shared_pointer _)) -> true
+          | _ -> false) ->
+    Access_call (Dot, Local x, Id.of_string "get", [])
+  | Foreign (use, fr) ->
+    let fr = Cpp_ir.Map.foreign (rw scope) fr in
+    let subscripts = Cpp_ir.Foreign.subscripts fr.pieces in
+    Foreign (use, {fr with values = List.mapi (fun i v -> if List.mem i subscripts then bare v else v) fr.values})
+  | Call (sg, (Entity (r, _, _) as f), args) when not (Base.Table.is_custom r) -> (
+    let params =
+      Option.bind (Core_plan.Callable_abi.lookup scope.unit.callables r) Core_plan.Callable_abi.signature
+    in
+    match params with
+    | Some {params; _} when List.length params = List.length args ->
+      Call (sg, f, List.map2 (fun p a -> converted_to (spelled (dereferenced p)) (sub a)) params args)
+    | _ -> Cpp_ir.Map.expr (rw scope) e )
   | Binary (((Shift_left | Shift_right) as o), a, b) -> Binary (o, sub a, bare (sub b))
   | Binary (Assign, (Local x as l), v) -> (
     match local_type scope x with Some ty -> Binary (Assign, l, converted_to ty (sub v)) | None -> Binary (Assign, l, sub v) )
@@ -185,9 +216,8 @@ and stmts scope (ss : stmt list) : stmt list =
 
 and rw scope = Cpp_ir.Map.make ~stmts:(stmts scope) ~expr:(expr scope) ~stmt:(stmt scope) ~type_:Fun.id ()
 
-let empty = {locals = Id.Map.empty; returns = None}
-
-let transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
+let transform_decl unit (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
+  let empty = {locals = Id.Map.empty; returns = None; unit} in
   let d =
     Cpp_ir.Decl.map_bodies
       (fun (sg : _ Cpp_ir.Decl.signature) body ->

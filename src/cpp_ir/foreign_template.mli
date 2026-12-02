@@ -113,12 +113,14 @@ val bound_by_value : string -> string
 val declared_by_value : string -> int -> int -> bool
 
 (** A variable a branch of a {!conditional_chain} declares before its
-    statements, [T %b{i}a{j} = init;]: binder [j], its type (literal text,
-    [%b{i}t{j}], [%ty] or a type argument; never a reference nor [auto]), and its
-    initialiser (literal text and [%scrut]). *)
+    statements, [T %b{i}a{j} = init;] or [const T &%b{i}a{j} = init;]:
+    binder [j], its type [T] (literal text, [%b{i}t{j}], [%ty] or a type
+    argument; never [auto]), whether it is [borrowed] by [const] reference,
+    and its initialiser (literal text and [%scrut]). *)
 type chain_binding = {
   binder : int;
   type_ : custom_case list;
+  borrowed : bool;
   init : custom_case list;
 }
 

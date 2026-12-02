@@ -97,6 +97,18 @@ let pp_scope s = Pp.tag (tag_of s) (Pp.str (scope_string s))
 
 let pp_scopes scopes = Pp.prlist pp_scope scopes
 
+(* A qualifier C++ cannot look into before instantiation: a template
+   parameter, or a struct written with template arguments, which may name
+   one. *)
+let dependent_scope = function
+  | Parameter _ -> true
+  | Class s -> String.contains s '<'
+  | Global | Namespace _ -> false
+
+let dependent = function
+  | Name n -> List.exists dependent_scope n.scopes
+  | Foreign text -> String.contains text ':'
+
 let pp ?(template_keyword = false) = function
   | Name n ->
     let disambiguator = if template_keyword && n.scopes <> [] then Pp.str "template " else Pp.mt () in

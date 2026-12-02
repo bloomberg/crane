@@ -23,3 +23,9 @@
 val bit_copied : Cpp_ir.Lowered.Type.t -> bool
 
 val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
+
+(** [drop_lent u d]: [d], a declaration of the unit [u], without the moves
+    of arguments passed to a [const] reference parameter, as the callee's
+    plan says: the argument is passed as itself, and moves nothing.  After
+    {!Single_uses}, which reads such a move as the last use it was. *)
+val drop_lent : Unit_plan.Context.t -> Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

@@ -251,6 +251,12 @@ val match_template : Names.inductive -> string
     structured body knows an argument of the type is a [t]. *)
 val integer : t -> Cpp_ir.Integer_type.t option
 
+(** The integer type a mapped constructor is the successor on, [S n] being
+    [n + 1]: one its type's numerals build by [NumeralSuccessor 0], of a type
+    whose canonical type is written [Int t].  Its one field is then the
+    predecessor, [n - 1], of a value it matched. *)
+val successor : Names.constructor -> Cpp_ir.Integer_type.t option
+
 (** Whether copying a value of [p] is cheap, [argument i] saying whether
     copying its type argument [i] is: [BitCopy] is, [CopyComponents] is when
     each named component is, anything else is not. *)
