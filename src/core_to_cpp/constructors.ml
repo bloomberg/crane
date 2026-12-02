@@ -212,21 +212,9 @@ let temps_from_slot cx env ~ret ~(expected_ty : Cpp_ir.Lowered.Type.t option) in
            the same type is written [entry<T1>] in one place and the
            pair behind it in the other, and one of the two spellings
            carries the namespace the declaration is read in. *)
-        let rec expand t =
-          let t' =
-            match Types.unfold_cpp_typedef cx env t with
-            | In_namespace (_, inner) -> inner
-            | t' -> t'
-          in
-          if t' = t then t else expand t'
-        in
-        let norm t = Cpp_ir.Types.map expand t in
-        let same_type a b =
-          Cpp_ir.Types.same_arrows (norm a) (norm b)
-        in
         if
           erased_anywhere local || erased_anywhere outer
-          || same_type local outer
+          || Types.same_through_aliases cx env local outer
         then outer
         else local )
       temps args
@@ -1004,7 +992,7 @@ let custom cx env ~ret ~(expected_ty : Cpp_ir.Lowered.Type.t option) ~slot (ty :
             (* A function type the destination groups otherwise: the
                destination's grouping, which the call that takes the value
                wrote. *)
-            else if local <> slot && Cpp_ir.Types.same_arrows_unqualified local slot then
+            else if local <> slot && Types.same_through_aliases cx env local slot then
               Cpp_ir.Types.regroup_as local slot
             (* Erased only in part -- [pair<std::any, ...>] where a field's
                class variable had no instance in scope -- the destination
@@ -1197,7 +1185,7 @@ let custom_field cx ?var env c ~ret ~slot r i e =
               (fun j -> if j >= 1 then List.nth_opt ctor_temps_at_slot (j - 1) else None)
               (Types.cpp_of_core cx env ft)
           with
-          | at_slot when at_slot <> cpp_ty && Cpp_ir.Types.same_arrows_unqualified cpp_ty at_slot ->
+          | at_slot when at_slot <> cpp_ty && Types.same_through_aliases cx env cpp_ty at_slot ->
             let r = Cpp_ir.Types.regroup_as cpp_ty at_slot in
             if r <> cpp_ty then Some r else None
           | _ -> None
