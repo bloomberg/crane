@@ -1,4 +1,4 @@
-(** Crane bug (Ephyra round 40, pre-existing): a local helper [h], called
+(** Ephyra round 40: a local helper [h], called
     twice with the same variable [y] for [acc], whose non-tail recursion
     Loopify makes a frame machine.  Local_closures (R4) drops [acc], which
     every call passes [y], and renames it [y] in the body; but the frame

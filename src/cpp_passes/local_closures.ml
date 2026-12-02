@@ -552,7 +552,11 @@ let in_place_lambdas (stmts : stmt list) =
                  && (not (IdSet.mem y assigned_rest))
                  && (not (IdSet.mem p assigned_body))
                  && (not (IdSet.mem p moved_body))
-                 && not (V.mem y declared_body) ->
+                 && (not (V.mem y declared_body))
+                 (* A body declaring the parameter's name again, as a frame
+                    machine's frame fields, reads that declaration there,
+                    not [y]. *)
+                 && not (V.mem p declared_body) ->
             Some y
           | _ -> None
         in

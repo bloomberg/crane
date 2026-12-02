@@ -17254,3 +17254,14 @@
   (alias runtest)
   (deps loop_variable_dead_store_chain.t.exe)
   (action (run ./loop_variable_dead_store_chain.t.exe))))
+
+(subdir loop_helper_param_redeclared_by_frame
+ (rule
+  (targets loop_helper_param_redeclared_by_frame.t.exe)
+  (deps LoopHelperParamRedeclaredByFrame.vo loop_helper_param_redeclared_by_frame.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} loop_helper_param_redeclared_by_frame.t.exe loop_helper_param_redeclared_by_frame.t.cpp loop_helper_param_redeclared_by_frame.cpp)))
+ (rule
+  (alias runtest)
+  (deps loop_helper_param_redeclared_by_frame.t.exe)
+  (action (run ./loop_helper_param_redeclared_by_frame.t.exe))))
