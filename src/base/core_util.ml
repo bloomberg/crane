@@ -2503,7 +2503,7 @@ let freshen_holes a =
 let instantiate_body ~reader use body =
   freshen_holes (ast_map_types (instantiate_written ~reader use) body)
 
-let rec ast_glob_subst s t =
+let rec ast_glob_subst unfolding t =
   (* The body of [refe] at the type arguments [tys] an occurrence names,
      with cells of its own ({!freshen_metas}).  Inlined, the body's type
      variables stand for nothing in the caller, so each is replaced: by the
@@ -2512,7 +2512,7 @@ let rec ast_glob_subst s t =
      caller's own reconstruction may fill.  None of the body's variables
      survives to be read in the caller's numbering. *)
   let body (use : _ Core.Global_use.at) =
-    let b = freshen_metas (Core.Ref.User.Map.find use.callee s) in
+    let b = freshen_metas (match unfolding use with Some b -> b | None -> raise Not_found) in
     let informative = function Core.Type.Erased _ | Core.Type.Unknown -> false | _ -> true in
     let use =
       Core.Global_use.map_types (fun t -> if informative t then t else new_meta ()) use
@@ -2521,12 +2521,12 @@ let rec ast_glob_subst s t =
   in
   match t with
   | Core.Expr.Apply {callee = (Core.Expr.Global ({callee = GlobRef.ConstRef _; _} as use) as f); arguments = a} ->
-    let a = List.map (fun e -> tmp_head_lams (ast_glob_subst s e)) a in
+    let a = List.map (fun e -> tmp_head_lams (ast_glob_subst unfolding e)) a in
     ( try linear_beta_red a (body use)
       with Not_found -> Core.Expr.Apply {callee = f; arguments = a} )
   | Core.Expr.Global ({callee = GlobRef.ConstRef _; _} as use) ->
     (try body use with Not_found -> t)
-  | _ -> ast_map (ast_glob_subst s) t
+  | _ -> ast_map (ast_glob_subst unfolding) t
 
 (** {1 Auxiliary functions used in simplification of Core matches} *)
 

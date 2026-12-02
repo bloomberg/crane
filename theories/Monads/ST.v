@@ -377,13 +377,11 @@ Crane Extraction Implicit array_to_list [R].
 Crane Extraction Implicit write_from [R].
 Crane Extraction Implicit array_of_list [R].
 
-(** The conversions between arrays and lists are loops in C++ wherever
-    they are used.  [array_of_list] is written where it is called, at the
-    element type there, so the array it makes is the container the array's
-    mapping holds at that type ([std::valarray] for [bool]s): a function
-    generic in the element type would spell the generic one. *)
+(** The conversions between arrays and lists are loops in C++.  A use of
+    [array_of_list] at an element type whose array has a mapping of its own
+    ([std::valarray] for [bool]s) is unfolded, so that the array it makes is
+    that container: the generic function makes the generic one. *)
 Crane Loopify read_below write_from.
-Crane Extraction Inline array_of_list.
 
 (** A reference is a [std::shared_ptr<A>], viewed as [const A*] or [A*]. *)
 #[global] Instance ref_mapping (R : Refs) (A : Type)

@@ -195,13 +195,13 @@ Definition fill_arguments (k : ArrayContainer) (count value : Term) : list Term 
 
 (** The views of an array a [std::shared_ptr] owns, both borrow-only (a
     copy of the elements would be another array): [std::span<const c>] to
-    read and [std::span<c>] to write, taken of the container the handle
-    owns, [const] or as it is, which converts to the span a callee takes. *)
+    read and [std::span<c>] to write, both taken as the container the
+    handle owns, which converts to either span a callee takes. *)
 Definition span_views {T : Type} (c : string) : Views T :=
   ReadWriteViews
-    {| view_headers := ["span"; "utility"];
+    {| view_headers := ["span"];
        view_cpp := Apply "std::span" [TypeArg (Const (StoredComponent c))];
-       view_from_canonical := "std::as_const(*%value)";
+       view_from_canonical := "*%value";
        view_escape := BorrowOnly |}
     {| view_headers := ["span"];
        view_cpp := Apply "std::span" [TypeArg (StoredComponent c)];

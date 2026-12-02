@@ -327,8 +327,11 @@ ordinary definitions over these: `array_to_list` reads the elements from the
 last down, consing each on, and `array_of_list` fills an array of the list's
 length with its head and writes the rest; both extract to `while` loops
 (`ST.read_below`, `ST.write_from`, loopified wherever they are used).
-`array_of_list` is inlined where it is called, so that the container it makes
-is the one the array's mapping holds at the element type there.
+`array_of_list` is a function (`ST::array_of_list`), except where it is used
+at an element type whose array has a mapping of its own (`bool`): a use of a
+definition at type arguments that select a `TypeMapping` for particular
+arguments of a mapped type in its result is unfolded, so that the container
+it makes is the one the array's mapping holds there.
 
 So a helper that reads and writes one array extracts as its own function
 taking `std::span<A>` (or `const std::shared_ptr<...>&` where it keeps the

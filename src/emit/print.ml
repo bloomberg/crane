@@ -2214,7 +2214,7 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
     | Inline | Defined _ -> head ++ str " {" ++ fnl () ++ body_s ++ str "}" )
   | Constructor
       { type_params = fc_tparams; params = fc_params; inits = fc_inits; body = fc_body; explicit = fc_explicit;
-        noexcept = fc_noexcept } ->
+        noexcept = fc_noexcept; from_instantiation = _ } ->
     let sname = struct_name in
     let template_s =
       match fc_tparams with

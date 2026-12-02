@@ -349,6 +349,7 @@ let rec field : l Field.t -> r Field.t = function
         inits = list (fun (x, e) -> (x, expr e)) c.inits;
         body = stmts c.body;
         explicit = c.explicit;
+        from_instantiation = c.from_instantiation;
         noexcept = c.noexcept }
   | Destructor ss -> Destructor (stmts ss)
   | Nested_struct (ctor, x, ms) -> Nested_struct (ctor, x, list member ms)
