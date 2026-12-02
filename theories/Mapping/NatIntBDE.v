@@ -87,7 +87,7 @@ Import Crane.Cpp.
 (** [Nat.div] is C++ [/], with Rocq's [x / 0 = 0]. *)
 #[export] Instance bde_nat_div_mapping : OperationMapping (Ref Nat.div) :=
   {| operation_headers := [];
-     operation_cpp := Structured (Cond (Arg "y") (Binop Div (Arg "x") (Arg "y")) (lit 0));
+     operation_cpp := Structured (Cond (Binop NotEqual (Arg "y") (lit 0)) (Binop Div (Arg "x") (Arg "y")) (lit 0));
      operation_contract :=
        PureOperation
          [{| argument_name := "x"; argument_use := Read |};
@@ -96,7 +96,7 @@ Import Crane.Cpp.
 (** [Nat.modulo] is C++ [%], with Rocq's [x mod 0 = x]. *)
 #[export] Instance bde_nat_modulo_mapping : OperationMapping (Ref Nat.modulo) :=
   {| operation_headers := [];
-     operation_cpp := Structured (Cond (Arg "y") (Binop Mod (Arg "x") (Arg "y")) (Arg "x"));
+     operation_cpp := Structured (Cond (Binop NotEqual (Arg "y") (lit 0)) (Binop Mod (Arg "x") (Arg "y")) (Arg "x"));
      operation_contract :=
        PureOperation
          [{| argument_name := "x"; argument_use := Read |};
@@ -113,7 +113,7 @@ Import Crane.Cpp.
 (** [Nat.pred] is [n - 1], keeping [pred 0 = 0]. *)
 #[export] Instance bde_nat_pred_mapping : OperationMapping (Ref Nat.pred) :=
   {| operation_headers := [];
-     operation_cpp := Structured (Cond (Arg "n") (Binop (Sub Unchecked) (Arg "n") (lit 1)) (Arg "n"));
+     operation_cpp := Structured (Cond (Binop NotEqual (Arg "n") (lit 0)) (Binop (Sub Unchecked) (Arg "n") (lit 1)) (Arg "n"));
      operation_contract :=
        PureOperation
          [{| argument_name := "n"; argument_use := Read |}]

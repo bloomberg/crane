@@ -74,10 +74,10 @@ Import Crane.Cpp.
   pure [] ["n"; "m"] (Binop (Mul Unchecked) (Arg "n") (Arg "m")).
 (** [Nat.div] is C++ [/], with Rocq's [x / 0 = 0]. *)
 #[export] Instance std_nat_div_mapping : OperationMapping (Ref Nat.div) :=
-  pure [] ["x"; "y"] (Cond (Arg "y") (Binop Div (Arg "x") (Arg "y")) (lit 0)).
+  pure [] ["x"; "y"] (Cond (Binop NotEqual (Arg "y") (lit 0)) (Binop Div (Arg "x") (Arg "y")) (lit 0)).
 (** [Nat.modulo] is C++ [%], with Rocq's [x mod 0 = x]. *)
 #[export] Instance std_nat_modulo_mapping : OperationMapping (Ref Nat.modulo) :=
-  pure [] ["x"; "y"] (Cond (Arg "y") (Binop Mod (Arg "x") (Arg "y")) (Arg "x")).
+  pure [] ["x"; "y"] (Cond (Binop NotEqual (Arg "y") (lit 0)) (Binop Mod (Arg "x") (Arg "y")) (Arg "x")).
 (** [Nat.double] is [n + n]; wraps at 2^64. *)
 #[export] Instance std_nat_double_mapping : OperationMapping (Ref Nat.double) :=
   pure [] ["n"] (Binop (Add Unchecked) (Arg "n") (Arg "n")).

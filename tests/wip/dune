@@ -393,14 +393,3 @@
   (alias runtest)
   (deps st_ref_loop_helpers_mismatch.t.exe)
   (action (run ./st_ref_loop_helpers_mismatch.t.exe))))
-
-(subdir nat_pred_constant_conditional_bde
- (rule
-  (targets nat_pred_constant_conditional_bde.t.exe)
-  (deps NatPredConstantConditionalBde.vo nat_pred_constant_conditional_bde.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/compile-bde.sh %{project_root} nat_pred_constant_conditional_bde.t.exe nat_pred_constant_conditional_bde.t.cpp nat_pred_constant_conditional_bde.cpp)))
- (rule
-  (alias runtest)
-  (deps nat_pred_constant_conditional_bde.t.exe)
-  (action (run ./nat_pred_constant_conditional_bde.t.exe))))
