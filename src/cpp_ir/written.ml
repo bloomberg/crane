@@ -24,6 +24,14 @@ let subscript_follows s =
   let s = String.trim s in
   String.length s > 0 && s.[0] = '['
 
+(** Whether the text [s], following a value, begins with a postfix
+    operator, which binds tighter than a prefix one: a member access, a
+    subscript, a call, an increment or decrement. *)
+let postfix_follows s =
+  let s = String.trim s in
+  let starts p = String.length s >= String.length p && String.sub s 0 (String.length p) = p in
+  member_follows s || List.exists starts ["["; "("; "++"; "--"]
+
 (** The identifiers written in [s], as whole tokens. *)
 let identifiers_of_text s =
   let n = String.length s in
@@ -194,6 +202,7 @@ let rec written_with_leading_pointer_operator : type p. p Expr.t -> bool = funct
   | Numeral (_, n) -> starts_with_pointer_operator n.text
   | Binary (op, lhs, _) -> (not (parenthesised_operand op lhs)) && written_with_leading_pointer_operator lhs
   | Method_call m -> written_with_leading_pointer_operator m.receiver
+  | Mapped_operation (_, e) -> written_with_leading_pointer_operator e
   | Foreign ((Constant | Call), fr) -> foreign_written_with_leading_pointer_operator fr
   | _ -> false
 

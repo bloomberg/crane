@@ -845,12 +845,31 @@ and instantiated_stmt ~boxing (s : stmt) : stmt =
 and instantiating ~boxing =
   rewriter ~expr:(instantiated_expr ~boxing) ~stmt:(instantiated_stmt ~boxing) ~type_:(instantiated_type ~boxing) ()
 
+(* A match's pieces with the scrutinee [scrut] parenthesised where it is
+   written with a leading prefix pointer operator and a postfix operator
+   follows it, [( *p).first]. *)
+let parenthesise_scrutinee scrut (ps : Custom_match.piece list) : Custom_match.piece list =
+  let lead = Cpp_ir.Written.written_with_leading_pointer_operator scrut in
+  let rec go (ps : Custom_match.piece list) : Custom_match.piece list =
+    match ps with
+    | Scrutinee _ :: rest ->
+      let rec postfix : Custom_match.piece list -> bool = function
+        | Text s :: rest when String.trim s = "" -> postfix rest
+        | Text s :: _ -> Cpp_ir.Written.postfix_follows s
+        | _ -> false
+      in
+      Scrutinee {parenthesised = lead && postfix rest} :: go rest
+    | p :: rest -> p :: go rest
+    | [] -> []
+  in
+  go ps
+
 (* A match template's pieces, on the scrutinee [scrut] it is written with. *)
 let match_pieces (m : phase Custom_match.t) scrut : Custom_match.piece list =
-  List.map
+  parenthesise_scrutinee scrut @@ List.map
     (function
       | Cpp_ir.Foreign_template.Text s -> Custom_match.Text s
-      | Scrut -> Scrutinee {parenthesised = Cpp_ir.Written.written_with_leading_pointer_operator scrut}
+      | Scrut -> Scrutinee {parenthesised = false}
       | Ty -> Matched_type
       | Ty_arg i -> Type_argument i
       | Body i -> Branch i
@@ -1018,9 +1037,7 @@ let drop_local_derefs (d : settled) : settled =
     (* A custom match's scrutinee written with its pointer operator was
        parenthesised; the local the dereference became is not. *)
     | Custom_match ({pieces = Instantiated ps; scrutinee; _} as m) ->
-      let parenthesised = Cpp_ir.Written.written_with_leading_pointer_operator scrutinee in
-      let ps = List.map (function Custom_match.Scrutinee _ -> Custom_match.Scrutinee {parenthesised} | p -> p) ps in
-      Custom_match {m with pieces = Instantiated ps}
+      Custom_match {m with pieces = Instantiated (parenthesise_scrutinee scrutinee ps)}
     | s -> s
   and rw () = rewriter ~expr:fe ~stmt:fs ~type_:same_type () in
   Map.decl (rw ()) d
