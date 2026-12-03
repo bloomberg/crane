@@ -51,8 +51,8 @@ int main() {
   std::string header = "doc_comments.h";
 
   // Check that doc comments appear as Doxygen /// comments, references
-  // translated: a parameter as @p, a declaration by its C++ name
-  ASSERT(file_contains(header, "/// DocComments::add computes the sum of two "
+  // translated: a parameter as @p, a declaration by its C++ name in code
+  ASSERT(file_contains(header, "/// `DocComments::add` computes the sum of two "
                                "natural numbers @p n and @p m."));
   // a paragraph is reflowed: its second source line joins the first
   ASSERT(file_contains(header, "works by structural recursion on @p n."));
@@ -60,8 +60,8 @@ int main() {
       header,
       "/// A simple pair holding two values of possibly different types."));
   ASSERT(file_contains(header,
-                       "/// DocComments::mylist is a polymorphic list type."));
-  ASSERT(file_contains(header, "\n  /// DocComments::mylist is a polymorphic "
+                       "/// `DocComments::mylist` is a polymorphic list type."));
+  ASSERT(file_contains(header, "\n  /// `DocComments::mylist` is a polymorphic "
                                "list type.\n  template"));
   ASSERT(file_contains(
       header, "/// The identity function: returns its argument unchanged."));
