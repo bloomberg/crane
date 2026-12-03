@@ -129,13 +129,17 @@ jobs:
               # its rule the same way. A test directory without a dune file (e.g.
               # a template harness) falls back to collecting every .cpp, as
               # before.
-              if [ -f "$test_dune" ]; then
+              # A directory may hold several drivers (let_in/ has
+              # bench_let_in.t.cpp beside let_in.t.cpp): the rule read is the
+              # one whose target is this driver's executable.
+              if [ -f "$test_dune" ] && grep -qF "(targets $test_name.t.exe)" "$test_dune"; then
                 cpp_sources=()
                 while IFS= read -r fname; do
                   cpp_sources+=("$fname")
                 done < <(
-                  awk '
-                    /compile-std\.sh/ || /compile-gmp\.sh/ || /compile-bde\.sh/ || /compile-boost\.sh/ { print; exit }
+                  awk -v exe="(targets $test_name.t.exe)" '
+                    index($0, exe) { found = 1 }
+                    found && (/compile-std\.sh/ || /compile-gmp\.sh/ || /compile-bde\.sh/ || /compile-boost\.sh/) { print; exit }
                   ' "$test_dune" | grep -oE '[A-Za-z0-9_./]+\.cpp' | grep -v '\.t\.cpp$'
                 )
               else
