@@ -648,6 +648,20 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id pl
     | _ -> as_value ()
     in
     let passed = Typed_checks.adapted ~before:arg_typed arg_expected_ty passed in
+    (* A value whose type the term does not name -- a local fixpoint's
+       result, declared at its Core type's grouping -- read at the
+       parameter as the call groups it ({!Coerce.crossing_plan}): a
+       variable or a global is crossed with the others once every argument
+       is lowered ({!eta_fun}). *)
+    let passed =
+      match (passed.ty, checked_slot) with
+      | Typed from, Exactly into
+        when passed == arg_typed
+             && (match strip_magic core_arg with Core.Expr.Bound_variable _ | Core.Expr.Global _ -> false | _ -> true) ->
+        let e = Coerce.into_slot ~origin:Crossing (Typed.typed from passed.expr) checked_slot in
+        if e == passed.expr then passed else Typed_checks.adapted_to (Some into) e
+      | _ -> passed
+    in
     Typed_checks.fit cx ~site:"argument" passed checked_slot;
     passed
   ) regular_core_args

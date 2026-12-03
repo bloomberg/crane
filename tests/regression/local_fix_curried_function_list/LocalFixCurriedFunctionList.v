@@ -2,16 +2,11 @@
     [list ((nat -> bool) -> (nat -> bool))], called where [hd_or] takes the
     list: the fixpoint's lambda is declared at the type with the elements'
     arrows flattened, [List<fn<bool(fn<bool(nat)>, nat)>>], while [hd_or]
-    is instantiated at the curried element type its type argument writes,
-    [fn<fn<bool(nat)>(fn<bool(nat)>)>] (typed fit, argument convert; no
-    matching function for call to 'hd_or' without the check).
-    Pre-existing on main.  Ephyra round 43.
-
-    Blocker: no conversion regroups the elements of a list, and the
-    fixpoint's declared type is read off its Core type alone; its result
-    would have to be declared at the grouping of the slot its one call
-    fills, which the lowering of the [let] binding it does not know.
-    Expected: [t] is 1. *)
+    is instantiated at the curried element type the slot of its result
+    writes, [fn<fn<bool(nat)>(fn<bool(nat)>)>] (typed fit, argument convert;
+    no matching function for call to 'hd_or' without the check).  The
+    fixpoint's result is now read at the parameter as the call groups it,
+    through [crane_convert].  Ephyra round 43.  Expected: [t] is 1. *)
 
 From Crane Require Import Mapping.NatInt.
 From Crane Require Extraction.
