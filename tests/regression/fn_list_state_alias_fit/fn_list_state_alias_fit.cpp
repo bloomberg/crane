@@ -2,7 +2,7 @@
 
 FnListStateAliasFit::st<uint64_t> FnListStateAliasFit::h(uint64_t k) {
   return hd_or<crane::fn<FnListStateAliasFit::st<uint64_t>(uint64_t)>>(
-      [](uint64_t) { return sret<uint64_t>(UINT64_C(0)); },
+      [](uint64_t) { return sret<uint64_t>(0); },
       List<crane::fn<FnListStateAliasFit::st<uint64_t>(uint64_t)>>::cons(
           [=](uint64_t j) { return sret<uint64_t>(j + k); },
           List<crane::fn<FnListStateAliasFit::st<uint64_t>(uint64_t)>>::nil()))(

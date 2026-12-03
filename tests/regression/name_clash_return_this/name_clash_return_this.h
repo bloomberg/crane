@@ -48,10 +48,10 @@ struct NameClashReturnThis {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &, const uint64_t &>
-  static P shape_rect(F0 &&f, F1 &&f0, const shape &s) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
+  static P shape_rect(F &&f, G &&f0, const shape &s) {
     if (std::holds_alternative<shape::Circle>(s.v())) {
       const auto &[n] = std::get<shape::Circle>(s.v());
       return f(n);
@@ -61,8 +61,8 @@ struct NameClashReturnThis {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P shape_rec(F0 &&f, F1 &&f0, const shape &s) {
+  template <typename P, typename F, typename G>
+  static P shape_rec(F &&f, G &&f0, const shape &s) {
     return shape_rect<P>(f, f0, s);
   }
 
@@ -74,6 +74,6 @@ struct NameClashReturnThis {
   static shape identity_or_double(const shape &s);
   /// Two shapes, return one of them based on a match on the other.
   static shape pick_shape(const shape &s1, shape s2);
-  /// Nested: match on result of a function that may return this
+  /// Nested: match on result of a function that may return this.
   static uint64_t nested_this(const shape &s);
 };

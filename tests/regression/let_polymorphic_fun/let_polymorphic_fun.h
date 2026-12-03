@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -69,24 +69,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -95,16 +85,15 @@ public:
 /// was translated first. The other two uses then have no matching overload.
 struct LetPolymorphicFun {
   template <typename T1>
-  static uint64_t run_crane_f(const T1 x, const List<T1> l) {
-    return List<T1>::cons(x, l).length();
+  static uint64_t run_crane_f(const T1, const List<T1> l) {
+    return l.length() + 1;
   }
 
   static inline const uint64_t run = []() {
     return run_crane_f(
-        UINT64_C(1), List<uint64_t>::cons(
-                         UINT64_C(2), List<uint64_t>::cons(
-                                          UINT64_C(3),
-                                          List<uint64_t>::nil()))) +
+        UINT64_C(1),
+        List<uint64_t>::cons(2,
+                             List<uint64_t>::cons(3, List<uint64_t>::nil()))) +
            run_crane_f(true, List<bool>::nil()) +
            run_crane_f(
                crane::fn([](uint64_t x) { return x + 1; }),

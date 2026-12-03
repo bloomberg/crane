@@ -1,7 +1,7 @@
 #include "mutual_loopify_acc.h"
 
 uint64_t MutualLoopifyAcc::tsum(uint64_t acc, const MutualLoopifyAcc::tree &t) {
-  // Explicit stack for the non-tail recursion of tsum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MutualLoopifyAcc::tree *t;
   };
@@ -17,20 +17,18 @@ uint64_t MutualLoopifyAcc::tsum(uint64_t acc, const MutualLoopifyAcc::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MutualLoopifyAcc::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MutualLoopifyAcc::tree &t = *t_ptr;
       if (std::holds_alternative<MutualLoopifyAcc::tree::Leaf>(t.v())) {
         const auto &[n] = std::get<MutualLoopifyAcc::tree::Leaf>(t.v());
         _result = acc + n;
       } else {
         const auto &[f] = std::get<MutualLoopifyAcc::tree::Node>(t.v());
-        auto &&_sv0 = *f;
-        if (std::holds_alternative<MutualLoopifyAcc::forest::Fnil>(_sv0.v())) {
+        if (std::holds_alternative<MutualLoopifyAcc::forest::Fnil>(f->v())) {
           _result = acc;
         } else {
           const auto &[t0, r] =
-              std::get<MutualLoopifyAcc::forest::Fcons>(_sv0.v());
+              std::get<MutualLoopifyAcc::forest::Fcons>(f->v());
           _stack.emplace_back(_after_tsum{r});
           _stack.emplace_back(_call{t0.get()});
         }
@@ -46,7 +44,7 @@ uint64_t MutualLoopifyAcc::tsum(uint64_t acc, const MutualLoopifyAcc::tree &t) {
 
 uint64_t MutualLoopifyAcc::fsum(uint64_t acc,
                                 const MutualLoopifyAcc::forest &f) {
-  // Explicit stack for the non-tail recursion of fsum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MutualLoopifyAcc::forest *f;
     uint64_t acc;
@@ -68,9 +66,9 @@ uint64_t MutualLoopifyAcc::fsum(uint64_t acc,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [f_ptr, acc] = std::move(std::get<_call>(_popped));
+      const MutualLoopifyAcc::forest &f = *std::get<_call>(_popped).f;
+      auto [_, acc] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MutualLoopifyAcc::forest &f = *f_ptr;
       if (std::holds_alternative<MutualLoopifyAcc::forest::Fnil>(f.v())) {
         _result = acc;
       } else {
@@ -79,9 +77,9 @@ uint64_t MutualLoopifyAcc::fsum(uint64_t acc,
         _stack.emplace_back(_call_tsum_entry{t.get(), acc});
       }
     } else if (std::holds_alternative<_call_tsum_entry>(_popped)) {
-      auto [t_ptr, acc0] = std::move(std::get<_call_tsum_entry>(_popped));
+      const MutualLoopifyAcc::tree &t = *std::get<_call_tsum_entry>(_popped).t;
+      auto [_, acc0] = std::move(std::get<_call_tsum_entry>(_popped));
       _stack.pop_back();
-      const MutualLoopifyAcc::tree &t = *t_ptr;
       if (std::holds_alternative<MutualLoopifyAcc::tree::Leaf>(t.v())) {
         const auto &[n] = std::get<MutualLoopifyAcc::tree::Leaf>(t.v());
         _result = acc0 + n;
@@ -90,9 +88,9 @@ uint64_t MutualLoopifyAcc::fsum(uint64_t acc,
         _stack.emplace_back(_call{f0.get(), acc0});
       }
     } else {
-      auto [r_ptr] = std::move(std::get<_after_first_tsum_entry>(_popped));
+      const MutualLoopifyAcc::forest &r =
+          *std::get<_after_first_tsum_entry>(_popped).r;
       _stack.pop_back();
-      const MutualLoopifyAcc::forest &r = *r_ptr;
       _stack.emplace_back(_call{&r, _result});
     }
   }
@@ -101,17 +99,15 @@ uint64_t MutualLoopifyAcc::fsum(uint64_t acc,
 
 MutualLoopifyAcc::tree MutualLoopifyAcc::chain(uint64_t n,
                                                MutualLoopifyAcc::tree acc) {
-  // Tail recursion as a loop.
   MutualLoopifyAcc::tree cur_acc = std::move(acc);
   while (n != 0) {
-    cur_acc = tree::node(
-        forest::fcons(std::move(cur_acc),
-                      forest::fcons(tree::leaf(UINT64_C(1)), forest::fnil())));
+    cur_acc = tree::node(forest::fcons(
+        std::move(cur_acc), forest::fcons(tree::leaf(1), forest::fnil())));
     --n;
   }
   return cur_acc;
 }
 
 uint64_t MutualLoopifyAcc::go(uint64_t n) {
-  return tsum(0, chain(n, tree::leaf(UINT64_C(0))));
+  return tsum(0, chain(n, tree::leaf(0)));
 }

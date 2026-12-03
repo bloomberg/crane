@@ -1,7 +1,7 @@
 #include "pendant_sumtree_roundtrip.h"
 
 uint64_t PendantSumtreeRoundtripCase::digit_to_nat(const T &d) {
-  return d.to_nat(UINT64_C(10));
+  return d.to_nat(10);
 }
 
 PendantSumtreeRoundtripCase::digit
@@ -12,10 +12,9 @@ PendantSumtreeRoundtripCase::digit_of_nat(uint64_t n) {
 uint64_t PendantSumtreeRoundtripCase::value_digits(uint64_t, const T0<T> &ds) {
   if (std::holds_alternative<T0<T>::Nil0>(ds.v())) {
     return 0;
-  } else {
-    const auto &[d, n0, tl] = std::get<T0<T>::Cons0>(ds.v());
-    return digit_to_nat(d) + 10 * value_digits(n0, *tl);
   }
+  const auto &[d, n0, tl] = std::get<T0<T>::Cons0>(ds.v());
+  return digit_to_nat(d) + 10 * value_digits(n0, *tl);
 }
 
 std::optional<T0<PendantSumtreeRoundtripCase::digit>>
@@ -24,23 +23,21 @@ PendantSumtreeRoundtripCase::list_to_vector_opt(uint64_t n, const List<T> &xs) {
     if (std::holds_alternative<List<T>::Nil>(xs.v())) {
       return std::make_optional<T0<PendantSumtreeRoundtripCase::digit>>(
           T0<T>::nil0());
-    } else {
-      return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
     }
+    return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
   } else {
     uint64_t n_ = n - 1;
     if (std::holds_alternative<List<T>::Nil>(xs.v())) {
       return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
-    } else {
-      const auto &[x, tl] = std::get<List<T>::Cons>(xs.v());
-      auto _cs = list_to_vector_opt(n_, *tl);
-      if (_cs.has_value()) {
-        const T0<T> &v = *_cs;
-        return std::make_optional<T0<PendantSumtreeRoundtripCase::digit>>(
-            T0<T>::cons0(x, n_, v));
-      }
-      return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
     }
+    const auto &[x, tl] = std::get<List<T>::Cons>(xs.v());
+    auto _cs = list_to_vector_opt(n_, *tl);
+    if (_cs.has_value()) {
+      const T0<T> &v = *_cs;
+      return std::make_optional<T0<PendantSumtreeRoundtripCase::digit>>(
+          T0<T>::cons0(x, n_, v));
+    }
+    return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
   }
 }
 
@@ -93,15 +90,12 @@ PendantSumtreeRoundtripCase::pendant_digits(
     const List<T0<T>> &l = *_cs;
     if (std::holds_alternative<List<T0<T>>::Nil>(l.v())) {
       return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
-    } else {
-      const auto &[ds, l0] = std::get<List<T0<T>>::Cons>(l.v());
-      auto &&_sv = *l0;
-      if (std::holds_alternative<List<T0<T>>::Nil>(_sv.v())) {
-        return std::make_optional<T0<PendantSumtreeRoundtripCase::digit>>(ds);
-      } else {
-        return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
-      }
     }
+    const auto &[ds, l0] = std::get<List<T0<T>>::Cons>(l.v());
+    if (std::holds_alternative<List<T0<T>>::Nil>(l0->v())) {
+      return std::make_optional<T0<PendantSumtreeRoundtripCase::digit>>(ds);
+    }
+    return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
   } else {
     return std::optional<T0<PendantSumtreeRoundtripCase::digit>>();
   }
@@ -124,14 +118,14 @@ List<std::optional<uint64_t>> PendantSumtreeRoundtripCase::ledger_values(
           SigT<uint64_t, PendantSumtreeRoundtripCase::CertifiedPendant>>::Nil>(
           l.v())) {
     return List<std::optional<uint64_t>>::nil();
-  } else {
-    const auto &[s, tl] = std::get<List<
-        SigT<uint64_t, PendantSumtreeRoundtripCase::CertifiedPendant>>::Cons>(
-        l.v());
-    const auto &[x, p] = s;
-    return List<std::optional<uint64_t>>::cons(pendant_value(x, p),
-                                               ledger_values(*tl));
   }
+  const auto &[s, tl] =
+      std::get<List<
+          SigT<uint64_t, PendantSumtreeRoundtripCase::CertifiedPendant>>::Cons>(
+          l.v());
+  const auto &[x, p] = s;
+  return List<std::optional<uint64_t>>::cons(pendant_value(x, p),
+                                             ledger_values(*tl));
 }
 
 bool PendantSumtreeRoundtripCase::group_sums_validb(
@@ -194,15 +188,13 @@ PendantSumtreeRoundtripCase::sumtree_leaves(
   } else {
     const auto &[_, children] =
         std::get<PendantSumtreeRoundtripCase::SumTree::SumNode>(st.v());
-    const List<PendantSumtreeRoundtripCase::SumTree> &children_value =
-        *children;
-    return children_value.template map<
+    return children->template map<
         List<PendantSumtreeRoundtripCase::CertifiedPendant>>(
         [=](PendantSumtreeRoundtripCase::SumTree _x0)
             -> List<PendantSumtreeRoundtripCase::CertifiedPendant> {
           return sumtree_leaves(n, _x0);
         })
-               .template concat<PendantSumtreeRoundtripCase::CertifiedPendant>();
+        .template concat<PendantSumtreeRoundtripCase::CertifiedPendant>();
   }
 }
 
@@ -211,22 +203,19 @@ uint64_t PendantSumtreeRoundtripCase::sumtree_depth(
   if (std::holds_alternative<PendantSumtreeRoundtripCase::SumTree::SumLeaf>(
           st.v())) {
     return 1;
-  } else {
-    const auto &[_, children] =
-        std::get<PendantSumtreeRoundtripCase::SumTree::SumNode>(st.v());
-    const List<PendantSumtreeRoundtripCase::SumTree> &children_value =
-        *children;
-    return children_value.template map<uint64_t>(
-        [=](PendantSumtreeRoundtripCase::SumTree _x0) -> uint64_t {
-          return sumtree_depth(n, _x0);
-        })
-               .template fold_right<uint64_t>(
-        [](uint64_t _x0, uint64_t _x1) -> uint64_t {
-          return std::max(_x0, _x1);
-        },
-        UINT64_C(0)) +
-           1;
   }
+  const auto &[_, children] =
+      std::get<PendantSumtreeRoundtripCase::SumTree::SumNode>(st.v());
+  return children->template map<uint64_t>(
+      [=](PendantSumtreeRoundtripCase::SumTree _x0) -> uint64_t {
+        return sumtree_depth(n, _x0);
+      })
+             .template fold_right<uint64_t>(
+                 [](uint64_t _x0, uint64_t _x1) -> uint64_t {
+                   return std::max(_x0, _x1);
+                 },
+                 UINT64_C(0)) +
+         1;
 }
 
 bool PendantSumtreeRoundtripCase::sumtree_validb_aux(
@@ -238,26 +227,22 @@ bool PendantSumtreeRoundtripCase::sumtree_validb_aux(
   if (std::holds_alternative<PendantSumtreeRoundtripCase::SumTree::SumLeaf>(
           st.v())) {
     return true;
-  } else {
-    const auto &[top, children] =
-        std::get<PendantSumtreeRoundtripCase::SumTree::SumNode>(st.v());
-    const List<PendantSumtreeRoundtripCase::SumTree> &children_value =
-        *children;
-    List<PendantSumtreeRoundtripCase::CertifiedPendant> child_tops =
-        children_value.template map<
-            PendantSumtreeRoundtripCase::CertifiedPendant>(
-            [=](PendantSumtreeRoundtripCase::SumTree _x0)
-                -> PendantSumtreeRoundtripCase::CertifiedPendant {
-              return sumtree_top(n, _x0);
-            });
-    PendantSumtreeRoundtripCase::PendantGroup g =
-        PendantGroup{top, std::move(child_tops)};
-    return group_sums_validb(n, g) &&
-           children_value.forallb([=](PendantSumtreeRoundtripCase::SumTree _x0)
-                                      -> bool {
-             return sumtree_validb_aux(n, fuel_, _x0);
-           });
   }
+  const auto &[top, children] =
+      std::get<PendantSumtreeRoundtripCase::SumTree::SumNode>(st.v());
+  List<PendantSumtreeRoundtripCase::CertifiedPendant> child_tops =
+      children->template map<PendantSumtreeRoundtripCase::CertifiedPendant>(
+          [=](PendantSumtreeRoundtripCase::SumTree _x0)
+              -> PendantSumtreeRoundtripCase::CertifiedPendant {
+            return sumtree_top(n, _x0);
+          });
+  PendantSumtreeRoundtripCase::PendantGroup g =
+      PendantGroup{top, std::move(child_tops)};
+  return group_sums_validb(n, g) &&
+         children->forallb([=](PendantSumtreeRoundtripCase::SumTree _x0)
+                               -> bool {
+           return sumtree_validb_aux(n, fuel_, _x0);
+         });
 }
 
 bool PendantSumtreeRoundtripCase::sumtree_validb(
@@ -292,17 +277,15 @@ bool PendantSumtreeRoundtripCase::nat_list_eqb(const List<uint64_t> &xs,
   if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
     if (std::holds_alternative<List<uint64_t>::Nil>(ys.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   } else {
     const auto &[x, xs_] = std::get<List<uint64_t>::Cons>(xs.v());
     if (std::holds_alternative<List<uint64_t>::Nil>(ys.v())) {
       return false;
-    } else {
-      const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(ys.v());
-      return x == y && nat_list_eqb(*xs_, *ys_);
     }
+    const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(ys.v());
+    return x == y && nat_list_eqb(*xs_, *ys_);
   }
 }
 
@@ -316,34 +299,27 @@ bool PendantSumtreeRoundtripCase::option_nat_eqb(std::optional<uint64_t> x,
     }
     return false;
   }
-  if (y.has_value()) {
-    return false;
-  }
-  return true;
+  return !y.has_value();
 }
 
 bool
 PendantSumtreeRoundtripCase::option_nat_is_some(std::optional<uint64_t> x) {
-  if (x.has_value()) {
-    return true;
-  }
-  return false;
+  return x.has_value();
 }
 
 T0<PendantSumtreeRoundtripCase::digit>
 PendantSumtreeRoundtripCase::digit_vec1(const T &a) {
   return T0<PendantSumtreeRoundtripCase::digit>::cons0(
-      a, UINT64_C(0), T0<PendantSumtreeRoundtripCase::digit>::nil0());
+      a, 0, T0<PendantSumtreeRoundtripCase::digit>::nil0());
 }
 
 T0<PendantSumtreeRoundtripCase::digit>
 PendantSumtreeRoundtripCase::digit_vec3(const T &a, const T &b, const T &c) {
   return T0<PendantSumtreeRoundtripCase::digit>::cons0(
-      a, UINT64_C(2),
+      a, 2,
       T0<PendantSumtreeRoundtripCase::digit>::cons0(
-          b, UINT64_C(1),
-          T0<PendantSumtreeRoundtripCase::digit>::cons0(
-              c, UINT64_C(0), T0<PendantSumtreeRoundtripCase::digit>::nil0())));
+          b, 1, T0<PendantSumtreeRoundtripCase::digit>::cons0(
+                    c, 0, T0<PendantSumtreeRoundtripCase::digit>::nil0())));
 }
 
 T Fin::of_nat_lt(uint64_t p, uint64_t n) {

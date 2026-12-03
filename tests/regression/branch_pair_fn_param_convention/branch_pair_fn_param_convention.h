@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -30,7 +30,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};

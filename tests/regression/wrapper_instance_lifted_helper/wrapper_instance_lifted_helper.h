@@ -25,7 +25,7 @@ struct Sizes {
 template <typename A> struct List;
 template <typename T1> uint64_t sized_pair_crane_len(const List<T1> xs);
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -88,10 +88,9 @@ public:
 template <typename T1> uint64_t sized_pair_crane_len(const List<T1> xs) {
   if (std::holds_alternative<typename List<T1>::Nil>(xs.v())) {
     return 0;
-  } else {
-    const auto &[_, r] = std::get<typename List<T1>::Cons>(xs.v());
-    return sized_pair_crane_len<T1>(*r) + 1;
   }
+  const auto &[_, r] = std::get<typename List<T1>::Cons>(xs.v());
+  return sized_pair_crane_len<T1>(*r) + 1;
 }
 
 struct sized_pair {
@@ -105,9 +104,7 @@ static_assert(Sized<sized_pair, std::pair<List<uint64_t>, List<bool>>>);
 
 struct WrapperInstanceLiftedHelper {
   static inline const uint64_t use = sized_pair::size(std::make_pair(
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+      List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())),
       List<bool>::cons(true, List<bool>::nil()))) +
                                      Sizes::twice(1);
 };

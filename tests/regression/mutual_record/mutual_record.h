@@ -4,12 +4,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -134,26 +144,26 @@ struct MutualRecord {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P department_rect(F0 &&f, const department &d) {
+  template <typename P, typename F>
+  static P department_rect(F &&f, const department &d) {
     const auto &[n, l] = std::get<department::Mk_department>(d.v());
     return f(n, *l);
   }
 
-  template <typename P, typename F0>
-  static P department_rec(F0 &&f, const department &d) {
+  template <typename P, typename F>
+  static P department_rec(F &&f, const department &d) {
     return department_rect<P>(f, d);
   }
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &, const uint64_t &>
-  static P employee_rect(F0 &&f, const employee &e) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
+  static P employee_rect(F &&f, const employee &e) {
     const auto &[n, n0] = std::get<employee::Mk_employee>(e.v());
     return f(n, n0);
   }
 
-  template <typename P, typename F0>
-  static P employee_rec(F0 &&f, const employee &e) {
+  template <typename P, typename F>
+  static P employee_rec(F &&f, const employee &e) {
     return employee_rect<P>(f, e);
   }
 
@@ -165,17 +175,11 @@ struct MutualRecord {
   static uint64_t emp_list_salary(const List<employee> &l);
   static uint64_t dept_count(const department &d);
   static uint64_t emp_list_count(const List<employee> &l);
-  static inline const employee emp1 =
-      employee::mk_employee(UINT64_C(1), UINT64_C(50));
-  static inline const employee emp2 =
-      employee::mk_employee(UINT64_C(2), UINT64_C(60));
-  static inline const employee emp3 =
-      employee::mk_employee(UINT64_C(3), UINT64_C(70));
-  static inline const department test_dept = department::mk_department(
-      UINT64_C(100),
-      List<employee>::cons(
-          emp1, List<employee>::cons(
-                    emp2, List<employee>::cons(emp3, List<employee>::nil()))));
+  static inline const employee emp1 = employee::mk_employee(1, 50);
+  static inline const employee emp2 = employee::mk_employee(2, 60);
+  static inline const employee emp3 = employee::mk_employee(3, 70);
+  static inline const department test_dept =
+      department::mk_department(100, List<employee>::of({emp1, emp2, emp3}));
   static inline const uint64_t test_total_salary = dept_total_salary(test_dept);
   static inline const uint64_t test_dept_count = dept_count(test_dept);
   static inline const uint64_t test_dept_id = dept_id(test_dept);

@@ -63,33 +63,28 @@ struct SharedVariantReuse {
     const variant_t &v() const { return v_; }
 
     std::optional<uint64_t> find(uint64_t k) const {
-      // Tail recursion as a loop.
       const tree *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
-          return std::optional<uint64_t>();
+      while (const auto *n = crane::get_if<Node>(&cur->v())) {
+        const auto &[l, k_, v, r] = *n;
+        if (k < k_) {
+          cur = l.get();
+        } else if (k_ < k) {
+          cur = r.get();
         } else {
-          const auto &[l, k_, v, r] = crane::get<tree::Node>(_sv.v());
-          if (k < k_) {
-            cur = l.get();
-          } else if (k_ < k) {
-            cur = r.get();
-          } else {
-            return std::make_optional<uint64_t>(v);
-          }
+          return std::make_optional<uint64_t>(v);
         }
       }
+      return std::optional<uint64_t>();
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -119,11 +114,10 @@ struct SharedVariantReuse {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, n0, t1] = crane::get<tree::Node>(_sv.v());
+            const auto &[t0, n, n0, t1] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, n0, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -136,10 +130,10 @@ struct SharedVariantReuse {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, n0, t1_ptr, tree_rect_result] =
+          const tree &t1 = *crane::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, n0, _, tree_rect_result] =
               std::move(crane::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result = f0(*t0, std::move(tree_rect_result), n, n0, t1,
                        std::move(_result));
         }
@@ -196,7 +190,7 @@ struct SharedVariantReuse {
     uint64_t total() const {
       const lst *_self = this;
 
-      // Explicit stack for the non-tail recursion of total.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const lst *_self;
       };
@@ -214,11 +208,10 @@ struct SharedVariantReuse {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<lst::Nil>(_sv.v())) {
+          if (crane::holds_alternative<Nil>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[x, xs] = crane::get<lst::Cons>(_sv.v());
+            const auto &[x, xs] = crane::get<Cons>(_self->v());
             _stack.emplace_back(_after_total{x});
             _stack.emplace_back(_call{xs.get()});
           }
@@ -231,14 +224,14 @@ struct SharedVariantReuse {
       return _result;
     }
 
-    template <typename P, typename F1> P lst_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P lst_rec(P f, F &&f0) const {
       return this->template lst_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P lst_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P lst_rect(P f, F &&f0) const {
       const lst *_self = this;
 
-      // Explicit stack for the non-tail recursion of lst_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const lst *_self;
       };
@@ -257,11 +250,10 @@ struct SharedVariantReuse {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<lst::Nil>(_sv.v())) {
+          if (crane::holds_alternative<Nil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[n, l0] = crane::get<lst::Cons>(_sv.v());
+            const auto &[n, l0] = crane::get<Cons>(_self->v());
             _stack.emplace_back(_after_lst_rect{n, l0});
             _stack.emplace_back(_call{l0.get()});
           }

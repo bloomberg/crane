@@ -28,7 +28,7 @@
 /// - `h` occurs exactly once in the branch, so move-on-last-use fires and emits
 /// `std::move(a0)`.
 ///
-/// Crane used to emit
+/// Crane used to emit.
 ///
 /// {`auto& [a0, a1] = std::get<Mycons>(o.v_mut()); return pack::pack0(std::move(a0), osum(o));`}
 ///
@@ -102,7 +102,7 @@ struct CtorArgMoveAlias {
     uint64_t isum() const {
       const inner *_self = this;
 
-      // Explicit stack for the non-tail recursion of isum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const inner *_self;
       };
@@ -120,11 +120,10 @@ struct CtorArgMoveAlias {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<inner::INil>(_sv.v())) {
+          if (std::holds_alternative<INil>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[x, xs] = std::get<inner::ICons>(_sv.v());
+            const auto &[x, xs] = std::get<ICons>(_self->v());
             _stack.emplace_back(_after_isum{x});
             _stack.emplace_back(_call{xs.get()});
           }
@@ -137,14 +136,14 @@ struct CtorArgMoveAlias {
       return _result;
     }
 
-    template <typename P, typename F1> P inner_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P inner_rec(P f, F &&f0) const {
       return this->template inner_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P inner_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P inner_rect(P f, F &&f0) const {
       const inner *_self = this;
 
-      // Explicit stack for the non-tail recursion of inner_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const inner *_self;
       };
@@ -163,11 +162,10 @@ struct CtorArgMoveAlias {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<inner::INil>(_sv.v())) {
+          if (std::holds_alternative<INil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[n, i0] = std::get<inner::ICons>(_sv.v());
+            const auto &[n, i0] = std::get<ICons>(_self->v());
             _stack.emplace_back(_after_inner_rect{n, i0});
             _stack.emplace_back(_call{i0.get()});
           }
@@ -239,14 +237,14 @@ struct CtorArgMoveAlias {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -265,11 +263,10 @@ struct CtorArgMoveAlias {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            const auto &[y, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -321,10 +318,10 @@ struct CtorArgMoveAlias {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const inner &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const mylist<inner> &>
-  static P pack_rect(F0 &&f, F1 &&f0, const pack &p) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const inner &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const mylist<inner> &>
+  static P pack_rect(F &&f, G &&f0, const pack &p) {
     if (std::holds_alternative<pack::Pack0>(p.v())) {
       const auto &[i, n] = std::get<pack::Pack0>(p.v());
       return f(i, n);
@@ -334,8 +331,8 @@ struct CtorArgMoveAlias {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P pack_rec(F0 &&f, F1 &&f0, const pack &p) {
+  template <typename P, typename F, typename G>
+  static P pack_rec(F &&f, G &&f0, const pack &p) {
     return pack_rect<P>(f, f0, p);
   }
 

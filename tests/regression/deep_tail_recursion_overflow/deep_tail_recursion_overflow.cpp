@@ -3,7 +3,6 @@
 DeepTailRecursionOverflow::chain
 DeepTailRecursionOverflow::build(uint64_t n,
                                  DeepTailRecursionOverflow::chain acc) {
-  // Tail recursion as a loop.
   DeepTailRecursionOverflow::chain cur_acc = std::move(acc);
   while (n != 0) {
     uint64_t k = n - 1;
@@ -15,7 +14,7 @@ DeepTailRecursionOverflow::build(uint64_t n,
 
 uint64_t
 DeepTailRecursionOverflow::total_of(const DeepTailRecursionOverflow::chain &c) {
-  // Explicit stack for the non-tail recursion of total_of.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const DeepTailRecursionOverflow::chain *c;
   };
@@ -31,9 +30,8 @@ DeepTailRecursionOverflow::total_of(const DeepTailRecursionOverflow::chain &c) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [c_ptr] = std::move(std::get<_call>(_popped));
+      const DeepTailRecursionOverflow::chain &c = *std::get<_call>(_popped).c;
       _stack.pop_back();
-      const DeepTailRecursionOverflow::chain &c = *c_ptr;
       if (std::holds_alternative<DeepTailRecursionOverflow::chain::End_>(c.v())) {
         const auto &[n] =
             std::get<DeepTailRecursionOverflow::chain::End_>(c.v());

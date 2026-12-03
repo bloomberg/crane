@@ -10,9 +10,9 @@
 #include "arena.h"
 #include "small_vector.h"
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -76,24 +76,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -175,26 +168,24 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
+  template <typename T1, typename F> T1 tree_rect(T1 f, F &&f0) const {
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
       return f;
-    } else {
-      const auto &[t0, y, t1] = std::get<typename Tree<A>::Node>(this->v());
-      return f0(*t0, t0->template tree_rect<T1>(f, f0), y, *t1,
-                t1->template tree_rect<T1>(f, f0));
     }
+    const auto &[t0, y, t1] = std::get<typename Tree<A>::Node>(this->v());
+    return f0(*t0, t0->template tree_rect<T1>(f, f0), y, *t1,
+              t1->template tree_rect<T1>(f, f0));
   }
 
-  template <typename T1, typename F1> T1 tree_rec(T1 f, F1 &&f0) const {
+  template <typename T1, typename F> T1 tree_rec(T1 f, F &&f0) const {
     return this->template tree_rect<T1>(std::move(f), f0);
   }
 
   Nat size() const {
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
       return Nat::s(Nat::o());
-    } else {
-      const auto &[l, _, r] = std::get<typename Tree<A>::Node>(this->v());
-      return Nat::s(Nat::o()).add(l->size()).add(r->size());
     }
+    const auto &[l, _, r] = std::get<typename Tree<A>::Node>(this->v());
+    return Nat::s(l->size()).add(r->size());
   }
 };

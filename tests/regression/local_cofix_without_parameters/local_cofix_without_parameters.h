@@ -20,7 +20,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -79,12 +79,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -102,11 +102,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -119,31 +118,26 @@ public:
     return _result;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
 struct LocalCofixWithoutParameters {
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct Cons_ {
+    template <typename S0 = stream> struct Cons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using Cons = Cons_<>;
@@ -187,10 +181,10 @@ struct LocalCofixWithoutParameters {
   static inline const uint64_t result =
       hd(zeros_or(true)) + hd(zeros_or(false)) +
       take(4, ones_then(List<uint64_t>::cons(
-                  UINT64_C(5),
-                  List<uint64_t>::cons(UINT64_C(6),
+                  5,
+                  List<uint64_t>::cons(6,
                                        List<uint64_t>::nil()))))
           .template fold_left<uint64_t>(
-          [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-          UINT64_C(0));
+              [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+              UINT64_C(0));
 };

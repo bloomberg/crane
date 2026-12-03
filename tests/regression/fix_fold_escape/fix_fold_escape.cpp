@@ -25,20 +25,18 @@ uint64_t FixFoldEscape::apply_head(const List<crane::fn<uint64_t(uint64_t)>> &l,
                                    uint64_t x) {
   if (std::holds_alternative<List<crane::fn<uint64_t(uint64_t)>>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[f, _] =
-        std::get<List<crane::fn<uint64_t(uint64_t)>>::Cons>(l.v());
-    return f(x);
   }
+  const auto &[f, _] =
+      std::get<List<crane::fn<uint64_t(uint64_t)>>::Cons>(l.v());
+  return f(x);
 }
 
 uint64_t FixFoldEscape::sum_apply(const List<crane::fn<uint64_t(uint64_t)>> &l,
                                   uint64_t x) {
   if (std::holds_alternative<List<crane::fn<uint64_t(uint64_t)>>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[f, rest] =
-        std::get<List<crane::fn<uint64_t(uint64_t)>>::Cons>(l.v());
-    return f(x) + sum_apply(*rest, x);
   }
+  const auto &[f, rest] =
+      std::get<List<crane::fn<uint64_t(uint64_t)>>::Cons>(l.v());
+  return f(x) + sum_apply(*rest, x);
 }

@@ -74,9 +74,9 @@ struct NestedTreePairLiteral {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
-  static P tree_rect(F0 &&f, F1 &&f0, const tree &t) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const crane::obj &>
+  static P tree_rect(F &&f, G &&f0, const tree &t) {
     if (std::holds_alternative<tree::Lf>(t.v())) {
       const auto &[y] = std::get<tree::Lf>(t.v());
       return crane_any_cast<P>(f(y));
@@ -86,9 +86,9 @@ struct NestedTreePairLiteral {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
-  static P tree_rec(F0 &&f, F1 &&f0, const tree &t) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const crane::obj &>
+  static P tree_rec(F &&f, G &&f0, const tree &t) {
     if (std::holds_alternative<tree::Lf>(t.v())) {
       const auto &[y] = std::get<tree::Lf>(t.v());
       return crane_any_cast<P>(f(y));

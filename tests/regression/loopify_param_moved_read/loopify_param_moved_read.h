@@ -21,11 +21,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -61,7 +60,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -119,27 +118,9 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
-    const List<A> *cur = this;
-    T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
-    }
-  }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -161,7 +142,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -220,26 +201,16 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Length
+  /// Length.
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const String *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, s_] = std::get<String::String0>(_sv.v());
-        ++_pending;
-        cur = s_.get();
-      }
+    while (const auto *s = std::get_if<String0>(&cur->v())) {
+      const auto &[_, s_] = *s;
+      ++_pending;
+      cur = s_.get();
     }
+    return _pending;
   }
 };
 
@@ -321,9 +292,9 @@ struct LoopifyParamMovedRead {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -349,9 +320,8 @@ struct LoopifyParamMovedRead {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -360,38 +330,31 @@ struct LoopifyParamMovedRead {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [l, v, r_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree &r = *std::get<_after_first_tree_rect>(_popped).r;
+        auto [l, v, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &r = *r_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(l), v, &r, std::move(_result)});
         _stack.emplace_back(_call{&r});
       } else {
-        auto [l, v, r_ptr, tree_rect_result] =
+        const tree &r = *std::get<_after_second_tree_rect>(_popped).r;
+        auto [l, v, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &r = *r_ptr;
         _result = f0(*l, std::move(tree_rect_result), v, r, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
-  static Sum<List<uint64_t>, String> g(const tree &t, String s);
+  static Sum<List<uint64_t>, String> g(const tree &t, const String &s);
   static inline const uint64_t result = []() {
-    auto &&_sv = g(
-        tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-        String::string0(
-            Ascii::ascii0(true, false, false, false, false, true, true, false),
-            String::string0(Ascii::ascii0(false, true, false, false, false,
-                                          true, true, false),
-                            String::emptystring())));
+    auto &&_sv = Sum<List<uint64_t>, String>::inr(String::emptystring());
     if (std::holds_alternative<Sum<List<uint64_t>, String>::Inl>(_sv.v())) {
       return UINT64_C(7);
     } else {

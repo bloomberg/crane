@@ -40,7 +40,7 @@ std::string BlockTemplateTypes::test_mixed() {
     }
     return " loses";
   }())
-             .substr(0, 16777211);
+      .substr(0, 16777211);
 }
 
 uint64_t BlockTemplateTypes::test_nat_arith() {

@@ -15,6 +15,5 @@ struct LowercaseEponymousRecord {
     state set_x(uint64_t n) const { return state{n, this->y}; }
   };
 
-  static inline const state example =
-      state{UINT64_C(0), UINT64_C(0)}.set_x(UINT64_C(42));
+  static inline const state example = state{0, 0}.set_x(42);
 };

@@ -11,8 +11,7 @@ RecursiveUnderPair::c RecursiveUnderPair::build(uint64_t n) {
 uint64_t RecursiveUnderPair::depth(const RecursiveUnderPair::c &x) {
   if (std::holds_alternative<RecursiveUnderPair::c::Stop>(x.v())) {
     return 0;
-  } else {
-    const auto &[p] = std::get<RecursiveUnderPair::c::N>(x.v());
-    return depth(p->second) + 1;
   }
+  const auto &[p] = std::get<RecursiveUnderPair::c::N>(x.v());
+  return depth(p->second) + 1;
 }

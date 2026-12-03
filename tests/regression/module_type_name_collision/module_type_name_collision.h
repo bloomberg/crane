@@ -10,7 +10,7 @@
 ///
 /// Expected: one of the two is renamed. Actual: error: redefinition of 'Monad'
 /// as different kind of symbol error: 'Monad' is not a class, namespace, or
-/// enumeration
+/// enumeration.
 ///
 /// `Crane Extraction Blacklist Monad` works around it by renaming the module.
 /// This test also shows the instance-qualification bug of
@@ -52,9 +52,9 @@ struct ModuleTypeNameCollision {
   static Opt<Nat> use(Nat n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -116,24 +116,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -141,9 +134,9 @@ public:
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 template <typename X> struct Opt {
@@ -168,15 +161,15 @@ public:
 
   explicit Opt(Some _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Opt(const Opt<CraneU> &_other)
+  template <typename U>
+  Opt(const Opt<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Opt<CraneU>::None>(_other.v())) {
+          if (std::holds_alternative<typename Opt<U>::None>(_other.v())) {
             return None{};
           } else {
-            const auto &[x] = std::get<typename Opt<CraneU>::Some>(_other.v());
+            const auto &[x] = std::get<typename Opt<U>::Some>(_other.v());
             return Some{[&]() -> X {
-              if constexpr (crane_convertible<X, const CraneU &>) {
+              if constexpr (crane_convertible<X, const U &>) {
                 return crane_convert<X>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -198,20 +191,19 @@ public:
 };
 
 struct opt_monad {
-  template <typename CraneA0> using m = Opt<CraneA0>;
+  template <typename A0> using m = Opt<A0>;
 
-  template <typename CraneA0> static Opt<CraneA0> ret(CraneA0 x) {
-    return Opt<CraneA0>::some(std::move(x));
+  template <typename A0> static Opt<A0> ret(A0 x) {
+    return Opt<A0>::some(std::move(x));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static Opt<CraneA1> bind(Opt<CraneA0> c, crane::fn<Opt<CraneA1>(CraneA0)> k) {
-    if (std::holds_alternative<typename Opt<CraneA0>::None>(c.v_mut())) {
-      return Opt<CraneA1>::none();
-    } else {
-      auto &[x] = std::get<typename Opt<CraneA0>::Some>(c.v_mut());
-      return k(std::move(x));
+  template <typename A0, typename A1>
+  static Opt<A1> bind(Opt<A0> c, crane::fn<Opt<A1>(A0)> k) {
+    if (std::holds_alternative<typename Opt<A0>::None>(c.v())) {
+      return Opt<A1>::none();
     }
+    auto &[x] = std::get<typename Opt<A0>::Some>(c.v_mut());
+    return k(std::move(x));
   }
 };
 
@@ -223,8 +215,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

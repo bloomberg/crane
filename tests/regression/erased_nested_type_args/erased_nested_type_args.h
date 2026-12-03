@@ -4,15 +4,15 @@
 /// references to the nested alternative types of its own argument lose their
 /// template argument.
 ///
-/// `EOU_monad::bind` is emitted at `std::any`, and its body reads
+/// `EOU_monad::bind` is emitted at `std::any`, and its body reads.
 ///
-/// std::holds_alternative\<typename EOU::Raise_error\>(c.v())
+/// std::holds_alternative\<typename EOU::Raise_error\>(c.v()).
 ///
-/// where `c` has type `EOU<std::any>`. The bare EOU needs the argument the rest
-/// of the signature already has.
+/// where `c` has type `EOU<std::any>`. The bare `EOU` needs the argument the
+/// rest of the signature already has.
 ///
 /// Expected: `typename EOU<std::any>::Raise_error`. Actual: error: use of class
-/// template 'EOU' requires template arguments note: template is declared here
+/// template 'EOU' requires template arguments note: template is declared here.
 ///
 /// Three occurrences here; one per `std::get`/`std::holds_alternative` on a
 /// constructor of the erased type.
@@ -39,12 +39,12 @@ concept Monad = requires {
                 crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
-template <typename CraneInst, typename I>
+template <typename Inst, typename I>
 concept Ops = requires {
   {
-    CraneInst::madd(std::declval<I>(), std::declval<I>())
+    Inst::madd(std::declval<I>(), std::declval<I>())
   } -> std::convertible_to<EOU<I>>;
-  { CraneInst::mzero() } -> std::convertible_to<I>;
+  { Inst::mzero() } -> std::convertible_to<I>;
 };
 struct Nat;
 
@@ -52,9 +52,9 @@ struct ErasedNestedTypeArgs {
   static EOU<Nat> use(const Nat &n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -116,24 +116,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -167,19 +160,17 @@ public:
 
   explicit EOU(Raise_ret _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  EOU(const EOU<CraneU> &_other)
+  template <typename U>
+  EOU(const EOU<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<CraneU>::Raise_error>(
-                  _other.v())) {
+          if (std::holds_alternative<typename EOU<U>::Raise_error>(_other.v())) {
             const auto &[s] =
-                std::get<typename EOU<CraneU>::Raise_error>(_other.v());
+                std::get<typename EOU<U>::Raise_error>(_other.v());
             return Raise_error{s};
           } else {
-            const auto &[x] =
-                std::get<typename EOU<CraneU>::Raise_ret>(_other.v());
+            const auto &[x] = std::get<typename EOU<U>::Raise_ret>(_other.v());
             return Raise_ret{[&]() -> X {
-              if constexpr (crane_convertible<X, const CraneU &>) {
+              if constexpr (crane_convertible<X, const U &>) {
                 return crane_convert<X>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -201,10 +192,10 @@ public:
 };
 
 struct EOU_monad {
-  template <typename CraneA0> using m = EOU<CraneA0>;
+  template <typename A0> using m = EOU<A0>;
 
-  template <typename CraneA0> static EOU<CraneA0> ret(CraneA0 x) {
-    return EOU<CraneA0>::raise_ret(std::move(x));
+  template <typename A0> static EOU<A0> ret(A0 x) {
+    return EOU<A0>::raise_ret(std::move(x));
   }
 
   static EOU<crane::obj> bind(EOU<crane::obj> c,

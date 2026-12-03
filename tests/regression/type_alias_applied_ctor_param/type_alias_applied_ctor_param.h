@@ -8,9 +8,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -75,7 +75,7 @@ struct TypeAliasAppliedCtorParam {
   /// template \<typename f, typename a\> using ap = f\<a\>; ...
   /// ap\<F\<std::any\>, Nat\> a0;
   ///
-  /// error: expected ';' after alias declaration error: expected '\>'
+  /// error: expected ';' after alias declaration error: expected '\>'.
   ///
   /// `f` needs to be `template <typename> class f`, and the use site must pass
   /// `F`, not `F<std::any>`.
@@ -88,8 +88,8 @@ struct TypeAliasAppliedCtorParam {
     // ACCESSORS
     holder<F> clone() const { return {a0}; }
 
-    template <typename CraneU> operator holder<CraneU>() const {
-      return {crane_convert<ap<CraneU, Nat>>(a0)};
+    template <typename U> operator holder<U>() const {
+      return {crane_convert<ap<U, Nat>>(a0)};
     }
 
     // CREATORS

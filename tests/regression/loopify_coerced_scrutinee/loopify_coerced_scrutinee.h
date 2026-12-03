@@ -136,11 +136,11 @@ struct LoopifyCoercedScrutinee {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1, typename F2, typename F3>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const bool &>
-  static P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const expr &e) {
-    // Explicit stack for the non-tail recursion of expr_rect.
+  template <typename P, typename F, typename G, typename H, typename I>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const bool &>
+  static P expr_rect(F &&f, G &&f0, H &&f1, I &&f2, const expr &e) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const expr *e;
     };
@@ -179,9 +179,8 @@ struct LoopifyCoercedScrutinee {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [e_ptr] = std::move(std::get<_call>(_popped));
+        const expr &e = *std::get<_call>(_popped).e;
         _stack.pop_back();
-        const expr &e = *e_ptr;
         if (std::holds_alternative<expr::Lit>(e.v())) {
           const auto &[n] = std::get<expr::Lit>(e.v());
           _result = f(n);
@@ -198,30 +197,29 @@ struct LoopifyCoercedScrutinee {
           _stack.emplace_back(_call{e0.get()});
         }
       } else if (std::holds_alternative<_after_first_expr_rect>(_popped)) {
-        auto [e0, e1_ptr, e2_ptr] =
-            std::move(std::get<_after_first_expr_rect>(_popped));
+        const expr &e1 = *std::get<_after_first_expr_rect>(_popped).e1;
+        const expr &e2 = *std::get<_after_first_expr_rect>(_popped).e2;
+        auto [e0, _, _] = std::move(std::get<_after_first_expr_rect>(_popped));
         _stack.pop_back();
-        const expr &e1 = *e1_ptr;
-        const expr &e2 = *e2_ptr;
         _stack.emplace_back(_after_second_expr_rect{std::move(e0), &e1, &e2,
                                                     std::move(_result)});
         _stack.emplace_back(_call{&e1});
       } else if (std::holds_alternative<_after_second_expr_rect>(_popped)) {
-        auto [e0, e1_ptr, e2_ptr, expr_rect_result] =
+        const expr &e1 = *std::get<_after_second_expr_rect>(_popped).e1;
+        const expr &e2 = *std::get<_after_second_expr_rect>(_popped).e2;
+        auto [e0, _, _, expr_rect_result] =
             std::move(std::get<_after_second_expr_rect>(_popped));
         _stack.pop_back();
-        const expr &e1 = *e1_ptr;
-        const expr &e2 = *e2_ptr;
         _stack.emplace_back(_after_third_expr_rect{std::move(e0), &e1, &e2,
                                                    std::move(expr_rect_result),
                                                    std::move(_result)});
         _stack.emplace_back(_call{&e2});
       } else if (std::holds_alternative<_after_third_expr_rect>(_popped)) {
-        auto [e0, e1_ptr, e2_ptr, expr_rect_result_0, expr_rect_result_1] =
+        const expr &e1 = *std::get<_after_third_expr_rect>(_popped).e1;
+        const expr &e2 = *std::get<_after_third_expr_rect>(_popped).e2;
+        auto [e0, _, _, expr_rect_result_0, expr_rect_result_1] =
             std::move(std::get<_after_third_expr_rect>(_popped));
         _stack.pop_back();
-        const expr &e1 = *e1_ptr;
-        const expr &e2 = *e2_ptr;
         _result = crane_any_cast<P>(
             f1(*e0, std::move(expr_rect_result_0), e1,
                std::move(expr_rect_result_1), e2, std::move(_result)));
@@ -234,11 +232,11 @@ struct LoopifyCoercedScrutinee {
     return _result;
   }
 
-  template <typename P, typename F0, typename F1, typename F2, typename F3>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const bool &>
-  static P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const expr &e) {
-    // Explicit stack for the non-tail recursion of expr_rec.
+  template <typename P, typename F, typename G, typename H, typename I>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const bool &>
+  static P expr_rec(F &&f, G &&f0, H &&f1, I &&f2, const expr &e) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const expr *e;
     };
@@ -277,9 +275,8 @@ struct LoopifyCoercedScrutinee {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [e_ptr] = std::move(std::get<_call>(_popped));
+        const expr &e = *std::get<_call>(_popped).e;
         _stack.pop_back();
-        const expr &e = *e_ptr;
         if (std::holds_alternative<expr::Lit>(e.v())) {
           const auto &[n] = std::get<expr::Lit>(e.v());
           _result = f(n);
@@ -296,31 +293,30 @@ struct LoopifyCoercedScrutinee {
           _stack.emplace_back(_call{e0.get()});
         }
       } else if (std::holds_alternative<_after_first_expr_rec>(_popped)) {
-        auto [e0, e1_ptr, e2_ptr] =
-            std::move(std::get<_after_first_expr_rec>(_popped));
+        const expr &e1 = *std::get<_after_first_expr_rec>(_popped).e1;
+        const expr &e2 = *std::get<_after_first_expr_rec>(_popped).e2;
+        auto [e0, _, _] = std::move(std::get<_after_first_expr_rec>(_popped));
         _stack.pop_back();
-        const expr &e1 = *e1_ptr;
-        const expr &e2 = *e2_ptr;
         _stack.emplace_back(
             _after_second_expr_rec{std::move(e0), &e1, &e2,
                                    std::move(_result)});
         _stack.emplace_back(_call{&e1});
       } else if (std::holds_alternative<_after_second_expr_rec>(_popped)) {
-        auto [e0, e1_ptr, e2_ptr, expr_rec_result] =
+        const expr &e1 = *std::get<_after_second_expr_rec>(_popped).e1;
+        const expr &e2 = *std::get<_after_second_expr_rec>(_popped).e2;
+        auto [e0, _, _, expr_rec_result] =
             std::move(std::get<_after_second_expr_rec>(_popped));
         _stack.pop_back();
-        const expr &e1 = *e1_ptr;
-        const expr &e2 = *e2_ptr;
         _stack.emplace_back(_after_third_expr_rec{std::move(e0), &e1, &e2,
                                                   std::move(expr_rec_result),
                                                   std::move(_result)});
         _stack.emplace_back(_call{&e2});
       } else if (std::holds_alternative<_after_third_expr_rec>(_popped)) {
-        auto [e0, e1_ptr, e2_ptr, expr_rec_result_0, expr_rec_result_1] =
+        const expr &e1 = *std::get<_after_third_expr_rec>(_popped).e1;
+        const expr &e2 = *std::get<_after_third_expr_rec>(_popped).e2;
+        auto [e0, _, _, expr_rec_result_0, expr_rec_result_1] =
             std::move(std::get<_after_third_expr_rec>(_popped));
         _stack.pop_back();
-        const expr &e1 = *e1_ptr;
-        const expr &e2 = *e2_ptr;
         _result = crane_any_cast<P>(
             f1(*e0, std::move(expr_rec_result_0), e1,
                std::move(expr_rec_result_1), e2, std::move(_result)));

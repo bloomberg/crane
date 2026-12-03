@@ -3,7 +3,7 @@
 std::pair<LoopifyPairs::list<uint64_t>, LoopifyPairs::list<uint64_t>>
 LoopifyPairs::unzip(const LoopifyPairs::list<std::pair<uint64_t,
                                                        uint64_t>> &l) {
-  // Explicit stack for the non-tail recursion of unzip.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyPairs::list<std::pair<uint64_t, uint64_t>> *l;
   };
@@ -21,9 +21,9 @@ LoopifyPairs::unzip(const LoopifyPairs::list<std::pair<uint64_t,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyPairs::list<std::pair<uint64_t, uint64_t>> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const LoopifyPairs::list<std::pair<uint64_t, uint64_t>> &l = *l_ptr;
       if (std::holds_alternative<
               LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Nil>(l.v())) {
         _result = std::make_pair(list<uint64_t>::nil(), list<uint64_t>::nil());
@@ -50,7 +50,7 @@ std::pair<LoopifyPairs::list<uint64_t>,
           std::pair<LoopifyPairs::list<uint64_t>, LoopifyPairs::list<uint64_t>>>
 LoopifyPairs::partition3(uint64_t pivot,
                          const LoopifyPairs::list<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of partition3.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyPairs::list<uint64_t> *l;
   };
@@ -69,9 +69,8 @@ LoopifyPairs::partition3(uint64_t pivot,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyPairs::list<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const LoopifyPairs::list<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<LoopifyPairs::list<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(
             list<uint64_t>::nil(),
@@ -108,7 +107,7 @@ LoopifyPairs::partition3(uint64_t pivot,
 
 std::pair<uint64_t, uint64_t>
 LoopifyPairs::min_max(const LoopifyPairs::list<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of min_max.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyPairs::list<uint64_t> *l;
   };
@@ -124,16 +123,14 @@ LoopifyPairs::min_max(const LoopifyPairs::list<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyPairs::list<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const LoopifyPairs::list<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<LoopifyPairs::list<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
         const auto &[x, xs] =
             std::get<LoopifyPairs::list<uint64_t>::Cons>(l.v());
-        auto &&_sv = *xs;
-        if (std::holds_alternative<LoopifyPairs::list<uint64_t>::Nil>(_sv.v())) {
+        if (std::holds_alternative<LoopifyPairs::list<uint64_t>::Nil>(xs->v())) {
           _result = std::make_pair(x, x);
         } else {
           _stack.emplace_back(_after_min_max{x});
@@ -152,7 +149,7 @@ LoopifyPairs::min_max(const LoopifyPairs::list<uint64_t> &l) {
 
 std::pair<uint64_t, uint64_t>
 LoopifyPairs::sum_and_count(const LoopifyPairs::list<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of sum_and_count.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyPairs::list<uint64_t> *l;
   };
@@ -168,9 +165,8 @@ LoopifyPairs::sum_and_count(const LoopifyPairs::list<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyPairs::list<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const LoopifyPairs::list<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<LoopifyPairs::list<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
@@ -191,7 +187,7 @@ LoopifyPairs::sum_and_count(const LoopifyPairs::list<uint64_t> &l) {
 
 std::pair<uint64_t, std::pair<uint64_t, uint64_t>>
 LoopifyPairs::sum_prod_count(const LoopifyPairs::list<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of sum_prod_count.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyPairs::list<uint64_t> *l;
   };
@@ -207,9 +203,8 @@ LoopifyPairs::sum_prod_count(const LoopifyPairs::list<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyPairs::list<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const LoopifyPairs::list<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<LoopifyPairs::list<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(UINT64_C(0),
                                  std::make_pair(UINT64_C(1), UINT64_C(0)));
@@ -237,33 +232,29 @@ LoopifyPairs::list<uint64_t> LoopifyPairs::lookup_all(
   std::optional<LoopifyPairs::list<uint64_t>> _root{};
   std::shared_ptr<LoopifyPairs::list<uint64_t>> *_write = nullptr;
   const LoopifyPairs::list<std::pair<uint64_t, uint64_t>> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<
-            LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Nil>(cur_l->v())) {
-      auto _value = list<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<LoopifyPairs::list<uint64_t>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[p, xs] =
-          std::get<LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Cons>(
-              cur_l->v());
-      const auto &[k, v] = p;
-      if (k == key) {
-        auto _cell = LoopifyPairs::list<uint64_t>::Cons(v, nullptr);
-        LoopifyPairs::list<uint64_t> &_node =
-            _write ? *(*_write = std::make_shared<LoopifyPairs::list<uint64_t>>(
-                           std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<LoopifyPairs::list<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        continue;
-      }
+  while (
+      const auto *c =
+          std::get_if<LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Cons>(
+              &cur_l->v())) {
+    const auto &[p, xs] = *c;
+    const auto &[k, v] = p;
+    if (k == key) {
+      auto _cell = LoopifyPairs::list<uint64_t>::Cons(v, nullptr);
+      LoopifyPairs::list<uint64_t> &_node =
+          _write ? *(*_write = std::make_shared<LoopifyPairs::list<uint64_t>>(
+                         std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<LoopifyPairs::list<uint64_t>::Cons>(_node.v_mut()).l;
       cur_l = xs.get();
       continue;
     }
+    cur_l = xs.get();
+    continue;
   }
+  auto _value = list<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<LoopifyPairs::list<uint64_t>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
@@ -275,34 +266,30 @@ LoopifyPairs::list<std::pair<uint64_t, uint64_t>> LoopifyPairs::swap_pairs(
   std::shared_ptr<LoopifyPairs::list<std::pair<uint64_t, uint64_t>>> *_write =
       nullptr;
   const LoopifyPairs::list<std::pair<uint64_t, uint64_t>> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<
-            LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Nil>(cur_l->v())) {
-      auto _value = list<std::pair<uint64_t, uint64_t>>::nil();
-      (_write ? *(*_write = std::make_shared<
-                      LoopifyPairs::list<std::pair<uint64_t, uint64_t>>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[p, xs] =
-          std::get<LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Cons>(
-              cur_l->v());
-      const auto &[a, b] = p;
-      auto _cell = LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Cons(
-          std::make_pair(b, a), nullptr);
-      LoopifyPairs::list<std::pair<uint64_t, uint64_t>> &_node =
-          _write ? *(*_write = std::make_shared<
-                         LoopifyPairs::list<std::pair<uint64_t, uint64_t>>>(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write =
-          &std::get<LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Cons>(
-              _node.v_mut())
-              .l;
-      cur_l = xs.get();
-      continue;
-    }
+  while (
+      const auto *c =
+          std::get_if<LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Cons>(
+              &cur_l->v())) {
+    const auto &[p, xs] = *c;
+    const auto &[a, b] = p;
+    auto _cell = LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Cons(
+        std::make_pair(b, a), nullptr);
+    LoopifyPairs::list<std::pair<uint64_t, uint64_t>> &_node =
+        _write ? *(*_write = std::make_shared<
+                       LoopifyPairs::list<std::pair<uint64_t, uint64_t>>>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<LoopifyPairs::list<std::pair<uint64_t, uint64_t>>::Cons>(
+            _node.v_mut())
+            .l;
+    cur_l = xs.get();
+    continue;
   }
+  auto _value = list<std::pair<uint64_t, uint64_t>>::nil();
+  (_write ? *(*_write = std::make_shared<
+                  LoopifyPairs::list<std::pair<uint64_t, uint64_t>>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }

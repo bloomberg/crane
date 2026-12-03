@@ -5,12 +5,14 @@
 #include <atomic>
 #include <concepts>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -34,17 +36,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -60,6 +61,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -125,7 +134,7 @@ struct DepRecord {
   struct nat_magma {
     using carrier = uint64_t;
 
-    constexpr static uint64_t op(uint64_t a0, uint64_t a1) { return a0 + a1; }
+    static constexpr uint64_t op(uint64_t n, uint64_t m) { return n + m; }
   };
 
   static_assert(Magma<nat_magma>);
@@ -133,7 +142,7 @@ struct DepRecord {
   struct bool_magma {
     using carrier = bool;
 
-    constexpr static bool op(bool a0, bool a1) { return a0 && a1; }
+    static constexpr bool op(bool b1, bool b2) { return b1 && b2; }
   };
 
   static_assert(Magma<bool_magma>);
@@ -142,9 +151,9 @@ struct DepRecord {
   struct nat_monoid {
     using m_carrier = uint64_t;
 
-    constexpr static uint64_t m_op(uint64_t a0, uint64_t a1) { return a0 + a1; }
+    static constexpr uint64_t m_op(uint64_t n, uint64_t m) { return n + m; }
 
-    constexpr static uint64_t m_id() { return 0; }
+    static constexpr uint64_t m_id() { return 0; }
   };
 
   static_assert(Monoid<nat_monoid>);
@@ -152,9 +161,9 @@ struct DepRecord {
   struct nat_mul_monoid {
     using m_carrier = uint64_t;
 
-    constexpr static uint64_t m_op(uint64_t a0, uint64_t a1) { return a0 * a1; }
+    static constexpr uint64_t m_op(uint64_t n, uint64_t m) { return n * m; }
 
-    constexpr static uint64_t m_id() { return 1; }
+    static constexpr uint64_t m_id() { return 1; }
   };
 
   static_assert(Monoid<nat_mul_monoid>);
@@ -165,29 +174,16 @@ struct DepRecord {
     if (std::holds_alternative<typename List<typename MonoidI::m_carrier>::Nil>(
             l.v())) {
       return MonoidI::m_id();
-    } else {
-      const auto &[x, rest] =
-          std::get<typename List<typename MonoidI::m_carrier>::Cons>(l.v());
-      return MonoidI::m_op(x, mfold<MonoidI>(*rest));
     }
+    const auto &[x, rest] =
+        std::get<typename List<typename MonoidI::m_carrier>::Cons>(l.v());
+    return MonoidI::m_op(x, mfold<MonoidI>(*rest));
   }
 
-  static inline const uint64_t test_fold_add =
-      crane::any_cast<uint64_t>(
-          mfold<nat_monoid>(List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(
-                  UINT64_C(2),
-                  List<uint64_t>::cons(
-                      UINT64_C(3),
-                      List<uint64_t>::cons(UINT64_C(4),
-                                           List<uint64_t>::nil()))))));
-  static inline const uint64_t test_fold_mul =
-      crane::any_cast<uint64_t>(mfold<nat_mul_monoid>(List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(
-              UINT64_C(3),
-              List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil())))));
+  static inline const uint64_t test_fold_add = crane::any_cast<uint64_t>(
+      mfold<nat_monoid>(List<uint64_t>::of({1, 2, 3, 4})));
+  static inline const uint64_t test_fold_mul = crane::any_cast<uint64_t>(
+      mfold<nat_mul_monoid>(List<uint64_t>::of({2, 3, 4})));
   enum class Tag { TNAT, TBOOL };
 
   template <typename P> static P tag_rect(P f, P f0, Tag t) {

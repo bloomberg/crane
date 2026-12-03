@@ -40,19 +40,18 @@ struct IifeNameClash {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P wrapper_rect(F0 &&f, P f0, const wrapper &w) {
-    if (std::holds_alternative<wrapper::Wrap>(w.v())) {
-      const auto &[n] = std::get<wrapper::Wrap>(w.v());
-      return f(n);
-    } else {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P wrapper_rect(F &&f, P f0, const wrapper &w) {
+    if (std::holds_alternative<wrapper::Empty>(w.v())) {
       return f0;
     }
+    const auto &[n] = std::get<wrapper::Wrap>(w.v());
+    return f(n);
   }
 
-  template <typename P, typename F0>
-  static P wrapper_rec(F0 &&f, P f0, const wrapper &w) {
+  template <typename P, typename F>
+  static P wrapper_rec(F &&f, P f0, const wrapper &w) {
     return wrapper_rect<P>(f, std::move(f0), w);
   }
 

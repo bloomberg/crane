@@ -13,24 +13,20 @@ List<uint64_t> LoopifyCombinatorics::remove(uint64_t x,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x == y) {
-        auto _value = *ys;
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
-      auto _cell = List<uint64_t>::Cons(y, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = ys.get();
-      continue;
     }
+    const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (x == y) {
+      auto _value = *ys;
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    auto _cell = List<uint64_t>::Cons(y, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = ys.get();
   }
   return std::move(*_root);
 }
@@ -42,32 +38,28 @@ LoopifyCombinatorics::map_cons(uint64_t x, const List<List<uint64_t>> &lsts) {
   std::optional<List<List<uint64_t>>> _root{};
   std::shared_ptr<List<List<uint64_t>>> *_write = nullptr;
   const List<List<uint64_t>> *cur_lsts = &lsts;
-  while (true) {
-    if (std::holds_alternative<List<List<uint64_t>>::Nil>(cur_lsts->v())) {
-      auto _value = List<List<uint64_t>>::nil();
-      (_write ? *(*_write =
-                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[p, ps] = std::get<List<List<uint64_t>>::Cons>(cur_lsts->v());
-      auto _cell =
-          List<List<uint64_t>>::Cons(List<uint64_t>::cons(x, p), nullptr);
-      List<List<uint64_t>> &_node =
-          _write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-      cur_lsts = ps.get();
-      continue;
-    }
+  while (const auto *c =
+             std::get_if<List<List<uint64_t>>::Cons>(&cur_lsts->v())) {
+    const auto &[p, ps] = *c;
+    auto _cell =
+        List<List<uint64_t>>::Cons(List<uint64_t>::cons(x, p), nullptr);
+    List<List<uint64_t>> &_node =
+        _write ? *(*_write =
+                       std::make_shared<List<List<uint64_t>>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_lsts = ps.get();
   }
+  auto _value = List<List<uint64_t>>::nil();
+  (_write ? *(*_write =
+                  std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 List<List<uint64_t>> LoopifyCombinatorics::perms_choices_fuel(
     uint64_t fuel, const List<uint64_t> &choices, const List<uint64_t> &orig) {
-  // Explicit stack for the non-tail recursion of perms_choices_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> orig;
     List<uint64_t> choices;
@@ -105,10 +97,10 @@ List<List<uint64_t>> LoopifyCombinatorics::perms_choices_fuel(
         _result = List<List<uint64_t>>::nil();
       } else {
         uint64_t f = fuel - 1;
-        if (std::holds_alternative<List<uint64_t>::Nil>(choices.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(choices.v())) {
           _result = List<List<uint64_t>>::nil();
         } else {
-          auto &[x, xs] = std::get<List<uint64_t>::Cons>(choices.v_mut());
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(choices.v());
           List<uint64_t> remaining = remove(x, orig);
           if (std::holds_alternative<List<uint64_t>::Nil>(remaining.v())) {
             _stack.emplace_back(_after_perms_choices_fuel{x});
@@ -123,10 +115,8 @@ List<List<uint64_t>> LoopifyCombinatorics::perms_choices_fuel(
     } else if (std::holds_alternative<_after_perms_choices_fuel>(_popped)) {
       auto [x] = std::move(std::get<_after_perms_choices_fuel>(_popped));
       _stack.pop_back();
-      _result =
-          map_cons(x, List<List<uint64_t>>::cons(List<uint64_t>::nil(),
-                                                 List<List<uint64_t>>::nil()))
-              .app(std::move(_result));
+      _result = List<List<uint64_t>>::cons(
+          List<uint64_t>::cons(x, List<uint64_t>::nil()), std::move(_result));
     } else if (std::holds_alternative<_after_first_perms_choices_fuel>(_popped)) {
       auto [f, x, xs, orig] =
           std::move(std::get<_after_first_perms_choices_fuel>(_popped));
@@ -150,33 +140,23 @@ LoopifyCombinatorics::permutations_fuel(uint64_t fuel,
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<List<uint64_t>>::cons(List<uint64_t>::nil(),
                                       List<List<uint64_t>>::nil());
-  } else {
-    return perms_choices_fuel(fuel, l, l);
   }
+  return perms_choices_fuel(fuel, l, l);
 }
 
 uint64_t LoopifyCombinatorics::len_list(const List<uint64_t> &l) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[_, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      ++_pending;
-      cur_l = xs.get();
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[_, xs] = *c;
+    ++_pending;
+    cur_l = xs.get();
   }
+  return _pending;
 }
 
 uint64_t LoopifyCombinatorics::factorial_impl(uint64_t n) {
-  // Explicit stack for the non-tail recursion of factorial_impl.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -217,7 +197,7 @@ LoopifyCombinatorics::permutations(const List<uint64_t> &l) {
 
 List<List<uint64_t>>
 LoopifyCombinatorics::subsequences(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of subsequences.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -233,9 +213,8 @@ LoopifyCombinatorics::subsequences(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = List<List<uint64_t>>::cons(List<uint64_t>::nil(),
                                              List<List<uint64_t>>::nil());
@@ -250,7 +229,7 @@ LoopifyCombinatorics::subsequences(const List<uint64_t> &l) {
       List<List<uint64_t>> rest = std::move(_result);
       auto map_prepend =
           [&](const List<List<uint64_t>> &lst) -> List<List<uint64_t>> {
-            // Explicit stack for the non-tail recursion of map_prepend.
+            // _stack holds the calls still to run and the work left after each.
             struct _call {
               const List<List<uint64_t>> *lst;
             };
@@ -266,9 +245,8 @@ LoopifyCombinatorics::subsequences(const List<uint64_t> &l) {
             while (!_stack.empty()) {
               _frame &_popped = _stack.back();
               if (std::holds_alternative<_call>(_popped)) {
-                auto [lst_ptr] = std::move(std::get<_call>(_popped));
+                const List<List<uint64_t>> &lst = *std::get<_call>(_popped).lst;
                 _stack.pop_back();
-                const List<List<uint64_t>> &lst = *lst_ptr;
                 if (std::holds_alternative<List<List<uint64_t>>::Nil>(lst.v())) {
                   _result = List<List<uint64_t>>::nil();
                 } else {
@@ -299,35 +277,29 @@ LoopifyCombinatorics::map_pairs(uint64_t y, const List<uint64_t> &l) {
   std::optional<List<std::pair<uint64_t, uint64_t>>> _root{};
   std::shared_ptr<List<std::pair<uint64_t, uint64_t>>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
-      (_write ? *(*_write =
-                      std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                          std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(
-          std::make_pair(x, y), nullptr);
-      List<std::pair<uint64_t, uint64_t>> &_node = _write
-          ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                  std::move(_cell)))
-          : _root.emplace(std::move(_cell));
-      _write =
-          &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
-      cur_l = xs.get();
-      continue;
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(std::make_pair(x, y),
+                                                           nullptr);
+    List<std::pair<uint64_t, uint64_t>> &_node = _write
+        ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                std::move(_cell)))
+        : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_l = xs.get();
   }
+  auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
+  (_write ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 List<std::pair<uint64_t, uint64_t>>
 LoopifyCombinatorics::cartesian(const List<uint64_t> &l1,
                                 const List<uint64_t> &l2) {
-  // Explicit stack for the non-tail recursion of cartesian.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l2;
   };
@@ -343,9 +315,8 @@ LoopifyCombinatorics::cartesian(const List<uint64_t> &l1,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l2_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l2 = *std::get<_call>(_popped).l2;
       _stack.pop_back();
-      const List<uint64_t> &l2 = *l2_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l2.v())) {
         _result = List<std::pair<uint64_t, uint64_t>>::nil();
       } else {
@@ -368,7 +339,7 @@ List<List<uint64_t>> LoopifyCombinatorics::power_set(const List<uint64_t> &l) {
 
 List<List<uint64_t>>
 LoopifyCombinatorics::insert_everywhere(uint64_t x, const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of insert_everywhere.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -385,9 +356,8 @@ LoopifyCombinatorics::insert_everywhere(uint64_t x, const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = List<List<uint64_t>>::cons(
             List<uint64_t>::cons(x, List<uint64_t>::nil()),
@@ -403,7 +373,7 @@ LoopifyCombinatorics::insert_everywhere(uint64_t x, const List<uint64_t> &l) {
       List<List<uint64_t>> rest = std::move(_result);
       auto prepend_y =
           [&](const List<List<uint64_t>> &lsts) -> List<List<uint64_t>> {
-            // Explicit stack for the non-tail recursion of prepend_y.
+            // _stack holds the calls still to run and the work left after each.
             struct _call {
               const List<List<uint64_t>> *lsts;
             };
@@ -419,9 +389,9 @@ LoopifyCombinatorics::insert_everywhere(uint64_t x, const List<uint64_t> &l) {
             while (!_stack.empty()) {
               _frame &_popped = _stack.back();
               if (std::holds_alternative<_call>(_popped)) {
-                auto [lsts_ptr] = std::move(std::get<_call>(_popped));
+                const List<List<uint64_t>> &lsts =
+                    *std::get<_call>(_popped).lsts;
                 _stack.pop_back();
-                const List<List<uint64_t>> &lsts = *lsts_ptr;
                 if (std::holds_alternative<List<List<uint64_t>>::Nil>(lsts.v())) {
                   _result = List<List<uint64_t>>::nil();
                 } else {
@@ -448,7 +418,7 @@ LoopifyCombinatorics::insert_everywhere(uint64_t x, const List<uint64_t> &l) {
 }
 
 bool LoopifyCombinatorics::elem(uint64_t x, const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of elem.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -464,9 +434,8 @@ bool LoopifyCombinatorics::elem(uint64_t x, const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = false;
       } else {
@@ -489,7 +458,7 @@ uint64_t LoopifyCombinatorics::len_impl(const List<uint64_t> &l) {
 
 List<uint64_t> LoopifyCombinatorics::dedup_fuel(uint64_t fuel,
                                                 const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of dedup_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
     uint64_t fuel;
@@ -506,9 +475,9 @@ List<uint64_t> LoopifyCombinatorics::dedup_fuel(uint64_t fuel,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr, fuel] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
+      auto [_, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (fuel == 0) {
         _result = List<uint64_t>::nil();
       } else {

@@ -33,30 +33,29 @@ struct MonadClassTypeConstructor {
     return MonI::template mret<A>(x);
   }
 
-  template <Mon MonI, typename A, typename B, typename F1>
+  template <Mon MonI, typename A, typename B, typename F>
   static typename MonI::template M<B> mbind(typename MonI::template M<A> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
     return MonI::template mbind<A, B>(std::move(x), x0);
   }
 
   template <typename A> using Opt = std::optional<A>;
 
   struct MOpt {
-    template <typename CraneA0> using M = std::optional<CraneA0>;
+    template <typename A0> using M = std::optional<A0>;
 
-    template <typename CraneA0> static std::optional<CraneA0> mret(CraneA0 a) {
-      return std::make_optional<CraneA0>(std::move(a));
+    template <typename A0> static std::optional<A0> mret(A0 a) {
+      return std::make_optional<A0>(std::move(a));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static std::optional<CraneA1>
-    mbind(std::optional<CraneA0> m,
-          crane::fn<std::optional<CraneA1>(CraneA0)> f) {
+    template <typename A0, typename A1>
+    static std::optional<A1> mbind(std::optional<A0> m,
+                                   crane::fn<std::optional<A1>(A0)> f) {
       if (m.has_value()) {
-        const CraneA0 &a = *m;
+        const A0 &a = *m;
         return f(a);
       }
-      return std::optional<CraneA1>();
+      return std::optional<A1>();
     }
   };
 

@@ -96,9 +96,9 @@ struct LoopifyPairOptionChild {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -115,9 +115,8 @@ struct LoopifyPairOptionChild {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -134,8 +133,8 @@ struct LoopifyPairOptionChild {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 

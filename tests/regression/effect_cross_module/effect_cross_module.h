@@ -15,7 +15,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -76,25 +76,25 @@ public:
 };
 
 struct EffectCrossModule {
-  /// Inner module defines a helper that returns a value
+  /// Inner module defines a helper that returns a value.
   struct Inner {
     static void greet(const std::string &name);
     static std::string ask_name();
 
-    /// Function taking a callback
-    template <typename A, typename F0> static A with_greeting(F0 &&f) {
+    /// Function taking a callback.
+    template <typename A, typename F> static A with_greeting(F &&f) {
       std::string name = ask_name();
       greet(name);
       return f(std::move(name));
     }
   };
 
-  /// Outer code uses Inner's definitions
+  /// Outer code uses Inner's definitions.
   static void test_greet();
   static std::string test_ask_name();
   static int64_t test_with_greeting();
-  /// Use Inner's helper in a recursive function
+  /// Use Inner's helper in a recursive function.
   static void greet_all(const List<std::string> &names);
-  /// Use two effects from different modules
+  /// Use two effects from different modules.
   static std::string combined_io_op();
 };

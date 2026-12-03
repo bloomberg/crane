@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -79,18 +79,13 @@ struct LiftedLocalFixDropsCapture {
   template <typename A> static uint64_t f(const A &x, uint64_t n) {
     const List<std::pair<bool, A>> &l = List<std::pair<bool, A>>::cons(
         std::make_pair(false, x), List<std::pair<bool, A>>::nil());
-    // Tail recursion as a loop.
     const List<std::pair<bool, A>> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename List<std::pair<bool, A>>::Nil>(
-              cur_l->v())) {
-        return n;
-      } else {
-        const auto &[_, r] =
-            std::get<typename List<std::pair<bool, A>>::Cons>(cur_l->v());
-        cur_l = r.get();
-      }
+    while (const auto *c = std::get_if<typename List<std::pair<bool, A>>::Cons>(
+               &cur_l->v())) {
+      const auto &[_, r] = *c;
+      cur_l = r.get();
     }
+    return n;
   }
 
   static inline const uint64_t t = f<bool>(true, 7);

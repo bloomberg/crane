@@ -13,7 +13,7 @@
 /// not `std::optional<std::any>`. Diagnostic: error: no matching function for
 /// call to 'tfmap' note: no known conversion from '(lambda)' to
 /// 'std::type_identity_t\<TFunctor\<std::optional\<std::any\>\>\>' (The list
-/// analogue, tfunctor_record_list_field, passes.)
+/// analogue, tfunctor_record_list_field, passes.).
 ///
 /// Reduced from Vellvm, `Syntax/Traversal.v` `TFunctor_global` over
 /// `LLVMAst.global`'s `g_exp : option exp`:
@@ -30,9 +30,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -89,28 +89,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 
   Nat add(Nat m) const {
@@ -119,24 +112,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -152,26 +138,26 @@ concept TFunctor = requires {
 };
 
 struct TfunctorRecordOptionField {
-  template <TFunctor TFunctorI, typename U, typename V, typename F0>
+  template <TFunctor TFunctorI, typename U, typename V, typename F>
   static typename TFunctorI::template T<V>
-  tfmap(F0 &&f, typename TFunctorI::template T<U> x) {
+  tfmap(F &&f, typename TFunctorI::template T<U> x) {
     return TFunctorI::template tfmap<U, V>(f, std::move(x));
   }
 
   template <TFunctor TFunctorI> struct TFunctor_option {
-    template <typename CraneA0>
-    using T = std::optional<typename TFunctorI::template T<CraneA0>>;
+    template <typename A0>
+    using T = std::optional<typename TFunctorI::template T<A0>>;
 
-    template <typename CraneA0, typename CraneA1>
-    static std::optional<typename TFunctorI::template T<CraneA1>>
-    tfmap(crane::fn<CraneA1(CraneA0)> f,
-          std::optional<typename TFunctorI::template T<CraneA0>> ot) {
+    template <typename A0, typename A1>
+    static std::optional<typename TFunctorI::template T<A1>>
+    tfmap(crane::fn<A1(A0)> f,
+          std::optional<typename TFunctorI::template T<A0>> ot) {
       if (ot.has_value()) {
-        const typename TFunctorI::template T<CraneA0> &t = *ot;
-        return std::make_optional<typename TFunctorI::template T<CraneA1>>(
-            TFunctorI::template tfmap<CraneA0, CraneA1>(std::move(f), t));
+        const typename TFunctorI::template T<A0> &t = *ot;
+        return std::make_optional<typename TFunctorI::template T<A1>>(
+            TFunctorI::template tfmap<A0, A1>(std::move(f), t));
       }
-      return std::optional<typename TFunctorI::template T<CraneA1>>();
+      return std::optional<typename TFunctorI::template T<A1>>();
     }
   };
 
@@ -199,13 +185,13 @@ struct TfunctorRecordOptionField {
 
     explicit exp(Neg _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    exp(const exp<CraneU> &_other)
+    template <typename U>
+    exp(const exp<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename exp<CraneU>::Lit>(_other.v())) {
-              const auto &[t] = std::get<typename exp<CraneU>::Lit>(_other.v());
+            if (std::holds_alternative<typename exp<U>::Lit>(_other.v())) {
+              const auto &[t] = std::get<typename exp<U>::Lit>(_other.v());
               return Lit{[&]() -> T {
-                if constexpr (crane_convertible<T, const CraneU &>) {
+                if constexpr (crane_convertible<T, const U &>) {
                   return crane_convert<T>(t);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -213,7 +199,7 @@ struct TfunctorRecordOptionField {
                 }
               }()};
             } else {
-              const auto &[e] = std::get<typename exp<CraneU>::Neg>(_other.v());
+              const auto &[e] = std::get<typename exp<U>::Neg>(_other.v());
               return Neg{e ? std::make_shared<exp<T>>(crane_convert<exp<T>>(*e))
                            : nullptr};
             }
@@ -255,9 +241,9 @@ struct TfunctorRecordOptionField {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T, typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const T &>
-  static P exp_rect(F0 &&f, F1 &&f0, const exp<T> &e) {
+  template <typename T, typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const T &>
+  static P exp_rect(F &&f, G &&f0, const exp<T> &e) {
     if (std::holds_alternative<typename exp<T>::Lit>(e.v())) {
       const auto &[t] = std::get<typename exp<T>::Lit>(e.v());
       return f(t);
@@ -267,8 +253,8 @@ struct TfunctorRecordOptionField {
     }
   }
 
-  template <typename T, typename P, typename F0, typename F1>
-  static P exp_rec(F0 &&f, F1 &&f0, const exp<T> &e) {
+  template <typename T, typename P, typename F, typename G>
+  static P exp_rec(F &&f, G &&f0, const exp<T> &e) {
     return exp_rect<T, P>(f, f0, e);
   }
 
@@ -277,30 +263,30 @@ struct TfunctorRecordOptionField {
     std::optional<exp<T>> g_exp;
 
     // ACCESSORS
-    template <typename CraneU> operator global<CraneU>() const {
-      return {[&]() -> CraneU {
-                if constexpr (crane_convertible<CraneU, const T &>) {
-                  return crane_convert<CraneU>(g_typ);
+    template <typename U> operator global<U>() const {
+      return {[&]() -> U {
+                if constexpr (crane_convertible<U, const T &>) {
+                  return crane_convert<U>(g_typ);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }(),
-              std::optional<exp<CraneU>>(g_exp)};
+              std::optional<exp<U>>(g_exp)};
     }
   };
 
   struct TFunctor_exp {
-    template <typename CraneA0> using T = exp<CraneA0>;
+    template <typename A0> using T = exp<A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static exp<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, exp<CraneA0> e) {
-      if (std::holds_alternative<typename exp<CraneA0>::Lit>(e.v_mut())) {
-        auto &[t] = std::get<typename exp<CraneA0>::Lit>(e.v_mut());
-        return exp<CraneA1>::lit(f(std::move(t)));
+    template <typename A0, typename A1>
+    static exp<A1> tfmap(crane::fn<A1(A0)> f, exp<A0> e) {
+      if (std::holds_alternative<typename exp<A0>::Lit>(e.v_mut())) {
+        auto &[t] = std::get<typename exp<A0>::Lit>(e.v_mut());
+        return exp<A1>::lit(f(std::move(t)));
       } else {
-        auto &[e_] = std::get<typename exp<CraneA0>::Neg>(e.v_mut());
-        return exp<CraneA1>::neg(TFunctor_exp::tfmap(std::move(f), *e_));
+        auto &[e_] = std::get<typename exp<A0>::Neg>(e.v_mut());
+        return exp<A1>::neg(TFunctor_exp::tfmap(std::move(f), *e_));
       }
     }
   };
@@ -308,15 +294,13 @@ struct TfunctorRecordOptionField {
   static_assert(TFunctor<TFunctor_exp>);
 
   struct TFunctor_global {
-    template <typename CraneA0> using T = global<CraneA0>;
+    template <typename A0> using T = global<A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static global<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f,
-                                 global<CraneA0> g) {
-      return global<CraneA1>{
+    template <typename A0, typename A1>
+    static global<A1> tfmap(crane::fn<A1(A0)> f, global<A0> g) {
+      return global<A1>{
           f(g.g_typ),
-          TFunctor_option<TFunctor_exp>::template tfmap<CraneA0, CraneA1>(
-              f, g.g_exp)};
+          TFunctor_option<TFunctor_exp>::template tfmap<A0, A1>(f, g.g_exp)};
     }
   };
 
@@ -331,12 +315,12 @@ struct TfunctorRecordOptionField {
   static inline const bool is_five = []() -> bool {
     if (g1.g_exp.has_value()) {
       const exp<Nat> &e = *g1.g_exp;
-      if (std::holds_alternative<exp<Nat>::Lit>(e.v())) {
-        const auto &[n] = std::get<exp<Nat>::Lit>(e.v());
-        return g1.g_typ.add(n).eqb(
-            Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))));
-      } else {
+      if (std::holds_alternative<exp<Nat>::Neg>(e.v())) {
         return false;
+      } else {
+        const auto &[n] = std::get<exp<Nat>::Lit>(e.v());
+        return g1.g_typ.add(n)
+            .eqb(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))));
       }
     } else {
       return false;

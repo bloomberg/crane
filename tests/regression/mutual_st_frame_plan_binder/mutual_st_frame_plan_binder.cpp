@@ -2,7 +2,7 @@
 
 MutualStFramePlanBinder::st<MutualStFramePlanBinder::ptree<uint64_t>>
 MutualStFramePlanBinder::h4a(const List<MutualStFramePlanBinder::tree> &n50) {
-  // Explicit stack for the non-tail recursion of h4a.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<MutualStFramePlanBinder::tree> *n50;
   };
@@ -24,9 +24,9 @@ MutualStFramePlanBinder::h4a(const List<MutualStFramePlanBinder::tree> &n50) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [n50_ptr] = std::move(std::get<_call>(_popped));
+      const List<MutualStFramePlanBinder::tree> &n50 =
+          *std::get<_call>(_popped).n50;
       _stack.pop_back();
-      const List<MutualStFramePlanBinder::tree> &n50 = *n50_ptr;
       if (std::holds_alternative<List<MutualStFramePlanBinder::tree>::Nil>(
               n50.v())) {
         _result = sret<MutualStFramePlanBinder::ptree<uint64_t>>(
@@ -70,67 +70,7 @@ uint64_t
 MutualStFramePlanBinder::h4b(const List<MutualStFramePlanBinder::tree> &n76) {
   if (std::holds_alternative<List<MutualStFramePlanBinder::tree>::Nil>(n76.v())) {
     return 9;
-  } else {
-    return List<std::pair<uint64_t, MutualStFramePlanBinder::pt>>::cons(
-        std::make_pair(UINT64_C(7), pt{UINT64_C(6), true}),
-        List<std::pair<uint64_t, MutualStFramePlanBinder::pt>>::cons(
-            std::make_pair(UINT64_C(5), pt{UINT64_C(0), true}),
-            List<std::pair<uint64_t,
-                           MutualStFramePlanBinder::pt>>::nil()))
-               .template fold_left<uint64_t>(
-        [](uint64_t, std::pair<uint64_t, MutualStFramePlanBinder::pt>) {
-          return mconcat<MutualStFramePlanBinder::mon_nat, uint64_t>(
-              List<uint64_t>::cons(
-                  UINT64_C(252),
-                  List<uint64_t>::cons(
-                      UINT64_C(8), List<uint64_t>::cons(
-                                       UINT64_C(42),
-                                       List<uint64_t>::cons(
-                                           UINT64_C(5),
-                                           List<uint64_t>::nil())))));
-        },
-        []() {
-          auto go89 = [](const List<Sum<uint64_t, uint64_t>> &l90,
-                         uint64_t acc91) -> uint64_t {
-            // Tail recursion as a loop.
-            const List<Sum<uint64_t, uint64_t>> *cur_l90 = &l90;
-            while (true) {
-              if (std::holds_alternative<List<Sum<uint64_t, uint64_t>>::Nil>(
-                      cur_l90->v())) {
-                auto go94 =
-                    [](const List<bool> &l95, uint64_t acc96) -> uint64_t {
-                      // Tail recursion as a loop.
-                      const List<bool> *cur_l95 = &l95;
-                      while (true) {
-                        if (std::holds_alternative<List<bool>::Nil>(
-                                cur_l95->v())) {
-                          return acc96;
-                        } else {
-                          const auto &[_, rest98] =
-                              std::get<List<bool>::Cons>(cur_l95->v());
-                          cur_l95 = rest98.get();
-                        }
-                      }
-                    };
-                return go94(
-                    List<bool>::cons(
-                        true,
-                        List<bool>::cons(
-                            true, List<bool>::cons(false, List<bool>::nil()))),
-                    acc91);
-              } else {
-                const auto &[_, rest93] =
-                    std::get<List<Sum<uint64_t, uint64_t>>::Cons>(cur_l90->v());
-                acc91 = 232;
-                cur_l90 = rest93.get();
-              }
-            }
-          };
-          return go89(
-              List<Sum<uint64_t, uint64_t>>::cons(
-                  Sum<uint64_t, uint64_t>::inr(UINT64_C(6)),
-                  List<Sum<uint64_t, uint64_t>>::nil()),
-              UINT64_C(10));
-        }());
   }
+  return mconcat<MutualStFramePlanBinder::mon_nat, uint64_t>(
+      List<uint64_t>::of({252, 8, 42, 5}));
 }

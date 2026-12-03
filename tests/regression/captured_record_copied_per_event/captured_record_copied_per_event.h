@@ -28,9 +28,9 @@ struct Function {
   static crane::obj Id_IFun(crane::obj e);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -92,29 +92,22 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -138,17 +131,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -205,16 +197,17 @@ struct CategoryOps {
   static C id_(const std::type_identity_t<Id_<Obj, C>> &id_0, const Obj &x);
   template <typename Obj, typename C>
   static C resum(const Obj &_x, const Obj &_x0, C reSum);
-  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that, if
-  /// you have a list `E +' E +' F` (associated to the right: `E +' (E +' F)`),
-  /// then the first one will be picked for the inclusion `E -< E +' E +' F`.
+  /// The instance weights on `ReSum_inl` (8) and `ReSum_inr` (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename Obj, typename C>
   static ReSum<Obj, C> ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
                                 const Obj &a);
 };
 
-/// The type itree is defined as the final coalgebra ("greatest fixed point") of
-/// the functor itreeF.
+/// The type `itree` is defined as the final coalgebra ("greatest fixed point")
+/// of the functor `itreeF`.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -247,30 +240,27 @@ public:
 
   explicit ItreeF(VisF _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  ItreeF(const ItreeF<CraneU0, CraneU1, CraneU2> &_other)
+  template <typename U0, typename U1, typename U2>
+  ItreeF(const ItreeF<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename ItreeF<CraneU0, CraneU1, CraneU2>::RetF>(_other.v())) {
+          if (std::holds_alternative<typename ItreeF<U0, U1, U2>::RetF>(
+                  _other.v())) {
             const auto &[r] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::RetF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::RetF>(_other.v());
             return RetF{[&]() -> R {
-              if constexpr (crane_convertible<R, const CraneU1 &>) {
+              if constexpr (crane_convertible<R, const U1 &>) {
                 return crane_convert<R>(r);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }()};
-          } else if (
-              std::holds_alternative<
-                  typename ItreeF<CraneU0, CraneU1, CraneU2>::TauF>(_other.v())) {
+          } else if (std::holds_alternative<typename ItreeF<U0, U1, U2>::TauF>(
+                         _other.v())) {
             const auto &[t] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::TauF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::TauF>(_other.v());
             return TauF{[&]() -> itree {
-              if constexpr (crane_convertible<itree, const CraneU2 &>) {
+              if constexpr (crane_convertible<itree, const U2 &>) {
                 return crane_convert<itree>(t);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -279,11 +269,10 @@ public:
             }()};
           } else {
             const auto &[x, e] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::VisF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::VisF>(_other.v());
             return VisF{
                 [&]() -> E {
-                  if constexpr (crane_convertible<E, const CraneU0 &>) {
+                  if constexpr (crane_convertible<E, const U0 &>) {
                     return crane_convert<E>(x);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -313,13 +302,13 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant` command.
+/// We define non-recursive types such as `itreeF` using the `Variant` command.
 /// The main practical difference from `Inductive` is that `Variant` does not
 /// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
-  template <typename CraneS0 = Itree<E, R>> struct Go_ {
-    ItreeF<E, R, CraneS0> _observe;
+  template <typename S0 = Itree<E, R>> struct Go_ {
+    ItreeF<E, R, S0> _observe;
   };
 
   using Go = Go_<>;
@@ -337,12 +326,12 @@ public:
   explicit Itree(Go _v)
       : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Itree(const Itree<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Itree(const Itree<U0, U1> &_other)
       : lazy_v_(crane::lazy<variant_t>::converted_from(
       _other.lazy_cell(), [=]() -> variant_t {
         const auto &[_observe] =
-            std::get<typename Itree<CraneU0, CraneU1>::Go>(_other.v());
+            std::get<typename Itree<U0, U1>::Go>(_other.v());
         return Go{crane_convert<ItreeF<E, R, Itree<E, R>>>(_observe)};
       })) {}
 
@@ -365,24 +354,24 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function observe.
+  /// We wrap the primitive projection `observe_` in a function `observe`.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    const auto &[observe_] = std::get<Go>(this->v());
     return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function observe.
+  /// We wrap the primitive projection `observe_` in a function `observe`.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    const auto &[observe_] = std::get<Go>(this->v());
     return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
-/// to avoid ambiguity with identifiers of the same name (some of which are
-/// overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., `ITree::bind`,
+/// `ITree::trigger`, to avoid ambiguity with identifiers of the same name (some
+/// of which are overloaded generalizations of these).
 struct ITree {
-  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// `ITree::bind`: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
   template <typename E, typename T, typename U>

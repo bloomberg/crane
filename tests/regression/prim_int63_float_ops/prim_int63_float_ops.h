@@ -16,12 +16,14 @@
 #include <crane_int63.h>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <limits>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -49,6 +51,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -81,24 +91,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -148,159 +148,146 @@ struct PrimInt63FloatOps {
   static bool pair_is(std::pair<int64_t, int64_t> p, int64_t a, int64_t b);
   static bool carry_is(const Carry<int64_t> &c, bool high, int64_t v);
   static bool cmp_is(Comparison c, Comparison d);
-  static inline const List<bool> int_checks = List<bool>::cons(
+  static inline const List<bool> int_checks = List<bool>::of({
       crane::int63_asr(min_s, INT64_C(1)) == INT64_C(6917529027641081856),
-      List<bool>::cons(crane::int63_asr(max, INT64_C(70)) == INT64_C(0), List<bool>::cons(crane::int63_asr(INT64_C(40), INT64_C(3)) == INT64_C(5), List<bool>::cons(crane::int63_divs(min_s, max) == min_s, List<bool>::cons(crane::int63_divs(minus(INT64_C(7)), INT64_C(2)) == minus(INT64_C(3)), List<bool>::cons(crane::int63_mods(minus(INT64_C(7)), INT64_C(2)) == minus(INT64_C(1)), List<bool>::cons(crane::int63_divs(INT64_C(5), INT64_C(0)) == INT64_C(0), List<bool>::cons(crane::int63_mods(INT64_C(5), INT64_C(0)) == INT64_C(5), List<bool>::cons(crane::int63_ltsb(minus(INT64_C(1)), INT64_C(0)), List<bool>::cons(!crane::int63_ltsb(INT64_C(0), minus(INT64_C(1))), List<bool>::cons(crane::int63_lesb(min_s, minus(INT64_C(1))), List<bool>::cons(cmp_is(crane::int63_compare<Comparison>(max, INT64_C(1)), Comparison::GT), List<bool>::cons(cmp_is(crane::int63_compares<Comparison>(max, INT64_C(1)), Comparison::LT), List<bool>::cons(cmp_is(crane::int63_compares<Comparison>(INT64_C(3), INT64_C(3)), Comparison::EQ), List<bool>::cons(crane::int63_head0(INT64_C(0)) == INT64_C(63), List<bool>::cons(crane::int63_head0(INT64_C(1)) == INT64_C(62), List<bool>::cons(crane::int63_head0(max) == INT64_C(0), List<bool>::cons(crane::int63_tail0(INT64_C(0)) == INT64_C(63), List<bool>::cons(crane::int63_tail0(INT64_C(8)) == INT64_C(3), List<bool>::cons(crane::int63_addmuldiv(INT64_C(0), INT64_C(12), max) == INT64_C(12), List<bool>::cons(crane::int63_addmuldiv(INT64_C(63), INT64_C(12), max) == max, List<bool>::cons(crane::int63_addmuldiv(INT64_C(4), INT64_C(3), max) == INT64_C(63), List<bool>::cons(crane::int63_addmuldiv(INT64_C(70), INT64_C(3), max) == INT64_C(0), List<bool>::cons(pair_is(crane::int63_mulc<std::pair<int64_t, int64_t>>(max, max), INT64_C(9223372036854775806), INT64_C(1)), List<bool>::cons(pair_is(crane::int63_mulc<std::pair<int64_t, int64_t>>(INT64_C(6), INT64_C(7)), INT64_C(0), INT64_C(42)), List<bool>::cons(pair_is(crane::int63_mulc<std::pair<int64_t, int64_t>>(min_s, INT64_C(4)), INT64_C(2), INT64_C(0)), List<bool>::cons(pair_is(crane::int63_diveucl<std::pair<int64_t, int64_t>>(INT64_C(17), INT64_C(5)), INT64_C(3), INT64_C(2)), List<bool>::cons(pair_is(crane::int63_diveucl<std::pair<int64_t, int64_t>>(INT64_C(17), INT64_C(0)), INT64_C(0), INT64_C(17)), List<bool>::cons(pair_is(crane::int63_diveucl_21<std::pair<int64_t, int64_t>>(INT64_C(3), INT64_C(7), INT64_C(10)), INT64_C(2767011611056432743), INT64_C(1)), List<bool>::cons(pair_is(crane::int63_diveucl_21<std::pair<int64_t, int64_t>>(INT64_C(10), INT64_C(0), INT64_C(3)), INT64_C(0), INT64_C(0)), List<bool>::cons(carry_is(crane::int63_addc<Carry<int64_t>>(max, INT64_C(1)), true, INT64_C(0)), List<bool>::cons(carry_is(crane::int63_addc<Carry<int64_t>>(INT64_C(1), INT64_C(2)), false, INT64_C(3)), List<bool>::cons(carry_is(crane::int63_addcarryc<Carry<int64_t>>(max, INT64_C(0)), true, INT64_C(0)), List<bool>::cons(carry_is(crane::int63_addcarryc<Carry<int64_t>>(INT64_C(1), INT64_C(2)), false, INT64_C(4)), List<bool>::cons(carry_is(crane::int63_subc<Carry<int64_t>>(INT64_C(0), INT64_C(1)), true, max), List<bool>::cons(carry_is(crane::int63_subc<Carry<int64_t>>(INT64_C(5), INT64_C(5)), false, INT64_C(0)), List<bool>::cons(carry_is(crane::int63_subcarryc<Carry<int64_t>>(INT64_C(5), INT64_C(4)), false, INT64_C(0)), List<bool>::cons(carry_is(crane::int63_subcarryc<Carry<int64_t>>(INT64_C(4), INT64_C(4)), true, max), List<bool>::nil()))))))))))))))))))))))))))))))))))))));
+      crane::int63_asr(max, INT64_C(70)) == INT64_C(0),
+      crane::int63_asr(INT64_C(40), INT64_C(3)) == INT64_C(5),
+      crane::int63_divs(min_s, max) == min_s,
+      crane::int63_divs(minus(INT64_C(7)), INT64_C(2)) == minus(INT64_C(3)),
+      crane::int63_mods(minus(INT64_C(7)), INT64_C(2)) == minus(INT64_C(1)),
+      crane::int63_divs(INT64_C(5), INT64_C(0)) == INT64_C(0),
+      crane::int63_mods(INT64_C(5), INT64_C(0)) == INT64_C(5),
+      crane::int63_ltsb(minus(INT64_C(1)), INT64_C(0)),
+      !crane::int63_ltsb(INT64_C(0), minus(INT64_C(1))),
+      crane::int63_lesb(min_s, minus(INT64_C(1))),
+      cmp_is(crane::int63_compare<Comparison>(max, INT64_C(1)), Comparison::GT),
+      cmp_is(crane::int63_compares<Comparison>(max, INT64_C(1)),
+             Comparison::LT),
+      cmp_is(crane::int63_compares<Comparison>(INT64_C(3), INT64_C(3)),
+             Comparison::EQ),
+      crane::int63_head0(INT64_C(0)) == INT64_C(63),
+      crane::int63_head0(INT64_C(1)) == INT64_C(62),
+      crane::int63_head0(max) == INT64_C(0),
+      crane::int63_tail0(INT64_C(0)) == INT64_C(63),
+      crane::int63_tail0(INT64_C(8)) == INT64_C(3),
+      crane::int63_addmuldiv(INT64_C(0), INT64_C(12), max) == INT64_C(12),
+      crane::int63_addmuldiv(INT64_C(63), INT64_C(12), max) == max,
+      crane::int63_addmuldiv(INT64_C(4), INT64_C(3), max) == INT64_C(63),
+      crane::int63_addmuldiv(INT64_C(70), INT64_C(3), max) == INT64_C(0),
+      pair_is(crane::int63_mulc<std::pair<int64_t, int64_t>>(max, max),
+              INT64_C(9223372036854775806), INT64_C(1)),
+      pair_is(crane::int63_mulc<std::pair<int64_t, int64_t>>(INT64_C(6),
+                                                             INT64_C(7)),
+              INT64_C(0), INT64_C(42)),
+      pair_is(crane::int63_mulc<std::pair<int64_t, int64_t>>(min_s, INT64_C(4)),
+              INT64_C(2), INT64_C(0)),
+      pair_is(crane::int63_diveucl<std::pair<int64_t, int64_t>>(INT64_C(17),
+                                                                INT64_C(5)),
+              INT64_C(3), INT64_C(2)),
+      pair_is(crane::int63_diveucl<std::pair<int64_t, int64_t>>(INT64_C(17),
+                                                                INT64_C(0)),
+              INT64_C(0), INT64_C(17)),
+      pair_is(
+          crane::int63_diveucl_21<std::pair<int64_t, int64_t>>(
+              INT64_C(3), INT64_C(7), INT64_C(10)),
+          INT64_C(2767011611056432743), INT64_C(1)),
+      pair_is(
+          crane::int63_diveucl_21<std::pair<int64_t, int64_t>>(
+              INT64_C(10), INT64_C(0), INT64_C(3)),
+          INT64_C(0), INT64_C(0)),
+      carry_is(crane::int63_addc<Carry<int64_t>>(max, INT64_C(1)), true,
+               INT64_C(0)),
+      carry_is(crane::int63_addc<Carry<int64_t>>(INT64_C(1), INT64_C(2)), false,
+               INT64_C(3)),
+      carry_is(crane::int63_addcarryc<Carry<int64_t>>(max, INT64_C(0)), true,
+               INT64_C(0)),
+      carry_is(crane::int63_addcarryc<Carry<int64_t>>(INT64_C(1), INT64_C(2)),
+               false, INT64_C(4)),
+      carry_is(crane::int63_subc<Carry<int64_t>>(INT64_C(0), INT64_C(1)), true,
+               max),
+      carry_is(crane::int63_subc<Carry<int64_t>>(INT64_C(5), INT64_C(5)), false,
+               INT64_C(0)),
+      carry_is(crane::int63_subcarryc<Carry<int64_t>>(INT64_C(5), INT64_C(4)),
+               false, INT64_C(0)),
+      carry_is(crane::int63_subcarryc<Carry<int64_t>>(INT64_C(4), INT64_C(4)),
+               true, max)});
   static bool fcmp_is(Float_comparison c, Float_comparison d);
   static inline const double nan = 0x0p+0 / 0x0p+0;
-  static inline const List<bool> float_checks = List<bool>::cons(
+  static inline const List<bool> float_checks = List<bool>::of({
       fcmp_is(
           static_cast<Float_comparison>(
               0x1p+0 < 0x1p+1
                   ? 1
                   : (0x1p+0 > 0x1p+1 ? 2 : (0x1p+0 == 0x1p+1 ? 0 : 3))),
           Float_comparison::FLT),
-      List<bool>::cons(
-          fcmp_is(
-              static_cast<Float_comparison>(
-                  0x1p+1 < 0x1p+0
-                      ? 1
-                      : (0x1p+1 > 0x1p+0 ? 2 : (0x1p+1 == 0x1p+0 ? 0 : 3))),
-              Float_comparison::FGT),
-          List<bool>::cons(
-              fcmp_is(
-                  static_cast<Float_comparison>(
-                      0x0p+0 < -0x0p+0
-                          ? 1
-                          : (0x0p+0 > -0x0p+0 ? 2
-                                              : (0x0p+0 == -0x0p+0 ? 0 : 3))),
-                  Float_comparison::FEQ),
-              List<bool>::cons(
-                  fcmp_is(
-                      static_cast<Float_comparison>(
-                          nan < 0x1p+0
-                              ? 1
-                              : (nan > 0x1p+0 ? 2 : (nan == 0x1p+0 ? 0 : 3))),
-                      Float_comparison::FNOTCOMPARABLE),
-                  List<bool>::cons(
-                      (
-                          std::fabs(0x1.8p-1) >= (0.5) &&
-                          std::fabs(0x1.8p-1) < (1.0) ? static_cast<int64_t>(
-                                                            std::ldexp(
-                                                                std::fabs(
-                                                                    0x1.8p-1),
-                                                                53))
-                                                      : 0) ==
-                      INT64_C(6755399441055744),
-                      List<bool>::cons(
-                          (std::fabs(-0x1p-1) >= (0.5) &&
-                           std::fabs(-0x1p-1) < (1.0) ? static_cast<int64_t>(
-                                                            std::ldexp(
-                                                                std::fabs(
-                                                                    -0x1p-1),
-                                                                53))
-                                                      : 0) ==
-                          INT64_C(4503599627370496),
-                          List<bool>::cons(
-                              (std::fabs(0x1p+1) >= (0.5) &&
-                               std::fabs(0x1p+1) < (1.0) ? static_cast<int64_t>(
-                                                               std::ldexp(
-                                                                   std::fabs(
-                                                                       0x1p+1),
-                                                                   53))
-                                                         : 0) ==
-                              INT64_C(0),
-                              List<bool>::cons(
-                                  (std::isfinite(0x1.8p+1) &&
-                                   0x1.8p+1 != 0.0
-                                       ? std::pair<double, int64_t>(
-                                             std::scalbn(
-                                                 0x1.8p+1,
-                                                 -(std::ilogb(0x1.8p+1) + 1)),
-                                             static_cast<int64_t>(
-                                                 std::ilogb(0x1.8p+1)) +
-                                             2102)
-                                       : std::pair<double, int64_t>(0x1.8p+1,
-                                                                    0))
-                                      .first ==
-                                  0x1.8p-1,
-                                  List<bool>::cons(
-                                      (std::isfinite(0x1.8p+1) &&
-                                       0x1.8p+1 != 0.0
-                                           ? std::pair<double, int64_t>(
-                                                 std::scalbn(
-                                                     0x1.8p+1,
-                                                     -(std::ilogb(0x1.8p+1) +
-                                                       1)),
-                                                 static_cast<int64_t>(
-                                                     std::ilogb(0x1.8p+1)) +
-                                                 2102)
-                                           : std::pair<double, int64_t>(
-                                                 0x1.8p+1, 0))
-                                          .second ==
-                                      INT64_C(2103),
-                                      List<bool>::cons(
-                                          (std::isfinite(0x0p+0) &&
-                                           0x0p+0 != 0.0
-                                               ? std::pair<double, int64_t>(
-                                                     std::scalbn(
-                                                         0x0p+0,
-                                                         -(std::ilogb(0x0p+0) +
-                                                           1)),
-                                                     static_cast<int64_t>(
-                                                         std::ilogb(0x0p+0)) +
-                                                     2102)
-                                               : std::pair<double, int64_t>(
-                                                     0x0p+0, 0))
-                                              .second ==
-                                          INT64_C(0),
-                                          List<bool>::cons(
-                                              std::ldexp(
-                                                  0x1.8p-1,
-                                                  static_cast<int32_t>(
-                                                      std::min<int64_t>(
-                                                          INT64_C(2103), 4202) -
-                                                      2101)) ==
-                                              0x1.8p+1,
-                                              List<bool>::cons(
-                                                  std::ldexp(
-                                                      0x1p+0,
-                                                      static_cast<int32_t>(
-                                                          std::min<int64_t>(
-                                                              max, 4202) -
-                                                          2101)) ==
-                                                  std::ldexp(
-                                                      0x1p+0,
-                                                      static_cast<int32_t>(
-                                                          std::min<int64_t>(
-                                                              INT64_C(4202),
-                                                              4202) -
-                                                          2101)),
-                                                  List<bool>::cons(
-                                                      std::nextafter(
-                                                          0x1p+0,
-                                                          std::numeric_limits<
-                                                              double>::infinity()) ==
-                                                      0x1.0000000000001p+0,
-                                                      List<bool>::cons(
-                                                          std::nextafter(
-                                                              0x1p+0,
-                                                              -std::numeric_limits<
-                                                                  double>::infinity()) ==
-                                                          0x1.fffffffffffffp-1,
-                                                          List<bool>::cons(
-                                                              std::nextafter(
-                                                                  0x0p+0,
-                                                                  -std::numeric_limits<
-                                                                      double>::infinity()) <
-                                                              0x0p+0,
-                                                              List<bool>::cons(
-                                                                  std::nextafter(
-                                                                      -0x1.fffffffffffffp+1023,
-                                                                      std::numeric_limits<
-                                                                          double>::infinity()) ==
-                                                                  -0x1.ffffffffffffep+1023,
-                                                                  List<bool>::nil()))))))))))))))));
+      fcmp_is(
+          static_cast<Float_comparison>(
+              0x1p+1 < 0x1p+0
+                  ? 1
+                  : (0x1p+1 > 0x1p+0 ? 2 : (0x1p+1 == 0x1p+0 ? 0 : 3))),
+          Float_comparison::FGT),
+      fcmp_is(
+          static_cast<Float_comparison>(
+              0x0p+0 < -0x0p+0
+                  ? 1
+                  : (0x0p+0 > -0x0p+0 ? 2 : (0x0p+0 == -0x0p+0 ? 0 : 3))),
+          Float_comparison::FEQ),
+      fcmp_is(
+          static_cast<Float_comparison>(
+              nan < 0x1p+0 ? 1 : (nan > 0x1p+0 ? 2 : (nan == 0x1p+0 ? 0 : 3))),
+          Float_comparison::FNOTCOMPARABLE),
+      (std::fabs(0x1.8p-1) >= (0.5) &&
+       std::fabs(0x1.8p-1) < (1.0) ? static_cast<int64_t>(
+                                         std::ldexp(std::fabs(0x1.8p-1), 53))
+                                   : 0) ==
+      INT64_C(6755399441055744),
+      (
+          std::fabs(-0x1p-1) >= (0.5) &&
+          std::fabs(-0x1p-1) < (1.0) ? static_cast<int64_t>(
+                                           std::ldexp(std::fabs(-0x1p-1), 53))
+                                     : 0) ==
+      INT64_C(4503599627370496),
+      (std::fabs(0x1p+1) >= (0.5) && std::fabs(0x1p+1) < (1.0) ? static_cast<
+                                                                     int64_t>(std::ldexp(std::fabs(0x1p+1), 53))
+                                                               : 0) ==
+      INT64_C(0),
+      (std::isfinite(0x1.8p+1) && 0x1.8p+1 != 0.0
+           ? std::pair<double, int64_t>(
+                 std::scalbn(0x1.8p+1, -(std::ilogb(0x1.8p+1) + 1)),
+                 static_cast<int64_t>(std::ilogb(0x1.8p+1)) + 2102)
+           : std::pair<double, int64_t>(0x1.8p+1, 0))
+          .first ==
+      0x1.8p-1,
+      (std::isfinite(0x1.8p+1) && 0x1.8p+1 != 0.0
+           ? std::pair<double, int64_t>(
+                 std::scalbn(0x1.8p+1, -(std::ilogb(0x1.8p+1) + 1)),
+                 static_cast<int64_t>(std::ilogb(0x1.8p+1)) + 2102)
+           : std::pair<double, int64_t>(0x1.8p+1, 0))
+          .second ==
+      INT64_C(2103),
+      (std::isfinite(0x0p+0) && 0x0p+0 != 0.0
+           ? std::pair<double, int64_t>(
+                 std::scalbn(0x0p+0, -(std::ilogb(0x0p+0) + 1)),
+                 static_cast<int64_t>(std::ilogb(0x0p+0)) + 2102)
+           : std::pair<double, int64_t>(0x0p+0, 0))
+          .second ==
+      INT64_C(0),
+      std::ldexp(0x1.8p-1, static_cast<int32_t>(
+                               std::min<int64_t>(INT64_C(2103), 4202) -
+                               2101)) ==
+      0x1.8p+1,
+      std::ldexp(0x1p+0,
+                 static_cast<int32_t>(std::min<int64_t>(max, 4202) - 2101)) ==
+      std::ldexp(0x1p+0, static_cast<int32_t>(
+                             std::min<int64_t>(INT64_C(4202), 4202) - 2101)),
+      std::nextafter(0x1p+0, std::numeric_limits<double>::infinity()) ==
+      0x1.0000000000001p+0,
+      std::nextafter(0x1p+0, -std::numeric_limits<double>::infinity()) ==
+      0x1.fffffffffffffp-1,
+      std::nextafter(0x0p+0, -std::numeric_limits<double>::infinity()) < 0x0p+0,
+      std::nextafter(-0x1.fffffffffffffp+1023,
+                     std::numeric_limits<double>::infinity()) ==
+      -0x1.ffffffffffffep+1023});
   static uint64_t count_true(const List<bool> &l);
   static inline const uint64_t int_passed = count_true(int_checks);
   static inline const uint64_t int_total = int_checks.length();

@@ -4,9 +4,11 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -15,7 +17,7 @@ struct Nat {
   static uint64_t pow(uint64_t n, uint64_t m);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -43,6 +45,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -125,19 +135,18 @@ struct PageOps {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P instruction_rect(P f, F1 &&f0, const instruction &i) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P instruction_rect(P f, F &&f0, const instruction &i) {
     if (std::holds_alternative<instruction::NOP>(i.v())) {
       return f;
-    } else {
-      const auto &[n] = std::get<instruction::LDM>(i.v());
-      return f0(n);
     }
+    const auto &[n] = std::get<instruction::LDM>(i.v());
+    return f0(n);
   }
 
-  template <typename P, typename F1>
-  static P instruction_rec(P f, F1 &&f0, const instruction &i) {
+  template <typename P, typename F>
+  static P instruction_rec(P f, F &&f0, const instruction &i) {
     return instruction_rect<P>(std::move(f), f0, i);
   }
 
@@ -150,25 +159,24 @@ struct PageOps {
     uint64_t n_ = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return List<A>::nil();
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return drop<A>(n_, *l_);
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return drop<A>(n_, *l_);
   }
 
   static std::optional<std::pair<instruction, uint64_t>>
   disassemble(const List<uint64_t> &rom, uint64_t addr);
   static inline const uint64_t test_page_base_alignment = page_base(777) % 256;
   static inline const uint64_t test_page_base_next_pc = []() {
-    state s = state{UINT64_C(511)};
+    state s = state{511};
     return base_for_next1(s) + base_for_next2(s);
   }();
   static inline const uint64_t test_page_boundary_cross =
-      base_for_next1(state{UINT64_C(255)});
+      base_for_next1(state{255});
   static inline const uint64_t test_base_for_next_page_cross_1 =
-      base_for_next1(state{UINT64_C(255)});
+      base_for_next1(state{255});
   static inline const uint64_t test_base_for_next_page_cross_2 =
-      base_for_next2(state{UINT64_C(255)});
+      base_for_next2(state{255});
   static inline const bool test_page_decomp_roundtrip =
       UINT64_C(1024) + UINT64_C(3) == UINT64_C(1027);
   static inline const uint64_t test_page_offset_recompose =
@@ -180,16 +188,7 @@ struct PageOps {
   static inline const uint64_t test_pc_inc1_wrap = pc_inc1(state{max_addr});
   static inline const uint64_t test_pc_inc2_wrap = pc_inc2(state{max_addr});
   static inline const uint64_t test_disassemble_edge = []() -> uint64_t {
-    auto _cs =
-        disassemble(
-            List<uint64_t>::cons(
-                UINT64_C(0),
-                List<uint64_t>::cons(
-                    UINT64_C(7), List<uint64_t>::cons(
-                                     UINT64_C(9), List<uint64_t>::cons(
-                                                      UINT64_C(11),
-                                                      List<uint64_t>::nil())))),
-            0);
+    auto _cs = disassemble(List<uint64_t>::of({0, 7, 9, 11}), 0);
     if (_cs.has_value()) {
       const std::pair<instruction, uint64_t> &p = *_cs;
       const auto &[_, next] = p;

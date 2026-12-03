@@ -73,8 +73,8 @@ struct LazyDirectLayer {
 
   struct tree {
     // TYPES
-    template <typename CraneS0 = tree> struct Go_ {
-      treeF<CraneS0> observe;
+    template <typename S0 = tree> struct Go_ {
+      treeF<S0> observe;
     };
 
     using Go = Go_<>;
@@ -117,7 +117,7 @@ struct LazyDirectLayer {
   static tree Vis(uint64_t e, const crane::fn<tree(uint64_t)> &k);
   static inline const tree Stop =
       crane::immortal(tree::go(treeF<tree>::stopf()));
-  /// @p n taus before a LazyDirectLayer::Ret: each tau is suspended.
+  /// @p n taus before a `LazyDirectLayer::Ret`: each tau is suspended.
   static tree taus(uint64_t n, uint64_t r);
   /// Asks @p n events, adding up the answers.
   static tree ask(uint64_t n, uint64_t acc);

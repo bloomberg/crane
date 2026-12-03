@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -33,17 +33,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -91,11 +90,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -170,11 +169,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way. An integer is
-/// either zero or a strictly positive number (coded as a positive) or a
-/// strictly negative number (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
-/// will abbreviate `Zneg (xO (xI xH))`
+/// `Z` is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a `positive`) or a
+/// strictly negative number (whose opposite is stored as a `positive` value).
+/// Numbers in `Z` will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`.
 struct Z {
   // TYPES
   struct Z0 {};
@@ -229,13 +228,11 @@ public:
 /// to the binders typed in scope".
 struct FunctorBinderScopeCheck {
   static uint64_t h(uint64_t a, Z z, const List<uint64_t> &l, uint64_t x);
-  static inline const uint64_t r_zero = h(
-      5, Z::z0(), List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()), 7);
+  static inline const uint64_t r_zero =
+      h(5, Z::z0(), List<uint64_t>::cons(1, List<uint64_t>::nil()), 7);
   static inline const uint64_t r_pos =
       h(5, Z::zpos(Positive::xi(Positive::xh())),
-        List<uint64_t>::cons(
-            UINT64_C(1),
-            List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+        List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())),
         7);
   static inline const uint64_t r_empty =
       h(5, Z::zpos(Positive::xi(Positive::xh())), List<uint64_t>::nil(), 7);

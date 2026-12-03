@@ -3,7 +3,7 @@
 
 #include "crane_fn.h"
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
 struct PolymorphicFunctionFieldProbe {

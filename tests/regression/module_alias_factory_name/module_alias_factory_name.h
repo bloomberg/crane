@@ -6,7 +6,7 @@
 #include <variant>
 
 /// A module alias is transparent to Rocq but not to the factory-method namer:
-/// reached through the alias `A`, the constructor `c` of Lib::t is called as
+/// reached through the alias `A`, the constructor `c` of `Lib::t` is called as
 /// `A::t::c0(...)`, while the type declares the factory as `c`. Using `Lib`
 /// directly works; only the aliased path gets the `0` suffix.
 struct Lib {
@@ -21,14 +21,14 @@ struct Lib {
     static t c(uint64_t a0) { return {a0}; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P t_rect(F0 &&f, const t &t0) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P t_rect(F &&f, const t &t0) {
     const auto &[n] = t0;
     return f(n);
   }
 
-  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
     return t_rect<P>(f, t0);
   }
 
@@ -38,5 +38,5 @@ struct Lib {
 using A = Lib;
 
 struct ModuleAliasFactoryName {
-  static inline const uint64_t run = A::get(A::t::c(UINT64_C(3)));
+  static inline const uint64_t run = A::get(A::t::c(3));
 };

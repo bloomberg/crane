@@ -12,9 +12,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -71,7 +71,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,17 +95,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -152,45 +151,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
 /// Reduced from Vellvm's `TFunctor_modul` (rocq/Syntax/Traversal.v:859).
 ///
-/// Three adjacent tfmap calls in one instance body came out with each other's
+/// Three adjacent `tfmap` calls in one instance body came out with each other's
 /// carriers -- `m_globals` and `m_declarations` both got the carrier of a
-/// sibling Endo dictionary, and `m_definitions` got `m_globals`'s. The
+/// sibling `Endo` dictionary, and `m_definitions` got `m_globals`'s. The
 /// distinguishing feature of that context is that the dictionary list is {e
-/// mixed-class}: a non-higher-kinded Endo parameter sits between the
-/// higher-kinded TFunctor ones. Every context the carrier recovery had been
-/// exercised on before was pure TFunctor.
+/// mixed-class}: a non-higher-kinded `Endo` parameter sits between the
+/// higher-kinded `TFunctor` ones. Every context the carrier recovery had been
+/// exercised on before was pure `TFunctor`.
 ///
 /// `dict_carrier_type_args` finds the class parameter by scanning the callee's
 /// domains for the first one whose argument is a `Tapp` -- a carrier of arrow
@@ -223,14 +216,13 @@ public:
 
   explicit Exp(E_node _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Exp(const Exp<CraneU> &_other)
+  template <typename U>
+  Exp(const Exp<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Exp<CraneU>::E_leaf>(_other.v())) {
-            const auto &[a0] =
-                std::get<typename Exp<CraneU>::E_leaf>(_other.v());
+          if (std::holds_alternative<typename Exp<U>::E_leaf>(_other.v())) {
+            const auto &[a0] = std::get<typename Exp<U>::E_leaf>(_other.v());
             return E_leaf{[&]() -> t {
-              if constexpr (crane_convertible<t, const CraneU &>) {
+              if constexpr (crane_convertible<t, const U &>) {
                 return crane_convert<t>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -239,7 +231,7 @@ public:
             }()};
           } else {
             const auto &[a0, a1] =
-                std::get<typename Exp<CraneU>::E_node>(_other.v());
+                std::get<typename Exp<U>::E_node>(_other.v());
             return E_node{
                 a0 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a0))
                    : nullptr,
@@ -300,12 +292,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, const t &>
-  Exp<A> exp_map(F0 &&f) const {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, const t &>
+  Exp<A> exp_map(F &&f) const {
     const Exp<t> *_self = this;
 
-    // Explicit stack for the non-tail recursion of exp_map.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const Exp<t> *_self;
     };
@@ -328,12 +320,11 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename Exp<t>::E_leaf>(_sv.v())) {
-          const auto &[x] = std::get<typename Exp<t>::E_leaf>(_sv.v());
+        if (std::holds_alternative<E_leaf>(_self->v())) {
+          const auto &[x] = std::get<E_leaf>(_self->v());
           _result = Exp<A>::e_leaf(f(x));
         } else {
-          const auto &[l, r] = std::get<typename Exp<t>::E_node>(_sv.v());
+          const auto &[l, r] = std::get<E_node>(_self->v());
           _stack.emplace_back(_after_first_exp_map{r.get()});
           _stack.emplace_back(_call{l.get()});
         }
@@ -361,10 +352,10 @@ template <typename t> struct Decl {
   // ACCESSORS
   Decl<t> clone() const { return {a0}; }
 
-  template <typename CraneU> operator Decl<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const t &>) {
-        return crane_convert<CraneU>(a0);
+  template <typename U> operator Decl<U>() const {
+    return {[&]() -> U {
+      if constexpr (crane_convertible<U, const t &>) {
+        return crane_convert<U>(a0);
       } else {
         throw std::logic_error("unreachable: inactive constructor field at "
                                "this instantiation");
@@ -386,8 +377,8 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
-template <TFunctor TFunctorI, typename U, typename V, typename F0>
-typename TFunctorI::template T<V> tfmap(F0 &&x,
+template <TFunctor TFunctorI, typename U, typename V, typename F>
+typename TFunctorI::template T<V> tfmap(F &&x,
                                         typename TFunctorI::template T<U> x0) {
   return TFunctorI::template tfmap<U, V>(x, std::move(x0));
 }
@@ -406,39 +397,37 @@ T endo(const T &x) {
 }
 
 struct TFunctor_exp {
-  template <typename CraneA0> using T = Exp<CraneA0>;
+  template <typename A0> using T = Exp<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static Exp<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> a0, Exp<CraneA0> a1) {
-    return a1.template exp_map<CraneA1>(std::move(a0));
+  template <typename A0, typename A1>
+  static Exp<A1> tfmap(crane::fn<A1(A0)> a0, Exp<A0> a1) {
+    return a1.template exp_map<A1>(std::move(a0));
   }
 };
 
 static_assert(TFunctor<TFunctor_exp>);
 
 struct TFunctor_decl {
-  template <typename CraneA0> using T = Decl<CraneA0>;
+  template <typename A0> using T = Decl<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static Decl<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, Decl<CraneA0> d) {
+  template <typename A0, typename A1>
+  static Decl<A1> tfmap(crane::fn<A1(A0)> f, Decl<A0> d) {
     auto &[x] = d;
-    return Decl<CraneA1>::d_mk(f(std::move(x)));
+    return Decl<A1>::d_mk(f(std::move(x)));
   }
 };
 
 static_assert(TFunctor<TFunctor_decl>);
 
 template <TFunctor TFunctorI> struct TFunctor_list {
-  template <typename CraneA0>
-  using T = List<typename TFunctorI::template T<CraneA0>>;
+  template <typename A0> using T = List<typename TFunctorI::template T<A0>>;
 
-  template <typename CraneA0, typename CraneA1>
-  static List<typename TFunctorI::template T<CraneA1>>
-  tfmap(crane::fn<CraneA1(CraneA0)> f,
-        List<typename TFunctorI::template T<CraneA0>> l) {
-    return l.template map<typename TFunctorI::template T<CraneA1>>(
-        [=, f = std::move(f)](typename TFunctorI::template T<CraneA0> a0) {
-          return TFunctorI::template tfmap<CraneA0, CraneA1>(f, std::move(a0));
+  template <typename A0, typename A1>
+  static List<typename TFunctorI::template T<A1>>
+  tfmap(crane::fn<A1(A0)> f, List<typename TFunctorI::template T<A0>> l) {
+    return l.template map<typename TFunctorI::template T<A1>>(
+        [=, f = std::move(f)](typename TFunctorI::template T<A0> a0) {
+          return TFunctorI::template tfmap<A0, A1>(f, std::move(a0));
         });
   }
 };
@@ -455,29 +444,28 @@ template <typename t> struct modu {
   List<Decl<t>> m_decls;
 
   // ACCESSORS
-  template <typename CraneU> operator modu<CraneU>() const {
-    return {m_tag, crane_convert<List<Exp<CraneU>>>(m_exps),
-            crane_convert<List<Decl<CraneU>>>(m_decls)};
+  template <typename U> operator modu<U>() const {
+    return {m_tag, crane_convert<List<Exp<U>>>(m_exps),
+            crane_convert<List<Decl<U>>>(m_decls)};
   }
 };
 
-/// The mixed-class context: `Endo nat` between the two TFunctors.
+/// The mixed-class context: `Endo nat` between the two `TFunctor`s.
 template <TFunctor TFunctorI, typename EndoI, TFunctor TFunctorI0>
   requires Endo<EndoI, Nat>
 struct TFunctor_modu {
-  template <typename CraneA0> using T = modu<CraneA0>;
+  template <typename A0> using T = modu<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static modu<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, modu<CraneA0> m) {
-    return modu<CraneA1>{
+  template <typename A0, typename A1>
+  static modu<A1> tfmap(crane::fn<A1(A0)> f, modu<A0> m) {
+    return modu<A1>{
         EndoI::endo(m.m_tag),
-        TFunctor_list<TFunctorI>::template tfmap<CraneA0, CraneA1>(f, m.m_exps),
-        TFunctor_list<TFunctorI0>::template tfmap<CraneA0, CraneA1>(f,
-                                                                    m.m_decls)};
+        TFunctor_list<TFunctorI>::template tfmap<A0, A1>(f, m.m_exps),
+        TFunctor_list<TFunctorI0>::template tfmap<A0, A1>(f, m.m_decls)};
   }
 };
 
-template <typename F0> modu<bool> use_modu(F0 &&f, const modu<Nat> &m) {
+template <typename F> modu<bool> use_modu(F &&f, const modu<Nat> &m) {
   return TFunctor_modu<TFunctor_exp, Endo_nat, TFunctor_decl>::template tfmap<
       Nat, bool>(f, m);
 }

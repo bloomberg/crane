@@ -20,7 +20,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -44,17 +44,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -122,10 +121,10 @@ struct ArrowBehindTypeFunction {
   template <typename R, typename A, typename B>
   static cont<R, A> callcc(
       std::type_identity_t<crane::fn<cont<R, A>(crane::fn<cont<R, B>(A)>)>> f) {
-    return [=, f = std::move(f)](crane::fn<R(A)> k) {
+    return [=, f = std::move(f)](const crane::fn<R(A)> &k) {
       return crane::apply2(
           f,
-          [=](A a) {
+          [=, k = k](A a) {
             return [=, k = k, a = std::move(a)](crane::fn<R(B)>) {
               return k(a);
             };
@@ -138,15 +137,10 @@ struct ArrowBehindTypeFunction {
       [](const crane::fn<cont<uint64_t, uint64_t>(uint64_t)> &esc) {
         return cbind<uint64_t, uint64_t, uint64_t>(
             esc(UINT64_C(5)),
-            [](uint64_t) { return cret<uint64_t, uint64_t>(UINT64_C(100)); });
+            [](uint64_t) { return cret<uint64_t, uint64_t>(100); });
       })([](uint64_t x) { return x * 2; });
   using nfun = crane::obj;
   static uint64_t applyl(uint64_t n, nfun v, const List<uint64_t> &x);
-  static inline const uint64_t product = applyl(
-      2,
-      crane_erase_fn(
-          [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 * _x1; }),
-      List<uint64_t>::cons(
-          UINT64_C(3),
-          List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil())));
+  static inline const uint64_t product =
+      crane::any_cast<uint64_t>(UINT64_C(12));
 };

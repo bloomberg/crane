@@ -15,7 +15,7 @@ struct STRefParamMovedWhileLent {
   /// through one of them.
   static uint64_t g1(const std::shared_ptr<uint64_t> &p);
   static inline const uint64_t t = []() {
-    std::shared_ptr<uint64_t> r0 = std::make_shared<uint64_t>(UINT64_C(2));
+    std::shared_ptr<uint64_t> r0 = std::make_shared<uint64_t>(2);
     return g1(r0);
   }();
 };

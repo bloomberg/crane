@@ -6,12 +6,12 @@
 /// `list_to_dvalue` is a let-bound function whose body is a local `fix` written
 /// with ExtLib's monad notation. `bind` extracts with its carrier erased, so
 /// `m A` pins nothing, and the continuation's binder `f` keeps a free meta
-/// where Rocq says dvalue. Lifting generalises that meta into a template
+/// where Rocq says `dvalue`. Lifting generalises that meta into a template
 /// parameter `T1`, and the call site, finding nothing to read it off, gives it
 /// the enclosing function's whole return type:
 ///
 /// template \<Params _tcI0, typename T1\> auto _to_dvalue_list_to_dvalue(...)
-/// ... _to_dvalue_list_to_dvalue\<_tcI0, std::optional\<Dvalue\<...\>\>\>(...)
+/// ... _to_dvalue_list_to_dvalue\<_tcI0, std::optional\<Dvalue\<...\>\>\>(...).
 ///
 /// which compiles and then fails at run time. In Vellvm, where the
 /// declaration's head had also shed the parameter, the same call is "too many
@@ -67,9 +67,9 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -131,29 +131,22 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -177,17 +170,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -236,17 +228,17 @@ public:
 };
 
 struct Functor0 {
-  template <Functor FunctorI, typename A, typename B, typename F0>
+  template <Functor FunctorI, typename A, typename B, typename F>
   static typename FunctorI::template F<B>
-  fmap(F0 &&x, typename FunctorI::template F<A> x0);
+  fmap(F &&x, typename FunctorI::template F<A> x0);
 };
 
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
   template <Monad MonadI, typename T, typename U>
   static typename MonadI::template m<U>
   liftM(const std::type_identity_t<crane::fn<U(T)>> &f,
@@ -254,33 +246,31 @@ struct Monad0 {
 };
 
 template <Monad MonadI> struct Functor_Monad {
-  template <typename CraneA0> using m = typename MonadI::template m<CraneA0>;
-  template <typename CraneA0> using F = typename MonadI::template m<CraneA0>;
+  template <typename A0> using m = typename MonadI::template m<A0>;
+  template <typename A0> using F = typename MonadI::template m<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static typename MonadI::template m<CraneA1>
-  fmap(crane::fn<CraneA1(CraneA0)> a0,
-       typename MonadI::template m<CraneA0> a1) {
-    return Monad0::template liftM<MonadI, CraneA0, CraneA1>(a0, std::move(a1));
+  template <typename A0, typename A1>
+  static typename MonadI::template m<A1>
+  fmap(crane::fn<A1(A0)> a0, typename MonadI::template m<A0> a1) {
+    return Monad0::template liftM<MonadI, A0, A1>(a0, std::move(a1));
   }
 };
 
 struct Monad_option {
-  template <typename CraneA0> using m = std::optional<CraneA0>;
+  template <typename A0> using m = std::optional<A0>;
 
-  template <typename CraneA0> static std::optional<CraneA0> ret(CraneA0 x) {
-    return std::make_optional<CraneA0>(std::move(x));
+  template <typename A0> static std::optional<A0> ret(A0 x) {
+    return std::make_optional<A0>(std::move(x));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static std::optional<CraneA1>
-  bind(std::optional<CraneA0> c1,
-       crane::fn<std::optional<CraneA1>(CraneA0)> c2) {
+  template <typename A0, typename A1>
+  static std::optional<A1> bind(std::optional<A0> c1,
+                                crane::fn<std::optional<A1>(A0)> c2) {
     if (c1.has_value()) {
-      const CraneA0 &v = *c1;
+      const A0 &v = *c1;
       return c2(v);
     }
-    return std::optional<CraneA1>();
+    return std::optional<A1>();
   }
 };
 
@@ -387,14 +377,13 @@ public:
 
   explicit Dvalue(DVS _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Dvalue(const Dvalue<CraneU> &_other)
+  template <typename U>
+  Dvalue(const Dvalue<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dvalue<CraneU>::DV0>(_other.v())) {
-            const auto &[a0] =
-                std::get<typename Dvalue<CraneU>::DV0>(_other.v());
+          if (std::holds_alternative<typename Dvalue<U>::DV0>(_other.v())) {
+            const auto &[a0] = std::get<typename Dvalue<U>::DV0>(_other.v());
             return DV0{[&]() -> ptr {
-              if constexpr (crane_convertible<ptr, const CraneU &>) {
+              if constexpr (crane_convertible<ptr, const U &>) {
                 return crane_convert<ptr>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -402,8 +391,7 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Dvalue<CraneU>::DVS>(_other.v());
+            const auto &[a0] = std::get<typename Dvalue<U>::DVS>(_other.v());
             return DVS{a0 ? std::make_shared<List<Dvalue<ptr>>>(
                                 crane_convert<List<Dvalue<ptr>>>(*a0))
                           : nullptr};
@@ -434,12 +422,12 @@ std::optional<Dvalue<typename ParamsI::ptr>> to_dvalue(const List<Nat> &dbs,
                                                  List<Dtyp> dts,
                                                  List<Nat> dbs0)
             -> std::optional<List<Dvalue<typename ParamsI::ptr>>> {
-          if (std::holds_alternative<List<Dtyp>::Nil>(dts.v_mut())) {
+          if (std::holds_alternative<List<Dtyp>::Nil>(dts.v())) {
             return Monad_option::template ret<
                 List<Dvalue<typename ParamsI::ptr>>>(
                 List<Dvalue<typename ParamsI::ptr>>::nil());
           } else {
-            auto &[dt0, dts0] = std::get<List<Dtyp>::Cons>(dts.v_mut());
+            const auto &[dt0, dts0] = std::get<List<Dtyp>::Cons>(dts.v());
             const List<Dtyp> &dts0_value = *dts0;
             Nat padding;
             if (pad.has_value()) {
@@ -481,14 +469,13 @@ std::optional<Dvalue<typename ParamsI::ptr>> to_dvalue(const List<Nat> &dbs,
         Dvalue<typename ParamsI::ptr>::dv0(ParamsI::nullp()));
   } else {
     const auto &[fields] = std::get<Dtyp::DStruct>(dt.v());
-    const List<Dtyp> &fields_value = *fields;
     return Functor_Monad<Monad_option>::template fmap<
         List<Dvalue<typename ParamsI::ptr>>, Dvalue<typename ParamsI::ptr>>(
         [](const List<Dvalue<typename ParamsI::ptr>> &x) {
           return Dvalue<typename ParamsI::ptr>::dvs(x);
         },
         list_to_dvalue(std::make_optional<Nat>(Nat::s(Nat::o())), Nat::o(),
-                       fields_value, dbs));
+                       *fields, dbs));
   }
 }
 
@@ -511,9 +498,9 @@ struct LiftedFixExtraTargAtCall {
               List<Dtyp>::cons(Dtyp::dleaf(), List<Dtyp>::nil()))));
 };
 
-template <Functor FunctorI, typename A, typename B, typename F0>
+template <Functor FunctorI, typename A, typename B, typename F>
 typename FunctorI::template F<B>
-Functor0::fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+Functor0::fmap(F &&x, typename FunctorI::template F<A> x0) {
   return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
@@ -522,9 +509,9 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }
 

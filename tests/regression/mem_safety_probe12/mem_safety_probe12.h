@@ -20,13 +20,13 @@ struct MemSafetyProbe12 {
     static wrap wrap0(crane::obj a) { return {std::move(a)}; }
   };
 
-  template <typename P, typename F0> static P wrap_rect(F0 &&f, const wrap &w) {
+  template <typename P, typename F> static P wrap_rect(F &&f, const wrap &w) {
     const auto &[a] = w;
     return crane_any_cast<P>(
         crane_call_erased(f, crane_any_cast<crane::obj>(a)));
   }
 
-  template <typename P, typename F0> static P wrap_rec(F0 &&f, const wrap &w) {
+  template <typename P, typename F> static P wrap_rec(F &&f, const wrap &w) {
     const auto &[a] = w;
     return crane_any_cast<P>(
         crane_call_erased(f, crane_any_cast<crane::obj>(a)));

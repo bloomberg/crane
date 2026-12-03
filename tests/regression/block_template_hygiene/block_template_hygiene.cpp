@@ -5,7 +5,7 @@ std::string BlockTemplateHygiene::same_name_twice() {
   std::getline(std::cin, _x);
   std::string s;
   std::getline(std::cin, s);
-  return (s + std::string(" (second)")).substr(0, 16777211);
+  return (s + " (second)").substr(0, 16777211);
 }
 
 std::string BlockTemplateHygiene::same_name_thrice() {
@@ -15,13 +15,13 @@ std::string BlockTemplateHygiene::same_name_thrice() {
   std::getline(std::cin, _x0);
   std::string s;
   std::getline(std::cin, s);
-  return (s + std::string(" (third)")).substr(0, 16777211);
+  return (s + " (third)").substr(0, 16777211);
 }
 
 std::string BlockTemplateHygiene::shadow_internal_name() {
   std::string s;
   std::getline(std::cin, s);
-  return (s + std::string("!")).substr(0, 16777211);
+  return (s + "!").substr(0, 16777211);
 }
 
 std::string BlockTemplateHygiene::interleaved_templates() {
@@ -42,7 +42,7 @@ std::string BlockTemplateHygiene::block_with_args() {
     std::ifstream _f(std::string("data.txt"));
     std::getline(_f, s);
   };
-  return (s + std::string(" read")).substr(0, 16777211);
+  return (s + " read").substr(0, 16777211);
 }
 
 std::string BlockTemplateHygiene::block_with_args_same_name() {
@@ -56,13 +56,13 @@ std::string BlockTemplateHygiene::block_with_args_same_name() {
     std::ifstream _f(std::string("b.txt"));
     std::getline(_f, s);
   };
-  return (s + std::string(" done")).substr(0, 16777211);
+  return (s + " done").substr(0, 16777211);
 }
 
 void BlockTemplateHygiene::result_in_expr() {
   std::string name;
   std::getline(std::cin, name);
-  std::cout << (std::string("Hello, ") + name).substr(0, 16777211) << '\n';
+  std::cout << ("Hello, " + name).substr(0, 16777211) << '\n';
 }
 
 std::string BlockTemplateHygiene::let_after_block() {
@@ -70,22 +70,19 @@ std::string BlockTemplateHygiene::let_after_block() {
   std::getline(std::cin, first);
   std::string last;
   std::getline(std::cin, last);
-  std::string full =
-      (first + (std::string(" ") + last).substr(0, 16777211)).substr(0,
-                                                                     16777211);
-  return full;
+  return (first + (" " + last).substr(0, 16777211)).substr(0, 16777211);
 }
 
 std::string BlockTemplateHygiene::bind_named_result() {
   std::string result;
   std::getline(std::cin, result);
-  return (result + std::string("!")).substr(0, 16777211);
+  return (result + "!").substr(0, 16777211);
 }
 
 std::string BlockTemplateHygiene::bind_named_underscore_r() {
   std::string r_;
   std::getline(std::cin, r_);
-  return (r_ + std::string("!")).substr(0, 16777211);
+  return (r_ + "!").substr(0, 16777211);
 }
 
 std::string BlockTemplateHygiene::expr_position_iife() {

@@ -10,16 +10,16 @@
 /// template \<typename S, template \<typename\> class M, typename A\> using
 /// stateT = std::function\<M\<std::pair\<A, S\>\>(S)\>;
 ///
-/// run takes a `Monad M` instance, whose carrier reaches the body as the member
-/// alias `_tcI0::m`. Passing that member into stateT must read
+/// `run` takes a `Monad M` instance, whose carrier reaches the body as the
+/// member alias `_tcI0::m`. Passing that member into `stateT` must read.
 ///
-/// run(stateT\<T2, _tcI0::template m, Nat\> step, const T2 \&s)
+/// run(stateT\<T2, _tcI0::template m, Nat\> step, const T2 \&s).
 ///
 /// because a dependent name is assumed not to be a template until `template`
 /// says otherwise (`temp.names`/5) -- and an argument list, which would
 /// normally settle it, is exactly what this position does not carry. Without
 /// the keyword clang rejects the argument as "not a class template or type
-/// alias template" and no call to run resolves.
+/// alias template" and no call to `run` resolves.
 ///
 /// Seen in Vellvm five times, all on
 /// `Monads::template stateT<T2, _tcI0::m, std::any, Sum<std::any, std::any>>`
@@ -51,9 +51,9 @@ struct MemberAliasAsTtArg {
   static std::optional<std::pair<Nat, Nat>> use(const Nat &o);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -111,7 +111,7 @@ public:
 };
 
 struct Monad_option {
-  template <typename CraneA0> using m = std::optional<CraneA0>;
+  template <typename A0> using m = std::optional<A0>;
 
   static std::optional<crane::obj> ret(crane::obj x) {
     return std::make_optional<crane::obj>(crane::obj(std::move(x)));

@@ -1,7 +1,7 @@
 #include "monadic_arg_effect.h"
 
 int64_t MonadicArgEffect::tick(int64_t n) {
-  std::cout << std::string("tick") << '\n';
+  std::cout << "tick" << '\n';
   return n;
 }
 

@@ -1,11 +1,11 @@
 #include "effect_cross_module.h"
 
 void EffectCrossModule::Inner::greet(const std::string &name) {
-  std::cout << (std::string("Hello, ") + name).substr(0, 16777211) << '\n';
+  std::cout << ("Hello, " + name).substr(0, 16777211) << '\n';
 }
 
 std::string EffectCrossModule::Inner::ask_name() {
-  std::cout << std::string("What is your name?") << '\n';
+  std::cout << "What is your name?" << '\n';
   return []() -> std::string {
     std::string _r;
     std::getline(std::cin, _r);
@@ -26,11 +26,10 @@ int64_t EffectCrossModule::test_with_greeting() {
 void EffectCrossModule::greet_all(const List<std::string> &names) {
   if (std::holds_alternative<List<std::string>::Nil>(names.v())) {
     return;
-  } else {
-    const auto &[name, rest] = std::get<List<std::string>::Cons>(names.v());
-    Inner::greet(name);
-    greet_all(*rest);
   }
+  const auto &[name, rest] = std::get<List<std::string>::Cons>(names.v());
+  Inner::greet(name);
+  greet_all(*rest);
 }
 
 std::string EffectCrossModule::combined_io_op() {

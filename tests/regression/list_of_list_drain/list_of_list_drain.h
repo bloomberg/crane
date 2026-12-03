@@ -68,14 +68,14 @@ struct ListOfListDrain {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 lst_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 lst_rec(T1 f, F &&f0) const {
       return this->template lst_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 lst_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 lst_rect(T1 f, F &&f0) const {
       const lst<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of lst_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const lst<A> *_self;
       };
@@ -94,11 +94,10 @@ struct ListOfListDrain {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename lst<A>::Nil>(_sv.v())) {
+          if (std::holds_alternative<Nil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, l0] = std::get<typename lst<A>::Cons>(_sv.v());
+            const auto &[y, l0] = std::get<Cons>(_self->v());
             _stack.emplace_back(_after_lst_rect{y, l0});
             _stack.emplace_back(_call{l0.get()});
           }
@@ -228,14 +227,14 @@ struct ListOfListDrain {
     }
   };
 
-  template <typename P, typename F0> static P t_rect(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rect(F &&f, const t &t0) {
     const auto &[n, l] = std::get<t::Node>(t0.v());
     return f(n, *l);
   }
 
-  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
     return t_rect<P>(f, t0);
   }
 
-  static inline const t empty = t::node(UINT64_C(0), lst<lst<t>>::nil());
+  static inline const t empty = t::node(0, lst<lst<t>>::nil());
 };

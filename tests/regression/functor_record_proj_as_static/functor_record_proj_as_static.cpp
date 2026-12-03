@@ -176,10 +176,7 @@ bool Coq_Pos::eq_dec(const Positive &p, const Positive &x0) {
     const auto &[p0] = std::get<Positive::XI>(p.v());
     if (std::holds_alternative<Positive::XI>(x0.v())) {
       const auto &[p1] = std::get<Positive::XI>(x0.v());
-      if (eq_dec(*p0, *p1)) {
-        return true;
-      }
-      return false;
+      return eq_dec(*p0, *p1);
     } else {
       return false;
     }
@@ -187,10 +184,7 @@ bool Coq_Pos::eq_dec(const Positive &p, const Positive &x0) {
     const auto &[p0] = std::get<Positive::XO>(p.v());
     if (std::holds_alternative<Positive::XO>(x0.v())) {
       const auto &[p1] = std::get<Positive::XO>(x0.v());
-      if (eq_dec(*p0, *p1)) {
-        return true;
-      }
-      return false;
+      return eq_dec(*p0, *p1);
     } else {
       return false;
     }
@@ -443,10 +437,7 @@ bool BinInt::eq_dec(const Z &x, const Z &y) {
     const auto &[p] = std::get<Z::Zpos>(x.v());
     if (std::holds_alternative<Z::Zpos>(y.v())) {
       const auto &[p0] = std::get<Z::Zpos>(y.v());
-      if (Coq_Pos::eq_dec(p, p0)) {
-        return true;
-      }
-      return false;
+      return Coq_Pos::eq_dec(p, p0);
     } else {
       return false;
     }
@@ -454,10 +445,7 @@ bool BinInt::eq_dec(const Z &x, const Z &y) {
     const auto &[p] = std::get<Z::Zneg>(x.v());
     if (std::holds_alternative<Z::Zneg>(y.v())) {
       const auto &[p0] = std::get<Z::Zneg>(y.v());
-      if (Coq_Pos::eq_dec(p, p0)) {
-        return true;
-      }
-      return false;
+      return Coq_Pos::eq_dec(p, p0);
     } else {
       return false;
     }
@@ -484,18 +472,12 @@ bool Z_as_Int::eq_dec(const Z &x, const Z &y) { return BinInt::eq_dec(x, y); }
 
 bool Z_as_Int::gt_le_dec(const Z &i, const Z &j) {
   bool b = BinInt::ltb(j, i);
-  if (b) {
-    return true;
-  }
-  return false;
+  return b;
 }
 
 bool Z_as_Int::ge_lt_dec(const Z &i, const Z &j) {
   bool b = BinInt::ltb(i, j);
-  if (b) {
-    return false;
-  }
-  return true;
+  return !b;
 }
 
 Z Z_as_Int::i2z(Z n) { return n; }

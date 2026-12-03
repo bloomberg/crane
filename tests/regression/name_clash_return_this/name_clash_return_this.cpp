@@ -32,9 +32,8 @@ NameClashReturnThis::pick_shape(const NameClashReturnThis::shape &s1,
                                 NameClashReturnThis::shape s2) {
   if (std::holds_alternative<NameClashReturnThis::shape::Circle>(s1.v())) {
     return s2;
-  } else {
-    return s1;
   }
+  return s1;
 }
 
 uint64_t NameClashReturnThis::nested_this(const NameClashReturnThis::shape &s) {

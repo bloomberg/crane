@@ -92,10 +92,8 @@ std::string EffectComplexReturn::env_or_prompt(const std::string &name) {
     const std::string &v = *mv;
     return v;
   }
-  std::cout << (std::string("Enter ") +
-                (name + std::string(":")).substr(0, 16777211))
-                   .substr(0, 16777211) <<
-  '\n';
+  std::cout <<
+  ("Enter " + (name + ":").substr(0, 16777211)).substr(0, 16777211) << '\n';
   return []() -> std::string {
     std::string _r;
     std::getline(std::cin, _r);

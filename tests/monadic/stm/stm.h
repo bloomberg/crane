@@ -15,7 +15,7 @@ static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -74,47 +74,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
 struct STM {
   /// Apply @p f to the value of @p x in place.
-  ///
-  /// @tparam F1 callable for parameter @p f
-  template <typename A, typename F1>
-    requires std::is_invocable_r_v<A, F1 &, A &&>
-  static void modify_tvar(const stm::TVar<A> &x, F1 &&f);
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &&>
+  static void modify_tvar(const stm::TVar<A> &x, F &&f);
 };
 
 struct STMTest {
-  template <typename A, typename F1>
-  static A read_or_retry(const stm::TVar<A> &tv, F1 &&ok) {
+  template <typename A, typename F>
+  static A read_or_retry(const stm::TVar<A> &tv, F &&ok) {
     A x = stm::readTVar(tv);
     if (ok(x)) {
       return x;
@@ -135,9 +127,8 @@ struct STMTest {
   static uint64_t io_or_else_retry_example();
 };
 
-template <typename A, typename F1>
-  requires std::is_invocable_r_v<A, F1 &, A &&>
-void STM::modify_tvar(const stm::TVar<A> &x, F1 &&f) {
-  A v = stm::readTVar(x);
-  stm::writeTVar(x, f(std::move(v)));
+template <typename A, typename F>
+  requires std::is_invocable_r_v<A, F &, A &&>
+void STM::modify_tvar(const stm::TVar<A> &x, F &&f) {
+  stm::writeTVar(x, f(stm::readTVar(x)));
 }

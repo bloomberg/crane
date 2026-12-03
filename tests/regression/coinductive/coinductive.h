@@ -9,9 +9,9 @@
 struct Coinductive {
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct Cons_ {
+    template <typename S0 = stream> struct Cons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using Cons = Cons_<>;
@@ -65,10 +65,10 @@ struct Coinductive {
       uint64_t a0;
     };
 
-    template <typename CraneS0 = tree> struct Node_ {
+    template <typename S0 = tree> struct Node_ {
       uint64_t a0;
-      CraneS0 a1;
-      CraneS0 a2;
+      S0 a1;
+      S0 a2;
     };
 
     using Node = Node_<>;

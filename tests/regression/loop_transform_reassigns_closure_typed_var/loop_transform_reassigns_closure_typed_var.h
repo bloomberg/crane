@@ -8,9 +8,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -72,24 +72,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -154,33 +147,26 @@ public:
 
   /// The callable takes a membership proof, so the recursive call cannot pass
   /// it through unchanged.
-  template <typename T1> Lst<T1> map_In(crane::fn<T1(A)> f) const {
+  template <typename T1> Lst<T1> map_In(const crane::fn<T1(A)> &f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<Lst<T1>> _root{};
     std::shared_ptr<Lst<T1>> *_write = nullptr;
     const Lst<A> *cur = this;
-    crane::fn<T1(A)> cur_f = std::move(f);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename Lst<A>::Nil>(_sv.v())) {
-        auto _value = Lst<T1>::nil();
-        (_write ? *(*_write = std::make_shared<Lst<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, xs] = std::get<typename Lst<A>::Cons>(_sv.v());
-        const Lst<A> &xs_value = *xs;
-        auto _cell = typename Lst<T1>::Cons(cur_f(x), nullptr);
-        Lst<T1> &_node =
-            _write ? *(*_write = std::make_shared<Lst<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename Lst<T1>::Cons>(_node.v_mut()).xs;
-        cur = &xs_value;
-        cur_f = [=](const A &y) { return cur_f(y); };
-        continue;
-      }
+    crane::fn<T1(A)> cur_f = f;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[x, xs] = *c;
+      auto _cell = typename Lst<T1>::Cons(cur_f(x), nullptr);
+      Lst<T1> &_node =
+          _write ? *(*_write = std::make_shared<Lst<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename Lst<T1>::Cons>(_node.v_mut()).xs;
+      cur = xs.get();
+      cur_f = [=](const A &y) { return cur_f(y); };
     }
+    auto _value = Lst<T1>::nil();
+    (_write ? *(*_write = std::make_shared<Lst<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
@@ -191,5 +177,5 @@ public:
 };
 
 /// Takes a `unit` so that Crane leaves it a free function and something
-/// concrete instantiates map_In.
+/// concrete instantiates `map_In`.
 Lst<Nat> run();

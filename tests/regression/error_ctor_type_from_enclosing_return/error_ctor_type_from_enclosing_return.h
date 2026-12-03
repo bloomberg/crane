@@ -8,12 +8,12 @@
 #include <utility>
 #include <variant>
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -108,14 +108,14 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<EOU<T1>, F0 &, const A &>
-  EOU<T1> bind0(F0 &&k) const {
-    if (std::holds_alternative<typename EOU<A>::Ok>(this->v())) {
-      const auto &[a] = std::get<typename EOU<A>::Ok>(this->v());
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<EOU<T1>, F &, const A &>
+  EOU<T1> bind0(F &&k) const {
+    if (std::holds_alternative<Ok>(this->v())) {
+      const auto &[a] = std::get<Ok>(this->v());
       return k(a);
     } else {
-      const auto &[c] = std::get<typename EOU<A>::Err>(this->v());
+      const auto &[c] = std::get<Err>(this->v());
       return EOU<T1>::err(c);
     }
   }
@@ -162,9 +162,13 @@ struct ErrorCtorTypeFromEnclosingReturn {
   static EOU<Dv> eval_icmp(const Nat &x, const Nat &y);
   static inline const Nat run = []() {
     auto &&_sv = eval_icmp(Nat::s(Nat::o()), Nat::s(Nat::o()));
-    if (std::holds_alternative<EOU<Dv>::Ok>(_sv.v())) {
+    if (std::holds_alternative<EOU<Dv>::Err>(_sv.v())) {
+      return Nat::o();
+    } else {
       const auto &[d] = std::get<EOU<Dv>::Ok>(_sv.v());
-      if (std::holds_alternative<Dv::DvBool>(d.v())) {
+      if (std::holds_alternative<Dv::DvNat>(d.v())) {
+        return Nat::o();
+      } else {
         const auto &[b] = std::get<Dv::DvBool>(d.v());
         switch (b) {
         case Bool_::TRUE_: {
@@ -176,11 +180,7 @@ struct ErrorCtorTypeFromEnclosingReturn {
         default:
           std::unreachable();
         }
-      } else {
-        return Nat::o();
       }
-    } else {
-      return Nat::o();
     }
   }();
 };

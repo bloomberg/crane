@@ -2,7 +2,7 @@
 
 crane::obj
 LoopifyCoercedRecursiveCall::eval(const LoopifyCoercedRecursiveCall::expr &e) {
-  // Explicit stack for the non-tail recursion of eval.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyCoercedRecursiveCall::expr *e;
   };
@@ -33,9 +33,8 @@ LoopifyCoercedRecursiveCall::eval(const LoopifyCoercedRecursiveCall::expr &e) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [e_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyCoercedRecursiveCall::expr &e = *std::get<_call>(_popped).e;
       _stack.pop_back();
-      const LoopifyCoercedRecursiveCall::expr &e = *e_ptr;
       if (std::holds_alternative<LoopifyCoercedRecursiveCall::expr::Lit>(e.v())) {
         const auto &[n] =
             std::get<LoopifyCoercedRecursiveCall::expr::Lit>(e.v());
@@ -75,19 +74,20 @@ LoopifyCoercedRecursiveCall::eval(const LoopifyCoercedRecursiveCall::expr &e) {
       _stack.pop_back();
       _result = crane::any_cast<uint64_t>(std::move(_result)) + 1;
     } else if (std::holds_alternative<_after_first_eval>(_popped)) {
-      auto [t_ptr, f_ptr] = std::move(std::get<_after_first_eval>(_popped));
+      const LoopifyCoercedRecursiveCall::expr &t =
+          *std::get<_after_first_eval>(_popped).t;
+      const LoopifyCoercedRecursiveCall::expr &f =
+          *std::get<_after_first_eval>(_popped).f;
       _stack.pop_back();
-      const LoopifyCoercedRecursiveCall::expr &t = *t_ptr;
-      const LoopifyCoercedRecursiveCall::expr &f = *f_ptr;
       if (crane::any_cast<bool>(std::move(_result))) {
         _stack.emplace_back(_call{&t});
       } else {
         _stack.emplace_back(_call{&f});
       }
     } else if (std::holds_alternative<_after_first_eval_in_PairE>(_popped)) {
-      auto [y_ptr] = std::move(std::get<_after_first_eval_in_PairE>(_popped));
+      const LoopifyCoercedRecursiveCall::expr &y =
+          *std::get<_after_first_eval_in_PairE>(_popped).y;
       _stack.pop_back();
-      const LoopifyCoercedRecursiveCall::expr &y = *y_ptr;
       _stack.emplace_back(_after_second_eval{std::move(_result)});
       _stack.emplace_back(_call{&y});
     } else if (std::holds_alternative<_after_second_eval>(_popped)) {
@@ -98,7 +98,8 @@ LoopifyCoercedRecursiveCall::eval(const LoopifyCoercedRecursiveCall::expr &e) {
     } else {
       _stack.pop_back();
       _result =
-          crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(_result)).first;
+          crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(_result))
+              .first;
     }
   }
   return _result;

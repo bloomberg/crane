@@ -93,29 +93,25 @@ struct GuardCompareMappedResult {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t3] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t3,
-                tree_rect<P>(f, f0, *t3));
     }
+    const auto &[t0, n, t3] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t3, tree_rect<P>(f, f0, *t3));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
   static bool eqt(const tree &a, const tree &b);
   static inline const tree t1 =
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(2), tree::leaf());
+      tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2, tree::leaf());
   static inline const tree t2 =
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(2), tree::leaf());
+      tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2, tree::leaf());
   static inline const bool same = eqt(t1, t2);
   static inline const bool self = eqt(t1, t1);
   static inline const bool differ = eqt(t1, tree::leaf());

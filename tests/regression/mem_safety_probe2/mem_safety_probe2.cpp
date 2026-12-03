@@ -8,35 +8,28 @@ MemSafetyProbe2::mylist<uint64_t> MemSafetyProbe2::map_apply(
   std::optional<MemSafetyProbe2::mylist<uint64_t>> _root{};
   std::shared_ptr<MemSafetyProbe2::mylist<uint64_t>> *_write = nullptr;
   const MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>> *cur_fs = &fs;
-  while (true) {
-    if (std::holds_alternative<
-            MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
-            cur_fs->v())) {
-      auto _value = mylist<uint64_t>::mynil();
-      (_write ? *(*_write = std::make_shared<MemSafetyProbe2::mylist<uint64_t>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[f, rest] = std::get<
-          MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
-          cur_fs->v());
-      auto _cell = MemSafetyProbe2::mylist<uint64_t>::Mycons(f(x), nullptr);
-      MemSafetyProbe2::mylist<uint64_t> &_node = _write
-          ? *(*_write = std::make_shared<MemSafetyProbe2::mylist<uint64_t>>(
-                  std::move(_cell)))
-          : _root.emplace(std::move(_cell));
-      _write =
-          &std::get<MemSafetyProbe2::mylist<uint64_t>::Mycons>(_node.v_mut()).a1;
-      cur_fs = rest.get();
-      continue;
-    }
+  while (const auto *m = std::get_if<
+             MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+             &cur_fs->v())) {
+    const auto &[f, rest] = *m;
+    auto _cell = MemSafetyProbe2::mylist<uint64_t>::Mycons(f(x), nullptr);
+    MemSafetyProbe2::mylist<uint64_t> &_node = _write
+        ? *(*_write = std::make_shared<MemSafetyProbe2::mylist<uint64_t>>(
+                std::move(_cell)))
+        : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<MemSafetyProbe2::mylist<uint64_t>::Mycons>(_node.v_mut()).a1;
+    cur_fs = rest.get();
   }
+  auto _value = mylist<uint64_t>::mynil();
+  (_write ? *(*_write = std::make_shared<MemSafetyProbe2::mylist<uint64_t>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t MemSafetyProbe2::mysum(const MemSafetyProbe2::mylist<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of mysum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe2::mylist<uint64_t> *l;
   };
@@ -52,9 +45,8 @@ uint64_t MemSafetyProbe2::mysum(const MemSafetyProbe2::mylist<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe2::mylist<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe2::mylist<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<MemSafetyProbe2::mylist<uint64_t>::Mynil>(
               l.v())) {
         _result = 0;
@@ -81,39 +73,31 @@ MemSafetyProbe2::tree MemSafetyProbe2::fold_tree_build(
   std::optional<MemSafetyProbe2::tree> _root{};
   std::shared_ptr<MemSafetyProbe2::tree> *_write = nullptr;
   const MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>> *cur_fs = &fs;
-  while (true) {
-    if (std::holds_alternative<
-            MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
-            cur_fs->v())) {
-      auto _value = tree::leaf();
-      (_write ? *(*_write = std::make_shared<MemSafetyProbe2::tree>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[f, rest] = std::get<
-          MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
-          cur_fs->v());
-      auto _cell = MemSafetyProbe2::tree::Node(
-          nullptr, f(acc),
-          std::make_shared<MemSafetyProbe2::tree>(tree::leaf()));
-      MemSafetyProbe2::tree &_node =
-          _write ? *(*_write = std::make_shared<MemSafetyProbe2::tree>(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<MemSafetyProbe2::tree::Node>(_node.v_mut()).a0;
-      acc = f(acc);
-      cur_fs = rest.get();
-      continue;
-    }
+  while (const auto *m = std::get_if<
+             MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+             &cur_fs->v())) {
+    const auto &[f, rest] = *m;
+    auto _cell = MemSafetyProbe2::tree::Node(
+        nullptr, f(acc), std::make_shared<MemSafetyProbe2::tree>(tree::leaf()));
+    MemSafetyProbe2::tree &_node =
+        _write ? *(*_write = std::make_shared<MemSafetyProbe2::tree>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<MemSafetyProbe2::tree::Node>(_node.v_mut()).a0;
+    acc = f(acc);
+    cur_fs = rest.get();
   }
+  auto _value = tree::leaf();
+  (_write ? *(*_write =
+                  std::make_shared<MemSafetyProbe2::tree>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t MemSafetyProbe2::apply_all(
     const MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>> &fs,
     uint64_t x) {
-  // Explicit stack for the non-tail recursion of apply_all.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>> *fs;
   };
@@ -129,10 +113,9 @@ uint64_t MemSafetyProbe2::apply_all(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [fs_ptr] = std::move(std::get<_call>(_popped));
-      _stack.pop_back();
       const MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>> &fs =
-          *fs_ptr;
+          *std::get<_call>(_popped).fs;
+      _stack.pop_back();
       if (std::holds_alternative<
               MemSafetyProbe2::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
               fs.v())) {

@@ -32,10 +32,9 @@ uint64_t MutualRecord::dept_total_salary(const MutualRecord::department &d) {
 uint64_t MutualRecord::emp_list_salary(const List<MutualRecord::employee> &l) {
   if (std::holds_alternative<List<MutualRecord::employee>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[e, rest] = std::get<List<MutualRecord::employee>::Cons>(l.v());
-    return emp_salary(e) + emp_list_salary(*rest);
   }
+  const auto &[e, rest] = std::get<List<MutualRecord::employee>::Cons>(l.v());
+  return emp_salary(e) + emp_list_salary(*rest);
 }
 
 uint64_t MutualRecord::dept_count(const MutualRecord::department &d) {
@@ -47,8 +46,7 @@ uint64_t MutualRecord::dept_count(const MutualRecord::department &d) {
 uint64_t MutualRecord::emp_list_count(const List<MutualRecord::employee> &l) {
   if (std::holds_alternative<List<MutualRecord::employee>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[_, rest] = std::get<List<MutualRecord::employee>::Cons>(l.v());
-    return 1 + emp_list_count(*rest);
   }
+  const auto &[_, rest] = std::get<List<MutualRecord::employee>::Cons>(l.v());
+  return 1 + emp_list_count(*rest);
 }

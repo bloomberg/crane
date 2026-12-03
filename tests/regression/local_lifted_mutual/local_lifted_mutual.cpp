@@ -3,11 +3,7 @@
 uint64_t LocalLiftedMutual::run(uint64_t k, uint64_t n) {
   return run_crane_f(
       [](const List<uint64_t> &_x) { return _x.length(); },
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
+      List<uint64_t>::of({1, 2, 3}),
       n,
       k) +
          run_crane_f(

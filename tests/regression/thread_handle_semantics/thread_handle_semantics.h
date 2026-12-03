@@ -16,14 +16,16 @@
 #include <atomic>
 #include <cstdint>
 #include <future>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
               "it chose CRANE_NON_ATOMIC_RC");
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -51,6 +53,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -92,11 +102,8 @@ struct ThreadHandleSemantics {
   static inline const uint64_t r1 = never_joined(3);
   static inline const uint64_t r2 = joined_twice(4);
   static inline const uint64_t r3 = []() {
-    List<std::shared_future<void>> hs = spawn_all(List<uint64_t>::cons(
-        UINT64_C(1), List<uint64_t>::cons(
-                         UINT64_C(2), List<uint64_t>::cons(
-                                          UINT64_C(3),
-                                          List<uint64_t>::nil()))));
+    List<std::shared_future<void>> hs =
+        spawn_all(List<uint64_t>::of({1, 2, 3}));
     join_all(hs);
     return UINT64_C(7);
   }();

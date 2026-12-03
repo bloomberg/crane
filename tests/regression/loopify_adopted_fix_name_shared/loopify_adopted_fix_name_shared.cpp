@@ -3,7 +3,7 @@
 std::optional<Nat>
 LoopifyAdoptedFixNameShared::f(const LoopifyAdoptedFixNameShared::tree &t,
                                Nat i) {
-  // Explicit stack for the non-tail recursion of f.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     Nat i;
     const LoopifyAdoptedFixNameShared::tree *t;
@@ -21,40 +21,34 @@ LoopifyAdoptedFixNameShared::f(const LoopifyAdoptedFixNameShared::tree &t,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [i, t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyAdoptedFixNameShared::tree &t = *std::get<_call>(_popped).t;
+      auto [i, _] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const LoopifyAdoptedFixNameShared::tree &t = *t_ptr;
       crane::fn<
           std::optional<Nat>(std::optional<Nat>,
                              List<LoopifyAdoptedFixNameShared::tree>,
                              Nat)> struct_bytes =
-          [](std::optional<Nat> pad,
-             const List<LoopifyAdoptedFixNameShared::tree> &x, const Nat &x0) {
+          [=](std::optional<Nat> pad,
+              const List<LoopifyAdoptedFixNameShared::tree> &x, const Nat &x0) {
             auto loop = [&](const List<LoopifyAdoptedFixNameShared::tree> &ts,
                             Nat k) -> std::optional<Nat> {
-              // Tail recursion as a loop.
               Nat cur_k = std::move(k);
               const List<LoopifyAdoptedFixNameShared::tree> *cur_ts = &ts;
-              while (true) {
-                if (std::holds_alternative<
-                        List<LoopifyAdoptedFixNameShared::tree>::Nil>(
-                        cur_ts->v())) {
-                  if (pad.has_value()) {
-                    const Nat &p = *pad;
-                    return std::make_optional<Nat>(p.add(std::move(cur_k)));
-                  }
-                  return std::optional<Nat>();
-                } else {
-                  const auto &[t_, ts_] =
-                      std::get<List<LoopifyAdoptedFixNameShared::tree>::Cons>(
-                          cur_ts->v());
-                  if (cur_k.ltb(Nat::s(Nat::s(Nat::s(Nat::o()))))) {
-                    return f(t_, std::move(cur_k));
-                  }
-                  cur_k = cur_k.sub(Nat::s(Nat::s(Nat::s(Nat::o()))));
-                  cur_ts = ts_.get();
+              while (const auto *c = std::get_if<
+                         List<LoopifyAdoptedFixNameShared::tree>::Cons>(
+                         &cur_ts->v())) {
+                const auto &[t_, ts_] = *c;
+                if (cur_k.ltb(Nat::s(Nat::s(Nat::s(Nat::o()))))) {
+                  return f(t_, std::move(cur_k));
                 }
+                cur_k = cur_k.sub(Nat::s(Nat::s(Nat::s(Nat::o()))));
+                cur_ts = ts_.get();
               }
+              if (pad.has_value()) {
+                const Nat &p = *pad;
+                return std::make_optional<Nat>(p.add(std::move(cur_k)));
+              }
+              return std::optional<Nat>();
             };
             return loop(x, x0);
           };
@@ -74,9 +68,10 @@ LoopifyAdoptedFixNameShared::f(const LoopifyAdoptedFixNameShared::tree &t,
         _stack.emplace_back(_call_loop{std::move(i), ts.get()});
       }
     } else {
-      auto [k, ts_ptr] = std::move(std::get<_call_loop>(_popped));
+      const List<LoopifyAdoptedFixNameShared::tree> &ts =
+          *std::get<_call_loop>(_popped).ts;
+      auto [k, _] = std::move(std::get<_call_loop>(_popped));
       _stack.pop_back();
-      const List<LoopifyAdoptedFixNameShared::tree> &ts = *ts_ptr;
       if (std::holds_alternative<List<LoopifyAdoptedFixNameShared::tree>::Nil>(
               ts.v())) {
         _result = std::optional<Nat>();

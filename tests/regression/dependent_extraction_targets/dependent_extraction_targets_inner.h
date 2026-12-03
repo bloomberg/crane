@@ -48,26 +48,25 @@ struct DependentExtractionTargets {
       const variant_t &v() const { return v_; }
     };
 
-    template <typename P, typename F1>
-      requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
-    static P t_rect(P f0, F1 &&f1, const t &t0) {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    static P t_rect(P f0, F &&f1, const t &t0) {
       if (std::holds_alternative<t::A>(t0.v())) {
         return f0;
-      } else {
-        const auto &[n] = std::get<t::B>(t0.v());
-        return f1(n);
       }
+      const auto &[n] = std::get<t::B>(t0.v());
+      return f1(n);
     }
 
-    template <typename P, typename F1>
-    static P t_rec(P f0, F1 &&f1, const t &t0) {
+    template <typename P, typename F>
+    static P t_rec(P f0, F &&f1, const t &t0) {
       return t_rect<P>(std::move(f0), f1, t0);
     }
 
     static uint64_t f(const t &x);
 
     struct Deep {
-      static inline const uint64_t g = f(t::b(UINT64_C(4)));
+      static inline const uint64_t g = f(t::b(4));
     };
   };
 };

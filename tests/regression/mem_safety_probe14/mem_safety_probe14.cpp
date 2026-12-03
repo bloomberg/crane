@@ -2,7 +2,7 @@
 
 uint64_t MemSafetyProbe14::sum_fns(
     const MemSafetyProbe14::mylist<crane::fn<uint64_t(uint64_t)>> &l) {
-  // Explicit stack for the non-tail recursion of sum_fns.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe14::mylist<crane::fn<uint64_t(uint64_t)>> *l;
   };
@@ -18,9 +18,9 @@ uint64_t MemSafetyProbe14::sum_fns(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe14::mylist<crane::fn<uint64_t(uint64_t)>> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe14::mylist<crane::fn<uint64_t(uint64_t)>> &l = *l_ptr;
       if (std::holds_alternative<
               MemSafetyProbe14::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
               l.v())) {
@@ -44,18 +44,17 @@ uint64_t MemSafetyProbe14::sum_fns(
 uint64_t MemSafetyProbe14::capture_then_match(MemSafetyProbe14::tree t) {
   crane::fn<uint64_t(uint64_t)> f =
       [=](uint64_t n) { return t.tree_sum() + n; };
-  if (std::holds_alternative<MemSafetyProbe14::tree::Leaf>(t.v_mut())) {
+  if (std::holds_alternative<MemSafetyProbe14::tree::Leaf>(t.v())) {
     return f(UINT64_C(0));
-  } else {
-    auto &[l, v, r] = std::get<MemSafetyProbe14::tree::Node>(t.v_mut());
-    return f(std::move(v)) + l->tree_sum() + r->tree_sum();
   }
+  const auto &[l, v, r] = std::get<MemSafetyProbe14::tree::Node>(t.v());
+  return f(std::move(v)) + l->tree_sum() + r->tree_sum();
 }
 
 MemSafetyProbe14::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe14::tree_level_fns(const MemSafetyProbe14::tree &t,
                                  uint64_t depth) {
-  // Explicit stack for the non-tail recursion of tree_level_fns.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t depth;
     const MemSafetyProbe14::tree *t;
@@ -84,9 +83,9 @@ MemSafetyProbe14::tree_level_fns(const MemSafetyProbe14::tree &t,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [depth, t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe14::tree &t = *std::get<_call>(_popped).t;
+      auto [depth, _] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe14::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe14::tree::Leaf>(t.v())) {
         _result = mylist<crane::fn<uint64_t(uint64_t)>>::mynil();
       } else {
@@ -97,20 +96,22 @@ MemSafetyProbe14::tree_level_fns(const MemSafetyProbe14::tree &t,
         _stack.emplace_back(_call{UINT64_C(1) + depth, l.get()});
       }
     } else if (std::holds_alternative<_after_first_tree_level_fns>(_popped)) {
-      auto [depth, l, v, r_ptr] =
+      const MemSafetyProbe14::tree &r =
+          *std::get<_after_first_tree_level_fns>(_popped).r;
+      auto [depth, l, v, _] =
           std::move(std::get<_after_first_tree_level_fns>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe14::tree &r = *r_ptr;
       const MemSafetyProbe14::tree &l_value = *l;
       const MemSafetyProbe14::tree &r_value = r;
       _stack.emplace_back(_after_second_tree_level_fns{
           depth, v, &r, std::move(_result), std::move(l)});
       _stack.emplace_back(_call{UINT64_C(1) + depth, &r_value});
     } else {
-      auto [depth, v, r_ptr, tree_level_fns_result, l] =
+      const MemSafetyProbe14::tree &r =
+          *std::get<_after_second_tree_level_fns>(_popped).r;
+      auto [depth, v, _, tree_level_fns_result, l] =
           std::move(std::get<_after_second_tree_level_fns>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe14::tree &r = *r_ptr;
       const MemSafetyProbe14::tree &l_value = *l;
       const MemSafetyProbe14::tree &r_value = r;
       _result = mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
@@ -139,7 +140,6 @@ MemSafetyProbe14::tree MemSafetyProbe14::make_balanced(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<MemSafetyProbe14::tree::Node>(_node.v_mut()).a0;
     --n;
-    continue;
   }
   auto _value = tree::leaf();
   (_write ? *(*_write =
@@ -150,7 +150,7 @@ MemSafetyProbe14::tree MemSafetyProbe14::make_balanced(uint64_t n) {
 
 MemSafetyProbe14::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe14::collect_closures(const MemSafetyProbe14::tree &t) {
-  // Explicit stack for the non-tail recursion of collect_closures.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe14::tree *t;
   };
@@ -162,7 +162,7 @@ MemSafetyProbe14::collect_closures(const MemSafetyProbe14::tree &t) {
 
   struct _after_second_collect_closures {
     uint64_t v;
-    MemSafetyProbe14::mylist<crane::fn<uint64_t(uint64_t)>> collect_closures_l_value;
+    MemSafetyProbe14::mylist<crane::fn<uint64_t(uint64_t)>> collect_closures_l;
   };
 
   using _frame = std::variant<_call, _after_first_collect_closures,
@@ -173,34 +173,30 @@ MemSafetyProbe14::collect_closures(const MemSafetyProbe14::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe14::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe14::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe14::tree::Leaf>(t.v())) {
         _result = mylist<crane::fn<uint64_t(uint64_t)>>::mynil();
       } else {
         const auto &[l, v, r] = std::get<MemSafetyProbe14::tree::Node>(t.v());
-        const MemSafetyProbe14::tree &l_value = *l;
-        const MemSafetyProbe14::tree &r_value = *r;
         _stack.emplace_back(_after_first_collect_closures{v, r.get()});
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_collect_closures>(_popped)) {
-      auto [v, r_ptr] =
-          std::move(std::get<_after_first_collect_closures>(_popped));
+      const MemSafetyProbe14::tree &r =
+          *std::get<_after_first_collect_closures>(_popped).r;
+      auto [v, _] = std::move(std::get<_after_first_collect_closures>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe14::tree &r = *r_ptr;
-      const MemSafetyProbe14::tree &r_value = r;
       _stack.emplace_back(_after_second_collect_closures{v,
                                                          std::move(_result)});
-      _stack.emplace_back(_call{&r_value});
+      _stack.emplace_back(_call{&r});
     } else {
-      auto [v, collect_closures_l_value] =
+      auto [v, collect_closures_l] =
           std::move(std::get<_after_second_collect_closures>(_popped));
       _stack.pop_back();
       _result = mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
           [=](uint64_t n) { return v + n; },
-          collect_closures_l_value.mylist_append(std::move(_result)));
+          collect_closures_l.mylist_append(std::move(_result)));
     }
   }
   return _result;

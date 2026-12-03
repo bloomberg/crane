@@ -35,7 +35,7 @@ ReuseLoopifiedHelper::bump_root(ReuseLoopifiedHelper::tree t) {
 
 ReuseLoopifiedHelper::tree
 ReuseLoopifiedHelper::insert(uint64_t x, const ReuseLoopifiedHelper::tree &t) {
-  // Explicit stack for the non-tail recursion of insert.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const ReuseLoopifiedHelper::tree *t;
   };
@@ -57,9 +57,8 @@ ReuseLoopifiedHelper::insert(uint64_t x, const ReuseLoopifiedHelper::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(crane::get<_call>(_popped));
+      const ReuseLoopifiedHelper::tree &t = *crane::get<_call>(_popped).t;
       _stack.pop_back();
-      const ReuseLoopifiedHelper::tree &t = *t_ptr;
       if (crane::holds_alternative<ReuseLoopifiedHelper::tree::Leaf>(t.v())) {
         _result = tree::node(tree::leaf(), x, tree::leaf());
       } else {
@@ -89,7 +88,7 @@ ReuseLoopifiedHelper::insert(uint64_t x, const ReuseLoopifiedHelper::tree &t) {
 }
 
 uint64_t ReuseLoopifiedHelper::sum(const ReuseLoopifiedHelper::tree &t) {
-  // Explicit stack for the non-tail recursion of sum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const ReuseLoopifiedHelper::tree *t;
   };
@@ -111,9 +110,8 @@ uint64_t ReuseLoopifiedHelper::sum(const ReuseLoopifiedHelper::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(crane::get<_call>(_popped));
+      const ReuseLoopifiedHelper::tree &t = *crane::get<_call>(_popped).t;
       _stack.pop_back();
-      const ReuseLoopifiedHelper::tree &t = *t_ptr;
       if (crane::holds_alternative<ReuseLoopifiedHelper::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
@@ -123,9 +121,10 @@ uint64_t ReuseLoopifiedHelper::sum(const ReuseLoopifiedHelper::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (crane::holds_alternative<_after_first_sum>(_popped)) {
-      auto [k, r_ptr] = std::move(crane::get<_after_first_sum>(_popped));
+      const ReuseLoopifiedHelper::tree &r =
+          *crane::get<_after_first_sum>(_popped).r;
+      auto [k, _] = std::move(crane::get<_after_first_sum>(_popped));
       _stack.pop_back();
-      const ReuseLoopifiedHelper::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_sum{k, _result});
       _stack.emplace_back(_call{&r});
     } else {

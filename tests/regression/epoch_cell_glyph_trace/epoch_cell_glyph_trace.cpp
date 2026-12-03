@@ -175,7 +175,7 @@ uint64_t Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 Z BinInt::double_(const Z &x) {
@@ -602,11 +602,9 @@ bool EpochCellGlyphTraceCase::eclipse_possible_at_dial(const Z &dial_pos) {
                                 Positive::xo(Positive::xi(Positive::xh())))))) {
     return true;
   }
-  if (BinInt::eqb(dial_pos, Z::zpos(Positive::xi(Positive::xo(
-                                Positive::xo(Positive::xo(Positive::xh()))))))) {
-    return true;
-  }
-  return false;
+  return BinInt::eqb(
+      dial_pos, Z::zpos(Positive::xi(
+                    Positive::xo(Positive::xo(Positive::xo(Positive::xh()))))));
 }
 
 EpochCellGlyphTraceCase::MechanismState EpochCellGlyphTraceCase::step(
@@ -901,21 +899,20 @@ uint64_t EpochCellGlyphTraceCase::count_total_lunar(
   if (std::holds_alternative<
           List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(es.v())) {
     return 0;
-  } else {
-    const auto &[eclipse, rest] = std::get<
-        List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
-    uint64_t count_here = [&]() {
-      switch (eclipse.he_category) {
-      case EclipseCategory::EC_TOTALLUNAR: {
-        return UINT64_C(1);
-      }
-      default: {
-        return UINT64_C(0);
-      }
-      }
-    }();
-    return count_here + count_total_lunar(*rest);
   }
+  const auto &[eclipse, rest] =
+      std::get<List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
+  uint64_t count_here = [&]() {
+    switch (eclipse.he_category) {
+    case EclipseCategory::EC_TOTALLUNAR: {
+      return UINT64_C(1);
+    }
+    default: {
+      return UINT64_C(0);
+    }
+    }
+  }();
+  return count_here + count_total_lunar(*rest);
 }
 
 uint64_t EpochCellGlyphTraceCase::count_visible_total_lunar(
@@ -923,24 +920,23 @@ uint64_t EpochCellGlyphTraceCase::count_visible_total_lunar(
   if (std::holds_alternative<
           List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(es.v())) {
     return 0;
-  } else {
-    const auto &[eclipse, rest] = std::get<
-        List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
-    uint64_t count_here = [&]() {
-      switch (eclipse.he_category) {
-      case EclipseCategory::EC_TOTALLUNAR: {
-        if (eclipse.he_visible_mediterranean) {
-          return UINT64_C(1);
-        }
-        return UINT64_C(0);
-      }
-      default: {
-        return UINT64_C(0);
-      }
-      }
-    }();
-    return count_here + count_visible_total_lunar(*rest);
   }
+  const auto &[eclipse, rest] =
+      std::get<List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
+  uint64_t count_here = [&]() {
+    switch (eclipse.he_category) {
+    case EclipseCategory::EC_TOTALLUNAR: {
+      if (eclipse.he_visible_mediterranean) {
+        return UINT64_C(1);
+      }
+      return UINT64_C(0);
+    }
+    default: {
+      return UINT64_C(0);
+    }
+    }
+  }();
+  return count_here + count_visible_total_lunar(*rest);
 }
 
 uint64_t EpochCellGlyphTraceCase::visible_series_checksum(
@@ -948,17 +944,16 @@ uint64_t EpochCellGlyphTraceCase::visible_series_checksum(
   if (std::holds_alternative<
           List<EpochCellGlyphTraceCase::HistoricalEclipse>::Nil>(es.v())) {
     return 0;
-  } else {
-    const auto &[eclipse, rest] = std::get<
-        List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
-    uint64_t term;
-    if (eclipse.he_visible_mediterranean) {
-      term = BinInt::to_nat(BinInt::abs(eclipse.he_saros_series));
-    } else {
-      term = 0;
-    }
-    return term + visible_series_checksum(*rest);
   }
+  const auto &[eclipse, rest] =
+      std::get<List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
+  uint64_t term;
+  if (eclipse.he_visible_mediterranean) {
+    term = BinInt::to_nat(BinInt::abs(eclipse.he_saros_series));
+  } else {
+    term = 0;
+  }
+  return term + visible_series_checksum(*rest);
 }
 
 Z EpochCellGlyphTraceCase::months_from_epoch(

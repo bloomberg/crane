@@ -11,9 +11,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -70,7 +70,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -94,17 +94,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -151,32 +150,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -196,43 +189,40 @@ concept Fn = requires {
 };
 
 struct HktInstanceArgOrder {
-  template <Fn FnI, typename A, typename B, typename F0>
-  static typename FnI::template F<B> fm(F0 &&x,
-                                        typename FnI::template F<A> x0) {
+  template <Fn FnI, typename A, typename B, typename F>
+  static typename FnI::template F<B> fm(F &&x, typename FnI::template F<A> x0) {
     return FnI::template fm<A, B>(x, std::move(x0));
   }
 
   struct optf {
-    template <typename CraneA0> using F = std::optional<CraneA0>;
+    template <typename A0> using F = std::optional<A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static std::optional<CraneA1> fm(crane::fn<CraneA1(CraneA0)> f,
-                                     std::optional<CraneA0> o) {
+    template <typename A0, typename A1>
+    static std::optional<A1> fm(crane::fn<A1(A0)> f, std::optional<A0> o) {
       if (o.has_value()) {
-        const CraneA0 &x = *o;
-        return std::make_optional<CraneA1>(f(x));
+        const A0 &x = *o;
+        return std::make_optional<A1>(f(x));
       }
-      return std::optional<CraneA1>();
+      return std::optional<A1>();
     }
   };
 
   static_assert(Fn<optf>);
 
   struct lstf {
-    template <typename CraneA0> using F = List<CraneA0>;
+    template <typename A0> using F = List<A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static List<CraneA1> fm(crane::fn<CraneA1(CraneA0)> a0, List<CraneA0> a1) {
-      return a1.template map<CraneA1>(std::move(a0));
+    template <typename A0, typename A1>
+    static List<A1> fm(crane::fn<A1(A0)> a0, List<A0> a1) {
+      return a1.template map<A1>(std::move(a0));
     }
   };
 
   static_assert(Fn<lstf>);
 
-  template <Fn FnI, Fn FnI0, typename A, typename B, typename F0>
+  template <Fn FnI, Fn FnI0, typename A, typename B, typename F>
   static typename FnI0::template F<typename FnI::template F<B>>
-  compose_map(F0 &&f,
-              typename FnI0::template F<typename FnI::template F<A>> x) {
+  compose_map(F &&f, typename FnI0::template F<typename FnI::template F<A>> x) {
     return FnI0::template fm<typename FnI::template F<A>,
                              typename FnI::template F<B>>(
         [=](typename FnI::template F<A> _x0) -> typename FnI::template F<B> {

@@ -4,36 +4,24 @@ uint64_t Opaque::safe_pred(uint64_t n) {
   if (n == 0) {
     throw std::logic_error("absurd case");
   }
-  uint64_t n0 = n - 1;
-  return n0;
+  return n - 1;
 }
 
 uint64_t Opaque::pred_of_succ(uint64_t n) { return safe_pred(n + 1); }
 
 bool Opaque::nat_eq_dec(uint64_t n, uint64_t x) {
   if (n == 0) {
-    if (x == 0) {
-      return true;
-    }
-    return false;
+    return x == 0;
   }
   uint64_t n0 = n - 1;
   if (x == 0) {
     return false;
   }
   uint64_t n1 = x - 1;
-  if (nat_eq_dec(n0, n1)) {
-    return true;
-  }
-  return false;
+  return nat_eq_dec(n0, n1);
 }
 
-bool Opaque::are_equal(uint64_t n, uint64_t m) {
-  if (nat_eq_dec(n, m)) {
-    return true;
-  }
-  return false;
-}
+bool Opaque::are_equal(uint64_t n, uint64_t m) { return nat_eq_dec(n, m); }
 
 uint64_t Opaque::bounded_add(uint64_t, uint64_t, uint64_t) {
   throw std::logic_error(

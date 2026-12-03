@@ -10,10 +10,7 @@ bool implb(bool b1, bool b2) {
 
 bool xorb(bool b1, bool b2) {
   if (b1) {
-    if (b2) {
-      return false;
-    }
-    return true;
+    return !b2;
   }
   return b2;
 }

@@ -74,9 +74,9 @@ struct ErasedLetNotResultType {
       const variant_t &v() const { return v_; }
     };
 
-    template <typename T1, typename F1, typename F2, typename F3>
-      requires std::is_invocable_r_v<T1, F3 &, const uint64_t &>
-    static T1 result_rect(uint64_t, F1 &&f, F2 &&f0, F3 &&f1, const result &r) {
+    template <typename T1, typename F, typename G, typename H>
+      requires std::is_invocable_r_v<T1, H &, const uint64_t &>
+    static T1 result_rect(uint64_t, F &&f, G &&f0, H &&f1, const result &r) {
       if (std::holds_alternative<typename result::Unique>(r.v())) {
         const auto &[s] = std::get<typename result::Unique>(r.v());
         return crane_call_erased(f, s);
@@ -89,9 +89,8 @@ struct ErasedLetNotResultType {
       }
     }
 
-    template <typename T1, typename F1, typename F2, typename F3>
-    static T1 result_rec(uint64_t _x, F1 &&f, F2 &&f0, F3 &&f1,
-                         const result &r) {
+    template <typename T1, typename F, typename G, typename H>
+    static T1 result_rec(uint64_t _x, F &&f, G &&f0, H &&f1, const result &r) {
       return result_rect<T1>(_x, f, f0, f1, r);
     }
 
@@ -100,7 +99,7 @@ struct ErasedLetNotResultType {
         auto v = S::cast(x_, x, std::move(v_));
         return un ? result::unique(std::move(v)) : result::ambig(std::move(v));
       }
-      return result::reject(UINT64_C(1));
+      return result::reject(1);
     }
 
     static uint64_t measure(uint64_t x, const result &r) {

@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -79,18 +79,16 @@ struct RamInitReset {
     if (n == 0) {
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(x, crane::shared_child(xs));
       }
+      const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(x, crane::shared_child(xs));
     } else {
       uint64_t n_ = n - 1;
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
+      const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(y, update_nth<A>(n_, x, *ys));
     }
   }
 
@@ -126,21 +124,18 @@ struct RamInitReset {
     List<uint64_t> state_rom;
   };
 
-  static inline const ram_reg empty_reg =
-      ram_reg{ListDef::repeat<uint64_t>(UINT64_C(0), 16),
-              ListDef::repeat<uint64_t>(UINT64_C(0), 4)};
+  static inline const ram_reg empty_reg = ram_reg{
+      ListDef::repeat<uint64_t>(0, 16), ListDef::repeat<uint64_t>(0, 4)};
   static inline const ram_chip empty_chip =
-      ram_chip{ListDef::repeat<ram_reg>(empty_reg, 4), UINT64_C(0)};
+      ram_chip{ListDef::repeat<ram_reg>(empty_reg, 4), 0};
   static inline const ram_bank empty_bank =
       ram_bank{ListDef::repeat<ram_chip>(empty_chip, 4)};
   static inline const List<ram_bank> empty_ram =
       ListDef::repeat<ram_bank>(empty_bank, 4);
-  [[gnu::used]] static inline const ram_sel default_sel =
-      ram_sel{UINT64_C(0), UINT64_C(0), UINT64_C(0), UINT64_C(0)};
-  static inline const state init_state =
-      state{ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(0), false,
-            UINT64_C(0), List<uint64_t>::nil(), empty_ram, default_sel,
-            ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
+  [[gnu::used]] static inline const ram_sel default_sel = ram_sel{0, 0, 0, 0};
+  static inline const state init_state = state{
+      ListDef::repeat<uint64_t>(0, 16), 0, false, 0, List<uint64_t>::nil(),
+      empty_ram, default_sel, ListDef::repeat<uint64_t>(0, 8)};
   static state reset_state(const state &s);
   static std::pair<std::optional<uint64_t>, state> pop_stack(const state &s);
   static inline const uint64_t reset_pc = reset_state(init_state).state_pc;

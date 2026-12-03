@@ -4,13 +4,12 @@ List<uint64_t>
 JumpTargets::collect_targets(const List<JumpTargets::instr_collection> &prog) {
   if (std::holds_alternative<List<JumpTargets::instr_collection>::Nil>(prog.v())) {
     return List<uint64_t>::nil();
-  } else {
-    const auto &[i, rest] =
-        std::get<List<JumpTargets::instr_collection>::Cons>(prog.v());
-    auto _cs = i.jump_target_collection();
-    return _cs.has_value() ? List<uint64_t>::cons(*_cs, collect_targets(*rest))
-                           : collect_targets(*rest);
   }
+  const auto &[i, rest] =
+      std::get<List<JumpTargets::instr_collection>::Cons>(prog.v());
+  auto _cs = i.jump_target_collection();
+  return _cs.has_value() ? List<uint64_t>::cons(*_cs, collect_targets(*rest))
+                         : collect_targets(*rest);
 }
 
 bool JumpTargets::addr_in_region(uint64_t addr, const JumpTargets::layout &l) {

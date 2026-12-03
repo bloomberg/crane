@@ -1,7 +1,7 @@
 #include "immortal_global_constant.h"
 
 ImmortalGlobalConstant::tree ImmortalGlobalConstant::full(uint64_t d) {
-  // Explicit stack for the non-tail recursion of full.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t d;
   };
@@ -47,7 +47,7 @@ ImmortalGlobalConstant::tree ImmortalGlobalConstant::full(uint64_t d) {
 }
 
 uint64_t ImmortalGlobalConstant::size(const ImmortalGlobalConstant::tree &t) {
-  // Explicit stack for the non-tail recursion of size.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const ImmortalGlobalConstant::tree *t;
   };
@@ -67,9 +67,8 @@ uint64_t ImmortalGlobalConstant::size(const ImmortalGlobalConstant::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(crane::get<_call>(_popped));
+      const ImmortalGlobalConstant::tree &t = *crane::get<_call>(_popped).t;
       _stack.pop_back();
-      const ImmortalGlobalConstant::tree &t = *t_ptr;
       if (crane::holds_alternative<ImmortalGlobalConstant::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
@@ -79,9 +78,9 @@ uint64_t ImmortalGlobalConstant::size(const ImmortalGlobalConstant::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (crane::holds_alternative<_after_first_size>(_popped)) {
-      auto [r_ptr] = std::move(crane::get<_after_first_size>(_popped));
+      const ImmortalGlobalConstant::tree &r =
+          *crane::get<_after_first_size>(_popped).r;
       _stack.pop_back();
-      const ImmortalGlobalConstant::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_size{_result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -94,7 +93,6 @@ uint64_t ImmortalGlobalConstant::size(const ImmortalGlobalConstant::tree &t) {
 }
 
 List<uint64_t> ImmortalGlobalConstant::upto(uint64_t n, List<uint64_t> acc) {
-  // Tail recursion as a loop.
   List<uint64_t> cur_acc = std::move(acc);
   while (n != 0) {
     uint64_t k = n - 1;

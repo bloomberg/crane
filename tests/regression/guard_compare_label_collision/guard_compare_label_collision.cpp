@@ -7,17 +7,15 @@ Comparison OK::compare(const Nat &x, const Nat &y) {
   if (std::holds_alternative<Nat::O>(x.v())) {
     if (std::holds_alternative<Nat::O>(y.v())) {
       return Comparison::EQ;
-    } else {
-      return Comparison::LT;
     }
+    return Comparison::LT;
   } else {
     const auto &[x_] = std::get<Nat::S>(x.v());
     if (std::holds_alternative<Nat::O>(y.v())) {
       return Comparison::GT;
-    } else {
-      const auto &[y_] = std::get<Nat::S>(y.v());
-      return compare(*x_, *y_);
     }
+    const auto &[y_] = std::get<Nat::S>(y.v());
+    return compare(*x_, *y_);
   }
 }
 

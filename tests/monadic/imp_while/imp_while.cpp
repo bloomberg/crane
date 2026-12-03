@@ -72,73 +72,59 @@ uint64_t exec(const std::shared_ptr<std::vector<uint64_t>> &vars,
 
 std::pair<uint64_t, List<uint64_t>> run(uint64_t n, const Stmt &s) {
   std::shared_ptr<std::vector<uint64_t>> vars =
-      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                              UINT64_C(0));
+      std::make_shared<std::vector<uint64_t>>(n, 0);
   uint64_t steps = exec(vars, s);
   return std::make_pair(steps, ST::array_to_list<uint64_t>(*vars));
 }
 
 Stmt factorial(uint64_t k) {
-  return Stmt::seq(Stmt::assign(UINT64_C(0), Expr::num(k)),
-                   Stmt::seq(Stmt::assign(UINT64_C(1), Expr::num(UINT64_C(1))),
+  return Stmt::seq(Stmt::assign(0, Expr::num(k)),
+                   Stmt::seq(Stmt::assign(1, Expr::num(1)),
                              Stmt::While_(
-                                 Expr::lt(Expr::num(UINT64_C(0)),
-                                          Expr::var(UINT64_C(0))),
+                                 Expr::lt(Expr::num(0), Expr::var(0)),
                                  Stmt::seq(
-                                     Stmt::assign(
-                                         UINT64_C(1),
-                                         Expr::mul(Expr::var(UINT64_C(1)),
-                                                   Expr::var(UINT64_C(0)))),
-                                     Stmt::assign(
-                                         UINT64_C(0),
-                                         Expr::sub(Expr::var(UINT64_C(0)),
-                                                   Expr::num(UINT64_C(1))))))));
+                                     Stmt::assign(1, Expr::mul(Expr::var(1),
+                                                               Expr::var(0))),
+                                     Stmt::assign(0, Expr::sub(Expr::var(0),
+                                                               Expr::num(1)))))));
 }
 
 Stmt fibonacci(uint64_t k) {
   return Stmt::seq(
-      Stmt::assign(UINT64_C(0), Expr::num(k)),
-      Stmt::seq(
-          Stmt::assign(UINT64_C(1), Expr::num(UINT64_C(0))),
-          Stmt::seq(Stmt::assign(UINT64_C(2), Expr::num(UINT64_C(1))),
+      Stmt::assign(0, Expr::num(k)),
+      Stmt::seq(Stmt::assign(1, Expr::num(0)),
+                Stmt::seq(
+                    Stmt::assign(2, Expr::num(1)),
                     Stmt::While_(
-                        Expr::lt(Expr::num(UINT64_C(0)),
-                                 Expr::var(UINT64_C(0))),
+                        Expr::lt(Expr::num(0), Expr::var(0)),
                         Stmt::seq(
-                            Stmt::assign(UINT64_C(3),
-                                         Expr::add(Expr::var(UINT64_C(1)),
-                                                   Expr::var(UINT64_C(2)))),
+                            Stmt::assign(3,
+                                         Expr::add(Expr::var(1), Expr::var(2))),
                             Stmt::seq(
-                                Stmt::assign(UINT64_C(1),
-                                             Expr::var(UINT64_C(2))),
+                                Stmt::assign(1, Expr::var(2)),
                                 Stmt::seq(
-                                    Stmt::assign(UINT64_C(2),
-                                                 Expr::var(UINT64_C(3))),
-                                    Stmt::assign(
-                                        UINT64_C(0),
-                                        Expr::sub(Expr::var(UINT64_C(0)),
-                                                  Expr::num(UINT64_C(1)))))))))));
+                                    Stmt::assign(2, Expr::var(3)),
+                                    Stmt::assign(0, Expr::sub(Expr::var(0),
+                                                              Expr::num(1))))))))));
 }
 
 Stmt square(uint64_t k) {
-  return Stmt::seq(
-      Stmt::assign(UINT64_C(0), Expr::num(k)),
-      Stmt::While_(
-          Expr::lt(Expr::num(UINT64_C(0)), Expr::var(UINT64_C(0))),
-          Stmt::seq(
-              Stmt::assign(UINT64_C(1), Expr::num(k)),
-              Stmt::seq(
-                  Stmt::While_(
-                      Expr::lt(Expr::num(UINT64_C(0)), Expr::var(UINT64_C(1))),
-                      Stmt::seq(
-                          Stmt::assign(UINT64_C(2),
-                                       Expr::add(Expr::var(UINT64_C(2)),
-                                                 Expr::num(UINT64_C(1)))),
-                          Stmt::assign(UINT64_C(1),
-                                       Expr::sub(Expr::var(UINT64_C(1)),
-                                                 Expr::num(UINT64_C(1)))))),
-                  Stmt::assign(UINT64_C(0), Expr::sub(Expr::var(UINT64_C(0)),
-                                                      Expr::num(UINT64_C(1))))))));
+  return Stmt::seq(Stmt::assign(0, Expr::num(k)),
+                   Stmt::While_(
+                       Expr::lt(Expr::num(0), Expr::var(0)),
+                       Stmt::seq(Stmt::assign(1, Expr::num(k)),
+                                 Stmt::seq(
+                                     Stmt::While_(
+                                         Expr::lt(Expr::num(0), Expr::var(1)),
+                                         Stmt::seq(
+                                             Stmt::assign(
+                                                 2, Expr::add(Expr::var(2),
+                                                              Expr::num(1))),
+                                             Stmt::assign(
+                                                 1, Expr::sub(Expr::var(1),
+                                                              Expr::num(1))))),
+                                     Stmt::assign(0, Expr::sub(Expr::var(0),
+                                                               Expr::num(1)))))));
 }
 
 std::pair<uint64_t, List<uint64_t>> ImpWhile::run_factorial(uint64_t k) {
@@ -157,17 +143,15 @@ uint64_t ImpWhile::nth(uint64_t n, const List<uint64_t> &l, uint64_t default_) {
   if (n == 0) {
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<List<uint64_t>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<List<uint64_t>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<List<uint64_t>::Cons>(l.v());
-      return nth(m, *l_, default_);
     }
+    const auto &[_, l_] = std::get<List<uint64_t>::Cons>(l.v());
+    return nth(m, *l_, default_);
   }
 }

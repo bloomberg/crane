@@ -3,15 +3,13 @@
 bool PeanoNat::leb(const Nat &n, const Nat &m) {
   if (std::holds_alternative<Nat::O>(n.v())) {
     return true;
-  } else {
-    const auto &[n_] = std::get<Nat::S>(n.v());
-    if (std::holds_alternative<Nat::O>(m.v())) {
-      return false;
-    } else {
-      const auto &[m_] = std::get<Nat::S>(m.v());
-      return leb(*n_, *m_);
-    }
   }
+  const auto &[n_] = std::get<Nat::S>(n.v());
+  if (std::holds_alternative<Nat::O>(m.v())) {
+    return false;
+  }
+  const auto &[m_] = std::get<Nat::S>(m.v());
+  return leb(*n_, *m_);
 }
 
 bool PeanoNat::ltb(const Nat &n, const Nat &m) { return leb(Nat::s(n), m); }
@@ -25,22 +23,12 @@ bool small_dec(const Nat &n) {
 }
 
 bool allsmall(const List<Nat> &l) {
-  if (forall_dec<Nat>(l, [](const Nat &a) { return small_dec(a); })) {
-    return true;
-  }
-
-  return false;
+  return forall_dec<Nat>(l, [](const Nat &a) { return small_dec(a); });
 }
 
 bool Bool::bool_dec(bool b1, bool b2) {
   if (b1) {
-    if (b2) {
-      return true;
-    }
-    return false;
+    return b2;
   }
-  if (b2) {
-    return false;
-  }
-  return true;
+  return !b2;
 }

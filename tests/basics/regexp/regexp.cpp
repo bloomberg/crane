@@ -2,10 +2,7 @@
 
 bool Matcher::char_eq(int64_t x, int64_t y) {
   bool b = x == y;
-  if (b) {
-    return true;
-  }
-  return false;
+  return b;
 }
 
 bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
@@ -19,10 +16,7 @@ bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
     const auto &[c] = std::get<Matcher::regexp::Char>(r.v());
     if (std::holds_alternative<Matcher::regexp::Char>(x.v())) {
       const auto &[c0] = std::get<Matcher::regexp::Char>(x.v());
-      if (char_eq(c, c0)) {
-        return true;
-      }
-      return false;
+      return char_eq(c, c0);
     } else {
       return false;
     }
@@ -37,10 +31,7 @@ bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
     if (std::holds_alternative<Matcher::regexp::Cat>(x.v())) {
       const auto &[r4, r5] = std::get<Matcher::regexp::Cat>(x.v());
       if (regexp_eq(*r2, *r4)) {
-        if (regexp_eq(*r3, *r5)) {
-          return true;
-        }
-        return false;
+        return regexp_eq(*r3, *r5);
       }
       return false;
     } else {
@@ -51,10 +42,7 @@ bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
     if (std::holds_alternative<Matcher::regexp::Alt>(x.v())) {
       const auto &[r4, r5] = std::get<Matcher::regexp::Alt>(x.v());
       if (regexp_eq(*r2, *r4)) {
-        if (regexp_eq(*r3, *r5)) {
-          return true;
-        }
-        return false;
+        return regexp_eq(*r3, *r5);
       }
       return false;
     } else {
@@ -70,10 +58,7 @@ bool Matcher::regexp_eq(const Matcher::regexp &r, const Matcher::regexp &x) {
     const auto &[r0] = std::get<Matcher::regexp::Star>(r.v());
     if (std::holds_alternative<Matcher::regexp::Star>(x.v())) {
       const auto &[r2] = std::get<Matcher::regexp::Star>(x.v());
-      if (regexp_eq(*r0, *r2)) {
-        return true;
-      }
-      return false;
+      return regexp_eq(*r0, *r2);
     } else {
       return false;
     }
@@ -156,17 +141,13 @@ Matcher::regexp Matcher::deriv(const Matcher::regexp &r, int64_t c) {
 Matcher::regexp Matcher::derivs(Matcher::regexp r, const List<int64_t> &cs) {
   if (std::holds_alternative<List<int64_t>::Nil>(cs.v())) {
     return r;
-  } else {
-    const auto &[c, cs_] = std::get<List<int64_t>::Cons>(cs.v());
-    return derivs(deriv(r, c), *cs_);
   }
+  const auto &[c, cs_] = std::get<List<int64_t>::Cons>(cs.v());
+  return derivs(deriv(r, c), *cs_);
 }
 
 bool Matcher::deriv_parse(Matcher::regexp r, const List<int64_t> &cs) {
-  if (accepts_null(derivs(std::move(r), cs))) {
-    return true;
-  }
-  return false;
+  return accepts_null(derivs(std::move(r), cs));
 }
 
 bool Matcher::NullEpsOrZero(const Matcher::regexp &r) {
@@ -175,10 +156,7 @@ bool Matcher::NullEpsOrZero(const Matcher::regexp &r) {
   } else if (std::holds_alternative<Matcher::regexp::Cat>(r.v())) {
     const auto &[r2, r3] = std::get<Matcher::regexp::Cat>(r.v());
     if (NullEpsOrZero(*r2)) {
-      if (NullEpsOrZero(*r3)) {
-        return true;
-      }
-      return false;
+      return NullEpsOrZero(*r3);
     }
     if (NullEpsOrZero(*r3)) {
       return false;
@@ -192,10 +170,7 @@ bool Matcher::NullEpsOrZero(const Matcher::regexp &r) {
       }
       return true;
     }
-    if (NullEpsOrZero(*r3)) {
-      return true;
-    }
-    return false;
+    return NullEpsOrZero(*r3);
   } else if (std::holds_alternative<Matcher::regexp::Star>(r.v())) {
     return true;
   } else {
@@ -205,15 +180,9 @@ bool Matcher::NullEpsOrZero(const Matcher::regexp &r) {
 
 bool Matcher::parse(Matcher::regexp r, const List<int64_t> &cs) {
   bool b = deriv_parse(std::move(r), cs);
-  if (b) {
-    return true;
-  }
-  return false;
+  return b;
 }
 
 bool Matcher::parse_bool(Matcher::regexp r, const List<int64_t> &cs) {
-  if (parse(std::move(r), cs)) {
-    return true;
-  }
-  return false;
+  return parse(std::move(r), cs);
 }

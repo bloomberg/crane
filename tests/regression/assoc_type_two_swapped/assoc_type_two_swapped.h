@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -35,17 +35,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -92,29 +91,24 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
 /// Two associated `Type` fields in one class. Each method must be given the
-/// associated type it actually mentions: AssocTypeTwoSwapped::mkx returns
-/// AssocTypeTwoSwapped::X and AssocTypeTwoSwapped::xy returns
-/// AssocTypeTwoSwapped::Y, even though extraction sees the class's fields in
+/// associated type it actually mentions: `AssocTypeTwoSwapped::mkx` returns
+/// `AssocTypeTwoSwapped::X` and `AssocTypeTwoSwapped::xy` returns
+/// `AssocTypeTwoSwapped::Y`, even though extraction sees the class's fields in
 /// reverse declaration order.
 template <typename I>
 concept Two = requires {
@@ -135,7 +129,7 @@ struct AssocTypeTwoSwapped {
     using X = std::pair<uint64_t, uint64_t>;
     using Y = List<uint64_t>;
 
-    constexpr static std::pair<uint64_t, uint64_t> mkx(uint64_t n) {
+    static constexpr std::pair<uint64_t, uint64_t> mkx(uint64_t n) {
       return std::make_pair(n, n);
     }
 
@@ -153,7 +147,7 @@ struct AssocTypeTwoSwapped {
 
   static_assert(Two<TT>);
 
-  template <Two TwoI> constexpr static uint64_t go(uint64_t n) {
+  template <Two TwoI> static constexpr uint64_t go(uint64_t n) {
     return TwoI::ynat(TwoI::xy(TwoI::mkx(n)));
   }
 

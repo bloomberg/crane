@@ -2,7 +2,7 @@
 
 uint64_t
 LoopifyOperandMatchCall::depthish(const LoopifyOperandMatchCall::tree &t) {
-  // Explicit stack for the non-tail recursion of depthish.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyOperandMatchCall::tree *t;
   };
@@ -25,16 +25,14 @@ LoopifyOperandMatchCall::depthish(const LoopifyOperandMatchCall::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyOperandMatchCall::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
         const auto &[l, r] =
             std::get<LoopifyOperandMatchCall::tree::Node>(t.v());
-        auto &&_sv = *l;
-        if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(_sv.v())) {
+        if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(l->v())) {
           _stack.emplace_back(_after_depthish{});
           _stack.emplace_back(_call{r.get()});
         } else {
@@ -46,9 +44,9 @@ LoopifyOperandMatchCall::depthish(const LoopifyOperandMatchCall::tree &t) {
       _stack.pop_back();
       ++_result;
     } else if (std::holds_alternative<_after_first_depthish>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_depthish>(_popped));
+      const LoopifyOperandMatchCall::tree &r =
+          *std::get<_after_first_depthish>(_popped).r;
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_depthish{_result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -62,7 +60,7 @@ LoopifyOperandMatchCall::depthish(const LoopifyOperandMatchCall::tree &t) {
 
 LoopifyOperandMatchCall::tree
 LoopifyOperandMatchCall::mirror(const LoopifyOperandMatchCall::tree &t) {
-  // Explicit stack for the non-tail recursion of mirror.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyOperandMatchCall::tree *t;
   };
@@ -92,16 +90,14 @@ LoopifyOperandMatchCall::mirror(const LoopifyOperandMatchCall::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyOperandMatchCall::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(t.v())) {
         _result = tree::leaf();
       } else {
         const auto &[l, r] =
             std::get<LoopifyOperandMatchCall::tree::Node>(t.v());
-        auto &&_sv = *r;
-        if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(_sv.v())) {
+        if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(r->v())) {
           _stack.emplace_back(_after_first_mirror{l.get()});
           _stack.emplace_back(_call{l.get()});
         } else {
@@ -110,9 +106,9 @@ LoopifyOperandMatchCall::mirror(const LoopifyOperandMatchCall::tree &t) {
         }
       }
     } else if (std::holds_alternative<_after_first_mirror>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_after_first_mirror>(_popped));
+      const LoopifyOperandMatchCall::tree &l =
+          *std::get<_after_first_mirror>(_popped).l;
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &l = *l_ptr;
       _stack.emplace_back(_after_second_mirror{std::move(_result)});
       _stack.emplace_back(_call{&l});
     } else if (std::holds_alternative<_after_second_mirror>(_popped)) {
@@ -120,9 +116,9 @@ LoopifyOperandMatchCall::mirror(const LoopifyOperandMatchCall::tree &t) {
       _stack.pop_back();
       _result = tree::node(std::move(mirror_l), std::move(_result));
     } else if (std::holds_alternative<_after_first_mirror_in_Node>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_after_first_mirror_in_Node>(_popped));
+      const LoopifyOperandMatchCall::tree &l =
+          *std::get<_after_first_mirror_in_Node>(_popped).l;
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &l = *l_ptr;
       _stack.emplace_back(_after_second_mirror_in_Node{std::move(_result)});
       _stack.emplace_back(_call{&l});
     } else {
@@ -136,7 +132,7 @@ LoopifyOperandMatchCall::mirror(const LoopifyOperandMatchCall::tree &t) {
 }
 
 uint64_t LoopifyOperandMatchCall::size(const LoopifyOperandMatchCall::tree &t) {
-  // Explicit stack for the non-tail recursion of size.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyOperandMatchCall::tree *t;
   };
@@ -156,9 +152,8 @@ uint64_t LoopifyOperandMatchCall::size(const LoopifyOperandMatchCall::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyOperandMatchCall::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyOperandMatchCall::tree::Leaf>(t.v())) {
         _result = 1;
       } else {
@@ -168,9 +163,9 @@ uint64_t LoopifyOperandMatchCall::size(const LoopifyOperandMatchCall::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_size>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_size>(_popped));
+      const LoopifyOperandMatchCall::tree &r =
+          *std::get<_after_first_size>(_popped).r;
       _stack.pop_back();
-      const LoopifyOperandMatchCall::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_size{_result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -183,7 +178,7 @@ uint64_t LoopifyOperandMatchCall::size(const LoopifyOperandMatchCall::tree &t) {
 }
 
 LoopifyOperandMatchCall::tree LoopifyOperandMatchCall::comb(uint64_t n) {
-  // Explicit stack for the non-tail recursion of comb.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

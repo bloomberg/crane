@@ -8,9 +8,8 @@ FixAccMatchNoneErased::run(const List<uint64_t> &n) {
          std::pair<std::optional<std::string>, uint64_t> acc) {
         if (std::holds_alternative<List<std::string>::Nil>(l.v())) {
           return acc;
-        } else {
-          return std::make_pair(std::optional<std::string>(), UINT64_C(1));
         }
+        return std::make_pair(std::optional<std::string>(), UINT64_C(1));
       };
   return go(List<std::string>::cons("", List<std::string>::nil()),
             std::holds_alternative<List<uint64_t>::Nil>(n.v())

@@ -40,23 +40,22 @@ struct MatchFallbackNat {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P maybe_nat_rect(F0 &&f, P f0, const maybe_nat &m) {
-    if (std::holds_alternative<maybe_nat::SomeNat>(m.v())) {
-      const auto &[n] = std::get<maybe_nat::SomeNat>(m.v());
-      return f(n);
-    } else {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P maybe_nat_rect(F &&f, P f0, const maybe_nat &m) {
+    if (std::holds_alternative<maybe_nat::NoneNat>(m.v())) {
       return f0;
     }
+    const auto &[n] = std::get<maybe_nat::SomeNat>(m.v());
+    return f(n);
   }
 
-  template <typename P, typename F0>
-  static P maybe_nat_rec(F0 &&f, P f0, const maybe_nat &m) {
+  template <typename P, typename F>
+  static P maybe_nat_rec(F &&f, P f0, const maybe_nat &m) {
     return maybe_nat_rect<P>(f, std::move(f0), m);
   }
 
   static uint64_t fallback(const maybe_nat &x);
-  static inline const uint64_t t = fallback(maybe_nat::nonenat()) +
-                                   fallback(maybe_nat::somenat(UINT64_C(7)));
+  static inline const uint64_t t =
+      fallback(maybe_nat::nonenat()) + fallback(maybe_nat::somenat(7));
 };

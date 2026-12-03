@@ -4,11 +4,13 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -36,6 +38,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -71,34 +81,14 @@ public:
 struct LetFixNestedClone {
   static uint64_t sum_nested(const List<List<uint64_t>> &ll);
   static uint64_t count_nested(const List<List<uint64_t>> &ll);
-  static inline const uint64_t test_sum = sum_nested(List<List<uint64_t>>::cons(
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-      List<List<uint64_t>>::cons(
-          List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()),
-          List<List<uint64_t>>::cons(
-              List<uint64_t>::cons(
-                  UINT64_C(4),
-                  List<uint64_t>::cons(
-                      UINT64_C(5),
-                      List<uint64_t>::cons(UINT64_C(6),
-                                           List<uint64_t>::nil()))),
-              List<List<uint64_t>>::nil()))));
+  static inline const uint64_t test_sum = sum_nested(List<List<uint64_t>>::of(
+      {List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())),
+       List<uint64_t>::cons(3, List<uint64_t>::nil()),
+       List<uint64_t>::of({4, 5, 6})}));
   static inline const uint64_t test_count =
-      count_nested(
-          List<List<uint64_t>>::cons(
-              List<uint64_t>::cons(
-                  UINT64_C(1),
-                  List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-              List<List<uint64_t>>::cons(
-                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()),
-                  List<List<uint64_t>>::cons(
-                      List<uint64_t>::cons(
-                          UINT64_C(4),
-                          List<uint64_t>::cons(
-                              UINT64_C(5),
-                              List<uint64_t>::cons(UINT64_C(6),
-                                                   List<uint64_t>::nil()))),
-                      List<List<uint64_t>>::nil()))));
+      count_nested(List<List<uint64_t>>::of(
+          {List<uint64_t>::cons(1,
+                                List<uint64_t>::cons(2, List<uint64_t>::nil())),
+           List<uint64_t>::cons(3, List<uint64_t>::nil()),
+           List<uint64_t>::of({4, 5, 6})}));
 };

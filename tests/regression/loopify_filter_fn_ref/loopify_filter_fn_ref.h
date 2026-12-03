@@ -88,9 +88,9 @@ struct LoopifyFilterFnRef {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree<A> &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename A, typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree<A> &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<A> *t;
     };
@@ -116,9 +116,8 @@ struct LoopifyFilterFnRef {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree<A> &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree<A> &t = *t_ptr;
         if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -127,18 +126,17 @@ struct LoopifyFilterFnRef {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, y, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree<A> &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, y, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree<A> &t1 = *t1_ptr;
         _stack.emplace_back(_after_second_tree_rect{std::move(t0), std::move(y),
                                                     &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, y, t1_ptr, tree_rect_result] =
+        const tree<A> &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, y, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree<A> &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), y, t1, std::move(_result));
       }
@@ -146,8 +144,8 @@ struct LoopifyFilterFnRef {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree<A> &t) {
+  template <typename A, typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree<A> &t) {
     return tree_rect<A, P>(std::move(f), f0, t);
   }
 
@@ -156,9 +154,9 @@ struct LoopifyFilterFnRef {
   /// passed as a function reference (e.g. a named function), the template
   /// parameter `F0` deduces to a reference type, and the generated frame struct
   /// field `F0 f` becomes ill-formed with std::move.
-  template <typename A, typename F0>
-  static tree<A> filter(F0 &&f, const tree<A> &t) {
-    // Explicit stack for the non-tail recursion of filter.
+  template <typename A, typename F>
+  static tree<A> filter(F &&f, const tree<A> &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<A> *t;
     };
@@ -181,9 +179,8 @@ struct LoopifyFilterFnRef {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree<A> &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree<A> &t = *t_ptr;
         if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
           _result = tree<A>::leaf();
         } else {
@@ -192,9 +189,9 @@ struct LoopifyFilterFnRef {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (std::holds_alternative<_after_first_filter>(_popped)) {
-        auto [x, r_ptr] = std::move(std::get<_after_first_filter>(_popped));
+        const tree<A> &r = *std::get<_after_first_filter>(_popped).r;
+        auto [x, _] = std::move(std::get<_after_first_filter>(_popped));
         _stack.pop_back();
-        const tree<A> &r = *r_ptr;
         _stack.emplace_back(
             _after_second_filter{std::move(x), std::move(_result)});
         _stack.emplace_back(_call{&r});
@@ -217,9 +214,8 @@ struct LoopifyFilterFnRef {
   /// Entry point that calls filter with a named function.
   static inline const tree<uint64_t> test_filter = filter<uint64_t>(
       is_positive,
-      tree<uint64_t>::node(
-          tree<uint64_t>::node(tree<uint64_t>::leaf(), UINT64_C(0),
-                               tree<uint64_t>::leaf()),
-          UINT64_C(1), tree<uint64_t>::node(tree<uint64_t>::leaf(), UINT64_C(2),
-                                            tree<uint64_t>::leaf())));
+      tree<uint64_t>::node(tree<uint64_t>::node(tree<uint64_t>::leaf(), 0,
+                                                tree<uint64_t>::leaf()),
+                           1, tree<uint64_t>::node(tree<uint64_t>::leaf(), 2,
+                                                   tree<uint64_t>::leaf())));
 };

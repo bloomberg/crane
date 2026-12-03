@@ -71,9 +71,9 @@ struct LoopifyTail {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P list_rect(P f, F1 &&f0, const list<A> &l) {
-    // Explicit stack for the non-tail recursion of list_rect.
+  template <typename A, typename P, typename F>
+  static P list_rect(P f, F &&f0, const list<A> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
     };
@@ -90,9 +90,8 @@ struct LoopifyTail {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<A> &l = *l_ptr;
         if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
           _result = f;
         } else {
@@ -109,73 +108,59 @@ struct LoopifyTail {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P list_rec(P f, F1 &&f0, const list<A> &l) {
+  template <typename A, typename P, typename F>
+  static P list_rec(P f, F &&f0, const list<A> &l) {
     return list_rect<A, P>(std::move(f), f0, l);
   }
 
-  /// Tail-recursive: last element of a list
+  /// Tail-recursive: last element of a list.
   template <typename A> static A last(A x, const list<A> &l) {
-    // Tail recursion as a loop.
     const list<A> *cur_l = &l;
     A cur_x = std::move(x);
-    while (true) {
-      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
-        return cur_x;
-      } else {
-        const auto &[y, ls] = std::get<typename list<A>::Cons>(cur_l->v());
-        cur_l = ls.get();
-        cur_x = y;
-      }
+    while (const auto *c = std::get_if<typename list<A>::Cons>(&cur_l->v())) {
+      const auto &[y, ls] = *c;
+      cur_l = ls.get();
+      cur_x = y;
     }
+    return cur_x;
   }
 
-  /// Tail-recursive: length with accumulator
+  /// Tail-recursive: length with accumulator.
   template <typename A>
   static uint64_t length_acc(uint64_t acc, const list<A> &l) {
-    // Tail recursion as a loop.
     const list<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
-        return acc;
-      } else {
-        const auto &[_, ls] = std::get<typename list<A>::Cons>(cur_l->v());
-        cur_l = ls.get();
-        ++acc;
-      }
+    while (const auto *c = std::get_if<typename list<A>::Cons>(&cur_l->v())) {
+      const auto &[_, ls] = *c;
+      cur_l = ls.get();
+      ++acc;
     }
+    return acc;
   }
 
   template <typename A> static uint64_t length(const list<A> &l) {
     return length_acc<A>(0, l);
   }
 
-  /// Tail-recursive: membership test
+  /// Tail-recursive: membership test.
   static bool member(uint64_t x, const list<uint64_t> &l);
-  /// Tail-recursive: nth element
+  /// Tail-recursive: nth element.
   static uint64_t nth(uint64_t n, const list<uint64_t> &l, uint64_t default_);
 
-  /// Tail-recursive: fold_left
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, B &&, const A &>
-  static B fold_left(F0 &&f, B acc, const list<A> &l) {
-    // Tail recursion as a loop.
+  /// Tail-recursive: fold_left.
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, B &&, const A &>
+  static B fold_left(F &&f, B acc, const list<A> &l) {
     const list<A> *cur_l = &l;
     B cur_acc = std::move(acc);
-    while (true) {
-      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
-        return cur_acc;
-      } else {
-        const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l->v());
-        cur_l = xs.get();
-        cur_acc = f(std::move(cur_acc), x);
-      }
+    while (const auto *c = std::get_if<typename list<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      cur_l = xs.get();
+      cur_acc = f(std::move(cur_acc), x);
     }
+    return cur_acc;
   }
 
-  /// Tail-recursive: lookup in association list
+  /// Tail-recursive: lookup in association list.
   static uint64_t lookup(uint64_t key,
                          const list<std::pair<uint64_t, uint64_t>> &l);
 };

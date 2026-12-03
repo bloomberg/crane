@@ -3,7 +3,9 @@
 
 #include "crane_fn.h"
 #include <atomic>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -16,7 +18,7 @@ concept OrderedType = requires {
 };
 
 /// Simple self-recursive list inductive — generates unique_ptr\<MyList\<A\>\>
-/// tails
+/// tails.
 template <typename A> struct MyList {
   // TYPES
   struct Mynil {};
@@ -40,17 +42,17 @@ public:
 
   explicit MyList(Mycons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  MyList(const MyList<CraneU> &_other)
+  template <typename U>
+  MyList(const MyList<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename MyList<CraneU>::Mynil>(_other.v())) {
+          if (std::holds_alternative<typename MyList<U>::Mynil>(_other.v())) {
             return Mynil{};
           } else {
             const auto &[a0, a1] =
-                std::get<typename MyList<CraneU>::Mycons>(_other.v());
+                std::get<typename MyList<U>::Mycons>(_other.v());
             return Mycons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a0);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -66,6 +68,14 @@ public:
 
   static MyList<A> mycons(A a0, crane::shared_child_slot<MyList<A>> a1) {
     return MyList<A>(Mycons{std::move(a0), a1.take()});
+  }
+
+  static MyList<A> of(std::initializer_list<A> xs) {
+    MyList<A> l = MyList<A>::mynil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = MyList<A>::mycons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -99,18 +109,17 @@ public:
 };
 
 template <OrderedType X> struct FMap {
-  /// tail: extracts the unique_ptr tail field, triggering the clone expression
+  /// tail: extracts the unique_ptr tail field, triggering the clone expression.
   template <typename T1>
   static MyList<std::pair<typename X::t, T1>>
   tail(const MyList<std::pair<typename X::t, T1>> &l) {
     if (std::holds_alternative<
             typename MyList<std::pair<typename X::t, T1>>::Mynil>(l.v())) {
       return MyList<std::pair<typename X::t, T1>>::mynil();
-    } else {
-      const auto &[_, t0] = std::get<
-          typename MyList<std::pair<typename X::t, T1>>::Mycons>(l.v());
-      return *t0;
     }
+    const auto &[_, t0] =
+        std::get<typename MyList<std::pair<typename X::t, T1>>::Mycons>(l.v());
+    return *t0;
   }
 };
 } // namespace SepExtUptrCloneQual

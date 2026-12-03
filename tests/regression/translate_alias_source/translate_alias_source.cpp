@@ -78,18 +78,16 @@ uint64_t TranslateAliasSource::run(
                       crane::obj>,
                  crane::obj>::Inl1>(e.v())) {
       return 0;
-    } else {
-      const auto &[s] = std::get<Sum1<
-          TranslateAliasSource::CE,
-          Sum1<TranslateAliasSource::AE, TranslateAliasSource::BE, crane::obj>,
-          crane::obj>::Inr1>(e.v());
-      if (std::holds_alternative<
-              Sum1<TranslateAliasSource::AE, TranslateAliasSource::BE,
-                   crane::obj>::Inl1>(s.v())) {
-        return run(f, k(UINT64_C(41)));
-      } else {
-        return 0;
-      }
     }
+    const auto &[s] = std::get<Sum1<
+        TranslateAliasSource::CE,
+        Sum1<TranslateAliasSource::AE, TranslateAliasSource::BE, crane::obj>,
+        crane::obj>::Inr1>(e.v());
+    if (std::holds_alternative<Sum1<TranslateAliasSource::AE,
+                                    TranslateAliasSource::BE,
+                                    crane::obj>::Inl1>(s.v())) {
+      return run(f, k(UINT64_C(41)));
+    }
+    return 0;
   }
 }

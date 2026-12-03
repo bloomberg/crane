@@ -24,11 +24,11 @@ template <typename A>struct EOU;template <typename I>concept Monad = requires {
                                                                               typename I::prov;
                                                                               { I::from_Z(std::declval<Nat>()) } -> std::convertible_to<EOU<typename I::iptr>>;
                                                                               { I::prov_nat(std::declval<typename I::prov>()) } -> std::convertible_to<Nat>;
-                                                                            };/// int_to_ptr returns `EOU nat`, not `EOU ptr`.  The carrier field is kept -- the instance still builds it from iptr and prov -- but the method's result stays concrete, so that a definition typed by a class field projected through a known instance, which is a separate defect, is not on this reduction's path.  See instance_carrier_unqualified_at_known_instance.
+                                                                            };/// `int_to_ptr` returns `EOU nat`, not `EOU ptr`.  The carrier field is kept -- the instance still builds it from `iptr` and `prov` -- but the method's result stays concrete, so that a definition typed by a class field projected through a known instance, which is a separate defect, is not on this reduction's path.  See instance_carrier_unqualified_at_known_instance.
 template <typename I, typename prov>concept ITOP = requires {
                                       typename I::ptr;
                                       { I::int_to_ptr(std::declval<Nat>(), std::declval<prov>()) } -> std::convertible_to<EOU<Nat>>;
-                                    };/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+                                    };/// `nat` is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in `nat` can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
 struct O {
@@ -93,19 +93,19 @@ public:
 EOU() {}
 explicit EOU(Ok _v) : v_(std::move(_v)) {}
 explicit EOU(Err _v) : v_(std::move(_v)) {}
-template <typename CraneU>
-EOU(const EOU<CraneU>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename EOU<CraneU>::Ok>(_other.v())) {
-const auto& [a0] = std::get<typename EOU<CraneU>::Ok>(_other.v());
+template <typename U>
+EOU(const EOU<U>& _other) : v_([&]() -> variant_t {
+if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
+const auto& [a0] = std::get<typename EOU<U>::Ok>(_other.v());
 return Ok{[&]() -> A {
-if constexpr (crane_convertible<A, const CraneU&>) {
+if constexpr (crane_convertible<A, const U&>) {
 return crane_convert<A>(a0);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
 }
 }()};
 } else {
-const auto& [a0] = std::get<typename EOU<CraneU>::Err>(_other.v());
+const auto& [a0] = std::get<typename EOU<U>::Err>(_other.v());
 return Err{a0};
 }
 }()) {}
@@ -120,18 +120,18 @@ return v_;}
 const variant_t& v() const {
 return v_;}
 };struct EOU_monad {
-template <typename CraneA0> using m = EOU<CraneA0>;
-template <typename CraneA0>
-static EOU<CraneA0> ret(CraneA0 a) {
-return EOU<CraneA0>::ok(std::move(a));}
-template <typename CraneA0, typename CraneA1>
-static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
-if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-auto& [a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+template <typename A0> using m = EOU<A0>;
+template <typename A0>
+static EOU<A0> ret(A0 a) {
+return EOU<A0>::ok(std::move(a));}
+template <typename A0, typename A1>
+static EOU<A1> bind(EOU<A0> m, crane::fn<EOU<A1>(A0)> k) {
+if (std::holds_alternative<typename EOU<A0>::Ok>(m.v_mut())) {
+auto& [a] = std::get<typename EOU<A0>::Ok>(m.v_mut());
 return k(std::move(a));
 } else {
-auto& [c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-return EOU<CraneA1>::err(std::move(c));
+auto& [c] = std::get<typename EOU<A0>::Err>(m.v_mut());
+return EOU<A1>::err(std::move(c));
 }}
 };
 static_assert(Monad<EOU_monad>);template <IPtr IPtrI>struct PIV {
@@ -152,7 +152,7 @@ static Nat prov_nat(bool b) {
 return b ? Nat::s(Nat::o()) : Nat::o();}
 };
 static_assert(IPtr<natIPtr>);
-/// The match is the smallest consumer that still forces int_to_ptr to be emitted.
+/// The match is the smallest consumer that still forces `int_to_ptr` to be emitted.
 struct InstanceMethodParamAtForeignClassField {
 static inline const bool run = (std::holds_alternative<EOU<Nat>::Ok>(PIV<natIPtr>::int_to_ptr(Nat::s(Nat::o()), true).v()) ? true : false);
 };

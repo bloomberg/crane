@@ -11,10 +11,9 @@ ArrowBehindTypeFunction::applyl(uint64_t n, ArrowBehindTypeFunction::nfun v,
     return applyl(m, crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
                          std::move(v))(UINT64_C(0)),
                   List<uint64_t>::nil());
-  } else {
-    const auto &[x0, t] = std::get<List<uint64_t>::Cons>(x.v());
-    return applyl(
-        m, crane::any_cast<crane::fn<crane::obj(crane::obj)>>(std::move(v))(x0),
-        *t);
   }
+  const auto &[x0, t] = std::get<List<uint64_t>::Cons>(x.v());
+  return applyl(
+      m, crane::any_cast<crane::fn<crane::obj(crane::obj)>>(std::move(v))(x0),
+      *t);
 }

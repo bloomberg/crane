@@ -30,9 +30,8 @@ uint64_t
 MutualRecursion::forest_sum(const MutualRecursion::forest<uint64_t> &f) {
   if (std::holds_alternative<MutualRecursion::forest<uint64_t>::Empty>(f.v())) {
     return 0;
-  } else {
-    const auto &[t, rest] =
-        std::get<MutualRecursion::forest<uint64_t>::Trees>(f.v());
-    return tree_sum(*t) + forest_sum(*rest);
   }
+  const auto &[t, rest] =
+      std::get<MutualRecursion::forest<uint64_t>::Trees>(f.v());
+  return tree_sum(*t) + forest_sum(*rest);
 }

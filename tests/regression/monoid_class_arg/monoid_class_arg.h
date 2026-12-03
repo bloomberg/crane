@@ -10,13 +10,15 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -44,6 +46,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -75,12 +85,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -98,11 +108,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -116,51 +125,35 @@ public:
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -173,9 +166,9 @@ concept Monoid = requires {
 
 struct MonoidClassArg {
   struct MNat {
-    constexpr static uint64_t unit_() { return 0; }
+    static constexpr uint64_t unit_() { return 0; }
 
-    constexpr static uint64_t op(uint64_t a0, uint64_t a1) { return a0 + a1; }
+    static constexpr uint64_t op(uint64_t n, uint64_t m) { return n + m; }
   };
 
   static_assert(Monoid<MNat, uint64_t>);
@@ -209,29 +202,23 @@ struct MonoidClassArg {
   }
 
   static inline const uint64_t run =
-      mconcat<MNat, uint64_t>(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())))) +
+      mconcat<MNat, uint64_t>(List<uint64_t>::of({1, 2, 3})) +
       mconcat<MList<uint64_t>, List<uint64_t>>(List<List<uint64_t>>::cons(
-          List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
+          List<uint64_t>::cons(1, List<uint64_t>::nil()),
           List<List<uint64_t>>::cons(
               List<uint64_t>::cons(
-                  UINT64_C(2),
-                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())),
+                  2, List<uint64_t>::cons(3, List<uint64_t>::nil())),
               List<List<uint64_t>>::nil())))
           .length() +
       mconcat<MPair<MNat, MList<uint64_t>, uint64_t, List<uint64_t>>,
               std::pair<uint64_t, List<uint64_t>>>(
           List<std::pair<uint64_t, List<uint64_t>>>::cons(
-              std::make_pair(
-                  UINT64_C(1),
-                  List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil())),
+              std::make_pair(UINT64_C(1),
+                             List<uint64_t>::cons(1, List<uint64_t>::nil())),
               List<std::pair<uint64_t, List<uint64_t>>>::cons(
-                  std::make_pair(
-                      UINT64_C(2),
-                      List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+                  std::make_pair(UINT64_C(2),
+                                 List<uint64_t>::cons(2,
+                                                      List<uint64_t>::nil())),
                   List<std::pair<uint64_t, List<uint64_t>>>::nil())))
           .first;
 };

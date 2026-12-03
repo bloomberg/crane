@@ -7,8 +7,7 @@ int64_t StringViews::size_of(std::string_view x) {
 std::string StringViews::describe(const std::string &name,
                                   std::string greeting) {
   std::string whole =
-      (greeting + (std::string(", ") + name).substr(0, 16777211)).substr(
-                                           0, 16777211);
+      (greeting + (", " + name).substr(0, 16777211)).substr(0, 16777211);
   if (static_cast<int64_t>(std::string_view{name}.size()) < INT64_C(1)) {
     return greeting;
   }
@@ -16,7 +15,7 @@ std::string StringViews::describe(const std::string &name,
           (0uz <= std::string_view{name}.size() ? std::string(std::string_view{
                                                       name}.substr(0uz, 1uz))
                                                 : std::string()))
-             .substr(0, 16777211);
+      .substr(0, 16777211);
 }
 
 int64_t StringViews::initial(std::string_view s) {

@@ -54,16 +54,16 @@ concept Ptr = requires {
   }
   -> std::convertible_to<typename I::ptr>;
 });
-/// Both fields are themselves instances, as Params is in Vellvm.
+/// Both fields are themselves instances, as `Params` is in Vellvm.
 template <typename I>
 concept Params = requires {
   typename I::PTR;
   typename I::IPTR;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -120,7 +120,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -144,17 +144,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -272,7 +271,10 @@ collect(const Nat &n, const List<std::pair<typename ParamsI::PTR::ptr,
     const auto &[x, xs_] = std::get<typename List<
         std::pair<typename ParamsI::PTR::ptr,
                   typename ParamsI::IPTR::iptr>>::Cons>(xs.v());
-    if (std::holds_alternative<Nat::O>(n.v())) {
+    if (std::holds_alternative<Nat::S>(n.v())) {
+      const auto &[n_] = std::get<Nat::S>(n.v());
+      return collect<ParamsI>(*n_, *xs_);
+    } else {
       auto _cs = go_all(std::optional<Nat>(), n, xs);
       if (_cs.has_value()) {
         const List<dv<typename ParamsI::PTR::ptr,
@@ -282,20 +284,16 @@ collect(const Nat &n, const List<std::pair<typename ParamsI::PTR::ptr,
                                  typename ParamsI::IPTR::iptr>>::Nil>(l.v())) {
           return eou_ret<
               dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(x);
-        } else {
-          const auto &[z, _] = std::get<typename List<
-              dv<typename ParamsI::PTR::ptr,
-                 typename ParamsI::IPTR::iptr>>::Cons>(l.v());
-          return eou_ret<
-              dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(z);
         }
+        const auto &[z, _] = std::get<typename List<
+            dv<typename ParamsI::PTR::ptr,
+               typename ParamsI::IPTR::iptr>>::Cons>(l.v());
+        return eou_ret<
+            dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(z);
       } else {
         return eou_ret<
             dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(x);
       }
-    } else {
-      const auto &[n_] = std::get<Nat::S>(n.v());
-      return collect<ParamsI>(*n_, *xs_);
     }
   }
 }

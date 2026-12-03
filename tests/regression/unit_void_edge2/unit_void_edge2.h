@@ -7,8 +7,6 @@
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <string>
-#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -29,24 +27,24 @@ struct UnitVoidEdge2 {
   static void count_down_unit(uint64_t n);
   static constexpr uint64_t call_fixpoint = 7;
   static inline const uint64_t fixpoint_result_used = []() {
-    count_down_unit(50);
+    std::monostate{};
     return take_unit();
   }();
 
-  template <typename F0> static uint64_t call_and_discard(F0 &&, uint64_t n) {
+  template <typename F> static uint64_t call_and_discard(F &&, uint64_t n) {
     return n;
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<void, F0 &, uint64_t &>
-  static uint64_t call_and_use(F0 &&f, uint64_t n) {
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &, uint64_t &>
+  static uint64_t call_and_use(F &&f, uint64_t n) {
     f(n);
     return take_unit();
   }
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, const A &>
-  static B apply(F0 &&f, const A &x) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static B apply(F &&f, const A &x) {
     return f(x);
   }
 
@@ -72,15 +70,15 @@ struct UnitVoidEdge2 {
     }
   };
 
-  template <typename A, typename B, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &, const B &>
-  static P pair_rect(F0 &&f, const pair<A, B> &p) {
+  template <typename A, typename B, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &, const B &>
+  static P pair_rect(F &&f, const pair<A, B> &p) {
     const auto &[a, b] = p;
     return f(a, b);
   }
 
-  template <typename A, typename B, typename P, typename F0>
-  static P pair_rec(F0 &&f, const pair<A, B> &p) {
+  template <typename A, typename B, typename P, typename F>
+  static P pair_rec(F &&f, const pair<A, B> &p) {
     return pair_rect<A, B, P>(f, p);
   }
 

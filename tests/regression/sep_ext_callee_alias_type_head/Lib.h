@@ -37,15 +37,15 @@ template <L X> struct LexFn {
 };
 
 template <L X, typename LX> struct SemFn {
-  template <typename F0>
+  template <typename F>
     requires std::is_invocable_r_v<
       std::pair<
           typename Datatypes::template List<
               std::pair<typename X::Label, uint64_t>>,
           typename Datatypes::template List<uint64_t>>,
-      F0 &, const typename Datatypes::template List<uint64_t> &>
+      F &, const typename Datatypes::template List<uint64_t> &>
   static uint64_t
-  lex_with(F0 &&lx, const typename Datatypes::template List<uint64_t> &code) {
+  lex_with(F &&lx, const typename Datatypes::template List<uint64_t> &code) {
     return lx(code).first.length();
   }
 };

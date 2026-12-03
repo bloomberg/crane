@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test boolean operations
+/// Test boolean operations.
 
 #include <cstdint>
 

@@ -4,9 +4,11 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -14,12 +16,12 @@
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
   /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -47,6 +49,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -78,22 +88,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -102,8 +107,8 @@ struct Monadic {
     return std::make_optional<A>(x);
   }
 
-  template <typename A, typename B, typename F1>
-  static std::optional<B> option_bind(const std::optional<A> &ma, F1 &&f) {
+  template <typename A, typename B, typename F>
+  static std::optional<B> option_bind(const std::optional<A> &ma, F &&f) {
     if (ma.has_value()) {
       const A &a = *ma;
       return f(a);
@@ -158,14 +163,14 @@ struct Monadic {
                     });
               });
         },
-        state_return<uint64_t, uint64_t>(UINT64_C(0)));
+        state_return<uint64_t, uint64_t>(0));
   }
 
   static State<std::pair<uint64_t, uint64_t>, std::monostate>
   fib_state(uint64_t n);
   static uint64_t fib(uint64_t n);
   static inline const std::optional<uint64_t> test_return =
-      option_return<uint64_t>(UINT64_C(42));
+      option_return<uint64_t>(42);
   static inline const std::optional<uint64_t> test_bind_some =
       option_bind<uint64_t, uint64_t>(
           std::make_optional<uint64_t>(UINT64_C(10)),
@@ -182,17 +187,7 @@ struct Monadic {
       div_then_sub(20, 4, 2);
   static inline const std::optional<uint64_t> test_chain_fail =
       div_then_sub(20, 0, 2);
-  static inline const std::pair<uint64_t, uint64_t> test_state =
-      count_elements<uint64_t>(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(
-                      UINT64_C(4),
-                      List<uint64_t>::cons(UINT64_C(5),
-                                           List<uint64_t>::nil()))))))(
-          UINT64_C(0));
+  static inline const std::pair<uint64_t, uint64_t> test_state = count_elements<
+      uint64_t>(List<uint64_t>::of({1, 2, 3, 4, 5}))(UINT64_C(0));
   static inline const uint64_t test_state_fib = fib(5);
 };

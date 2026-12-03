@@ -55,10 +55,10 @@ struct ReuseTagMismatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P direction_rect(F0 &&f, F1 &&f0, const direction &d) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &>
+  static P direction_rect(F &&f, G &&f0, const direction &d) {
     if (std::holds_alternative<direction::GoUp>(d.v())) {
       const auto &[n] = std::get<direction::GoUp>(d.v());
       return f(n);
@@ -68,8 +68,8 @@ struct ReuseTagMismatch {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P direction_rec(F0 &&f, F1 &&f0, const direction &d) {
+  template <typename P, typename F, typename G>
+  static P direction_rec(F &&f, G &&f0, const direction &d) {
     return direction_rect<P>(f, f0, d);
   }
 
@@ -84,22 +84,21 @@ struct ReuseTagMismatch {
   /// - GoDown _ =\> 2 (correct)
   static inline const uint64_t test1 =
       (std::holds_alternative<direction::GoUp>(
-           id_or_flip(direction::goup(UINT64_C(42)), true).v()) ? UINT64_C(1)
-                                                                : UINT64_C(2));
+           id_or_flip(direction::goup(42), true).v()) ? UINT64_C(1)
+                                                      : UINT64_C(2));
   /// test2: no flip -\> should be GoUp 42 unchanged.
   static inline const uint64_t test2 =
       (std::holds_alternative<direction::GoUp>(
-           id_or_flip(direction::goup(UINT64_C(42)), false).v()) ? UINT64_C(1)
-                                                                 : UINT64_C(2));
+           id_or_flip(direction::goup(42), false).v()) ? UINT64_C(1)
+                                                       : UINT64_C(2));
   /// test3: flip GoDown 100 -\> should be GoUp 100.
   static inline const uint64_t test3 =
       (std::holds_alternative<direction::GoUp>(
-           id_or_flip(direction::godown(UINT64_C(100)), true).v())
-           ? UINT64_C(3)
-           : UINT64_C(4));
+           id_or_flip(direction::godown(100), true).v()) ? UINT64_C(3)
+                                                         : UINT64_C(4));
   /// test4: use the flipped value's payload.
   static inline const uint64_t test4 = []() {
-    auto &&_sv = id_or_flip(direction::goup(UINT64_C(10)), true);
+    auto &&_sv = id_or_flip(direction::goup(10), true);
     if (std::holds_alternative<direction::GoUp>(_sv.v())) {
       const auto &[n] = std::get<direction::GoUp>(_sv.v());
       return n + 1000;

@@ -37,10 +37,9 @@ BoxedElementContainerCast::sample_symbol(
     const BoxedElementContainerCast::symbol &s) {
   if (std::holds_alternative<BoxedElementContainerCast::symbol::T>(s.v())) {
     return sample_t;
-  } else {
-    const auto &[x] = std::get<BoxedElementContainerCast::symbol::NT>(s.v());
-    return sample_nt(x);
   }
+  const auto &[x] = std::get<BoxedElementContainerCast::symbol::NT>(s.v());
+  return sample_nt(x);
 }
 
 BoxedElementContainerCast::symbols_semty
@@ -72,13 +71,13 @@ BoxedElementContainerCast::size_of(BoxedElementContainerCast::Nonterminal x,
   switch (x) {
   case Nonterminal::VALUE: {
     auto &&_sv = crane::any_cast<BoxedElementContainerCast::val>(std::move(v));
-    if (std::holds_alternative<BoxedElementContainerCast::val::VAssoc>(
-            _sv.v_mut())) {
-      auto &[l] = std::get<BoxedElementContainerCast::val::VAssoc>(_sv.v_mut());
+    if (std::holds_alternative<BoxedElementContainerCast::val::VAssoc>(_sv.v())) {
+      const auto &[l] =
+          std::get<BoxedElementContainerCast::val::VAssoc>(_sv.v());
       return Datatypes::length<
           std::pair<std::string, BoxedElementContainerCast::val>>(l);
-    } else if (std::holds_alternative<BoxedElementContainerCast::val::VStr>(
-                   _sv.v_mut())) {
+    } else if (
+        std::holds_alternative<BoxedElementContainerCast::val::VStr>(_sv.v())) {
       return 100;
     } else {
       return 0;

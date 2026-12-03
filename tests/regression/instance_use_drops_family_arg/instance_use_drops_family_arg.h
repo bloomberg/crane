@@ -9,13 +9,13 @@
 /// Nat\>(n), [](Nat m) { return ret\<Monad_box, Nat\>(Nat::s(m)); }); It should
 /// be `Monad_box<AllE<T1, std::any>>`. Diagnostic: error: no matching function
 /// for call to 'ret' (Vellvm: "candidate template ignored: invalid
-/// explicitly-specified argument for template parameter '_tcI0'")
+/// explicitly-specified argument for template parameter '_tcI0'").
 ///
 /// The family here is an alias over a section variable (`AllE` under
 /// `Context {P : Type}`), as in Vellvm, where the events are
 /// `CFGEtop := CallE +' ...` inside the `Params` section and code runs in
 /// `CFGtop := itree CFGEtop`. (instance_family_param's use at a closed family,
-/// `box noE`, passes.)
+/// `box noE`, passes.).
 ///
 /// Reduced from Vellvm, `Semantics/Libraries.v` (`i8_str_index`'s `ITree.iter`
 /// body `ret (inl ...)`), emitted as `Monad0::template ret<Monad_itree, ...>`
@@ -30,9 +30,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -89,32 +89,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -139,15 +132,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -155,10 +146,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -198,9 +188,9 @@ struct InstanceUseDropsFamilyArg {
     return MonadI::template ret<A>(x);
   }
 
-  template <Monad MonadI, typename A, typename B, typename F1>
+  template <Monad MonadI, typename A, typename B, typename F>
   static typename MonadI::template M<B> bind(typename MonadI::template M<A> x,
-                                             F1 &&x0) {
+                                             F &&x0) {
     return MonadI::template bind<A, B>(std::move(x), x0);
   }
 
@@ -211,11 +201,10 @@ struct InstanceUseDropsFamilyArg {
     // ACCESSORS
     box<E, A> clone() const { return {a}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator box<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU1 {
-        if constexpr (crane_convertible<CraneU1, const A &>) {
-          return crane_convert<CraneU1>(a);
+    template <typename U0, typename U1> operator box<U0, U1>() const {
+      return {[&]() -> U1 {
+        if constexpr (crane_convertible<U1, const A &>) {
+          return crane_convert<U1>(a);
         } else {
           throw std::logic_error("unreachable: inactive constructor field at "
                                  "this instantiation");
@@ -227,28 +216,27 @@ struct InstanceUseDropsFamilyArg {
     static box<E, A> box0(A a) { return {std::move(a)}; }
   };
 
-  template <typename E, typename A, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &>
-  static P box_rect(F0 &&f, const box<E, A> &b) {
+  template <typename E, typename A, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &>
+  static P box_rect(F &&f, const box<E, A> &b) {
     const auto &[a] = b;
     return f(a);
   }
 
-  template <typename E, typename A, typename P, typename F0>
-  static P box_rec(F0 &&f, const box<E, A> &b) {
+  template <typename E, typename A, typename P, typename F>
+  static P box_rec(F &&f, const box<E, A> &b) {
     return box_rect<E, A, P>(f, b);
   }
 
   template <typename T1> struct Monad_box {
-    template <typename CraneA0> using M = box<T1, CraneA0>;
+    template <typename A0> using M = box<T1, A0>;
 
-    template <typename CraneA0> static box<T1, CraneA0> ret(CraneA0 a) {
-      return box<T1, CraneA0>::box0(std::move(a));
+    template <typename A0> static box<T1, A0> ret(A0 a) {
+      return box<T1, A0>::box0(std::move(a));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static box<T1, CraneA1> bind(box<T1, CraneA0> m,
-                                 crane::fn<box<T1, CraneA1>(CraneA0)> k) {
+    template <typename A0, typename A1>
+    static box<T1, A1> bind(box<T1, A0> m, crane::fn<box<T1, A1>(A0)> k) {
       auto &[a] = m;
       return k(std::move(a));
     }
@@ -261,10 +249,10 @@ struct InstanceUseDropsFamilyArg {
     // ACCESSORS
     aE<P> clone() const { return {a0}; }
 
-    template <typename CraneU> operator aE<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const P &>) {
-          return crane_convert<CraneU>(a0);
+    template <typename U> operator aE<U>() const {
+      return {[&]() -> U {
+        if constexpr (crane_convertible<U, const P &>) {
+          return crane_convert<U>(a0);
         } else {
           throw std::logic_error("unreachable: inactive constructor field at "
                                  "this instantiation");

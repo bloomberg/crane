@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -68,22 +68,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -98,8 +93,8 @@ public:
 /// curried, hands `step` a flat closure applying it one argument at a time, and
 /// returns the rest curried.
 struct FoldGlobalStepCurriedAcc {
-  template <typename F0>
-  static uint64_t step(F0 &&acc, uint64_t x, int64_t x0, bool b) {
+  template <typename F>
+  static uint64_t step(F &&acc, uint64_t x, int64_t x0, bool b) {
     if (x == 0) {
       if (b) {
         return 1;
@@ -111,9 +106,9 @@ struct FoldGlobalStepCurriedAcc {
 
   static uint64_t t1(const List<uint64_t> &l);
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t>
-  static uint64_t step2(F0 &&acc, uint64_t x, uint64_t y) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t>
+  static uint64_t step2(F &&acc, uint64_t x, uint64_t y) {
     return acc(x + y);
   }
 

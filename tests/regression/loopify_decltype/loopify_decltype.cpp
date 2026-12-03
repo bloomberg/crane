@@ -1,7 +1,7 @@
 #include "loopify_decltype.h"
 
 uint64_t LoopifyDecltype::count_true(const List<bool> &xs) {
-  // Explicit stack for the non-tail recursion of count_true.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<bool> *xs;
   };
@@ -17,9 +17,8 @@ uint64_t LoopifyDecltype::count_true(const List<bool> &xs) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [xs_ptr] = std::move(std::get<_call>(_popped));
+      const List<bool> &xs = *std::get<_call>(_popped).xs;
       _stack.pop_back();
-      const List<bool> &xs = *xs_ptr;
       if (std::holds_alternative<List<bool>::Nil>(xs.v())) {
         _result = 0;
       } else {
@@ -37,7 +36,7 @@ uint64_t LoopifyDecltype::count_true(const List<bool> &xs) {
 }
 
 uint64_t LoopifyDecltype::sum_flagged(const List<LoopifyDecltype::item> &xs) {
-  // Explicit stack for the non-tail recursion of sum_flagged.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyDecltype::item> *xs;
   };
@@ -53,9 +52,8 @@ uint64_t LoopifyDecltype::sum_flagged(const List<LoopifyDecltype::item> &xs) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [xs_ptr] = std::move(std::get<_call>(_popped));
+      const List<LoopifyDecltype::item> &xs = *std::get<_call>(_popped).xs;
       _stack.pop_back();
-      const List<LoopifyDecltype::item> &xs = *xs_ptr;
       if (std::holds_alternative<List<LoopifyDecltype::item>::Nil>(xs.v())) {
         _result = 0;
       } else {
@@ -67,7 +65,7 @@ uint64_t LoopifyDecltype::sum_flagged(const List<LoopifyDecltype::item> &xs) {
     } else {
       auto [x] = std::move(std::get<_after_sum_flagged>(_popped));
       _stack.pop_back();
-      _result = (x.item_flag ? x.item_val : UINT64_C(0)) + _result;
+      _result = (x.item_flag ? x.item_val : 0) + _result;
     }
   }
   return _result;

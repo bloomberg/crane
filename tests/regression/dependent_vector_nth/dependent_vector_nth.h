@@ -17,7 +17,7 @@
 /// n-uplet. If `f` is the k-th element of the (n-1)-uplet, `FS f` is the
 /// (k+1)-th element of the n-uplet.
 ///
-/// Author: Pierre Boutillier Institution: PPS, INRIA 12/2010-01/2012-07/2012
+/// Author: Pierre Boutillier Institution: PPS, INRIA 12/2010-01/2012-07/2012.
 struct T {
   // TYPES
   struct F1 {
@@ -118,9 +118,9 @@ public:
 
 struct Vector {
   template <typename A> static A nth(uint64_t _x, const T0<A> &v0, const T &p);
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, B &&, const A &>
-  static B fold_left(F0 &&f, B b, uint64_t _x, const T0<A> &v0);
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, B &&, const A &>
+  static B fold_left(F &&f, B b, uint64_t _x, const T0<A> &v0);
 };
 
 /// `Vector.nth` eliminates the vector under a motive `Fin.t n -> A` and then
@@ -130,15 +130,13 @@ struct Vector {
 /// type and once in the term.
 struct DependentVectorNth {
   static inline const T0<uint64_t> v = T0<uint64_t>::cons(
-      UINT64_C(1), UINT64_C(2),
-      T0<uint64_t>::cons(
-          UINT64_C(2), UINT64_C(1),
-          T0<uint64_t>::cons(UINT64_C(3), UINT64_C(0), T0<uint64_t>::nil())));
+      1, 2,
+      T0<uint64_t>::cons(2, 1, T0<uint64_t>::cons(3, 0, T0<uint64_t>::nil())));
   static inline const uint64_t run =
-      Vector::nth<uint64_t>(3, v, T::fs(UINT64_C(2), T::f1(UINT64_C(1)))) +
+      Vector::nth<uint64_t>(3, v, T::fs(2, T::f1(1))) +
       Vector::fold_left<uint64_t, uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-          UINT64_C(0),
+          0,
           3,
           v);
 };
@@ -146,24 +144,21 @@ struct DependentVectorNth {
 template <typename A> A Vector::nth(uint64_t, const T0<A> &v0, const T &p) {
   if (std::holds_alternative<typename T0<A>::Nil>(v0.v())) {
     throw std::logic_error("absurd case");
-  } else {
-    const auto &[x, _, v_] = std::get<typename T0<A>::Cons>(v0.v());
-    if (std::holds_alternative<T::F1>(p.v())) {
-      return x;
-    } else {
-      const auto &[n0, p_] = std::get<T::FS>(p.v());
-      return nth<A>(std::sub_sat<uint64_t>(n0 + 1, UINT64_C(1)), *v_, *p_);
-    }
   }
+  const auto &[x, _, v_] = std::get<typename T0<A>::Cons>(v0.v());
+  if (std::holds_alternative<T::F1>(p.v())) {
+    return x;
+  }
+  const auto &[n0, p_] = std::get<T::FS>(p.v());
+  return nth<A>(std::sub_sat<uint64_t>(n0 + 1, 1), *v_, *p_);
 }
 
-template <typename A, typename B, typename F0>
-  requires std::is_invocable_r_v<B, F0 &, B &&, const A &>
-B Vector::fold_left(F0 &&f, B b, uint64_t, const T0<A> &v0) {
+template <typename A, typename B, typename F>
+  requires std::is_invocable_r_v<B, F &, B &&, const A &>
+B Vector::fold_left(F &&f, B b, uint64_t, const T0<A> &v0) {
   if (std::holds_alternative<typename T0<A>::Nil>(v0.v())) {
     return b;
-  } else {
-    const auto &[a, n0, w] = std::get<typename T0<A>::Cons>(v0.v());
-    return fold_left<A, B>(f, f(std::move(b), a), n0, *w);
   }
+  const auto &[a, n0, w] = std::get<typename T0<A>::Cons>(v0.v());
+  return fold_left<A, B>(f, f(std::move(b), a), n0, *w);
 }

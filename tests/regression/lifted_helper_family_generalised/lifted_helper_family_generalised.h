@@ -15,7 +15,7 @@
 /// `Itree<AllE<...>, Nat>` and the call pass only `_tcI0`. Diagnostic: error:
 /// no matching function for call to 'ret' (With a plain `Context {P : Type}`
 /// instead of the class, the call is still `_puts_body<top<...>>` but the body
-/// happens to compile.)
+/// happens to compile.).
 ///
 /// Reduced from Vellvm, `Semantics/Libraries.v` `puts_denotation`
 /// (<tt>let puts_body (u_strptr : dvalue) : CFGtop dvalue := match \.\.\. | bad =\> raiseUB \.\.\. end in fun args =\> \.\.\. inr \<$\> puts_body char \.\.\.</tt>):
@@ -54,14 +54,14 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
-/// Empty_set is a datatype with no inhabitant
+/// `Empty_set` is a datatype with no inhabitant.
 struct Empty_set {
   Empty_set() = delete;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -118,41 +118,33 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 
   Nat pred() const {
-    if (std::holds_alternative<Nat::O>(this->v())) {
+    if (std::holds_alternative<O>(this->v())) {
       return *this;
-    } else {
-      const auto &[u] = std::get<Nat::S>(this->v());
-      return *u;
     }
+    const auto &[u] = std::get<S>(this->v());
+    return *u;
   }
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -177,15 +169,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -193,10 +183,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -217,7 +206,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -241,17 +230,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -300,9 +288,9 @@ public:
 };
 
 struct Functor0 {
-  template <Functor FunctorI, typename A, typename B, typename F0>
+  template <Functor FunctorI, typename A, typename B, typename F>
   static typename FunctorI::template F<B>
-  fmap(F0 &&x, typename FunctorI::template F<A> x0);
+  fmap(F &&x, typename FunctorI::template F<A> x0);
 };
 
 struct Monad0 {
@@ -326,21 +314,22 @@ struct CategoryOps {
   template <typename Obj, typename C>
   static C cat(const std::type_identity_t<Cat<Obj, C>> &cat0, const Obj &x,
                const Obj &x0, const Obj &x1, const C &x2, const C &x3);
-  template <typename Obj, typename C, typename F0>
-  static C inr_(F0 &&_x, const std::type_identity_t<Inr<Obj, C>> &inr0,
+  template <typename Obj, typename C, typename F>
+  static C inr_(F &&_x, const std::type_identity_t<Inr<Obj, C>> &inr0,
                 const Obj &x, const Obj &x0);
   template <typename Obj, typename C>
   static C resum(const Obj &_x, const Obj &_x0, C reSum);
-  /// The instance weights on ReSum_inl (8) and ReSum_inr (9) are so that, if
-  /// you have a list `E +' E +' F` (associated to the right: `E +' (E +' F)`),
-  /// then the first one will be picked for the inclusion `E -< E +' E +' F`.
+  /// The instance weights on `ReSum_inl` (8) and `ReSum_inr` (9) are so that,
+  /// if you have a list `E +' E +' F` (associated to the right:
+  /// `E +' (E +' F)`), then the first one will be picked for the inclusion
+  /// `E -< E +' E +' F`.
   template <typename Obj, typename C>
   static ReSum<Obj, C> ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
                                 const Obj &a);
-  template <typename Obj, typename C, typename F0>
-    requires std::is_invocable_r_v<Obj, F0 &, const Obj &, const Obj &>
+  template <typename Obj, typename C, typename F>
+    requires std::is_invocable_r_v<Obj, F &, const Obj &, const Obj &>
   static ReSum<Obj, C>
-  ReSum_inr(F0 &&bif, const std::type_identity_t<Cat<Obj, C>> &h0,
+  ReSum_inr(F &&bif, const std::type_identity_t<Cat<Obj, C>> &h0,
             const std::type_identity_t<Inr<Obj, C>> &h3, const Obj &a,
             const Obj &b, const Obj &c0, C h4);
 };
@@ -373,16 +362,15 @@ public:
 
   explicit Sum1(Inr1 _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  Sum1(const Sum1<CraneU0, CraneU1, CraneU2> &_other)
+  template <typename U0, typename U1, typename U2>
+  Sum1(const Sum1<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename Sum1<CraneU0, CraneU1, CraneU2>::Inl1>(_other.v())) {
+          if (std::holds_alternative<typename Sum1<U0, U1, U2>::Inl1>(
+                  _other.v())) {
             const auto &[a0] =
-                std::get<typename Sum1<CraneU0, CraneU1, CraneU2>::Inl1>(
-                    _other.v());
+                std::get<typename Sum1<U0, U1, U2>::Inl1>(_other.v());
             return Inl1{[&]() -> E1 {
-              if constexpr (crane_convertible<E1, const CraneU0 &>) {
+              if constexpr (crane_convertible<E1, const U0 &>) {
                 return crane_convert<E1>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -391,10 +379,9 @@ public:
             }()};
           } else {
             const auto &[a0] =
-                std::get<typename Sum1<CraneU0, CraneU1, CraneU2>::Inr1>(
-                    _other.v());
+                std::get<typename Sum1<U0, U1, U2>::Inr1>(_other.v());
             return Inr1{[&]() -> E2 {
-              if constexpr (crane_convertible<E2, const CraneU1 &>) {
+              if constexpr (crane_convertible<E2, const U1 &>) {
                 return crane_convert<E2>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -419,8 +406,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest fixed point") of
-/// the functor itreeF.
+/// The type `itree` is defined as the final coalgebra ("greatest fixed point")
+/// of the functor `itreeF`.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -453,30 +440,27 @@ public:
 
   explicit ItreeF(VisF _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  ItreeF(const ItreeF<CraneU0, CraneU1, CraneU2> &_other)
+  template <typename U0, typename U1, typename U2>
+  ItreeF(const ItreeF<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename ItreeF<CraneU0, CraneU1, CraneU2>::RetF>(_other.v())) {
+          if (std::holds_alternative<typename ItreeF<U0, U1, U2>::RetF>(
+                  _other.v())) {
             const auto &[r] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::RetF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::RetF>(_other.v());
             return RetF{[&]() -> R {
-              if constexpr (crane_convertible<R, const CraneU1 &>) {
+              if constexpr (crane_convertible<R, const U1 &>) {
                 return crane_convert<R>(r);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }()};
-          } else if (
-              std::holds_alternative<
-                  typename ItreeF<CraneU0, CraneU1, CraneU2>::TauF>(_other.v())) {
+          } else if (std::holds_alternative<typename ItreeF<U0, U1, U2>::TauF>(
+                         _other.v())) {
             const auto &[t] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::TauF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::TauF>(_other.v());
             return TauF{[&]() -> itree {
-              if constexpr (crane_convertible<itree, const CraneU2 &>) {
+              if constexpr (crane_convertible<itree, const U2 &>) {
                 return crane_convert<itree>(t);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -485,11 +469,10 @@ public:
             }()};
           } else {
             const auto &[x, e] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::VisF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::VisF>(_other.v());
             return VisF{
                 [&]() -> E {
-                  if constexpr (crane_convertible<E, const CraneU0 &>) {
+                  if constexpr (crane_convertible<E, const U0 &>) {
                     return crane_convert<E>(x);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -519,13 +502,13 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant` command.
+/// We define non-recursive types such as `itreeF` using the `Variant` command.
 /// The main practical difference from `Inductive` is that `Variant` does not
 /// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
-  template <typename CraneS0 = Itree<E, R>> struct Go_ {
-    ItreeF<E, R, CraneS0> _observe;
+  template <typename S0 = Itree<E, R>> struct Go_ {
+    ItreeF<E, R, S0> _observe;
   };
 
   using Go = Go_<>;
@@ -543,12 +526,12 @@ public:
   explicit Itree(Go _v)
       : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Itree(const Itree<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Itree(const Itree<U0, U1> &_other)
       : lazy_v_(crane::lazy<variant_t>::converted_from(
       _other.lazy_cell(), [=]() -> variant_t {
         const auto &[_observe] =
-            std::get<typename Itree<CraneU0, CraneU1>::Go>(_other.v());
+            std::get<typename Itree<U0, U1>::Go>(_other.v());
         return Go{crane_convert<ItreeF<E, R, Itree<E, R>>>(_observe)};
       })) {}
 
@@ -571,24 +554,24 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function observe.
+  /// We wrap the primitive projection `observe_` in a function `observe`.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    const auto &[observe_] = std::get<Go>(this->v());
     return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function observe.
+  /// We wrap the primitive projection `observe_` in a function `observe`.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    const auto &[observe_] = std::get<Go>(this->v());
     return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
-/// to avoid ambiguity with identifiers of the same name (some of which are
-/// overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., `ITree::bind`,
+/// `ITree::trigger`, to avoid ambiguity with identifiers of the same name (some
+/// of which are overloaded generalizations of these).
 struct ITree {
-  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// `ITree::bind`: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
   template <typename E, typename T, typename U>
@@ -646,7 +629,7 @@ struct ITree {
         });
   }
 
-  /// Functorial map (`fmap` in Haskell)
+  /// Functorial map (`fmap` in Haskell).
   template <typename E, typename R, typename S>
   static Itree<E, S> map(const std::type_identity_t<crane::fn<S(R)>> &f,
                          const Itree<E, R> &t) {
@@ -669,21 +652,19 @@ struct ITree {
 };
 
 template <typename T1> struct Functor_itree {
-  template <typename CraneA0> using F = Itree<T1, CraneA0>;
+  template <typename A0> using F = Itree<T1, A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static Itree<T1, CraneA1> fmap(crane::fn<CraneA1(CraneA0)> a0,
-                                 Itree<T1, CraneA0> a1) {
-    return ITree::template map<T1, CraneA0, CraneA1>(a0, a1);
+  template <typename A0, typename A1>
+  static Itree<T1, A1> fmap(crane::fn<A1(A0)> a0, Itree<T1, A0> a1) {
+    return ITree::template map<T1, A0, A1>(a0, a1);
   }
 };
 
 template <typename T1> struct Monad_itree {
-  template <typename CraneA0> using m = Itree<T1, CraneA0>;
+  template <typename A0> using m = Itree<T1, A0>;
 
-  template <typename CraneA0> static Itree<T1, CraneA0> ret(CraneA0 x) {
-    return Itree<T1, CraneA0>::go(
-        ItreeF<T1, CraneA0, Itree<T1, CraneA0>>::retf(std::move(x)));
+  template <typename A0> static Itree<T1, A0> ret(A0 x) {
+    return Itree<T1, A0>::go(ItreeF<T1, A0, Itree<T1, A0>>::retf(std::move(x)));
   }
 
   static Itree<T1, crane::obj>
@@ -760,7 +741,7 @@ struct LiftedHelperFamilyGeneralised {
     // ACCESSORS
     aE<ptr> clone() const { return {a0}; }
 
-    template <typename CraneU> operator aE<CraneU>() const { return {a0}; }
+    template <typename U> operator aE<U>() const { return {a0}; }
 
     // CREATORS
     static aE<ptr> a(ptr a0) { return {std::move(a0)}; }
@@ -805,7 +786,6 @@ struct LiftedHelperFamilyGeneralised {
                 resum_inr, Nat::o());
           } else {
             const auto &[k] = std::get<Nat::S>(u.v());
-            const Nat &k_value = *k;
             return ITree::iter<AllE<typename ParamsI::ptr, crane::obj>, Nat,
                                std::pair<Nat, Nat>>(
                 [](std::pair<Nat,
@@ -823,7 +803,7 @@ struct LiftedHelperFamilyGeneralised {
                             Sum<std::pair<Nat, Nat>, Nat>::inl(std::make_pair(
                                 c0.pred(), Nat::s(std::move(off)))));
                 },
-                std::make_pair(k_value, Nat::o()));
+                std::make_pair(*k, Nat::o()));
           }
         };
     return [=, body = std::move(body)](const List<Nat> &args)
@@ -834,18 +814,16 @@ struct LiftedHelperFamilyGeneralised {
             Sum<Nat, Nat>::inl(Nat::o()));
       } else {
         const auto &[x, l] = std::get<List<Nat>::Cons>(args.v());
-        const List<Nat> &l_value = *l;
-        if (std::holds_alternative<List<Nat>::Nil>(l_value.v())) {
+        if (std::holds_alternative<List<Nat>::Nil>(l->v())) {
           return Functor_itree<AllE<typename ParamsI::ptr,
                                     crane::obj>>::template fmap<Nat,
                                                                 Sum<Nat, Nat>>(
               [](const Nat &x0) { return Sum<Nat, Nat>::inr(x0); },
               body(x));
-        } else {
-          return Monad_itree<AllE<typename ParamsI::ptr,
-                                  crane::obj>>::template ret<Sum<Nat, Nat>>(
-              Sum<Nat, Nat>::inl(Nat::o()));
         }
+        return Monad_itree<AllE<typename ParamsI::ptr,
+                                crane::obj>>::template ret<Sum<Nat, Nat>>(
+            Sum<Nat, Nat>::inl(Nat::o()));
       }
     };
   }
@@ -862,9 +840,9 @@ struct LiftedHelperFamilyGeneralised {
           List<Nat>::cons(Nat::s(Nat::s(Nat::s(Nat::o()))), List<Nat>::nil())));
 };
 
-template <Functor FunctorI, typename A, typename B, typename F0>
+template <Functor FunctorI, typename A, typename B, typename F>
 typename FunctorI::template F<B>
-Functor0::fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+Functor0::fmap(F &&x, typename FunctorI::template F<A> x0) {
   return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
@@ -885,8 +863,8 @@ C CategoryOps::cat(const std::type_identity_t<Cat<Obj, C>> &cat0, const Obj &x,
   return cat0(x, x0, x1, x2, x3);
 }
 
-template <typename Obj, typename C, typename F0>
-C CategoryOps::inr_(F0 &&, const std::type_identity_t<Inr<Obj, C>> &inr0,
+template <typename Obj, typename C, typename F>
+C CategoryOps::inr_(F &&, const std::type_identity_t<Inr<Obj, C>> &inr0,
                     const Obj &x, const Obj &x0) {
   return inr0(x, x0);
 }
@@ -903,10 +881,10 @@ CategoryOps::ReSum_id(const std::type_identity_t<Id_<Obj, C>> &id_0,
   return id_<Obj, C>(id_0, a);
 }
 
-template <typename Obj, typename C, typename F0>
-  requires std::is_invocable_r_v<Obj, F0 &, const Obj &, const Obj &>
+template <typename Obj, typename C, typename F>
+  requires std::is_invocable_r_v<Obj, F &, const Obj &, const Obj &>
 ReSum<Obj, C>
-CategoryOps::ReSum_inr(F0 &&bif, const std::type_identity_t<Cat<Obj, C>> &h0,
+CategoryOps::ReSum_inr(F &&bif, const std::type_identity_t<Cat<Obj, C>> &h0,
                        const std::type_identity_t<Inr<Obj, C>> &h3,
                        const Obj &a, const Obj &b, const Obj &c0, C h4) {
   return cat<Obj, C>(h0, a, b, bif(c0, b), resum<Obj, C>(a, b, std::move(h4)),

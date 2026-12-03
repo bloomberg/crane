@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -88,9 +88,8 @@ struct LocalFixAliasFunctionResult {
   static inline const uint64_t t = []() {
     st<uint64_t> w;
     List<bool> l = List<bool>::nil();
-    w = std::holds_alternative<List<bool>::Nil>(l.v())
-        ? sret<uint64_t>(UINT64_C(7))
-        : sret<uint64_t>(UINT64_C(9));
+    w = std::holds_alternative<List<bool>::Nil>(l.v()) ? sret<uint64_t>(7)
+                                                       : sret<uint64_t>(9);
     return w(UINT64_C(3)).first;
   }();
 };

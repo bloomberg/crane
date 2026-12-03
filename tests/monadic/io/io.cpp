@@ -7,14 +7,13 @@ void iotest::test2(const std::string &s) { std::cout << s; }
 void iotest::test3(const std::string &s) { std::cout << s << '\n'; }
 
 std::string iotest::test4() {
-  std::cout << std::string("what is your name?") << '\n';
+  std::cout << "what is your name?" << '\n';
   std::string s2;
   std::getline(std::cin, s2);
-  std::cout << (std::string("hello ") + s2).substr(0, 16777211) << '\n';
-  return (std::string("I read the name ") +
-          (s2 + std::string(" from the command line!")).substr(0,
-                                                               16777211))
-             .substr(0, 16777211);
+  std::cout << ("hello " + s2).substr(0, 16777211) << '\n';
+  return ("I read the name " +
+          (s2 + " from the command line!").substr(0, 16777211))
+      .substr(0, 16777211);
 }
 
 void iotest::test5() {

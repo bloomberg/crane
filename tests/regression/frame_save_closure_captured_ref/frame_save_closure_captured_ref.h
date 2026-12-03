@@ -24,7 +24,7 @@ struct FrameSaveClosureCapturedRef {
   static inline const uint64_t t = []() {
     std::shared_ptr<std::vector<std::pair<uint64_t, uint64_t>>> a =
         std::make_shared<std::vector<std::pair<uint64_t, uint64_t>>>(
-            3uz, std::make_pair(UINT64_C(1), UINT64_C(1)));
+            3, std::make_pair(UINT64_C(1), UINT64_C(1)));
     return g(a, 4);
   }();
 };

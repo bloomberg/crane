@@ -23,18 +23,18 @@ struct AssocTypeAnyCast {
   struct PairWrap {
     using W = std::pair<uint64_t, uint64_t>;
 
-    constexpr static std::pair<uint64_t, uint64_t> wrap(uint64_t n) {
+    static constexpr std::pair<uint64_t, uint64_t> wrap(uint64_t n) {
       return std::make_pair(n, n);
     }
 
-    constexpr static uint64_t unwrap(std::pair<uint64_t, uint64_t> p) {
+    static constexpr uint64_t unwrap(std::pair<uint64_t, uint64_t> p) {
       return p.first + p.second;
     }
   };
 
   static_assert(Wrap<PairWrap>);
 
-  template <Wrap WrapI> constexpr static uint64_t roundtrip(uint64_t n) {
+  template <Wrap WrapI> static constexpr uint64_t roundtrip(uint64_t n) {
     return WrapI::unwrap(WrapI::wrap(n));
   }
 

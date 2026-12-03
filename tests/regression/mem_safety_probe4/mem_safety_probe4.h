@@ -5,8 +5,10 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -92,7 +94,7 @@ struct MemSafetyProbe4 {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -117,11 +119,10 @@ struct MemSafetyProbe4 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -142,34 +143,29 @@ struct MemSafetyProbe4 {
     }
 
     uint64_t sum_values(uint64_t x) const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return x;
-      } else {
-        const auto &[l, v, r] = std::get<tree::Node>(this->v());
-        auto &&_sv0 = *l;
-        if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-          return v + x;
-        } else {
-          const auto &[_, lv, _] = std::get<tree::Node>(_sv0.v());
-          auto &&_sv1 = *r;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            return lv + x;
-          } else {
-            const auto &[_, rv, _] = std::get<tree::Node>(_sv1.v());
-            return lv + rv + v + x;
-          }
-        }
       }
+      const auto &[l, v, r] = std::get<Node>(this->v());
+      if (std::holds_alternative<Leaf>(l->v())) {
+        return v + x;
+      }
+      const auto &[_, lv, _] = std::get<Node>(l->v());
+      if (std::holds_alternative<Leaf>(r->v())) {
+        return lv + x;
+      }
+      const auto &[_, rv, _] = std::get<Node>(r->v());
+      return lv + rv + v + x;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -197,11 +193,10 @@ struct MemSafetyProbe4 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -214,10 +209,10 @@ struct MemSafetyProbe4 {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -255,6 +250,14 @@ struct MemSafetyProbe4 {
       return mylist<A>(Mycons{std::move(a0), a1.take()});
     }
 
+    static mylist<A> of(std::initializer_list<A> xs) {
+      mylist<A> l = mylist<A>::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist<A>::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -284,14 +287,14 @@ struct MemSafetyProbe4 {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -310,11 +313,10 @@ struct MemSafetyProbe4 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            const auto &[y, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -333,88 +335,57 @@ struct MemSafetyProbe4 {
   /// version. f(sum_through(xs)) requires f to be stored in a continuation
   /// frame.
   static uint64_t sum_through(const mylist<tree> &l);
-  static inline const uint64_t test_sum_through =
-      sum_through(
-          mylist<tree>::mycons(
-              tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-              mylist<tree>::mycons(
-                  tree::node(tree::leaf(), UINT64_C(20), tree::leaf()),
-                  mylist<tree>::mycons(
-                      tree::node(tree::leaf(), UINT64_C(30), tree::leaf()),
-                      mylist<tree>::mynil()))));
+  static inline const uint64_t test_sum_through = sum_through(
+      mylist<tree>::of({tree::node(tree::leaf(), 10, tree::leaf()),
+                        tree::node(tree::leaf(), 20, tree::leaf()),
+                        tree::node(tree::leaf(), 30, tree::leaf())}));
   /// TEST 2: Recursive result + partial app result. add_through(xs) + f(0): f
   /// might be pre-evaluated or stored in frame.
   static uint64_t add_through(const mylist<tree> &l);
-  static inline const uint64_t test_add_through =
-      add_through(
-          mylist<tree>::mycons(
-              tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-              mylist<tree>::mycons(
-                  tree::node(tree::leaf(), UINT64_C(20), tree::leaf()),
-                  mylist<tree>::mycons(
-                      tree::node(tree::leaf(), UINT64_C(30), tree::leaf()),
-                      mylist<tree>::mynil()))));
+  static inline const uint64_t test_add_through = add_through(
+      mylist<tree>::of({tree::node(tree::leaf(), 10, tree::leaf()),
+                        tree::node(tree::leaf(), 20, tree::leaf()),
+                        tree::node(tree::leaf(), 30, tree::leaf())}));
   /// TEST 3: Two partial apps from same tree, used around recursive call.
   static uint64_t double_partial(const mylist<tree> &l);
-  static inline const uint64_t test_double_partial =
-      double_partial(
-          mylist<tree>::mycons(
-              tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-              mylist<tree>::mycons(
-                  tree::node(tree::leaf(), UINT64_C(20), tree::leaf()),
-                  mylist<tree>::mynil())));
+  static inline const uint64_t test_double_partial = double_partial(
+      mylist<tree>::mycons(
+          tree::node(tree::leaf(), 10, tree::leaf()),
+          mylist<tree>::mycons(tree::node(tree::leaf(), 20, tree::leaf()),
+                               mylist<tree>::mynil())));
   static uint64_t weighted_sum(const mylist<tree> &l, uint64_t w);
   static inline const uint64_t test_weighted_sum = weighted_sum(
-      mylist<tree>::mycons(
-          tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-          mylist<tree>::mycons(
-              tree::node(tree::leaf(), UINT64_C(20), tree::leaf()),
-              mylist<tree>::mycons(
-                  tree::node(tree::leaf(), UINT64_C(30), tree::leaf()),
-                  mylist<tree>::mynil()))),
+      mylist<tree>::of({tree::node(tree::leaf(), 10, tree::leaf()),
+                        tree::node(tree::leaf(), 20, tree::leaf()),
+                        tree::node(tree::leaf(), 30, tree::leaf())}),
       5);
   /// TEST 5: Map building new trees from partial app results across recursion.
   static mylist<uint64_t> transform_list(const mylist<tree> &l);
   static uint64_t mysum(const mylist<uint64_t> &l);
-  static inline const uint64_t test_transform = mysum(
-      transform_list(
-          mylist<tree>::mycons(
-              tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-              mylist<tree>::mycons(
-                  tree::node(tree::leaf(), UINT64_C(20), tree::leaf()),
-                  mylist<tree>::mycons(
-                      tree::node(tree::leaf(), UINT64_C(30), tree::leaf()),
-                      mylist<tree>::mynil())))));
+  static inline const uint64_t test_transform =
+      mysum(transform_list(
+          mylist<tree>::of({tree::node(tree::leaf(), 10, tree::leaf()),
+                            tree::node(tree::leaf(), 20, tree::leaf()),
+                            tree::node(tree::leaf(), 30, tree::leaf())})));
 
   /// TEST 6: Recursive function where partial app is used as argument to a
   /// higher-order function alongside the recursive call.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t apply_to(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+  static uint64_t apply_to(F &&f, uint64_t x) {
     return f(x);
   }
 
   static uint64_t process_list(const mylist<tree> &l);
-  static inline const uint64_t test_process_list =
-      process_list(
-          mylist<tree>::mycons(
-              tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-              mylist<tree>::mycons(
-                  tree::node(tree::leaf(), UINT64_C(20), tree::leaf()),
-                  mylist<tree>::mycons(
-                      tree::node(tree::leaf(), UINT64_C(30), tree::leaf()),
-                      mylist<tree>::mynil()))));
+  static inline const uint64_t test_process_list = process_list(
+      mylist<tree>::of({tree::node(tree::leaf(), 10, tree::leaf()),
+                        tree::node(tree::leaf(), 20, tree::leaf()),
+                        tree::node(tree::leaf(), 30, tree::leaf())}));
   /// TEST 7: Nested recursion with closure capture across calls.
   static uint64_t nested_apply(const mylist<tree> &l, uint64_t base);
   static inline const uint64_t test_nested_apply = nested_apply(
-      mylist<tree>::mycons(
-          tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-          mylist<tree>::mycons(
-              tree::node(tree::leaf(), UINT64_C(20), tree::leaf()),
-              mylist<tree>::mycons(
-                  tree::node(tree::leaf(), UINT64_C(30), tree::leaf()),
-                  mylist<tree>::mynil()))),
+      mylist<tree>::of({tree::node(tree::leaf(), 10, tree::leaf()),
+                        tree::node(tree::leaf(), 20, tree::leaf()),
+                        tree::node(tree::leaf(), 30, tree::leaf())}),
       0);
 };

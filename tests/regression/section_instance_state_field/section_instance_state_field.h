@@ -10,7 +10,7 @@
 /// _tcI0\> static memM\<state, Nat\> get_size2() { return ...
 /// get_size\<_tcI0\>() ... } Diagnostic: error: no viable conversion from
 /// returned value of type 'memM\<typename MemStateV\<natParams\>::state,
-/// `...`\>' to function return type 'memM\<state, `...`\>'
+/// `...`\>' to function return type 'memM\<state, `...`\>'.
 ///
 /// In Vellvm the same split shows up in `Memory1` (Implementations/Memory.v,
 /// `Instance MemoryModelStateV` at :353 and `get_frame_stack : memM Framestack`
@@ -32,9 +32,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -91,32 +91,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -140,17 +133,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -203,24 +195,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = Nat::o();
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        cur = l_.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      auto _cell = typename Nat::S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
+      cur = l_.get();
     }
+    auto _value = Nat::o();
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };

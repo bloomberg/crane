@@ -1,13 +1,13 @@
 #pragma once
 /// @file
 /// Local loops run as statements, and records read from references:
-/// - count_then_read: a local fixpoint applied once for what it does, followed
-/// by more statements: its loop is written in place, leaving by `break`, and
-/// tests where it starts;
-/// - nested_counts: one such loop inside another's step;
-/// - total: a record read from a reference and only read after: bound by
+/// - `count_then_read`: a local fixpoint applied once for what it does,
+/// followed by more statements: its loop is written in place, leaving by
+/// `break`, and tests where it starts;
+/// - `nested_counts`: one such loop inside another's step;
+/// - `total`: a record read from a reference and only read after: bound by
 /// `const` reference, not copied;
-/// - total_then_reset: a record read from a reference that is written before
+/// - `total_then_reset`: a record read from a reference that is written before
 /// the record's fields are read: copied, so the fields are the old ones.
 
 #include "crane_fn.h"
@@ -18,7 +18,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -78,24 +78,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -114,7 +104,7 @@ uint64_t total(const tally *r);
 /// The same of the tally @p r held before it is replaced, plus the
 /// replacement's count.
 uint64_t total_then_reset(tally *r);
-/// total and total_then_reset of a tally of `3` and `1; 2`.
+/// `total` and `total_then_reset` of a tally of `3` and `1; 2`.
 std::pair<uint64_t, uint64_t> read_fields();
 
 struct StatementLoopsAndReads {

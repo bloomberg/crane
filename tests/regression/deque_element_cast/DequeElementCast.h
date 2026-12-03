@@ -64,25 +64,25 @@ struct DequeElementCast {
         Nonterm::NT_ITEMS, [](auto _a0, auto _a1) {
           _a1.push_front(_a0);
           return _a1;
-        }(crane::obj(Val::vnum(UINT64_C(42))), [](auto _a0, auto _a1) {
+        }(crane::obj(Val::vnum(42)), [](auto _a0, auto _a1) {
           _a1.push_front(_a0);
           return _a1;
-        }(crane::obj(Val::vstr(UINT64_C(7))), [](auto _a0, auto _a1) {
+        }(crane::obj(Val::vstr(7)), [](auto _a0, auto _a1) {
           _a1.push_front(_a0);
           return _a1;
-        }(crane::obj(Val::vnum(UINT64_C(3))), std::deque<crane::obj>{}))));
+        }(crane::obj(Val::vnum(3)), std::deque<crane::obj>{}))));
     return v;
   }
 
   static const grammar_entry &item_value() {
     static const grammar_entry v = Specif::SigT<Nonterm, crane::obj>::existt(
-        Nonterm::NT_ITEM, Val::vnum(UINT64_C(99)));
+        Nonterm::NT_ITEM, Val::vnum(99));
     return v;
   }
 
-  /// Process only the ITEMS case to isolate the deque\<any\> bug
+  /// Process only the ITEMS case to isolate the deque\<any\> bug.
   static uint64_t count_items(const Specif::SigT<Nonterm, crane::obj> &e);
-  /// Process the ITEM case to test the missing any_cast bug
+  /// Process the ITEM case to test the missing any_cast bug.
   static uint64_t get_item_num(const Specif::SigT<Nonterm, crane::obj> &e);
 
   static const uint64_t &test_count() {

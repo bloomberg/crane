@@ -4,8 +4,8 @@
 /// with an empty first template argument -- the Monad instance is resolved to
 /// nothing.
 ///
-/// g is `itree_poly_event_arg`'s program with a second `bind`. The outer one is
-/// mapped correctly to `itree_bind`; the inner one falls back to the generic
+/// `g` is `itree_poly_event_arg`'s program with a second `bind`. The outer one
+/// is mapped correctly to `itree_bind`; the inner one falls back to the generic
 /// `Monad0::bind`, whose first template parameter is the instance, and that
 /// instance prints as nothing:
 ///
@@ -20,7 +20,7 @@
 /// instance supplied by `Monads.ITreeReified`.
 ///
 /// Expected: the outer and the inner `bind` to be spelled the same way. Actual:
-/// error: expected expression
+/// error: expected expression.
 ///
 /// Seen in Vellvm 273 times: 160 `bind<,`, 87 `ret<,`, 16 `map_monad<,`, and a
 /// tail of `fmap<,`, `loop_monad<,`, `interp<,`, `interp_state<,`.
@@ -38,9 +38,9 @@ struct ItreeNestedBindInstance {
   static std::shared_ptr<ITree<Nat>> use(const Nat &n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -102,24 +102,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };

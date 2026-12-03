@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -69,12 +69,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -92,11 +92,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -188,19 +187,17 @@ struct FoldClosureAccum {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
-                tree_rect<P>(f, f0, *t1));
     }
+    const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -218,11 +215,11 @@ struct FoldClosureAccum {
   static uint64_t compose_adders(const List<tree> &trees, uint64_t l);
   /// Test: compose adders from 3 trees. t1 sums to 10, t2 sums to 20, t3 sums
   /// to 30. compose_adders `t1; t2; t3` x = x + 30 + 20 + 10 = x + 60 Expected:
-  /// compose_adders `t1; t2; t3` 0 = 60
+  /// compose_adders `t1; t2; t3` 0 = 60.
   static inline const uint64_t fold_bug = []() {
-    tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-    tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());
-    tree t3 = tree::node(tree::leaf(), UINT64_C(30), tree::leaf());
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    tree t3 = tree::node(tree::leaf(), 30, tree::leaf());
     return compose_adders(
         List<tree>::cons(
             std::move(t1),
@@ -232,11 +229,11 @@ struct FoldClosureAccum {
         0);
   }();
   /// Test with non-zero starting value. Expected: compose_adders `t1; t2; t3` 7
-  /// = 67
+  /// = 67.
   static inline const uint64_t fold_bug_offset = []() {
-    tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-    tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());
-    tree t3 = tree::node(tree::leaf(), UINT64_C(30), tree::leaf());
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    tree t3 = tree::node(tree::leaf(), 30, tree::leaf());
     return compose_adders(
         List<tree>::cons(
             std::move(t1),
@@ -249,8 +246,8 @@ struct FoldClosureAccum {
   /// invocations.
   static inline const uint64_t fold_bug_double = []() {
     return []() {
-      tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-      tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());
+      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+      tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
       List<tree> trees = List<tree>::cons(
           std::move(t1), List<tree>::cons(std::move(t2), List<tree>::nil()));
       crane::fn<uint64_t(uint64_t)> f =

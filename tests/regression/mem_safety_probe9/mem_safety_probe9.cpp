@@ -2,7 +2,7 @@
 
 uint64_t MemSafetyProbe9::sum_fns(
     const MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> &l) {
-  // Explicit stack for the non-tail recursion of sum_fns.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> *l;
   };
@@ -18,9 +18,9 @@ uint64_t MemSafetyProbe9::sum_fns(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> &l = *l_ptr;
       if (std::holds_alternative<
               MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
               l.v())) {
@@ -45,7 +45,7 @@ MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe9::collect_subtree_sums(
     const MemSafetyProbe9::tree &t,
     MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> acc) {
-  // Explicit stack for the non-tail recursion of collect_subtree_sums.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> acc;
     const MemSafetyProbe9::tree *t;
@@ -62,9 +62,9 @@ MemSafetyProbe9::collect_subtree_sums(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [acc, t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe9::tree &t = *std::get<_call>(_popped).t;
+      auto [acc, _] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe9::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe9::tree::Leaf>(t.v())) {
         _result = std::move(acc);
       } else {
@@ -82,10 +82,9 @@ MemSafetyProbe9::collect_subtree_sums(
                   r.get()});
       }
     } else {
-      auto [l_ptr] =
-          std::move(std::get<_after_first_collect_subtree_sums>(_popped));
+      const MemSafetyProbe9::tree &l =
+          *std::get<_after_first_collect_subtree_sums>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe9::tree &l = *l_ptr;
       const MemSafetyProbe9::tree &l_value = l;
       _stack.emplace_back(_call{std::move(_result), &l_value});
     }
@@ -97,7 +96,7 @@ MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe9::collect_left_sums(
     const MemSafetyProbe9::tree &t,
     MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> acc) {
-  // Explicit stack for the non-tail recursion of collect_left_sums.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> acc;
     const MemSafetyProbe9::tree *t;
@@ -114,15 +113,14 @@ MemSafetyProbe9::collect_left_sums(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [acc, t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe9::tree &t = *std::get<_call>(_popped).t;
+      auto [acc, _] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe9::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe9::tree::Leaf>(t.v())) {
         _result = std::move(acc);
       } else {
         const auto &[l, _, r] = std::get<MemSafetyProbe9::tree::Node>(t.v());
         const MemSafetyProbe9::tree &l_value = *l;
-        const MemSafetyProbe9::tree &r_value = *r;
         crane::fn<uint64_t(uint64_t)> f =
             [=, l_value = l_value](uint64_t) { return l_value.tree_sum(); };
         _stack.emplace_back(_after_first_collect_left_sums{l.get()});
@@ -132,10 +130,9 @@ MemSafetyProbe9::collect_left_sums(
                   r.get()});
       }
     } else {
-      auto [l_ptr] =
-          std::move(std::get<_after_first_collect_left_sums>(_popped));
+      const MemSafetyProbe9::tree &l =
+          *std::get<_after_first_collect_left_sums>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe9::tree &l = *l_ptr;
       const MemSafetyProbe9::tree &l_value = l;
       _stack.emplace_back(_call{std::move(_result), &l_value});
     }
@@ -147,29 +144,23 @@ MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe9::list_accum_closures(
     const MemSafetyProbe9::mylist<uint64_t> &l,
     MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> acc) {
-  // Tail recursion as a loop.
   MemSafetyProbe9::mylist<crane::fn<uint64_t(uint64_t)>> cur_acc =
       std::move(acc);
   const MemSafetyProbe9::mylist<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<MemSafetyProbe9::mylist<uint64_t>::Mynil>(
-            cur_l->v())) {
-      return cur_acc;
-    } else {
-      const auto &[x, xs] =
-          std::get<MemSafetyProbe9::mylist<uint64_t>::Mycons>(cur_l->v());
-      const MemSafetyProbe9::mylist<uint64_t> &xs_value = *xs;
-      uint64_t tail_len = xs_value.length();
-      crane::fn<uint64_t(uint64_t)> f = [=](uint64_t) { return x * tail_len; };
-      cur_acc = mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-          std::move(f), std::move(cur_acc));
-      cur_l = &xs_value;
-    }
+  while (const auto *m = std::get_if<MemSafetyProbe9::mylist<uint64_t>::Mycons>(
+             &cur_l->v())) {
+    const auto &[x, xs] = *m;
+    uint64_t tail_len = xs->length();
+    crane::fn<uint64_t(uint64_t)> f = [=](uint64_t) { return x * tail_len; };
+    cur_acc = mylist<crane::fn<uint64_t(uint64_t)>>::mycons(std::move(f),
+                                                            std::move(cur_acc));
+    cur_l = xs.get();
   }
+  return cur_acc;
 }
 
 MemSafetyProbe9::tree MemSafetyProbe9::make_balanced(uint64_t n) {
-  // Explicit stack for the non-tail recursion of make_balanced.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

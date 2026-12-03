@@ -26,7 +26,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -86,11 +86,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -165,11 +165,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way. An integer is
-/// either zero or a strictly positive number (coded as a positive) or a
-/// strictly negative number (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
-/// will abbreviate `Zneg (xO (xI xH))`
+/// `Z` is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a `positive`) or a
+/// strictly negative number (whose opposite is stored as a `positive` value).
+/// Numbers in `Z` will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`.
 struct Z {
   // TYPES
   struct Z0 {};
@@ -214,10 +214,10 @@ public:
 struct Pos {
   static Positive pred_double(const Positive &x);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
-             std::is_invocable_r_v<A, F0 &, A &, A &>
-  static A iter_op(F0 &&op, const Positive &p, A a) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A> &&
+             std::is_invocable_r_v<A, F &, A &, A &>
+  static A iter_op(F &&op, const Positive &p, A a) {
     if (std::holds_alternative<Positive::XI>(p.v())) {
       const auto &[p0] = std::get<Positive::XI>(p.v());
       return op(a, iter_op<A>(op, *p0, op(a, a)));
@@ -233,7 +233,7 @@ struct Pos {
 };
 
 struct BinInt {
-  /// From `Z` to `nat` by rounding negative numbers to 0
+  /// From `Z` to `nat` by rounding negative numbers to 0.
   static uint64_t to_nat(const Z &z);
 };
 
@@ -244,7 +244,7 @@ struct IntDef {
 
 struct Uint63Axioms {
   static constexpr uint64_t size = 63;
-  /// Translation to Z
+  /// Translation to Z.
   static bool is_zero(int64_t i);
   static bool is_even(int64_t i);
   static Z to_Z_rec(uint64_t n, int64_t i);

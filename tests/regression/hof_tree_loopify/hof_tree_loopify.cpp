@@ -15,7 +15,6 @@ HofTreeLoopify::tree<uint64_t> HofTreeLoopify::depth_tree(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<HofTreeLoopify::tree<uint64_t>::Node>(_node.v_mut()).l;
     --n;
-    continue;
   }
   auto _value = tree<uint64_t>::leaf();
   (_write ? *(*_write = std::make_shared<HofTreeLoopify::tree<uint64_t>>(

@@ -16,7 +16,7 @@ LoopifyTopLevelCallBinding::kids(const LoopifyTopLevelCallBinding::cell &c) {
 
 uint64_t
 LoopifyTopLevelCallBinding::csum(const LoopifyTopLevelCallBinding::cell &c) {
-  // Explicit stack for the non-tail recursion of csum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     LoopifyTopLevelCallBinding::cell c;
   };
@@ -81,7 +81,7 @@ LoopifyTopLevelCallBinding::csum(const LoopifyTopLevelCallBinding::cell &c) {
 
 LoopifyTopLevelCallBinding::cell LoopifyTopLevelCallBinding::chain(uint64_t n,
                                                                    uint64_t k) {
-  // Explicit stack for the non-tail recursion of chain.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

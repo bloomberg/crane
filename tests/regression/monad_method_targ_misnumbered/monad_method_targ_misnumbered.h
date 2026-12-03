@@ -29,9 +29,9 @@ struct MonadMethodTargMisnumbered {
   static std::optional<Nat> use(const List<Nat> &l);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -93,29 +93,22 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -139,17 +132,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -198,21 +190,20 @@ public:
 };
 
 struct Monad_option {
-  template <typename CraneA0> using m = std::optional<CraneA0>;
+  template <typename A0> using m = std::optional<A0>;
 
-  template <typename CraneA0> static std::optional<CraneA0> ret(CraneA0 x) {
-    return std::make_optional<CraneA0>(std::move(x));
+  template <typename A0> static std::optional<A0> ret(A0 x) {
+    return std::make_optional<A0>(std::move(x));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static std::optional<CraneA1>
-  bind(std::optional<CraneA0> c1,
-       crane::fn<std::optional<CraneA1>(CraneA0)> c2) {
+  template <typename A0, typename A1>
+  static std::optional<A1> bind(std::optional<A0> c1,
+                                crane::fn<std::optional<A1>(A0)> c2) {
     if (c1.has_value()) {
-      const CraneA0 &v = *c1;
+      const A0 &v = *c1;
       return c2(v);
     }
-    return std::optional<CraneA1>();
+    return std::optional<A1>();
   }
 };
 
@@ -225,11 +216,9 @@ typename MonadI::template m<B> monad_fold_right(
     const List<A> &l, B b) {
   if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
     return MonadI::template ret<B>(std::move(b));
-  } else {
-    const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
-    const List<A> &xs_value = *xs;
-    return MonadI::template bind<B, B>(
-        monad_fold_right<MonadI, A, B>(f, xs_value, std::move(b)),
-        [=, f = f, x = x](const B &r) { return f(r, x); });
   }
+  const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
+  return MonadI::template bind<B, B>(
+      monad_fold_right<MonadI, A, B>(f, *xs, std::move(b)),
+      [=, f = f, x = x](const B &r) { return f(r, x); });
 }

@@ -7,13 +7,15 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -41,6 +43,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -72,31 +82,25 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -162,37 +166,24 @@ struct NestedInd {
     const variant_t &v() const { return v_; }
 
     uint64_t custom_list_length() const {
-      // Loop replaces the recursion; _pending counts the calls still to finish.
       std::size_t _pending = 0;
       const custom_list<A> *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<typename custom_list<A>::Cnil>(_sv.v())) {
-          uint64_t _result = 0;
-          while (_pending != 0) {
-            ++_result;
-            --_pending;
-          }
-          return _result;
-        } else {
-          const auto &[_, rest] =
-              std::get<typename custom_list<A>::Ccons>(_sv.v());
-          ++_pending;
-          cur = rest.get();
-        }
+      while (const auto *c = std::get_if<Ccons>(&cur->v())) {
+        const auto &[_, rest] = *c;
+        ++_pending;
+        cur = rest.get();
       }
+      return _pending;
     }
 
-    template <typename T1, typename F1>
-    T1 custom_list_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 custom_list_rec(T1 f, F &&f0) const {
       return this->template custom_list_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1>
-    T1 custom_list_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 custom_list_rect(T1 f, F &&f0) const {
       const custom_list<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of custom_list_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const custom_list<A> *_self;
       };
@@ -211,12 +202,10 @@ struct NestedInd {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename custom_list<A>::Cnil>(_sv.v())) {
+          if (std::holds_alternative<Cnil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, c0] =
-                std::get<typename custom_list<A>::Ccons>(_sv.v());
+            const auto &[y, c0] = std::get<Ccons>(_self->v());
             _stack.emplace_back(_after_custom_list_rect{y, c0});
             _stack.emplace_back(_call{c0.get()});
           }
@@ -303,36 +292,34 @@ struct NestedInd {
     const variant_t &v() const { return v_; }
 
     uint64_t children_count() const {
-      const auto &[_, children] = std::get<typename rose<A>::Node>(this->v());
+      const auto &[_, children] = std::get<Node>(this->v());
       return children->custom_list_length();
     }
 
     A root() const {
-      const auto &[x, _] = std::get<typename rose<A>::Node>(this->v());
+      const auto &[x, _] = std::get<Node>(this->v());
       return x;
     }
 
-    template <typename T1, typename F0> T1 rose_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 rose_rec(F &&f) const {
       return this->template rose_rect<T1>(f);
     }
 
-    template <typename T1, typename F0> T1 rose_rect(F0 &&f) const {
-      const auto &[a, c] = std::get<typename rose<A>::Node>(this->v());
+    template <typename T1, typename F> T1 rose_rect(F &&f) const {
+      const auto &[a, c] = std::get<Node>(this->v());
       return f(a, *c);
     }
   };
 
   static rose<uint64_t> leaf(uint64_t n);
   static inline const rose<uint64_t> small_tree = rose<uint64_t>::node(
-      UINT64_C(1),
-      custom_list<rose<uint64_t>>::ccons(
-          leaf(2), custom_list<rose<uint64_t>>::ccons(
-                       leaf(3), custom_list<rose<uint64_t>>::cnil())));
+      1, custom_list<rose<uint64_t>>::ccons(
+             leaf(2), custom_list<rose<uint64_t>>::ccons(
+                          leaf(3), custom_list<rose<uint64_t>>::cnil())));
   static inline const rose<uint64_t> bigger_tree = rose<uint64_t>::node(
-      UINT64_C(1),
-      custom_list<rose<uint64_t>>::ccons(
-          small_tree, custom_list<rose<uint64_t>>::ccons(
-                          leaf(4), custom_list<rose<uint64_t>>::cnil())));
+      1, custom_list<rose<uint64_t>>::ccons(
+             small_tree, custom_list<rose<uint64_t>>::ccons(
+                             leaf(4), custom_list<rose<uint64_t>>::cnil())));
   static inline const uint64_t test_root_leaf = leaf(5).root();
   static inline const uint64_t test_root_small = small_tree.root();
   static inline const uint64_t test_children_leaf = leaf(5).children_count();
@@ -446,14 +433,14 @@ struct NestedInd {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename F0>
-      requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
-    expr lit_map(F0 &&f) const {
-      if (std::holds_alternative<expr::Lit>(this->v())) {
-        const auto &[n] = std::get<expr::Lit>(this->v());
+    template <typename F>
+      requires std::is_invocable_r_v<uint64_t, F &, const uint64_t &>
+    expr lit_map(F &&f) const {
+      if (std::holds_alternative<Lit>(this->v())) {
+        const auto &[n] = std::get<Lit>(this->v());
         return expr::lit(f(n));
-      } else if (std::holds_alternative<expr::Add>(this->v())) {
-        const auto &[es] = std::get<expr::Add>(this->v());
+      } else if (std::holds_alternative<Add>(this->v())) {
+        const auto &[es] = std::get<Add>(this->v());
         List<expr> _tmp3;
         auto aux_impl =
             [&](auto &_self_aux, const List<expr> &l) -> List<expr> {
@@ -471,7 +458,7 @@ struct NestedInd {
         _tmp3 = aux(*es);
         return expr::add(std::move(_tmp3));
       } else {
-        const auto &[es] = std::get<expr::Mul>(this->v());
+        const auto &[es] = std::get<Mul>(this->v());
         List<expr> _tmp6;
         auto aux_impl =
             [&](auto &_self_aux, const List<expr> &l) -> List<expr> {
@@ -492,11 +479,11 @@ struct NestedInd {
     }
 
     List<uint64_t> literals() const {
-      if (std::holds_alternative<expr::Lit>(this->v())) {
-        const auto &[n] = std::get<expr::Lit>(this->v());
+      if (std::holds_alternative<Lit>(this->v())) {
+        const auto &[n] = std::get<Lit>(this->v());
         return List<uint64_t>::cons(n, List<uint64_t>::nil());
-      } else if (std::holds_alternative<expr::Add>(this->v())) {
-        const auto &[es] = std::get<expr::Add>(this->v());
+      } else if (std::holds_alternative<Add>(this->v())) {
+        const auto &[es] = std::get<Add>(this->v());
         auto aux_impl =
             [](auto &_self_aux, const List<expr> &l) -> List<uint64_t> {
               if (std::holds_alternative<List<expr>::Nil>(l.v())) {
@@ -509,7 +496,7 @@ struct NestedInd {
         const List<expr> &l0 = *es;
         return aux_impl(aux_impl, l0);
       } else {
-        const auto &[es] = std::get<expr::Mul>(this->v());
+        const auto &[es] = std::get<Mul>(this->v());
         auto aux_impl =
             [](auto &_self_aux, const List<expr> &l) -> List<uint64_t> {
               if (std::holds_alternative<List<expr>::Nil>(l.v())) {
@@ -525,10 +512,10 @@ struct NestedInd {
     }
 
     uint64_t expr_depth() const {
-      if (std::holds_alternative<expr::Lit>(this->v())) {
+      if (std::holds_alternative<Lit>(this->v())) {
         return 0;
-      } else if (std::holds_alternative<expr::Add>(this->v())) {
-        const auto &[es] = std::get<expr::Add>(this->v());
+      } else if (std::holds_alternative<Add>(this->v())) {
+        const auto &[es] = std::get<Add>(this->v());
         uint64_t _tmp3;
         auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
           if (std::holds_alternative<List<expr>::Nil>(l.v())) {
@@ -544,7 +531,7 @@ struct NestedInd {
         _tmp3 = aux(*es);
         return _tmp3 + 1;
       } else {
-        const auto &[es] = std::get<expr::Mul>(this->v());
+        const auto &[es] = std::get<Mul>(this->v());
         uint64_t _tmp6;
         auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
           if (std::holds_alternative<List<expr>::Nil>(l.v())) {
@@ -563,10 +550,10 @@ struct NestedInd {
     }
 
     uint64_t expr_size() const {
-      if (std::holds_alternative<expr::Lit>(this->v())) {
+      if (std::holds_alternative<Lit>(this->v())) {
         return 1;
-      } else if (std::holds_alternative<expr::Add>(this->v())) {
-        const auto &[es] = std::get<expr::Add>(this->v());
+      } else if (std::holds_alternative<Add>(this->v())) {
+        const auto &[es] = std::get<Add>(this->v());
         uint64_t _tmp3;
         auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
           if (std::holds_alternative<List<expr>::Nil>(l.v())) {
@@ -582,7 +569,7 @@ struct NestedInd {
         _tmp3 = aux(*es);
         return _tmp3 + 1;
       } else {
-        const auto &[es] = std::get<expr::Mul>(this->v());
+        const auto &[es] = std::get<Mul>(this->v());
         uint64_t _tmp6;
         auto aux_impl = [](auto &_self_aux, const List<expr> &l) -> uint64_t {
           if (std::holds_alternative<List<expr>::Nil>(l.v())) {
@@ -601,11 +588,11 @@ struct NestedInd {
     }
 
     uint64_t eval() const {
-      if (std::holds_alternative<expr::Lit>(this->v())) {
-        const auto &[n] = std::get<expr::Lit>(this->v());
+      if (std::holds_alternative<Lit>(this->v())) {
+        const auto &[n] = std::get<Lit>(this->v());
         return n;
-      } else if (std::holds_alternative<expr::Add>(this->v())) {
-        const auto &[es] = std::get<expr::Add>(this->v());
+      } else if (std::holds_alternative<Add>(this->v())) {
+        const auto &[es] = std::get<Add>(this->v());
         auto sum_all_impl =
             [](auto &_self_sum_all, const List<expr> &l) -> uint64_t {
               if (std::holds_alternative<List<expr>::Nil>(l.v())) {
@@ -618,7 +605,7 @@ struct NestedInd {
         const List<expr> &l0 = *es;
         return sum_all_impl(sum_all_impl, l0);
       } else {
-        const auto &[es] = std::get<expr::Mul>(this->v());
+        const auto &[es] = std::get<Mul>(this->v());
         auto prod_all_impl =
             [](auto &_self_prod_all, const List<expr> &l) -> uint64_t {
               if (std::holds_alternative<List<expr>::Nil>(l.v())) {
@@ -633,45 +620,37 @@ struct NestedInd {
       }
     }
 
-    template <typename P, typename F0, typename F1, typename F2>
-    P expr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F, typename G, typename H>
+    P expr_rec(F &&f, G &&f0, H &&f1) const {
       return this->template expr_rect<P>(f, f0, f1);
     }
 
-    template <typename P, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P expr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
-      if (std::holds_alternative<expr::Lit>(this->v())) {
-        const auto &[n] = std::get<expr::Lit>(this->v());
+    template <typename P, typename F, typename G, typename H>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P expr_rect(F &&f, G &&f0, H &&f1) const {
+      if (std::holds_alternative<Lit>(this->v())) {
+        const auto &[n] = std::get<Lit>(this->v());
         return f(n);
-      } else if (std::holds_alternative<expr::Add>(this->v())) {
-        const auto &[l] = std::get<expr::Add>(this->v());
+      } else if (std::holds_alternative<Add>(this->v())) {
+        const auto &[l] = std::get<Add>(this->v());
         return f0(*l);
       } else {
-        const auto &[l] = std::get<expr::Mul>(this->v());
+        const auto &[l] = std::get<Mul>(this->v());
         return f1(*l);
       }
     }
   };
 
-  static inline const expr test_add = expr::add(List<expr>::cons(
-      expr::lit(UINT64_C(1)),
-      List<expr>::cons(
-          expr::lit(UINT64_C(2)),
-          List<expr>::cons(expr::lit(UINT64_C(3)), List<expr>::nil()))));
-  static inline const expr test_mul = expr::mul(List<expr>::cons(
-      expr::lit(UINT64_C(2)),
-      List<expr>::cons(
-          expr::lit(UINT64_C(3)),
-          List<expr>::cons(expr::lit(UINT64_C(4)), List<expr>::nil()))));
+  static inline const expr test_add =
+      expr::add(List<expr>::of({expr::lit(1), expr::lit(2), expr::lit(3)}));
+  static inline const expr test_mul =
+      expr::mul(List<expr>::of({expr::lit(2), expr::lit(3), expr::lit(4)}));
   static inline const expr test_nested = expr::mul(List<expr>::cons(
       expr::add(List<expr>::cons(
-          expr::lit(UINT64_C(1)),
-          List<expr>::cons(expr::lit(UINT64_C(2)), List<expr>::nil()))),
+          expr::lit(1), List<expr>::cons(expr::lit(2), List<expr>::nil()))),
       List<expr>::cons(
           expr::add(List<expr>::cons(
-              expr::lit(UINT64_C(3)),
-              List<expr>::cons(expr::lit(UINT64_C(4)), List<expr>::nil()))),
+              expr::lit(3), List<expr>::cons(expr::lit(4), List<expr>::nil()))),
           List<expr>::nil())));
   static inline const uint64_t test_eval_add = test_add.eval();
   static inline const uint64_t test_eval_mul = test_mul.eval();

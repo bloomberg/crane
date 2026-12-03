@@ -89,9 +89,9 @@ struct LoopifyAccumulatorReadElsewhere {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -117,9 +117,8 @@ struct LoopifyAccumulatorReadElsewhere {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -128,18 +127,17 @@ struct LoopifyAccumulatorReadElsewhere {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, n, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, n, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, n, t1_ptr, tree_rect_result] =
+        const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, n, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
@@ -147,8 +145,8 @@ struct LoopifyAccumulatorReadElsewhere {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -169,11 +167,9 @@ struct LoopifyAccumulatorReadElsewhere {
       grow_counted(3, tree::leaf(), 0);
   static inline const uint64_t test_counted_count = test_counted.first;
   static inline const uint64_t test_counted_size = size(test_counted.second);
-  static inline const tree test_graft =
-      graft(tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                       UINT64_C(2),
-                       tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-            tree::leaf());
+  static inline const tree test_graft = tree::node(
+      tree::node(tree::leaf(), 2, tree::node(tree::leaf(), 1, tree::leaf())), 3,
+      tree::leaf());
   static inline const uint64_t test_graft_size = size(test_graft);
   static inline const uint64_t test_graft_keys = keys(test_graft);
 };

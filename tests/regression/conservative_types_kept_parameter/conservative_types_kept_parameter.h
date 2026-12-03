@@ -9,13 +9,12 @@
 
 #include "crane_fn.h"
 #include <atomic>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -73,47 +72,17 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
-    std::size_t _pending = 0;
-    const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
-    }
-  }
 };
 
 struct ConservativeTypesKeptParameter {
   template <typename A> static uint64_t len(const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return 0;
-    } else {
-      const auto &[_, t] = std::get<typename List<A>::Cons>(l.v());
-      return len<A>(*t) + 1;
     }
+    const auto &[_, t] = std::get<typename List<A>::Cons>(l.v());
+    return len<A>(*t) + 1;
   }
 
-  static inline const uint64_t mine = len<bool>(
-      List<bool>::cons(true, List<bool>::cons(false, List<bool>::nil())));
-  static inline const uint64_t stdlib =
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3),
-                                   List<uint64_t>::nil())))
-          .length();
+  static constexpr uint64_t mine = 2;
+  static constexpr uint64_t stdlib = 3;
 };

@@ -20,10 +20,10 @@ uint64_t EffectCompose::par_add(uint64_t a, uint64_t b) {
 
 uint64_t EffectCompose::par_compute_and_greet(uint64_t n) {
   crane::fn<uint64_t(uint64_t)> succ = [](uint64_t x) { return x + 1; };
-  std::cout << std::string("computing...") << '\n';
+  std::cout << "computing..." << '\n';
   std::shared_future<uint64_t> t =
       std::async(std::launch::async, std::move(succ), n).share();
   uint64_t result = t.get();
-  std::cout << std::string("done") << '\n';
+  std::cout << "done" << '\n';
   return result;
 }

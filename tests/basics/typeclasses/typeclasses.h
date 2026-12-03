@@ -5,12 +5,14 @@
 #include <atomic>
 #include <concepts>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -38,6 +40,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -85,13 +95,13 @@ concept Ord = requires {
 
 struct Typeclasses {
   struct numNat {
-    constexpr static uint64_t to_nat(uint64_t n) { return n; }
+    static constexpr uint64_t to_nat(uint64_t n) { return n; }
   };
 
   static_assert(Numeric<numNat, uint64_t>);
 
   struct numBool {
-    constexpr static uint64_t to_nat(bool b) {
+    static constexpr uint64_t to_nat(bool b) {
       if (b) {
         return 1;
       }
@@ -120,10 +130,9 @@ struct Typeclasses {
       auto sum_impl = [&](auto &_self_sum, const List<T1> &l) -> uint64_t {
         if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
           return 0;
-        } else {
-          const auto &[x, rest] = std::get<typename List<T1>::Cons>(l.v());
-          return NumericI::to_nat(x) + _self_sum(_self_sum, *rest);
         }
+        const auto &[x, rest] = std::get<typename List<T1>::Cons>(l.v());
+        return NumericI::to_nat(x) + _self_sum(_self_sum, *rest);
       };
       return sum_impl(sum_impl, a0);
     }
@@ -142,13 +151,13 @@ struct Typeclasses {
   }
 
   struct eqNat {
-    constexpr static bool eqb(uint64_t a0, uint64_t a1) { return a0 == a1; }
+    static constexpr bool eqb(uint64_t n, uint64_t m) { return n == m; }
   };
 
   static_assert(Eq<eqNat, uint64_t>);
 
   struct ordNat {
-    constexpr static bool leb(uint64_t a0, uint64_t a1) { return a0 <= a1; }
+    static constexpr bool leb(uint64_t n, uint64_t m) { return n <= m; }
   };
 
   static_assert(Ord<ordNat, uint64_t>);
@@ -195,29 +204,17 @@ struct Typeclasses {
   static inline const uint64_t test_option_none =
       numOption<numNat, uint64_t>::to_nat(std::optional<uint64_t>());
   static inline const uint64_t test_list =
-      numList<numNat, uint64_t>::to_nat(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil())))));
+      numList<numNat, uint64_t>::to_nat(List<uint64_t>::of({1, 2, 3, 4}));
   static inline const uint64_t test_sum =
-      numeric_sum<numNat, uint64_t>(List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil()))));
+      numeric_sum<numNat, uint64_t>(List<uint64_t>::of({10, 20, 30}));
   static inline const uint64_t test_double =
-      numeric_double<numNat, uint64_t>(UINT64_C(7));
+      numeric_double<numNat, uint64_t>(7);
   static inline const std::pair<uint64_t, uint64_t> test_sort_pair =
-      sort_pair<ordNat, eqNat, uint64_t>(UINT64_C(5), UINT64_C(3));
-  static inline const uint64_t test_min =
-      min_of<ordNat, eqNat, uint64_t>(UINT64_C(8), UINT64_C(3));
-  static inline const uint64_t test_max =
-      max_of<ordNat, eqNat, uint64_t>(UINT64_C(8), UINT64_C(3));
+      sort_pair<ordNat, eqNat, uint64_t>(5, 3);
+  static inline const uint64_t test_min = min_of<ordNat, eqNat, uint64_t>(8, 3);
+  static inline const uint64_t test_max = max_of<ordNat, eqNat, uint64_t>(8, 3);
   static inline const uint64_t test_describe_eq =
-      describe<eqNat, numNat, uint64_t>(UINT64_C(5), UINT64_C(5));
+      describe<eqNat, numNat, uint64_t>(5, 5);
   static inline const uint64_t test_describe_ne =
-      describe<eqNat, numNat, uint64_t>(UINT64_C(3), UINT64_C(7));
+      describe<eqNat, numNat, uint64_t>(3, 7);
 };

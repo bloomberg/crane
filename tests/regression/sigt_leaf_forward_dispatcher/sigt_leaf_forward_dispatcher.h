@@ -27,7 +27,7 @@ struct String0 {
   static bool eqb1(const std::string &s1, const std::string &s2);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -51,17 +51,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -119,19 +118,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -145,16 +143,16 @@ template <typename A, typename P> struct SigT {
 
 /// Unlike `sigt_leaf_forward_topfn`, which writes the action closure directly
 /// at the entry's definition site, this test routes the action through a SINGLE
-/// shared dispatcher function (mk_action) with one `match` over the production
-/// id -- the shape of the REAL grammar table (Parser.v/Defs.v), which builds
-/// every production's predicate/action via
+/// shared dispatcher function (`mk_action`) with one `match` over the
+/// production id -- the shape of the REAL grammar table (Parser.v/Defs.v),
+/// which builds every production's predicate/action via
 /// <tt>production_action (p : production) : predicate_semty p * action_semty p := match p with \.\.\. end</tt>
 /// and only then stores `existT psem p (production_action p)` per entry.
 ///
-/// The consumer of the dispatched closure (run, via mk_action) is generic over
-/// the runtime-varying index `n`, so it must read the closure's domain
+/// The consumer of the dispatched closure (`run`, via `mk_action`) is generic
+/// over the runtime-varying index `n`, so it must read the closure's domain
 /// (`domty n`, a value-dependent alias) through the fully-erased representation
-/// `any_cast<pair<any,any>>`. This forced two fixes: the producer (garg) must
+/// `any_cast<pair<any,any>>`. This forced two fixes: the producer (`garg`) must
 /// DEEP-erase the pair components it returns into the value-dependent
 /// `std::any` slot (so the stored value is `pair<any,any>`, not
 /// `pair<string,unit>`), and the `pair_wrap`/`fst`/`snd` accessors must not

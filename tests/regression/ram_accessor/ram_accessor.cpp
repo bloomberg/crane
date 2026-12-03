@@ -1,11 +1,11 @@
 #include "ram_accessor.h"
 
 uint64_t RamAccessor::get_main(const RamAccessor::ram_reg &rg, uint64_t i) {
-  return ListDef::nth<uint64_t>(i, rg.reg_main, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_main, 0);
 }
 
 uint64_t RamAccessor::get_stat(const RamAccessor::ram_reg &rg, uint64_t i) {
-  return ListDef::nth<uint64_t>(i, rg.reg_status, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_status, 0);
 }
 
 RamAccessor::ram_reg

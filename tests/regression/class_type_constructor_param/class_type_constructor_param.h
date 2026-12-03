@@ -30,9 +30,9 @@ concept Container = requires {
 };
 
 struct ClassTypeConstructorParam {
-  template <Container ContainerI, typename A, typename B, typename F0>
+  template <Container ContainerI, typename A, typename B, typename F>
   static typename ContainerI::template F<B>
-  cmap(F0 &&x, typename ContainerI::template F<A> x0) {
+  cmap(F &&x, typename ContainerI::template F<A> x0) {
     return ContainerI::template cmap<A, B>(x, std::move(x0));
   }
 
@@ -47,16 +47,16 @@ struct ClassTypeConstructorParam {
   }
 
   struct IdC {
-    template <typename CraneA0> using F = CraneA0;
+    template <typename A0> using F = A0;
 
-    template <typename CraneA0, typename CraneA1>
-    static CraneA1 cmap(crane::fn<CraneA1(CraneA0)> f, CraneA0 a0) {
+    template <typename A0, typename A1>
+    static A1 cmap(crane::fn<A1(A0)> f, A0 a0) {
       return f(std::move(a0));
     }
 
-    template <typename CraneA0> static CraneA0 cwrap(CraneA0 x) { return x; }
+    template <typename A0> static A0 cwrap(A0 x) { return x; }
 
-    template <typename CraneA0> static CraneA0 cout(CraneA0 x) { return x; }
+    template <typename A0> static A0 cout(A0 x) { return x; }
   };
 
   static_assert(Container<IdC>);

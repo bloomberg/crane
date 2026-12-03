@@ -6,11 +6,13 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -38,6 +40,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -70,24 +80,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -109,49 +109,35 @@ struct LentAliasByReference {
 
   template <typename A>
   static A lookup(uint64_t k, A d, const List<std::pair<uint64_t, A>> &t) {
-    // Tail recursion as a loop.
     const List<std::pair<uint64_t, A>> *cur_t = &t;
-    while (true) {
-      if (std::holds_alternative<typename List<std::pair<uint64_t, A>>::Nil>(
-              cur_t->v())) {
-        return d;
-      } else {
-        const auto &[p, r] =
-            std::get<typename List<std::pair<uint64_t, A>>::Cons>(cur_t->v());
-        const auto &[k_, v] = p;
-        if (k == k_) {
-          return v;
-        }
-        cur_t = r.get();
+    while (const auto *c =
+               std::get_if<typename List<std::pair<uint64_t, A>>::Cons>(
+                   &cur_t->v())) {
+      const auto &[p, r] = *c;
+      const auto &[k_, v] = p;
+      if (k == k_) {
+        return v;
       }
+      cur_t = r.get();
     }
+    return d;
   }
 
   /// Two lent abbreviation-typed parameters, walked in step.
   static uint64_t dot(const List<uint64_t> &a, const List<uint64_t> &b);
   /// Kept whole: owned, by value, moved in.
   static bag push(uint64_t x, const List<uint64_t> &b);
-  static inline const bag sample = List<uint64_t>::cons(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(
-              UINT64_C(3),
-              List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil()))));
+  static inline const bag sample = List<uint64_t>::of({1, 2, 3, 4});
   static inline const table<uint64_t> names =
-      List<std::pair<uint64_t, uint64_t>>::cons(
-          std::make_pair(UINT64_C(1), UINT64_C(10)),
-          List<std::pair<uint64_t, uint64_t>>::cons(
-              std::make_pair(UINT64_C(2), UINT64_C(20)),
-              List<std::pair<uint64_t, uint64_t>>::cons(
-                  std::make_pair(UINT64_C(3), UINT64_C(30)),
-                  List<std::pair<uint64_t, uint64_t>>::nil())));
+      List<std::pair<uint64_t, uint64_t>>::of(
+          {std::make_pair(UINT64_C(1), UINT64_C(10)),
+           std::make_pair(UINT64_C(2), UINT64_C(20)),
+           std::make_pair(UINT64_C(3), UINT64_C(30))});
   static inline const uint64_t test_size = bag_size(sample);
   static inline const uint64_t test_big_size = big_bag_size(push(0, sample));
   static inline const uint64_t test_sum = bag_sum(sample);
-  static inline const uint64_t test_lookup_hit =
-      lookup<uint64_t>(2, UINT64_C(0), names);
+  static inline const uint64_t test_lookup_hit = lookup<uint64_t>(2, 0, names);
   static inline const uint64_t test_lookup_miss =
-      lookup<uint64_t>(7, UINT64_C(99), names);
+      lookup<uint64_t>(7, 99, names);
   static inline const uint64_t test_dot = dot(sample, push(5, sample));
 };

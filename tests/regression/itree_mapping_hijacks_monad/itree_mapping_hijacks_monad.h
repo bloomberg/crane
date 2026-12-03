@@ -3,7 +3,7 @@
 /// Crane bug: importing `Monads.ITreeReified` makes *every* `Monad` instance
 /// extract to the ITree one.
 ///
-/// Err is an ordinary user-defined monad with its own instance. With
+/// `Err` is an ordinary user-defined monad with its own instance. With
 /// `Monads.ITreeReified` in scope, its `bind` and `ret` are emitted as
 /// `itree_bind` and `itree_ret`:
 ///
@@ -15,7 +15,7 @@
 /// the mapping is being applied by monad-ness rather than by carrier.
 ///
 /// Expected: `Monad_Err::bind` / `Monad_Err::ret`, as without the import.
-/// Actual: error: no matching function for call to 'itree_bind'
+/// Actual: error: no matching function for call to 'itree_bind'.
 ///
 /// Seen in Vellvm 67 times as "no viable conversion from returned value of type
 /// 'std::shared_ptr\<ITree\<X\>\>' to function return type 'EOU\<X\>'": `EOU`
@@ -49,9 +49,9 @@ struct ItreeMappingHijacksMonad {
   static Err<Nat> use(const Nat &n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -113,24 +113,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -157,13 +150,13 @@ public:
 
   explicit Err(Bad _v) : v_(_v) {}
 
-  template <typename CraneU>
-  Err(const Err<CraneU> &_other)
+  template <typename U>
+  Err(const Err<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Err<CraneU>::Ok>(_other.v())) {
-            const auto &[x] = std::get<typename Err<CraneU>::Ok>(_other.v());
+          if (std::holds_alternative<typename Err<U>::Ok>(_other.v())) {
+            const auto &[x] = std::get<typename Err<U>::Ok>(_other.v());
             return Ok{[&]() -> X {
-              if constexpr (crane_convertible<X, const CraneU &>) {
+              if constexpr (crane_convertible<X, const U &>) {
                 return crane_convert<X>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -187,20 +180,19 @@ public:
 };
 
 struct Monad_Err {
-  template <typename CraneA0> using m = Err<CraneA0>;
+  template <typename A0> using m = Err<A0>;
 
-  template <typename CraneA0> static Err<CraneA0> ret(CraneA0 x) {
-    return Err<CraneA0>::ok(std::move(x));
+  template <typename A0> static Err<A0> ret(A0 x) {
+    return Err<A0>::ok(std::move(x));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static Err<CraneA1> bind(Err<CraneA0> c, crane::fn<Err<CraneA1>(CraneA0)> k) {
-    if (std::holds_alternative<typename Err<CraneA0>::Ok>(c.v_mut())) {
-      auto &[x] = std::get<typename Err<CraneA0>::Ok>(c.v_mut());
-      return k(std::move(x));
-    } else {
-      return Err<CraneA1>::bad();
+  template <typename A0, typename A1>
+  static Err<A1> bind(Err<A0> c, crane::fn<Err<A1>(A0)> k) {
+    if (std::holds_alternative<typename Err<A0>::Bad>(c.v())) {
+      return Err<A1>::bad();
     }
+    auto &[x] = std::get<typename Err<A0>::Ok>(c.v_mut());
+    return k(std::move(x));
   }
 };
 

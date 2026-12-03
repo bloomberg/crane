@@ -33,15 +33,15 @@ struct InstanceTvarSubstitutionOrder {
     static wrap<A> w(A a0) { return {std::move(a0)}; }
   };
 
-  template <typename A, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &>
-  static P wrap_rect(F0 &&f, const wrap<A> &w) {
+  template <typename A, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &>
+  static P wrap_rect(F &&f, const wrap<A> &w) {
     const auto &[a] = w;
     return f(a);
   }
 
-  template <typename A, typename P, typename F0>
-  static P wrap_rec(F0 &&f, const wrap<A> &w) {
+  template <typename A, typename P, typename F>
+  static P wrap_rec(F &&f, const wrap<A> &w) {
     return wrap_rect<A, P>(f, w);
   }
 
@@ -53,5 +53,5 @@ struct InstanceTvarSubstitutionOrder {
   };
 
   static inline const uint64_t result =
-      unw<uint64_t>::conv(wrap<uint64_t>::w(UINT64_C(3)));
+      unw<uint64_t>::conv(wrap<uint64_t>::w(3));
 };

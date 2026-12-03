@@ -164,7 +164,7 @@ public:
 inline crane::obj Expr::eval(Ty _x) const {
   const Expr *_self = this;
 
-  // Explicit stack for the non-tail recursion of eval.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Expr *_self;
     Ty _x;
@@ -203,23 +203,22 @@ inline crane::obj Expr::eval(Ty _x) const {
     if (std::holds_alternative<_call>(_popped)) {
       auto [_self, _x] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      auto &&_sv = *_self;
-      if (std::holds_alternative<Expr::ENat>(_sv.v())) {
-        const auto &[n] = std::get<Expr::ENat>(_sv.v());
+      if (std::holds_alternative<Expr::ENat>(_self->v())) {
+        const auto &[n] = std::get<Expr::ENat>(_self->v());
         _result = std::move(n);
-      } else if (std::holds_alternative<Expr::EBool>(_sv.v())) {
-        const auto &[b] = std::get<Expr::EBool>(_sv.v());
+      } else if (std::holds_alternative<Expr::EBool>(_self->v())) {
+        const auto &[b] = std::get<Expr::EBool>(_self->v());
         _result = std::move(b);
-      } else if (std::holds_alternative<Expr::EAdd>(_sv.v())) {
-        const auto &[a, b] = std::get<Expr::EAdd>(_sv.v());
+      } else if (std::holds_alternative<Expr::EAdd>(_self->v())) {
+        const auto &[a, b] = std::get<Expr::EAdd>(_self->v());
         _stack.emplace_back(_after_first_eval{b.get()});
         _stack.emplace_back(_call{a.get(), Ty::TNAT});
-      } else if (std::holds_alternative<Expr::EEq>(_sv.v())) {
-        const auto &[a, b] = std::get<Expr::EEq>(_sv.v());
+      } else if (std::holds_alternative<Expr::EEq>(_self->v())) {
+        const auto &[a, b] = std::get<Expr::EEq>(_self->v());
         _stack.emplace_back(_after_first_eval_in_EEq{b.get()});
         _stack.emplace_back(_call{a.get(), Ty::TNAT});
       } else {
-        const auto &[t0, c, th, el] = std::get<Expr::EIf>(_sv.v());
+        const auto &[t0, c, th, el] = std::get<Expr::EIf>(_self->v());
         _stack.emplace_back(_after_first_eval_in_EIf{t0, th.get(), el.get()});
         _stack.emplace_back(_call{c.get(), Ty::TBOOL});
       }

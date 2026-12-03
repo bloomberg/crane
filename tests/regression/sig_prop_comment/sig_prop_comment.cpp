@@ -7,8 +7,7 @@ uint64_t SigSubset::head(const SigSubset::lst &p) {
   // end
   if (std::holds_alternative<SigSubset::lst::Nil>(p.v())) {
     throw std::logic_error("absurd case");
-  } else {
-    const auto &[x, _] = std::get<SigSubset::lst::Cons>(p.v());
-    return x;
   }
+  const auto &[x, _] = std::get<SigSubset::lst::Cons>(p.v());
+  return x;
 }

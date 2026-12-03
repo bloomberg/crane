@@ -4,12 +4,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -71,21 +81,18 @@ public:
 
 struct FixFoldEscape {
   /// Manual fold_left to avoid stdlib extraction complications.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<List<crane::fn<uint64_t(uint64_t)>>, F0 &,
+  template <typename F>
+    requires std::is_invocable_r_v<List<crane::fn<uint64_t(uint64_t)>>, F &,
                                    List<crane::fn<uint64_t(uint64_t)>> &&,
                                    const uint64_t &>
   static List<crane::fn<uint64_t(uint64_t)>>
-  fold_left(F0 &&f, List<crane::fn<uint64_t(uint64_t)>> acc,
+  fold_left(F &&f, List<crane::fn<uint64_t(uint64_t)>> acc,
             const List<uint64_t> &l) {
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return acc;
-    } else {
-      const auto &[h, t] = std::get<List<uint64_t>::Cons>(l.v());
-      return fold_left(f, f(std::move(acc), h), *t);
     }
+    const auto &[h, t] = std::get<List<uint64_t>::Cons>(l.v());
+    return fold_left(f, f(std::move(acc), h), *t);
   }
 
   /// Collect fixpoint closures by folding over a list of nats. Each iteration
@@ -105,28 +112,17 @@ struct FixFoldEscape {
                             uint64_t x);
   /// test1: collect_adders `10; 20; 30` -\> `adder_30; adder_20; adder_10`
   /// (reversed by fold_left). apply_head picks adder_30, apply to 5 -\> 35.
-  static inline const uint64_t test1 = apply_head(
-      collect_adders(List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil())))),
-      5);
+  static inline const uint64_t test1 =
+      apply_head(collect_adders(List<uint64_t>::of({10, 20, 30})), 5);
   /// test2: Sum all adders applied to 0. adder_30(0) + adder_20(0) +
   /// adder_10(0) = 30 + 20 + 10 = 60.
-  static inline const uint64_t test2 = sum_apply(
-      collect_adders(List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil())))),
-      0);
+  static inline const uint64_t test2 =
+      sum_apply(collect_adders(List<uint64_t>::of({10, 20, 30})), 0);
   /// test3: With noise between collection and use.
   static inline const uint64_t test3 = []() {
     List<crane::fn<uint64_t(uint64_t)>> fns =
         collect_adders(List<uint64_t>::cons(
-            UINT64_C(100),
-            List<uint64_t>::cons(UINT64_C(200), List<uint64_t>::nil())));
+            100, List<uint64_t>::cons(200, List<uint64_t>::nil())));
     uint64_t noise = UINT64_C(99) + UINT64_C(33);
     return apply_head(fns, 0) + noise;
   }();

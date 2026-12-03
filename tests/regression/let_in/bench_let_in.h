@@ -20,13 +20,13 @@ struct BenchLetIn {
       return {std::move(a0), std::move(a1)};
     }
 
-    template <typename T1, typename F0> T1 pair_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 pair_rec(F &&f) const {
       return this->template pair_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &, const B &>
-    T1 pair_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &, const B &>
+    T1 pair_rect(F &&f) const {
       const auto &[a, b] = *this;
       return f(a, b);
     }
@@ -51,13 +51,13 @@ struct BenchLetIn {
       return {std::move(a0), std::move(a1), std::move(a2)};
     }
 
-    template <typename T1, typename F0> T1 triple_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 triple_rec(F &&f) const {
       return this->template triple_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &, const B &, const C &>
-    T1 triple_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &, const B &, const C &>
+    T1 triple_rect(F &&f) const {
       const auto &[a, b, c] = *this;
       return f(a, b, c);
     }

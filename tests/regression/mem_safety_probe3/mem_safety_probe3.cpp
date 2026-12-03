@@ -14,7 +14,6 @@ MemSafetyProbe3::tree MemSafetyProbe3::build_deep(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<MemSafetyProbe3::tree::Node>(_node.v_mut()).a0;
     --n;
-    continue;
   }
   auto _value = tree::leaf();
   (_write ? *(*_write =

@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -73,12 +73,12 @@ struct WellFoundedRec {
   static List<uint64_t> countdown(uint64_t acc);
   static uint64_t div2_wf(uint64_t x);
   static uint64_t gcd_wf(uint64_t x, uint64_t b);
-  static inline const uint64_t test_div2_0 = div2_wf(0);
-  static inline const uint64_t test_div2_1 = div2_wf(1);
-  static inline const uint64_t test_div2_7 = div2_wf(7);
-  static inline const uint64_t test_div2_10 = div2_wf(10);
+  static constexpr uint64_t test_div2_0 = 0;
+  static constexpr uint64_t test_div2_1 = 0;
+  static inline const uint64_t test_div2_7 = div2_wf(5) + 1;
+  static inline const uint64_t test_div2_10 = div2_wf(8) + 1;
   static inline const List<uint64_t> test_countdown = countdown(5);
   static inline const uint64_t test_gcd_1 = gcd_wf(12, 8);
   static inline const uint64_t test_gcd_2 = gcd_wf(35, 14);
-  static inline const uint64_t test_gcd_3 = gcd_wf(0, 5);
+  static constexpr uint64_t test_gcd_3 = 5;
 };

@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -78,16 +78,8 @@ struct UnitVoidStress {
   static std::optional<std::monostate> some_void_call(uint64_t n);
   static inline const List<std::monostate> list_void_calls =
       List<std::monostate>::cons(
-          []() {
-            consume(1);
-            return std::monostate{};
-          }(),
-          List<std::monostate>::cons(
-              []() {
-                consume(2);
-                return std::monostate{};
-              }(),
-              List<std::monostate>::nil()));
+          std::monostate{}, List<std::monostate>::cons(
+                                std::monostate{}, List<std::monostate>::nil()));
   static void id_void_call(uint64_t n);
   static std::pair<uint64_t, std::monostate> pair_with_discard(uint64_t n);
   static void store_and_call(uint64_t n);
@@ -102,31 +94,28 @@ struct UnitVoidStress {
   static uint64_t seq_voids_value(uint64_t _x);
   static uint64_t void_in_one_branch(bool b, uint64_t n);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<void, F0 &, const A &>
-  static List<std::monostate> map_void(F0 &&f, const List<A> &l) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<void, F &, const A &>
+  static List<std::monostate> map_void(F &&f, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return List<std::monostate>::nil();
-    } else {
-      const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
-      return List<std::monostate>::cons(
-          [&]() {
-            f(x);
-            return std::monostate{};
-          }(),
-          map_void<A>(f, *xs));
     }
+    const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
+    return List<std::monostate>::cons(
+        [&]() {
+          f(x);
+          return std::monostate{};
+        }(),
+        map_void<A>(f, *xs));
   }
 
   static inline const List<std::monostate> test_map_void = map_void<uint64_t>(
-      discard, List<uint64_t>::cons(
-                   UINT64_C(1),
-                   List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())));
+      discard,
+      List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())));
 
-  template <typename F0>
-    requires std::is_invocable_r_v<void, F0 &, uint64_t &>
-  static std::optional<std::monostate> apply_void_to_option(F0 &&f,
-                                                            uint64_t n) {
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &, uint64_t &>
+  static std::optional<std::monostate> apply_void_to_option(F &&f, uint64_t n) {
     return std::make_optional<std::monostate>([&]() {
       f(n);
       return std::monostate{};
@@ -144,9 +133,9 @@ struct UnitVoidStress {
   static inline const std::pair<std::monostate, std::monostate> make_unit_pair =
       std::make_pair(std::monostate{}, std::monostate{});
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, uint64_t &>
-  static A apply_result(F0 &&f, uint64_t x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, uint64_t &>
+  static A apply_result(F &&f, uint64_t x) {
     return f(x);
   }
 
@@ -160,9 +149,9 @@ struct UnitVoidStress {
     return std::monostate{};
   }();
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, uint64_t &>
-  static std::pair<uint64_t, A> apply_in_pair(F0 &&f, uint64_t n) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, uint64_t &>
+  static std::pair<uint64_t, A> apply_in_pair(F &&f, uint64_t n) {
     return std::make_pair(n, f(n));
   }
 

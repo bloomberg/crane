@@ -5,7 +5,7 @@
 #include <utility>
 #include <variant>
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
 /// `(sig A P)`, or more suggestively `{x:A | P x}`, denotes the subset of
@@ -54,8 +54,8 @@ struct RocqBug10757 {
     }
   }
 
-  template <typename A, typename F0, typename F1>
-  static Sig<A> iterate(F0 &&beq, F1 &&f, const A &x) {
+  template <typename A, typename F, typename G>
+  static Sig<A> iterate(F &&beq, G &&f, const A &x) {
     return iterate_func<A>(beq, f, Sig<A>::exist(x));
   }
 };

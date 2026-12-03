@@ -72,19 +72,18 @@ struct InductiveInModule {
         const variant_t &v() const { return v_; }
       };
 
-      template <typename A, typename P, typename F1>
-        requires std::is_invocable_r_v<P, F1 &, const A &>
-      static P option_rect(P f, F1 &&f0, const option<A> &o) {
+      template <typename A, typename P, typename F>
+        requires std::is_invocable_r_v<P, F &, const A &>
+      static P option_rect(P f, F &&f0, const option<A> &o) {
         if (std::holds_alternative<typename option<A>::None>(o.v())) {
           return f;
-        } else {
-          const auto &[a] = std::get<typename option<A>::Some>(o.v());
-          return f0(a);
         }
+        const auto &[a] = std::get<typename option<A>::Some>(o.v());
+        return f0(a);
       }
 
-      template <typename A, typename P, typename F1>
-      static P option_rec(P f, F1 &&f0, const option<A> &o) {
+      template <typename A, typename P, typename F>
+      static P option_rec(P f, F &&f0, const option<A> &o) {
         return option_rect<A, P>(std::move(f), f0, o);
       }
 
@@ -92,15 +91,14 @@ struct InductiveInModule {
       static A get_or_default(A default_, const option<A> &o) {
         if (std::holds_alternative<typename option<A>::None>(o.v())) {
           return default_;
-        } else {
-          const auto &[x] = std::get<typename option<A>::Some>(o.v());
-          return x;
         }
+        const auto &[x] = std::get<typename option<A>::Some>(o.v());
+        return x;
       }
     };
 
     static inline const uint64_t test_option = Middle::get_or_default<uint64_t>(
-        UINT64_C(42), Middle::option<uint64_t>::some(UINT64_C(99)));
+        42, Middle::option<uint64_t>::some(99));
   };
 
   static inline const uint64_t final_test = Outer::test_option;

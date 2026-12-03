@@ -1,7 +1,7 @@
 #include "ram_write.h"
 
 uint64_t RamWrite::get_main(const RamWrite::ram_reg &rg, uint64_t i) {
-  return ListDef::nth<uint64_t>(i, rg.reg_main, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_main, 0);
 }
 
 RamWrite::ram_reg RamWrite::upd_main_in_reg(const RamWrite::ram_reg &rg,

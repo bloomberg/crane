@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -83,6 +83,6 @@ public:
 struct EtaPartialAppWrongArgument {
   static bool z(const List<uint64_t> &l, const List<uint64_t> &m, uint64_t x);
   static inline const bool t =
-      z(List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
-        List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()), 0);
+      z(List<uint64_t>::cons(1, List<uint64_t>::nil()),
+        List<uint64_t>::cons(2, List<uint64_t>::nil()), 0);
 };

@@ -13,7 +13,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,17 +37,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -94,22 +93,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -128,9 +122,9 @@ public:
 struct CofixThunkDanglingCapture {
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -247,19 +241,17 @@ struct CofixThunkDanglingCapture {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t0) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t0) {
     if (std::holds_alternative<tree::Leaf>(t0.v())) {
       return f;
-    } else {
-      const auto &[t1, n, t3] = std::get<tree::Node>(t0.v());
-      return f0(*t1, tree_rect<P>(f, f0, *t1), n, *t3,
-                tree_rect<P>(f, f0, *t3));
     }
+    const auto &[t1, n, t3] = std::get<tree::Node>(t0.v());
+    return f0(*t1, tree_rect<P>(f, f0, *t1), n, *t3, tree_rect<P>(f, f0, *t3));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t0) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t0) {
     return tree_rect<P>(std::move(f), f0, t0);
   }
 
@@ -271,10 +263,7 @@ struct CofixThunkDanglingCapture {
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
           UINT64_C(0));
   static inline const uint64_t t2 =
-      stake(3,
-            g2(tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                          UINT64_C(2), tree::leaf())))
-          .template fold_left<uint64_t>(
+      stake(3, g2(tree::leaf())).template fold_left<uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
           UINT64_C(0));
 };

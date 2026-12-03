@@ -9,19 +9,19 @@
 
 struct FixHigherOrder {
   /// A wrapper function that takes a function and stores it in `Some`.
-  template <typename F0>
-  static std::optional<crane::fn<uint64_t(uint64_t)>> wrap_fn(F0 &&f) {
+  template <typename F>
+  static std::optional<crane::fn<uint64_t(uint64_t)>> wrap_fn(F &&f) {
     return std::make_optional<crane::fn<uint64_t(uint64_t)>>(f);
   }
 
-  /// Creates a fixpoint and passes it through FixHigherOrder::wrap_fn. The
+  /// Creates a fixpoint and passes it through `FixHigherOrder::wrap_fn`. The
   /// fixpoint escapes through the function call, not through direct constructor
   /// application.
   ///
   /// BUG HYPOTHESIS: When the fixpoint is passed as an argument to
-  /// FixHigherOrder::wrap_fn, the translation may use `&` capture.
-  /// FixHigherOrder::wrap_fn stores it in `Some` and returns. After
-  /// FixHigherOrder::make_wrapped returns, the captured @p base is destroyed.
+  /// `FixHigherOrder::wrap_fn`, the translation may use `&` capture.
+  /// `FixHigherOrder::wrap_fn` stores it in `Some` and returns. After
+  /// `FixHigherOrder::make_wrapped` returns, the captured @p base is destroyed.
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_wrapped(uint64_t base);
   /// test1: make_wrapped(5) -\> Some(go), go(3) = 5+3 = 8.
@@ -47,9 +47,9 @@ struct FixHigherOrder {
   }();
 
   /// Two layers of wrapping: fixpoint passed through two functions.
-  template <typename F0>
+  template <typename F>
   static std::optional<std::optional<crane::fn<uint64_t(uint64_t)>>>
-  double_wrap(F0 &&f) {
+  double_wrap(F &&f) {
     return std::make_optional<std::optional<crane::fn<uint64_t(uint64_t)>>>(
         std::make_optional<crane::fn<uint64_t(uint64_t)>>(f));
   }

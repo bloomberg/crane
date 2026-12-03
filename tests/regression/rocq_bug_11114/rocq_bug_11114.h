@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -81,15 +81,15 @@ struct RocqBug11114 {
     static t t0(uint64_t k) { return {k}; }
   };
 
-  template <typename P, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P t_rect(const List<uint64_t> &, F1 &&f, const t &t0) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P t_rect(const List<uint64_t> &, F &&f, const t &t0) {
     const auto &[k] = t0;
     return f(k);
   }
 
-  template <typename P, typename F1>
-  static P t_rec(const List<uint64_t> &_x, F1 &&f, const t &t0) {
+  template <typename P, typename F>
+  static P t_rec(const List<uint64_t> &_x, F &&f, const t &t0) {
     return t_rect<P>(_x, f, t0);
   }
 
@@ -98,9 +98,9 @@ struct RocqBug11114 {
     t t_;
   };
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
-  static pkg map(F0 &&f, const pkg &p) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, const uint64_t &>
+  static pkg map(F &&f, const pkg &p) {
     return pkg{p.sig_, [&]() {
       const auto &_sv = p.t_;
       const auto &[k] = _sv;
@@ -109,8 +109,7 @@ struct RocqBug11114 {
   }
 
   static inline const pkg test_pkg =
-      pkg{List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
-          t::t0(UINT64_C(2))};
+      pkg{List<uint64_t>::cons(1, List<uint64_t>::nil()), t::t0(2)};
   static inline const pkg test_map =
       map([](uint64_t x) { return x + 1; }, test_pkg);
 };

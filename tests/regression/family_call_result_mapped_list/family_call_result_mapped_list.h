@@ -17,7 +17,7 @@
 #include <variant>
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
   /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static std::deque<uint64_t> seq(uint64_t start, uint64_t len);
 };
@@ -81,18 +81,15 @@ struct FamilyCallResultMappedList {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P ty_rect(P f, F1 &&f0, const ty &t) {
+  template <typename P, typename F> static P ty_rect(P f, F &&f0, const ty &t) {
     if (std::holds_alternative<ty::TNat>(t.v())) {
       return f;
-    } else {
-      const auto &[t0] = std::get<ty::TList>(t.v());
-      return f0(*t0, ty_rect<P>(std::move(f), f0, *t0));
     }
+    const auto &[t0] = std::get<ty::TList>(t.v());
+    return f0(*t0, ty_rect<P>(std::move(f), f0, *t0));
   }
 
-  template <typename P, typename F1>
-  static P ty_rec(P f, F1 &&f0, const ty &t) {
+  template <typename P, typename F> static P ty_rec(P f, F &&f0, const ty &t) {
     return ty_rect<P>(std::move(f), f0, t);
   }
 

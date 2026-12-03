@@ -9,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -68,7 +68,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -127,32 +127,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -161,10 +155,10 @@ public:
 /// a two-parameter lambda and hands that to `List::map`, which calls its
 /// argument with one argument.
 struct MapOverPartialApp {
-  template <typename A, typename B, typename C, typename F0, typename F1>
-    requires std::is_invocable_r_v<C, F0 &, B> &&
-             std::is_invocable_r_v<B, F1 &, const A &>
-  static C comp(F0 &&f, F1 &&g, const A &x) {
+  template <typename A, typename B, typename C, typename F, typename G>
+    requires std::is_invocable_r_v<C, F &, B> &&
+             std::is_invocable_r_v<B, G &, const A &>
+  static C comp(F &&f, G &&g, const A &x) {
     return f(g(x));
   }
 
@@ -174,14 +168,14 @@ struct MapOverPartialApp {
         List<crane::fn<Nat(Nat)>>::cons(
             [](const Nat &x) { return Nat::s(x); },
             List<crane::fn<Nat(Nat)>>::nil()))
-               .template map<crane::fn<Nat(Nat)>>([](crane::fn<Nat(Nat)> _x0) {
-      return [=](Nat _x1) -> Nat {
-        return comp<Nat, Nat, Nat>(
-            [](const Nat &x) { return Nat::s(x); },
-            _x0,
-            _x1);
-      };
-    });
+        .template map<crane::fn<Nat(Nat)>>([](crane::fn<Nat(Nat)> _x0) {
+          return [=](Nat _x1) -> Nat {
+            return comp<Nat, Nat, Nat>(
+                [](const Nat &x) { return Nat::s(x); },
+                _x0,
+                _x1);
+          };
+        });
   }();
   static inline const Nat run = []() {
     auto &&_sv = ex;

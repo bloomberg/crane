@@ -22,9 +22,8 @@ InstructionSequenceExec::state InstructionSequenceExec::exec_program(
   if (std::holds_alternative<List<InstructionSequenceExec::instruction>::Nil>(
           prog.v())) {
     return s;
-  } else {
-    const auto &[i, rest] =
-        std::get<List<InstructionSequenceExec::instruction>::Cons>(prog.v());
-    return exec_program(*rest, execute(std::move(s), i));
   }
+  const auto &[i, rest] =
+      std::get<List<InstructionSequenceExec::instruction>::Cons>(prog.v());
+  return exec_program(*rest, execute(std::move(s), i));
 }

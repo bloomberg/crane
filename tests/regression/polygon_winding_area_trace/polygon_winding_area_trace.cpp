@@ -6,7 +6,7 @@ int64_t Z::pow_pos(int64_t z, unsigned int x) {
         return static_cast<int64_t>(static_cast<uint64_t>(z) *
                                     static_cast<uint64_t>(_x0));
       },
-      INT64_C(1),
+      1,
       x);
 }
 
@@ -40,21 +40,20 @@ Real PolygonWindingAreaTraceCase::spherical_shoelace_aux(
   if (std::holds_alternative<List<PolygonWindingAreaTraceCase::Point>::Nil>(
           pts.v())) {
     return Real::from_z(INT64_C(0));
-  } else {
-    const auto &[p, rest] =
-        std::get<List<PolygonWindingAreaTraceCase::Point>::Cons>(pts.v());
-    uint64_t n = all_pts.length();
-    Real lambda_prev =
-        nth_cyclic<PolygonWindingAreaTraceCase::Point>(
-            p, all_pts, std::sub_sat(idx + n, UINT64_C(1)))
-            .lambda;
-    Real lambda_next =
-        nth_cyclic<PolygonWindingAreaTraceCase::Point>(p, all_pts,
-                                                       idx + 1)
-            .lambda;
-    Real term = lon_diff(lambda_prev, lambda_next) * r_sin(p.phi);
-    return term + spherical_shoelace_aux(*rest, all_pts, idx + 1);
   }
+  const auto &[p, rest] =
+      std::get<List<PolygonWindingAreaTraceCase::Point>::Cons>(pts.v());
+  uint64_t n = all_pts.length();
+  Real lambda_prev =
+      nth_cyclic<PolygonWindingAreaTraceCase::Point>(
+          p, all_pts, std::sub_sat(idx + n, UINT64_C(1)))
+          .lambda;
+  Real lambda_next =
+      nth_cyclic<PolygonWindingAreaTraceCase::Point>(p, all_pts,
+                                                     idx + 1)
+          .lambda;
+  Real term = lon_diff(lambda_prev, lambda_next) * r_sin(p.phi);
+  return term + spherical_shoelace_aux(*rest, all_pts, idx + 1);
 }
 
 Real PolygonWindingAreaTraceCase::spherical_shoelace(
@@ -109,19 +108,16 @@ Real PolygonWindingAreaTraceCase::winding_sum_aux(
   if (std::holds_alternative<List<PolygonWindingAreaTraceCase::Point>::Nil>(
           pts.v())) {
     return Real::from_z(INT64_C(0));
-  } else {
-    const auto &[a, rest] =
-        std::get<List<PolygonWindingAreaTraceCase::Point>::Cons>(pts.v());
-    auto &&_sv0 = *rest;
-    if (std::holds_alternative<List<PolygonWindingAreaTraceCase::Point>::Nil>(
-            _sv0.v())) {
-      return segment_angle(p, a, first);
-    } else {
-      const auto &[b, _] =
-          std::get<List<PolygonWindingAreaTraceCase::Point>::Cons>(_sv0.v());
-      return segment_angle(p, a, b) + winding_sum_aux(p, *rest, first);
-    }
   }
+  const auto &[a, rest] =
+      std::get<List<PolygonWindingAreaTraceCase::Point>::Cons>(pts.v());
+  if (std::holds_alternative<List<PolygonWindingAreaTraceCase::Point>::Nil>(
+          rest->v())) {
+    return segment_angle(p, a, first);
+  }
+  const auto &[b, _] =
+      std::get<List<PolygonWindingAreaTraceCase::Point>::Cons>(rest->v());
+  return segment_angle(p, a, b) + winding_sum_aux(p, *rest, first);
 }
 
 Real PolygonWindingAreaTraceCase::winding_sum(
@@ -130,11 +126,10 @@ Real PolygonWindingAreaTraceCase::winding_sum(
   if (std::holds_alternative<List<PolygonWindingAreaTraceCase::Point>::Nil>(
           poly.v())) {
     return Real::from_z(INT64_C(0));
-  } else {
-    const auto &[first, _] =
-        std::get<List<PolygonWindingAreaTraceCase::Point>::Cons>(poly.v());
-    return winding_sum_aux(p, poly, first);
   }
+  const auto &[first, _] =
+      std::get<List<PolygonWindingAreaTraceCase::Point>::Cons>(poly.v());
+  return winding_sum_aux(p, poly, first);
 }
 
 Real PolygonWindingAreaTraceCase::winding_number(
@@ -146,38 +141,26 @@ Real PolygonWindingAreaTraceCase::winding_number(
 bool PolygonWindingAreaTraceCase::inside_by_winding(
     const PolygonWindingAreaTraceCase::Point &p,
     const List<PolygonWindingAreaTraceCase::Point> &poly) {
-  if (Real::pi() < winding_sum(p, poly)) {
-    return true;
-  }
-  return false;
+  return Real::pi() < winding_sum(p, poly);
 }
 
 bool PolygonWindingAreaTraceCase::nonnegative_area(
     const List<PolygonWindingAreaTraceCase::Point> &poly) {
-  if (Real::from_z(INT64_C(0)) <= spherical_polygon_area(poly)) {
-    return true;
-  }
-  return false;
+  return Real::from_z(INT64_C(0)) <= spherical_polygon_area(poly);
 }
 
 bool PolygonWindingAreaTraceCase::nonnegative_segment_angle(
     const PolygonWindingAreaTraceCase::Point &p,
     const PolygonWindingAreaTraceCase::Point &a,
     const PolygonWindingAreaTraceCase::Point &b) {
-  if (Real::from_z(INT64_C(0)) <= segment_angle(p, a, b)) {
-    return true;
-  }
-  return false;
+  return Real::from_z(INT64_C(0)) <= segment_angle(p, a, b);
 }
 
 bool PolygonWindingAreaTraceCase::winding_number_gt_half(
     const PolygonWindingAreaTraceCase::Point &p,
     const List<PolygonWindingAreaTraceCase::Point> &poly) {
-  if ((Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2))) <
-      winding_number(p, poly)) {
-    return true;
-  }
-  return false;
+  return (Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2))) <
+         winding_number(p, poly);
 }
 
 PolygonWindingAreaTraceCase::Polygon

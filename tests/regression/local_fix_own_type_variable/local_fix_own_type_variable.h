@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -69,24 +69,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -120,29 +110,27 @@ struct LocalFixOwnTypeVariable {
   static uint64_t f_crane_go(const List<T2> l, const List<T1> acc, const T1 a) {
     if (std::holds_alternative<typename List<T2>::Nil>(l.v())) {
       return acc.length();
-    } else {
-      const auto &[_, r] = std::get<typename List<T2>::Cons>(l.v());
-      return f_crane_go<T1, T2>(*r, List<T1>::cons(a, acc), a);
     }
+    const auto &[_, r] = std::get<typename List<T2>::Cons>(l.v());
+    return f_crane_go<T1, T2>(*r, List<T1>::cons(a, acc), a);
   }
 
   template <typename A> static uint64_t f(A a) {
     return f_crane_go(
-        List<pt>::cons(pt{UINT64_C(1), true},
-                       List<pt>::cons(pt{UINT64_C(2), false}, List<pt>::nil())),
+        List<pt>::cons(pt{1, true},
+                       List<pt>::cons(pt{2, false}, List<pt>::nil())),
         List<A>::cons(a, List<A>::nil()), a);
   }
 
-  static inline const uint64_t t = f<uint64_t>(UINT64_C(7));
+  static inline const uint64_t t = f<uint64_t>(7);
 
   template <typename T1, typename T2, typename T3>
   static uint64_t h_crane_go(const List<T3> l, const T2 x) {
     if (std::holds_alternative<typename List<T3>::Nil>(l.v())) {
       return 0;
-    } else {
-      const auto &[_, r] = std::get<typename List<T3>::Cons>(l.v());
-      return h_crane_go<T1, T2, T3>(*r, x) + 1;
     }
+    const auto &[_, r] = std::get<typename List<T3>::Cons>(l.v());
+    return h_crane_go<T1, T2, T3>(*r, x) + 1;
   }
 
   template <typename A, typename B> static uint64_t h(const A &a, const B &b) {
@@ -152,5 +140,5 @@ struct LocalFixOwnTypeVariable {
            h_crane_go<A>(List<bool>::cons(true, List<bool>::nil()), b);
   }
 
-  static inline const uint64_t v = h<uint64_t, bool>(UINT64_C(1), false);
+  static inline const uint64_t v = h<uint64_t, bool>(1, false);
 };

@@ -2,7 +2,7 @@
 /// @file
 /// `bind_continuation_binder_from_class_field` widened so the element type has
 /// {e two} class-dependent fields, with the class's second-declared one last in
-/// the constructor: Params declares addr then tag, and `DAddr` takes
+/// the constructor: `Params` declares `addr` then `tag`, and `DAddr` takes
 /// `tag -> addr -> dv P`.
 ///
 /// {b What this file was built for, and what it is now.} The Vellvm-side
@@ -88,9 +88,9 @@ concept Params = requires {
     -> std::convertible_to<typename I::tag>;
   });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -147,7 +147,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -171,17 +171,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -234,24 +233,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = Nat::o();
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        cur = l_.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      auto _cell = typename Nat::S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
+      cur = l_.get();
     }
+    auto _value = Nat::o();
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -259,9 +251,9 @@ public:
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 template <typename A> struct EOU {
@@ -288,13 +280,13 @@ public:
 
   explicit EOU(Err _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  EOU(const EOU<CraneU> &_other)
+  template <typename U>
+  EOU(const EOU<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<CraneU>::Ok>(_other.v())) {
-            const auto &[a0] = std::get<typename EOU<CraneU>::Ok>(_other.v());
+          if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
+            const auto &[a0] = std::get<typename EOU<U>::Ok>(_other.v());
             return Ok{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU &>) {
+              if constexpr (crane_convertible<A, const U &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -302,7 +294,7 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] = std::get<typename EOU<CraneU>::Err>(_other.v());
+            const auto &[a0] = std::get<typename EOU<U>::Err>(_other.v());
             return Err{a0};
           }
         }()) {}
@@ -319,20 +311,20 @@ public:
 };
 
 struct EOU_monad {
-  template <typename CraneA0> using m = EOU<CraneA0>;
+  template <typename A0> using m = EOU<A0>;
 
-  template <typename CraneA0> static EOU<CraneA0> ret(CraneA0 a) {
-    return EOU<CraneA0>::ok(std::move(a));
+  template <typename A0> static EOU<A0> ret(A0 a) {
+    return EOU<A0>::ok(std::move(a));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
-    if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-      auto &[a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+  template <typename A0, typename A1>
+  static EOU<A1> bind(EOU<A0> m, crane::fn<EOU<A1>(A0)> k) {
+    if (std::holds_alternative<typename EOU<A0>::Ok>(m.v_mut())) {
+      auto &[a] = std::get<typename EOU<A0>::Ok>(m.v_mut());
       return k(std::move(a));
     } else {
-      auto &[c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-      return EOU<CraneA1>::err(std::move(c));
+      auto &[c] = std::get<typename EOU<A0>::Err>(m.v_mut());
+      return EOU<A1>::err(std::move(c));
     }
   }
 };
@@ -365,16 +357,15 @@ public:
 
   explicit Dv(DNum _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Dv(const Dv<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Dv(const Dv<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dv<CraneU0, CraneU1>::DAddr>(
-                  _other.v())) {
+          if (std::holds_alternative<typename Dv<U0, U1>::DAddr>(_other.v())) {
             const auto &[a0, a1] =
-                std::get<typename Dv<CraneU0, CraneU1>::DAddr>(_other.v());
+                std::get<typename Dv<U0, U1>::DAddr>(_other.v());
             return DAddr{
                 [&]() -> tag {
-                  if constexpr (crane_convertible<tag, const CraneU0 &>) {
+                  if constexpr (crane_convertible<tag, const U0 &>) {
                     return crane_convert<tag>(a0);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -382,7 +373,7 @@ public:
                   }
                 }(),
                 [&]() -> addr {
-                  if constexpr (crane_convertible<addr, const CraneU1 &>) {
+                  if constexpr (crane_convertible<addr, const U1 &>) {
                     return crane_convert<addr>(a1);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -390,8 +381,7 @@ public:
                   }
                 }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Dv<CraneU0, CraneU1>::DNum>(_other.v());
+            const auto &[a0] = std::get<typename Dv<U0, U1>::DNum>(_other.v());
             return DNum{a0};
           }
         }()) {}
@@ -429,66 +419,60 @@ bytes_to_dv(const Nat &n, const List<Byte> &bs) {
     return EOU_monad::template ret<
         Dv<typename ParamsI::tag, typename ParamsI::addr>>(
         Dv<typename ParamsI::tag, typename ParamsI::addr>::dnum(Nat::o()));
-  } else {
-    const auto &[k] = std::get<Nat::S>(n.v());
-    const Nat &k_value = *k;
-    if (std::holds_alternative<List<Byte>::Nil>(bs.v())) {
-      return EOU_monad::template ret<
-          Dv<typename ParamsI::tag, typename ParamsI::addr>>(
-          Dv<typename ParamsI::tag, typename ParamsI::addr>::daddr(
-              ParamsI::t0(), ParamsI::zero()));
-    } else {
-      const auto &[b, rest] = std::get<List<Byte>::Cons>(bs.v());
-      const List<Byte> &rest_value = *rest;
-      const auto &[v] = b;
-      auto go_impl = [=, k_value = k_value](auto &_self_go, List<Nat> ds,
-                                            List<Byte> bs0)
-          -> EOU<List<Dv<typename ParamsI::tag, typename ParamsI::addr>>> {
-        if (std::holds_alternative<List<Nat>::Nil>(ds.v_mut())) {
-          return EOU_monad::template ret<
-              List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
-              List<Dv<typename ParamsI::tag, typename ParamsI::addr>>::nil());
-        } else {
-          auto &[_, ds_] = std::get<List<Nat>::Cons>(ds.v_mut());
-          const List<Nat> &ds_value_ = *ds_;
-          return EOU_monad::template bind<
-              Dv<typename ParamsI::tag, typename ParamsI::addr>,
-              List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
-              bytes_to_dv<ParamsI>(k_value, bs0),
-              [=, ds_value_ = ds_value_](
-                  const Dv<typename ParamsI::tag, typename ParamsI::addr> &f) {
-                return EOU_monad::template bind<
-                    List<Dv<typename ParamsI::tag, typename ParamsI::addr>>,
-                    List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
-                    _self_go(_self_go, ds_value_, bs0),
-                    [=, f = f](const List<
-                        Dv<typename ParamsI::tag, typename ParamsI::addr>> &r) {
-                      return EOU_monad::template ret<List<
-                          Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
-                          List<
-                              Dv<typename ParamsI::tag,
-                                 typename ParamsI::addr>>::cons(f, r));
-                    });
-              });
-        }
-      };
-      auto go = [=, go_impl = std::move(go_impl)](List<Nat> ds,
-                                                  List<Byte> bs0)
-          -> EOU<List<Dv<typename ParamsI::tag, typename ParamsI::addr>>> {
-        return go_impl(go_impl, std::move(ds), std::move(bs0));
-      };
-      return EOU_monad::template bind<
-          List<Dv<typename ParamsI::tag, typename ParamsI::addr>>,
-          Dv<typename ParamsI::tag, typename ParamsI::addr>>(
-          go(List<Nat>::cons(v, List<Nat>::nil()), rest_value),
-          [](const List<Dv<typename ParamsI::tag, typename ParamsI::addr>> &r) {
-            return EOU_monad::template ret<
-                Dv<typename ParamsI::tag, typename ParamsI::addr>>(
-                Dv<typename ParamsI::tag, typename ParamsI::addr>::dnum(
-                    r.length()));
-          });
-    }
   }
+  const auto &[k] = std::get<Nat::S>(n.v());
+  const Nat &k_value = *k;
+  if (std::holds_alternative<List<Byte>::Nil>(bs.v())) {
+    return EOU_monad::template ret<
+        Dv<typename ParamsI::tag, typename ParamsI::addr>>(
+        Dv<typename ParamsI::tag, typename ParamsI::addr>::daddr(
+            ParamsI::t0(), ParamsI::zero()));
+  }
+  const auto &[b, rest] = std::get<List<Byte>::Cons>(bs.v());
+  const auto &[v] = b;
+  auto go_impl = [=, k_value = k_value](auto &_self_go, List<Nat> ds,
+                                        List<Byte> bs0)
+      -> EOU<List<Dv<typename ParamsI::tag, typename ParamsI::addr>>> {
+    if (std::holds_alternative<List<Nat>::Nil>(ds.v())) {
+      return EOU_monad::template ret<
+          List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
+          List<Dv<typename ParamsI::tag, typename ParamsI::addr>>::nil());
+    }
+    const auto &[_, ds_] = std::get<List<Nat>::Cons>(ds.v());
+    const List<Nat> &ds_value_ = *ds_;
+    return EOU_monad::template bind<
+        Dv<typename ParamsI::tag, typename ParamsI::addr>,
+        List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
+        bytes_to_dv<ParamsI>(k_value, bs0),
+        [=, ds_value_ = ds_value_](
+            const Dv<typename ParamsI::tag, typename ParamsI::addr> &f) {
+          return EOU_monad::template bind<
+              List<Dv<typename ParamsI::tag, typename ParamsI::addr>>,
+              List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
+              _self_go(_self_go, ds_value_, bs0),
+              [=, f = f](const List<
+                  Dv<typename ParamsI::tag, typename ParamsI::addr>> &r) {
+                return EOU_monad::template ret<
+                    List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
+                    List<Dv<typename ParamsI::tag,
+                            typename ParamsI::addr>>::cons(f, r));
+              });
+        });
+  };
+  auto go = [=, go_impl = std::move(go_impl)](List<Nat> ds,
+                                              List<Byte> bs0)
+      -> EOU<List<Dv<typename ParamsI::tag, typename ParamsI::addr>>> {
+    return go_impl(go_impl, std::move(ds), std::move(bs0));
+  };
+  return EOU_monad::template bind<
+      List<Dv<typename ParamsI::tag, typename ParamsI::addr>>,
+      Dv<typename ParamsI::tag, typename ParamsI::addr>>(
+      go(List<Nat>::cons(v, List<Nat>::nil()), *rest),
+      [](const List<Dv<typename ParamsI::tag, typename ParamsI::addr>> &r) {
+        return EOU_monad::template ret<
+            Dv<typename ParamsI::tag, typename ParamsI::addr>>(
+            Dv<typename ParamsI::tag, typename ParamsI::addr>::dnum(r.length()));
+      });
 }
 
 struct natParams {
@@ -497,7 +481,7 @@ struct natParams {
 
   static Nat zero() { return Nat::o(); }
 
-  constexpr static bool t0() { return true; }
+  static constexpr bool t0() { return true; }
 };
 
 static_assert(Params<natParams>);
@@ -514,8 +498,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

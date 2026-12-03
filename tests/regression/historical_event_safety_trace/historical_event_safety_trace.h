@@ -6,13 +6,15 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -40,6 +42,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -72,24 +82,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -133,23 +133,22 @@ struct HistoricalEventSafetyTraceCase {
     uint64_t tr_max_stage;
   };
 
-  template <typename F0, typename F1, typename F2>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &> &&
-             std::is_invocable_r_v<uint64_t, F1 &, const State &, uint64_t &> &&
-             std::is_invocable_r_v<uint64_t, F2 &, uint64_t &>
-  static State step_hist(F0 &&inflow, F1 &&ctrl, F2 &&stage_fn,
+  template <typename F, typename G, typename H>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &> &&
+             std::is_invocable_r_v<uint64_t, G &, const State &, uint64_t &> &&
+             std::is_invocable_r_v<uint64_t, H &, uint64_t &>
+  static State step_hist(F &&inflow, G &&ctrl, H &&stage_fn,
                          const PlantConfig &pconf, const State &s, uint64_t t) {
-    uint64_t out = std::min(pconf.gate_capacity_cm * ctrl(s, t) / UINT64_C(100),
+    uint64_t out = std::min(pconf.gate_capacity_cm * ctrl(s, t) / 100,
                             s.reservoir_level_cm + inflow(t));
-    uint64_t new_level =
-        std::sub_sat<uint64_t>(s.reservoir_level_cm + inflow(t), out);
+    uint64_t new_level = std::sub_sat(s.reservoir_level_cm + inflow(t), out);
     uint64_t new_stage = stage_fn(out);
     return State{new_level, new_stage, ctrl(s, t)};
   }
 
-  template <typename F0, typename F1, typename F2>
+  template <typename F, typename G, typename H>
   static std::pair<std::pair<State, uint64_t>, uint64_t>
-  simulate_with_max(F0 &&inflow, F1 &&ctrl, F2 &&stage_fn,
+  simulate_with_max(F &&inflow, G &&ctrl, H &&stage_fn,
                     const PlantConfig &pconf, uint64_t horizon, const State &s,
                     uint64_t max_level, uint64_t max_stage) {
     if (horizon == 0) {
@@ -162,10 +161,10 @@ struct HistoricalEventSafetyTraceCase {
                              std::max(max_stage, s_.downstream_stage_cm));
   }
 
-  template <typename F3, typename F4>
+  template <typename F, typename G>
   static TestResult
   run_historical_test(const PlantConfig &pconf, List<InflowRecord> event,
-                      uint64_t default_inflow, F3 &&ctrl, F4 &&stage_fn,
+                      uint64_t default_inflow, F &&ctrl, G &&stage_fn,
                       const State &initial_state, uint64_t horizon,
                       uint64_t event_id) {
     crane::fn<uint64_t(uint64_t)> inflow =
@@ -191,115 +190,41 @@ struct HistoricalEventSafetyTraceCase {
     RatingTable mrt_table;
   };
 
-  [[gnu::used]] static inline const HistoricalEvent flood_1983_inflows = List<
-      InflowRecord>::cons(
-      InflowRecord{UINT64_C(0), UINT64_C(50)},
-      List<InflowRecord>::cons(
-          InflowRecord{UINT64_C(1), UINT64_C(75)},
-          List<InflowRecord>::cons(InflowRecord{UINT64_C(2), UINT64_C(100)},
-                                   List<InflowRecord>::cons(
-                                       InflowRecord{UINT64_C(3), UINT64_C(150)},
-                                       List<InflowRecord>::cons(
-                                           InflowRecord{UINT64_C(4),
-                                                        UINT64_C(200)},
-                                           List<InflowRecord>::cons(
-                                               InflowRecord{UINT64_C(5),
-                                                            UINT64_C(250)},
-                                               List<InflowRecord>::cons(
-                                                   InflowRecord{UINT64_C(6),
-                                                                UINT64_C(300)},
-                                                   List<InflowRecord>::cons(
-                                                       InflowRecord{
-                                                           UINT64_C(7),
-                                                           UINT64_C(250)},
-                                                       List<InflowRecord>::cons(
-                                                           InflowRecord{
-                                                               UINT64_C(8),
-                                                               UINT64_C(200)},
-                                                           List<InflowRecord>::cons(
-                                                               InflowRecord{
-                                                                   UINT64_C(9),
-                                                                   UINT64_C(150)},
-                                                               List<
-                                                                   InflowRecord>::nil()))))))))));
-  [[gnu::used]] static inline const HistoricalEvent flood_2011_inflows = List<
-      InflowRecord>::cons(
-      InflowRecord{UINT64_C(0), UINT64_C(100)},
-      List<InflowRecord>::cons(
-          InflowRecord{UINT64_C(1), UINT64_C(150)},
-          List<InflowRecord>::cons(InflowRecord{UINT64_C(2), UINT64_C(200)},
-                                   List<InflowRecord>::cons(
-                                       InflowRecord{UINT64_C(3), UINT64_C(300)},
-                                       List<InflowRecord>::cons(
-                                           InflowRecord{UINT64_C(4),
-                                                        UINT64_C(400)},
-                                           List<InflowRecord>::cons(
-                                               InflowRecord{UINT64_C(5),
-                                                            UINT64_C(350)},
-                                               List<InflowRecord>::cons(
-                                                   InflowRecord{UINT64_C(6),
-                                                                UINT64_C(300)},
-                                                   List<InflowRecord>::cons(
-                                                       InflowRecord{
-                                                           UINT64_C(7),
-                                                           UINT64_C(250)},
-                                                       List<InflowRecord>::cons(
-                                                           InflowRecord{
-                                                               UINT64_C(8),
-                                                               UINT64_C(200)},
-                                                           List<InflowRecord>::cons(
-                                                               InflowRecord{
-                                                                   UINT64_C(9),
-                                                                   UINT64_C(150)},
-                                                               List<
-                                                                   InflowRecord>::nil()))))))))));
-  static inline const HistoricalEvent dual_peak_scenario = List<InflowRecord>::cons(
-      InflowRecord{UINT64_C(0), UINT64_C(30)},
-      List<InflowRecord>::cons(
-          InflowRecord{UINT64_C(1), UINT64_C(60)},
-          List<InflowRecord>::cons(InflowRecord{UINT64_C(2), UINT64_C(120)},
-                                   List<InflowRecord>::cons(
-                                       InflowRecord{UINT64_C(3), UINT64_C(200)},
-                                       List<InflowRecord>::cons(
-                                           InflowRecord{UINT64_C(4),
-                                                        UINT64_C(300)},
-                                           List<InflowRecord>::cons(
-                                               InflowRecord{UINT64_C(5),
-                                                            UINT64_C(380)},
-                                               List<InflowRecord>::cons(
-                                                   InflowRecord{UINT64_C(6),
-                                                                UINT64_C(420)},
-                                                   List<InflowRecord>::cons(
-                                                       InflowRecord{
-                                                           UINT64_C(7),
-                                                           UINT64_C(400)},
-                                                       List<InflowRecord>::cons(
-                                                           InflowRecord{
-                                                               UINT64_C(8),
-                                                               UINT64_C(350)},
-                                                           List<InflowRecord>::cons(
-                                                               InflowRecord{
-                                                                   UINT64_C(9),
-                                                                   UINT64_C(280)},
-                                                               List<
-                                                                   InflowRecord>::nil()))))))))));
+  [[gnu::used]] static inline const HistoricalEvent flood_1983_inflows =
+      List<InflowRecord>::of(
+          {InflowRecord{0, 50}, InflowRecord{1, 75}, InflowRecord{2, 100},
+           InflowRecord{3, 150}, InflowRecord{4, 200}, InflowRecord{5, 250},
+           InflowRecord{6, 300}, InflowRecord{7, 250}, InflowRecord{8, 200},
+           InflowRecord{9, 150}});
+  [[gnu::used]] static inline const HistoricalEvent flood_2011_inflows =
+      List<InflowRecord>::of(
+          {InflowRecord{0, 100}, InflowRecord{1, 150}, InflowRecord{2, 200},
+           InflowRecord{3, 300}, InflowRecord{4, 400}, InflowRecord{5, 350},
+           InflowRecord{6, 300}, InflowRecord{7, 250}, InflowRecord{8, 200},
+           InflowRecord{9, 150}});
+  static inline const HistoricalEvent dual_peak_scenario =
+      List<InflowRecord>::of(
+          {InflowRecord{0, 30}, InflowRecord{1, 60}, InflowRecord{2, 120},
+           InflowRecord{3, 200}, InflowRecord{4, 300}, InflowRecord{5, 380},
+           InflowRecord{6, 420}, InflowRecord{7, 400}, InflowRecord{8, 350},
+           InflowRecord{9, 280}});
   [[gnu::used]] static inline const PlantConfig hist_witness_plant =
       PlantConfig{
-          UINT64_C(500),
-          UINT64_C(500),
-          UINT64_C(500),
-          UINT64_C(1),
-          UINT64_C(5),
-          UINT64_C(10),
-          UINT64_C(100),
-          UINT64_C(100),
+          500,
+          500,
+          500,
+          1,
+          5,
+          10,
+          100,
+          100,
           [](uint64_t) { return UINT64_C(100); },
-          UINT64_C(100),
-          UINT64_C(1)};
+          100,
+          1};
   static uint64_t hist_witness_stage(uint64_t out);
   static uint64_t hist_witness_ctrl(const State &s, uint64_t _x);
   [[gnu::used]] static inline const State hist_witness_initial =
-      State{UINT64_C(50), UINT64_C(0), UINT64_C(0)};
+      State{50, 0, 0};
   static inline const TestResult hist_test_1983 = run_historical_test(
       hist_witness_plant, flood_1983_inflows, 0, hist_witness_ctrl,
       hist_witness_stage, hist_witness_initial, 10, 1983);
@@ -307,32 +232,26 @@ struct HistoricalEventSafetyTraceCase {
       hist_witness_plant, flood_2011_inflows, 0, hist_witness_ctrl,
       hist_witness_stage, hist_witness_initial, 10, 2011);
   static inline const PlantConfig hoover_dam_config = PlantConfig{
-      UINT64_C(2200),
-      UINT64_C(100),
-      UINT64_C(500),
-      UINT64_C(15),
-      UINT64_C(5),
-      UINT64_C(10),
-      UINT64_C(1000),
-      UINT64_C(1000),
+      2200,
+      100,
+      500,
+      15,
+      5,
+      10,
+      1000,
+      1000,
       [](uint64_t) { return UINT64_C(1000); },
-      UINT64_C(200),
-      UINT64_C(60)};
-  static inline const State hoover_initial_state =
-      State{UINT64_C(1500), UINT64_C(20), UINT64_C(0)};
+      200,
+      60};
+  static inline const State hoover_initial_state = State{1500, 20, 0};
   static uint64_t hoover_controller(const State &s, uint64_t _x);
   [[gnu::used]] static inline const MonotoneRatingTable hoover_rating_table =
-      MonotoneRatingTable{List<std::pair<uint64_t, uint64_t>>::cons(
-          std::make_pair(UINT64_C(100), UINT64_C(30)),
-          List<std::pair<uint64_t, uint64_t>>::cons(
-              std::make_pair(UINT64_C(200), UINT64_C(45)),
-              List<std::pair<uint64_t, uint64_t>>::cons(
-                  std::make_pair(UINT64_C(300), UINT64_C(60)),
-                  List<std::pair<uint64_t, uint64_t>>::cons(
-                      std::make_pair(UINT64_C(400), UINT64_C(75)),
-                      List<std::pair<uint64_t, uint64_t>>::cons(
-                          std::make_pair(UINT64_C(500), UINT64_C(90)),
-                          List<std::pair<uint64_t, uint64_t>>::nil())))))};
+      MonotoneRatingTable{List<std::pair<uint64_t, uint64_t>>::of(
+          {std::make_pair(UINT64_C(100), UINT64_C(30)),
+           std::make_pair(UINT64_C(200), UINT64_C(45)),
+           std::make_pair(UINT64_C(300), UINT64_C(60)),
+           std::make_pair(UINT64_C(400), UINT64_C(75)),
+           std::make_pair(UINT64_C(500), UINT64_C(90))})};
   static uint64_t hoover_stage_from_rating(uint64_t out);
   static inline const TestResult hoover_test = run_historical_test(
       hoover_dam_config, dual_peak_scenario, 0, hoover_controller,
@@ -358,23 +277,19 @@ struct HistoricalEventSafetyTraceCase {
   static uint64_t witness_test_peak_level_at(uint64_t h);
   static uint64_t hoover_controller_sample(uint64_t level);
   static uint64_t hoover_stage_sample(uint64_t out);
-  static inline const uint64_t sample_bundle_test_count =
-      List<TestResult>::cons(
-          historical_bundle.hsb_test_1983,
-          List<TestResult>::cons(
-              historical_bundle.hsb_test_2011,
-              List<TestResult>::cons(historical_bundle.hsb_hoover_test,
-                                     List<TestResult>::nil())))
-          .length();
+  static inline const uint64_t sample_bundle_test_count = []() {
+    List<TestResult> l_ = List<TestResult>::cons(
+        historical_bundle.hsb_test_2011,
+        List<TestResult>::cons(historical_bundle.hsb_hoover_test,
+                               List<TestResult>::nil()));
+    return l_.length() + 1;
+  }();
   static inline const bool sample_bundle_initial_safe =
       historical_bundle.hsb_test_1983.tr_initial_safe;
   static inline const uint64_t sample_bundle_hist_2011_id =
       historical_bundle.hsb_test_2011.tr_event_name;
   static inline const bool sample_all_tests_pass =
-      all_tests_pass(List<TestResult>::cons(
-          historical_bundle.hsb_test_1983,
-          List<TestResult>::cons(
-              historical_bundle.hsb_test_2011,
-              List<TestResult>::cons(historical_bundle.hsb_hoover_test,
-                                     List<TestResult>::nil()))));
+      all_tests_pass(List<TestResult>::of(
+          {historical_bundle.hsb_test_1983, historical_bundle.hsb_test_2011,
+           historical_bundle.hsb_hoover_test}));
 };

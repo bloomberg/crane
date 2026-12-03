@@ -24,7 +24,7 @@ struct Rank2TaggedAbbreviationParam {
     return [=, r = std::move(r)](uint64_t s) { return r(s + 2); };
   }
 
-  template <typename F0> static uint64_t hoist(F0 &&h) {
+  template <typename F> static uint64_t hoist(F &&h) {
     return h(std::type_identity<uint64_t>{}, [](uint64_t s) { return s + 3; })(
         UINT64_C(1)) +
            (h(std::type_identity<bool>{}, Nat::even)(UINT64_C(0)) ? UINT64_C(1)

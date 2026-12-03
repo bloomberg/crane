@@ -72,9 +72,9 @@ struct DeepApp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
-    // Explicit stack for the non-tail recursion of mylist_rect.
+  template <typename A, typename P, typename F>
+  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mylist<A> *m;
     };
@@ -91,9 +91,8 @@ struct DeepApp {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const mylist<A> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const mylist<A> &m = *m_ptr;
         if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
           _result = f;
         } else {
@@ -110,8 +109,8 @@ struct DeepApp {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
     return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
@@ -128,54 +127,44 @@ struct DeepApp {
     std::optional<mylist<A>> _root{};
     std::shared_ptr<mylist<A>> *_write = nullptr;
     const mylist<A> *cur_l1 = &l1;
-    while (true) {
-      if (std::holds_alternative<typename mylist<A>::Mynil>(cur_l1->v())) {
-        auto _value = std::move(l2);
-        (_write ? *(*_write = std::make_shared<mylist<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(cur_l1->v());
-        auto _cell = typename mylist<A>::Mycons(x, nullptr);
-        mylist<A> &_node =
-            _write ? *(*_write = std::make_shared<mylist<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename mylist<A>::Mycons>(_node.v_mut()).a1;
-        cur_l1 = xs.get();
-        continue;
-      }
+    while (const auto *m =
+               std::get_if<typename mylist<A>::Mycons>(&cur_l1->v())) {
+      const auto &[x, xs] = *m;
+      auto _cell = typename mylist<A>::Mycons(x, nullptr);
+      mylist<A> &_node =
+          _write ? *(*_write = std::make_shared<mylist<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename mylist<A>::Mycons>(_node.v_mut()).a1;
+      cur_l1 = xs.get();
     }
+    auto _value = std::move(l2);
+    (_write ? *(*_write = std::make_shared<mylist<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
   /// Recursive map — same issue.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, const A &>
-  static mylist<B> map(F0 &&f, const mylist<A> &l) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static mylist<B> map(F &&f, const mylist<A> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<mylist<B>> _root{};
     std::shared_ptr<mylist<B>> *_write = nullptr;
     const mylist<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename mylist<A>::Mynil>(cur_l->v())) {
-        auto _value = mylist<B>::mynil();
-        (_write ? *(*_write = std::make_shared<mylist<B>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(cur_l->v());
-        auto _cell = typename mylist<B>::Mycons(f(x), nullptr);
-        mylist<B> &_node =
-            _write ? *(*_write = std::make_shared<mylist<B>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename mylist<B>::Mycons>(_node.v_mut()).a1;
-        cur_l = xs.get();
-        continue;
-      }
+    while (const auto *m =
+               std::get_if<typename mylist<A>::Mycons>(&cur_l->v())) {
+      const auto &[x, xs] = *m;
+      auto _cell = typename mylist<B>::Mycons(f(x), nullptr);
+      mylist<B> &_node =
+          _write ? *(*_write = std::make_shared<mylist<B>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename mylist<B>::Mycons>(_node.v_mut()).a1;
+      cur_l = xs.get();
     }
+    auto _value = mylist<B>::mynil();
+    (_write ? *(*_write = std::make_shared<mylist<B>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
@@ -187,22 +176,14 @@ struct DeepApp {
   static uint64_t head_or_zero(const mylist<uint64_t> &l);
 
   template <typename A> static uint64_t length(const mylist<A> &l) {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const mylist<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename mylist<A>::Mynil>(cur_l->v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, xs] = std::get<typename mylist<A>::Mycons>(cur_l->v());
-        ++_pending;
-        cur_l = xs.get();
-      }
+    while (const auto *m =
+               std::get_if<typename mylist<A>::Mycons>(&cur_l->v())) {
+      const auto &[_, xs] = *m;
+      ++_pending;
+      cur_l = xs.get();
     }
+    return _pending;
   }
 };

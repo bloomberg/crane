@@ -5,12 +5,10 @@ uint64_t CtorArgMoveAlias::osum(
   if (std::holds_alternative<
           CtorArgMoveAlias::mylist<CtorArgMoveAlias::inner>::Mynil>(o.v())) {
     return 0;
-  } else {
-    const auto &[h, t] =
-        std::get<CtorArgMoveAlias::mylist<CtorArgMoveAlias::inner>::Mycons>(
-            o.v());
-    return h.isum() + osum(*t);
   }
+  const auto &[h, t] = std::get<
+      CtorArgMoveAlias::mylist<CtorArgMoveAlias::inner>::Mycons>(o.v());
+  return h.isum() + osum(*t);
 }
 
 CtorArgMoveAlias::pack CtorArgMoveAlias::grab(
@@ -18,12 +16,10 @@ CtorArgMoveAlias::pack CtorArgMoveAlias::grab(
   if (std::holds_alternative<
           CtorArgMoveAlias::mylist<CtorArgMoveAlias::inner>::Mynil>(o.v())) {
     return pack::plist(o);
-  } else {
-    const auto &[h, _] =
-        std::get<CtorArgMoveAlias::mylist<CtorArgMoveAlias::inner>::Mycons>(
-            o.v());
-    return pack::pack0(h, osum(o));
   }
+  const auto &[h, _] = std::get<
+      CtorArgMoveAlias::mylist<CtorArgMoveAlias::inner>::Mycons>(o.v());
+  return pack::pack0(h, osum(o));
 }
 
 uint64_t CtorArgMoveAlias::run(uint64_t n) {

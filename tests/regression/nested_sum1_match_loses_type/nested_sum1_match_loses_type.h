@@ -8,13 +8,13 @@
 /// `std::any_cast<Sum1<std::any, std::any, std::any>>(a00)` -- and the binder
 /// it yields is a `std::any` the next level calls `.v()` on:
 ///
-/// error: no member named 'v' in 'std::any'
+/// error: no member named 'v' in 'std::any'.
 ///
 /// The runtime `Sum1` types both its payloads, so nothing is boxed; the match
 /// lost the type after two levels.
 ///
-/// Reported by the Vellvm-side session at install \#22, in exc_of_event
-/// (Denotation.v:834), nine `inr1`s deep into CFGEtop.
+/// Reported by the Vellvm-side session at install \#22, in `exc_of_event`
+/// (Denotation.v:834), nine `inr1`s deep into `CFGEtop`.
 
 #include <atomic>
 #include <concepts>
@@ -41,9 +41,9 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -122,14 +122,13 @@ public:
 
   explicit Dvalue(DU _v) : v_(_v) {}
 
-  template <typename CraneU>
-  Dvalue(const Dvalue<CraneU> &_other)
+  template <typename U>
+  Dvalue(const Dvalue<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dvalue<CraneU>::DP>(_other.v())) {
-            const auto &[a0] =
-                std::get<typename Dvalue<CraneU>::DP>(_other.v());
+          if (std::holds_alternative<typename Dvalue<U>::DP>(_other.v())) {
+            const auto &[a0] = std::get<typename Dvalue<U>::DP>(_other.v());
             return DP{[&]() -> ptr {
-              if constexpr (crane_convertible<ptr, const CraneU &>) {
+              if constexpr (crane_convertible<ptr, const U &>) {
                 return crane_convert<ptr>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -163,7 +162,7 @@ template <typename ptr> struct FailE {
   // ACCESSORS
   FailE<ptr> clone() const { return {a0}; }
 
-  template <typename CraneU> operator FailE<CraneU>() const { return {a0}; }
+  template <typename U> operator FailE<U>() const { return {a0}; }
 
   // CREATORS
   static FailE<ptr> fail(Dvalue<ptr> a0) { return {std::move(a0)}; }

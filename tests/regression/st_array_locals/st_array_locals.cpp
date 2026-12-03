@@ -2,7 +2,6 @@
 
 void STArrayLocals::squares_from(std::span<uint64_t> arr, uint64_t i,
                                  uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
     arr[i] = i * i;
     --n;
@@ -12,7 +11,7 @@ void STArrayLocals::squares_from(std::span<uint64_t> arr, uint64_t i,
 
 uint64_t STArrayLocals::sum_from(std::span<const uint64_t> arr, uint64_t i,
                                  uint64_t n) {
-  // Explicit stack for the non-tail recursion of sum_from.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t i;
@@ -49,7 +48,7 @@ uint64_t STArrayLocals::sum_from(std::span<const uint64_t> arr, uint64_t i,
 }
 
 uint64_t STArrayLocals::sum_squares(uint64_t n) {
-  std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(0));
+  std::vector<uint64_t> arr(n, 0);
   squares_from(arr, 0, n);
   return sum_from(arr, 0, n);
 }
@@ -57,50 +56,45 @@ uint64_t STArrayLocals::sum_squares(uint64_t n) {
 std::pair<uint64_t, List<uint64_t>>
 STArrayLocals::reversed_sum(const List<uint64_t> &xs) {
   std::shared_ptr<std::vector<uint64_t>> arr = ST::array_of_list<uint64_t>(xs);
-  std::swap((*arr)[0],
-            (*arr)[std::sub_sat<uint64_t>(xs.length(), UINT64_C(1))]);
+  std::swap((*arr)[0], (*arr)[std::sub_sat<uint64_t>(xs.length(), 1)]);
   uint64_t s = sum_from(*arr, 0, xs.length());
   return std::make_pair(s, ST::array_to_list<uint64_t>(*arr));
 }
 
 std::shared_ptr<std::vector<uint64_t>> STArrayLocals::make_filled(uint64_t n,
                                                                   uint64_t v) {
-  return std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                                 v);
+  return std::make_shared<std::vector<uint64_t>>(n, v);
 }
 
 List<uint64_t> STArrayLocals::escaped(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr = make_filled(n, 7);
-  (*arr)[0] = UINT64_C(1);
+  (*arr)[0] = 1;
   std::swap((*arr)[0], (*arr)[std::sub_sat(n, UINT64_C(1))]);
   return ST::array_to_list<uint64_t>(*arr);
 }
 
 uint64_t STArrayLocals::aliased(uint64_t n) {
-  std::vector<uint64_t> a(static_cast<std::size_t>(n), UINT64_C(0));
-  a[0] = UINT64_C(9);
+  std::vector<uint64_t> a(n, 0);
+  a[0] = 9;
   return a[0];
 }
 
 uint64_t STArrayLocals::captured(uint64_t n, const List<uint64_t> &xs) {
   std::shared_ptr<std::vector<uint64_t>> arr =
-      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                              UINT64_C(0));
-  ST::for_each_with<uint64_t, std::monostate>(xs, std::monostate{},
-                                              [=](std::monostate, uint64_t x) {
-                                                (*arr)[x] = UINT64_C(1);
-                                                return std::monostate{};
-                                              });
+      std::make_shared<std::vector<uint64_t>>(n, 0);
+  ST::for_each_with<uint64_t, std::monostate>(
+      xs, std::monostate{}, [=](std::monostate, uint64_t x) {
+        (*arr)[x] = 1;
+        return std::monostate{};
+      });
   return sum_from(*arr, 0, n);
 }
 
 std::pair<uint64_t, uint64_t> STArrayLocals::nested(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> inner0 =
-      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                              UINT64_C(1));
+      std::make_shared<std::vector<uint64_t>>(n, 1);
   std::shared_ptr<std::vector<uint64_t>> inner1 =
-      std::make_shared<std::vector<uint64_t>>(static_cast<std::size_t>(n),
-                                              UINT64_C(2));
+      std::make_shared<std::vector<uint64_t>>(n, 2);
   std::shared_ptr<std::vector<std::shared_ptr<std::vector<uint64_t>>>> outer =
       ST::array_of_list<std::shared_ptr<std::vector<uint64_t>>>(
           List<std::shared_ptr<std::vector<uint64_t>>>::cons(
@@ -109,7 +103,7 @@ std::pair<uint64_t, uint64_t> STArrayLocals::nested(uint64_t n) {
                   inner1,
                   List<std::shared_ptr<std::vector<uint64_t>>>::nil())));
   std::shared_ptr<std::vector<uint64_t>> x = (*outer)[1];
-  (*x)[0] = UINT64_C(5);
+  (*x)[0] = 5;
   std::shared_ptr<std::vector<uint64_t>> y = (*outer)[1];
   uint64_t a = (*y)[0];
   uint64_t b = (*inner1)[0];

@@ -3270,15 +3270,9 @@ Byte0::to_bits(Byte b0) {
 
 bool Bool::eqb(bool b1, bool b2) {
   if (b1) {
-    if (b2) {
-      return true;
-    }
-    return false;
+    return b2;
   }
-  if (b2) {
-    return false;
-  }
-  return true;
+  return !b2;
 }
 
 bool Byte1::eqb0(Byte a, Byte b0) {

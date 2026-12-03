@@ -95,7 +95,7 @@ struct CpsEscape {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -120,11 +120,10 @@ struct CpsEscape {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -144,14 +143,14 @@ struct CpsEscape {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -179,11 +178,10 @@ struct CpsEscape {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -196,10 +194,10 @@ struct CpsEscape {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -220,14 +218,14 @@ struct CpsEscape {
       return {std::move(a0)};
     }
 
-    template <typename P, typename F0> P box_rec(F0 &&f) const {
+    template <typename P, typename F> P box_rec(F &&f) const {
       return this->template box_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P box_rect(F0 &&f) const {
+    P box_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
@@ -235,27 +233,24 @@ struct CpsEscape {
 
   /// Store the continuation in a Box. The function receives the closure as an
   /// argument and wraps it - the closure flows THROUGH a parameter.
-  template <typename F0> static box store_in_box(F0 &&f) {
-    return box::box0(f);
-  }
+  template <typename F> static box store_in_box(F &&f) { return box::box0(f); }
 
   /// BUG HYPOTHESIS: make_adder creates `&t` lambda. store_in_box receives it
   /// and puts it in Box. When cps_escape returns, t is destroyed but Box holds
   /// the lambda.
   ///
   /// Expected: tree_sum(Node(Node(Leaf,10,Leaf), 20, Node(Leaf,30,Leaf))) = 10
-  /// + 20 + 30 = 60 adder 5 = 60 + 5 = 65
+  /// + 20 + 30 = 60 adder 5 = 60 + 5 = 65.
   static inline const uint64_t cps_escape = []() {
     return []() {
-      tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                          UINT64_C(20),
-                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                          tree::node(tree::leaf(), 30, tree::leaf()));
       crane::fn<uint64_t(uint64_t)> adder =
           [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
             return t.make_adder(_x0);
           };
       box b = store_in_box(std::move(adder));
-      auto &[f] = b;
+      const auto &[f] = b;
       return f(UINT64_C(5));
     }();
   }();
@@ -263,13 +258,12 @@ struct CpsEscape {
   /// from make_adder into store_in_box.
   static inline const uint64_t cps_escape_inline = []() {
     return []() {
-      tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                          UINT64_C(20),
-                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                          tree::node(tree::leaf(), 30, tree::leaf()));
       box b = store_in_box([=, t = std::move(t)](uint64_t _x0) -> uint64_t {
         return t.make_adder(_x0);
       });
-      auto &[f] = b;
+      const auto &[f] = b;
       return f(UINT64_C(5));
     }();
   }();
@@ -277,19 +271,17 @@ struct CpsEscape {
   /// and store both.
   static inline const uint64_t cps_escape_two = []() {
     return []() {
-      tree t1 =
-          tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                     UINT64_C(20),
-                     tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
-      tree t2 = tree::node(tree::leaf(), UINT64_C(100), tree::leaf());
+      tree t1 = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                           tree::node(tree::leaf(), 30, tree::leaf()));
+      tree t2 = tree::node(tree::leaf(), 100, tree::leaf());
       box b1 = store_in_box([=, t1 = std::move(t1)](uint64_t _x0) -> uint64_t {
         return t1.make_adder(_x0);
       });
       box b2 = store_in_box([=, t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
         return t2.make_adder(_x0);
       });
-      auto &[f1] = b1;
-      auto &[f2] = b2;
+      const auto &[f1] = b1;
+      const auto &[f2] = b2;
       return f1(UINT64_C(0)) + f2(UINT64_C(0));
     }();
   }();

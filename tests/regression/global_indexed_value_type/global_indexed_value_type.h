@@ -9,7 +9,6 @@
 
 #include "crane_fn.h"
 #include <atomic>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -18,7 +17,7 @@
 #include <variant>
 #include <vector>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -42,17 +41,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -118,7 +116,7 @@ struct Programs {
   /// @p n empty lists, the second then set to `x; y`, read back.
   template <typename X>
   static List<List<X>> lists_notation(uint64_t n, const X &x, const X &y) {
-    std::vector<List<X>> arr(static_cast<std::size_t>(n), List<X>::nil());
+    std::vector<List<X>> arr(n, List<X>::nil());
     arr[1] = List<X>::cons(x, List<X>::cons(y, List<X>::nil()));
     return ST::array_to_list<List<X>>(arr);
   }
@@ -137,33 +135,31 @@ struct Programs {
 
   /// At a concrete element type.
   static List<List<uint64_t>> lists_concrete(uint64_t n);
-  /// Programs::lists_notation at `nat`.
+  /// `Programs::lists_notation` at `nat`.
   static List<List<uint64_t>> via_notation(uint64_t n);
-  /// Programs::lists_definition at `nat`.
+  /// `Programs::lists_definition` at `nat`.
   static List<List<uint64_t>> via_definition(uint64_t n);
-  /// Programs::number_definition at `nat`.
+  /// `Programs::number_definition` at `nat`.
   static uint64_t number();
 };
 
 struct GlobalIndexedValueType {
-  /// Programs::lists_concrete at the C++ references.
+  /// `Programs::lists_concrete` at the C++ references.
   static List<List<uint64_t>> lists_concrete(uint64_t n);
-  /// Programs::via_notation at the C++ references.
+  /// `Programs::via_notation` at the C++ references.
   static List<List<uint64_t>> via_notation(uint64_t n);
-  /// Programs::via_definition at the C++ references.
+  /// `Programs::via_definition` at the C++ references.
   static List<List<uint64_t>> via_definition(uint64_t n);
-  /// Programs::number at the C++ references.
+  /// `Programs::number` at the C++ references.
   static uint64_t number();
 };
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }

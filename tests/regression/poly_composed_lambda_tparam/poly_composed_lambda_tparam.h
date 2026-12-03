@@ -20,7 +20,7 @@ concept Sz = requires {
 
 struct PolyComposedLambdaTparam {
   struct sz_bool {
-    constexpr static uint64_t sz(bool b) {
+    static constexpr uint64_t sz(bool b) {
       if (b) {
         return 1;
       }

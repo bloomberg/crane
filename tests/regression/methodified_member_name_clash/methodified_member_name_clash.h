@@ -68,14 +68,14 @@ struct MethodifiedMemberNameClash {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F1> P other_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P other_rec(P f, F &&f0) const {
       return this->template other_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P other_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P other_rect(P f, F &&f0) const {
       const other *_self = this;
 
-      // Explicit stack for the non-tail recursion of other_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const other *_self;
       };
@@ -93,11 +93,10 @@ struct MethodifiedMemberNameClash {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<other::O1>(_sv.v())) {
+          if (std::holds_alternative<O1>(_self->v())) {
             _result = f;
           } else {
-            const auto &[o0] = std::get<other::O2>(_sv.v());
+            const auto &[o0] = std::get<O2>(_self->v());
             _stack.emplace_back(_after_other_rect{o0});
             _stack.emplace_back(_call{o0.get()});
           }
@@ -174,17 +173,17 @@ struct MethodifiedMemberNameClash {
 
     uint64_t v0() const { return 0; }
 
-    template <typename P, typename F0, typename F1>
-    P wrap_rec(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+    P wrap_rec(F &&f, G &&f0) const {
       return this->template wrap_rect<P>(f, f0);
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const other &>
-    P wrap_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const other &>
+    P wrap_rect(F &&f, G &&f0) const {
       const wrap *_self = this;
 
-      // Explicit stack for the non-tail recursion of wrap_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const wrap *_self;
       };
@@ -202,12 +201,11 @@ struct MethodifiedMemberNameClash {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<wrap::W>(_sv.v())) {
-            const auto &[o] = std::get<wrap::W>(_sv.v());
+          if (std::holds_alternative<W>(_self->v())) {
+            const auto &[o] = std::get<W>(_self->v());
             _result = f(o);
           } else {
-            const auto &[w0] = std::get<wrap::WW>(_sv.v());
+            const auto &[w0] = std::get<WW>(_self->v());
             _stack.emplace_back(_after_wrap_rect{w0});
             _stack.emplace_back(_call{w0.get()});
           }

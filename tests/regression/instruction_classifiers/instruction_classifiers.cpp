@@ -5,12 +5,10 @@ uint64_t InstructionClassifiers::count_writes_acc(
   if (std::holds_alternative<List<InstructionClassifiers::instr_acc>::Nil>(
           prog.v())) {
     return 0;
-  } else {
-    const auto &[i, rest] =
-        std::get<List<InstructionClassifiers::instr_acc>::Cons>(prog.v());
-    return (i.writes_acc() ? UINT64_C(1) : UINT64_C(0)) +
-           count_writes_acc(*rest);
   }
+  const auto &[i, rest] =
+      std::get<List<InstructionClassifiers::instr_acc>::Cons>(prog.v());
+  return (i.writes_acc() ? UINT64_C(1) : UINT64_C(0)) + count_writes_acc(*rest);
 }
 
 uint64_t InstructionClassifiers::count_writes_ram(
@@ -18,12 +16,10 @@ uint64_t InstructionClassifiers::count_writes_ram(
   if (std::holds_alternative<List<InstructionClassifiers::instr_ram>::Nil>(
           prog.v())) {
     return 0;
-  } else {
-    const auto &[i, rest] =
-        std::get<List<InstructionClassifiers::instr_ram>::Cons>(prog.v());
-    return (i.writes_ram() ? UINT64_C(1) : UINT64_C(0)) +
-           count_writes_ram(*rest);
   }
+  const auto &[i, rest] =
+      std::get<List<InstructionClassifiers::instr_ram>::Cons>(prog.v());
+  return (i.writes_ram() ? UINT64_C(1) : UINT64_C(0)) + count_writes_ram(*rest);
 }
 
 uint64_t InstructionClassifiers::count_writes_regs(
@@ -31,12 +27,11 @@ uint64_t InstructionClassifiers::count_writes_regs(
   if (std::holds_alternative<List<InstructionClassifiers::instr_regs>::Nil>(
           prog.v())) {
     return 0;
-  } else {
-    const auto &[i, rest] =
-        std::get<List<InstructionClassifiers::instr_regs>::Cons>(prog.v());
-    return (i.writes_regs() ? UINT64_C(1) : UINT64_C(0)) +
-           count_writes_regs(*rest);
   }
+  const auto &[i, rest] =
+      std::get<List<InstructionClassifiers::instr_regs>::Cons>(prog.v());
+  return (i.writes_regs() ? UINT64_C(1) : UINT64_C(0)) +
+         count_writes_regs(*rest);
 }
 
 uint64_t InstructionClassifiers::count_jumps(
@@ -44,9 +39,8 @@ uint64_t InstructionClassifiers::count_jumps(
   if (std::holds_alternative<List<InstructionClassifiers::instr_jump>::Nil>(
           prog.v())) {
     return 0;
-  } else {
-    const auto &[i, rest] =
-        std::get<List<InstructionClassifiers::instr_jump>::Cons>(prog.v());
-    return (i.is_jump() ? UINT64_C(1) : UINT64_C(0)) + count_jumps(*rest);
   }
+  const auto &[i, rest] =
+      std::get<List<InstructionClassifiers::instr_jump>::Cons>(prog.v());
+  return (i.is_jump() ? UINT64_C(1) : UINT64_C(0)) + count_jumps(*rest);
 }

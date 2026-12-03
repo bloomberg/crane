@@ -31,7 +31,7 @@ concept Both = requires {
 
 struct SuperclassOnlyConcept {
   struct BN {
-    constexpr static uint64_t b0(uint64_t n) { return n; }
+    static constexpr uint64_t b0(uint64_t n) { return n; }
   };
 
   static_assert(Base<BN, uint64_t>);
@@ -39,7 +39,7 @@ struct SuperclassOnlyConcept {
   struct L1N {
     using l1_base = BN;
 
-    constexpr static uint64_t l1(uint64_t n) { return n + 1; }
+    static constexpr uint64_t l1(uint64_t n) { return n + 1; }
   };
 
   static_assert(L1<L1N, uint64_t>);
@@ -47,7 +47,7 @@ struct SuperclassOnlyConcept {
   struct L2N {
     using l2_base = BN;
 
-    constexpr static uint64_t l2(uint64_t n) { return n + 2; }
+    static constexpr uint64_t l2(uint64_t n) { return n + 2; }
   };
 
   static_assert(L2<L2N, uint64_t>);

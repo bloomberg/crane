@@ -5,12 +5,10 @@ void VoidCallback::print_nat(uint64_t) {}
 void VoidCallback::test_for_each_m() {
   for_each_m(
       [](uint64_t) {
-        std::cout << std::string("item") << '\n';
+        std::cout << "item" << '\n';
         return std::monostate{};
       },
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())));
+      List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())));
 }
 
 void VoidCallback::side_effect_pure(uint64_t _x) { print_nat(_x); }

@@ -8,9 +8,8 @@ BranchCallablesDistinctTypes::f(bool b, List<uint64_t> l) {
         : crane::fn<uint64_t(uint64_t)>([=, l = std::move(l)](uint64_t) {
           if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
             return UINT64_C(0);
-          } else {
-            return UINT64_C(4);
           }
+          return UINT64_C(4);
         }),
       ptree<crane::fn<uint64_t(uint64_t)>>::pleaf());
 }

@@ -6,12 +6,10 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <optional>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -64,199 +62,6 @@ public:
   List &operator=(const List &) = default;
   List(List &&) = default;
   List &operator=(List &&) = default;
-
-  inline variant_t &v_mut() { return v_; }
-
-  // ACCESSORS
-  const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
-    const List<A> *_self = this;
-
-    // Explicit stack for the non-tail recursion of fold_right.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_fold_right {
-      A b;
-    };
-
-    using _frame = std::variant<_call, _after_fold_right>;
-    T1 _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto [_self] = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = a0;
-        } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right{b});
-          _stack.emplace_back(_call{l0.get()});
-        }
-      } else {
-        auto [b] = std::move(std::get<_after_fold_right>(_popped));
-        _stack.pop_back();
-        _result = f(b, std::move(_result));
-      }
-    }
-    return _result;
-  }
-
-  /// flat_map
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<List<T1>, F0 &, A &>
-  List<T1> flat_map(F0 &&f) const {
-    const List<A> *_self = this;
-
-    // Explicit stack for the non-tail recursion of flat_map.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_flat_map {
-      A x;
-    };
-
-    using _frame = std::variant<_call, _after_flat_map>;
-    List<T1> _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto [_self] = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = List<T1>::nil();
-        } else {
-          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_flat_map{x});
-          _stack.emplace_back(_call{l0.get()});
-        }
-      } else {
-        auto [x] = std::move(std::get<_after_flat_map>(_popped));
-        _stack.pop_back();
-        _result = f(x).app(std::move(_result));
-      }
-    }
-    return _result;
-  }
-
-  /// Concatenation of two lists
-  List<A> app(List<A> m) const {
-    // Builds the result front to back: _write points at the empty tail the next
-    // cell fills.
-    std::optional<List<A>> _root{};
-    std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
-    }
-    return std::move(*_root);
-  }
-};
-
-/// Definition of ascii character as a 8 bits constructor
-struct Ascii {
-  // DATA
-  bool a0;
-  bool a1;
-  bool a2;
-  bool a3;
-  bool a4;
-  bool a5;
-  bool a6;
-  bool a7;
-
-  // ACCESSORS
-  Ascii clone() const { return {a0, a1, a2, a3, a4, a5, a6, a7}; }
-
-  // CREATORS
-  static Ascii ascii0(bool a0, bool a1, bool a2, bool a3, bool a4, bool a5,
-                      bool a6, bool a7) {
-    return {a0, a1, a2, a3, a4, a5, a6, a7};
-  }
-};
-
-/// Implementation of string as list of ascii characters
-struct String {
-  // TYPES
-  struct EmptyString {};
-
-  struct String0 {
-    Ascii a0;
-    std::shared_ptr<String> a1;
-  };
-
-  using variant_t = std::variant<EmptyString, String0>;
-
-private:
-  // DATA
-  variant_t v_;
-
-public:
-  // CREATORS
-  String() {}
-
-  explicit String(EmptyString _v) : v_(_v) {}
-
-  explicit String(String0 _v) : v_(std::move(_v)) {}
-
-  static String emptystring() { return String(EmptyString{}); }
-
-  static String string0(Ascii a0, crane::shared_child_slot<String> a1) {
-    return String(String0{std::move(a0), a1.take()});
-  }
-
-  // MANIPULATORS
-  ~String() {
-    // Release the children this node alone owns in a loop, not recursively, so
-    // a deep value cannot overflow the stack.
-    auto _next = [&](variant_t &_v) -> std::shared_ptr<String> {
-      if (auto *_alt = std::get_if<String0>(&_v)) {
-        if (_alt->a1 && _alt->a1.use_count() == 1) {
-          std::atomic_thread_fence(std::memory_order_acquire);
-          return std::move(_alt->a1);
-        }
-      }
-      return nullptr;
-    };
-    std::shared_ptr<String> _cur = _next(v_mut());
-    while (_cur) {
-      _cur = _next(_cur->v_mut());
-    }
-  }
-
-  String(const String &) = default;
-  String &operator=(const String &) = default;
-  String(String &&) = default;
-  String &operator=(String &&) = default;
 
   inline variant_t &v_mut() { return v_; }
 
@@ -358,14 +163,14 @@ struct LoopifyControlLoweringFrameCopy {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -393,11 +198,10 @@ struct LoopifyControlLoweringFrameCopy {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -410,10 +214,10 @@ struct LoopifyControlLoweringFrameCopy {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -503,14 +307,14 @@ struct LoopifyControlLoweringFrameCopy {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 ptree_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rec(T1 f, F &&f0) const {
       return this->template ptree_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ptree_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rect(T1 f, F &&f0) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of ptree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -538,12 +342,10 @@ struct LoopifyControlLoweringFrameCopy {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[p0, y, p1] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[p0, y, p1] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_rect{p0, y, p1.get()});
             _stack.emplace_back(_call{p0.get()});
           }
@@ -556,10 +358,10 @@ struct LoopifyControlLoweringFrameCopy {
               std::move(p0), std::move(y), &p1, std::move(_result)});
           _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto [p0, y, p1_ptr, ptree_rect_result] =
+          const ptree<A> &p1 = *std::get<_after_second_ptree_rect>(_popped).p1;
+          auto [p0, y, _, ptree_rect_result] =
               std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          const ptree<A> &p1 = *p1_ptr;
           _result =
               f0(*p0, std::move(ptree_rect_result), y, p1, std::move(_result));
         }

@@ -7,7 +7,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -68,17 +68,12 @@ public:
 };
 
 template <typename A> List<A> better_rev(const List<A> &l) {
-  List<A> acc = List<A>::nil();
-  // Tail recursion as a loop.
-  List<A> cur_acc = std::move(acc);
+  List<A> cur_acc = List<A>::nil();
   const List<A> *cur_l0 = &l;
-  while (true) {
-    if (std::holds_alternative<typename List<A>::Nil>(cur_l0->v())) {
-      return cur_acc;
-    } else {
-      const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l0->v());
-      cur_acc = List<A>::cons(x, std::move(cur_acc));
-      cur_l0 = xs.get();
-    }
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_l0->v())) {
+    const auto &[x, xs] = *c;
+    cur_acc = List<A>::cons(x, std::move(cur_acc));
+    cur_l0 = xs.get();
   }
+  return cur_acc;
 }

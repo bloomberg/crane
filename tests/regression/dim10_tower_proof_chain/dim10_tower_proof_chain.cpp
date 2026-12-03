@@ -24,7 +24,7 @@ Dim10TowerProofChainCase::qpos_denom(const Dim10TowerProofChainCase::QPos &q) {
 
 Dim10TowerProofChainCase::QPos
 Dim10TowerProofChainCase::nat_to_qpos(uint64_t n) {
-  return QPos{n, UINT64_C(0)};
+  return QPos{n, 0};
 }
 
 uint64_t Dim10TowerProofChainCase::nat_sub(uint64_t n, uint64_t m) {
@@ -94,7 +94,7 @@ SigT<uint64_t,
      crane::obj> Dim10TowerProofChainCase::graded_goodwillie_layers_stabilize(
     uint64_t base_dim) {
   auto e = D_n_measure_eventually_zero(base_dim);
-  auto &[x, _] = e;
+  const auto &[x, _] = e;
   return SigT<uint64_t, crane::obj>::existt(std::move(x), crane::obj());
 }
 

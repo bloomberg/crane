@@ -22,14 +22,14 @@ enum class Comparison;
 /// table's convention), so only the exact constant named in a directive is
 /// affected.
 ///
-/// OK::compare is an ordinary `Fixpoint`-recursive comparator returning the
+/// `OK::compare` is an ordinary `Fixpoint`-recursive comparator returning the
 /// plain extraction-primitive `comparison` type -- the shape
-/// `Crane Guard Compare`'s codegen supports. Ordered::compare mimics a
+/// `Crane Guard Compare`'s codegen supports. `Ordered::compare` mimics a
 /// `UsualOrderedType`-module-style comparator (used throughout FSet/FMap-
 /// backed structures, e.g. \`SllSubparserAsUOT\`/\`CacheKeyAsUOT\` in
 /// parse-a-lot's \`SLLPrediction.v\`), returning the dependent
 /// `OrderedType.Compare lt eq x y` sig -- a different C++ type. Only
-/// OK::compare is guarded below; Ordered::compare must extract and compile
+/// `OK::compare` is guarded below; `Ordered::compare` must extract and compile
 /// unaffected.
 struct OK {
   /// An ordinary structural comparator returning the plain extraction primitive
@@ -39,9 +39,9 @@ struct OK {
   static Comparison compare(const Nat &x, const Nat &y);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -139,10 +139,10 @@ public:
 
 struct Ordered {
   /// Unrelated type and module -- never mentioned in the `Crane Guard Compare`
-  /// directive below. Its Ordered::compare happens to share the trailing label
-  /// "compare" with OK::compare, which is all the Label-keyed table looks at.
-  /// Mimics the real `UsualOrderedType`-module shape used by parse-a-lot's SLL
-  /// prediction cache/set comparators.
+  /// directive below. Its `Ordered::compare` happens to share the trailing
+  /// label "compare" with `OK::compare`, which is all the Label-keyed table
+  /// looks at. Mimics the real `UsualOrderedType`-module shape used by
+  /// parse-a-lot's SLL prediction cache/set comparators.
   enum class T { A, B };
 
   template <typename P> static P t_rect(P f, P f0, T t0) {

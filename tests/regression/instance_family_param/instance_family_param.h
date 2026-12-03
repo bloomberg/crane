@@ -29,9 +29,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -88,28 +88,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
@@ -124,9 +117,9 @@ concept Functor = requires {
 };
 
 struct InstanceFamilyParam {
-  template <Functor FunctorI, typename A, typename B, typename F0>
+  template <Functor FunctorI, typename A, typename B, typename F>
   static typename FunctorI::template F<B>
-  fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+  fmap(F &&x, typename FunctorI::template F<A> x0) {
     return FunctorI::template fmap<A, B>(x, std::move(x0));
   }
 
@@ -137,11 +130,10 @@ struct InstanceFamilyParam {
     // ACCESSORS
     box<E, A> clone() const { return {a}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator box<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU1 {
-        if constexpr (crane_convertible<CraneU1, const A &>) {
-          return crane_convert<CraneU1>(a);
+    template <typename U0, typename U1> operator box<U0, U1>() const {
+      return {[&]() -> U1 {
+        if constexpr (crane_convertible<U1, const A &>) {
+          return crane_convert<U1>(a);
         } else {
           throw std::logic_error("unreachable: inactive constructor field at "
                                  "this instantiation");
@@ -153,26 +145,25 @@ struct InstanceFamilyParam {
     static box<E, A> box0(A a) { return {std::move(a)}; }
   };
 
-  template <typename E, typename A, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &>
-  static P box_rect(F0 &&f, const box<E, A> &b0) {
+  template <typename E, typename A, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &>
+  static P box_rect(F &&f, const box<E, A> &b0) {
     const auto &[a] = b0;
     return f(a);
   }
 
-  template <typename E, typename A, typename P, typename F0>
-  static P box_rec(F0 &&f, const box<E, A> &b0) {
+  template <typename E, typename A, typename P, typename F>
+  static P box_rec(F &&f, const box<E, A> &b0) {
     return box_rect<E, A, P>(f, b0);
   }
 
   template <typename T1> struct Functor_box {
-    template <typename CraneA0> using F = box<T1, CraneA0>;
+    template <typename A0> using F = box<T1, A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static box<T1, CraneA1> fmap(crane::fn<CraneA1(CraneA0)> f,
-                                 box<T1, CraneA0> b0) {
+    template <typename A0, typename A1>
+    static box<T1, A1> fmap(crane::fn<A1(A0)> f, box<T1, A0> b0) {
       auto &[a] = b0;
-      return box<T1, CraneA1>::box0(f(std::move(a)));
+      return box<T1, A1>::box0(f(std::move(a)));
     }
   };
 

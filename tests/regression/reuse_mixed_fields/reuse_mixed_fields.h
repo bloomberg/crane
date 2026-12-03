@@ -49,11 +49,11 @@ struct ReuseMixedFields {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &,
                                    const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &, const uint64_t &>
-  static P payload_rect(F0 &&f, F1 &&f0, const payload &p) {
+             std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
+  static P payload_rect(F &&f, G &&f0, const payload &p) {
     if (std::holds_alternative<payload::AsNat>(p.v())) {
       const auto &[n, n0] = std::get<payload::AsNat>(p.v());
       return f(n, n0);
@@ -63,8 +63,8 @@ struct ReuseMixedFields {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P payload_rec(F0 &&f, F1 &&f0, const payload &p) {
+  template <typename P, typename F, typename G>
+  static P payload_rec(F &&f, G &&f0, const payload &p) {
     return payload_rect<P>(f, f0, p);
   }
 
@@ -76,8 +76,7 @@ struct ReuseMixedFields {
   /// field + 1000 = 1020. Correct: Match sees AsPair -\> returns first field =
   /// 20.
   static inline const uint64_t test1 = []() {
-    auto &&_sv =
-        swap_tag_or_id(payload::asnat(UINT64_C(10), UINT64_C(20)), true);
+    auto &&_sv = swap_tag_or_id(payload::asnat(10, 20), true);
     if (std::holds_alternative<payload::AsNat>(_sv.v())) {
       const auto &[a, _] = std::get<payload::AsNat>(_sv.v());
       return a + 1000;
@@ -91,8 +90,8 @@ struct ReuseMixedFields {
   /// (wrong tag), second swap matches AsNat -\> returns AsNat 5 6 (right tag
   /// but swapped fields).
   static inline const uint64_t test2 = []() {
-    auto &&_sv = swap_tag_or_id(
-        swap_tag_or_id(payload::asnat(UINT64_C(5), UINT64_C(6)), true), true);
+    auto &&_sv =
+        swap_tag_or_id(swap_tag_or_id(payload::asnat(5, 6), true), true);
     if (std::holds_alternative<payload::AsNat>(_sv.v())) {
       const auto &[a, b] = std::get<payload::AsNat>(_sv.v());
       return a * 10 + b;

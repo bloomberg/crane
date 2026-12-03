@@ -180,11 +180,11 @@ struct RecursorSelfCallNoMotive {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1, typename F2, typename F3,
-            typename F4, typename F5>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const bool &>
-  static P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J, typename K>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const bool &>
+  static P expr_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4,
                      const expr &e) {
     if (std::holds_alternative<expr::Lit>(e.v())) {
       const auto &[n] = std::get<expr::Lit>(e.v());
@@ -213,11 +213,11 @@ struct RecursorSelfCallNoMotive {
     }
   }
 
-  template <typename P, typename F0, typename F1, typename F2, typename F3,
-            typename F4, typename F5>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const bool &>
-  static P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4,
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J, typename K>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const bool &>
+  static P expr_rec(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4,
                     const expr &e) {
     if (std::holds_alternative<expr::Lit>(e.v())) {
       const auto &[n] = std::get<expr::Lit>(e.v());

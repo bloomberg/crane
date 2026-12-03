@@ -24,16 +24,14 @@ Comparison Nat::compare(const Nat::nat &n, const Nat::nat &m) {
   if (std::holds_alternative<Nat::nat::O>(n.v())) {
     if (std::holds_alternative<Nat::nat::O>(m.v())) {
       return Comparison::EQ;
-    } else {
-      return Comparison::LT;
     }
+    return Comparison::LT;
   } else {
     const auto &[n_] = std::get<Nat::nat::S>(n.v());
     if (std::holds_alternative<Nat::nat::O>(m.v())) {
       return Comparison::GT;
-    } else {
-      const auto &[m_] = std::get<Nat::nat::S>(m.v());
-      return compare(*n_, *m_);
     }
+    const auto &[m_] = std::get<Nat::nat::S>(m.v());
+    return compare(*n_, *m_);
   }
 }

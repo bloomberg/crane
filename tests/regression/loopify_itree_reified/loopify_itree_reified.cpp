@@ -3,7 +3,7 @@
 uint64_t
 LoopifyItreeReified::count_taus(uint64_t fuel,
                                 const std::shared_ptr<ITree<uint64_t>> &t) {
-  // Explicit stack for the non-tail recursion of count_taus.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     std::shared_ptr<ITree<uint64_t>> t;
     uint64_t fuel;

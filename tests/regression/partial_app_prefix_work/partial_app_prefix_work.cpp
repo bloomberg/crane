@@ -93,8 +93,10 @@ uint64_t PartialAppPrefixWork::run(uint64_t n) {
                  },
                  [](uint64_t x) { return x; }))
              .template fold_left<uint64_t>(
-             [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-             UINT64_C(0));
+                 [](uint64_t _x0, uint64_t _x1) -> uint64_t {
+                   return _x0 + _x1;
+                 },
+                 UINT64_C(0));
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {

@@ -7,7 +7,9 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -26,7 +28,7 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -50,17 +52,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -76,6 +77,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -107,52 +116,37 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 /// `comb` recurses in the first argument of `bind`, so `Set Crane Loopify`
@@ -192,15 +186,15 @@ struct LoopifyFrameLambdaType {
 
     explicit res(Ok _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    res(const res<CraneU> &_other)
+    template <typename U>
+    res(const res<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename res<CraneU>::Err>(_other.v())) {
+            if (std::holds_alternative<typename res<U>::Err>(_other.v())) {
               return Err{};
             } else {
-              const auto &[x] = std::get<typename res<CraneU>::Ok>(_other.v());
+              const auto &[x] = std::get<typename res<U>::Ok>(_other.v());
               return Ok{[&]() -> X {
-                if constexpr (crane_convertible<X, const CraneU &>) {
+                if constexpr (crane_convertible<X, const U &>) {
                   return crane_convert<X>(x);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -222,21 +216,19 @@ struct LoopifyFrameLambdaType {
   };
 
   struct Monad_res {
-    template <typename CraneA0> using m = res<CraneA0>;
+    template <typename A0> using m = res<A0>;
 
-    template <typename CraneA0> static res<CraneA0> ret(CraneA0 x) {
-      return res<CraneA0>::ok(std::move(x));
+    template <typename A0> static res<A0> ret(A0 x) {
+      return res<A0>::ok(std::move(x));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static res<CraneA1> bind(res<CraneA0> c,
-                             crane::fn<res<CraneA1>(CraneA0)> k) {
-      if (std::holds_alternative<typename res<CraneA0>::Err>(c.v_mut())) {
-        return res<CraneA1>::err();
-      } else {
-        auto &[x] = std::get<typename res<CraneA0>::Ok>(c.v_mut());
-        return k(std::move(x));
+    template <typename A0, typename A1>
+    static res<A1> bind(res<A0> c, crane::fn<res<A1>(A0)> k) {
+      if (std::holds_alternative<typename res<A0>::Err>(c.v())) {
+        return res<A1>::err();
       }
+      auto &[x] = std::get<typename res<A0>::Ok>(c.v_mut());
+      return k(std::move(x));
     }
   };
 
@@ -245,7 +237,7 @@ struct LoopifyFrameLambdaType {
   template <typename A, typename B>
   static res<std::pair<List<std::pair<A, B>>, List<B>>>
   comb(const List<A> &l1, const List<B> &l2) {
-    // Explicit stack for the non-tail recursion of comb.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<B> *l2;
       const List<A> *l1;
@@ -263,10 +255,9 @@ struct LoopifyFrameLambdaType {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l2_ptr, l1_ptr] = std::move(std::get<_call>(_popped));
+        const List<B> &l2 = *std::get<_call>(_popped).l2;
+        const List<A> &l1 = *std::get<_call>(_popped).l1;
         _stack.pop_back();
-        const List<B> &l2 = *l2_ptr;
-        const List<A> &l1 = *l1_ptr;
         if (std::holds_alternative<typename List<A>::Nil>(l1.v())) {
           if (std::holds_alternative<typename List<B>::Nil>(l2.v())) {
             _result = Monad_res::template ret<
@@ -279,12 +270,10 @@ struct LoopifyFrameLambdaType {
           }
         } else {
           const auto &[x, xs] = std::get<typename List<A>::Cons>(l1.v());
-          const List<A> &xs_value = *xs;
           if (std::holds_alternative<typename List<B>::Nil>(l2.v())) {
             _result = res<std::pair<List<std::pair<A, B>>, List<B>>>::err();
           } else {
             const auto &[y, ys] = std::get<typename List<B>::Cons>(l2.v());
-            const List<B> &ys_value = *ys;
             _stack.emplace_back(_after_comb{x, y});
             _stack.emplace_back(_call{ys.get(), xs.get()});
           }
@@ -318,8 +307,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

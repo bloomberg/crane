@@ -4,12 +4,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -107,19 +117,18 @@ struct StepFetchDecodeExec {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P instruction_rect(P f, F1 &&f0, const instruction &i) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P instruction_rect(P f, F &&f0, const instruction &i) {
     if (std::holds_alternative<instruction::NOP>(i.v())) {
       return f;
-    } else {
-      const auto &[n] = std::get<instruction::ADD_ACC>(i.v());
-      return f0(n);
     }
+    const auto &[n] = std::get<instruction::ADD_ACC>(i.v());
+    return f0(n);
   }
 
-  template <typename P, typename F1>
-  static P instruction_rec(P f, F1 &&f0, const instruction &i) {
+  template <typename P, typename F>
+  static P instruction_rec(P f, F &&f0, const instruction &i) {
     return instruction_rect<P>(std::move(f), f0, i);
   }
 
@@ -134,13 +143,7 @@ struct StepFetchDecodeExec {
   static state execute(const state &s, const instruction &i);
   static state step(const state &s);
   static inline const uint64_t t = []() {
-    state s1 = step(state{
-        UINT64_C(3), UINT64_C(0),
-        List<uint64_t>::cons(
-            UINT64_C(1),
-            List<uint64_t>::cons(
-                UINT64_C(6),
-                List<uint64_t>::cons(UINT64_C(0), List<uint64_t>::nil())))});
+    state s1 = step(state{3, 0, List<uint64_t>::of({1, 6, 0})});
     return s1.acc + s1.pc;
   }();
 };
@@ -149,17 +152,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

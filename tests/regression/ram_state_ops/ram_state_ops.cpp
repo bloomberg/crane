@@ -1,16 +1,16 @@
 #include "ram_state_ops.h"
 
 RamStateOps::state RamStateOps::reset_state(const RamStateOps::state &s) {
-  return state{s.state_regs, UINT64_C(0), false, UINT64_C(0),
-               List<uint64_t>::nil(), s.state_ram, default_sel, s.state_rom};
+  return state{s.state_regs, 0, false, 0, List<uint64_t>::nil(), s.state_ram,
+               default_sel, s.state_rom};
 }
 
 uint64_t RamStateOps::get_main(const RamStateOps::ram_reg &rg, uint64_t i) {
-  return ListDef::nth<uint64_t>(i, rg.reg_main, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_main, 0);
 }
 
 uint64_t RamStateOps::get_stat(const RamStateOps::ram_reg &rg, uint64_t i) {
-  return ListDef::nth<uint64_t>(i, rg.reg_status, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_status, 0);
 }
 
 RamStateOps::ram_reg

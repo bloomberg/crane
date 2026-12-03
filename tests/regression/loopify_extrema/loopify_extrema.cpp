@@ -1,7 +1,7 @@
 #include "loopify_extrema.h"
 
 uint64_t LoopifyExtrema::maximum(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of maximum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -17,15 +17,13 @@ uint64_t LoopifyExtrema::maximum(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
         const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
-        auto &&_sv = *xs;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
           _result = std::move(x);
         } else {
           _stack.emplace_back(_after_maximum{x});
@@ -47,7 +45,7 @@ uint64_t LoopifyExtrema::maximum(const List<uint64_t> &l) {
 }
 
 uint64_t LoopifyExtrema::minimum(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of minimum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -63,15 +61,13 @@ uint64_t LoopifyExtrema::minimum(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
         const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
-        auto &&_sv = *xs;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
           _result = std::move(x);
         } else {
           _stack.emplace_back(_after_minimum{x});
@@ -93,7 +89,7 @@ uint64_t LoopifyExtrema::minimum(const List<uint64_t> &l) {
 }
 
 std::pair<uint64_t, uint64_t> LoopifyExtrema::minmax(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of minmax.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -109,15 +105,13 @@ std::pair<uint64_t, uint64_t> LoopifyExtrema::minmax(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
         const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
-        auto &&_sv = *xs;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
           _result = std::make_pair(x, x);
         } else {
           _stack.emplace_back(_after_minmax{x});
@@ -136,77 +130,59 @@ std::pair<uint64_t, uint64_t> LoopifyExtrema::minmax(const List<uint64_t> &l) {
 
 uint64_t LoopifyExtrema::lex_compare(const List<uint64_t> &l1,
                                      const List<uint64_t> &l2) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l2 = &l2;
   const List<uint64_t> *cur_l1 = &l1;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l1->v())) {
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
-        return 0;
-      } else {
-        return 1;
-      }
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
-        return 2;
-      } else {
-        const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
-        if (x < y) {
-          return 1;
-        }
-        if (y < x) {
-          return 2;
-        }
-        cur_l2 = ys.get();
-        cur_l1 = xs.get();
-      }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l1->v())) {
+    const auto &[x, xs] = *c;
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
+      return 2;
     }
+    const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
+    if (x < y) {
+      return 1;
+    }
+    if (y < x) {
+      return 2;
+    }
+    cur_l2 = ys.get();
+    cur_l1 = xs.get();
   }
+  if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
+    return 0;
+  }
+  return 1;
 }
 
 bool LoopifyExtrema::all_equal(const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
       return true;
+    }
+    const auto &[y, _] = std::get<List<uint64_t>::Cons>(xs->v());
+    if (x == y) {
+      cur_l = xs.get();
     } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv0 = *xs;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-        return true;
-      } else {
-        const auto &[y, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        if (x == y) {
-          cur_l = xs.get();
-        } else {
-          return false;
-        }
-      }
+      return false;
     }
   }
+  return true;
 }
 
 bool LoopifyExtrema::is_sorted(const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
       return true;
+    }
+    const auto &[y, _] = std::get<List<uint64_t>::Cons>(xs->v());
+    if (x <= y) {
+      cur_l = xs.get();
     } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv0 = *xs;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-        return true;
-      } else {
-        const auto &[y, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        if (x <= y) {
-          cur_l = xs.get();
-        } else {
-          return false;
-        }
-      }
+      return false;
     }
   }
+  return true;
 }

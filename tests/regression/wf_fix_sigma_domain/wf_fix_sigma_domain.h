@@ -43,19 +43,18 @@ template <typename A, typename B> struct sigma {
   B pr2;
 
   // ACCESSORS
-  template <typename CraneU0, typename CraneU1>
-  operator sigma<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(pr1);
+  template <typename U0, typename U1> operator sigma<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(pr1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const B &>) {
-                return crane_convert<CraneU1>(pr2);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const B &>) {
+                return crane_convert<U1>(pr2);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -65,8 +64,8 @@ template <typename A, typename B> struct sigma {
 };
 
 struct WfFixSigmaDomain {
-  template <typename F2>
-  static uint64_t sw_functional(uint64_t a, uint64_t b, F2 &&sw0) {
+  template <typename F>
+  static uint64_t sw_functional(uint64_t a, uint64_t b, F &&sw0) {
     if (a == 0) {
       return b;
     }
@@ -143,9 +142,9 @@ struct WfFixSigmaDomain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P sw_graph_rect(F0 &&f, F1 &&f0, uint64_t, uint64_t, uint64_t,
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P sw_graph_rect(F &&f, G &&f0, uint64_t, uint64_t, uint64_t,
                          const sw_graph &s) {
     if (std::holds_alternative<sw_graph::Sw_graph_equation_1>(s.v())) {
       const auto &[b] = std::get<sw_graph::Sw_graph_equation_1>(s.v());
@@ -158,11 +157,11 @@ struct WfFixSigmaDomain {
 
   static sw_graph sw_graph_correct(uint64_t a, uint64_t b);
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &, const uint64_t &,
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &,
                                    P>
-  static P sw_elim(F0 &&f, F1 &&f0, uint64_t a, uint64_t b) {
+  static P sw_elim(F &&f, G &&f0, uint64_t a, uint64_t b) {
     auto f1_impl = [&](auto &_self_f1, uint64_t, uint64_t, uint64_t,
                        const sw_graph &s) -> P {
       if (std::holds_alternative<sw_graph::Sw_graph_equation_1>(s.v())) {
@@ -179,8 +178,8 @@ struct WfFixSigmaDomain {
     return f1_impl(f1_impl, a, b, _x2, s0);
   }
 
-  template <typename F0, typename F1>
-  static crane::obj FunctionalElimination_sw(F0 &&f, F1 &&f0, uint64_t a,
+  template <typename F, typename G>
+  static crane::obj FunctionalElimination_sw(F &&f, G &&f0, uint64_t a,
                                              uint64_t b) {
     return sw_elim(f, f0, a, b);
   }

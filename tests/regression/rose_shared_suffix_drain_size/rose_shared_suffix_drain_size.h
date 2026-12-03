@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -144,12 +144,12 @@ struct RoseSharedSuffixDrainSize {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0> static P rose_rect(F0 &&f, const rose &r) {
+  template <typename P, typename F> static P rose_rect(F &&f, const rose &r) {
     const auto &[n, l] = std::get<rose::Node>(r.v());
     return f(n, *l);
   }
 
-  template <typename P, typename F0> static P rose_rec(F0 &&f, const rose &r) {
+  template <typename P, typename F> static P rose_rec(F &&f, const rose &r) {
     return rose_rect<P>(f, r);
   }
 

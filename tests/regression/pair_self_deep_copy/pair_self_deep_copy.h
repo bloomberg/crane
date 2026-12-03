@@ -82,18 +82,17 @@ struct PairSelfDeepCopy {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P chain_rect(P f, F1 &&f0, const chain &c) {
+  template <typename P, typename F>
+  static P chain_rect(P f, F &&f0, const chain &c) {
     if (std::holds_alternative<chain::Stop>(c.v())) {
       return f;
-    } else {
-      const auto &[p] = std::get<chain::Link>(c.v());
-      return f0(*p);
     }
+    const auto &[p] = std::get<chain::Link>(c.v());
+    return f0(*p);
   }
 
-  template <typename P, typename F1>
-  static P chain_rec(P f, F1 &&f0, const chain &c) {
+  template <typename P, typename F>
+  static P chain_rec(P f, F &&f0, const chain &c) {
     return chain_rect<P>(std::move(f), f0, c);
   }
 

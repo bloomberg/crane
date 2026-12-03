@@ -191,9 +191,9 @@ template <Elem E> struct MutualTree {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 tree_rect(F0 &&f, F1 &&f0, const tree &t0) {
+  template <typename T1, typename F, typename G>
+    requires std::is_invocable_r_v<T1, F &, const uint64_t &>
+  static T1 tree_rect(F &&f, G &&f0, const tree &t0) {
     if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
       const auto &[n] = std::get<typename tree::Leaf>(t0.v());
       return f(n);
@@ -203,42 +203,39 @@ template <Elem E> struct MutualTree {
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 tree_rec(F0 &&f, F1 &&f0, const tree &t0) {
+  template <typename T1, typename F, typename G>
+  static T1 tree_rec(F &&f, G &&f0, const tree &t0) {
     return tree_rect<T1>(f, f0, t0);
   }
 
-  template <typename T1, typename F1>
-  static T1 forest_rect(T1 f, F1 &&f0, const forest &f1) {
+  template <typename T1, typename F>
+  static T1 forest_rect(T1 f, F &&f0, const forest &f1) {
     if (std::holds_alternative<typename forest::FNil>(f1.v())) {
       return f;
-    } else {
-      const auto &[t0, f2] = std::get<typename forest::FCons>(f1.v());
-      return f0(*t0, *f2, forest_rect<T1>(std::move(f), f0, *f2));
     }
+    const auto &[t0, f2] = std::get<typename forest::FCons>(f1.v());
+    return f0(*t0, *f2, forest_rect<T1>(std::move(f), f0, *f2));
   }
 
-  template <typename T1, typename F1>
-  static T1 forest_rec(T1 f, F1 &&f0, const forest &f1) {
+  template <typename T1, typename F>
+  static T1 forest_rec(T1 f, F &&f0, const forest &f1) {
     return forest_rect<T1>(std::move(f), f0, f1);
   }
 
   static uint64_t tree_size(const tree &t0) {
     if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
       return 1;
-    } else {
-      const auto &[_, f] = std::get<typename tree::Node>(t0.v());
-      return 1 + forest_size(*f);
     }
+    const auto &[_, f] = std::get<typename tree::Node>(t0.v());
+    return 1 + forest_size(*f);
   }
 
   static uint64_t forest_size(const forest &f) {
     if (std::holds_alternative<typename forest::FNil>(f.v())) {
       return 0;
-    } else {
-      const auto &[t0, rest] = std::get<typename forest::FCons>(f.v());
-      return tree_size(*t0) + forest_size(*rest);
     }
+    const auto &[t0, rest] = std::get<typename forest::FCons>(f.v());
+    return tree_size(*t0) + forest_size(*rest);
   }
 
   static uint64_t tree_sum(const tree &t0) {
@@ -254,19 +251,18 @@ template <Elem E> struct MutualTree {
   static uint64_t forest_sum(const forest &f) {
     if (std::holds_alternative<typename forest::FNil>(f.v())) {
       return 0;
-    } else {
-      const auto &[t0, rest] = std::get<typename forest::FCons>(f.v());
-      return tree_sum(*t0) + forest_sum(*rest);
     }
+    const auto &[t0, rest] = std::get<typename forest::FCons>(f.v());
+    return tree_sum(*t0) + forest_sum(*rest);
   }
 
   static const tree &leaf1() {
-    static const tree v = tree::leaf(UINT64_C(1));
+    static const tree v = tree::leaf(1);
     return v;
   }
 
   static const tree &leaf2() {
-    static const tree v = tree::leaf(UINT64_C(2));
+    static const tree v = tree::leaf(2);
     return v;
   }
 
@@ -277,7 +273,7 @@ template <Elem E> struct MutualTree {
   }
 
   static const tree &sample_tree() {
-    static const tree v = tree::node(UINT64_C(0), small_forest());
+    static const tree v = tree::node(0, small_forest());
     return v;
   }
 };

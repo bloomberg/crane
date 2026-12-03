@@ -5,12 +5,14 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -38,6 +40,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -70,24 +80,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -109,17 +109,14 @@ struct StackOps {
       is_none(pop_stack(state_basic{List<uint64_t>::nil()}).first);
   static inline const uint64_t some_addr =
       option_or_zero(pop_stack(state_basic{List<uint64_t>::cons(
-          UINT64_C(9),
-          List<uint64_t>::cons(UINT64_C(8), List<uint64_t>::nil()))})
+          9, List<uint64_t>::cons(8, List<uint64_t>::nil()))})
                          .first);
   static std::pair<std::optional<uint64_t>, state_with_acc>
   pop_stack_acc(const state_with_acc &s);
   static inline const uint64_t pop_acc_test = []() -> uint64_t {
     auto [o, s_] = pop_stack_acc(state_with_acc{
-        List<uint64_t>::cons(
-            UINT64_C(9),
-            List<uint64_t>::cons(UINT64_C(8), List<uint64_t>::nil())),
-        UINT64_C(3)});
+        List<uint64_t>::cons(9, List<uint64_t>::cons(8, List<uint64_t>::nil())),
+        3});
     if (o.has_value()) {
       const uint64_t &a = *o;
       return a + s_.stack_with_acc.length() + s_.acc;
@@ -131,35 +128,16 @@ struct StackOps {
   static uint64_t top_or_zero(const state_basic &s);
   static inline const uint64_t empty_len =
       push_stack(state_basic{List<uint64_t>::nil()}, 12).stack_basic.length();
-  static inline const uint64_t overflow_head = top_or_zero(push_stack(
-      state_basic{List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())))},
-      9));
+  static inline const uint64_t overflow_head =
+      top_or_zero(push_stack(state_basic{List<uint64_t>::of({1, 2, 3})}, 9));
   static inline const uint64_t overflow_len =
-      push_stack(
-          state_basic{List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(
-                  UINT64_C(2),
-                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())))},
-          9)
+      push_stack(state_basic{List<uint64_t>::of({1, 2, 3})},
+                 9)
           .stack_basic.length();
   static state_basic push_stack_cap(const state_basic &s, uint64_t addr);
   static inline const uint64_t push_cap_test =
-      push_stack_cap(
-          state_basic{
-              List<uint64_t>::cons(
-                  UINT64_C(10),
-                  List<uint64_t>::cons(
-                      UINT64_C(20),
-                      List<uint64_t>::cons(
-                          UINT64_C(30),
-                          List<uint64_t>::cons(UINT64_C(40),
-                                               List<uint64_t>::nil()))))},
-          7)
+      push_stack_cap(state_basic{List<uint64_t>::of({10, 20, 30, 40})},
+                     7)
           .stack_basic.length();
   static inline const std::pair<
       std::pair<std::pair<std::pair<uint64_t, bool>, uint64_t>,

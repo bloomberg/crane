@@ -41,9 +41,9 @@ struct Ascii0 {
   static Nat nat_of_ascii(char a);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -100,28 +100,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 
   Nat add(Nat m) const {
@@ -130,29 +123,22 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -212,11 +198,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -291,9 +277,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way, by extending
-/// the positive datatype with a zero. Numbers in N will also be denoted using a
-/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// `N` is a datatype representing natural numbers in a binary way, by extending
+/// the `positive` datatype with a zero. Numbers in `N` will also be denoted
+/// using a decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`.
 struct N {
   // TYPES
   struct N0 {};
@@ -328,10 +314,10 @@ public:
 };
 
 struct Pos {
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
-             std::is_invocable_r_v<A, F0 &, A &, A &>
-  static A iter_op(F0 &&op, const Positive &p, A a) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A> &&
+             std::is_invocable_r_v<A, F &, A &, A &>
+  static A iter_op(F &&op, const Positive &p, A a) {
     if (std::holds_alternative<Positive::XI>(p.v())) {
       const auto &[p0] = std::get<Positive::XI>(p.v());
       return op(a, iter_op<A>(op, *p0, op(a, a)));
@@ -348,7 +334,7 @@ struct Pos {
 
 struct BinNat {
   static N add(const N &n, const N &m);
-  /// Multiplication
+  /// Multiplication.
   static N mul(const N &n, const N &m);
   /// Translation from `N` to `nat` and back.
   static Nat to_nat(const N &a);
@@ -360,5 +346,6 @@ struct AsciiCharWithoutBoolMapping {
                         (false ? 8 : 0) | (false ? 16 : 0) | (false ? 32 : 0) |
                         (true ? 64 : 0) | (false ? 128 : 0));
   static inline const bool code_is_66 =
-      Ascii0::nat_of_ascii(c).eqb(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+      Ascii0::nat_of_ascii(c)
+          .eqb(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 };

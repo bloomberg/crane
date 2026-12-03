@@ -38,18 +38,18 @@ struct ErasedFieldDangle {
       return crane_any_cast<A>(x);
     }
 
-    template <typename P, typename S, typename F0> P box_rec(F0 &&f) const {
+    template <typename P, typename S, typename F> P box_rec(F &&f) const {
       const auto &[a] = *this;
       return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<S>(a)));
     }
 
-    template <typename P, typename S, typename F0> P box_rect(F0 &&f) const {
+    template <typename P, typename S, typename F> P box_rect(F &&f) const {
       const auto &[a] = *this;
       return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<S>(a)));
     }
   };
 
-  /// Nested boxes: box of box
+  /// Nested boxes: box of box.
   static inline const box nested_box =
       box::mkbox(std::make_pair(UINT64_C(42), UINT64_C(58)));
   static inline const uint64_t test_unbox_nested = []() {
@@ -57,13 +57,13 @@ struct ErasedFieldDangle {
         nested_box.template unbox<std::pair<uint64_t, uint64_t>>();
     return p.first + p.second;
   }();
-  /// Use unboxed value in a computation
+  /// Use unboxed value in a computation.
   static inline const uint64_t test_unbox_compute = []() {
     uint64_t x = box::mkbox(UINT64_C(10)).template unbox<uint64_t>();
     uint64_t y = box::mkbox(UINT64_C(20)).template unbox<uint64_t>();
     return x + y;
   }();
-  /// Chain unbox through multiple let bindings
+  /// Chain unbox through multiple let bindings.
   static inline const uint64_t test_chain_unbox = []() {
     box b1 = box::mkbox(UINT64_C(5));
     box b2 =
@@ -74,14 +74,14 @@ struct ErasedFieldDangle {
                    UINT64_C(20));
     return b3.template unbox<uint64_t>();
   }();
-  /// Pass unboxed value to a higher-order function
+  /// Pass unboxed value to a higher-order function.
   static inline const uint64_t test_hof_unbox = []() {
     box b = box::mkbox(
         crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x * 2; }));
     return b.template unbox<crane::fn<uint64_t(uint64_t)>>()(UINT64_C(21));
   }();
 
-  /// Existential container: hide the type
+  /// Existential container: hide the type.
   struct exists_box {
     // DATA
     crane::obj a;
@@ -100,11 +100,11 @@ struct ErasedFieldDangle {
       return f(x);
     }
 
-    template <typename P, typename F0> P exists_box_rec(F0 &&f) const {
+    template <typename P, typename F> P exists_box_rec(F &&f) const {
       return this->template exists_box_rect<P>(f);
     }
 
-    template <typename P, typename F0> P exists_box_rect(F0 &&f) const {
+    template <typename P, typename F> P exists_box_rect(F &&f) const {
       const auto &[a, n] = *this;
       return crane_any_cast<P>(f(a, n));
     }

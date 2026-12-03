@@ -5,13 +5,15 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -39,6 +41,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -72,14 +82,12 @@ public:
 
   /// find whether a boolean function is satisfied by all the elements of a
   /// list.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<bool, F0 &, A &>
-  bool forallb(F0 &&f) const {
+  template <typename F>
+    requires std::is_invocable_r_v<bool, F &, A &>
+  bool forallb(F &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of forallb.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -97,11 +105,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = true;
         } else {
-          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[a, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_forallb{a});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -157,10 +164,10 @@ struct ProgramTargetsRegionScan {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P instruction_rect(F0 &&f, F1 &&f0, P f1, const instruction &i) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &>
+  static P instruction_rect(F &&f, G &&f0, P f1, const instruction &i) {
     if (std::holds_alternative<instruction::JUN>(i.v())) {
       const auto &[n] = std::get<instruction::JUN>(i.v());
       return f(n);
@@ -172,8 +179,8 @@ struct ProgramTargetsRegionScan {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P instruction_rec(F0 &&f, F1 &&f0, P f1, const instruction &i) {
+  template <typename P, typename F, typename G>
+  static P instruction_rec(F &&f, G &&f0, P f1, const instruction &i) {
     return instruction_rect<P>(f, f0, std::move(f1), i);
   }
 
@@ -188,13 +195,9 @@ struct ProgramTargetsRegionScan {
   static bool program_targets_okb(const List<instruction> &prog,
                                   const layout &l);
   static inline const uint64_t t = []() {
-    layout l = layout{UINT64_C(200), UINT64_C(20)};
-    List<instruction> p = List<instruction>::cons(
-        instruction::nop(),
-        List<instruction>::cons(
-            instruction::jun(UINT64_C(205)),
-            List<instruction>::cons(instruction::jms(UINT64_C(218)),
-                                    List<instruction>::nil())));
+    layout l = layout{200, 20};
+    List<instruction> p = List<instruction>::of(
+        {instruction::nop(), instruction::jun(205), instruction::jms(218)});
     if (program_targets_okb(p, l)) {
       return UINT64_C(1);
     } else {

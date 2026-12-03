@@ -18,7 +18,7 @@ concept Sz = requires {
 
 struct InstanceAtFunctionType {
   struct SzN {
-    constexpr static uint64_t sz(uint64_t n) { return n; }
+    static constexpr uint64_t sz(uint64_t n) { return n; }
   };
 
   static_assert(Sz<SzN, uint64_t>);
@@ -39,5 +39,5 @@ struct InstanceAtFunctionType {
 
   static inline const uint64_t go =
       both<SzF, SzN, uint64_t, crane::fn<uint64_t(uint64_t)>>(
-          UINT64_C(3), [](uint64_t n) { return n + 4; });
+          3, [](uint64_t n) { return n + 4; });
 };

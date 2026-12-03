@@ -32,9 +32,9 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -91,32 +91,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -140,17 +133,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -203,24 +195,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = Nat::o();
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        cur = l_.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      auto _cell = typename Nat::S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
+      cur = l_.get();
     }
+    auto _value = Nat::o();
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -228,9 +213,9 @@ public:
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 template <typename I>
@@ -297,15 +282,14 @@ struct PromotedFieldCtorTargInLambda {
 
     explicit memS(Mget _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU0, typename CraneU1>
-    memS(const memS<CraneU0, CraneU1> &_other)
+    template <typename U0, typename U1>
+    memS(const memS<U0, U1> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename memS<CraneU0, CraneU1>::Mret>(
-                    _other.v())) {
+            if (std::holds_alternative<typename memS<U0, U1>::Mret>(_other.v())) {
               const auto &[a0] =
-                  std::get<typename memS<CraneU0, CraneU1>::Mret>(_other.v());
+                  std::get<typename memS<U0, U1>::Mret>(_other.v());
               return Mret{[&]() -> X {
-                if constexpr (crane_convertible<X, const CraneU1 &>) {
+                if constexpr (crane_convertible<X, const U1 &>) {
                   return crane_convert<X>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -313,14 +297,13 @@ struct PromotedFieldCtorTargInLambda {
                 }
               }()};
             } else if (
-                std::holds_alternative<typename memS<CraneU0, CraneU1>::Mub>(
-                    _other.v())) {
+                std::holds_alternative<typename memS<U0, U1>::Mub>(_other.v())) {
               const auto &[a0] =
-                  std::get<typename memS<CraneU0, CraneU1>::Mub>(_other.v());
+                  std::get<typename memS<U0, U1>::Mub>(_other.v());
               return Mub{a0};
             } else {
               const auto &[a0] =
-                  std::get<typename memS<CraneU0, CraneU1>::Mget>(_other.v());
+                  std::get<typename memS<U0, U1>::Mget>(_other.v());
               return Mget{crane_convert<crane::fn<memS<S, X>(S)>>(a0)};
             }
           }()) {}
@@ -360,9 +343,9 @@ struct PromotedFieldCtorTargInLambda {
     }
   }
 
-  template <typename S, typename X, typename P, typename F0, typename F1,
-            typename F2>
-  static P memS_rec(F0 &&f, F1 &&f0, F2 &&f1, const memS<S, X> &m) {
+  template <typename S, typename X, typename P, typename F, typename G,
+            typename H>
+  static P memS_rec(F &&f, G &&f0, H &&f1, const memS<S, X> &m) {
     return memS_rect<S, X, P>(f, f0, f1, m);
   }
 
@@ -385,16 +368,15 @@ struct PromotedFieldCtorTargInLambda {
   }
 
   template <typename T1> struct memS_mon {
-    template <typename CraneA0> using m = memS<T1, CraneA0>;
+    template <typename A0> using m = memS<T1, A0>;
 
-    template <typename CraneA0> static memS<T1, CraneA0> ret(CraneA0 x) {
-      return memS<T1, CraneA0>::mret(std::move(x));
+    template <typename A0> static memS<T1, A0> ret(A0 x) {
+      return memS<T1, A0>::mret(std::move(x));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static memS<T1, CraneA1> bind(memS<T1, CraneA0> a0,
-                                  crane::fn<memS<T1, CraneA1>(CraneA0)> a1) {
-      return memS_bind<T1, CraneA0, CraneA1>(a0, std::move(a1));
+    template <typename A0, typename A1>
+    static memS<T1, A1> bind(memS<T1, A0> a0, crane::fn<memS<T1, A1>(A0)> a1) {
+      return memS_bind<T1, A0, A1>(a0, std::move(a1));
     }
   };
 
@@ -492,8 +474,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

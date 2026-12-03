@@ -23,11 +23,9 @@ ClosureRecursiveBuild::apply_first(const ClosureRecursiveBuild::fn_list &fl,
                                    uint64_t x) {
   if (std::holds_alternative<ClosureRecursiveBuild::fn_list::FNil>(fl.v())) {
     return 0;
-  } else {
-    const auto &[f, _] =
-        std::get<ClosureRecursiveBuild::fn_list::FCons>(fl.v());
-    return f(x);
   }
+  const auto &[f, _] = std::get<ClosureRecursiveBuild::fn_list::FCons>(fl.v());
+  return f(x);
 }
 
 uint64_t
@@ -35,9 +33,8 @@ ClosureRecursiveBuild::apply_all_sum(const ClosureRecursiveBuild::fn_list &fl,
                                      uint64_t x) {
   if (std::holds_alternative<ClosureRecursiveBuild::fn_list::FNil>(fl.v())) {
     return 0;
-  } else {
-    const auto &[f, rest] =
-        std::get<ClosureRecursiveBuild::fn_list::FCons>(fl.v());
-    return f(x) + apply_all_sum(*rest, x);
   }
+  const auto &[f, rest] =
+      std::get<ClosureRecursiveBuild::fn_list::FCons>(fl.v());
+  return f(x) + apply_all_sum(*rest, x);
 }

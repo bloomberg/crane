@@ -18,10 +18,10 @@
 #include <utility>
 
 struct TwiceComposedFnDestination {
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A> &&
-             std::is_invocable_r_v<A, F0 &, const A &>
-  static A twice(F0 &&f, const A &x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A twice(F &&f, const A &x) {
     return f(f(x));
   }
 

@@ -9,7 +9,6 @@ uint64_t STSwappedRefPairRead::g() {
           std::make_pair(UINT64_C(5), UINT64_C(7)));
   uint64_t k = 3;
   uint64_t acc = 2;
-  // Tail recursion as a loop.
   std::shared_ptr<std::pair<uint64_t, uint64_t>> cur_q = r1;
   std::shared_ptr<std::pair<uint64_t, uint64_t>> cur_p = r0;
   uint64_t cur_acc = acc;

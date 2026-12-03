@@ -6,7 +6,7 @@
 #include <utility>
 #include <variant>
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -54,9 +54,9 @@ public:
 struct SumMatchConstVMut {
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -97,58 +97,58 @@ struct SumMatchConstVMut {
     return []() {
       std::pair<Sum<bool, bool>, uint64_t> w7 =
           std::make_pair(Sum<bool, bool>::inl(true), UINT64_C(0));
-      auto _once3 = [&]() {
+      auto add2 = [&]() {
         const Sum<bool, bool> &w8 = w7.first;
         if (std::holds_alternative<Sum<bool, bool>::Inl>(w8.v())) {
           const auto &[u] = std::get<Sum<bool, bool>::Inl>(w8.v());
-          auto _once1 = (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2);
-          return _once1 % UINT64_C(10007);
+          auto mul1 = (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2);
+          return mul1 % UINT64_C(10007);
         } else {
           const auto &[v] = std::get<Sum<bool, bool>::Inr>(w8.v());
-          auto _once2 =
+          auto add1 =
               (v ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2) + UINT64_C(1);
-          return _once2 % UINT64_C(10007);
+          return add1 % UINT64_C(10007);
         }
       }() * UINT64_C(5) + w7.second;
-      return _once3 % UINT64_C(10007);
+      return add2 % UINT64_C(10007);
     }();
   }();
   static inline const uint64_t t_2 = []() {
     return []() {
       std::pair<Sum<bool, uint64_t>, uint64_t> w7 =
-          std::make_pair(Sum<bool, uint64_t>::inr(UINT64_C(6)), UINT64_C(3));
-      auto _once3 = [&]() {
+          std::make_pair(Sum<bool, uint64_t>::inr(6), UINT64_C(3));
+      auto add2 = [&]() {
         const Sum<bool, uint64_t> &w8 = w7.first;
         if (std::holds_alternative<Sum<bool, uint64_t>::Inl>(w8.v())) {
           const auto &[u] = std::get<Sum<bool, uint64_t>::Inl>(w8.v());
-          auto _once1 = (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2);
-          return _once1 % UINT64_C(10007);
+          auto mul1 = (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2);
+          return mul1 % UINT64_C(10007);
         } else {
           const auto &[v] = std::get<Sum<bool, uint64_t>::Inr>(w8.v());
-          auto _once2 = v * 2 + 1;
-          return _once2 % UINT64_C(10007);
+          auto add1 = v * 2 + 1;
+          return add1 % UINT64_C(10007);
         }
       }() * UINT64_C(5) + w7.second;
-      return _once3 % UINT64_C(10007);
+      return add2 % UINT64_C(10007);
     }();
   }();
   static inline const uint64_t t_3 = []() {
     return []() {
-      std::pair<Sum<uint64_t, uint64_t>, uint64_t> w7 = std::make_pair(
-          Sum<uint64_t, uint64_t>::inl(UINT64_C(4)), UINT64_C(1));
-      auto _once3 = [&]() {
+      std::pair<Sum<uint64_t, uint64_t>, uint64_t> w7 =
+          std::make_pair(Sum<uint64_t, uint64_t>::inl(4), UINT64_C(1));
+      auto add2 = [&]() {
         const Sum<uint64_t, uint64_t> &w8 = w7.first;
         if (std::holds_alternative<Sum<uint64_t, uint64_t>::Inl>(w8.v())) {
           const auto &[u] = std::get<Sum<uint64_t, uint64_t>::Inl>(w8.v());
-          auto _once1 = u * 2;
-          return _once1 % UINT64_C(10007);
+          auto mul1 = u * 2;
+          return mul1 % UINT64_C(10007);
         } else {
           const auto &[v] = std::get<Sum<uint64_t, uint64_t>::Inr>(w8.v());
-          auto _once2 = v * 2 + 1;
-          return _once2 % UINT64_C(10007);
+          auto add1 = v * 2 + 1;
+          return add1 % UINT64_C(10007);
         }
       }() * UINT64_C(5) + w7.second;
-      return _once3 % UINT64_C(10007);
+      return add2 % UINT64_C(10007);
     }();
   }();
 };

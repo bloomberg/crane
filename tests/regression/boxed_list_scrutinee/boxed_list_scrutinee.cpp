@@ -21,7 +21,7 @@ uint64_t BoxedListScrutinee::head_of(uint64_t n) {
 uint64_t BoxedListScrutinee::sum_of(uint64_t n) {
   return List<uint64_t>(crane::any_cast<List<crane::obj>>(make(true,
                                                                n)))
-             .template fold_left<uint64_t>(
-      [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-      UINT64_C(0));
+      .template fold_left<uint64_t>(
+          [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+          UINT64_C(0));
 }

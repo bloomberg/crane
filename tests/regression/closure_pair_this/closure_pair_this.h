@@ -87,11 +87,11 @@ struct ClosurePairThis {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// BUG HYPOTHESIS: ClosurePairThis::get_fn_pair returns two closures in a
+    /// BUG HYPOTHESIS: `ClosurePairThis::get_fn_pair` returns two closures in a
     /// pair. When methodified, both closures capture the raw `this` pointer.
     /// The pair is custom-extracted as `std::make_pair`, so the closures are
     /// evaluated and stored while `this` is still valid. But after
-    /// ClosurePairThis::get_fn_pair returns, the temporary tree may be
+    /// `ClosurePairThis::get_fn_pair` returns, the temporary tree may be
     /// destroyed — calling either closure is then use-after-free.
     std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>
     get_fn_pair(uint64_t flag) const {
@@ -112,7 +112,7 @@ struct ClosurePairThis {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -137,11 +137,10 @@ struct ClosurePairThis {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -161,14 +160,14 @@ struct ClosurePairThis {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -196,11 +195,10 @@ struct ClosurePairThis {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -213,10 +211,10 @@ struct ClosurePairThis {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -236,15 +234,15 @@ struct ClosurePairThis {
     static wrapper wrap(tree a0) { return {std::move(a0)}; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const tree &>
-  static P wrapper_rect(F0 &&f, const wrapper &w) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const tree &>
+  static P wrapper_rect(F &&f, const wrapper &w) {
     const auto &[t] = w;
     return f(t);
   }
 
-  template <typename P, typename F0>
-  static P wrapper_rec(F0 &&f, const wrapper &w) {
+  template <typename P, typename F>
+  static P wrapper_rec(F &&f, const wrapper &w) {
     return wrapper_rect<P>(f, w);
   }
 
@@ -252,29 +250,24 @@ struct ClosurePairThis {
   /// 7) + (7 * 2) = 10 + 14 = 24.
   static inline const uint64_t test1 = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>> p =
-        tree::node(tree::leaf(), UINT64_C(7), tree::leaf()).get_fn_pair(
-            UINT64_C(0));
+        tree::node(tree::leaf(), 7, tree::leaf()).get_fn_pair(0);
     return p.first(UINT64_C(3)) + p.second(UINT64_C(2));
   }();
   /// test2: flag=1. fst closure adds sum, snd is identity. (7 + 4) + 5 = 11 + 5
   /// = 16.
   static inline const uint64_t test2 = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>> p =
-        tree::node(tree::leaf(), UINT64_C(7), tree::leaf()).get_fn_pair(
-            UINT64_C(1));
+        tree::node(tree::leaf(), 7, tree::leaf()).get_fn_pair(1);
     return p.first(UINT64_C(4)) + p.second(UINT64_C(5));
   }();
   /// test3: Use both closures after allocating another tree to increase memory
   /// pressure on the freed region.
   static inline const uint64_t test3 = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>> p =
-        tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                   UINT64_C(5),
-                   tree::node(tree::leaf(), UINT64_C(2),
-                              tree::leaf()))
-            .get_fn_pair(UINT64_C(0));
-    uint64_t noise =
-        tree::node(tree::leaf(), UINT64_C(999), tree::leaf()).tree_sum();
+        tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 5,
+                   tree::node(tree::leaf(), 2, tree::leaf()))
+            .get_fn_pair(0);
+    uint64_t noise = tree::node(tree::leaf(), 999, tree::leaf()).tree_sum();
     uint64_t a = p.first(noise);
     uint64_t b = p.second(UINT64_C(1));
     return a + b;

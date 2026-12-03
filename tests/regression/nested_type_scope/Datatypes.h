@@ -9,9 +9,9 @@
 #include <variant>
 
 namespace Datatypes {
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -69,7 +69,7 @@ public:
 };
 
 /// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
-/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`.
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -78,19 +78,18 @@ template <typename A, typename B> struct Prod {
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator Prod<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(a0);
+  template <typename U0, typename U1> operator Prod<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const B &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const B &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");

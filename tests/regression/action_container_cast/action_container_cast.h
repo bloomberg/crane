@@ -36,7 +36,7 @@
 /// 1. The `MLmagic` erased-var path (used when a value-dependent leaf is
 /// coerced to its concrete type) unwraps the erased var to its runtime
 /// representation (`std::deque<std::any>`) using a NAMESPACE-COLLAPSING erase
-/// so a namespaced leaf like R becomes plain `std::any` (not the malformed
+/// so a namespaced leaf like `R` becomes plain `std::any` (not the malformed
 /// `typename R::std::any` the shared `erase_type_to_any` produces for a
 /// `Tnamespace`-wrapped `Tglob`).
 ///
@@ -58,14 +58,14 @@ using tuple = crane::obj;
 using symbols_semty = tuple;
 using predicate_semty = crane::obj;
 using action_semty = crane::obj;
-/// unit is a singleton datatype with sole inhabitant `tt`
+/// `unit` is a singleton datatype with sole inhabitant `tt`.
 enum class Unit { TT };
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -123,7 +123,7 @@ public:
 };
 
 /// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
-/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`.
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -132,19 +132,18 @@ template <typename A, typename B> struct Prod {
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator Prod<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(a0);
+  template <typename U0, typename U1> operator Prod<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const B &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const B &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -166,19 +165,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");

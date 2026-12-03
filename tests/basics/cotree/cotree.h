@@ -12,7 +12,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -71,32 +71,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -106,9 +100,9 @@ struct Cotree {
     // TYPES
     struct Conil {};
 
-    template <typename CraneS0 = colist<A>> struct Cocons_ {
+    template <typename S0 = colist<A>> struct Cocons_ {
       A x;
-      CraneS0 xs;
+      S0 xs;
     };
 
     using Cocons = Cocons_<>;
@@ -155,9 +149,9 @@ struct Cotree {
 
   template <typename A> struct cotree {
     // TYPES
-    template <typename CraneS0 = cotree<A>> struct Conode_ {
+    template <typename S0 = cotree<A>> struct Conode_ {
       A a;
-      colist<CraneS0> f;
+      colist<S0> f;
     };
 
     using Conode = Conode_<>;
@@ -194,28 +188,28 @@ struct Cotree {
     const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
     const A &root() const & {
-      const auto &[a, _] = std::get<typename cotree<A>::Conode>(this->v());
+      const auto &[a, _] = std::get<Conode>(this->v());
       return a;
     }
 
     A root() const && {
-      const auto &[a, _] = std::get<typename cotree<A>::Conode>(this->v());
+      const auto &[a, _] = std::get<Conode>(this->v());
       return a;
     }
 
     const colist<cotree<A>> &children() const & {
-      const auto &[_, f] = std::get<typename cotree<A>::Conode>(this->v());
+      const auto &[_, f] = std::get<Conode>(this->v());
       return f;
     }
 
     colist<cotree<A>> children() const && {
-      const auto &[_, f] = std::get<typename cotree<A>::Conode>(this->v());
+      const auto &[_, f] = std::get<Conode>(this->v());
       return f;
     }
 
     template <typename T1>
     cotree<T1> comap_cotree(const crane::fn<T1(A)> &g) const {
-      const auto &[a, f] = std::get<typename cotree<A>::Conode>(this->v());
+      const auto &[a, f] = std::get<Conode>(this->v());
       return cotree<T1>::lazy_(
           [=, a = a, g = g]() mutable -> typename cotree<T1>::Conode {
             return {g(a), comap<cotree<A>, cotree<T1>>(
@@ -298,14 +292,14 @@ struct Cotree {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F0>
-  static T2 tree_rect(F0 &&f, const tree<T1> &t) {
+  template <typename T1, typename T2, typename F>
+  static T2 tree_rect(F &&f, const tree<T1> &t) {
     const auto &[a, l] = std::get<typename tree<T1>::Node>(t.v());
     return f(a, *l);
   }
 
-  template <typename T1, typename T2, typename F0>
-  static T2 tree_rec(F0 &&f, const tree<T1> &t) {
+  template <typename T1, typename T2, typename F>
+  static T2 tree_rec(F &&f, const tree<T1> &t) {
     return tree_rect<T1, T2>(f, t);
   }
 
@@ -319,13 +313,12 @@ struct Cotree {
                           const colist<T1> &l) {
     if (std::holds_alternative<typename colist<T1>::Conil>(l.v())) {
       return colist<T2>::conil();
-    } else {
-      const auto &[x, xs] = std::get<typename colist<T1>::Cocons>(l.v());
-      return colist<T2>::lazy_(
-          [=, f = f, x = x]() mutable -> typename colist<T2>::Cocons {
-            return {f(x), comap<T1, T2>(f, xs)};
-          });
     }
+    const auto &[x, xs] = std::get<typename colist<T1>::Cocons>(l.v());
+    return colist<T2>::lazy_(
+        [=, f = f, x = x]() mutable -> typename colist<T2>::Cocons {
+          return {f(x), comap<T1, T2>(f, xs)};
+        });
   }
 
   template <typename T1> static cotree<T1> singleton_cotree(const T1 &a) {
@@ -354,10 +347,9 @@ struct Cotree {
     uint64_t fuel_ = fuel - 1;
     if (std::holds_alternative<typename colist<T1>::Conil>(l.v())) {
       return List<T1>::nil();
-    } else {
-      const auto &[x, xs] = std::get<typename colist<T1>::Cocons>(l.v());
-      return List<T1>::cons(x, list_of_colist<T1>(fuel_, xs));
     }
+    const auto &[x, xs] = std::get<typename colist<T1>::Cocons>(l.v());
+    return List<T1>::cons(x, list_of_colist<T1>(fuel_, xs));
   }
 
   template <typename T1>
@@ -395,20 +387,16 @@ struct Cotree {
 
   static inline const cotree<uint64_t> sample_cotree =
       cotree<uint64_t>::lazy_([]() -> cotree<uint64_t>::Conode {
-        return {
-            UINT64_C(1), colist<cotree<uint64_t>>::lazy_(
-                             []() -> colist<cotree<uint64_t>>::Cocons {
-                               return {
-                                   singleton_cotree<uint64_t>(UINT64_C(2)),
-                                   colist<cotree<uint64_t>>::lazy_(
-                                       []()
-                                           -> colist<cotree<uint64_t>>::Cocons {
-                                         return {
-                                             singleton_cotree<uint64_t>(
-                                                 UINT64_C(3)),
-                                             colist<cotree<uint64_t>>::conil()};
-                                       })};
-                             })};
+        return {UINT64_C(1),
+                colist<cotree<uint64_t>>::lazy_(
+                    []() -> colist<cotree<uint64_t>>::Cocons {
+                      return {singleton_cotree<uint64_t>(2),
+                              colist<cotree<uint64_t>>::lazy_(
+                                  []() -> colist<cotree<uint64_t>>::Cocons {
+                                    return {singleton_cotree<uint64_t>(3),
+                                            colist<cotree<uint64_t>>::conil()};
+                                  })};
+                    })};
       });
   static inline const uint64_t test_root = sample_cotree.root();
   static inline const uint64_t test_doubled_root =
@@ -420,7 +408,7 @@ struct Cotree {
       list_of_colist<uint64_t>(5, nats(0));
   static colist<uint64_t> binary_children(uint64_t n);
   static inline const cotree<uint64_t> binary_tree =
-      unfold_cotree<uint64_t>(binary_children, UINT64_C(0));
+      unfold_cotree<uint64_t>(binary_children, 0);
   static inline const uint64_t test_binary_root = binary_tree.root();
   static inline const tree<uint64_t> test_approx =
       tree_of_cotree<uint64_t>(2, binary_tree);

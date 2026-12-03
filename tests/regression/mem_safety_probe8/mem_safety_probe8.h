@@ -97,9 +97,9 @@ struct MemSafetyProbe8 {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -125,9 +125,8 @@ struct MemSafetyProbe8 {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -136,18 +135,17 @@ struct MemSafetyProbe8 {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, n, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, n, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, n, t1_ptr, tree_rect_result] =
+        const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, n, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
@@ -155,8 +153,8 @@ struct MemSafetyProbe8 {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -164,17 +162,15 @@ struct MemSafetyProbe8 {
   /// tree is NOT the first arg (avoiding methodification). tree is the second
   /// arg — should be owned if it doesn't escape.
   static uint64_t tree_sum_ext(uint64_t _x, const tree &t);
-  static inline const uint64_t test_tree_sum = tree_sum_ext(
-      0, tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                    UINT64_C(20),
-                    tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
+  static inline const uint64_t test_tree_sum =
+      tree_sum_ext(0, tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                                 tree::node(tree::leaf(), 30, tree::leaf())));
   /// TEST 2: Same but with a more complex computation to prevent the optimizer
   /// from simplifying.
   static uint64_t tree_weighted(uint64_t _x, const tree &t, uint64_t depth);
   static inline const uint64_t test_tree_weighted = tree_weighted(
-      0, tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                    UINT64_C(20),
-                    tree::node(tree::leaf(), UINT64_C(30), tree::leaf())),
+      0, tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                    tree::node(tree::leaf(), 30, tree::leaf())),
       1);
   /// TEST 3: Deep tree traversal — more iterations, more frames.
   static tree make_left_spine(uint64_t n);
@@ -184,24 +180,21 @@ struct MemSafetyProbe8 {
   /// _After frame must hold one while processing the other.
   static uint64_t tree_collect(uint64_t _x, const tree &t);
   static inline const uint64_t test_collect = tree_collect(
-      0, tree::node(
-             tree::node(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()),
-                        UINT64_C(10), tree::leaf()),
-             UINT64_C(20),
-             tree::node(tree::leaf(), UINT64_C(30),
-                        tree::node(tree::leaf(), UINT64_C(40), tree::leaf()))));
+      0, tree::node(tree::node(tree::node(tree::leaf(), 5, tree::leaf()), 10,
+                               tree::leaf()),
+                    20, tree::node(tree::leaf(), 30,
+                                   tree::node(tree::leaf(), 40,
+                                              tree::leaf()))));
   /// TEST 5: Tree function where the tree is consumed (not used after recursive
   /// calls) — maximally owned.
   static uint64_t tree_flatten(uint64_t _x, const tree &t);
-  static inline const uint64_t test_flatten = tree_flatten(
-      0, tree::node(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()),
-                    UINT64_C(3),
-                    tree::node(tree::leaf(), UINT64_C(5), tree::leaf())));
+  static inline const uint64_t test_flatten =
+      tree_flatten(0, tree::node(tree::node(tree::leaf(), 2, tree::leaf()), 3,
+                                 tree::node(tree::leaf(), 5, tree::leaf())));
   /// TEST 6: Pass tree as a higher-order function argument to prevent
   /// methodification completely.
   static uint64_t tree_size_via_fold(const tree &t);
   static inline const uint64_t test_fold_size = tree_size_via_fold(tree::node(
-      tree::node(tree::leaf(), UINT64_C(1), tree::leaf()), UINT64_C(2),
-      tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                 UINT64_C(4), tree::leaf())));
+      tree::node(tree::leaf(), 1, tree::leaf()), 2,
+      tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 4, tree::leaf())));
 };

@@ -4,7 +4,9 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -38,6 +40,14 @@ struct ClosureMapEscape {
       return mylist<A>(Mycons{std::move(a0), a1.take()});
     }
 
+    static mylist<A> of(std::initializer_list<A> xs) {
+      mylist<A> l = mylist<A>::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist<A>::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -68,18 +78,17 @@ struct ClosureMapEscape {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
-    } else {
-      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
-      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
+    const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+    return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
     return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
@@ -104,29 +113,15 @@ struct ClosureMapEscape {
   /// test1: map_to_adders `10, 20, 30`, apply first to 5. add(5) where add(x) =
   /// x + 10. So 10 + 5 = 15. Bug: h=10 captured by `&`, dangling after match.
   static inline const uint64_t test1 =
-      apply_first(
-          map_to_adders(mylist<uint64_t>::mycons(
-              UINT64_C(10),
-              mylist<uint64_t>::mycons(
-                  UINT64_C(20), mylist<uint64_t>::mycons(
-                                    UINT64_C(30), mylist<uint64_t>::mynil())))),
-          5);
+      apply_first(map_to_adders(mylist<uint64_t>::of({10, 20, 30})), 5);
   /// test2: Sum of applying all adders to 0. (0+10) + (0+20) + (0+30) = 60.
   static inline const uint64_t test2 =
-      sum_apply(
-          map_to_adders(mylist<uint64_t>::mycons(
-              UINT64_C(10),
-              mylist<uint64_t>::mycons(
-                  UINT64_C(20), mylist<uint64_t>::mycons(
-                                    UINT64_C(30), mylist<uint64_t>::mynil())))),
-          0);
+      sum_apply(map_to_adders(mylist<uint64_t>::of({10, 20, 30})), 0);
   /// test3: Build adders, noise, then apply. (1+100) + (1+200) = 302.
   static inline const uint64_t test3 = []() {
     mylist<crane::fn<uint64_t(uint64_t)>> fns =
         map_to_adders(mylist<uint64_t>::mycons(
-            UINT64_C(100),
-            mylist<uint64_t>::mycons(UINT64_C(200),
-                                     mylist<uint64_t>::mynil())));
+            100, mylist<uint64_t>::mycons(200, mylist<uint64_t>::mynil())));
     return sum_apply(fns, 1);
   }();
 };

@@ -13,7 +13,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,58 +72,43 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
 struct LoopifyPolymorphic {
   template <typename A> static uint64_t poly_length(const List<A> &l) {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, xs] = std::get<typename List<A>::Cons>(cur_l->v());
-        ++_pending;
-        cur_l = xs.get();
-      }
+    while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_l->v())) {
+      const auto &[_, xs] = *c;
+      ++_pending;
+      cur_l = xs.get();
     }
+    return _pending;
   }
 
   template <typename A> static List<A> poly_reverse(const List<A> &l) {
-    // Explicit stack for the non-tail recursion of poly_reverse.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *l;
     };
@@ -139,9 +124,8 @@ struct LoopifyPolymorphic {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const List<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const List<A> &l = *l_ptr;
         if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
           _result = List<A>::nil();
         } else {
@@ -165,42 +149,31 @@ struct LoopifyPolymorphic {
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur_l1 = &l1;
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_l1->v())) {
-        auto _value = std::move(l2);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l1->v());
-        auto _cell = typename List<A>::Cons(x, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur_l1 = xs.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_l1->v())) {
+      const auto &[x, xs] = *c;
+      auto _cell = typename List<A>::Cons(x, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
+      cur_l1 = xs.get();
     }
+    auto _value = std::move(l2);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
   template <typename A> static std::optional<A> poly_last(const List<A> &l) {
-    // Tail recursion as a loop.
     const List<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
-        return std::optional<A>();
-      } else {
-        const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l->v());
-        auto &&_sv = *xs;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          return std::make_optional<A>(x);
-        } else {
-          cur_l = xs.get();
-        }
+    while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (std::holds_alternative<typename List<A>::Nil>(xs->v())) {
+        return std::make_optional<A>(x);
       }
+      cur_l = xs.get();
     }
+    return std::optional<A>();
   }
 
   template <typename A> static List<A> poly_take(uint64_t n, const List<A> &l) {
@@ -222,111 +195,90 @@ struct LoopifyPolymorphic {
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l->v());
-        auto _cell = typename List<A>::Cons(x, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        n = n_;
-        continue;
       }
+      const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l->v());
+      auto _cell = typename List<A>::Cons(x, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
+      cur_l = xs.get();
+      n = n_;
     }
     return std::move(*_root);
   }
 
   template <typename A> static List<A> poly_drop(uint64_t n, const List<A> &l) {
-    // Tail recursion as a loop.
     const List<A> *cur_l = &l;
     while (n != 0) {
-      uint64_t n_ = n - 1;
       if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
         return List<A>::nil();
-      } else {
-        const auto &[_, xs] = std::get<typename List<A>::Cons>(cur_l->v());
-        cur_l = xs.get();
-        n = n_;
       }
+      const auto &[_, xs] = std::get<typename List<A>::Cons>(cur_l->v());
+      cur_l = xs.get();
+      --n;
     }
     return *cur_l;
   }
 
   template <typename A>
   static std::optional<A> poly_nth(uint64_t n, const List<A> &l) {
-    // Tail recursion as a loop.
     const List<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
-        return std::optional<A>();
-      } else {
-        const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l->v());
-        if (n == 0) {
-          return std::make_optional<A>(x);
-        }
-        cur_l = xs.get();
-        n = std::sub_sat(n, UINT64_C(1));
+    while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (n == 0) {
+        return std::make_optional<A>(x);
       }
+      cur_l = xs.get();
+      n = std::sub_sat(n, UINT64_C(1));
     }
+    return std::optional<A>();
   }
 
-  template <typename A, typename F0>
-  static List<A> poly_filter(F0 &&p, const List<A> &l) {
+  template <typename A, typename F>
+  static List<A> poly_filter(F &&p, const List<A> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
-        auto _value = List<A>::nil();
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l->v());
-        if (p(x)) {
-          auto _cell = typename List<A>::Cons(x, nullptr);
-          List<A> &_node =
-              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          cur_l = xs.get();
-          continue;
-        }
-        cur_l = xs.get();
-        continue;
+    while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (p(x)) {
+        auto _cell = typename List<A>::Cons(x, nullptr);
+        List<A> &_node =
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
       }
+      cur_l = xs.get();
     }
+    auto _value = List<A>::nil();
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, const A &>
-  static List<B> poly_map(F0 &&f, const List<A> &l) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static List<B> poly_map(F &&f, const List<A> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<B>> _root{};
     std::shared_ptr<List<B>> *_write = nullptr;
     const List<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
-        auto _value = List<B>::nil();
-        (_write ? *(*_write = std::make_shared<List<B>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l->v());
-        auto _cell = typename List<B>::Cons(f(x), nullptr);
-        List<B> &_node =
-            _write ? *(*_write = std::make_shared<List<B>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<B>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      auto _cell = typename List<B>::Cons(f(x), nullptr);
+      List<B> &_node =
+          _write ? *(*_write = std::make_shared<List<B>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<B>::Cons>(_node.v_mut()).l;
+      cur_l = xs.get();
     }
+    auto _value = List<B>::nil();
+    (_write ? *(*_write = std::make_shared<List<B>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
@@ -345,29 +297,25 @@ struct LoopifyPolymorphic {
                         std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l1->v());
-        if (std::holds_alternative<typename List<B>::Nil>(cur_l2->v())) {
-          auto _value = List<std::pair<A, B>>::nil();
-          (_write ? *(*_write = std::make_shared<List<std::pair<A, B>>>(
-                          std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[y, ys] = std::get<typename List<B>::Cons>(cur_l2->v());
-          auto _cell = typename List<std::pair<A, B>>::Cons(
-              std::make_pair(x, y), nullptr);
-          List<std::pair<A, B>> &_node = _write
-              ? *(*_write =
-                      std::make_shared<List<std::pair<A, B>>>(std::move(_cell)))
-              : _root.emplace(std::move(_cell));
-          _write =
-              &std::get<typename List<std::pair<A, B>>::Cons>(_node.v_mut()).l;
-          cur_l2 = ys.get();
-          cur_l1 = xs.get();
-          continue;
-        }
       }
+      const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_l1->v());
+      if (std::holds_alternative<typename List<B>::Nil>(cur_l2->v())) {
+        auto _value = List<std::pair<A, B>>::nil();
+        (_write ? *(*_write = std::make_shared<List<std::pair<A, B>>>(
+                        std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      }
+      const auto &[y, ys] = std::get<typename List<B>::Cons>(cur_l2->v());
+      auto _cell =
+          typename List<std::pair<A, B>>::Cons(std::make_pair(x, y), nullptr);
+      List<std::pair<A, B>> &_node =
+          _write ? *(*_write = std::make_shared<List<std::pair<A, B>>>(
+                         std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<std::pair<A, B>>::Cons>(_node.v_mut()).l;
+      cur_l2 = ys.get();
+      cur_l1 = xs.get();
     }
     return std::move(*_root);
   }
@@ -375,7 +323,7 @@ struct LoopifyPolymorphic {
   template <typename A, typename B>
   static std::pair<List<A>, List<B>>
   poly_unzip(const List<std::pair<A, B>> &l) {
-    // Explicit stack for the non-tail recursion of poly_unzip.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<std::pair<A, B>> *l;
     };
@@ -392,9 +340,8 @@ struct LoopifyPolymorphic {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const List<std::pair<A, B>> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const List<std::pair<A, B>> &l = *l_ptr;
         if (std::holds_alternative<typename List<std::pair<A, B>>::Nil>(l.v())) {
           _result = std::make_pair(List<A>::nil(), List<B>::nil());
         } else {
@@ -415,9 +362,9 @@ struct LoopifyPolymorphic {
     return _result;
   }
 
-  template <typename A, typename F0>
-  static std::pair<List<A>, List<A>> poly_partition(F0 &&p, const List<A> &l) {
-    // Explicit stack for the non-tail recursion of poly_partition.
+  template <typename A, typename F>
+  static std::pair<List<A>, List<A>> poly_partition(F &&p, const List<A> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *l;
     };
@@ -433,9 +380,8 @@ struct LoopifyPolymorphic {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const List<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const List<A> &l = *l_ptr;
         if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
           _result = std::make_pair(List<A>::nil(), List<A>::nil());
         } else {
@@ -459,21 +405,17 @@ struct LoopifyPolymorphic {
     return _result;
   }
 
-  template <typename A, typename F0>
-  static bool poly_member(F0 &&eq, const A &x, const List<A> &l) {
-    // Tail recursion as a loop.
+  template <typename A, typename F>
+  static bool poly_member(F &&eq, const A &x, const List<A> &l) {
     const List<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
-        return false;
-      } else {
-        const auto &[y, ys] = std::get<typename List<A>::Cons>(cur_l->v());
-        if (eq(x, y)) {
-          return true;
-        }
-        cur_l = ys.get();
+    while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_l->v())) {
+      const auto &[y, ys] = *c;
+      if (eq(x, y)) {
+        return true;
       }
+      cur_l = ys.get();
     }
+    return false;
   }
 
   template <typename A> static List<A> poly_replicate(uint64_t n, const A &x) {
@@ -488,7 +430,6 @@ struct LoopifyPolymorphic {
                  : _root.emplace(std::move(_cell));
       _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
       --n;
-      continue;
     }
     auto _value = List<A>::nil();
     (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
@@ -506,19 +447,19 @@ struct LoopifyPolymorphic {
   static bool nat_eq(uint64_t n, uint64_t m);
   static bool is_even(uint64_t x);
 
-  template <typename F0>
-  static List<uint64_t> nat_filter(F0 &&p, const List<uint64_t> &l) {
+  template <typename F>
+  static List<uint64_t> nat_filter(F &&p, const List<uint64_t> &l) {
     return poly_filter<uint64_t>(p, l);
   }
 
-  template <typename F0>
-  static List<uint64_t> nat_map(F0 &&f, const List<uint64_t> &l) {
+  template <typename F>
+  static List<uint64_t> nat_map(F &&f, const List<uint64_t> &l) {
     return poly_map<uint64_t, uint64_t>(f, l);
   }
 
-  template <typename F0>
+  template <typename F>
   static std::pair<List<uint64_t>, List<uint64_t>>
-  nat_partition(F0 &&p, const List<uint64_t> &l) {
+  nat_partition(F &&p, const List<uint64_t> &l) {
     return poly_partition<uint64_t>(p, l);
   }
 

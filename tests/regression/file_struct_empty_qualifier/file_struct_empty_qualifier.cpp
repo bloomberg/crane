@@ -15,10 +15,9 @@ Positive Pos::succ(const Positive &x) {
 N BinNat::succ(const N &n) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return N::npos(Positive::xh());
-  } else {
-    const auto &[p] = std::get<N::Npos>(n.v());
-    return N::npos(Pos::succ(p));
   }
+  const auto &[p] = std::get<N::Npos>(n.v());
+  return N::npos(Pos::succ(p));
 }
 
 N FileStructEmptyQualifier::a(const List<Nat> &l) {

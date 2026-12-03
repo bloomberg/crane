@@ -8,11 +8,11 @@
 #include <utility>
 #include <variant>
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {

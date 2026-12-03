@@ -20,7 +20,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -160,9 +160,9 @@ struct LocalTailLoopCallsBack {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P tree_rect(F0 &&f, F1 &&f0, const tree &t) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P tree_rect(F &&f, G &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       const auto &[n] = std::get<tree::Leaf>(t.v());
       return f(n);
@@ -172,8 +172,8 @@ struct LocalTailLoopCallsBack {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P tree_rec(F0 &&f, F1 &&f0, const tree &t) {
+  template <typename P, typename F, typename G>
+  static P tree_rec(F &&f, G &&f0, const tree &t) {
     return tree_rect<P>(f, f0, t);
   }
 

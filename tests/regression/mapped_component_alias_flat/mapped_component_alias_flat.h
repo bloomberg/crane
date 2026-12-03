@@ -4,7 +4,7 @@
 /// (fixed for the generic `List`): a typed-mapped container (`maybe A` as
 /// `std::optional`, a test-local `TypeMapping`) at an element type ending in a
 /// function-type alias, `nat -> st nat` with `st A := nat -> A * nat`, read by
-/// a mapped operation (mb_get, <tt>_m\.has_value() \? *_m : _d</tt>). The
+/// a mapped operation (`mb_get`, <tt>_m\.has_value() \? *_m : _d</tt>). The
 /// `Nothing` literal's component was spelled flat through the alias,
 /// `std::optional<crane::fn<std::pair<uint64_t, uint64_t>(uint64_t, uint64_t)>>`,
 /// while the default lambda was converted to the curried

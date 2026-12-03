@@ -1,8 +1,8 @@
 #include "ram_init_reset.h"
 
 RamInitReset::state RamInitReset::reset_state(const RamInitReset::state &s) {
-  return state{s.state_regs, UINT64_C(0), false, UINT64_C(0),
-               List<uint64_t>::nil(), s.state_ram, default_sel, s.state_rom};
+  return state{s.state_regs, 0, false, 0, List<uint64_t>::nil(), s.state_ram,
+               default_sel, s.state_rom};
 }
 
 std::pair<std::optional<uint64_t>, RamInitReset::state>

@@ -4,11 +4,11 @@
 /// parameter of a typed-mapped type takes the physical form its uses require,
 /// the requirements joined across direct calls to a fixed point.
 ///
-/// - Handle, a mutable handle passed by const reference
+/// - `Handle`, a mutable handle passed by const reference
 /// (`MutableHandle HandleByConstReference`, `std::shared_ptr`): reading and
 /// writing through it take `const T&`, reseating it (`Replace`) takes `T&`,
 /// keeping it (`Take`) takes `T`.
-/// - Buf, a mutable value read by const reference (`MutableValue`): reading
+/// - `Buf`, a mutable value read by const reference (`MutableValue`): reading
 /// takes `const T&`, writing it in place takes `T&`, at every level of a chain
 /// of calls ending in the write.
 /// - A recursive group reaches the requirement through the partner that has it.
@@ -34,7 +34,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -58,17 +58,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -115,32 +114,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -165,20 +158,18 @@ struct TypedMappingAccess {
   static access_support::buf push(access_support::buf &x, uint64_t x0);
   static access_support::buf push_middle(access_support::buf &b);
   static uint64_t push_outer(access_support::buf &b);
-  /// A recursive group: TypedMappingAccess::ping reseats,
-  /// TypedMappingAccess::pong only passes its handle to
-  /// TypedMappingAccess::ping, and is first in the group.
+  /// A recursive group: `TypedMappingAccess::ping` reseats,
+  /// `TypedMappingAccess::pong` only passes its handle to
+  /// `TypedMappingAccess::ping`, and is first in the group.
   static uint64_t pong(access_support::handle &h, uint64_t n);
   static uint64_t ping(access_support::handle &h, uint64_t n);
 
-  /// TypedMappingAccess::reseat_value is passed as a value: it keeps the
+  /// `TypedMappingAccess::reseat_value` is passed as a value: it keeps the
   /// canonical ABI.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &,
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &,
                                    const access_support::handle &>
-  static uint64_t apply_handle(F0 &&f, const access_support::handle &x) {
+  static uint64_t apply_handle(F &&f, const access_support::handle &x) {
     return f(x);
   }
 

@@ -4,12 +4,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -78,13 +88,10 @@ struct ClosureCopyShares {
   static uint64_t adder(const List<uint64_t> &l, uint64_t x);
 
   /// Captures two closures.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  /// @tparam F1 callable for parameter @p g
-  template <typename F0, typename F1>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&
-             std::is_invocable_r_v<uint64_t, F1 &, uint64_t &>
-  static uint64_t compose(F0 &&f, F1 &&g, uint64_t x) {
+  template <typename F, typename G>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t> &&
+             std::is_invocable_r_v<uint64_t, G &, uint64_t &>
+  static uint64_t compose(F &&f, G &&g, uint64_t x) {
     return f(g(x));
   }
 
@@ -92,24 +99,7 @@ struct ClosureCopyShares {
   static inline const List<crane::fn<uint64_t(uint64_t)>> closures = []() {
     return []() {
       crane::fn<uint64_t(uint64_t)> a = []() {
-        auto _pa0 =
-            List<uint64_t>::cons(
-                UINT64_C(1),
-                List<uint64_t>::cons(
-                    UINT64_C(2),
-                    List<uint64_t>::cons(
-                        UINT64_C(3),
-                        List<uint64_t>::cons(
-                            UINT64_C(4),
-                            List<uint64_t>::cons(
-                                UINT64_C(5),
-                                List<uint64_t>::cons(
-                                    UINT64_C(6),
-                                    List<uint64_t>::cons(
-                                        UINT64_C(7),
-                                        List<uint64_t>::cons(
-                                            UINT64_C(8),
-                                            List<uint64_t>::nil()))))))));
+        auto _pa0 = List<uint64_t>::of({1, 2, 3, 4, 5, 6, 7, 8});
         return [=](uint64_t _x0) -> uint64_t { return adder(_pa0, _x0); };
       }();
       return List<crane::fn<uint64_t(uint64_t)>>::cons(

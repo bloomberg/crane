@@ -2,7 +2,7 @@
 
 uint64_t LoopifyAccumulatorReadElsewhere::size(
     const LoopifyAccumulatorReadElsewhere::tree &t) {
-  // Explicit stack for the non-tail recursion of size.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyAccumulatorReadElsewhere::tree *t;
   };
@@ -22,9 +22,9 @@ uint64_t LoopifyAccumulatorReadElsewhere::size(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyAccumulatorReadElsewhere::tree &t =
+          *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyAccumulatorReadElsewhere::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyAccumulatorReadElsewhere::tree::Leaf>(
               t.v())) {
         _result = 0;
@@ -35,9 +35,9 @@ uint64_t LoopifyAccumulatorReadElsewhere::size(
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_size>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_size>(_popped));
+      const LoopifyAccumulatorReadElsewhere::tree &r =
+          *std::get<_after_first_size>(_popped).r;
       _stack.pop_back();
-      const LoopifyAccumulatorReadElsewhere::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_size{_result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -51,7 +51,7 @@ uint64_t LoopifyAccumulatorReadElsewhere::size(
 
 uint64_t LoopifyAccumulatorReadElsewhere::keys(
     const LoopifyAccumulatorReadElsewhere::tree &t) {
-  // Explicit stack for the non-tail recursion of keys.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyAccumulatorReadElsewhere::tree *t;
   };
@@ -73,9 +73,9 @@ uint64_t LoopifyAccumulatorReadElsewhere::keys(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyAccumulatorReadElsewhere::tree &t =
+          *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyAccumulatorReadElsewhere::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyAccumulatorReadElsewhere::tree::Leaf>(
               t.v())) {
         _result = 0;
@@ -86,9 +86,10 @@ uint64_t LoopifyAccumulatorReadElsewhere::keys(
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_keys>(_popped)) {
-      auto [x, r_ptr] = std::move(std::get<_after_first_keys>(_popped));
+      const LoopifyAccumulatorReadElsewhere::tree &r =
+          *std::get<_after_first_keys>(_popped).r;
+      auto [x, _] = std::move(std::get<_after_first_keys>(_popped));
       _stack.pop_back();
-      const LoopifyAccumulatorReadElsewhere::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_keys{x, _result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -102,12 +103,10 @@ uint64_t LoopifyAccumulatorReadElsewhere::keys(
 
 LoopifyAccumulatorReadElsewhere::tree LoopifyAccumulatorReadElsewhere::grow(
     uint64_t n, LoopifyAccumulatorReadElsewhere::tree acc) {
-  // Tail recursion as a loop.
   LoopifyAccumulatorReadElsewhere::tree cur_acc = std::move(acc);
   while (n != 0) {
-    uint64_t m = n - 1;
-    cur_acc = tree::node(std::move(cur_acc), m, tree::leaf());
-    n = m;
+    --n;
+    cur_acc = tree::node(std::move(cur_acc), n, tree::leaf());
   }
   return cur_acc;
 }
@@ -116,14 +115,12 @@ std::pair<uint64_t, LoopifyAccumulatorReadElsewhere::tree>
 LoopifyAccumulatorReadElsewhere::grow_counted(
     uint64_t n, const LoopifyAccumulatorReadElsewhere::tree &acc,
     uint64_t count) {
-  // Tail recursion as a loop.
   LoopifyAccumulatorReadElsewhere::tree cur_acc = acc;
   while (n != 0) {
-    uint64_t m = n - 1;
+    --n;
     LoopifyAccumulatorReadElsewhere::tree _next_acc =
-        tree::node(cur_acc, m, cur_acc);
+        tree::node(cur_acc, n, cur_acc);
     count = count + size(cur_acc);
-    n = m;
     cur_acc = std::move(_next_acc);
   }
   return std::make_pair(count, cur_acc);
@@ -132,18 +129,14 @@ LoopifyAccumulatorReadElsewhere::grow_counted(
 LoopifyAccumulatorReadElsewhere::tree LoopifyAccumulatorReadElsewhere::graft(
     const LoopifyAccumulatorReadElsewhere::tree &t,
     LoopifyAccumulatorReadElsewhere::tree acc) {
-  // Tail recursion as a loop.
   LoopifyAccumulatorReadElsewhere::tree cur_acc = std::move(acc);
   const LoopifyAccumulatorReadElsewhere::tree *cur_t = &t;
-  while (true) {
-    if (std::holds_alternative<LoopifyAccumulatorReadElsewhere::tree::Leaf>(
-            cur_t->v())) {
-      return cur_acc;
-    } else {
-      const auto &[l, x, r] =
-          std::get<LoopifyAccumulatorReadElsewhere::tree::Node>(cur_t->v());
-      cur_acc = tree::node(std::move(cur_acc), x, crane::shared_child(l));
-      cur_t = r.get();
-    }
+  while (
+      const auto *n =
+          std::get_if<LoopifyAccumulatorReadElsewhere::tree::Node>(&cur_t->v())) {
+    const auto &[l, x, r] = *n;
+    cur_acc = tree::node(std::move(cur_acc), x, crane::shared_child(l));
+    cur_t = r.get();
   }
+  return cur_acc;
 }

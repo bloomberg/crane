@@ -77,18 +77,17 @@ struct LetLambdaSlotBinder {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t0) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t0) {
     if (std::holds_alternative<tree::Leaf>(t0.v())) {
       return f;
-    } else {
-      const auto &[t1] = std::get<tree::Node>(t0.v());
-      return f0(*t1, tree_rect<P>(std::move(f), f0, *t1));
     }
+    const auto &[t1] = std::get<tree::Node>(t0.v());
+    return f0(*t1, tree_rect<P>(std::move(f), f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t0) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t0) {
     return tree_rect<P>(std::move(f), f0, t0);
   }
 

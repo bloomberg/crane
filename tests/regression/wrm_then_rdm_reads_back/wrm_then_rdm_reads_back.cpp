@@ -2,7 +2,7 @@
 
 uint64_t WrmThenRdmReadsBack::get_reg(const WrmThenRdmReadsBack::state &s,
                                       uint64_t r) {
-  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, 0);
 }
 
 uint64_t WrmThenRdmReadsBack::get_reg_pair(const WrmThenRdmReadsBack::state &s,
@@ -14,8 +14,8 @@ uint64_t WrmThenRdmReadsBack::get_reg_pair(const WrmThenRdmReadsBack::state &s,
 WrmThenRdmReadsBack::state
 WrmThenRdmReadsBack::execute_src(const WrmThenRdmReadsBack::state &s,
                                  uint64_t r) {
-  auto _once1 = get_reg_pair(s, r);
-  return state{s.regs, s.acc, s.ram, _once1 % UINT64_C(16)};
+  auto get_reg_pair1 = get_reg_pair(s, r);
+  return state{s.regs, s.acc, s.ram, get_reg_pair1 % UINT64_C(16)};
 }
 
 WrmThenRdmReadsBack::state
@@ -26,6 +26,6 @@ WrmThenRdmReadsBack::execute_wrm(const WrmThenRdmReadsBack::state &s) {
 
 WrmThenRdmReadsBack::state
 WrmThenRdmReadsBack::execute_rdm(const WrmThenRdmReadsBack::state &s) {
-  return state{s.regs, ListDef::nth<uint64_t>(s.sel_char, s.ram, UINT64_C(0)),
-               s.ram, s.sel_char};
+  return state{s.regs, ListDef::nth<uint64_t>(s.sel_char, s.ram, 0), s.ram,
+               s.sel_char};
 }

@@ -7,10 +7,10 @@
 
 struct GeneratedVariantAliasNameClash {
   /// Generated ADT classes contain an internal alias named
-  /// GeneratedVariantAliasNameClash::variant_t for the backing `std::variant`.
-  /// If the Rocq inductive itself is named
-  /// GeneratedVariantAliasNameClash::variant_t, Crane generates a C++ class
-  /// GeneratedVariantAliasNameClash::variant_t that also declares
+  /// `GeneratedVariantAliasNameClash::variant_t` for the backing
+  /// `std::variant`. If the Rocq inductive itself is named
+  /// `GeneratedVariantAliasNameClash::variant_t`, Crane generates a C++ class
+  /// `GeneratedVariantAliasNameClash::variant_t` that also declares
   /// `using variant_t = ...` inside the class. C++ rejects this because the
   /// nested type alias has the same name as the enclosing class.
   struct variant_t0 {
@@ -46,19 +46,18 @@ struct GeneratedVariantAliasNameClash {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, const bool &>
-  static P variant_t_rect(P f, F1 &&f0, const variant_t0 &v) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const bool &>
+  static P variant_t_rect(P f, F &&f0, const variant_t0 &v) {
     if (std::holds_alternative<variant_t0::Empty>(v.v())) {
       return f;
-    } else {
-      const auto &[b] = std::get<variant_t0::Flag>(v.v());
-      return f0(b);
     }
+    const auto &[b] = std::get<variant_t0::Flag>(v.v());
+    return f0(b);
   }
 
-  template <typename P, typename F1>
-  static P variant_t_rec(P f, F1 &&f0, const variant_t0 &v) {
+  template <typename P, typename F>
+  static P variant_t_rec(P f, F &&f0, const variant_t0 &v) {
     return variant_t_rect<P>(std::move(f), f0, v);
   }
 

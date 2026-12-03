@@ -3,10 +3,9 @@
 uint64_t FoldClosureAccum::tree_sum(const FoldClosureAccum::tree &t) {
   if (std::holds_alternative<FoldClosureAccum::tree::Leaf>(t.v())) {
     return 0;
-  } else {
-    const auto &[l, v, r] = std::get<FoldClosureAccum::tree::Node>(t.v());
-    return tree_sum(*l) + v + tree_sum(*r);
   }
+  const auto &[l, v, r] = std::get<FoldClosureAccum::tree::Node>(t.v());
+  return tree_sum(*l) + v + tree_sum(*r);
 }
 
 uint64_t

@@ -6,15 +6,17 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
 namespace Datatypes {
-/// Empty_set is a datatype with no inhabitant
+/// `Empty_set` is a datatype with no inhabitant.
 struct Empty_set {
   Empty_set() = delete;
 
@@ -76,7 +78,7 @@ template <typename P> P eq_true_rect_r(bool _x, P h) {
   return eq_true_rec_r<P>(_x, std::move(h));
 }
 
-template <typename P, typename F1> P nat_rect(P f, F1 &&f0, uint64_t n) {
+template <typename P, typename F> P nat_rect(P f, F &&f0, uint64_t n) {
   if (n == 0) {
     return f;
   }
@@ -84,12 +86,12 @@ template <typename P, typename F1> P nat_rect(P f, F1 &&f0, uint64_t n) {
   return f0(n0, nat_rect<P>(std::move(f), f0, n0));
 }
 
-template <typename P, typename F1> P nat_rec(P f, F1 &&f0, uint64_t n) {
+template <typename P, typename F> P nat_rec(P f, F &&f0, uint64_t n) {
   return nat_rect<P>(std::move(f), f0, n);
 }
 
-template <typename A, typename P, typename F0>
-P option_rect(F0 &&f, P f0, const std::optional<A> &o) {
+template <typename A, typename P, typename F>
+P option_rect(F &&f, P f0, const std::optional<A> &o) {
   if (o.has_value()) {
     const A &a = *o;
     return f(a);
@@ -97,13 +99,13 @@ P option_rect(F0 &&f, P f0, const std::optional<A> &o) {
   return f0;
 }
 
-template <typename A, typename P, typename F0>
-P option_rec(F0 &&f, P f0, const std::optional<A> &o) {
+template <typename A, typename P, typename F>
+P option_rec(F &&f, P f0, const std::optional<A> &o) {
   return option_rect<A, P>(f, std::move(f0), o);
 }
 
-template <typename A, typename B, typename F0>
-std::optional<B> option_map(F0 &&f, const std::optional<A> &o) {
+template <typename A, typename B, typename F>
+std::optional<B> option_map(F &&f, const std::optional<A> &o) {
   if (o.has_value()) {
     const A &a = *o;
     return std::make_optional<B>(f(a));
@@ -111,7 +113,7 @@ std::optional<B> option_map(F0 &&f, const std::optional<A> &o) {
   return std::optional<B>();
 }
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -136,15 +138,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -152,10 +152,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -175,21 +174,21 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const A &> &&
-             std::is_invocable_r_v<T1, F1 &, const B &>
-  T1 sum_rect(F0 &&f, F1 &&f0) const {
-    if (std::holds_alternative<typename Sum<A, B>::Inl>(this->v())) {
-      const auto &[a] = std::get<typename Sum<A, B>::Inl>(this->v());
+  template <typename T1, typename F, typename G>
+    requires std::is_invocable_r_v<T1, F &, const A &> &&
+             std::is_invocable_r_v<T1, G &, const B &>
+  T1 sum_rect(F &&f, G &&f0) const {
+    if (std::holds_alternative<Inl>(this->v())) {
+      const auto &[a] = std::get<Inl>(this->v());
       return f(a);
     } else {
-      const auto &[b] = std::get<typename Sum<A, B>::Inr>(this->v());
+      const auto &[b] = std::get<Inr>(this->v());
       return f0(b);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  T1 sum_rec(F0 &&f, F1 &&f0) const {
+  template <typename T1, typename F, typename G>
+  T1 sum_rec(F &&f, G &&f0) const {
     return this->template sum_rect<T1>(f, f0);
   }
 };
@@ -218,15 +217,14 @@ public:
 
   explicit Result(Error _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Result(const Result<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Result(const Result<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Result<CraneU0, CraneU1>::Ok>(
-                  _other.v())) {
+          if (std::holds_alternative<typename Result<U0, U1>::Ok>(_other.v())) {
             const auto &[a0] =
-                std::get<typename Result<CraneU0, CraneU1>::Ok>(_other.v());
+                std::get<typename Result<U0, U1>::Ok>(_other.v());
             return Ok{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -235,9 +233,9 @@ public:
             }()};
           } else {
             const auto &[a0] =
-                std::get<typename Result<CraneU0, CraneU1>::Error>(_other.v());
+                std::get<typename Result<U0, U1>::Error>(_other.v());
             return Error{[&]() -> E {
-              if constexpr (crane_convertible<E, const CraneU1 &>) {
+              if constexpr (crane_convertible<E, const U1 &>) {
                 return crane_convert<E>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -257,48 +255,48 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const A &> &&
-             std::is_invocable_r_v<T1, F1 &, const E &>
-  T1 result_rect(F0 &&f, F1 &&f0) const {
-    if (std::holds_alternative<typename Result<A, E>::Ok>(this->v())) {
-      const auto &[a] = std::get<typename Result<A, E>::Ok>(this->v());
+  template <typename T1, typename F, typename G>
+    requires std::is_invocable_r_v<T1, F &, const A &> &&
+             std::is_invocable_r_v<T1, G &, const E &>
+  T1 result_rect(F &&f, G &&f0) const {
+    if (std::holds_alternative<Ok>(this->v())) {
+      const auto &[a] = std::get<Ok>(this->v());
       return f(a);
     } else {
-      const auto &[e] = std::get<typename Result<A, E>::Error>(this->v());
+      const auto &[e] = std::get<Error>(this->v());
       return f0(e);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  T1 result_rec(F0 &&f, F1 &&f0) const {
+  template <typename T1, typename F, typename G>
+  T1 result_rec(F &&f, G &&f0) const {
     return this->template result_rect<T1>(f, f0);
   }
 };
 
-template <typename A, typename B, typename P, typename F0>
-P prod_rect(F0 &&f, const std::pair<A, B> &p) {
+template <typename A, typename B, typename P, typename F>
+P prod_rect(F &&f, const std::pair<A, B> &p) {
   const auto &[a, b] = p;
   return f(a, b);
 }
 
-template <typename A, typename B, typename P, typename F0>
-P prod_rec(F0 &&f, const std::pair<A, B> &p) {
+template <typename A, typename B, typename P, typename F>
+P prod_rec(F &&f, const std::pair<A, B> &p) {
   return prod_rect<A, B, P>(f, p);
 }
 
-template <typename A, typename B, typename C, typename F0>
-  requires std::is_invocable_r_v<C, F0 &, std::pair<A, B>>
-C curry(F0 &&f, const A &x, const B &y) {
+template <typename A, typename B, typename C, typename F>
+  requires std::is_invocable_r_v<C, F &, std::pair<A, B>>
+C curry(F &&f, const A &x, const B &y) {
   return f(std::make_pair(x, y));
 }
 
-template <typename A, typename B, typename C, typename F0>
-C uncurry(F0 &&f, const std::pair<A, B> &p) {
+template <typename A, typename B, typename C, typename F>
+C uncurry(F &&f, const std::pair<A, B> &p) {
   return prod_rect<A, B, C>(f, p);
 }
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -322,17 +320,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -348,6 +345,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -379,10 +384,10 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F1> T1 list_rect(T1 f, F1 &&f0) const {
+  template <typename T1, typename F> T1 list_rect(T1 f, F &&f0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of list_rect.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -401,11 +406,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = f;
         } else {
-          const auto &[y, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[y, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_list_rect{y, l0});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -418,56 +422,40 @@ public:
     return _result;
   }
 
-  template <typename T1, typename F1> T1 list_rec(T1 f, F1 &&f0) const {
+  template <typename T1, typename F> T1 list_rec(T1 f, F &&f0) const {
     return this->template list_rect<T1>(std::move(f), f0);
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -495,7 +483,7 @@ template <typename P> P comparison_rec(P f, P f0, P f1, Comparison c) {
 }
 
 Comparison CompOpp(Comparison r);
-/// For having clean interfaces after extraction, CompareSpec is declared in
+/// For having clean interfaces after extraction, `CompareSpec` is declared in
 /// Prop. For some situations, it is nonetheless useful to have a version in
 /// Type. Interestingly, these two versions are equivalent.
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
@@ -532,7 +520,7 @@ CompSpecT<A> CompSpec2Type(const A &, const A &, Comparison x) {
   return CompareSpec2Type(x);
 }
 
-/// Identity type
+/// Identity type.
 using ID = crane::fn<crane::obj(crane::obj)>;
 
 template <typename A> A id(A x) { return x; }

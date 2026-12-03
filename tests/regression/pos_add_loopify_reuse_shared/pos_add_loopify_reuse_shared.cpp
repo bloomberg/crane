@@ -18,7 +18,6 @@ Positive Coq_Pos::succ(const Positive &x) {
                                : _root.emplace(std::move(_cell));
       _write = &crane::get<Positive::XO>(_node.v_mut()).a0;
       cur_x = p.get();
-      continue;
     } else if (crane::holds_alternative<Positive::XO>(cur_x->v())) {
       const auto &[p] = crane::get<Positive::XO>(cur_x->v());
       auto _value = Positive::xi(*p);
@@ -43,7 +42,7 @@ Positive Coq_Pos::add(const Positive &x, const Positive &y) {
   static const auto pos_2 = crane::immortal(Positive::xo(Positive::xh()));
   static const auto pos_3 = crane::immortal(Positive::xi(Positive::xh()));
 
-  // Explicit stack for the non-tail recursion of add.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Positive *y;
     const Positive *x;
@@ -81,10 +80,9 @@ Positive Coq_Pos::add(const Positive &x, const Positive &y) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [y_ptr, x_ptr] = std::move(crane::get<_call>(_popped));
+      const Positive &y = *crane::get<_call>(_popped).y;
+      const Positive &x = *crane::get<_call>(_popped).x;
       _stack.pop_back();
-      const Positive &y = *y_ptr;
-      const Positive &x = *x_ptr;
       if (crane::holds_alternative<Positive::XI>(x.v())) {
         const auto &[p] = crane::get<Positive::XI>(x.v());
         if (crane::holds_alternative<Positive::XI>(y.v())) {
@@ -199,7 +197,7 @@ Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
   static const auto pos_3 = crane::immortal(Positive::xi(Positive::xh()));
   static const auto pos_2 = crane::immortal(Positive::xo(Positive::xh()));
 
-  // Explicit stack for the non-tail recursion of add_carry.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Positive *y;
     const Positive *x;
@@ -236,10 +234,9 @@ Positive Coq_Pos::add_carry(const Positive &x, const Positive &y) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [y_ptr, x_ptr] = std::move(crane::get<_call>(_popped));
+      const Positive &y = *crane::get<_call>(_popped).y;
+      const Positive &x = *crane::get<_call>(_popped).x;
       _stack.pop_back();
-      const Positive &y = *y_ptr;
-      const Positive &x = *x_ptr;
       if (crane::holds_alternative<Positive::XI>(x.v())) {
         const auto &[p] = crane::get<Positive::XI>(x.v());
         if (crane::holds_alternative<Positive::XI>(y.v())) {
@@ -350,11 +347,10 @@ uint64_t Coq_Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 Positive Coq_Pos::of_succ_nat(uint64_t n) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   while (n != 0) {
     ++_pending;
@@ -386,7 +382,6 @@ Positive Pos::succ(const Positive &x) {
                                : _root.emplace(std::move(_cell));
       _write = &crane::get<Positive::XO>(_node.v_mut()).a0;
       cur_x = p.get();
-      continue;
     } else if (crane::holds_alternative<Positive::XO>(cur_x->v())) {
       const auto &[p] = crane::get<Positive::XO>(cur_x->v());
       auto _value = Positive::xi(*p);
@@ -409,11 +404,10 @@ uint64_t Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 Positive Pos::of_succ_nat(uint64_t n) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   while (n != 0) {
     ++_pending;
@@ -430,28 +424,27 @@ Positive Pos::of_succ_nat(uint64_t n) {
 N BinNat::add(N n, N m) {
   if (crane::holds_alternative<N::N0>(n.v())) {
     return m;
-  } else {
-    const auto &[p] = crane::get<N::Npos>(n.v());
-    // Reuse the matched cell in place when this is its only owner; otherwise
-    // rebuild.
-    if (m.v().index() == 1) {
-      if (m.v().unique()) {
-        Positive q = std::move(crane::get<N::Npos>(m.v_mut()).a0);
-        return N::npos_crane_reuse(std::move(m), Coq_Pos::add(p, q));
-      }
-      if (crane::holds_alternative<N::N0>(m.v())) {
-        return n;
-      } else {
-        const auto &[q] = crane::get<N::Npos>(m.v());
-        return N::npos(Coq_Pos::add(p, q));
-      }
+  }
+  const auto &[p] = crane::get<N::Npos>(n.v());
+  // Reuse the matched cell in place when this is its only owner; otherwise
+  // rebuild.
+  if (m.v().index() == 1) {
+    if (m.v().unique()) {
+      Positive q = std::move(crane::get<N::Npos>(m.v_mut()).a0);
+      return N::npos_crane_reuse(std::move(m), Coq_Pos::add(p, q));
+    }
+    if (crane::holds_alternative<N::N0>(m.v())) {
+      return n;
     } else {
-      if (crane::holds_alternative<N::N0>(m.v())) {
-        return n;
-      } else {
-        const auto &[q] = crane::get<N::Npos>(m.v());
-        return N::npos(Coq_Pos::add(p, q));
-      }
+      const auto &[q] = crane::get<N::Npos>(m.v());
+      return N::npos(Coq_Pos::add(p, q));
+    }
+  } else {
+    if (crane::holds_alternative<N::N0>(m.v())) {
+      return n;
+    } else {
+      const auto &[q] = crane::get<N::Npos>(m.v());
+      return N::npos(Coq_Pos::add(p, q));
     }
   }
 }
@@ -459,10 +452,9 @@ N BinNat::add(N n, N m) {
 uint64_t BinNat::to_nat(const N &a0) {
   if (crane::holds_alternative<N::N0>(a0.v())) {
     return 0;
-  } else {
-    const auto &[p] = crane::get<N::Npos>(a0.v());
-    return Pos::to_nat(p);
   }
+  const auto &[p] = crane::get<N::Npos>(a0.v());
+  return Pos::to_nat(p);
 }
 
 N BinNat::of_nat(uint64_t n) {

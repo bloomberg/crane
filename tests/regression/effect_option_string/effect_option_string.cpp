@@ -59,8 +59,7 @@ std::string EffectOptionString::nested_option(const std::string &n1,
     }();
     if (r2.has_value()) {
       const std::string &v2 = *r2;
-      return (v1 + (std::string("/") + v2).substr(0, 16777211)).substr(0,
-                                                                       16777211);
+      return (v1 + ("/" + v2).substr(0, 16777211)).substr(0, 16777211);
     }
     return v1;
   }

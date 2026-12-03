@@ -4,13 +4,15 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -38,6 +40,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -112,10 +122,10 @@ struct ProgramWfProp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P instruction_rect(F0 &&f, F1 &&f0, P f1, const instruction &i) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &>
+  static P instruction_rect(F &&f, G &&f0, P f1, const instruction &i) {
     if (std::holds_alternative<instruction::JUN>(i.v())) {
       const auto &[n] = std::get<instruction::JUN>(i.v());
       return f(n);
@@ -127,8 +137,8 @@ struct ProgramWfProp {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P instruction_rec(F0 &&f, F1 &&f0, P f1, const instruction &i) {
+  template <typename P, typename F, typename G>
+  static P instruction_rec(F &&f, G &&f0, P f1, const instruction &i) {
     return instruction_rect<P>(f, f0, std::move(f1), i);
   }
 
@@ -138,12 +148,7 @@ struct ProgramWfProp {
   };
 
   static std::optional<uint64_t> jump_target(const instruction &i);
-  static inline const layout sample_layout =
-      layout{UINT64_C(200), UINT64_C(20)};
-  static inline const List<instruction> sample_prog = List<instruction>::cons(
-      instruction::nop(),
-      List<instruction>::cons(
-          instruction::jun(UINT64_C(205)),
-          List<instruction>::cons(instruction::jms(UINT64_C(218)),
-                                  List<instruction>::nil())));
+  static inline const layout sample_layout = layout{200, 20};
+  static inline const List<instruction> sample_prog = List<instruction>::of(
+      {instruction::nop(), instruction::jun(205), instruction::jms(218)});
 };

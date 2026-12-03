@@ -15,10 +15,10 @@
 #include <utility>
 #include <variant>
 
-/// A simple custom inductive for testing
+/// A simple custom inductive for testing.
 enum class Color { RED, GREEN, BLUE };
 
-/// A parameterized inductive
+/// A parameterized inductive.
 template <typename A> struct Tree {
   // TYPES
   struct Leaf {};

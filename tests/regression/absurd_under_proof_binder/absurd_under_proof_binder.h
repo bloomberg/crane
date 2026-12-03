@@ -19,7 +19,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -85,6 +85,6 @@ struct AbsurdUnderProofBinder {
   }
 
   static uint64_t hd(const List<uint64_t> &l);
-  static inline const uint64_t result = hd(List<uint64_t>::cons(
-      UINT64_C(4), List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil())));
+  static inline const uint64_t result = hd(
+      List<uint64_t>::cons(4, List<uint64_t>::cons(5, List<uint64_t>::nil())));
 };

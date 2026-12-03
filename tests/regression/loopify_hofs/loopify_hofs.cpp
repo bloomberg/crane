@@ -2,27 +2,22 @@
 
 bool LoopifyHofs::is_prefix_of(const List<uint64_t> &l1,
                                const List<uint64_t> &l2) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l2 = &l2;
   const List<uint64_t> *cur_l1 = &l1;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l1->v())) {
-      return true;
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l1->v())) {
+    const auto &[x, xs] = *c;
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
+      return false;
+    }
+    const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
+    if (x == y) {
+      cur_l2 = ys.get();
+      cur_l1 = xs.get();
     } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
-        return false;
-      } else {
-        const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
-        if (x == y) {
-          cur_l2 = ys.get();
-          cur_l1 = xs.get();
-        } else {
-          return false;
-        }
-      }
+      return false;
     }
   }
+  return true;
 }
 
 List<uint64_t>
@@ -33,45 +28,39 @@ LoopifyHofs::lookup_all(uint64_t key,
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<std::pair<uint64_t, uint64_t>> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<std::pair<uint64_t, uint64_t>>::Nil>(
-            cur_l->v())) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[p, xs] =
-          std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(cur_l->v());
-      const auto &[k, v] = p;
-      if (k == key) {
-        auto _cell = List<uint64_t>::Cons(v, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        continue;
-      }
+  while (const auto *c = std::get_if<List<std::pair<uint64_t, uint64_t>>::Cons>(
+             &cur_l->v())) {
+    const auto &[p, xs] = *c;
+    const auto &[k, v] = p;
+    if (k == key) {
+      auto _cell = List<uint64_t>::Cons(v, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
       cur_l = xs.get();
       continue;
     }
+    cur_l = xs.get();
+    continue;
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t LoopifyHofs::head_default(uint64_t default_, const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return default_;
-  } else {
-    const auto &[h, _] = std::get<List<uint64_t>::Cons>(l.v());
-    return h;
   }
+  const auto &[h, _] = std::get<List<uint64_t>::Cons>(l.v());
+  return h;
 }
 
 List<List<uint64_t>> LoopifyHofs::subsequences(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of subsequences.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -87,9 +76,8 @@ List<List<uint64_t>> LoopifyHofs::subsequences(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = List<List<uint64_t>>::cons(List<uint64_t>::nil(),
                                              List<List<uint64_t>>::nil());
@@ -104,7 +92,7 @@ List<List<uint64_t>> LoopifyHofs::subsequences(const List<uint64_t> &l) {
       List<List<uint64_t>> rest = std::move(_result);
       auto map_cons_x =
           [&](const List<List<uint64_t>> &lsts) -> List<List<uint64_t>> {
-            // Explicit stack for the non-tail recursion of map_cons_x.
+            // _stack holds the calls still to run and the work left after each.
             struct _call {
               const List<List<uint64_t>> *lsts;
             };
@@ -120,9 +108,9 @@ List<List<uint64_t>> LoopifyHofs::subsequences(const List<uint64_t> &l) {
             while (!_stack.empty()) {
               _frame &_popped = _stack.back();
               if (std::holds_alternative<_call>(_popped)) {
-                auto [lsts_ptr] = std::move(std::get<_call>(_popped));
+                const List<List<uint64_t>> &lsts =
+                    *std::get<_call>(_popped).lsts;
                 _stack.pop_back();
-                const List<List<uint64_t>> &lsts = *lsts_ptr;
                 if (std::holds_alternative<List<List<uint64_t>>::Nil>(lsts.v())) {
                   _result = List<List<uint64_t>>::nil();
                 } else {
@@ -154,34 +142,28 @@ LoopifyHofs::pair_with_all(uint64_t x, const List<uint64_t> &l) {
   std::optional<List<std::pair<uint64_t, uint64_t>>> _root{};
   std::shared_ptr<List<std::pair<uint64_t, uint64_t>>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
-      (_write ? *(*_write =
-                      std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                          std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(
-          std::make_pair(x, y), nullptr);
-      List<std::pair<uint64_t, uint64_t>> &_node = _write
-          ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                  std::move(_cell)))
-          : _root.emplace(std::move(_cell));
-      _write =
-          &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
-      cur_l = ys.get();
-      continue;
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[y, ys] = *c;
+    auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(std::make_pair(x, y),
+                                                           nullptr);
+    List<std::pair<uint64_t, uint64_t>> &_node = _write
+        ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                std::move(_cell)))
+        : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_l = ys.get();
   }
+  auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
+  (_write ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 List<std::pair<uint64_t, uint64_t>>
 LoopifyHofs::cartesian(const List<uint64_t> &l1, const List<uint64_t> &l2) {
-  // Explicit stack for the non-tail recursion of cartesian.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l1;
   };
@@ -197,9 +179,8 @@ LoopifyHofs::cartesian(const List<uint64_t> &l1, const List<uint64_t> &l2) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l1_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l1 = *std::get<_call>(_popped).l1;
       _stack.pop_back();
-      const List<uint64_t> &l1 = *l1_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
         _result = List<std::pair<uint64_t, uint64_t>>::nil();
       } else {
@@ -218,7 +199,7 @@ LoopifyHofs::cartesian(const List<uint64_t> &l1, const List<uint64_t> &l2) {
 
 List<uint64_t> LoopifyHofs::longest_run_fuel(uint64_t fuel,
                                              const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of longest_run_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> l;
     uint64_t fuel;
@@ -246,15 +227,14 @@ List<uint64_t> LoopifyHofs::longest_run_fuel(uint64_t fuel,
         _result = std::move(l);
       } else {
         uint64_t f = fuel - 1;
-        if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = List<uint64_t>::nil();
         } else {
-          auto &[x, l0] = std::get<List<uint64_t>::Cons>(l.v_mut());
-          auto &&_sv0 = *l0;
-          if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+          const auto &[x, l0] = std::get<List<uint64_t>::Cons>(l.v());
+          if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
             _result = List<uint64_t>::cons(std::move(x), List<uint64_t>::nil());
           } else {
-            const auto &[y, rest] = std::get<List<uint64_t>::Cons>(_sv0.v());
+            const auto &[y, rest] = std::get<List<uint64_t>::Cons>(l0->v());
             if (x == y) {
               _stack.emplace_back(_after_longest_run_fuel{x});
             } else {

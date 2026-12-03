@@ -113,7 +113,7 @@ struct MemSafetyProbe17 {
     uint64_t weighted_sum() const {
       const qtree *_self = this;
 
-      // Explicit stack for the non-tail recursion of weighted_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const qtree *_self;
       };
@@ -157,11 +157,10 @@ struct MemSafetyProbe17 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<qtree::QLeaf>(_sv.v())) {
+          if (std::holds_alternative<QLeaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[a, b, v, c, d] = std::get<qtree::QNode>(_sv.v());
+            const auto &[a, b, v, c, d] = std::get<QNode>(_self->v());
             uint64_t local_weight =
                 a->qtree_sum() + UINT64_C(2) * b->qtree_sum() + 3 * v +
                 UINT64_C(4) * c->qtree_sum() + UINT64_C(5) * d->qtree_sum();
@@ -171,21 +170,21 @@ struct MemSafetyProbe17 {
             _stack.emplace_back(_call{a.get()});
           }
         } else if (std::holds_alternative<_after_first_weighted_sum>(_popped)) {
-          auto [b_ptr, c_ptr, d_ptr, local_weight] =
+          const qtree &c = *std::get<_after_first_weighted_sum>(_popped).c;
+          const qtree &d = *std::get<_after_first_weighted_sum>(_popped).d;
+          auto [b_ptr, _, _, local_weight] =
               std::move(std::get<_after_first_weighted_sum>(_popped));
           _stack.pop_back();
           const qtree &b = *b_ptr;
-          const qtree &c = *c_ptr;
-          const qtree &d = *d_ptr;
           _stack.emplace_back(
               _after_second_weighted_sum{&c, &d, local_weight, _result});
           _stack.emplace_back(_call{b_ptr});
         } else if (std::holds_alternative<_after_second_weighted_sum>(_popped)) {
-          auto [c_ptr, d_ptr, local_weight, weighted_sum_result] =
+          const qtree &d = *std::get<_after_second_weighted_sum>(_popped).d;
+          auto [c_ptr, _, local_weight, weighted_sum_result] =
               std::move(std::get<_after_second_weighted_sum>(_popped));
           _stack.pop_back();
           const qtree &c = *c_ptr;
-          const qtree &d = *d_ptr;
           _stack.emplace_back(_after_third_weighted_sum{
               &d, local_weight, weighted_sum_result, _result});
           _stack.emplace_back(_call{c_ptr});
@@ -215,7 +214,7 @@ struct MemSafetyProbe17 {
     qtree qtree_zip(const qtree &t2) const {
       const qtree *_self = this;
 
-      // Explicit stack for the non-tail recursion of qtree_zip.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const qtree *_self;
         const qtree *t2;
@@ -268,18 +267,17 @@ struct MemSafetyProbe17 {
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto [_self, t2_ptr] = std::move(std::get<_call>(_popped));
+          const qtree &t2 = *std::get<_call>(_popped).t2;
+          auto [_self, _] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const qtree &t2 = *t2_ptr;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<qtree::QLeaf>(_sv.v())) {
+          if (std::holds_alternative<QLeaf>(_self->v())) {
             _result = std::move(t2);
           } else {
-            const auto &[a1, b1, v1, c1, d1] = std::get<qtree::QNode>(_sv.v());
-            if (std::holds_alternative<qtree::QLeaf>(t2.v())) {
+            const auto &[a1, b1, v1, c1, d1] = std::get<QNode>(_self->v());
+            if (std::holds_alternative<QLeaf>(t2.v())) {
               _result = *_self;
             } else {
-              const auto &[a2, b2, v2, c2, d2] = std::get<qtree::QNode>(t2.v());
+              const auto &[a2, b2, v2, c2, d2] = std::get<QNode>(t2.v());
               _stack.emplace_back(
                   _after_first_qtree_zip{b1.get(), v1, c1.get(), d1.get(),
                                          b2.get(), v2, c2.get(), d2.get()});
@@ -287,37 +285,36 @@ struct MemSafetyProbe17 {
             }
           }
         } else if (std::holds_alternative<_after_first_qtree_zip>(_popped)) {
-          auto [b1_ptr, v1, c1_ptr, d1_ptr, b2_ptr, v2, c2_ptr, d2_ptr] =
+          const qtree &c1 = *std::get<_after_first_qtree_zip>(_popped).c1;
+          const qtree &d1 = *std::get<_after_first_qtree_zip>(_popped).d1;
+          const qtree &b2 = *std::get<_after_first_qtree_zip>(_popped).b2;
+          const qtree &c2 = *std::get<_after_first_qtree_zip>(_popped).c2;
+          const qtree &d2 = *std::get<_after_first_qtree_zip>(_popped).d2;
+          auto [b1_ptr, v1, _, _, _, v2, _, _] =
               std::move(std::get<_after_first_qtree_zip>(_popped));
           _stack.pop_back();
           const qtree &b1 = *b1_ptr;
-          const qtree &c1 = *c1_ptr;
-          const qtree &d1 = *d1_ptr;
-          const qtree &b2 = *b2_ptr;
-          const qtree &c2 = *c2_ptr;
-          const qtree &d2 = *d2_ptr;
           _stack.emplace_back(_after_second_qtree_zip{v1, &c1, &d1, v2, &c2,
                                                       &d2, std::move(_result)});
           _stack.emplace_back(_call{b1_ptr, &b2});
         } else if (std::holds_alternative<_after_second_qtree_zip>(_popped)) {
-          auto [v1, c1_ptr, d1_ptr, v2, c2_ptr, d2_ptr, qtree_zip_result] =
+          const qtree &d1 = *std::get<_after_second_qtree_zip>(_popped).d1;
+          const qtree &c2 = *std::get<_after_second_qtree_zip>(_popped).c2;
+          const qtree &d2 = *std::get<_after_second_qtree_zip>(_popped).d2;
+          auto [v1, c1_ptr, _, v2, _, _, qtree_zip_result] =
               std::move(std::get<_after_second_qtree_zip>(_popped));
           _stack.pop_back();
           const qtree &c1 = *c1_ptr;
-          const qtree &d1 = *d1_ptr;
-          const qtree &c2 = *c2_ptr;
-          const qtree &d2 = *d2_ptr;
           _stack.emplace_back(_after_third_qtree_zip{
               v1, &d1, v2, &d2, std::move(qtree_zip_result),
               std::move(_result)});
           _stack.emplace_back(_call{c1_ptr, &c2});
         } else if (std::holds_alternative<_after_third_qtree_zip>(_popped)) {
-          auto [v1, d1_ptr, v2, d2_ptr, qtree_zip_result_0,
-                qtree_zip_result_1] =
+          const qtree &d2 = *std::get<_after_third_qtree_zip>(_popped).d2;
+          auto [v1, d1_ptr, v2, _, qtree_zip_result_0, qtree_zip_result_1] =
               std::move(std::get<_after_third_qtree_zip>(_popped));
           _stack.pop_back();
           const qtree &d1 = *d1_ptr;
-          const qtree &d2 = *d2_ptr;
           _stack.emplace_back(_after_fourth_qtree_zip{
               v1, v2, std::move(qtree_zip_result_0),
               std::move(qtree_zip_result_1), std::move(_result)});
@@ -339,7 +336,7 @@ struct MemSafetyProbe17 {
     qtree qtree_mirror() const {
       const qtree *_self = this;
 
-      // Explicit stack for the non-tail recursion of qtree_mirror.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const qtree *_self;
       };
@@ -383,30 +380,29 @@ struct MemSafetyProbe17 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<qtree::QLeaf>(_sv.v())) {
+          if (std::holds_alternative<QLeaf>(_self->v())) {
             _result = qtree::qleaf();
           } else {
-            const auto &[a, b, v, c, d] = std::get<qtree::QNode>(_sv.v());
+            const auto &[a, b, v, c, d] = std::get<QNode>(_self->v());
             _stack.emplace_back(
                 _after_first_qtree_mirror{a.get(), b.get(), v, c.get()});
             _stack.emplace_back(_call{d.get()});
           }
         } else if (std::holds_alternative<_after_first_qtree_mirror>(_popped)) {
-          auto [a_ptr, b_ptr, v, c_ptr] =
+          const qtree &a = *std::get<_after_first_qtree_mirror>(_popped).a;
+          const qtree &b = *std::get<_after_first_qtree_mirror>(_popped).b;
+          auto [_, _, v, c_ptr] =
               std::move(std::get<_after_first_qtree_mirror>(_popped));
           _stack.pop_back();
-          const qtree &a = *a_ptr;
-          const qtree &b = *b_ptr;
           const qtree &c = *c_ptr;
           _stack.emplace_back(
               _after_second_qtree_mirror{&a, &b, v, std::move(_result)});
           _stack.emplace_back(_call{c_ptr});
         } else if (std::holds_alternative<_after_second_qtree_mirror>(_popped)) {
-          auto [a_ptr, b_ptr, v, qtree_mirror_result] =
+          const qtree &a = *std::get<_after_second_qtree_mirror>(_popped).a;
+          auto [_, b_ptr, v, qtree_mirror_result] =
               std::move(std::get<_after_second_qtree_mirror>(_popped));
           _stack.pop_back();
-          const qtree &a = *a_ptr;
           const qtree &b = *b_ptr;
           _stack.emplace_back(_after_third_qtree_mirror{
               &a, v, std::move(qtree_mirror_result), std::move(_result)});
@@ -437,7 +433,7 @@ struct MemSafetyProbe17 {
     uint64_t qtree_size() const {
       const qtree *_self = this;
 
-      // Explicit stack for the non-tail recursion of qtree_size.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const qtree *_self;
       };
@@ -477,30 +473,29 @@ struct MemSafetyProbe17 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<qtree::QLeaf>(_sv.v())) {
+          if (std::holds_alternative<QLeaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[a, b, _, c, d] = std::get<qtree::QNode>(_sv.v());
+            const auto &[a, b, _, c, d] = std::get<QNode>(_self->v());
             _stack.emplace_back(
                 _after_first_qtree_size{b.get(), c.get(), d.get()});
             _stack.emplace_back(_call{a.get()});
           }
         } else if (std::holds_alternative<_after_first_qtree_size>(_popped)) {
-          auto [b_ptr, c_ptr, d_ptr] =
+          const qtree &c = *std::get<_after_first_qtree_size>(_popped).c;
+          const qtree &d = *std::get<_after_first_qtree_size>(_popped).d;
+          auto [b_ptr, _, _] =
               std::move(std::get<_after_first_qtree_size>(_popped));
           _stack.pop_back();
           const qtree &b = *b_ptr;
-          const qtree &c = *c_ptr;
-          const qtree &d = *d_ptr;
           _stack.emplace_back(_after_second_qtree_size{&c, &d, _result});
           _stack.emplace_back(_call{b_ptr});
         } else if (std::holds_alternative<_after_second_qtree_size>(_popped)) {
-          auto [c_ptr, d_ptr, qtree_size_result] =
+          const qtree &d = *std::get<_after_second_qtree_size>(_popped).d;
+          auto [c_ptr, _, qtree_size_result] =
               std::move(std::get<_after_second_qtree_size>(_popped));
           _stack.pop_back();
           const qtree &c = *c_ptr;
-          const qtree &d = *d_ptr;
           _stack.emplace_back(
               _after_third_qtree_size{&d, qtree_size_result, _result});
           _stack.emplace_back(_call{c_ptr});
@@ -526,7 +521,7 @@ struct MemSafetyProbe17 {
     uint64_t qtree_depth() const {
       const qtree *_self = this;
 
-      // Explicit stack for the non-tail recursion of qtree_depth.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const qtree *_self;
       };
@@ -566,31 +561,30 @@ struct MemSafetyProbe17 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<qtree::QLeaf>(_sv.v())) {
+          if (std::holds_alternative<QLeaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[a, b, _, c, d] = std::get<qtree::QNode>(_sv.v());
+            const auto &[a, b, _, c, d] = std::get<QNode>(_self->v());
             _stack.emplace_back(
                 _after_first_qtree_depth{b.get(), c.get(), d.get()});
             _stack.emplace_back(_call{a.get()});
           }
         } else if (std::holds_alternative<_after_first_qtree_depth>(_popped)) {
-          auto [b_ptr, c_ptr, d_ptr] =
+          const qtree &c = *std::get<_after_first_qtree_depth>(_popped).c;
+          const qtree &d = *std::get<_after_first_qtree_depth>(_popped).d;
+          auto [b_ptr, _, _] =
               std::move(std::get<_after_first_qtree_depth>(_popped));
           _stack.pop_back();
           const qtree &b = *b_ptr;
-          const qtree &c = *c_ptr;
-          const qtree &d = *d_ptr;
           uint64_t da = _result;
           _stack.emplace_back(_after_second_qtree_depth{&c, &d, da});
           _stack.emplace_back(_call{b_ptr});
         } else if (std::holds_alternative<_after_second_qtree_depth>(_popped)) {
-          auto [c_ptr, d_ptr, da] =
+          const qtree &d = *std::get<_after_second_qtree_depth>(_popped).d;
+          auto [c_ptr, _, da] =
               std::move(std::get<_after_second_qtree_depth>(_popped));
           _stack.pop_back();
           const qtree &c = *c_ptr;
-          const qtree &d = *d_ptr;
           uint64_t db = _result;
           _stack.emplace_back(_after_third_qtree_depth{&d, da, db});
           _stack.emplace_back(_call{c_ptr});
@@ -627,7 +621,7 @@ struct MemSafetyProbe17 {
     uint64_t qtree_sum() const {
       const qtree *_self = this;
 
-      // Explicit stack for the non-tail recursion of qtree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const qtree *_self;
       };
@@ -671,30 +665,29 @@ struct MemSafetyProbe17 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<qtree::QLeaf>(_sv.v())) {
+          if (std::holds_alternative<QLeaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[a, b, v, c, d] = std::get<qtree::QNode>(_sv.v());
+            const auto &[a, b, v, c, d] = std::get<QNode>(_self->v());
             _stack.emplace_back(
                 _after_first_qtree_sum{b.get(), v, c.get(), d.get()});
             _stack.emplace_back(_call{a.get()});
           }
         } else if (std::holds_alternative<_after_first_qtree_sum>(_popped)) {
-          auto [b_ptr, v, c_ptr, d_ptr] =
+          const qtree &c = *std::get<_after_first_qtree_sum>(_popped).c;
+          const qtree &d = *std::get<_after_first_qtree_sum>(_popped).d;
+          auto [b_ptr, v, _, _] =
               std::move(std::get<_after_first_qtree_sum>(_popped));
           _stack.pop_back();
           const qtree &b = *b_ptr;
-          const qtree &c = *c_ptr;
-          const qtree &d = *d_ptr;
           _stack.emplace_back(_after_second_qtree_sum{v, &c, &d, _result});
           _stack.emplace_back(_call{b_ptr});
         } else if (std::holds_alternative<_after_second_qtree_sum>(_popped)) {
-          auto [v, c_ptr, d_ptr, qtree_sum_result] =
+          const qtree &d = *std::get<_after_second_qtree_sum>(_popped).d;
+          auto [v, c_ptr, _, qtree_sum_result] =
               std::move(std::get<_after_second_qtree_sum>(_popped));
           _stack.pop_back();
           const qtree &c = *c_ptr;
-          const qtree &d = *d_ptr;
           _stack.emplace_back(
               _after_third_qtree_sum{v, &d, qtree_sum_result, _result});
           _stack.emplace_back(_call{c_ptr});
@@ -717,14 +710,14 @@ struct MemSafetyProbe17 {
       return _result;
     }
 
-    template <typename P, typename F1> P qtree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P qtree_rec(P f, F &&f0) const {
       return this->template qtree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P qtree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P qtree_rect(P f, F &&f0) const {
       const qtree *_self = this;
 
-      // Explicit stack for the non-tail recursion of qtree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const qtree *_self;
       };
@@ -778,56 +771,54 @@ struct MemSafetyProbe17 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<qtree::QLeaf>(_sv.v())) {
+          if (std::holds_alternative<QLeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[q0, q1, n, q2, q3] = std::get<qtree::QNode>(_sv.v());
+            const auto &[q0, q1, n, q2, q3] = std::get<QNode>(_self->v());
             _stack.emplace_back(
                 _after_first_qtree_rect{q0, q1.get(), n, q2.get(), q3.get()});
             _stack.emplace_back(_call{q0.get()});
           }
         } else if (std::holds_alternative<_after_first_qtree_rect>(_popped)) {
-          auto [q0, q1_ptr, n, q2_ptr, q3_ptr] =
+          const qtree &q2 = *std::get<_after_first_qtree_rect>(_popped).q2;
+          const qtree &q3 = *std::get<_after_first_qtree_rect>(_popped).q3;
+          auto [q0, q1_ptr, n, _, _] =
               std::move(std::get<_after_first_qtree_rect>(_popped));
           _stack.pop_back();
           const qtree &q1 = *q1_ptr;
-          const qtree &q2 = *q2_ptr;
-          const qtree &q3 = *q3_ptr;
           _stack.emplace_back(_after_second_qtree_rect{
               std::move(q0), &q1, n, &q2, &q3, std::move(_result)});
           _stack.emplace_back(_call{q1_ptr});
         } else if (std::holds_alternative<_after_second_qtree_rect>(_popped)) {
-          auto [q0, q1_ptr, n, q2_ptr, q3_ptr, qtree_rect_result] =
+          const qtree &q1 = *std::get<_after_second_qtree_rect>(_popped).q1;
+          const qtree &q3 = *std::get<_after_second_qtree_rect>(_popped).q3;
+          auto [q0, _, n, q2_ptr, _, qtree_rect_result] =
               std::move(std::get<_after_second_qtree_rect>(_popped));
           _stack.pop_back();
-          const qtree &q1 = *q1_ptr;
           const qtree &q2 = *q2_ptr;
-          const qtree &q3 = *q3_ptr;
           _stack.emplace_back(_after_third_qtree_rect{
               std::move(q0), &q1, n, &q2, &q3, std::move(qtree_rect_result),
               std::move(_result)});
           _stack.emplace_back(_call{q2_ptr});
         } else if (std::holds_alternative<_after_third_qtree_rect>(_popped)) {
-          auto [q0, q1_ptr, n, q2_ptr, q3_ptr, qtree_rect_result_0,
-                qtree_rect_result_1] =
+          const qtree &q1 = *std::get<_after_third_qtree_rect>(_popped).q1;
+          const qtree &q2 = *std::get<_after_third_qtree_rect>(_popped).q2;
+          auto [q0, _, n, _, q3_ptr, qtree_rect_result_0, qtree_rect_result_1] =
               std::move(std::get<_after_third_qtree_rect>(_popped));
           _stack.pop_back();
-          const qtree &q1 = *q1_ptr;
-          const qtree &q2 = *q2_ptr;
           const qtree &q3 = *q3_ptr;
           _stack.emplace_back(_after_fourth_qtree_rect{
               std::move(q0), &q1, n, &q2, &q3, std::move(qtree_rect_result_0),
               std::move(qtree_rect_result_1), std::move(_result)});
           _stack.emplace_back(_call{q3_ptr});
         } else {
-          auto [q0, q1_ptr, n, q2_ptr, q3_ptr, qtree_rect_result_0,
-                qtree_rect_result_1, qtree_rect_result_2] =
+          const qtree &q1 = *std::get<_after_fourth_qtree_rect>(_popped).q1;
+          const qtree &q2 = *std::get<_after_fourth_qtree_rect>(_popped).q2;
+          const qtree &q3 = *std::get<_after_fourth_qtree_rect>(_popped).q3;
+          auto [q0, _, n, _, _, qtree_rect_result_0, qtree_rect_result_1,
+                qtree_rect_result_2] =
               std::move(std::get<_after_fourth_qtree_rect>(_popped));
           _stack.pop_back();
-          const qtree &q1 = *q1_ptr;
-          const qtree &q2 = *q2_ptr;
-          const qtree &q3 = *q3_ptr;
           _result = f0(*q0, std::move(qtree_rect_result_0), q1,
                        std::move(qtree_rect_result_1), n, q2,
                        std::move(qtree_rect_result_2), q3, std::move(_result));
@@ -839,35 +830,32 @@ struct MemSafetyProbe17 {
 
   /// TEST 1: Sum of a 4-ary tree. Basic correctness.
   static inline const uint64_t test_qtree_sum = []() {
-    qtree t = qtree::qnode(
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(1),
-                     qtree::qleaf(), qtree::qleaf()),
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(2),
-                     qtree::qleaf(), qtree::qleaf()),
-        UINT64_C(10), qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(3),
-                                   qtree::qleaf(), qtree::qleaf()),
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(4),
-                     qtree::qleaf(), qtree::qleaf()));
+    qtree t = qtree::qnode(qtree::qnode(qtree::qleaf(), qtree::qleaf(), 1,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           qtree::qnode(qtree::qleaf(), qtree::qleaf(), 2,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           10, qtree::qnode(qtree::qleaf(), qtree::qleaf(), 3,
+                                            qtree::qleaf(), qtree::qleaf()),
+                           qtree::qnode(qtree::qleaf(), qtree::qleaf(), 4,
+                                        qtree::qleaf(), qtree::qleaf()));
     return t.qtree_sum();
   }();
   /// TEST 2: Depth of a deep 4-ary tree.
   static inline const uint64_t test_qtree_depth = []() {
-    qtree inner = qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(1),
+    qtree inner = qtree::qnode(qtree::qleaf(), qtree::qleaf(), 1,
                                qtree::qleaf(), qtree::qleaf());
-    qtree t =
-        qtree::qnode(inner, qtree::qnode(inner, qtree::qleaf(), UINT64_C(2),
-                                         qtree::qleaf(), qtree::qleaf()),
-                     UINT64_C(3), qtree::qleaf(), qtree::qleaf());
+    qtree t = qtree::qnode(inner, qtree::qnode(inner, qtree::qleaf(), 2,
+                                               qtree::qleaf(), qtree::qleaf()),
+                           3, qtree::qleaf(), qtree::qleaf());
     return t.qtree_depth();
   }();
   static inline const uint64_t test_qtree_mirror = []() {
-    qtree t =
-        qtree::qnode(qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(1),
-                                  qtree::qleaf(), qtree::qleaf()),
-                     qtree::qleaf(), UINT64_C(10),
-                     qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(3),
-                                  qtree::qleaf(), qtree::qleaf()),
-                     qtree::qleaf());
+    qtree t = qtree::qnode(qtree::qnode(qtree::qleaf(), qtree::qleaf(), 1,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           qtree::qleaf(), 10,
+                           qtree::qnode(qtree::qleaf(), qtree::qleaf(), 3,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           qtree::qleaf());
     return t.qtree_mirror().qtree_sum();
   }();
 
@@ -937,35 +925,29 @@ struct MemSafetyProbe17 {
       std::optional<mylist<A>> _root{};
       std::shared_ptr<mylist<A>> *_write = nullptr;
       const mylist<A> *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
-          auto _value = std::move(l2);
-          (_write ? *(*_write = std::make_shared<mylist<A>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(_sv.v());
-          auto _cell = typename mylist<A>::Mycons(x, nullptr);
-          mylist<A> &_node = _write ? *(*_write = std::make_shared<mylist<A>>(
-                                            std::move(_cell)))
-                                    : _root.emplace(std::move(_cell));
-          _write = &std::get<typename mylist<A>::Mycons>(_node.v_mut()).a1;
-          cur = xs.get();
-          continue;
-        }
+      while (const auto *m = std::get_if<Mycons>(&cur->v())) {
+        const auto &[x, xs] = *m;
+        auto _cell = Mycons(x, nullptr);
+        mylist<A> &_node =
+            _write ? *(*_write = std::make_shared<mylist<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Mycons>(_node.v_mut()).a1;
+        cur = xs.get();
       }
+      auto _value = std::move(l2);
+      (_write ? *(*_write = std::make_shared<mylist<A>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
       return std::move(*_root);
     }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -984,11 +966,10 @@ struct MemSafetyProbe17 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            const auto &[y, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -1005,34 +986,32 @@ struct MemSafetyProbe17 {
   static uint64_t sum_list(const mylist<uint64_t> &l);
   static mylist<uint64_t> qtree_flatten(const qtree &t);
   static inline const uint64_t test_qtree_flatten = []() {
-    qtree t = qtree::qnode(
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(1),
-                     qtree::qleaf(), qtree::qleaf()),
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(2),
-                     qtree::qleaf(), qtree::qleaf()),
-        UINT64_C(5), qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(3),
-                                  qtree::qleaf(), qtree::qleaf()),
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(4),
-                     qtree::qleaf(), qtree::qleaf()));
+    qtree t = qtree::qnode(qtree::qnode(qtree::qleaf(), qtree::qleaf(), 1,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           qtree::qnode(qtree::qleaf(), qtree::qleaf(), 2,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           5, qtree::qnode(qtree::qleaf(), qtree::qleaf(), 3,
+                                           qtree::qleaf(), qtree::qleaf()),
+                           qtree::qnode(qtree::qleaf(), qtree::qleaf(), 4,
+                                        qtree::qleaf(), qtree::qleaf()));
     return sum_list(qtree_flatten(t));
   }();
   static inline const uint64_t test_qtree_zip = []() {
-    qtree t1 = qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(10),
-                            qtree::qleaf(), qtree::qleaf());
-    qtree t2 = qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(20),
-                            qtree::qleaf(), qtree::qleaf());
+    qtree t1 = qtree::qnode(qtree::qleaf(), qtree::qleaf(), 10, qtree::qleaf(),
+                            qtree::qleaf());
+    qtree t2 = qtree::qnode(qtree::qleaf(), qtree::qleaf(), 20, qtree::qleaf(),
+                            qtree::qleaf());
     return t1.qtree_zip(std::move(t2)).qtree_sum();
   }();
   static inline const uint64_t test_weighted = []() {
-    qtree t = qtree::qnode(
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(1),
-                     qtree::qleaf(), qtree::qleaf()),
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(2),
-                     qtree::qleaf(), qtree::qleaf()),
-        UINT64_C(3), qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(4),
-                                  qtree::qleaf(), qtree::qleaf()),
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(5),
-                     qtree::qleaf(), qtree::qleaf()));
+    qtree t = qtree::qnode(qtree::qnode(qtree::qleaf(), qtree::qleaf(), 1,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           qtree::qnode(qtree::qleaf(), qtree::qleaf(), 2,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           3, qtree::qnode(qtree::qleaf(), qtree::qleaf(), 4,
+                                           qtree::qleaf(), qtree::qleaf()),
+                           qtree::qnode(qtree::qleaf(), qtree::qleaf(), 5,
+                                        qtree::qleaf(), qtree::qleaf()));
     return t.weighted_sum();
   }();
   /// TEST 7: Build a 4-ary tree programmatically and check.
@@ -1040,15 +1019,14 @@ struct MemSafetyProbe17 {
   static inline const uint64_t test_make_qtree = make_qtree(4).qtree_sum();
   /// TEST 8: Two-pass on a 4-ary tree: flatten then sum vs direct sum.
   static inline const uint64_t test_two_pass_qtree = []() {
-    qtree t = qtree::qnode(
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(1),
-                     qtree::qleaf(), qtree::qleaf()),
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(2),
-                     qtree::qleaf(), qtree::qleaf()),
-        UINT64_C(5), qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(3),
-                                  qtree::qleaf(), qtree::qleaf()),
-        qtree::qnode(qtree::qleaf(), qtree::qleaf(), UINT64_C(4),
-                     qtree::qleaf(), qtree::qleaf()));
+    qtree t = qtree::qnode(qtree::qnode(qtree::qleaf(), qtree::qleaf(), 1,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           qtree::qnode(qtree::qleaf(), qtree::qleaf(), 2,
+                                        qtree::qleaf(), qtree::qleaf()),
+                           5, qtree::qnode(qtree::qleaf(), qtree::qleaf(), 3,
+                                           qtree::qleaf(), qtree::qleaf()),
+                           qtree::qnode(qtree::qleaf(), qtree::qleaf(), 4,
+                                        qtree::qleaf(), qtree::qleaf()));
     return sum_list(qtree_flatten(t)) + t.qtree_sum();
   }();
 };

@@ -3,7 +3,7 @@
 /// Crane bug: a constructor whose lowercased name is a C library macro is
 /// emitted unguarded, so the preprocessor eats the declaration.
 ///
-/// `Alloca` becomes the smart constructor
+/// `Alloca` becomes the smart constructor.
 ///
 /// static Request alloca(Nat size, Nat align, bool zeroed) { ... }
 ///
@@ -13,7 +13,7 @@
 /// Expected: the name is mangled, or `alloca` is \#undef'd in the prologue.
 /// Actual: error: too many arguments provided to function-like macro invocation
 /// note: macro 'alloca' defined here (alloca.h:42) error: expected expression
-/// error: expected ';' at end of declaration list
+/// error: expected ';' at end of declaration list.
 ///
 /// Three arguments are needed to get the "too many arguments" diagnostic; at
 /// one argument the call expands silently into `__alloca`.
@@ -28,9 +28,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};

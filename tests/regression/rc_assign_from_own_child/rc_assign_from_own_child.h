@@ -78,9 +78,9 @@ struct RcAssignFromOwnChild {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P chain_rect(F0 &&f, F1 &&f0, const chain &c) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P chain_rect(F &&f, G &&f0, const chain &c) {
     if (std::holds_alternative<chain::Last>(c.v())) {
       const auto &[n] = std::get<chain::Last>(c.v());
       return f(n);
@@ -90,8 +90,8 @@ struct RcAssignFromOwnChild {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P chain_rec(F0 &&f, F1 &&f0, const chain &c) {
+  template <typename P, typename F, typename G>
+  static P chain_rec(F &&f, G &&f0, const chain &c) {
     return chain_rect<P>(f, f0, c);
   }
 

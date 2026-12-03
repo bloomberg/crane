@@ -13,7 +13,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,12 +72,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -95,11 +95,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -114,9 +113,9 @@ public:
 };
 
 struct HofParamAsValue {
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t ap(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+  static uint64_t ap(F &&f, uint64_t x) {
     return f(x);
   }
 

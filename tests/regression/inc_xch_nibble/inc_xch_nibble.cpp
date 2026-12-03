@@ -1,7 +1,7 @@
 #include "inc_xch_nibble.h"
 
 uint64_t IncXchNibble::get_reg(const IncXchNibble::state &s, uint64_t r) {
-  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, 0);
 }
 
 uint64_t IncXchNibble::nibble_of_nat(uint64_t n) { return n % 16; }

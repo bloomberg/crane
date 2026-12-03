@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -35,17 +35,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -93,24 +92,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -203,48 +192,44 @@ struct LocalFixNontailFunctionResult {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t0) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t0) {
     if (std::holds_alternative<tree::Leaf>(t0.v())) {
       return f;
-    } else {
-      const auto &[t1, n, t3] = std::get<tree::Node>(t0.v());
-      return f0(*t1, tree_rect<P>(f, f0, *t1), n, *t3,
-                tree_rect<P>(f, f0, *t3));
     }
+    const auto &[t1, n, t3] = std::get<tree::Node>(t0.v());
+    return f0(*t1, tree_rect<P>(f, f0, *t1), n, *t3, tree_rect<P>(f, f0, *t3));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t0) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t0) {
     return tree_rect<P>(std::move(f), f0, t0);
   }
 
-  template <typename F1> static tree g(const tree &t0, F1 &&x) {
+  template <typename F> static tree g(const tree &t0, F &&x) {
     if (std::holds_alternative<tree::Leaf>(t0.v())) {
       auto go_impl = [](auto &_self_go, List<tree> l,
                         crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> acc,
                         crane::fn<uint64_t(uint64_t)> x0) -> tree {
-        if (std::holds_alternative<List<tree>::Nil>(l.v_mut())) {
+        if (std::holds_alternative<List<tree>::Nil>(l.v())) {
           return tree::leaf();
-        } else {
-          auto &[_, r] = std::get<List<tree>::Cons>(l.v_mut());
-          const List<tree> &r_value = *r;
-          crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> rv =
-              [=, r_value = r_value, acc = std::move(acc)](
-                  crane::fn<uint64_t(uint64_t)> _pa0) {
-                return _self_go(_self_go, r_value, std::move(acc), _pa0);
-              };
-          return false ? tree::leaf() : rv(std::move(x0));
         }
+        const auto &[_, r] = std::get<List<tree>::Cons>(l.v());
+        const List<tree> &r_value = *r;
+        crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> rv =
+            [=, r_value = r_value, acc = std::move(acc)](
+                crane::fn<uint64_t(uint64_t)> _pa0) {
+              return _self_go(_self_go, r_value, std::move(acc), _pa0);
+            };
+        return false ? tree::leaf() : rv(std::move(x0));
       };
       List<tree> l0 = List<tree>::nil();
       crane::fn<tree(crane::fn<uint64_t(uint64_t)>)> acc0 =
           [](const crane::fn<uint64_t(uint64_t)> &) { return tree::leaf(); };
       crane::fn<uint64_t(uint64_t)> x1 = x;
       return go_impl(go_impl, std::move(l0), std::move(acc0), std::move(x1));
-    } else {
-      return tree::leaf();
     }
+    return tree::leaf();
   }
 
   static inline const bool t =

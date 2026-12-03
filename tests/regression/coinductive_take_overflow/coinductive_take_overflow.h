@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -70,36 +70,31 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
 struct CoinductiveTakeOverflow {
   /// Taking a long prefix of a lazily forced stream. Two `Cons` constructors
   /// are in play -- this stream's and `list`'s -- and the loopified
-  /// CoinductiveTakeOverflow::take writes into the tail field of the latter, so
-  /// the constructor field names have to stay told apart by their owning
+  /// `CoinductiveTakeOverflow::take` writes into the tail field of the latter,
+  /// so the constructor field names have to stay told apart by their owning
   /// inductive.
   template <typename A> struct stream {
     // TYPES
-    template <typename CraneS0 = stream<A>> struct Cons_ {
+    template <typename S0 = stream<A>> struct Cons_ {
       A a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using Cons = Cons_<>;
@@ -155,7 +150,6 @@ struct CoinductiveTakeOverflow {
     std::shared_ptr<List<A>> *_write = nullptr;
     stream<A> cur_s = s;
     while (n != 0) {
-      uint64_t k = n - 1;
       const auto &[x, rest] = std::get<typename stream<A>::Cons>(cur_s.v());
       auto _cell = typename List<A>::Cons(x, nullptr);
       List<A> &_node =
@@ -163,8 +157,7 @@ struct CoinductiveTakeOverflow {
                  : _root.emplace(std::move(_cell));
       _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
       cur_s = rest;
-      n = k;
-      continue;
+      --n;
     }
     auto _value = List<A>::nil();
     (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
@@ -179,6 +172,6 @@ struct CoinductiveTakeOverflow {
               [](uint64_t n) { return n * 2; },
               from(0)))
           .template fold_left<uint64_t>(
-          [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-          UINT64_C(0));
+              [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+              UINT64_C(0));
 };

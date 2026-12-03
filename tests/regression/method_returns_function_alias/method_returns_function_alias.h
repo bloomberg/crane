@@ -14,9 +14,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -73,28 +73,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
@@ -190,10 +183,10 @@ struct MethodReturnsFunctionAlias {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+      template <typename P, typename F> P tree_rect(P f, F &&f0) const {
         const tree *_self = this;
 
-        // Explicit stack for the non-tail recursion of tree_rect.
+        // _stack holds the calls still to run and the work left after each.
         struct _call {
           const tree *_self;
         };
@@ -219,11 +212,10 @@ struct MethodReturnsFunctionAlias {
           if (std::holds_alternative<_call>(_popped)) {
             auto [_self] = std::move(std::get<_call>(_popped));
             _stack.pop_back();
-            auto &&_sv = *_self;
-            if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+            if (std::holds_alternative<Leaf>(_self->v())) {
               _result = f;
             } else {
-              const auto &[l, r] = std::get<tree::Node>(_sv.v());
+              const auto &[l, r] = std::get<Node>(_self->v());
               _stack.emplace_back(_after_first_tree_rect{l, r.get()});
               _stack.emplace_back(_call{l.get()});
             }
@@ -236,10 +228,10 @@ struct MethodReturnsFunctionAlias {
                 _after_second_tree_rect{std::move(l), &r, std::move(_result)});
             _stack.emplace_back(_call{r_ptr});
           } else {
-            auto [l, r_ptr, tree_rect_result] =
+            const tree &r = *std::get<_after_second_tree_rect>(_popped).r;
+            auto [l, _, tree_rect_result] =
                 std::move(std::get<_after_second_tree_rect>(_popped));
             _stack.pop_back();
-            const tree &r = *r_ptr;
             _result =
                 f0(*l, std::move(tree_rect_result), r, std::move(_result));
           }
@@ -247,18 +239,17 @@ struct MethodReturnsFunctionAlias {
         return _result;
       }
 
-      template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+      template <typename P, typename F> P tree_rec(P f, F &&f0) const {
         return this->template tree_rect<P>(std::move(f), f0);
       }
 
       pred<Nat> is_leaf() const {
         tree _self_val = *this;
         return [=, _self_val = std::move(_self_val)](Nat) -> bool {
-          if (std::holds_alternative<tree::Leaf>(_self_val.v())) {
+          if (std::holds_alternative<Leaf>(_self_val.v())) {
             return true;
-          } else {
-            return false;
           }
+          return false;
         };
       }
     };
@@ -270,6 +261,6 @@ struct MethodReturnsFunctionAlias {
       Nat::s(Nat::o())}.runner()(Nat::o());
   static inline const bool t3 = Tree::tree::leaf().is_leaf()(Nat::o());
   static inline const bool t4 =
-      Tree::tree::node(Tree::tree::leaf(), Tree::tree::leaf()).is_leaf()(
-          Nat::o());
+      Tree::tree::node(Tree::tree::leaf(), Tree::tree::leaf())
+          .is_leaf()(Nat::o());
 };

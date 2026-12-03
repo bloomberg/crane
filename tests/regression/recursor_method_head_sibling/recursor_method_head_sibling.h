@@ -88,13 +88,13 @@ struct RecursorMethodHeadSibling {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F1 &, const bool &>
-    P expr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F, typename G, typename H>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const bool &>
+    P expr_rec(F &&f, G &&f0, H &&f1) const {
       const expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of expr_rec.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const expr *_self;
       };
@@ -112,15 +112,14 @@ struct RecursorMethodHeadSibling {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<expr::Lit>(_sv.v())) {
-            const auto &[n] = std::get<expr::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = f(n);
-          } else if (std::holds_alternative<expr::Bl>(_sv.v())) {
-            const auto &[b] = std::get<expr::Bl>(_sv.v());
+          } else if (std::holds_alternative<Bl>(_self->v())) {
+            const auto &[b] = std::get<Bl>(_self->v());
             _result = f0(b);
           } else {
-            const auto &[e0] = std::get<expr::SuccE>(_sv.v());
+            const auto &[e0] = std::get<SuccE>(_self->v());
             _stack.emplace_back(_after_expr_rec{e0});
             _stack.emplace_back(_call{e0.get()});
           }
@@ -133,13 +132,13 @@ struct RecursorMethodHeadSibling {
       return _result;
     }
 
-    template <typename P, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F1 &, const bool &>
-    P expr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F, typename G, typename H>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const bool &>
+    P expr_rect(F &&f, G &&f0, H &&f1) const {
       const expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of expr_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const expr *_self;
       };
@@ -157,15 +156,14 @@ struct RecursorMethodHeadSibling {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<expr::Lit>(_sv.v())) {
-            const auto &[n] = std::get<expr::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = f(n);
-          } else if (std::holds_alternative<expr::Bl>(_sv.v())) {
-            const auto &[b] = std::get<expr::Bl>(_sv.v());
+          } else if (std::holds_alternative<Bl>(_self->v())) {
+            const auto &[b] = std::get<Bl>(_self->v());
             _result = f0(b);
           } else {
-            const auto &[e0] = std::get<expr::SuccE>(_sv.v());
+            const auto &[e0] = std::get<SuccE>(_self->v());
             _stack.emplace_back(_after_expr_rect{e0});
             _stack.emplace_back(_call{e0.get()});
           }
@@ -238,17 +236,17 @@ struct RecursorMethodHeadSibling {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F0, typename F1>
-    P chain_rec(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+    P chain_rec(F &&f, G &&f0) const {
       return this->template chain_rect<P>(f, f0);
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P chain_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P chain_rect(F &&f, G &&f0) const {
       const chain *_self = this;
 
-      // Explicit stack for the non-tail recursion of chain_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const chain *_self;
       };
@@ -266,12 +264,11 @@ struct RecursorMethodHeadSibling {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<chain::Base>(_sv.v())) {
-            const auto &[n] = std::get<chain::Base>(_sv.v());
+          if (std::holds_alternative<Base>(_self->v())) {
+            const auto &[n] = std::get<Base>(_self->v());
             _result = f(n);
           } else {
-            const auto &[c0] = std::get<chain::Next>(_sv.v());
+            const auto &[c0] = std::get<Next>(_self->v());
             _stack.emplace_back(_after_chain_rect{c0});
             _stack.emplace_back(_call{c0.get()});
           }
@@ -286,6 +283,5 @@ struct RecursorMethodHeadSibling {
   };
 
   static inline const expr sample = expr::succe(expr::lit(UINT64_C(1)));
-  static inline const chain sample_chain =
-      chain::next(chain::base(UINT64_C(1)));
+  static inline const chain sample_chain = chain::next(chain::base(1));
 };

@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -34,17 +34,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -151,9 +150,9 @@ struct NonUniformListNest {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
-  static P n2_rect(F0 &&f, F1 &&f0, const n2 &n) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const crane::obj &>
+  static P n2_rect(F &&f, G &&f0, const n2 &n) {
     if (std::holds_alternative<n2::Z2>(n.v())) {
       const auto &[y] = std::get<n2::Z2>(n.v());
       return crane_any_cast<P>(f(y));
@@ -163,9 +162,9 @@ struct NonUniformListNest {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
-  static P n2_rec(F0 &&f, F1 &&f0, const n2 &n) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const crane::obj &>
+  static P n2_rec(F &&f, G &&f0, const n2 &n) {
     if (std::holds_alternative<n2::Z2>(n.v())) {
       const auto &[y] = std::get<n2::Z2>(n.v());
       return crane_any_cast<P>(f(y));
@@ -176,6 +175,6 @@ struct NonUniformListNest {
   }
 
   static uint64_t depth(const n2 &x);
-  static inline const uint64_t go = depth(
-      n2::s2(n2::z2(List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()))));
+  static inline const uint64_t go =
+      depth(n2::s2(n2::z2(List<uint64_t>::cons(1, List<uint64_t>::nil()))));
 };

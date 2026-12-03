@@ -2,7 +2,7 @@
 
 LoopifyMoreTrees::tree
 LoopifyMoreTrees::mirror(const LoopifyMoreTrees::tree &t) {
-  // Explicit stack for the non-tail recursion of mirror.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMoreTrees::tree *t;
   };
@@ -24,9 +24,8 @@ LoopifyMoreTrees::mirror(const LoopifyMoreTrees::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMoreTrees::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyMoreTrees::tree::Leaf>(t.v())) {
         _result = tree::leaf();
       } else {
@@ -35,9 +34,10 @@ LoopifyMoreTrees::mirror(const LoopifyMoreTrees::tree &t) {
         _stack.emplace_back(_call{r.get()});
       }
     } else if (std::holds_alternative<_after_first_mirror>(_popped)) {
-      auto [l_ptr, x] = std::move(std::get<_after_first_mirror>(_popped));
+      const LoopifyMoreTrees::tree &l =
+          *std::get<_after_first_mirror>(_popped).l;
+      auto [_, x] = std::move(std::get<_after_first_mirror>(_popped));
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &l = *l_ptr;
       _stack.emplace_back(_after_second_mirror{x, std::move(_result)});
       _stack.emplace_back(_call{&l});
     } else {
@@ -51,7 +51,7 @@ LoopifyMoreTrees::mirror(const LoopifyMoreTrees::tree &t) {
 
 bool LoopifyMoreTrees::same_shape(const LoopifyMoreTrees::tree &t1,
                                   const LoopifyMoreTrees::tree &t2) {
-  // Explicit stack for the non-tail recursion of same_shape.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMoreTrees::tree *t2;
     const LoopifyMoreTrees::tree *t1;
@@ -74,10 +74,9 @@ bool LoopifyMoreTrees::same_shape(const LoopifyMoreTrees::tree &t1,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t2_ptr, t1_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMoreTrees::tree &t2 = *std::get<_call>(_popped).t2;
+      const LoopifyMoreTrees::tree &t1 = *std::get<_call>(_popped).t1;
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &t2 = *t2_ptr;
-      const LoopifyMoreTrees::tree &t1 = *t1_ptr;
       if (std::holds_alternative<LoopifyMoreTrees::tree::Leaf>(t1.v())) {
         if (std::holds_alternative<LoopifyMoreTrees::tree::Leaf>(t2.v())) {
           _result = true;
@@ -97,11 +96,11 @@ bool LoopifyMoreTrees::same_shape(const LoopifyMoreTrees::tree &t1,
         }
       }
     } else if (std::holds_alternative<_after_first_same_shape>(_popped)) {
-      auto [r1_ptr, r2_ptr] =
-          std::move(std::get<_after_first_same_shape>(_popped));
+      const LoopifyMoreTrees::tree &r1 =
+          *std::get<_after_first_same_shape>(_popped).r1;
+      const LoopifyMoreTrees::tree &r2 =
+          *std::get<_after_first_same_shape>(_popped).r2;
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &r1 = *r1_ptr;
-      const LoopifyMoreTrees::tree &r2 = *r2_ptr;
       _stack.emplace_back(_after_second_same_shape{_result});
       _stack.emplace_back(_call{&r2, &r1});
     } else {
@@ -115,7 +114,7 @@ bool LoopifyMoreTrees::same_shape(const LoopifyMoreTrees::tree &t1,
 }
 
 List<uint64_t> LoopifyMoreTrees::tree_to_list(const LoopifyMoreTrees::tree &t) {
-  // Explicit stack for the non-tail recursion of tree_to_list.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMoreTrees::tree *t;
   };
@@ -138,9 +137,8 @@ List<uint64_t> LoopifyMoreTrees::tree_to_list(const LoopifyMoreTrees::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMoreTrees::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyMoreTrees::tree::Leaf>(t.v())) {
         _result = List<uint64_t>::nil();
       } else {
@@ -149,18 +147,17 @@ List<uint64_t> LoopifyMoreTrees::tree_to_list(const LoopifyMoreTrees::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_tree_to_list>(_popped)) {
-      auto [x, r_ptr] = std::move(std::get<_after_first_tree_to_list>(_popped));
+      const LoopifyMoreTrees::tree &r =
+          *std::get<_after_first_tree_to_list>(_popped).r;
+      auto [x, _] = std::move(std::get<_after_first_tree_to_list>(_popped));
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_tree_to_list{x, std::move(_result)});
       _stack.emplace_back(_call{&r});
     } else {
       auto [x, tree_to_list_l] =
           std::move(std::get<_after_second_tree_to_list>(_popped));
       _stack.pop_back();
-      _result =
-          tree_to_list_l.app(List<uint64_t>::cons(x, List<uint64_t>::nil()).app(
-              std::move(_result)));
+      _result = tree_to_list_l.app(List<uint64_t>::cons(x, std::move(_result)));
     }
   }
   return _result;
@@ -171,7 +168,7 @@ bool LoopifyMoreTrees::mirror_equal(const LoopifyMoreTrees::tree &t) {
 }
 
 uint64_t LoopifyMoreTrees::count_nodes(const LoopifyMoreTrees::tree &t) {
-  // Explicit stack for the non-tail recursion of count_nodes.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMoreTrees::tree *t;
   };
@@ -192,9 +189,8 @@ uint64_t LoopifyMoreTrees::count_nodes(const LoopifyMoreTrees::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMoreTrees::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyMoreTrees::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
@@ -203,9 +199,9 @@ uint64_t LoopifyMoreTrees::count_nodes(const LoopifyMoreTrees::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_count_nodes>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_count_nodes>(_popped));
+      const LoopifyMoreTrees::tree &r =
+          *std::get<_after_first_count_nodes>(_popped).r;
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_count_nodes{_result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -221,7 +217,7 @@ uint64_t LoopifyMoreTrees::count_nodes(const LoopifyMoreTrees::tree &t) {
 LoopifyMoreTrees::tree
 LoopifyMoreTrees::tree_max(const LoopifyMoreTrees::tree &t1,
                            const LoopifyMoreTrees::tree &t2) {
-  // Explicit stack for the non-tail recursion of tree_max.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMoreTrees::tree *t2;
     const LoopifyMoreTrees::tree *t1;
@@ -248,10 +244,9 @@ LoopifyMoreTrees::tree_max(const LoopifyMoreTrees::tree &t1,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t2_ptr, t1_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMoreTrees::tree &t2 = *std::get<_call>(_popped).t2;
+      const LoopifyMoreTrees::tree &t1 = *std::get<_call>(_popped).t1;
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &t2 = *t2_ptr;
-      const LoopifyMoreTrees::tree &t1 = *t1_ptr;
       if (std::holds_alternative<LoopifyMoreTrees::tree::Leaf>(t1.v())) {
         _result = std::move(t2);
       } else {
@@ -268,11 +263,12 @@ LoopifyMoreTrees::tree_max(const LoopifyMoreTrees::tree &t1,
         }
       }
     } else if (std::holds_alternative<_after_first_tree_max>(_popped)) {
-      auto [x1, r1_ptr, x2, r2_ptr] =
-          std::move(std::get<_after_first_tree_max>(_popped));
+      const LoopifyMoreTrees::tree &r1 =
+          *std::get<_after_first_tree_max>(_popped).r1;
+      const LoopifyMoreTrees::tree &r2 =
+          *std::get<_after_first_tree_max>(_popped).r2;
+      auto [x1, _, x2, _] = std::move(std::get<_after_first_tree_max>(_popped));
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &r1 = *r1_ptr;
-      const LoopifyMoreTrees::tree &r2 = *r2_ptr;
       _stack.emplace_back(_after_second_tree_max{x1, x2, std::move(_result)});
       _stack.emplace_back(_call{&r2, &r1});
     } else {
@@ -288,7 +284,7 @@ LoopifyMoreTrees::tree_max(const LoopifyMoreTrees::tree &t1,
 
 uint64_t
 LoopifyMoreTrees::sum_of_max_branches(const LoopifyMoreTrees::tree &t) {
-  // Explicit stack for the non-tail recursion of sum_of_max_branches.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMoreTrees::tree *t;
   };
@@ -311,9 +307,8 @@ LoopifyMoreTrees::sum_of_max_branches(const LoopifyMoreTrees::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMoreTrees::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyMoreTrees::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
@@ -323,10 +318,11 @@ LoopifyMoreTrees::sum_of_max_branches(const LoopifyMoreTrees::tree &t) {
       }
     } else if (
             std::holds_alternative<_after_first_sum_of_max_branches>(_popped)) {
-      auto [x, r_ptr] =
+      const LoopifyMoreTrees::tree &r =
+          *std::get<_after_first_sum_of_max_branches>(_popped).r;
+      auto [x, _] =
           std::move(std::get<_after_first_sum_of_max_branches>(_popped));
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_sum_of_max_branches{x, _result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -341,7 +337,7 @@ LoopifyMoreTrees::sum_of_max_branches(const LoopifyMoreTrees::tree &t) {
 
 LoopifyMoreTrees::tree
 LoopifyMoreTrees::insert_bst(uint64_t x, const LoopifyMoreTrees::tree &t) {
-  // Explicit stack for the non-tail recursion of insert_bst.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMoreTrees::tree *t;
   };
@@ -364,9 +360,8 @@ LoopifyMoreTrees::insert_bst(uint64_t x, const LoopifyMoreTrees::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMoreTrees::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyMoreTrees::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyMoreTrees::tree::Leaf>(t.v())) {
         _result = tree::node(tree::leaf(), x, tree::leaf());
       } else {
@@ -393,7 +388,7 @@ LoopifyMoreTrees::insert_bst(uint64_t x, const LoopifyMoreTrees::tree &t) {
 }
 
 LoopifyMoreTrees::tree LoopifyMoreTrees::build_bst(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of build_bst.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -409,9 +404,8 @@ LoopifyMoreTrees::tree LoopifyMoreTrees::build_bst(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = tree::leaf();
       } else {
@@ -435,29 +429,23 @@ List<uint64_t> LoopifyMoreTrees::append_lists(const List<uint64_t> &l1,
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l1 = &l1;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l1->v())) {
-      auto _value = std::move(l2);
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[h, t] = std::get<List<uint64_t>::Cons>(cur_l1->v());
-      auto _cell = List<uint64_t>::Cons(h, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l1 = t.get();
-      continue;
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l1->v())) {
+    const auto &[h, t] = *c;
+    auto _cell = List<uint64_t>::Cons(h, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l1 = t.get();
   }
+  auto _value = std::move(l2);
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 List<uint64_t> LoopifyMoreTrees::flatten(const List<List<uint64_t>> &ll) {
-  // Explicit stack for the non-tail recursion of flatten.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<List<uint64_t>> *ll;
   };
@@ -473,9 +461,8 @@ List<uint64_t> LoopifyMoreTrees::flatten(const List<List<uint64_t>> &ll) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [ll_ptr] = std::move(std::get<_call>(_popped));
+      const List<List<uint64_t>> &ll = *std::get<_call>(_popped).ll;
       _stack.pop_back();
-      const List<List<uint64_t>> &ll = *ll_ptr;
       if (std::holds_alternative<List<List<uint64_t>>::Nil>(ll.v())) {
         _result = List<uint64_t>::nil();
       } else {
@@ -499,26 +486,21 @@ LoopifyMoreTrees::map_tree_to_list(const List<LoopifyMoreTrees::tree> &lt) {
   std::optional<List<List<uint64_t>>> _root{};
   std::shared_ptr<List<List<uint64_t>>> *_write = nullptr;
   const List<LoopifyMoreTrees::tree> *cur_lt = &lt;
-  while (true) {
-    if (std::holds_alternative<List<LoopifyMoreTrees::tree>::Nil>(cur_lt->v())) {
-      auto _value = List<List<uint64_t>>::nil();
-      (_write ? *(*_write =
-                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[t, rest] =
-          std::get<List<LoopifyMoreTrees::tree>::Cons>(cur_lt->v());
-      auto _cell = List<List<uint64_t>>::Cons(tree_to_list(t), nullptr);
-      List<List<uint64_t>> &_node =
-          _write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-      cur_lt = rest.get();
-      continue;
-    }
+  while (const auto *c =
+             std::get_if<List<LoopifyMoreTrees::tree>::Cons>(&cur_lt->v())) {
+    const auto &[t, rest] = *c;
+    auto _cell = List<List<uint64_t>>::Cons(tree_to_list(t), nullptr);
+    List<List<uint64_t>> &_node =
+        _write ? *(*_write =
+                       std::make_shared<List<List<uint64_t>>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_lt = rest.get();
   }
+  auto _value = List<List<uint64_t>>::nil();
+  (_write ? *(*_write =
+                  std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
@@ -526,12 +508,11 @@ List<LoopifyMoreTrees::tree>
 LoopifyMoreTrees::tree_children(const LoopifyMoreTrees::tree &t) {
   if (std::holds_alternative<LoopifyMoreTrees::tree::Leaf>(t.v())) {
     return List<LoopifyMoreTrees::tree>::nil();
-  } else {
-    const auto &[l, _, r] = std::get<LoopifyMoreTrees::tree::Node>(t.v());
-    return List<LoopifyMoreTrees::tree>::cons(
-        *l, List<LoopifyMoreTrees::tree>::cons(
-                *r, List<LoopifyMoreTrees::tree>::nil()));
   }
+  const auto &[l, _, r] = std::get<LoopifyMoreTrees::tree::Node>(t.v());
+  return List<LoopifyMoreTrees::tree>::cons(
+      *l, List<LoopifyMoreTrees::tree>::cons(
+              *r, List<LoopifyMoreTrees::tree>::nil()));
 }
 
 List<LoopifyMoreTrees::tree>
@@ -542,32 +523,27 @@ LoopifyMoreTrees::append_trees(const List<LoopifyMoreTrees::tree> &l1,
   std::optional<List<LoopifyMoreTrees::tree>> _root{};
   std::shared_ptr<List<LoopifyMoreTrees::tree>> *_write = nullptr;
   const List<LoopifyMoreTrees::tree> *cur_l1 = &l1;
-  while (true) {
-    if (std::holds_alternative<List<LoopifyMoreTrees::tree>::Nil>(cur_l1->v())) {
-      auto _value = std::move(l2);
-      (_write ? *(*_write = std::make_shared<List<LoopifyMoreTrees::tree>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[h, t] =
-          std::get<List<LoopifyMoreTrees::tree>::Cons>(cur_l1->v());
-      auto _cell = List<LoopifyMoreTrees::tree>::Cons(h, nullptr);
-      List<LoopifyMoreTrees::tree> &_node =
-          _write ? *(*_write = std::make_shared<List<LoopifyMoreTrees::tree>>(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<LoopifyMoreTrees::tree>::Cons>(_node.v_mut()).l;
-      cur_l1 = t.get();
-      continue;
-    }
+  while (const auto *c =
+             std::get_if<List<LoopifyMoreTrees::tree>::Cons>(&cur_l1->v())) {
+    const auto &[h, t] = *c;
+    auto _cell = List<LoopifyMoreTrees::tree>::Cons(h, nullptr);
+    List<LoopifyMoreTrees::tree> &_node =
+        _write ? *(*_write = std::make_shared<List<LoopifyMoreTrees::tree>>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<LoopifyMoreTrees::tree>::Cons>(_node.v_mut()).l;
+    cur_l1 = t.get();
   }
+  auto _value = std::move(l2);
+  (_write ? *(*_write = std::make_shared<List<LoopifyMoreTrees::tree>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 List<LoopifyMoreTrees::tree>
 LoopifyMoreTrees::concat_map_children(const List<LoopifyMoreTrees::tree> &lt) {
-  // Explicit stack for the non-tail recursion of concat_map_children.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyMoreTrees::tree> *lt;
   };
@@ -583,9 +559,8 @@ LoopifyMoreTrees::concat_map_children(const List<LoopifyMoreTrees::tree> &lt) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [lt_ptr] = std::move(std::get<_call>(_popped));
+      const List<LoopifyMoreTrees::tree> &lt = *std::get<_call>(_popped).lt;
       _stack.pop_back();
-      const List<LoopifyMoreTrees::tree> &lt = *lt_ptr;
       if (std::holds_alternative<List<LoopifyMoreTrees::tree>::Nil>(lt.v())) {
         _result = List<LoopifyMoreTrees::tree>::nil();
       } else {
@@ -626,19 +601,17 @@ LoopifyMoreTrees::tree_levels_fuel(uint64_t fuel,
                       std::make_shared<List<List<uint64_t>>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      List<uint64_t> values = flatten(map_tree_to_list(cur_level));
-      List<LoopifyMoreTrees::tree> next = concat_map_children(cur_level);
-      auto _cell = List<List<uint64_t>>::Cons(std::move(values), nullptr);
-      List<List<uint64_t>> &_node =
-          _write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-      cur_level = std::move(next);
-      fuel = fuel_;
-      continue;
     }
+    List<uint64_t> values = flatten(map_tree_to_list(cur_level));
+    List<LoopifyMoreTrees::tree> next = concat_map_children(cur_level);
+    auto _cell = List<List<uint64_t>>::Cons(std::move(values), nullptr);
+    List<List<uint64_t>> &_node =
+        _write ? *(*_write =
+                       std::make_shared<List<List<uint64_t>>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_level = std::move(next);
+    fuel = fuel_;
   }
   return std::move(*_root);
 }

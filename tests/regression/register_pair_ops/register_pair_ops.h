@@ -5,13 +5,15 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -39,6 +41,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -72,14 +82,12 @@ public:
 
   /// find whether a boolean function is satisfied by all the elements of a
   /// list.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<bool, F0 &, A &>
-  bool forallb(F0 &&f) const {
+  template <typename F>
+    requires std::is_invocable_r_v<bool, F &, A &>
+  bool forallb(F &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of forallb.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -97,11 +105,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = true;
         } else {
-          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[a, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_forallb{a});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -116,7 +123,7 @@ public:
 };
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
   /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
   template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
@@ -128,18 +135,16 @@ struct RegisterPairOps {
     if (n == 0) {
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(x, crane::shared_child(xs));
       }
+      const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(x, crane::shared_child(xs));
     } else {
       uint64_t n_ = n - 1;
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
+      const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(y, update_nth<A>(n_, x, *ys));
     }
   }
 
@@ -151,127 +156,38 @@ struct RegisterPairOps {
   static state set_reg(const state &s, uint64_t r, uint64_t v);
   static uint64_t get_reg_pair(const state &s, uint64_t r);
   static state set_reg_pair(const state &s, uint64_t r, uint64_t v);
-  static inline const uint64_t test_get_reg_pair_even_value = get_reg_pair(
-      state{List<uint64_t>::cons(
-          UINT64_C(0),
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(
-                  UINT64_C(10),
-                  List<uint64_t>::cons(UINT64_C(11), List<uint64_t>::nil()))))},
-      2);
+  static inline const uint64_t test_get_reg_pair_even_value =
+      get_reg_pair(state{List<uint64_t>::of({0, 1, 10, 11})}, 2);
   static inline const state sample_from_regs =
-      state{
-          List<uint64_t>::cons(
-              UINT64_C(0),
-              List<uint64_t>::cons(
-                  UINT64_C(0),
-                  List<uint64_t>::cons(
-                      UINT64_C(10),
-                      List<uint64_t>::cons(
-                          UINT64_C(11),
-                          List<uint64_t>::cons(
-                              UINT64_C(0),
-                              List<uint64_t>::cons(UINT64_C(0),
-                                                   List<uint64_t>::nil()))))))};
+      state{List<uint64_t>::of({0, 0, 10, 11, 0, 0})};
   static inline const bool test_get_reg_pair_from_regs =
       get_reg_pair(sample_from_regs, 2) == 171;
   static inline const bool test_get_reg_pair_odd_normalizes =
-      get_reg_pair(
-          state{
-              List<uint64_t>::cons(
-                  UINT64_C(0),
-                  List<uint64_t>::cons(
-                      UINT64_C(1),
-                      List<uint64_t>::cons(
-                          UINT64_C(10),
-                          List<uint64_t>::cons(UINT64_C(11),
-                                               List<uint64_t>::nil()))))},
-          2) ==
-      get_reg_pair(
-          state{
-              List<uint64_t>::cons(
-                  UINT64_C(0),
-                  List<uint64_t>::cons(
-                      UINT64_C(1),
-                      List<uint64_t>::cons(
-                          UINT64_C(10),
-                          List<uint64_t>::cons(UINT64_C(11),
-                                               List<uint64_t>::nil()))))},
-          3);
-  static inline const state sample_pair_high = state{List<uint64_t>::cons(
-      UINT64_C(2),
-      List<uint64_t>::cons(
-          UINT64_C(9),
-          List<uint64_t>::cons(
-              UINT64_C(4),
-              List<uint64_t>::cons(
-                  UINT64_C(7),
-                  List<uint64_t>::cons(
-                      UINT64_C(8),
-                      List<uint64_t>::cons(UINT64_C(1),
-                                           List<uint64_t>::nil()))))))};
+      get_reg_pair(state{List<uint64_t>::of({0, 1, 10, 11})}, 2) ==
+      get_reg_pair(state{List<uint64_t>::of({0, 1, 10, 11})}, 3);
+  static inline const state sample_pair_high =
+      state{List<uint64_t>::of({2, 9, 4, 7, 8, 1})};
   static inline const bool test_set_reg_affects_pair_high =
       get_reg_pair(set_reg(sample_pair_high, 2, 13), 2) ==
       208 + get_reg(sample_pair_high, 3);
-  static inline const state sample_pair_low = state{List<uint64_t>::cons(
-      UINT64_C(2),
-      List<uint64_t>::cons(
-          UINT64_C(9),
-          List<uint64_t>::cons(
-              UINT64_C(4),
-              List<uint64_t>::cons(
-                  UINT64_C(7),
-                  List<uint64_t>::cons(
-                      UINT64_C(8),
-                      List<uint64_t>::cons(UINT64_C(1),
-                                           List<uint64_t>::nil()))))))};
+  static inline const state sample_pair_low =
+      state{List<uint64_t>::of({2, 9, 4, 7, 8, 1})};
   static inline const bool test_set_reg_affects_pair_low =
       get_reg_pair(set_reg(sample_pair_low, 3, 12), 3) ==
       get_reg(sample_pair_low, 2) * 16 + 12;
-  static inline const state sample_idempotent = state{List<uint64_t>::cons(
-      UINT64_C(0),
-      List<uint64_t>::cons(
-          UINT64_C(0),
-          List<uint64_t>::cons(
-              UINT64_C(0),
-              List<uint64_t>::cons(
-                  UINT64_C(0),
-                  List<uint64_t>::cons(
-                      UINT64_C(0),
-                      List<uint64_t>::cons(UINT64_C(0),
-                                           List<uint64_t>::nil()))))))};
+  static inline const state sample_idempotent =
+      state{List<uint64_t>::of({0, 0, 0, 0, 0, 0})};
   static inline const bool test_set_reg_pair_idempotent = get_reg_pair(
       set_reg_pair(set_reg_pair(sample_idempotent, 2, 34), 2, 171), 2) ==
                                                           171;
-  static inline const state sample_preserves = state{List<uint64_t>::cons(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(
-              UINT64_C(3),
-              List<uint64_t>::cons(
-                  UINT64_C(4),
-                  List<uint64_t>::cons(
-                      UINT64_C(5),
-                      List<uint64_t>::cons(UINT64_C(6),
-                                           List<uint64_t>::nil()))))))};
+  static inline const state sample_preserves =
+      state{List<uint64_t>::of({1, 2, 3, 4, 5, 6})};
   static inline const bool test_set_reg_pair_preserves_other_pairs =
       get_reg_pair(set_reg_pair(sample_preserves, 0, 171), 2) ==
       get_reg_pair(sample_preserves, 2);
   static uint64_t pair_base(uint64_t r);
-  static inline const state sample_register_pair = state{List<uint64_t>::cons(
-      UINT64_C(0),
-      List<uint64_t>::cons(
-          UINT64_C(0),
-          List<uint64_t>::cons(
-              UINT64_C(0),
-              List<uint64_t>::cons(
-                  UINT64_C(0),
-                  List<uint64_t>::cons(
-                      UINT64_C(0),
-                      List<uint64_t>::cons(UINT64_C(0),
-                                           List<uint64_t>::nil()))))))};
+  static inline const state sample_register_pair =
+      state{List<uint64_t>::of({0, 0, 0, 0, 0, 0})};
   static inline const bool test_even_projection = pair_base(6) == 6;
   static inline const bool test_odd_projection = pair_base(7) == 6;
   static inline const bool test_set_pair_get_high =
@@ -283,34 +199,12 @@ struct RegisterPairOps {
   static inline const List<uint64_t> test_regs = ListDef::seq(0, 16);
   static inline const bool test_register_pair_architecture =
       test_regs.forallb(pair_property);
-  static inline const state sample_even_rounding = state{List<uint64_t>::cons(
-      UINT64_C(0),
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(
-                      UINT64_C(4),
-                      List<uint64_t>::cons(UINT64_C(5),
-                                           List<uint64_t>::nil()))))))};
+  static inline const state sample_even_rounding =
+      state{List<uint64_t>::of({0, 1, 2, 3, 4, 5})};
   static inline const uint64_t test_register_pair_even_rounding =
       get_reg_pair(set_reg_pair(sample_even_rounding, 3, 45), 3);
   static inline const state sample_successor =
-      state{
-          List<uint64_t>::cons(
-              UINT64_C(0),
-              List<uint64_t>::cons(
-                  UINT64_C(0),
-                  List<uint64_t>::cons(
-                      UINT64_C(10),
-                      List<uint64_t>::cons(
-                          UINT64_C(11),
-                          List<uint64_t>::cons(
-                              UINT64_C(0),
-                              List<uint64_t>::cons(UINT64_C(0),
-                                                   List<uint64_t>::nil()))))))};
+      state{List<uint64_t>::of({0, 0, 10, 11, 0, 0})};
   static inline const bool test_even_same_as_successor =
       get_reg_pair(sample_successor, 2) == get_reg_pair(sample_successor, 3);
   static inline const bool test_odd_same_as_predecessor =
@@ -374,17 +268,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

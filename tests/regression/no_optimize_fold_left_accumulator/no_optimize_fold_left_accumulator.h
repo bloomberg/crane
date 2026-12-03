@@ -12,12 +12,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -45,6 +47,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -76,33 +86,28 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, const T1 &x0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, const T1 &x0) const {
     const List<A> &l = *this;
     T1 a0 = x0;
-    // Tail recursion as a loop.
     T1 cur_a0 = std::move(a0);
     const List<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(cur_l->v());
-        cur_a0 = f(std::move(cur_a0), b);
-        cur_l = l0.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur_l->v())) {
+      const auto &[b, l0] = *c;
+      cur_a0 = f(std::move(cur_a0), b);
+      cur_l = l0.get();
     }
+    return cur_a0;
   }
 
   uint64_t length() const {
     auto length0_impl = [](auto &_self_length0, const List<A> &l) -> uint64_t {
-      if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+      if (std::holds_alternative<Nil>(l.v())) {
         return 0;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-        return _self_length0(_self_length0, *l_) + 1;
       }
+      const auto &[_, l_] = std::get<Cons>(l.v());
+      return _self_length0(_self_length0, *l_) + 1;
     };
     const List<A> &l0 = *this;
     return length0_impl(length0_impl, l0);
@@ -112,11 +117,5 @@ public:
 struct NoOptimizeFoldLeftAccumulator {
   static List<uint64_t> rev_(const List<uint64_t> &l);
   static inline const uint64_t result =
-      rev_(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3),
-                                   List<uint64_t>::nil()))))
-          .length();
+      rev_(List<uint64_t>::of({1, 2, 3})).length();
 };

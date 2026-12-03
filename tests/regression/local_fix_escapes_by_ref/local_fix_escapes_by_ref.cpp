@@ -8,17 +8,11 @@ LocalFixEscapesByRef::run(const List<uint64_t> &l) {
             [=](uint64_t s) { return res<uint64_t>::res0(s + 1, 2 * x); }};
       },
       l)
-             .runst(UINT64_C(0));
+      .runst(UINT64_C(0));
 }
 
 bool LocalFixEscapesByRef::check() {
-  const auto &_sv = run(List<uint64_t>::cons(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(
-              UINT64_C(3),
-              List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil())))));
+  const auto &_sv = run(List<uint64_t>::of({1, 2, 3, 4}));
   const auto &[n, r] = _sv;
   return n == 4 &&
          r.template fold_left<uint64_t>(

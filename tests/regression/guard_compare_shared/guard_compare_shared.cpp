@@ -2,7 +2,7 @@
 
 Comparison GuardCompareShared::tcompare(const GuardCompareShared::tree &a,
                                         const GuardCompareShared::tree &b) {
-  // Explicit stack for the non-tail recursion of tcompare.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const GuardCompareShared::tree *b;
     const GuardCompareShared::tree *a;
@@ -22,10 +22,9 @@ Comparison GuardCompareShared::tcompare(const GuardCompareShared::tree &a,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [b_ptr, a_ptr] = std::move(crane::get<_call>(_popped));
+      const GuardCompareShared::tree &b = *crane::get<_call>(_popped).b;
+      const GuardCompareShared::tree &a = *crane::get<_call>(_popped).a;
       _stack.pop_back();
-      const GuardCompareShared::tree &b = *b_ptr;
-      const GuardCompareShared::tree &a = *a_ptr;
       if (b.v().same_as(a.v())) {
         _result = Comparison::EQ;
       } else {
@@ -50,11 +49,13 @@ Comparison GuardCompareShared::tcompare(const GuardCompareShared::tree &a,
         }
       }
     } else {
-      auto [x1, r1_ptr, x2, r2_ptr] =
+      const GuardCompareShared::tree &r1 =
+          *crane::get<_after_first_tcompare>(_popped).r1;
+      const GuardCompareShared::tree &r2 =
+          *crane::get<_after_first_tcompare>(_popped).r2;
+      auto [x1, _, x2, _] =
           std::move(crane::get<_after_first_tcompare>(_popped));
       _stack.pop_back();
-      const GuardCompareShared::tree &r1 = *r1_ptr;
-      const GuardCompareShared::tree &r2 = *r2_ptr;
       Comparison _tmp1 = _result;
       switch (_tmp1) {
       case Comparison::EQ: {
@@ -108,7 +109,6 @@ GuardCompareShared::tree GuardCompareShared::build(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &crane::get<GuardCompareShared::tree::Node>(_node.v_mut()).a0;
     --n;
-    continue;
   }
   auto _value = tree::leaf();
   (_write ? *(*_write = crane::shared_box<GuardCompareShared::tree>::make(

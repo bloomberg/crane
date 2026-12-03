@@ -7,8 +7,10 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
+#include <ranges>
 #include <span>
 #include <utility>
 #include <variant>
@@ -17,18 +19,18 @@
 template <typename A> struct List;
 
 struct STArrays {
-  /// array_simp_fixed_init at the C++ references.
+  /// `array_simp_fixed_init` at the C++ references.
   static uint64_t array_simp_fixed_init();
-  /// array_simp_list at the C++ references.
+  /// `array_simp_list` at the C++ references.
   static std::pair<std::pair<uint64_t, uint64_t>, List<uint64_t>>
   array_simp_list();
-  /// swap_first_and_last_list at the C++ references.
+  /// `swap_first_and_last_list` at the C++ references.
   static List<uint64_t> swap_first_and_last_list(const List<uint64_t> &xs);
   /// `List.nth` on `nat`, extracted for the C++ test driver.
   static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default_);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -56,6 +58,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -89,39 +99,24 @@ public:
 
   /// @p n plus the length of `xs`.
   uint64_t length_onto(uint64_t n) const {
-    // Tail recursion as a loop.
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return n;
-      } else {
-        const auto &[_, xs_] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = xs_.get();
-        ++n;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, xs_] = *c;
+      cur = xs_.get();
+      ++n;
     }
+    return n;
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -152,12 +147,10 @@ List<uint64_t> swap_first_and_last_list(const List<uint64_t> &xs);
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }
@@ -169,17 +162,12 @@ template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
 
 template <typename A>
 void ST::write_from(std::span<A> arr, uint64_t i, const List<A> &xs) {
-  // Tail recursion as a loop.
   const List<A> *cur_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-      return;
-    } else {
-      const auto &[x, xs_] = std::get<typename List<A>::Cons>(cur_xs->v());
-      arr[i] = x;
-      cur_xs = xs_.get();
-      ++i;
-    }
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+    const auto &[x, xs_] = *c;
+    arr[i] = x;
+    cur_xs = xs_.get();
+    ++i;
   }
 }
 
@@ -187,11 +175,10 @@ template <typename A>
 std::shared_ptr<std::vector<A>> ST::array_of_list(const List<A> &elems) {
   if (std::holds_alternative<typename List<A>::Nil>(elems.v())) {
     return std::make_shared<std::vector<A>>();
-  } else {
-    const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
-    std::shared_ptr<std::vector<A>> arr = std::make_shared<std::vector<A>>(
-        static_cast<std::size_t>(xs->length_onto(UINT64_C(1))), x);
-    write_from<A>(*arr, 1, *xs);
-    return arr;
   }
+  const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
+  std::shared_ptr<std::vector<A>> arr =
+      std::make_shared<std::vector<A>>(xs->length_onto(1), x);
+  write_from<A>(*arr, 1, *xs);
+  return arr;
 }

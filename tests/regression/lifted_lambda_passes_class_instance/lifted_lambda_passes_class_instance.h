@@ -18,7 +18,7 @@
 ///
 /// {b The differential, run before the fix existed and reproduced after it.}
 /// With the class-instance exclusion disabled and nothing else changed, this
-/// file emits
+/// file emits.
 ///
 /// {v auto _walk_step(const T1, const typename _tcI0::addr x, const Params
 /// _tcI0) { v}
@@ -61,9 +61,9 @@ concept Params = requires {
   -> std::convertible_to<typename I::addr>;
 });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -127,7 +127,7 @@ template <typename addr> struct Box {
   // ACCESSORS
   Box<addr> clone() const { return {a0}; }
 
-  template <typename CraneU> operator Box<CraneU>() const { return {a0}; }
+  template <typename U> operator Box<U>() const { return {a0}; }
 
   // CREATORS
   static Box<addr> box0(addr a0) { return {std::move(a0)}; }
@@ -149,9 +149,8 @@ Box<typename ParamsI::addr> walk(const Nat &n,
                                  const typename ParamsI::addr &a) {
   if (std::holds_alternative<Nat::O>(n.v())) {
     return walk_crane_step<ParamsI>(Nat::o(), a);
-  } else {
-    return walk_crane_step<ParamsI>(true, ParamsI::bump(a));
   }
+  return walk_crane_step<ParamsI>(true, ParamsI::bump(a));
 }
 
 struct natParams {

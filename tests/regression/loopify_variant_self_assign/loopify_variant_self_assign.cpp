@@ -2,7 +2,6 @@
 
 uint64_t LoopifyVariantSelfAssign::drain(
     uint64_t n, const LoopifyVariantSelfAssign::lst &l, uint64_t s) {
-  // Tail recursion as a loop.
   LoopifyVariantSelfAssign::lst cur_l = l;
   while (n != 0) {
     uint64_t m = n - 1;
@@ -26,5 +25,5 @@ uint64_t LoopifyVariantSelfAssign::drain(
 }
 
 uint64_t LoopifyVariantSelfAssign::go(uint64_t n) {
-  return drain(n, lst::one(UINT64_C(1)), 0);
+  return drain(n, lst::one(1), 0);
 }

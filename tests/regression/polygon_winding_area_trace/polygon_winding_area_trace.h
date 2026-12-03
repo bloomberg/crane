@@ -6,8 +6,10 @@
 #include <crane_real.h>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -17,7 +19,7 @@ struct Z {
   static int64_t pow_pos(int64_t z, unsigned int x);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -45,6 +47,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -77,24 +87,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -103,8 +103,8 @@ struct ListDef {
 };
 
 struct Pos {
-  template <typename A, typename F0>
-  static A iter(F0 &&f, const A &x, unsigned int n) {
+  template <typename A, typename F>
+  static A iter(F &&f, const A &x, unsigned int n) {
     if (n == 1u) {
       return f(x);
     }
@@ -136,7 +136,7 @@ struct PolygonWindingAreaTraceCase {
   };
 
   static inline const Real R_earth_default =
-      Rdefinitions::Q2R(Q{INT64_C(3440065), 1000u});
+      Rdefinitions::Q2R(Q{3440065, 1000});
   [[gnu::used]] static inline const Real R_earth = R_earth_default;
   static Real hav(Real theta);
   static Real distance(const Point &p1, const Point &p2);
@@ -144,8 +144,8 @@ struct PolygonWindingAreaTraceCase {
 
   template <typename A>
   static A nth_cyclic(A default_, const List<A> &l, uint64_t i) {
-    auto _once1 = l.length();
-    return ListDef::nth<A>(_once1 != 0 ? i % _once1 : i, l,
+    auto length1 = l.length();
+    return ListDef::nth<A>(length1 != 0 ? i % length1 : i, l,
                            std::move(default_));
   }
 
@@ -174,11 +174,8 @@ struct PolygonWindingAreaTraceCase {
   static inline const Point test_triangle_v3 =
       Point{Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2)),
             Real::from_z(INT64_C(1))};
-  static inline const Polygon test_triangle = List<Point>::cons(
-      test_triangle_v1,
-      List<Point>::cons(test_triangle_v2,
-                        List<Point>::cons(test_triangle_v3,
-                                          List<Point>::nil())));
+  static inline const Polygon test_triangle =
+      List<Point>::of({test_triangle_v1, test_triangle_v2, test_triangle_v3});
   static inline const Point test_centroid =
       Point{Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(2)),
             Real::from_z(INT64_C(1)) / Real::from_z(INT64_C(3))};
@@ -207,17 +204,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

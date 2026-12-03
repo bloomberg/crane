@@ -11,8 +11,8 @@ uint64_t DequeElementCast::count_items(
     return 0;
   }
   case Nonterm::NT_ITEMS: {
-    return static_cast<uint64_t>(
-        crane::any_cast<std::deque<crane::obj>>(vs).size());
+    return static_cast<uint64_t>(crane::any_cast<std::deque<crane::obj>>(vs)
+                                     .size());
   }
   default:
     std::unreachable();

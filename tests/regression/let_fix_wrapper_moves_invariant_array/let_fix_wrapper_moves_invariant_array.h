@@ -14,7 +14,6 @@
 #include "crane_fn.h"
 #include <algorithm>
 #include <atomic>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -27,12 +26,12 @@
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
   /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,36 +92,26 @@ public:
 
   /// @p n plus the length of `xs`.
   uint64_t length_onto(uint64_t n) const {
-    // Tail recursion as a loop.
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return n;
-      } else {
-        const auto &[_, xs_] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = xs_.get();
-        ++n;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, xs_] = *c;
+      cur = xs_.get();
+      ++n;
     }
+    return n;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -137,8 +126,8 @@ struct ST {
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename A, typename B, typename F2>
-  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
+  template <typename A, typename B, typename F>
+  static B for_each_with(const List<A> &xs, const B &v, F &&f);
 };
 
 struct LetFixWrapperMovesInvariantArray {
@@ -158,17 +147,12 @@ struct LetFixWrapperMovesInvariantArray {
 
 template <typename A>
 void ST::write_from(std::span<A> arr, uint64_t i, const List<A> &xs) {
-  // Tail recursion as a loop.
   const List<A> *cur_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-      return;
-    } else {
-      const auto &[x, xs_] = std::get<typename List<A>::Cons>(cur_xs->v());
-      arr[i] = x;
-      cur_xs = xs_.get();
-      ++i;
-    }
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+    const auto &[x, xs_] = *c;
+    arr[i] = x;
+    cur_xs = xs_.get();
+    ++i;
   }
 }
 
@@ -176,21 +160,19 @@ template <typename A>
 std::shared_ptr<std::vector<A>> ST::array_of_list(const List<A> &elems) {
   if (std::holds_alternative<typename List<A>::Nil>(elems.v())) {
     return std::make_shared<std::vector<A>>();
-  } else {
-    const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
-    std::shared_ptr<std::vector<A>> arr = std::make_shared<std::vector<A>>(
-        static_cast<std::size_t>(xs->length_onto(UINT64_C(1))), x);
-    write_from<A>(*arr, 1, *xs);
-    return arr;
   }
+  const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
+  std::shared_ptr<std::vector<A>> arr =
+      std::make_shared<std::vector<A>>(xs->length_onto(1), x);
+  write_from<A>(*arr, 1, *xs);
+  return arr;
 }
 
-template <typename A, typename B, typename F2>
-B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
+template <typename A, typename B, typename F>
+B ST::for_each_with(const List<A> &xs, const B &v, F &&f) {
   if (std::holds_alternative<typename List<A>::Nil>(xs.v())) {
     return v;
-  } else {
-    const auto &[h, t] = std::get<typename List<A>::Cons>(xs.v());
-    return for_each_with<A, B>(*t, f(v, h), f);
   }
+  const auto &[h, t] = std::get<typename List<A>::Cons>(xs.v());
+  return for_each_with<A, B>(*t, f(v, h), f);
 }

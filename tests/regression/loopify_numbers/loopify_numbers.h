@@ -12,7 +12,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,24 +72,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -120,9 +110,7 @@ struct LoopifyNumbers {
 
   /// `church n f x` applies function @p f to @p x exactly @p n times. Tests
   /// recursive higher-order function application.
-  template <typename F1>
-  static uint64_t church(uint64_t n, F1 &&f, uint64_t x) {
-    // Tail recursion as a loop.
+  template <typename F> static uint64_t church(uint64_t n, F &&f, uint64_t x) {
     while (n != 0) {
       x = f(x);
       --n;
@@ -136,9 +124,9 @@ struct LoopifyNumbers {
 
   /// `nest_apply n f x` nests function application: f(f(...f(x))). Similar to
   /// church but emphasizes nested call structure.
-  template <typename F1>
-  static uint64_t nest_apply(uint64_t n, F1 &&f, uint64_t x) {
-    // Explicit stack for the non-tail recursion of nest_apply.
+  template <typename F>
+  static uint64_t nest_apply(uint64_t n, F &&f, uint64_t x) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       uint64_t n;
     };

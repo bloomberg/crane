@@ -7,9 +7,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -73,7 +73,7 @@ struct SubmoduleNamedNat {
   /// `Nat` for every unqualified lookup inside its parent, so the runtime type
   /// must be spelled `::Nat`:
   ///
-  /// ::Nat SubmoduleNamedNat::Nat::succ(::Nat n)
+  /// ::Nat SubmoduleNamedNat::Nat::succ(::Nat n).
   ///
   /// Unlike `shadow_runtime_nat`, the shadowing name here is a *module*, which
   /// carries no `GlobRef.t` of its own.

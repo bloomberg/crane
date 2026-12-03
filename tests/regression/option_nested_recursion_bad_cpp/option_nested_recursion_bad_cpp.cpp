@@ -3,8 +3,7 @@
 OptionNestedRecursionBadCpp::chain
 OptionNestedRecursionBadCpp::build(uint64_t n) {
   if (n == 0) {
-    return chain::link(UINT64_C(0),
-                       std::optional<OptionNestedRecursionBadCpp::chain>());
+    return chain::link(0, std::optional<OptionNestedRecursionBadCpp::chain>());
   }
   uint64_t m = n - 1;
   return chain::link(

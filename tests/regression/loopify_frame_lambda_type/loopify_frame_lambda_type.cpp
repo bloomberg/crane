@@ -2,16 +2,8 @@
 
 bool LoopifyFrameLambdaType::check() {
   auto &&_sv = comb<uint64_t, uint64_t>(
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(
-                  UINT64_C(30),
-                  List<uint64_t>::cons(UINT64_C(40), List<uint64_t>::nil())))));
+      List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())),
+      List<uint64_t>::of({10, 20, 30, 40}));
   if (std::holds_alternative<LoopifyFrameLambdaType::res<
           std::pair<List<std::pair<uint64_t, uint64_t>>, List<uint64_t>>>::Err>(
           _sv.v())) {

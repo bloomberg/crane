@@ -8,9 +8,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -67,7 +67,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -131,9 +131,9 @@ template <typename A> struct Colist {
   // TYPES
   struct Conil {};
 
-  template <typename CraneS0 = Colist<A>> struct Cocons_ {
+  template <typename S0 = Colist<A>> struct Cocons_ {
     A x;
-    CraneS0 xs;
+    S0 xs;
   };
 
   using Cocons = Cocons_<>;
@@ -180,28 +180,25 @@ public:
   template <typename T1> Colist<T1> comap(const crane::fn<T1(A)> &f) const {
     if (std::holds_alternative<typename Colist<A>::Conil>(this->v())) {
       return Colist<T1>::conil();
-    } else {
-      const auto &[x, xs] = std::get<typename Colist<A>::Cocons>(this->v());
-      return Colist<T1>::lazy_(
-          [=, f = f, x = x]() mutable -> typename Colist<T1>::Cocons {
-            return {f(x), xs.template comap<T1>(f)};
-          });
     }
+    const auto &[x, xs] = std::get<typename Colist<A>::Cocons>(this->v());
+    return Colist<T1>::lazy_(
+        [=, f = f, x = x]() mutable -> typename Colist<T1>::Cocons {
+          return {f(x), xs.template comap<T1>(f)};
+        });
   }
 
   template <typename T1>
   static List<T1> list_of_colist(const Nat &fuel, const Colist<T1> &l) {
     if (std::holds_alternative<typename Nat::O>(fuel.v())) {
       return List<T1>::nil();
-    } else {
-      const auto &[fuel_] = std::get<typename Nat::S>(fuel.v());
-      if (std::holds_alternative<typename Colist<T1>::Conil>(l.v())) {
-        return List<T1>::nil();
-      } else {
-        const auto &[x, xs] = std::get<typename Colist<T1>::Cocons>(l.v());
-        return List<T1>::cons(x, list_of_colist<T1>(*fuel_, xs));
-      }
     }
+    const auto &[fuel_] = std::get<typename Nat::S>(fuel.v());
+    if (std::holds_alternative<typename Colist<T1>::Conil>(l.v())) {
+      return List<T1>::nil();
+    }
+    const auto &[x, xs] = std::get<typename Colist<T1>::Cocons>(l.v());
+    return List<T1>::cons(x, list_of_colist<T1>(*fuel_, xs));
   }
 
   static Colist<Nat> nats(const Nat &n) {

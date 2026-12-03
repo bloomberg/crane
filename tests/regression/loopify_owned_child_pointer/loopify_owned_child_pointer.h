@@ -27,7 +27,7 @@
 #include <type_traits>
 #include <utility>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -64,50 +64,38 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     crane::shared_box<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write =
-                        crane::shared_box<List<A>>::make(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node = _write ? *(*_write = crane::shared_box<List<A>>::make(
-                                        std::move(_cell)))
-                                : _root.emplace(std::move(_cell));
-        _write = &crane::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node = _write ? *(*_write = crane::shared_box<List<A>>::make(
+                                      std::move(_cell)))
+                              : _root.emplace(std::move(_cell));
+      _write = &crane::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = crane::shared_box<List<A>>::make(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -151,7 +139,7 @@ struct LoopifyOwnedChildPointer {
     uint64_t sz() const {
       const t *_self = this;
 
-      // Explicit stack for the non-tail recursion of sz.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const t *_self;
       };
@@ -175,19 +163,18 @@ struct LoopifyOwnedChildPointer {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<t::N>(_sv.v())) {
-            const auto &[n, p] = crane::get<t::N>(_sv.v());
+          if (crane::holds_alternative<E>(_self->v())) {
+            _result = 0;
+          } else {
+            const auto &[n, p] = crane::get<N>(_self->v());
             const auto &[a, b] = *p;
             _stack.emplace_back(_after_first_sz{n, &b});
             _stack.emplace_back(_call{&a});
-          } else {
-            _result = 0;
           }
         } else if (crane::holds_alternative<_after_first_sz>(_popped)) {
-          auto [n, b_ptr] = std::move(crane::get<_after_first_sz>(_popped));
+          const t &b = *crane::get<_after_first_sz>(_popped).b;
+          auto [n, _] = std::move(crane::get<_after_first_sz>(_popped));
           _stack.pop_back();
-          const t &b = *b_ptr;
           _stack.emplace_back(_after_second_sz{n, _result});
           _stack.emplace_back(_call{&b});
         } else {
@@ -199,17 +186,16 @@ struct LoopifyOwnedChildPointer {
       return _result;
     }
 
-    template <typename P, typename F0> P t_rec(F0 &&f, P f0) const {
+    template <typename P, typename F> P t_rec(F &&f, P f0) const {
       return this->template t_rect<P>(f, std::move(f0));
     }
 
-    template <typename P, typename F0> P t_rect(F0 &&f, P f0) const {
-      if (crane::holds_alternative<t::N>(this->v())) {
-        const auto &[n, p] = crane::get<t::N>(this->v());
-        return f(n, *p);
-      } else {
+    template <typename P, typename F> P t_rect(F &&f, P f0) const {
+      if (crane::holds_alternative<E>(this->v())) {
         return f0;
       }
+      const auto &[n, p] = crane::get<N>(this->v());
+      return f(n, *p);
     }
   };
 
@@ -232,14 +218,14 @@ struct LoopifyOwnedChildPointer {
       return f(k);
     }
 
-    template <typename P, typename F0> P reader_rec(F0 &&f) const {
+    template <typename P, typename F> P reader_rec(F &&f) const {
       return this->template reader_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P reader_rect(F0 &&f) const {
+    P reader_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
@@ -247,8 +233,7 @@ struct LoopifyOwnedChildPointer {
 
   static reader read_with(t x);
   static inline const uint64_t size =
-      read_with(t::n(UINT64_C(2), std::make_pair(leaf(3), leaf(4)))).read(
-          UINT64_C(0));
+      read_with(t::n(2, std::make_pair(leaf(3), leaf(4)))).read(0);
 
   struct tree {
     // TYPES
@@ -290,7 +275,7 @@ struct LoopifyOwnedChildPointer {
     List<crane::fn<uint64_t(uint64_t)>> subs() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of subs.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -314,13 +299,11 @@ struct LoopifyOwnedChildPointer {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = List<crane::fn<uint64_t(uint64_t)>>::nil();
           } else {
-            const auto &[l, _, r] = crane::get<tree::Node>(_sv.v());
+            const auto &[l, _, r] = crane::get<Node>(_self->v());
             const tree &l_value = *l;
-            const tree &r_value = *r;
             _stack.emplace_back(_after_first_subs{l, r.get()});
             _stack.emplace_back(_call{&l_value});
           }
@@ -329,10 +312,9 @@ struct LoopifyOwnedChildPointer {
           _stack.pop_back();
           const tree &r = *r_ptr;
           const tree &l_value = *l;
-          const tree &r_value = r;
           _stack.emplace_back(
               _after_second_subs{std::move(_result), std::move(l)});
-          _stack.emplace_back(_call{&r_value});
+          _stack.emplace_back(_call{r_ptr});
         } else {
           auto [subs_l_value, l] =
               std::move(crane::get<_after_second_subs>(_popped));
@@ -349,7 +331,7 @@ struct LoopifyOwnedChildPointer {
     uint64_t sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -373,11 +355,10 @@ struct LoopifyOwnedChildPointer {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, x, r] = crane::get<tree::Node>(_sv.v());
+            const auto &[l, x, r] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_sum{x, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -397,14 +378,14 @@ struct LoopifyOwnedChildPointer {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -432,11 +413,10 @@ struct LoopifyOwnedChildPointer {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t2, n, t3] = crane::get<tree::Node>(_sv.v());
+            const auto &[t2, n, t3] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t2, n, t3.get()});
             _stack.emplace_back(_call{t2.get()});
           }
@@ -449,10 +429,10 @@ struct LoopifyOwnedChildPointer {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t3_ptr});
         } else {
-          auto [t2, n, t3_ptr, tree_rect_result] =
+          const tree &t3 = *crane::get<_after_second_tree_rect>(_popped).t3;
+          auto [t2, n, _, tree_rect_result] =
               std::move(crane::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t3 = *t3_ptr;
           _result =
               f0(*t2, std::move(tree_rect_result), n, t3, std::move(_result));
         }
@@ -462,9 +442,8 @@ struct LoopifyOwnedChildPointer {
   };
 
   static inline const tree t0 = crane::immortal(tree::node(
-      tree::node(tree::leaf(), UINT64_C(1), tree::leaf()), UINT64_C(2),
-      tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                 UINT64_C(4), tree::leaf())));
+      tree::node(tree::leaf(), 1, tree::leaf()), 2,
+      tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 4, tree::leaf())));
   static inline const uint64_t left_sums =
       t0.subs().template fold_left<uint64_t>(
           [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &f) {

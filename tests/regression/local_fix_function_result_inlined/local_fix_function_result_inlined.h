@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -33,17 +33,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -106,20 +105,16 @@ public:
 /// an IIFE with no declared return type.
 struct LocalFixFunctionResultInlined {
   static inline const uint64_t t = []() {
-    return []() {
+    return [&]() {
       crane::fn<bool(List<uint64_t>)> w;
-      auto go = [](List<uint64_t> l, crane::fn<bool(List<uint64_t>)>,
-                   List<uint64_t>) -> bool {
-        // Tail recursion as a loop.
+      auto go = [=](List<uint64_t> l, crane::fn<bool(List<uint64_t>)>,
+                    List<uint64_t>) -> bool {
         List<uint64_t> cur_l = std::move(l);
-        while (true) {
-          if (std::holds_alternative<List<uint64_t>::Nil>(cur_l.v_mut())) {
-            return true;
-          } else {
-            auto &[_, r] = std::get<List<uint64_t>::Cons>(cur_l.v_mut());
-            cur_l = List<uint64_t>(*r);
-          }
+        while (auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l.v_mut())) {
+          const auto &[_, r] = *c;
+          cur_l = List<uint64_t>(*r);
         }
+        return true;
       };
       w = [=](List<uint64_t> _pa0) {
         return go(
@@ -139,7 +134,7 @@ struct LocalFixFunctionResultInlined {
           []() -> crane::fn<bool(uint64_t)> {
             List<uint64_t> l = List<uint64_t>::nil();
             crane::fn<bool(uint64_t)> acc = [](uint64_t) { return false; };
-            if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+            if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
               return acc;
             } else {
               return [](uint64_t) { return true; };

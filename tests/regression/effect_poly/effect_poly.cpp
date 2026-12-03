@@ -1,14 +1,10 @@
 #include "effect_poly.h"
 
 uint64_t EffectPoly::test_map_result() {
-  return map_result<uint64_t, uint64_t>(
-      [](uint64_t x) { return x + 1; },
-      UINT64_C(41));
+  return map_result<uint64_t, uint64_t>([](uint64_t x) { return x + 1; }, 41);
 }
 
-uint64_t EffectPoly::test_lift_nat() {
-  return lift_pure<uint64_t>(UINT64_C(42));
-}
+uint64_t EffectPoly::test_lift_nat() { return lift_pure<uint64_t>(42); }
 
 std::string EffectPoly::test_lift_string() {
   return lift_pure<std::string>("hello");
@@ -24,7 +20,7 @@ void EffectPoly::when_(bool b, std::monostate action) {
 
 void EffectPoly::test_when() {
   when_(true, []() {
-    std::cout << std::string("guarded") << '\n';
+    std::cout << "guarded" << '\n';
     return std::monostate{};
   }());
 }
@@ -38,7 +34,7 @@ void EffectPoly::unless(bool b, std::monostate action) {
 
 void EffectPoly::test_unless() {
   unless(false, []() {
-    std::cout << std::string("unguarded") << '\n';
+    std::cout << "unguarded" << '\n';
     return std::monostate{};
   }());
 }
@@ -46,40 +42,34 @@ void EffectPoly::test_unless() {
 void EffectPoly::sequence_void(const List<std::monostate> &actions) {
   if (std::holds_alternative<List<std::monostate>::Nil>(actions.v())) {
     return;
-  } else {
-    const auto &[a, rest] = std::get<List<std::monostate>::Cons>(actions.v());
-    a;
-    sequence_void(*rest);
   }
+  const auto &[a, rest] = std::get<List<std::monostate>::Cons>(actions.v());
+  a;
+  sequence_void(*rest);
 }
 
 void EffectPoly::test_sequence_void() {
   sequence_void(List<std::monostate>::cons(
       []() {
-        std::cout << std::string("a") << '\n';
+        std::cout << "a" << '\n';
         return std::monostate{};
       }(),
       List<std::monostate>::cons(
           []() {
-            std::cout << std::string("b") << '\n';
+            std::cout << "b" << '\n';
             return std::monostate{};
           }(),
           List<std::monostate>::nil())));
 }
 
 uint64_t EffectPoly::sum_with_logging(uint64_t acc, uint64_t n) {
-  std::cout << std::string("adding") << '\n';
+  std::cout << "adding" << '\n';
   return acc + n;
 }
 
 uint64_t EffectPoly::test_fold() {
-  return fold_m<uint64_t, uint64_t>(
-      sum_with_logging, UINT64_C(0),
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
+  return fold_m<uint64_t, uint64_t>(sum_with_logging, 0,
+                                    List<uint64_t>::of({1, 2, 3}));
 }
 
 std::pair<std::string, std::string> EffectPoly::read_two_lines() {
@@ -91,9 +81,8 @@ std::pair<std::string, std::string> EffectPoly::read_two_lines() {
 }
 
 int64_t EffectPoly::chain_types() {
-  std::cout << std::string("enter a number:") << '\n';
+  std::cout << "enter a number:" << '\n';
   std::string line;
   std::getline(std::cin, line);
-  int64_t len = static_cast<int64_t>(std::string_view{line}.size());
-  return len;
+  return static_cast<int64_t>(std::string_view{line}.size());
 }

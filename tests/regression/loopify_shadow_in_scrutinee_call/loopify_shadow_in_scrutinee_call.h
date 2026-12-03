@@ -8,9 +8,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -72,29 +72,22 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -166,26 +159,22 @@ public:
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        const auto &[n0] = std::get<typename Nat::S>(cur_n->v());
-        auto &&_sv0 = *cur;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv0.v())) {
-          auto _value = List<A>::nil();
-          (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv0.v());
-          auto _cell = typename List<A>::Cons(a, nullptr);
-          List<A> &_node =
-              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          cur = l0.get();
-          cur_n = n0.get();
-          continue;
-        }
       }
+      const auto &[n0] = std::get<typename Nat::S>(cur_n->v());
+      if (std::holds_alternative<Nil>(cur->v())) {
+        auto _value = List<A>::nil();
+        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      }
+      const auto &[a, l0] = std::get<Cons>(cur->v());
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l0.get();
+      cur_n = n0.get();
     }
     return std::move(*_root);
   }
@@ -199,16 +188,7 @@ public:
 /// compile.
 struct LoopifyShadowInScrutineeCall {
   static Nat walk(const Nat &n, const List<Nat> &xs, Nat acc);
-  static inline const Nat total = walk(
-      Nat::s(Nat::s(Nat::s(Nat::o()))),
-      List<Nat>::cons(
-          Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))),
-          List<Nat>::cons(
-              Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))),
-              List<Nat>::cons(
-                  Nat::s(
-                      Nat::s(Nat::s(Nat::s(
-                          Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))))),
-                  List<Nat>::nil()))),
-      Nat::o());
+  static inline const Nat total =
+      Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(
+          Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))))))));
 };

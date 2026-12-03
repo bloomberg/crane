@@ -48,7 +48,7 @@ std::string EffectWorkflow::conditional_create(const std::string &path) {
     return !_ec;
   }();
   if (ok) {
-    std::cout << std::string("created") << '\n';
+    std::cout << "created" << '\n';
     return path;
   }
   return "exists";
@@ -96,8 +96,7 @@ std::string EffectWorkflow::env_or_create(const std::string &name,
 int64_t EffectWorkflow::read_length() {
   std::string line;
   std::getline(std::cin, line);
-  int64_t len = static_cast<int64_t>(std::string_view{line}.size());
-  return len;
+  return static_cast<int64_t>(std::string_view{line}.size());
 }
 
 std::pair<std::string, std::string> EffectWorkflow::double_read() {

@@ -80,9 +80,9 @@ struct PairBothRecursive {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P t_rect(F0 &&f, F1 &&f0, const t &t0) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P t_rect(F &&f, G &&f0, const t &t0) {
     if (std::holds_alternative<t::Leaf>(t0.v())) {
       const auto &[n] = std::get<t::Leaf>(t0.v());
       return f(n);
@@ -92,12 +92,12 @@ struct PairBothRecursive {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P t_rec(F0 &&f, F1 &&f0, const t &t0) {
+  template <typename P, typename F, typename G>
+  static P t_rec(F &&f, G &&f0, const t &t0) {
     return t_rect<P>(f, f0, t0);
   }
 
   static t wrap(const t &acc);
-  static inline const t empty = t::leaf(UINT64_C(1));
+  static inline const t empty = t::leaf(1);
   static uint64_t size(const t &x);
 };

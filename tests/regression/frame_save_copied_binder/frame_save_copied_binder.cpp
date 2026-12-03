@@ -38,7 +38,7 @@ std::pair<uint64_t, std::optional<std::pair<
 FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                             const crane::list<uint64_t> &s, uint64_t i,
                             const crane::list<uint64_t> &st) {
-  // Explicit stack for the non-tail recursion of scan.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     crane::list<uint64_t> st;
     uint64_t i;
@@ -121,7 +121,7 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                       uint64_t>>(std::make_pair(
                       std::make_pair(crane::cons(a, crane::list<uint64_t>{}),
                                      std::move(s_)),
-                      std::sub_sat<uint64_t>(i, UINT64_C(1)))));
+                      std::sub_sat<uint64_t>(i, 1))));
             } else if (accepting(st)) {
               _result = std::make_pair(
                   c,
@@ -142,7 +142,7 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
           _stack.emplace_back(
               _after_scan{i, a, s_, st_, std::move(s), std::move(st)});
           _stack.emplace_back(
-              _call{std::move(st_), std::sub_sat<uint64_t>(i, UINT64_C(1)),
+              _call{std::move(st_), std::sub_sat<uint64_t>(i, 1),
                     std::move(s_)});
         }
       }
@@ -168,7 +168,7 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                    uint64_t>>(std::make_pair(
                    std::make_pair(crane::cons(a, crane::list<uint64_t>{}),
                                   std::move(s_)),
-                   std::sub_sat<uint64_t>(i, UINT64_C(1)))));
+                   std::sub_sat<uint64_t>(i, 1))));
       } else if (accepting(st)) {
         _result = std::make_pair(
             c, std::make_optional<std::pair<
@@ -187,7 +187,6 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
 }
 
 bool Nat::even(uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t n0 = n - 1;
     if (n0 == 0) {

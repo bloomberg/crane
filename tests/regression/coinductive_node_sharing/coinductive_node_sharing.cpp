@@ -17,5 +17,5 @@ CoinductiveNodeSharing::count_to(uint64_t k) {
                                Sum<uint64_t, uint64_t>>>::retf(
                       Sum<uint64_t, uint64_t>::inl(i + 1)));
       },
-      UINT64_C(0));
+      0);
 }

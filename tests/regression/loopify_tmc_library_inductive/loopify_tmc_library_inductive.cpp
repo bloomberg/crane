@@ -6,7 +6,7 @@ LoopifyTmcLibraryInductive::digit_of_nat(uint64_t n) {
 }
 
 uint64_t LoopifyTmcLibraryInductive::digit_to_nat(const T &d) {
-  return d.to_nat(UINT64_C(10));
+  return d.to_nat(10);
 }
 
 T Fin::of_nat_lt(uint64_t p, uint64_t n) {
@@ -32,7 +32,6 @@ T Fin::of_nat_lt(uint64_t p, uint64_t n) {
     _write = &std::get<T::FS>(_node.v_mut()).a1;
     n = n_;
     p = p_;
-    continue;
   }
   return std::move(*_root);
 }

@@ -4,17 +4,16 @@ uint64_t DenValueNotDeepErased::size(const DenValueNotDeepErased::ty &t,
                                      DenValueNotDeepErased::den n) {
   if (std::holds_alternative<DenValueNotDeepErased::ty::TNat>(t.v())) {
     return crane::any_cast<uint64_t>(std::move(n));
-  } else {
-    const auto &[a] = std::get<DenValueNotDeepErased::ty::TList>(t.v());
-    const DenValueNotDeepErased::ty &a_value = *a;
-    return List<DenValueNotDeepErased::den>(
-        crane::any_cast<List<crane::obj>>(std::move(n)))
-               .template fold_left<uint64_t>(
-        [=, a_value = a_value](uint64_t acc, DenValueNotDeepErased::den x) {
-          return acc + size(a_value, std::move(x));
-        },
-        UINT64_C(0));
   }
+  const auto &[a] = std::get<DenValueNotDeepErased::ty::TList>(t.v());
+  const DenValueNotDeepErased::ty &a_value = *a;
+  return List<DenValueNotDeepErased::den>(
+      crane::any_cast<List<crane::obj>>(std::move(n)))
+      .template fold_left<uint64_t>(
+          [=, a_value = a_value](uint64_t acc, DenValueNotDeepErased::den x) {
+            return acc + size(a_value, std::move(x));
+          },
+          UINT64_C(0));
 }
 
 DenValueNotDeepErased::den DenValueNotDeepErased::mk(uint64_t n) {

@@ -18,7 +18,7 @@
 ///
 /// nil emits: std::deque\<std::pair\<std::any, std::any\>\>{} (* concrete-pair
 /// elements *) cons emits: std::deque\<std::any\>{ any(pr), ... } (*
-/// any-wrapped elements *)
+/// any-wrapped elements *).
 ///
 /// The consuming action (`Obj`'s `pr :: prs` -\> `jassoc prs`) always unwraps
 /// via the CONS shape: crane_container_cast\<deque\<pair\<string,Val\>\>\>(
@@ -36,7 +36,7 @@
 /// Mirrors JSON.v's: Obj -\> `T LEFT_BRACE; NT Pair; NT Pairs; T RIGHT_BRACE`,
 /// action: pr :: prs Obj -\> `T LEFT_BRACE; T RIGHT_BRACE`, action: [] Pairs
 /// -\> `T COMMA; NT Pair; NT Pairs`, action: pr :: prs Pairs -\> [], action: []
-/// Pair -\> `T STRING; T COLON; T NAT`, action: (s, v)
+/// Pair -\> `T STRING; T COLON; T NAT`, action: (s, v).
 using tuple = crane::obj;
 using symbols_semty = tuple;
 using predicate_semty = crane::obj;
@@ -52,19 +52,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -76,7 +75,7 @@ template <typename A, typename P> struct SigT {
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -98,7 +97,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};

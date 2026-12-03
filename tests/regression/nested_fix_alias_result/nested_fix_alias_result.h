@@ -22,7 +22,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -89,32 +89,29 @@ struct NestedFixAliasResult {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 
-  static inline const st<uint64_t> f1 =
-      [](uint64_t eta0_) -> std::pair<uint64_t, uint64_t> {
-        // Built on the first call and immortal: every thread reads it without
-        // touching its counts.
-        static const auto sret_1 = crane::immortal(sret<uint64_t>(UINT64_C(0)));
-        List<bool> l = List<bool>::nil();
-        st<uint64_t> acc = sret<uint64_t>(UINT64_C(4));
-        if (std::holds_alternative<List<bool>::Nil>(l.v_mut())) {
-          auto inner =
-              [](const List<uint64_t> &m, st<uint64_t> acc2) -> st<uint64_t> {
-                // Tail recursion as a loop.
-                const List<uint64_t> *cur_m = &m;
-                while (true) {
-                  if (std::holds_alternative<List<uint64_t>::Nil>(cur_m->v())) {
-                    return acc2;
-                  } else {
-                    const auto &[_, rest] =
-                        std::get<List<uint64_t>::Cons>(cur_m->v());
-                    cur_m = rest.get();
-                  }
-                }
-              };
-          return inner(List<uint64_t>::nil(), std::move(acc))(eta0_);
-        } else {
-          return sret_1(eta0_);
-        }
-      };
+  static inline const st<uint64_t> f1 = []() {
+    return [=](uint64_t eta0_) -> std::pair<uint64_t, uint64_t> {
+      // Built on the first call and immortal: every thread reads it without
+      // touching its counts.
+      static const auto sret_1 = crane::immortal(sret<uint64_t>(0));
+      List<bool> l = List<bool>::nil();
+      st<uint64_t> acc = sret<uint64_t>(4);
+      if (std::holds_alternative<List<bool>::Nil>(l.v())) {
+        auto inner =
+            [&](const List<uint64_t> &m, st<uint64_t> acc2) -> st<uint64_t> {
+              const List<uint64_t> *cur_m = &m;
+              while (const auto *c =
+                         std::get_if<List<uint64_t>::Cons>(&cur_m->v())) {
+                const auto &[_, rest] = *c;
+                cur_m = rest.get();
+              }
+              return acc2;
+            };
+        return inner(List<uint64_t>::nil(), std::move(acc))(eta0_);
+      } else {
+        return sret_1(eta0_);
+      }
+    };
+  }();
   static inline const uint64_t result = f1(UINT64_C(0)).first;
 };

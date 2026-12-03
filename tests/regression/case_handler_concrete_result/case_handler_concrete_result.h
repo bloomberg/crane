@@ -41,7 +41,7 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -66,15 +66,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -82,10 +80,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -107,12 +104,12 @@ public:
 };
 
 struct Functor0 {
-  template <Functor FunctorI, typename A, typename B, typename F0>
+  template <Functor FunctorI, typename A, typename B, typename F>
   static typename FunctorI::template F<B>
-  fmap(F0 &&x, typename FunctorI::template F<A> x0);
+  fmap(F &&x, typename FunctorI::template F<A> x0);
 };
 
-/// iter: A primitive for general recursion. Iterate a function updating an
+/// `iter`: A primitive for general recursion. Iterate a function updating an
 /// accumulator `I`, until it produces an output `R`.
 template <typename I>
 concept MonadIter = requires {
@@ -126,17 +123,17 @@ concept MonadIter = requires {
 };
 
 struct Basics {
-  template <MonadIter MonadIterI, typename R, typename I, typename F0>
-  static typename MonadIterI::template M<R> iter(F0 &&x, const I &x0);
+  template <MonadIter MonadIterI, typename R, typename I, typename F>
+  static typename MonadIterI::template M<R> iter(F &&x, const I &x0);
 };
 
 struct Interp {
   /// An event handler `E ~> M` defines a monad morphism `itree E ~> M` for any
   /// monad `M` with a loop operator.
   template <MonadIter MonadIterI, Monad MonadI, Functor FunctorI, typename E,
-            typename T, typename F0>
+            typename T, typename F>
   static typename MonadIterI::template M<T>
-  interp(F0 &&h, const std::shared_ptr<ITree<T>> &x);
+  interp(F &&h, const std::shared_ptr<ITree<T>> &x);
 };
 
 enum class AE { A0 };
@@ -185,21 +182,21 @@ struct CaseHandlerConcreteResult {
               tr()));
 };
 
-template <Functor FunctorI, typename A, typename B, typename F0>
+template <Functor FunctorI, typename A, typename B, typename F>
 typename FunctorI::template F<B>
-Functor0::fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+Functor0::fmap(F &&x, typename FunctorI::template F<A> x0) {
   return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
-template <MonadIter MonadIterI, typename R, typename I, typename F0>
-typename MonadIterI::template M<R> Basics::iter(F0 &&x, const I &x0) {
+template <MonadIter MonadIterI, typename R, typename I, typename F>
+typename MonadIterI::template M<R> Basics::iter(F &&x, const I &x0) {
   return MonadIterI::template iter<R, I>(x, x0);
 }
 
 template <MonadIter MonadIterI, Monad MonadI, Functor FunctorI, typename E,
-          typename T, typename F0>
+          typename T, typename F>
 typename MonadIterI::template M<T>
-Interp::interp(F0 &&h, const std::shared_ptr<ITree<T>> &x) {
+Interp::interp(F &&h, const std::shared_ptr<ITree<T>> &x) {
   return MonadIterI::template iter<T, std::shared_ptr<ITree<T>>>(
       [=](const std::shared_ptr<ITree<T>> &t)
           -> typename MonadIterI::template M<Sum<std::shared_ptr<ITree<T>>, T>> {

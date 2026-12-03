@@ -5,8 +5,10 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -17,7 +19,7 @@ struct Sumbool {
   static bool bool_of_sumbool(bool s);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -41,17 +43,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -67,6 +68,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -98,57 +107,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// filter
-  template <typename F0> List<A> filter(F0 &&f) const {
+  /// `filter`.
+  template <typename F> List<A> filter(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<A>::nil();
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        if (f(x)) {
-          auto _cell = typename List<A>::Cons(x, nullptr);
-          List<A> &_node =
-              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          cur = l0.get();
-          continue;
-        }
-        cur = l0.get();
-        continue;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[x, l0] = *c;
+      if (f(x)) {
+        auto _cell = Cons(x, nullptr);
+        List<A> &_node =
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Cons>(_node.v_mut()).l;
       }
+      cur = l0.get();
     }
+    auto _value = List<A>::nil();
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -162,19 +153,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -191,7 +181,8 @@ template <typename A, typename P> struct SigT {
   }
 };
 
-/// The EqDec class gives a decision procedure for a particular setoid equality.
+/// The `EqDec` class gives a decision procedure for a particular setoid
+/// equality.
 template <typename A> using EqDec = crane::fn<bool(A, A)>;
 
 struct EquivDec {
@@ -200,8 +191,8 @@ struct EquivDec {
                         const A &x0);
 };
 
-/// A dependent association list; halist_add keeps keys unique, and
-/// halist_lookup reads the first binding.
+/// A dependent association list; `halist_add` keeps keys unique, and
+/// `halist_lookup` reads the first binding.
 template <typename K, typename V> using halist = List<SigT<K, V>>;
 
 struct HAList0 {
@@ -286,11 +277,7 @@ struct HalistDependentValue {
       HAList0::halist_add(keyEq, Key::KNAT, crane::obj(UINT64_C(7)), m0);
   static inline const halist<Key, vty> m2 = HAList0::halist_add(
       keyEq, Key::KLIST,
-      crane::obj(List<crane::obj>::cons(
-          UINT64_C(1),
-          List<crane::obj>::cons(
-              UINT64_C(2),
-              List<crane::obj>::cons(UINT64_C(3), List<crane::obj>::nil())))),
+      crane::obj(List<crane::obj>::of({UINT64_C(1), UINT64_C(2), UINT64_C(3)})),
       m1);
   static inline const uint64_t run = []() -> uint64_t {
     auto _cs = HAList0::halist_lookup(keyEq, Key::KNAT, m2);
@@ -340,12 +327,11 @@ HAList0::halist_lookup(const std::type_identity_t<EqDec<K>> &eq, const K &k,
                        const List<SigT<K, V>> &l) {
   if (std::holds_alternative<typename List<SigT<K, V>>::Nil>(l.v())) {
     return std::optional<V>();
-  } else {
-    const auto &[s, l_] = std::get<typename List<SigT<K, V>>::Cons>(l.v());
-    const auto &[k_, v] = s;
-    if (EquivDec::equiv_dec<K>(eq, k_, k)) {
-      return std::make_optional<V>(v);
-    }
-    return halist_lookup<K, V>(eq, k, *l_);
   }
+  const auto &[s, l_] = std::get<typename List<SigT<K, V>>::Cons>(l.v());
+  const auto &[k_, v] = s;
+  if (EquivDec::equiv_dec<K>(eq, k_, k)) {
+    return std::make_optional<V>(v);
+  }
+  return halist_lookup<K, V>(eq, k, *l_);
 }

@@ -49,7 +49,7 @@ template <typename A>struct EOU;template <typename I>concept Monad = requires {
                                                                                                                                                       { I::zero_addr() } -> std::convertible_to<typename I::ADDR>;
                                                                                                                                                     } || requires {
                                                                                                                                                       { I::zero_addr } -> std::convertible_to<typename I::ADDR>;
-                                                                                                                                                    });/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+                                                                                                                                                    });/// `nat` is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in `nat` can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
 struct O {
@@ -114,19 +114,19 @@ public:
 EOU() {}
 explicit EOU(Ok _v) : v_(std::move(_v)) {}
 explicit EOU(Err _v) : v_(std::move(_v)) {}
-template <typename CraneU>
-EOU(const EOU<CraneU>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename EOU<CraneU>::Ok>(_other.v())) {
-const auto& [a0] = std::get<typename EOU<CraneU>::Ok>(_other.v());
+template <typename U>
+EOU(const EOU<U>& _other) : v_([&]() -> variant_t {
+if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
+const auto& [a0] = std::get<typename EOU<U>::Ok>(_other.v());
 return Ok{[&]() -> A {
-if constexpr (crane_convertible<A, const CraneU&>) {
+if constexpr (crane_convertible<A, const U&>) {
 return crane_convert<A>(a0);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
 }
 }()};
 } else {
-const auto& [a0] = std::get<typename EOU<CraneU>::Err>(_other.v());
+const auto& [a0] = std::get<typename EOU<U>::Err>(_other.v());
 return Err{a0};
 }
 }()) {}
@@ -141,10 +141,10 @@ return v_;}
 const variant_t& v() const {
 return v_;}
 };struct EOU_monad {
-template <typename CraneA0> using m = EOU<CraneA0>;
-template <typename CraneA0>
-static EOU<CraneA0> ret(CraneA0 a) {
-return EOU<CraneA0>::ok(std::move(a));}
+template <typename A0> using m = EOU<A0>;
+template <typename A0>
+static EOU<A0> ret(A0 a) {
+return EOU<A0>::ok(std::move(a));}
 static EOU<crane::obj> bind(EOU<crane::obj> m, crane::fn<EOU<crane::obj>(crane::obj)> k) {
 if (std::holds_alternative<EOU<crane::obj>::Ok>(m.v_mut())) {
 auto& [a] = std::get<EOU<crane::obj>::Ok>(m.v_mut());
@@ -175,30 +175,30 @@ Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
 explicit Dval(DAddr _v) : v_(std::move(_v)) {}
-template <typename CraneU0, typename CraneU1, typename CraneU2>
-Dval(const Dval<CraneU0, CraneU1, CraneU2>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<CraneU0, CraneU1, CraneU2>::DPtr>(_other.v())) {
-const auto& [p] = std::get<typename Dval<CraneU0, CraneU1, CraneU2>::DPtr>(_other.v());
+template <typename U0, typename U1, typename U2>
+Dval(const Dval<U0, U1, U2>& _other) : v_([&]() -> variant_t {
+if (std::holds_alternative<typename Dval<U0, U1, U2>::DPtr>(_other.v())) {
+const auto& [p] = std::get<typename Dval<U0, U1, U2>::DPtr>(_other.v());
 return DPtr{[&]() -> ptr {
-if constexpr (crane_convertible<ptr, const CraneU0&>) {
+if constexpr (crane_convertible<ptr, const U0&>) {
 return crane_convert<ptr>(p);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
 }
 }()};
-} else if (std::holds_alternative<typename Dval<CraneU0, CraneU1, CraneU2>::DIptr>(_other.v())) {
-const auto& [i] = std::get<typename Dval<CraneU0, CraneU1, CraneU2>::DIptr>(_other.v());
+} else if (std::holds_alternative<typename Dval<U0, U1, U2>::DIptr>(_other.v())) {
+const auto& [i] = std::get<typename Dval<U0, U1, U2>::DIptr>(_other.v());
 return DIptr{[&]() -> iptr {
-if constexpr (crane_convertible<iptr, const CraneU1&>) {
+if constexpr (crane_convertible<iptr, const U1&>) {
 return crane_convert<iptr>(i);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
 }
 }()};
 } else {
-const auto& [a] = std::get<typename Dval<CraneU0, CraneU1, CraneU2>::DAddr>(_other.v());
+const auto& [a] = std::get<typename Dval<U0, U1, U2>::DAddr>(_other.v());
 return DAddr{[&]() -> ADDR {
-if constexpr (crane_convertible<ADDR, const CraneU2&>) {
+if constexpr (crane_convertible<ADDR, const U2&>) {
 return crane_convert<ADDR>(a);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
@@ -229,7 +229,7 @@ return n;}
 };
 static_assert(IPtr<natIPtr>);struct ProvenanceV {
 using prov = bool;
-constexpr static bool nil_prov() {
+static constexpr bool nil_prov() {
 return false;}
 };
 static_assert(Provenance<ProvenanceV>);struct PointerV {

@@ -30,13 +30,13 @@ struct UserNameHidesCraneRuntime {
     // CREATORS
     static crane_ cr(uint64_t a0) { return {a0}; }
 
-    template <typename P, typename F0> P ucrane_rec(F0 &&f) const {
+    template <typename P, typename F> P ucrane_rec(F &&f) const {
       return this->template ucrane_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P ucrane_rect(F0 &&f) const {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P ucrane_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
@@ -121,7 +121,7 @@ struct UserNameHidesCraneRuntime {
     uint64_t sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -145,11 +145,10 @@ struct UserNameHidesCraneRuntime {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, x, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, x, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_sum{x, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -169,14 +168,14 @@ struct UserNameHidesCraneRuntime {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -204,11 +203,10 @@ struct UserNameHidesCraneRuntime {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -221,10 +219,10 @@ struct UserNameHidesCraneRuntime {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -235,9 +233,8 @@ struct UserNameHidesCraneRuntime {
 
   static uint64_t ucrane_raw(uint64_t n);
   static inline const uint64_t result =
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(2),
-                 tree::node(tree::leaf(), UINT64_C(3), tree::leaf()))
+      tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                 tree::node(tree::leaf(), 3, tree::leaf()))
           .sum() +
       UINT64_C(1);
 };

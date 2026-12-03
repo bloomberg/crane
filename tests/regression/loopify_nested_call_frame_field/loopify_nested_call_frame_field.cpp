@@ -3,7 +3,7 @@
 List<uint64_t>
 LoopifyNestedCallFrameField::g(const List<std::pair<uint64_t, bool>> &l,
                                const List<uint64_t> &a) {
-  // Explicit stack for the non-tail recursion of g.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> a;
     const List<std::pair<uint64_t, bool>> *l;
@@ -26,9 +26,9 @@ LoopifyNestedCallFrameField::g(const List<std::pair<uint64_t, bool>> &l,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [a, l_ptr] = std::move(std::get<_call>(_popped));
+      const List<std::pair<uint64_t, bool>> &l = *std::get<_call>(_popped).l;
+      auto [a, _] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<std::pair<uint64_t, bool>> &l = *l_ptr;
       if (std::holds_alternative<List<std::pair<uint64_t, bool>>::Nil>(l.v())) {
         _result = List<uint64_t>::nil();
       } else {

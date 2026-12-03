@@ -6,10 +6,10 @@ int64_t MonadicClosure::capture_bind() {
   crane::fn<int64_t(uint64_t)> f = [=, line = std::move(line)](uint64_t) {
     return static_cast<int64_t>(std::string_view{line}.size());
   };
-  auto _once1 = f(UINT64_C(0));
-  auto _once2 = f(UINT64_C(1));
+  auto value = f(UINT64_C(0));
+  auto value1 = f(UINT64_C(1));
   return static_cast<int64_t>(
-      (static_cast<uint64_t>(_once1) + static_cast<uint64_t>(_once2)) &
+      (static_cast<uint64_t>(value) + static_cast<uint64_t>(value1)) &
       UINT64_C(9223372036854775807));
 }
 
@@ -57,10 +57,7 @@ uint64_t MonadicClosure::test_count() {
       [](const std::string &s) {
         return static_cast<int64_t>(std::string_view{s}.size()) == INT64_C(0);
       },
-      List<std::string>::cons(
-          "a", List<std::string>::cons(
-                   "",
-                   List<std::string>::cons("bc", List<std::string>::nil()))));
+      List<std::string>::of({"a", "", "bc"}));
 }
 
 int64_t MonadicClosure::let_effect_capture() {

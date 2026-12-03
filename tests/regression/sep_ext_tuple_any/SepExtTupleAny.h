@@ -21,7 +21,8 @@ template <SymTypes Ty> struct Defs {
   get_first(typename Ty::symbol,
             const typename Datatypes::template List<typename Ty::symbol> &,
             symbols_semty vs) {
-    return crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(vs)).first;
+    return crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(vs))
+        .first;
   }
 };
 } // namespace SepExtTupleAny

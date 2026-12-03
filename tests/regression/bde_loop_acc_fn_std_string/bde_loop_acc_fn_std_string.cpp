@@ -19,14 +19,11 @@ BdeLoopAccFnStdString::last_fn(
     bsl::optional<crane::fn<bsl::string(unsigned int)>> z) {
   if (bsl::holds_alternative<List<unsigned int>::Nil>(l.v())) {
     return z;
-  } else {
-    const auto &[d_a0, r] = bsl::get<List<unsigned int>::Cons>(l.v());
-    const List<unsigned int> &r_value = *r;
-    return last_fn(
-        b, r_value,
-        b ? bsl::make_optional<crane::fn<bsl::string(unsigned int)>>(
-                crane::fn<bsl::string(unsigned int)>(
-                    [](unsigned int) { return bsl::string("a"); }))
-          : z);
   }
+  const auto &[d_a0, r] = bsl::get<List<unsigned int>::Cons>(l.v());
+  return last_fn(
+      b, *r, b ? bsl::make_optional<crane::fn<bsl::string(unsigned int)>>(
+                     crane::fn<bsl::string(unsigned int)>(
+                         [](unsigned int) { return bsl::string("a"); }))
+               : z);
 }

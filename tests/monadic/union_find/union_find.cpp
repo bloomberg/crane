@@ -1,7 +1,7 @@
 #include "union_find.h"
 
 bool Coq_Pos::eq_dec(const Positive &p, const Positive &x0) {
-  // Explicit stack for the non-tail recursion of eq_dec.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Positive *x0;
     const Positive *p;
@@ -18,10 +18,9 @@ bool Coq_Pos::eq_dec(const Positive &p, const Positive &x0) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [x0_ptr, p_ptr] = std::move(std::get<_call>(_popped));
+      const Positive &x0 = *std::get<_call>(_popped).x0;
+      const Positive &p = *std::get<_call>(_popped).p;
       _stack.pop_back();
-      const Positive &x0 = *x0_ptr;
-      const Positive &p = *p_ptr;
       if (std::holds_alternative<Positive::XI>(p.v())) {
         const auto &[p0] = std::get<Positive::XI>(p.v());
         if (std::holds_alternative<Positive::XI>(x0.v())) {
@@ -81,7 +80,6 @@ Positive Pos::succ(const Positive &x) {
                  : _root.emplace(std::move(_cell));
       _write = &std::get<Positive::XO>(_node.v_mut()).a0;
       cur_x = p.get();
-      continue;
     } else if (std::holds_alternative<Positive::XO>(cur_x->v())) {
       const auto &[p] = std::get<Positive::XO>(cur_x->v());
       auto _value = Positive::xi(crane::shared_child(p));
@@ -99,7 +97,7 @@ Positive Pos::succ(const Positive &x) {
 }
 
 Positive Pos::add(const Positive &x, const Positive &y) {
-  // Explicit stack for the non-tail recursion of add.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Positive *y;
     const Positive *x;
@@ -137,10 +135,9 @@ Positive Pos::add(const Positive &x, const Positive &y) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [y_ptr, x_ptr] = std::move(std::get<_call>(_popped));
+      const Positive &y = *std::get<_call>(_popped).y;
+      const Positive &x = *std::get<_call>(_popped).x;
       _stack.pop_back();
-      const Positive &y = *y_ptr;
-      const Positive &x = *x_ptr;
       if (std::holds_alternative<Positive::XI>(x.v())) {
         const auto &[p] = std::get<Positive::XI>(x.v());
         if (std::holds_alternative<Positive::XI>(y.v())) {
@@ -179,11 +176,9 @@ Positive Pos::add(const Positive &x, const Positive &y) {
         }
       }
     } else if (std::holds_alternative<_call_add_carry_entry>(_popped)) {
-      auto [y0_ptr, x0_ptr] =
-          std::move(std::get<_call_add_carry_entry>(_popped));
+      const Positive &y0 = *std::get<_call_add_carry_entry>(_popped).y0;
+      const Positive &x0 = *std::get<_call_add_carry_entry>(_popped).x0;
       _stack.pop_back();
-      const Positive &y0 = *y0_ptr;
-      const Positive &x0 = *x0_ptr;
       if (std::holds_alternative<Positive::XI>(x0.v())) {
         const auto &[p] = std::get<Positive::XI>(x0.v());
         if (std::holds_alternative<Positive::XI>(y0.v())) {
@@ -251,7 +246,7 @@ Positive Pos::add(const Positive &x, const Positive &y) {
 }
 
 Positive Pos::add_carry(const Positive &x, const Positive &y) {
-  // Explicit stack for the non-tail recursion of add_carry.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Positive *y;
     const Positive *x;
@@ -288,10 +283,9 @@ Positive Pos::add_carry(const Positive &x, const Positive &y) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [y_ptr, x_ptr] = std::move(std::get<_call>(_popped));
+      const Positive &y = *std::get<_call>(_popped).y;
+      const Positive &x = *std::get<_call>(_popped).x;
       _stack.pop_back();
-      const Positive &y = *y_ptr;
-      const Positive &x = *x_ptr;
       if (std::holds_alternative<Positive::XI>(x.v())) {
         const auto &[p] = std::get<Positive::XI>(x.v());
         if (std::holds_alternative<Positive::XI>(y.v())) {
@@ -330,10 +324,9 @@ Positive Pos::add_carry(const Positive &x, const Positive &y) {
         }
       }
     } else if (std::holds_alternative<_call_add_entry>(_popped)) {
-      auto [y0_ptr, x0_ptr] = std::move(std::get<_call_add_entry>(_popped));
+      const Positive &y0 = *std::get<_call_add_entry>(_popped).y0;
+      const Positive &x0 = *std::get<_call_add_entry>(_popped).x0;
       _stack.pop_back();
-      const Positive &y0 = *y0_ptr;
-      const Positive &x0 = *x0_ptr;
       if (std::holds_alternative<Positive::XI>(x0.v())) {
         const auto &[p] = std::get<Positive::XI>(x0.v());
         if (std::holds_alternative<Positive::XI>(y0.v())) {
@@ -421,7 +414,6 @@ Positive Pos::pred_double(const Positive &x) {
                  : _root.emplace(std::move(_cell));
       _write = &std::get<Positive::XI>(_node.v_mut()).a0;
       cur_x = p.get();
-      continue;
     } else {
       auto _value = Positive::xh();
       (_write ? *(*_write = std::make_shared<Positive>(std::move(_value)))
@@ -433,7 +425,7 @@ Positive Pos::pred_double(const Positive &x) {
 }
 
 Positive Pos::mul(const Positive &x, Positive y) {
-  // Explicit stack for the non-tail recursion of mul.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Positive *x;
   };
@@ -449,9 +441,8 @@ Positive Pos::mul(const Positive &x, Positive y) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [x_ptr] = std::move(std::get<_call>(_popped));
+      const Positive &x = *std::get<_call>(_popped).x;
       _stack.pop_back();
-      const Positive &x = *x_ptr;
       if (std::holds_alternative<Positive::XI>(x.v())) {
         const auto &[p] = std::get<Positive::XI>(x.v());
         _stack.emplace_back(_after_mul{});
@@ -476,7 +467,6 @@ Positive Pos::mul(const Positive &x, Positive y) {
 
 Comparison Pos::compare_cont(Comparison r, const Positive &x,
                              const Positive &y) {
-  // Tail recursion as a loop.
   const Positive *cur_y = &y;
   const Positive *cur_x = &x;
   while (true) {
@@ -523,7 +513,6 @@ Comparison Pos::compare(const Positive &x, const Positive &y) {
 }
 
 bool Pos::eqb(const Positive &p, const Positive &q) {
-  // Tail recursion as a loop.
   const Positive *cur_q = &q;
   const Positive *cur_p = &p;
   while (true) {
@@ -592,7 +581,7 @@ Z BinInt::pred_double(const Z &x) {
 }
 
 Z BinInt::pos_sub(const Positive &x, const Positive &y) {
-  // Explicit stack for the non-tail recursion of pos_sub.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Positive *y;
     const Positive *x;
@@ -614,10 +603,9 @@ Z BinInt::pos_sub(const Positive &x, const Positive &y) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [y_ptr, x_ptr] = std::move(std::get<_call>(_popped));
+      const Positive &y = *std::get<_call>(_popped).y;
+      const Positive &x = *std::get<_call>(_popped).x;
       _stack.pop_back();
-      const Positive &y = *y_ptr;
-      const Positive &x = *x_ptr;
       if (std::holds_alternative<Positive::XI>(x.v())) {
         const auto &[p] = std::get<Positive::XI>(x.v());
         if (std::holds_alternative<Positive::XI>(y.v())) {
@@ -840,10 +828,7 @@ bool BinInt::eq_dec(const Z &x, const Z &y) {
     const auto &[p] = std::get<Z::Zpos>(x.v());
     if (std::holds_alternative<Z::Zpos>(y.v())) {
       const auto &[p0] = std::get<Z::Zpos>(y.v());
-      if (Coq_Pos::eq_dec(p, p0)) {
-        return true;
-      }
-      return false;
+      return Coq_Pos::eq_dec(p, p0);
     } else {
       return false;
     }
@@ -851,10 +836,7 @@ bool BinInt::eq_dec(const Z &x, const Z &y) {
     const auto &[p] = std::get<Z::Zneg>(x.v());
     if (std::holds_alternative<Z::Zneg>(y.v())) {
       const auto &[p0] = std::get<Z::Zneg>(y.v());
-      if (Coq_Pos::eq_dec(p, p0)) {
-        return true;
-      }
-      return false;
+      return Coq_Pos::eq_dec(p, p0);
     } else {
       return false;
     }
@@ -900,25 +882,18 @@ bool Z_as_Int::eq_dec(const Z &x, const Z &y) { return BinInt::eq_dec(x, y); }
 
 bool Z_as_Int::gt_le_dec(const Z &i, const Z &j) {
   bool b = BinInt::ltb(j, i);
-  if (b) {
-    return true;
-  }
-  return false;
+  return b;
 }
 
 bool Z_as_Int::ge_lt_dec(const Z &i, const Z &j) {
   bool b = BinInt::ltb(i, j);
-  if (b) {
-    return false;
-  }
-  return true;
+  return !b;
 }
 
 Z Z_as_Int::i2z(Z n) { return n; }
 
 void init_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t n,
              uint64_t i) {
-  // Tail recursion as a loop.
   while (i < n) {
     a[i] = std::make_pair(i, UINT64_C(0));
     ++i;
@@ -928,15 +903,14 @@ void init_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t n,
 std::shared_ptr<std::vector<node>> make_ST(uint64_t n) {
   std::shared_ptr<std::vector<node>> a =
       std::make_shared<std::vector<std::pair<uint64_t, uint64_t>>>(
-          static_cast<std::size_t>(n),
-          std::make_pair(UINT64_C(0), UINT64_C(0)));
+          n, std::make_pair(UINT64_C(0), UINT64_C(0)));
   init_ST(*a, n, 0);
   return a;
 }
 
 uint64_t find_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t fuel,
                  uint64_t x) {
-  // Explicit stack for the non-tail recursion of find_ST.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t x;
     uint64_t fuel;
@@ -1005,7 +979,7 @@ bool same_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a, uint64_t x,
 
 List<bool> run_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a,
                   const List<Op> &ops) {
-  // Explicit stack for the non-tail recursion of run_ST.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<Op> *ops;
   };
@@ -1021,9 +995,8 @@ List<bool> run_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [ops_ptr] = std::move(std::get<_call>(_popped));
+      const List<Op> &ops = *std::get<_call>(_popped).ops;
       _stack.pop_back();
-      const List<Op> &ops = *ops_ptr;
       if (std::holds_alternative<List<Op>::Nil>(ops.v())) {
         _result = List<bool>::nil();
       } else {
@@ -1066,7 +1039,7 @@ node get(const NatMap::bst<std::pair<uint64_t, uint64_t>> &s, uint64_t x) {
 std::pair<uint64_t, uf>
 find_fun(uint64_t fuel, const NatMap::bst<std::pair<uint64_t, uint64_t>> &s,
          uint64_t x) {
-  // Explicit stack for the non-tail recursion of find_fun.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t x;
     uint64_t fuel;
@@ -1149,33 +1122,28 @@ List<bool> run_fun(uint64_t n,
   std::shared_ptr<List<bool>> *_write = nullptr;
   const List<Op> *cur_ops = &ops;
   NatMap::bst<std::pair<uint64_t, uint64_t>> cur_s = s;
-  while (true) {
-    if (std::holds_alternative<List<Op>::Nil>(cur_ops->v())) {
-      auto _value = List<bool>::nil();
-      (_write ? *(*_write = std::make_shared<List<bool>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
+  while (const auto *c = std::get_if<List<Op>::Cons>(&cur_ops->v())) {
+    const auto &[o, ops_] = *c;
+    if (std::holds_alternative<Op::Union>(o.v())) {
+      const auto &[x, y] = std::get<Op::Union>(o.v());
+      cur_ops = ops_.get();
+      cur_s = union_fun(n, cur_s, x, y);
     } else {
-      const auto &[o, ops_] = std::get<List<Op>::Cons>(cur_ops->v());
-      if (std::holds_alternative<Op::Union>(o.v())) {
-        const auto &[x, y] = std::get<Op::Union>(o.v());
-        cur_ops = ops_.get();
-        cur_s = union_fun(n, cur_s, x, y);
-        continue;
-      } else {
-        const auto &[x, y] = std::get<Op::Same>(o.v());
-        auto [b, s0] = same_fun(n, cur_s, x, y);
-        auto _cell = List<bool>::Cons(b, nullptr);
-        List<bool> &_node =
-            _write ? *(*_write = std::make_shared<List<bool>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<bool>::Cons>(_node.v_mut()).l;
-        cur_ops = ops_.get();
-        cur_s = std::move(s0);
-        continue;
-      }
+      const auto &[x, y] = std::get<Op::Same>(o.v());
+      auto [b, s0] = same_fun(n, cur_s, x, y);
+      auto _cell = List<bool>::Cons(b, nullptr);
+      List<bool> &_node =
+          _write ? *(*_write = std::make_shared<List<bool>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<bool>::Cons>(_node.v_mut()).l;
+      cur_ops = ops_.get();
+      cur_s = std::move(s0);
+      continue;
     }
   }
+  auto _value = List<bool>::nil();
+  (_write ? *(*_write = std::make_shared<List<bool>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 

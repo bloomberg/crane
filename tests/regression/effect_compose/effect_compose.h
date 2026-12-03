@@ -10,8 +10,6 @@
 #include <cstdint>
 #include <future>
 #include <iostream>
-#include <string>
-#include <string_view>
 #include <utility>
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "

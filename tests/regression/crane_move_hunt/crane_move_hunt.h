@@ -24,8 +24,8 @@ struct CraneMoveHunt {
   static uint64_t sound_state(const state &before, const state &after);
   static state resolve_state(const state &s);
   static std::pair<bool, state> handle_state(const state &s);
-  static inline const box initial_box = box{UINT64_C(41), true};
-  static inline const box other_box = box{UINT64_C(1), false};
+  static inline const box initial_box = box{41, true};
+  static inline const box other_box = box{1, false};
   [[gnu::used]] static inline const state initial_state =
       state{initial_box, other_box, true};
   static inline const box record_constant = []() {

@@ -12,190 +12,91 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
           std::move(*std::get<ReuseForcedViews::tree::Node>(t.v_mut()).a1);
       ReuseForcedViews::tree t0 =
           *std::get<ReuseForcedViews::tree::Node>(t.v_mut()).a2;
-      if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t0.v_mut())) {
-        // Reuse the matched cell in place when this is its only owner;
-        // otherwise rebuild.
-        if (u.v().index() == 1) {
-          if (std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1.use_count() ==
-              1) {
-            uint64_t y =
-                std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a0);
-            ReuseForcedViews::tree u1 = std::move(
-                *std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1);
-            ReuseForcedViews::tree t2 =
-                *std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a2;
-            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2.v_mut())) {
-              if (y < x) {
-                return tree::node_crane_reuse(
-                    std::move(
-                        std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1),
-                    x, tree::node(y, std::move(u1), std::move(t1)),
-                    tree::leaf());
-              }
+      if (std::holds_alternative<ReuseForcedViews::tree::Node>(t0.v())) {
+        return tree::leaf();
+      }
+      // Reuse the matched cell in place when this is its only owner; otherwise
+      // rebuild.
+      if (u.v().index() == 1) {
+        if (std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1.use_count() ==
+            1) {
+          uint64_t y =
+              std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a0);
+          ReuseForcedViews::tree u1 =
+              std::move(*std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1);
+          ReuseForcedViews::tree t2 =
+              *std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a2;
+          if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2.v())) {
+            if (y < x) {
               return tree::node_crane_reuse(
-                  std::move(
-                      std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1),
-                  y, tree::node(x, std::move(t1), std::move(u1)), tree::leaf());
-            } else {
-              return tree::leaf();
+                  std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut())
+                                .a1),
+                  x, tree::node(y, std::move(u1), std::move(t1)), tree::leaf());
             }
-          } else {
-            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v_mut())) {
-              return tree::leaf();
-            } else {
-              auto &[y, u1, t2] =
-                  std::get<ReuseForcedViews::tree::Node>(u.v_mut());
-              auto &&_sv = *t2;
-              if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(_sv.v())) {
-                if (y < x) {
-                  return tree::node_crane_reuse(
-                      std::move(
-                          std::get<ReuseForcedViews::tree::Node>(t.v_mut()).a1),
-                      x,
-                      tree::node(std::move(y), crane::child(u1), std::move(t1)),
-                      tree::leaf());
-                }
-                return tree::node_crane_reuse(
-                    std::move(
-                        std::get<ReuseForcedViews::tree::Node>(t.v_mut()).a1),
-                    std::move(y),
-                    tree::node(x, std::move(t1), crane::child(u1)),
-                    tree::leaf());
-              } else {
-                return tree::leaf();
-              }
-            }
+            return tree::node_crane_reuse(
+                std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1),
+                y, tree::node(x, std::move(t1), std::move(u1)), tree::leaf());
           }
+          return tree::leaf();
         } else {
-          if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v_mut())) {
+          if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v())) {
             return tree::leaf();
           } else {
-            auto &[y, u1, t2] =
-                std::get<ReuseForcedViews::tree::Node>(u.v_mut());
-            auto &&_sv = *t2;
-            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(_sv.v())) {
+            const auto &[y, u1, t2] =
+                std::get<ReuseForcedViews::tree::Node>(u.v());
+            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2->v())) {
               if (y < x) {
                 return tree::node_crane_reuse(
-                    std::move(
-                        std::get<ReuseForcedViews::tree::Node>(t.v_mut()).a1),
+                    std::move(std::get<ReuseForcedViews::tree::Node>(t.v_mut())
+                                  .a1),
                     x,
                     tree::node(std::move(y), crane::child(u1), std::move(t1)),
                     tree::leaf());
               }
               return tree::node_crane_reuse(
-                  std::move(
-                      std::get<ReuseForcedViews::tree::Node>(t.v_mut()).a1),
+                  std::move(std::get<ReuseForcedViews::tree::Node>(t.v_mut())
+                                .a1),
                   std::move(y), tree::node(x, std::move(t1), crane::child(u1)),
                   tree::leaf());
-            } else {
-              return tree::leaf();
             }
+            return tree::leaf();
           }
         }
       } else {
-        return tree::leaf();
-      }
-    } else {
-      if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t.v_mut())) {
-        return tree::leaf();
-      } else {
-        auto &[x, t1, t0] = std::get<ReuseForcedViews::tree::Node>(t.v_mut());
-        auto &&_sv = *t0;
-        if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(_sv.v())) {
-          // Reuse the matched cell in place when this is its only owner;
-          // otherwise rebuild.
-          if (u.v().index() == 1) {
-            if (std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1.use_count() ==
-                1) {
-              uint64_t y = std::move(
-                  std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a0);
-              ReuseForcedViews::tree u1 = std::move(
-                  *std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1);
-              ReuseForcedViews::tree t2 =
-                  *std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a2;
-              if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(
-                      t2.v_mut())) {
-                if (y < x) {
-                  return tree::node_crane_reuse(
-                      std::move(
-                          std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1),
-                      std::move(x),
-                      tree::node(y, std::move(u1), crane::child(t1)),
-                      tree::leaf());
-                }
-                return tree::node_crane_reuse(
-                    std::move(
-                        std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1),
-                    y,
-                    tree::node(std::move(x), crane::child(t1), std::move(u1)),
-                    tree::leaf());
-              } else {
-                return tree::leaf();
-              }
-            } else {
-              if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(
-                      u.v_mut())) {
-                return tree::leaf();
-              } else {
-                auto &[y, u1, t2] =
-                    std::get<ReuseForcedViews::tree::Node>(u.v_mut());
-                auto &&_sv = *t2;
-                if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(
-                        _sv.v())) {
-                  if (y < x) {
-                    return tree::node(std::move(x),
-                                      tree::node(std::move(y), crane::child(u1),
-                                                 crane::child(t1)),
-                                      tree::leaf());
-                  }
-                  return tree::node(std::move(y),
-                                    tree::node(std::move(x), crane::child(t1),
-                                               crane::child(u1)),
-                                    tree::leaf());
-                } else {
-                  return tree::leaf();
-                }
-              }
-            }
-          } else {
-            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v_mut())) {
-              return tree::leaf();
-            } else {
-              auto &[y, u1, t2] =
-                  std::get<ReuseForcedViews::tree::Node>(u.v_mut());
-              auto &&_sv = *t2;
-              if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(_sv.v())) {
-                if (y < x) {
-                  return tree::node(std::move(x),
-                                    tree::node(std::move(y), crane::child(u1),
-                                               crane::child(t1)),
-                                    tree::leaf());
-                }
-                return tree::node(std::move(y),
-                                  tree::node(std::move(x), crane::child(t1),
-                                             crane::child(u1)),
-                                  tree::leaf());
-              } else {
-                return tree::leaf();
-              }
-            }
-          }
+        if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v())) {
+          return tree::leaf();
         } else {
+          const auto &[y, u1, t2] =
+              std::get<ReuseForcedViews::tree::Node>(u.v());
+          if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2->v())) {
+            if (y < x) {
+              return tree::node_crane_reuse(
+                  std::move(std::get<ReuseForcedViews::tree::Node>(t.v_mut())
+                                .a1),
+                  x, tree::node(std::move(y), crane::child(u1), std::move(t1)),
+                  tree::leaf());
+            }
+            return tree::node_crane_reuse(
+                std::move(std::get<ReuseForcedViews::tree::Node>(t.v_mut()).a1),
+                std::move(y), tree::node(x, std::move(t1), crane::child(u1)),
+                tree::leaf());
+          }
           return tree::leaf();
         }
       }
-    }
-  } else {
-    if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t.v_mut())) {
-      return tree::leaf();
     } else {
-      auto &[x, t1, t0] = std::get<ReuseForcedViews::tree::Node>(t.v_mut());
-      auto &&_sv = *t0;
-      if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(_sv.v())) {
+      if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t.v())) {
+        return tree::leaf();
+      } else {
+        const auto &[x, t1, t0] = std::get<ReuseForcedViews::tree::Node>(t.v());
+        if (std::holds_alternative<ReuseForcedViews::tree::Node>(t0->v())) {
+          return tree::leaf();
+        }
         // Reuse the matched cell in place when this is its only owner;
         // otherwise rebuild.
         if (u.v().index() == 1) {
-          if (std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1.use_count() ==
+          if (std::get<ReuseForcedViews::tree::Node>(u.v_mut())
+                  .a1.use_count() ==
               1) {
             uint64_t y =
                 std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a0);
@@ -203,31 +104,29 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                 *std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1);
             ReuseForcedViews::tree t2 =
                 *std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a2;
-            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2.v_mut())) {
+            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2.v())) {
               if (y < x) {
                 return tree::node_crane_reuse(
-                    std::move(
-                        std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1),
+                    std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut())
+                                  .a1),
                     std::move(x),
                     tree::node(y, std::move(u1), crane::child(t1)),
                     tree::leaf());
               }
               return tree::node_crane_reuse(
-                  std::move(
-                      std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1),
+                  std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut())
+                                .a1),
                   y, tree::node(std::move(x), crane::child(t1), std::move(u1)),
                   tree::leaf());
-            } else {
-              return tree::leaf();
             }
+            return tree::leaf();
           } else {
-            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v_mut())) {
+            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v())) {
               return tree::leaf();
             } else {
-              auto &[y, u1, t2] =
-                  std::get<ReuseForcedViews::tree::Node>(u.v_mut());
-              auto &&_sv = *t2;
-              if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(_sv.v())) {
+              const auto &[y, u1, t2] =
+                  std::get<ReuseForcedViews::tree::Node>(u.v());
+              if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2->v())) {
                 if (y < x) {
                   return tree::node(std::move(x),
                                     tree::node(std::move(y), crane::child(u1),
@@ -238,19 +137,17 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                                   tree::node(std::move(x), crane::child(t1),
                                              crane::child(u1)),
                                   tree::leaf());
-              } else {
-                return tree::leaf();
               }
+              return tree::leaf();
             }
           }
         } else {
-          if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v_mut())) {
+          if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v())) {
             return tree::leaf();
           } else {
-            auto &[y, u1, t2] =
-                std::get<ReuseForcedViews::tree::Node>(u.v_mut());
-            auto &&_sv = *t2;
-            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(_sv.v())) {
+            const auto &[y, u1, t2] =
+                std::get<ReuseForcedViews::tree::Node>(u.v());
+            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2->v())) {
               if (y < x) {
                 return tree::node(std::move(x),
                                   tree::node(std::move(y), crane::child(u1),
@@ -261,13 +158,86 @@ ReuseForcedViews::tree ReuseForcedViews::smash(ReuseForcedViews::tree t,
                   std::move(y),
                   tree::node(std::move(x), crane::child(t1), crane::child(u1)),
                   tree::leaf());
-            } else {
-              return tree::leaf();
             }
+            return tree::leaf();
+          }
+        }
+      }
+    }
+  } else {
+    if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t.v())) {
+      return tree::leaf();
+    } else {
+      const auto &[x, t1, t0] = std::get<ReuseForcedViews::tree::Node>(t.v());
+      if (std::holds_alternative<ReuseForcedViews::tree::Node>(t0->v())) {
+        return tree::leaf();
+      }
+      // Reuse the matched cell in place when this is its only owner; otherwise
+      // rebuild.
+      if (u.v().index() == 1) {
+        if (std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1.use_count() ==
+            1) {
+          uint64_t y =
+              std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a0);
+          ReuseForcedViews::tree u1 =
+              std::move(*std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1);
+          ReuseForcedViews::tree t2 =
+              *std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a2;
+          if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2.v())) {
+            if (y < x) {
+              return tree::node_crane_reuse(
+                  std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut())
+                                .a1),
+                  std::move(x), tree::node(y, std::move(u1), crane::child(t1)),
+                  tree::leaf());
+            }
+            return tree::node_crane_reuse(
+                std::move(std::get<ReuseForcedViews::tree::Node>(u.v_mut()).a1),
+                y, tree::node(std::move(x), crane::child(t1), std::move(u1)),
+                tree::leaf());
+          }
+          return tree::leaf();
+        } else {
+          if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v())) {
+            return tree::leaf();
+          } else {
+            const auto &[y, u1, t2] =
+                std::get<ReuseForcedViews::tree::Node>(u.v());
+            if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2->v())) {
+              if (y < x) {
+                return tree::node(std::move(x),
+                                  tree::node(std::move(y), crane::child(u1),
+                                             crane::child(t1)),
+                                  tree::leaf());
+              }
+              return tree::node(
+                  std::move(y),
+                  tree::node(std::move(x), crane::child(t1), crane::child(u1)),
+                  tree::leaf());
+            }
+            return tree::leaf();
           }
         }
       } else {
-        return tree::leaf();
+        if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(u.v())) {
+          return tree::leaf();
+        } else {
+          const auto &[y, u1, t2] =
+              std::get<ReuseForcedViews::tree::Node>(u.v());
+          if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(t2->v())) {
+            if (y < x) {
+              return tree::node(
+                  std::move(x),
+                  tree::node(std::move(y), crane::child(u1), crane::child(t1)),
+                  tree::leaf());
+            }
+            return tree::node(
+                std::move(y),
+                tree::node(std::move(x), crane::child(t1), crane::child(u1)),
+                tree::leaf());
+          }
+          return tree::leaf();
+        }
       }
     }
   }
@@ -291,12 +261,11 @@ ReuseForcedViews::carry(List<ReuseForcedViews::tree> q,
         *_write = crane::make_rc<List<ReuseForcedViews::tree>>(
             List<ReuseForcedViews::tree>::nil());
         break;
-      } else {
-        *_write = crane::make_rc<List<ReuseForcedViews::tree>>(
-            List<ReuseForcedViews::tree>::cons(
-                cur_t, List<ReuseForcedViews::tree>::nil()));
-        break;
       }
+      *_write = crane::make_rc<List<ReuseForcedViews::tree>>(
+          List<ReuseForcedViews::tree>::cons(
+              cur_t, List<ReuseForcedViews::tree>::nil()));
+      break;
     } else {
       const auto &[u, q_] =
           std::get<List<ReuseForcedViews::tree>::Cons>(cur_q->v());
@@ -305,25 +274,22 @@ ReuseForcedViews::carry(List<ReuseForcedViews::tree> q,
             List<ReuseForcedViews::tree>::cons(std::move(cur_t),
                                                crane::child(q_)));
         break;
-      } else {
-        if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(cur_t.v())) {
-          *_write = crane::make_rc<List<ReuseForcedViews::tree>>(
-              List<ReuseForcedViews::tree>::cons(u, crane::child(q_)));
-          break;
-        } else {
-          auto _read = smash(cur_t, u);
-          auto _rs = crane::reuse_step(_own, _uniq, q_);
-          *_write = crane::make_rc_reusing_unchecked(
-              std::move(_rs.token),
-              List<ReuseForcedViews::tree>::Cons(tree::leaf(), nullptr));
-          _write =
-              &std::get<List<ReuseForcedViews::tree>::Cons>((*_write)->v_mut()).l;
-          cur_t = std::move(_read);
-          _own = std::move(_rs.next);
-          cur_q = _own.get();
-          continue;
-        }
       }
+      if (std::holds_alternative<ReuseForcedViews::tree::Leaf>(cur_t.v())) {
+        *_write = crane::make_rc<List<ReuseForcedViews::tree>>(
+            List<ReuseForcedViews::tree>::cons(u, crane::child(q_)));
+        break;
+      }
+      auto _read = smash(cur_t, u);
+      auto _rs = crane::reuse_step(_own, _uniq, q_);
+      *_write = crane::make_rc_reusing_unchecked(
+          std::move(_rs.token),
+          List<ReuseForcedViews::tree>::Cons(tree::leaf(), nullptr));
+      _write =
+          &std::get<List<ReuseForcedViews::tree>::Cons>((*_write)->v_mut()).l;
+      cur_t = std::move(_read);
+      _own = std::move(_rs.next);
+      cur_q = _own.get();
     }
   }
   return std::move(*_head);
@@ -333,7 +299,7 @@ List<std::pair<uint64_t,
                std::pair<std::optional<uint64_t>, std::optional<uint64_t>>>>
 ReuseForcedViews::combine(List<std::pair<uint64_t, uint64_t>> m,
                           const List<std::pair<uint64_t, uint64_t>> &x) {
-  // Explicit stack for the non-tail recursion of combine.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<std::pair<uint64_t, uint64_t>> *x;
     const List<std::pair<uint64_t, uint64_t>> *m;
@@ -343,7 +309,7 @@ ReuseForcedViews::combine(List<std::pair<uint64_t, uint64_t>> m,
     const List<std::pair<uint64_t, uint64_t>> *m_;
     uint64_t e;
     uint64_t k;
-    const List<std::pair<uint64_t, uint64_t>> *l_value;
+    crane::rc<List<std::pair<uint64_t, uint64_t>>> l;
     List<std::pair<uint64_t, uint64_t>> m;
   };
 
@@ -373,10 +339,11 @@ ReuseForcedViews::combine(List<std::pair<uint64_t, uint64_t>> m,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [x_ptr, m_ptr] = std::move(std::get<_call>(_popped));
+      const List<std::pair<uint64_t, uint64_t>> &x =
+          *std::get<_call>(_popped).x;
+      const List<std::pair<uint64_t, uint64_t>> &m =
+          *std::get<_call>(_popped).m;
       _stack.pop_back();
-      const List<std::pair<uint64_t, uint64_t>> &x = *x_ptr;
-      const List<std::pair<uint64_t, uint64_t>> &m = *m_ptr;
       if (std::holds_alternative<List<std::pair<uint64_t, uint64_t>>::Nil>(
               m.v())) {
         _result = x.template map<
@@ -390,16 +357,14 @@ ReuseForcedViews::combine(List<std::pair<uint64_t, uint64_t>> m,
       } else {
         const auto &[p, l] =
             std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(m.v());
-        const List<std::pair<uint64_t, uint64_t>> &l_value = *l;
         const auto &[k, e] = p;
-        _stack.emplace_back(_call_combine_aux{&x, e, k, l.get(), m});
+        _stack.emplace_back(_call_combine_aux{&x, e, k, l, m});
       }
     } else if (std::holds_alternative<_call_combine_aux>(_popped)) {
-      auto [m_ptr_, e, k, l_value_ptr, m] =
-          std::move(std::get<_call_combine_aux>(_popped));
+      const List<std::pair<uint64_t, uint64_t>> &m_ =
+          *std::get<_call_combine_aux>(_popped).m_;
+      auto [_, e, k, l, m] = std::move(std::get<_call_combine_aux>(_popped));
       _stack.pop_back();
-      const List<std::pair<uint64_t, uint64_t>> &m_ = *m_ptr_;
-      const List<std::pair<uint64_t, uint64_t>> &l_value = *l_value_ptr;
       if (std::holds_alternative<List<std::pair<uint64_t, uint64_t>>::Nil>(
               m_.v())) {
         _result = m.template map<
@@ -416,14 +381,14 @@ ReuseForcedViews::combine(List<std::pair<uint64_t, uint64_t>> m,
         const auto &[k_, e_] = p0;
         if (k < k_) {
           _stack.emplace_back(_after_combine{k, e});
-          _stack.emplace_back(_call{&m_, &l_value});
+          _stack.emplace_back(_call{&m_, crane_raw(l)});
         } else if (k == k_) {
           _stack.emplace_back(_after_combine_in_true{k, e, e_});
-          _stack.emplace_back(_call{l_.get(), &l_value});
+          _stack.emplace_back(_call{l_.get(), crane_raw(l)});
         } else {
           _stack.emplace_back(_after_combine_aux{k_, e_});
           _stack.emplace_back(
-              _call_combine_aux{l_.get(), e, k, &l_value, std::move(m)});
+              _call_combine_aux{l_.get(), e, k, std::move(l), std::move(m)});
         }
       }
     } else if (std::holds_alternative<_after_combine>(_popped)) {

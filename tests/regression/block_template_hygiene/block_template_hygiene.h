@@ -33,11 +33,11 @@ struct BlockTemplateHygiene {
   /// get_line (block template) interleaved with print (expression template) to
   /// verify that block templates don't interfere with expression templates.
   static std::string interleaved_templates();
-  /// Test 5: Block template with result. Uses our custom read_trimmed which has
-  /// both a0.
+  /// Test 5: Block template with result. Uses our custom `read_trimmed` which
+  /// has both a0.
   static std::string block_with_args();
   /// Test 6: Multiple block templates with \%a0, same binder name. Two calls to
-  /// read_trimmed both named `s`.
+  /// `read_trimmed` both named `s`.
   static std::string block_with_args_same_name();
   /// Test 7: Block template result used as an argument to another call. Tests
   /// that the generated variable is properly referenced after the block

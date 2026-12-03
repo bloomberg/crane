@@ -9,7 +9,7 @@
 /// owned, so it is taken apart through `u.v_mut()`:
 ///
 /// error: 'this' argument to member function 'v_mut' has type 'const
-/// Dvalue\<...\>', but function is not marked const
+/// Dvalue\<...\>', but function is not marked const.
 ///
 /// Reduced from Vellvm's `putchar_denotation` (Semantics/Libraries.v:60), whose
 /// `putchar_body` is lifted to `_putchar_denotation_putchar_body`; the same
@@ -52,9 +52,9 @@ concept Params = requires {
     -> std::convertible_to<typename I::iptr>;
   });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -111,32 +111,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -161,15 +154,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -177,10 +168,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -201,7 +191,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -225,17 +215,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -284,8 +273,8 @@ public:
 };
 
 struct Datatypes {
-  template <typename A, typename B, typename F0>
-  static std::optional<B> option_map(F0 &&f, const std::optional<A> &o);
+  template <typename A, typename B, typename F>
+  static std::optional<B> option_map(F &&f, const std::optional<A> &o);
 };
 
 template <typename ptr> struct Dvalue_base {
@@ -313,16 +302,15 @@ public:
 
   explicit Dvalue_base(DVALUE_I _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Dvalue_base(const Dvalue_base<CraneU> &_other)
+  template <typename U>
+  Dvalue_base(const Dvalue_base<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename Dvalue_base<CraneU>::DVALUE_Pointer>(_other.v())) {
+          if (std::holds_alternative<typename Dvalue_base<U>::DVALUE_Pointer>(
+                  _other.v())) {
             const auto &[a0] =
-                std::get<typename Dvalue_base<CraneU>::DVALUE_Pointer>(
-                    _other.v());
+                std::get<typename Dvalue_base<U>::DVALUE_Pointer>(_other.v());
             return DVALUE_Pointer{[&]() -> ptr {
-              if constexpr (crane_convertible<ptr, const CraneU &>) {
+              if constexpr (crane_convertible<ptr, const U &>) {
                 return crane_convert<ptr>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -331,7 +319,7 @@ public:
             }()};
           } else {
             const auto &[a0, a1] =
-                std::get<typename Dvalue_base<CraneU>::DVALUE_I>(_other.v());
+                std::get<typename Dvalue_base<U>::DVALUE_I>(_other.v());
             return DVALUE_I{a0, a1};
           }
         }()) {}
@@ -375,17 +363,17 @@ public:
 
   explicit Dvalue(DVALUE_Struct _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Dvalue(const Dvalue<CraneU> &_other)
+  template <typename U>
+  Dvalue(const Dvalue<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dvalue<CraneU>::DVALUE_Base>(
+          if (std::holds_alternative<typename Dvalue<U>::DVALUE_Base>(
                   _other.v())) {
             const auto &[a0] =
-                std::get<typename Dvalue<CraneU>::DVALUE_Base>(_other.v());
+                std::get<typename Dvalue<U>::DVALUE_Base>(_other.v());
             return DVALUE_Base{crane_convert<Dvalue_base<ptr>>(a0)};
           } else {
             const auto &[a0] =
-                std::get<typename Dvalue<CraneU>::DVALUE_Struct>(_other.v());
+                std::get<typename Dvalue<U>::DVALUE_Struct>(_other.v());
             return DVALUE_Struct{a0 ? std::make_shared<List<Dvalue<ptr>>>(
                                           crane_convert<List<Dvalue<ptr>>>(*a0))
                                     : nullptr};
@@ -411,37 +399,34 @@ template <Params ParamsI, typename T1>
 std::optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>
 den_crane_body(const T1 tag, const Dvalue<typename ParamsI::ptr> u) {
   if (std::holds_alternative<
-          typename Dvalue<typename ParamsI::ptr>::DVALUE_Base>(u.v())) {
-    const auto &[d] =
-        std::get<typename Dvalue<typename ParamsI::ptr>::DVALUE_Base>(u.v());
-    if (std::holds_alternative<
-            typename Dvalue_base<typename ParamsI::ptr>::DVALUE_Pointer>(d.v())) {
-      if (u.template show_dvalue<ParamsI>().eqb(Nat::o())) {
-        return std::optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>();
-      }
-      return std::make_optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>(
-          std::make_pair(tag, u));
-    } else {
-      const auto &[sz, x0] = std::get<
-          typename Dvalue_base<typename ParamsI::ptr>::DVALUE_I>(d.v());
-      if (sz.eqb(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))))))))))))))))))))))))))) {
-        return std::make_optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>(
-            std::make_pair(
-                tag, Dvalue<typename ParamsI::ptr>::DVALUE_Base_(
-                         Dvalue_base<typename ParamsI::ptr>::dvalue_i(
-                             Nat::s(Nat::s(Nat::s(Nat::s(
-                                 Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))),
-                             x0))));
-      }
-      return std::optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>();
-    }
-  } else {
+          typename Dvalue<typename ParamsI::ptr>::DVALUE_Struct>(u.v())) {
     if (u.template show_dvalue<ParamsI>().eqb(Nat::o())) {
       return std::optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>();
     }
     return std::make_optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>(
         std::make_pair(tag, u));
   }
+  const auto &[d] =
+      std::get<typename Dvalue<typename ParamsI::ptr>::DVALUE_Base>(u.v());
+  if (std::holds_alternative<
+          typename Dvalue_base<typename ParamsI::ptr>::DVALUE_Pointer>(d.v())) {
+    if (u.template show_dvalue<ParamsI>().eqb(Nat::o())) {
+      return std::optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>();
+    }
+    return std::make_optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>(
+        std::make_pair(tag, u));
+  }
+  const auto &[sz, x0] =
+      std::get<typename Dvalue_base<typename ParamsI::ptr>::DVALUE_I>(d.v());
+  if (sz.eqb(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))))))))))))))))))))))))))) {
+    return std::make_optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>(
+        std::make_pair(tag, Dvalue<typename ParamsI::ptr>::DVALUE_Base_(
+                                Dvalue_base<typename ParamsI::ptr>::dvalue_i(
+                                    Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(
+                                        Nat::s(Nat::s(Nat::s(Nat::o())))))))),
+                                    x0))));
+  }
+  return std::optional<std::pair<T1, Dvalue<typename ParamsI::ptr>>>();
 }
 
 template <Params ParamsI>
@@ -450,23 +435,19 @@ den(const List<Dvalue<typename ParamsI::ptr>> &x) {
   if (std::holds_alternative<typename List<Dvalue<typename ParamsI::ptr>>::Nil>(
           x.v())) {
     return std::optional<Sum<Nat, Dvalue<typename ParamsI::ptr>>>();
-  } else {
-    const auto &[c, l] =
-        std::get<typename List<Dvalue<typename ParamsI::ptr>>::Cons>(x.v());
-    const List<Dvalue<typename ParamsI::ptr>> &l_value = *l;
-    if (std::holds_alternative<
-            typename List<Dvalue<typename ParamsI::ptr>>::Nil>(l_value.v())) {
-      return Datatypes::option_map<
-          std::pair<Nat, Dvalue<typename ParamsI::ptr>>,
-          Sum<Nat, Dvalue<typename ParamsI::ptr>>>(
-          [](const std::pair<Nat, Dvalue<typename ParamsI::ptr>> &p) {
-            return Sum<Nat, Dvalue<typename ParamsI::ptr>>::inr(p.second);
-          },
-          den_crane_body<ParamsI>(Nat::o(), c));
-    } else {
-      return std::optional<Sum<Nat, Dvalue<typename ParamsI::ptr>>>();
-    }
   }
+  const auto &[c, l] =
+      std::get<typename List<Dvalue<typename ParamsI::ptr>>::Cons>(x.v());
+  if (std::holds_alternative<typename List<Dvalue<typename ParamsI::ptr>>::Nil>(
+          l->v())) {
+    return Datatypes::option_map<std::pair<Nat, Dvalue<typename ParamsI::ptr>>,
+                                 Sum<Nat, Dvalue<typename ParamsI::ptr>>>(
+        [](const std::pair<Nat, Dvalue<typename ParamsI::ptr>> &p) {
+          return Sum<Nat, Dvalue<typename ParamsI::ptr>>::inr(p.second);
+        },
+        den_crane_body<ParamsI>(Nat::o(), c));
+  }
+  return std::optional<Sum<Nat, Dvalue<typename ParamsI::ptr>>>();
 }
 
 struct natParams {
@@ -485,8 +466,8 @@ struct LiftedParamConstVMut {
       natParams>(List<Dvalue<Nat>>::cons(Dvalue<Nat>::DVALUE_Base_(Dvalue_base<Nat>::dvalue_i(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))))))))))))))))))))))))))), Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))), List<Dvalue<Nat>>::nil()));
 };
 
-template <typename A, typename B, typename F0>
-std::optional<B> Datatypes::option_map(F0 &&f, const std::optional<A> &o) {
+template <typename A, typename B, typename F>
+std::optional<B> Datatypes::option_map(F &&f, const std::optional<A> &o) {
   if (o.has_value()) {
     const A &a = *o;
     return std::make_optional<B>(f(a));
@@ -504,7 +485,6 @@ template <typename ptr>
 template <Params ParamsI> Nat Dvalue<ptr>::show_dvalue() const {
   if (std::holds_alternative<typename Dvalue<ptr>::DVALUE_Base>(this->v())) {
     return Nat::o();
-  } else {
-    return Nat::s(Nat::o());
   }
+  return Nat::s(Nat::o());
 }

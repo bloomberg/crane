@@ -16,7 +16,7 @@ struct Nat {
   static bool odd(uint64_t n);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -75,57 +75,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// filter
-  template <typename F0> List<A> filter(F0 &&f) const {
+  /// `filter`.
+  template <typename F> List<A> filter(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<A>::nil();
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        if (f(x)) {
-          auto _cell = typename List<A>::Cons(x, nullptr);
-          List<A> &_node =
-              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          cur = l0.get();
-          continue;
-        }
-        cur = l0.get();
-        continue;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[x, l0] = *c;
+      if (f(x)) {
+        auto _cell = Cons(x, nullptr);
+        List<A> &_node =
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Cons>(_node.v_mut()).l;
       }
+      cur = l0.get();
     }
+    auto _value = List<A>::nil();
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -138,10 +120,10 @@ public:
 /// one Core elaboration did not reach with that many arguments, which
 /// CRANE_CHECK_IR reported as a call Core elaboration never saw.
 struct EtaExtendedGlobalElaborated {
-  template <typename F1>
-    requires std::is_invocable_r_v<uint64_t, F1 &, List<uint64_t>,
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, List<uint64_t>,
                                    List<uint64_t>>
-  static uint64_t both(const List<uint64_t> &l, F1 &&k) {
+  static uint64_t both(const List<uint64_t> &l, F &&k) {
     return k(l.filter(Nat::even), l.filter(Nat::odd));
   }
 

@@ -20,17 +20,17 @@ struct JcnOps {
   static uint64_t base_for_next2(const state &s);
   static uint64_t branch_target(const state &s, uint64_t cond, uint64_t off);
   static inline const uint64_t test_branch_target =
-      branch_target(state{UINT64_C(0), true, false, UINT64_C(300)}, 2, 17);
+      branch_target(state{0, true, false, 300}, 2, 17);
   static inline const bool check_carry_clear_gate =
-      jcn_condition(state{UINT64_C(1), false, true, UINT64_C(0)}, 10);
+      jcn_condition(state{1, false, true, 0}, 10);
   static inline const bool check_nonzero_gate =
-      jcn_condition(state{UINT64_C(3), false, true, UINT64_C(0)}, 12);
+      jcn_condition(state{3, false, true, 0}, 12);
   static inline const bool check_test_high =
-      jcn_condition(state{UINT64_C(1), false, true, UINT64_C(0)}, 9);
+      jcn_condition(state{1, false, true, 0}, 9);
   static inline const bool check_test_low =
-      jcn_condition(state{UINT64_C(1), false, false, UINT64_C(0)}, 1);
+      jcn_condition(state{1, false, false, 0}, 1);
   static inline const bool check_zero_gate =
-      jcn_condition(state{UINT64_C(0), false, true, UINT64_C(0)}, 4);
+      jcn_condition(state{0, false, true, 0}, 4);
   static inline const bool test_condition =
       check_carry_clear_gate && check_nonzero_gate && check_test_high &&
       check_test_low && check_zero_gate;
@@ -41,7 +41,7 @@ struct JcnOps {
   static constexpr uint64_t JCN_JNC = 10;
   static constexpr uint64_t JCN_JNZ = 12;
   static inline const uint64_t test_constants = []() {
-    state s = state{UINT64_C(0), true, false, UINT64_C(0)};
+    state s = state{0, true, false, 0};
     return (jcn_condition(s, JCN_JC) ? UINT64_C(1) : UINT64_C(0)) +
            (jcn_condition(s, JCN_JZ) ? UINT64_C(1) : UINT64_C(0)) +
            (jcn_condition(s, JCN_JNT) ? UINT64_C(1) : UINT64_C(0));

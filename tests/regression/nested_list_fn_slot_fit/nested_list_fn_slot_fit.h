@@ -18,13 +18,15 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -52,6 +54,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -83,50 +93,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -139,10 +138,9 @@ struct NestedListFnSlotFit {
   template <typename A> static A hd_or(A d, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return d;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   }
 
   template <typename A> static A nth_or(const List<A> &l, uint64_t n, A d) {
@@ -150,31 +148,27 @@ struct NestedListFnSlotFit {
   }
 
   static inline const uint64_t result = []() {
-    return List<bool>::cons(
-        true,
-        List<bool>::cons(false,
-                         List<bool>::cons(true,
-                                          List<bool>::nil())))
-               .template map<crane::fn<uint64_t(uint64_t)>>(hd_or<
-        crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>(
-        [](bool b) {
-          return [=](uint64_t n) -> uint64_t {
-            if (b) {
-              return n;
-            } else {
-              return 1;
-            }
-          };
-        },
-        nth_or<List<crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>>(
-            List<List<crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>>::nil(),
-            0,
-            List<crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>::nil())))
-               .template fold_left<uint64_t>(
-        [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &f) {
-          return a + f(UINT64_C(6));
-        },
-        UINT64_C(0));
+    return List<bool>::of({true, false, true})
+        .template map<crane::fn<uint64_t(uint64_t)>>(hd_or<
+            crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>(
+            [](bool b) {
+              return [=](uint64_t n) -> uint64_t {
+                if (b) {
+                  return n;
+                } else {
+                  return 1;
+                }
+              };
+            },
+            nth_or<List<crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>>(
+                List<List<crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>>::nil(),
+                0,
+                List<crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>::nil())))
+        .template fold_left<uint64_t>(
+            [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &f) {
+              return a + f(UINT64_C(6));
+            },
+            UINT64_C(0));
   }();
 };
 
@@ -182,17 +176,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

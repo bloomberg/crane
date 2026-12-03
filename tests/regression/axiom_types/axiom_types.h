@@ -64,9 +64,9 @@ struct AxiomTypes {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P AxiomInductive_rect(F0 &&f, F1 &&f0, const AxiomInductive &a) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P AxiomInductive_rect(F &&f, G &&f0, const AxiomInductive &a) {
     if (std::holds_alternative<AxiomInductive::AxConstr1>(a.v())) {
       const auto &[n] = std::get<AxiomInductive::AxConstr1>(a.v());
       return f(n);
@@ -76,8 +76,8 @@ struct AxiomTypes {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P AxiomInductive_rec(F0 &&f, F1 &&f0, const AxiomInductive &a) {
+  template <typename P, typename F, typename G>
+  static P AxiomInductive_rec(F &&f, G &&f0, const AxiomInductive &a) {
     return AxiomInductive_rect<P>(f, f0, a);
   }
 
@@ -108,17 +108,17 @@ struct AxiomTypes {
 
     explicit list(Cons _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    list(const list<CraneU> &_other)
+    template <typename U>
+    list(const list<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename list<CraneU>::Nil>(_other.v())) {
+            if (std::holds_alternative<typename list<U>::Nil>(_other.v())) {
               return Nil{};
             } else {
               const auto &[a0, a1] =
-                  std::get<typename list<CraneU>::Cons>(_other.v());
+                  std::get<typename list<U>::Cons>(_other.v());
               return Cons{
                   [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
+                    if constexpr (crane_convertible<A, const U &>) {
                       return crane_convert<A>(a0);
                     } else {
                       throw std::logic_error("unreachable: inactive "
@@ -166,14 +166,14 @@ struct AxiomTypes {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 list_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 list_rec(T1 f, F &&f0) const {
       return this->template list_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 list_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 list_rect(T1 f, F &&f0) const {
       const list<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of list_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const list<A> *_self;
       };
@@ -192,11 +192,10 @@ struct AxiomTypes {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename list<A>::Nil>(_sv.v())) {
+          if (std::holds_alternative<Nil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, l0] = std::get<typename list<A>::Cons>(_sv.v());
+            const auto &[y, l0] = std::get<Cons>(_self->v());
             _stack.emplace_back(_after_list_rect{y, l0});
             _stack.emplace_back(_call{l0.get()});
           }

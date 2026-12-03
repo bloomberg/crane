@@ -10,6 +10,6 @@ struct PrimProj {
   };
 
   static point add_points(const point &p1, const point &p2);
-  static inline const point origin = point{UINT64_C(0), UINT64_C(0)};
+  static inline const point origin = point{0, 0};
   static point translate(uint64_t dx, uint64_t dy, const point &p);
 };

@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -79,9 +79,9 @@ public:
 struct StreamMatchVMutMissing {
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;

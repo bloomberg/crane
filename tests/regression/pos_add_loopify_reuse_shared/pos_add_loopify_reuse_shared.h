@@ -10,11 +10,11 @@
 #include <type_traits>
 #include <utility>
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -76,9 +76,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way, by extending
-/// the positive datatype with a zero. Numbers in N will also be denoted using a
-/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// `N` is a datatype representing natural numbers in a binary way, by extending
+/// the `positive` datatype with a zero. Numbers in `N` will also be denoted
+/// using a decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`.
 struct N {
   // TYPES
   struct N0 {};
@@ -127,11 +127,11 @@ struct Coq_Pos {
   static Positive add(const Positive &x, const Positive &y);
   static Positive add_carry(const Positive &x, const Positive &y);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &, A &> &&
-             std::is_invocable_r_v<A, F0 &, A &&, A &&>
-  static A iter_op(F0 &&op, const Positive &p, A a0) {
-    // Explicit stack for the non-tail recursion of iter_op.
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A &> &&
+             std::is_invocable_r_v<A, F &, A &&, A &&>
+  static A iter_op(F &&op, const Positive &p, A a0) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       A a0;
       const Positive *p;
@@ -148,9 +148,9 @@ struct Coq_Pos {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (crane::holds_alternative<_call>(_popped)) {
-        auto [a0, p_ptr] = std::move(crane::get<_call>(_popped));
+        const Positive &p = *crane::get<_call>(_popped).p;
+        auto [a0, _] = std::move(crane::get<_call>(_popped));
         _stack.pop_back();
-        const Positive &p = *p_ptr;
         if (crane::holds_alternative<Positive::XI>(p.v())) {
           const auto &[p0] = crane::get<Positive::XI>(p.v());
           _stack.emplace_back(_after_iter_op{a0});
@@ -177,11 +177,11 @@ struct Coq_Pos {
 struct Pos {
   static Positive succ(const Positive &x);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &, A &> &&
-             std::is_invocable_r_v<A, F0 &, A &&, A &&>
-  static A iter_op(F0 &&op, const Positive &p, A a0) {
-    // Explicit stack for the non-tail recursion of iter_op.
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A &> &&
+             std::is_invocable_r_v<A, F &, A &&, A &&>
+  static A iter_op(F &&op, const Positive &p, A a0) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       A a0;
       const Positive *p;
@@ -198,9 +198,9 @@ struct Pos {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (crane::holds_alternative<_call>(_popped)) {
-        auto [a0, p_ptr] = std::move(crane::get<_call>(_popped));
+        const Positive &p = *crane::get<_call>(_popped).p;
+        auto [a0, _] = std::move(crane::get<_call>(_popped));
         _stack.pop_back();
-        const Positive &p = *p_ptr;
         if (crane::holds_alternative<Positive::XI>(p.v())) {
           const auto &[p0] = crane::get<Positive::XI>(p.v());
           _stack.emplace_back(_after_iter_op{a0});

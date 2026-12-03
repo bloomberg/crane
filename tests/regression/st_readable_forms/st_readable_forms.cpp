@@ -3,7 +3,7 @@
 uint64_t pair_parts() {
   std::pair<uint64_t, uint64_t> r = std::make_pair(UINT64_C(3), UINT64_C(4));
   std::vector<std::pair<uint64_t, uint64_t>>
-  a(2uz, std::make_pair(UINT64_C(5), UINT64_C(6)));
+  a(2, std::make_pair(UINT64_C(5), UINT64_C(6)));
   auto [x, _] = r;
   auto [_, y] = a[1];
   return x + y;
@@ -12,7 +12,6 @@ uint64_t pair_parts() {
 uint64_t fib_step(uint64_t n) {
   uint64_t a = 0;
   uint64_t b = 1;
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t x = a;
     a = b;
@@ -29,16 +28,16 @@ uint64_t add_at(std::span<const uint64_t> arr, uint64_t acc, uint64_t i) {
 
 uint64_t sum_with() {
   std::shared_ptr<std::vector<uint64_t>> arr =
-      std::make_shared<std::vector<uint64_t>>(4uz, UINT64_C(3));
-  (*arr)[2] = UINT64_C(10);
+      std::make_shared<std::vector<uint64_t>>(4, 3);
+  (*arr)[2] = 10;
   return ST::for_each_with<uint64_t, uint64_t>(
-      ListDef::seq(0, 4), UINT64_C(0), [=, arr = std::move(arr)](uint64_t _x0,
-                                                                 uint64_t _x1)
+      ListDef::seq(0, 4), 0, [=, arr = std::move(arr)](uint64_t _x0,
+                                                       uint64_t _x1)
           -> uint64_t { return add_at(*arr, _x0, _x1); });
 }
 
 uint64_t count_back(std::span<uint64_t> arr, uint64_t k) {
-  // Explicit stack for the non-tail recursion of count_back.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t k;
   };
@@ -75,14 +74,14 @@ uint64_t count_back(std::span<uint64_t> arr, uint64_t k) {
 }
 
 uint64_t run_count_back() {
-  std::vector<uint64_t> arr(4uz, UINT64_C(0));
+  std::vector<uint64_t> arr(4, 0);
   return count_back(arr, 5);
 }
 
 uint64_t ignore_ref(const uint64_t *, uint64_t n) { return n + 1; }
 
 uint64_t pass_view(uint64_t *r0) {
-  *r0 = UINT64_C(2);
+  *r0 = 2;
   return ignore_ref(r0, 4);
 }
 
@@ -106,7 +105,6 @@ List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
     _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     --len;
     ++start;
-    continue;
   }
   auto _value = List<uint64_t>::nil();
   (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))

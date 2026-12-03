@@ -9,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -68,28 +68,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 
   Nat add(Nat m) const {
@@ -98,24 +91,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -154,33 +140,30 @@ struct TailCallSameNameOtherModule {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename P, typename F1>
-        requires std::is_invocable_r_v<P, F1 &, const Nat &>
-      P t1_rect(P f, F1 &&f0) const {
-        if (std::holds_alternative<t1::Z1>(this->v())) {
+      template <typename P, typename F>
+        requires std::is_invocable_r_v<P, F &, const Nat &>
+      P t1_rect(P f, F &&f0) const {
+        if (std::holds_alternative<Z1>(this->v())) {
           return f;
-        } else {
-          const auto &[n] = std::get<t1::C1>(this->v());
-          return f0(n);
         }
+        const auto &[n] = std::get<C1>(this->v());
+        return f0(n);
       }
 
-      template <typename P, typename F1> P t1_rec(P f, F1 &&f0) const {
+      template <typename P, typename F> P t1_rec(P f, F &&f0) const {
         return this->template t1_rect<P>(std::move(f), f0);
       }
 
       Nat cmp(const t1 &y) const {
-        if (std::holds_alternative<t1::Z1>(this->v())) {
+        if (std::holds_alternative<Z1>(this->v())) {
           return Nat::o();
-        } else {
-          const auto &[a] = std::get<t1::C1>(this->v());
-          if (std::holds_alternative<t1::Z1>(y.v())) {
-            return Nat::o();
-          } else {
-            const auto &[b] = std::get<t1::C1>(y.v());
-            return a.add(b);
-          }
         }
+        const auto &[a] = std::get<C1>(this->v());
+        if (std::holds_alternative<Z1>(y.v())) {
+          return Nat::o();
+        }
+        const auto &[b] = std::get<C1>(y.v());
+        return a.add(b);
       }
     };
   };
@@ -218,28 +201,26 @@ struct TailCallSameNameOtherModule {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename P, typename F1>
-        requires std::is_invocable_r_v<P, F1 &, const Nat &>
-      P t2_rect(P f, F1 &&f0) const {
-        if (std::holds_alternative<t2::Z2>(this->v())) {
+      template <typename P, typename F>
+        requires std::is_invocable_r_v<P, F &, const Nat &>
+      P t2_rect(P f, F &&f0) const {
+        if (std::holds_alternative<Z2>(this->v())) {
           return f;
-        } else {
-          const auto &[n] = std::get<t2::C2>(this->v());
-          return f0(n);
         }
+        const auto &[n] = std::get<C2>(this->v());
+        return f0(n);
       }
 
-      template <typename P, typename F1> P t2_rec(P f, F1 &&f0) const {
+      template <typename P, typename F> P t2_rec(P f, F &&f0) const {
         return this->template t2_rect<P>(std::move(f), f0);
       }
 
       T1::t1 to1() const {
-        if (std::holds_alternative<t2::Z2>(this->v())) {
+        if (std::holds_alternative<Z2>(this->v())) {
           return T1::t1::z1();
-        } else {
-          const auto &[n] = std::get<t2::C2>(this->v());
-          return T1::t1::c1(n);
         }
+        const auto &[n] = std::get<C2>(this->v());
+        return T1::t1::c1(n);
       }
 
       Nat cmp(const t2 &y) const { return this->to1().cmp(y.to1()); }

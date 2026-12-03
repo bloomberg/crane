@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -82,14 +82,13 @@ struct TwoLevelMediation {
     // CREATORS
     static w<A> mkw(uint64_t a0, List<A> a1) { return {a0, std::move(a1)}; }
 
-    template <typename T1, typename F0> T1 w_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 w_rec(F &&f) const {
       return this->template w_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &,
-                                     const List<A> &>
-    T1 w_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const uint64_t &, const List<A> &>
+    T1 w_rect(F &&f) const {
       const auto &[n, l] = *this;
       return f(n, l);
     }
@@ -174,15 +173,15 @@ struct TwoLevelMediation {
       return t::node(w<t>::mkw(k, List<t>::cons(*this, List<t>::nil())));
     }
 
-    template <typename P, typename F0> P t_rec(F0 &&f) const {
+    template <typename P, typename F> P t_rec(F &&f) const {
       return this->template t_rect<P>(f);
     }
 
-    template <typename P, typename F0> P t_rect(F0 &&f) const {
-      const auto &[w0] = std::get<t::Node>(this->v());
+    template <typename P, typename F> P t_rect(F &&f) const {
+      const auto &[w0] = std::get<Node>(this->v());
       return f(*w0);
     }
   };
 
-  static inline const t empty = t::node(w<t>::mkw(UINT64_C(0), List<t>::nil()));
+  static inline const t empty = t::node(w<t>::mkw(0, List<t>::nil()));
 };

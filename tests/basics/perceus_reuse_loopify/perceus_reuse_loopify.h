@@ -75,9 +75,9 @@ struct R {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P lst_rect(P f, F1 &&f0, const lst &l) {
-    // Explicit stack for the non-tail recursion of lst_rect.
+  template <typename P, typename F>
+  static P lst_rect(P f, F &&f0, const lst &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const lst *l;
     };
@@ -94,9 +94,8 @@ struct R {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const lst &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const lst &l = *l_ptr;
         if (std::holds_alternative<lst::Nil>(l.v())) {
           _result = f;
         } else {
@@ -113,14 +112,14 @@ struct R {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P lst_rec(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rec(P f, F &&f0, const lst &l) {
     return lst_rect<P>(std::move(f), f0, l);
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
-  static lst map1(F0 &&f, lst l) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, const uint64_t &>
+  static lst map1(F &&f, lst l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills. The input's cells are reused in place while uniquely owned.
     crane::rc<lst> _head{};
@@ -128,21 +127,16 @@ struct R {
     crane::rc<lst> _own = crane::rc<lst>();
     bool _uniq = true;
     const lst *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<lst::Nil>(cur_l->v())) {
-        *_write = crane::make_rc<lst>(lst::nil());
-        break;
-      } else {
-        const auto &[x, xs] = std::get<lst::Cons>(cur_l->v());
-        auto _rs = crane::reuse_step(_own, _uniq, xs);
-        *_write = crane::make_rc_reusing_unchecked(std::move(_rs.token),
-                                                   lst::Cons(f(x), nullptr));
-        _write = &std::get<lst::Cons>((*_write)->v_mut()).a1;
-        _own = std::move(_rs.next);
-        cur_l = _own.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<lst::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      auto _rs = crane::reuse_step(_own, _uniq, xs);
+      *_write = crane::make_rc_reusing_unchecked(std::move(_rs.token),
+                                                 lst::Cons(f(x), nullptr));
+      _write = &std::get<lst::Cons>((*_write)->v_mut()).a1;
+      _own = std::move(_rs.next);
+      cur_l = _own.get();
     }
+    *_write = crane::make_rc<lst>(lst::nil());
     return std::move(*_head);
   }
 

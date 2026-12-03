@@ -15,7 +15,7 @@
 #include <variant>
 
 struct List {
-  /// Polymorphic lists and some operations
+  /// Polymorphic lists and some operations.
   template <typename A> struct list {
     // TYPES
     struct Nil {};
@@ -79,48 +79,35 @@ struct List {
     const variant_t &v() const { return v_; }
 
     uint64_t length() const {
-      // Loop replaces the recursion; _pending counts the calls still to finish.
       std::size_t _pending = 0;
       const typename List::template list<A> *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<typename List::list<A>::Nil>(_sv.v())) {
-          uint64_t _result = 0;
-          while (_pending != 0) {
-            ++_result;
-            --_pending;
-          }
-          return _result;
-        } else {
-          const auto &[_, l_] = std::get<typename List::list<A>::Cons>(_sv.v());
-          ++_pending;
-          cur = l_.get();
-        }
+      while (const auto *c = std::get_if<Cons>(&cur->v())) {
+        const auto &[_, l_] = *c;
+        ++_pending;
+        cur = l_.get();
       }
+      return _pending;
     }
   };
 
-  template <typename A, typename F0>
-  static List::list<A> remove(F0 &&eq_dec, const A &x, const List::list<A> &l);
+  template <typename A, typename F>
+  static List::list<A> remove(F &&eq_dec, const A &x, const List::list<A> &l);
 };
 
 struct LoopifySelfTemplateArgs {
   static List::list<uint64_t> rm(const List::list<uint64_t> &l);
   static inline const uint64_t test =
-      rm(List::list<uint64_t>::cons(UINT64_C(1),
-                                    List::list<uint64_t>::nil()))
-          .length();
+      rm(List::list<uint64_t>::cons(1, List::list<uint64_t>::nil())).length();
 };
 
-template <typename A, typename F0>
-List::list<A> List::remove(F0 &&eq_dec, const A &x, const List::list<A> &l) {
+template <typename A, typename F>
+List::list<A> List::remove(F &&eq_dec, const A &x, const List::list<A> &l) {
   if (std::holds_alternative<typename List::list<A>::Nil>(l.v())) {
     return List::list<A>::nil();
-  } else {
-    const auto &[y, tl] = std::get<typename List::list<A>::Cons>(l.v());
-    if (eq_dec(x, y)) {
-      return remove<A>(eq_dec, x, *tl);
-    }
-    return List::list<A>::cons(y, remove<A>(eq_dec, x, *tl));
   }
+  const auto &[y, tl] = std::get<typename List::list<A>::Cons>(l.v());
+  if (eq_dec(x, y)) {
+    return remove<A>(eq_dec, x, *tl);
+  }
+  return List::list<A>::cons(y, remove<A>(eq_dec, x, *tl));
 }

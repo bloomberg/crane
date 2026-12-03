@@ -87,19 +87,17 @@ struct NestedPartialApp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
-                tree_rect<P>(f, f0, *t1));
     }
+    const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -112,18 +110,18 @@ struct NestedPartialApp {
   ///
   /// Expected: t1 = Node Leaf 10 Leaf (sum = 10) h c1 = Node(t1, 42, c1) h c2 =
   /// Node(t1, 42, c2) tree_sum(h c1) + tree_sum(h c2) where c1=Node Leaf 1
-  /// Leaf, c2=Node Leaf 2 Leaf = (10 + 42 + 1) + (10 + 42 + 2) = 53 + 54 = 107
+  /// Leaf, c2=Node Leaf 2 Leaf = (10 + 42 + 1) + (10 + 42 + 2) = 53 + 54 = 107.
   static inline const uint64_t nested_partial_bug = []() {
     return []() {
-      tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
+      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
       crane::fn<tree(uint64_t, tree)> g =
           [=, t1 = std::move(t1)](uint64_t _x0, tree _x1) -> tree {
             return build_node(t1, _x0, _x1);
           };
       crane::fn<tree(tree)> h =
           [=, g = std::move(g)](tree _pa0) { return g(UINT64_C(42), _pa0); };
-      tree r1 = h(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()));
-      tree r2 = h(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()));
+      tree r1 = h(tree::node(tree::leaf(), 1, tree::leaf()));
+      tree r2 = h(tree::node(tree::leaf(), 2, tree::leaf()));
       return tree_sum(r1) + tree_sum(r2);
     }();
   }();
@@ -131,7 +129,7 @@ struct NestedPartialApp {
   /// application. Tests if g's capture of t1 survives.
   static inline const uint64_t nested_partial_reuse = []() {
     return []() {
-      tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
+      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
       crane::fn<tree(uint64_t, tree)> g =
           [=, t1 = std::move(t1)](uint64_t _x0, tree _x1) -> tree {
             return build_node(t1, _x0, _x1);
@@ -140,8 +138,8 @@ struct NestedPartialApp {
           [=](tree _pa0) { return g(UINT64_C(42), _pa0); };
       crane::fn<tree(tree)> h2 =
           [=, g = std::move(g)](tree _pa0) { return g(UINT64_C(99), _pa0); };
-      tree r1 = h1(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()));
-      tree r2 = h2(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()));
+      tree r1 = h1(tree::node(tree::leaf(), 1, tree::leaf()));
+      tree r2 = h2(tree::node(tree::leaf(), 2, tree::leaf()));
       return tree_sum(r1) + tree_sum(r2);
     }();
   }();
@@ -149,7 +147,7 @@ struct NestedPartialApp {
   static uint64_t quad_fn(const tree &a, uint64_t b, uint64_t c, const tree &d);
   static inline const uint64_t triple_partial = []() {
     return []() {
-      tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
+      tree t = tree::node(tree::leaf(), 10, tree::leaf());
       crane::fn<uint64_t(uint64_t, uint64_t, tree)> f1 = [=, t = std::move(t)](
           uint64_t _x0, uint64_t _x1,
           tree _x2) -> uint64_t { return quad_fn(t, _x0, _x1, _x2); };
@@ -159,8 +157,8 @@ struct NestedPartialApp {
           };
       crane::fn<uint64_t(tree)> f3 =
           [=, f2 = std::move(f2)](tree _pa0) { return f2(UINT64_C(30), _pa0); };
-      uint64_t r1 = f3(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()));
-      uint64_t r2 = f3(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()));
+      uint64_t r1 = f3(tree::node(tree::leaf(), 1, tree::leaf()));
+      uint64_t r2 = f3(tree::node(tree::leaf(), 2, tree::leaf()));
       return r1 + r2;
     }();
   }();

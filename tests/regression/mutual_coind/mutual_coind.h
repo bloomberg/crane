@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -75,10 +75,10 @@ struct MutualCoind {
 
   template <typename A> struct streamA {
     // TYPES
-    template <typename CraneS0 = streamA<A>, typename CraneS1 = streamB<A>>
+    template <typename S0 = streamA<A>, typename S1 = streamB<A>>
     struct ConsA_ {
       A a0;
-      CraneS1 a1;
+      S1 a1;
     };
 
     using ConsA = ConsA_<>;
@@ -119,10 +119,10 @@ struct MutualCoind {
 
   template <typename A> struct streamB {
     // TYPES
-    template <typename CraneS0 = streamB<A>, typename CraneS1 = streamA<A>>
+    template <typename S0 = streamB<A>, typename S1 = streamA<A>>
     struct ConsB_ {
       A a0;
-      CraneS1 a1;
+      S1 a1;
     };
 
     using ConsB = ConsB_<>;

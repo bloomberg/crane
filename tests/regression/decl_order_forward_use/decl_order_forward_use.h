@@ -14,7 +14,7 @@
 #include <variant>
 
 /// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
-/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`.
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -33,9 +33,9 @@ template <typename A, typename B> struct Prod {
 };
 
 struct Nat {
-  /// nat is the datatype of natural numbers built from `O` and successor `S`;
-  /// note that the constructor name is the letter O. Numbers in nat can be
-  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+  /// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+  /// note that the constructor name is the letter O. Numbers in `nat` can be
+  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
   struct nat {
     // TYPES
     struct O {};
@@ -94,18 +94,17 @@ struct Nat {
     const variant_t &v() const { return v_; }
 
     Nat::nat div(const Nat::nat &y) const {
-      if (std::holds_alternative<Nat::nat::O>(y.v())) {
+      if (std::holds_alternative<O>(y.v())) {
         return y;
-      } else {
-        const auto &[y_] = std::get<Nat::nat::S>(y.v());
-        return Nat::divmod(*this, *y_, Nat::nat::o(), *y_).fst();
       }
+      const auto &[y_] = std::get<S>(y.v());
+      return Nat::divmod(*this, *y_, Nat::nat::o(), *y_).fst();
     }
   };
 
-  /// This division is linear and tail-recursive. In divmod, @p y is the
+  /// This division is linear and tail-recursive. In `divmod`, @p y is the
   /// predecessor of the actual divisor, and @p u is @p y minus the real
-  /// remainder
+  /// remainder.
   static Prod<Nat::nat, Nat::nat> divmod(const Nat::nat &x, const Nat::nat &y,
                                          const Nat::nat &q, const Nat::nat &u);
 };

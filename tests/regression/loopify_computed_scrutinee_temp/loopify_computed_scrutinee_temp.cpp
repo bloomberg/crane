@@ -4,23 +4,21 @@ uint64_t
 LoopifyComputedScrutineeTemp::hd(const LoopifyComputedScrutineeTemp::lst &l) {
   if (std::holds_alternative<LoopifyComputedScrutineeTemp::lst::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[x, _] =
-        std::get<LoopifyComputedScrutineeTemp::lst::Cons>(l.v());
-    return x;
   }
+  const auto &[x, _] = std::get<LoopifyComputedScrutineeTemp::lst::Cons>(l.v());
+  return x;
 }
 
 LoopifyComputedScrutineeTemp::lst
 LoopifyComputedScrutineeTemp::wrap(uint64_t m,
                                    const LoopifyComputedScrutineeTemp::lst &l) {
-  return lst::cons(UINT64_C(7), lst::cons(m, l));
+  return lst::cons(7, lst::cons(m, l));
 }
 
 uint64_t
 LoopifyComputedScrutineeTemp::walk(uint64_t n,
                                    const LoopifyComputedScrutineeTemp::lst &l) {
-  // Explicit stack for the non-tail recursion of walk.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     LoopifyComputedScrutineeTemp::lst l;
     uint64_t n;

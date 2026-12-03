@@ -14,7 +14,6 @@ uint64_t DequeFoldFixInit::compose_all(const std::deque<uint64_t> &l,
       crane::fn<uint64_t(uint64_t)>([&]() {
         auto go = [](std::deque<uint64_t> m, crane::fn<uint64_t(uint64_t)> acc,
                      uint64_t x) -> uint64_t {
-          // Tail recursion as a loop.
           crane::fn<uint64_t(uint64_t)> cur_acc = std::move(acc);
           std::deque<uint64_t> cur_m = std::move(m);
           while (true) {

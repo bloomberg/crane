@@ -74,25 +74,24 @@ struct R {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P lst_rect(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rect(P f, F &&f0, const lst &l) {
     if (std::holds_alternative<lst::Nil>(l.v())) {
       return f;
-    } else {
-      const auto &[n, l0] = std::get<lst::Cons>(l.v());
-      return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
     }
+    const auto &[n, l0] = std::get<lst::Cons>(l.v());
+    return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
   }
 
-  template <typename P, typename F1>
-  static P lst_rec(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rec(P f, F &&f0, const lst &l) {
     return lst_rect<P>(std::move(f), f0, l);
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &> &&
-             std::is_invocable_r_v<uint64_t, F0 &, uint64_t &&>
-  static lst map1(F0 &&f, lst l) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &> &&
+             std::is_invocable_r_v<uint64_t, F &, uint64_t &&>
+  static lst map1(F &&f, lst l) {
     // Reuse the matched cell in place when this is its only owner; otherwise
     // rebuild.
     if (l.v().index() == 1) {
@@ -103,17 +102,17 @@ struct R {
             std::move(std::get<lst::Cons>(l.v_mut()).a1), f(x),
             map1(f, std::move(xs)));
       }
-      if (std::holds_alternative<lst::Nil>(l.v_mut())) {
+      if (std::holds_alternative<lst::Nil>(l.v())) {
         return lst::nil();
       } else {
-        auto &[x, xs] = std::get<lst::Cons>(l.v_mut());
+        const auto &[x, xs] = std::get<lst::Cons>(l.v());
         return lst::cons(f(std::move(x)), map1(f, *xs));
       }
     } else {
-      if (std::holds_alternative<lst::Nil>(l.v_mut())) {
+      if (std::holds_alternative<lst::Nil>(l.v())) {
         return lst::nil();
       } else {
-        auto &[x, xs] = std::get<lst::Cons>(l.v_mut());
+        const auto &[x, xs] = std::get<lst::Cons>(l.v());
         return lst::cons(f(std::move(x)), map1(f, *xs));
       }
     }

@@ -3,10 +3,9 @@
 uint64_t NonatomicRcSTMShared::len(const NonatomicRcSTMShared::lst &l) {
   if (std::holds_alternative<NonatomicRcSTMShared::lst::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[_, r] = std::get<NonatomicRcSTMShared::lst::Cons>(l.v());
-    return len(*r) + 1;
   }
+  const auto &[_, r] = std::get<NonatomicRcSTMShared::lst::Cons>(l.v());
+  return len(*r) + 1;
 }
 
 stm::TVar<NonatomicRcSTMShared::lst> NonatomicRcSTMShared::make() {
@@ -18,8 +17,7 @@ void NonatomicRcSTMShared::push(const stm::TVar<NonatomicRcSTMShared::lst> &t,
                                 uint64_t n) {
   stm::atomically([&] {
     return [&]() {
-      NonatomicRcSTMShared::lst l = stm::readTVar(t);
-      stm::writeTVar(t, lst::cons(n, std::move(l)));
+      stm::writeTVar(t, lst::cons(n, stm::readTVar(t)));
       return std::monostate{};
     }();
   });
@@ -28,9 +26,6 @@ void NonatomicRcSTMShared::push(const stm::TVar<NonatomicRcSTMShared::lst> &t,
 uint64_t
 NonatomicRcSTMShared::size(const stm::TVar<NonatomicRcSTMShared::lst> &t) {
   return stm::atomically([&] {
-    return [&]() {
-      NonatomicRcSTMShared::lst l = stm::readTVar(t);
-      return len(l);
-    }();
+    return [&]() { return len(stm::readTVar(t)); }();
   });
 }

@@ -9,8 +9,7 @@ unsigned int SubSelfGuardWerror::h(unsigned int) { return 1; }
 unsigned int SubSelfGuardWerror::k(const List<uint64_t> &l, unsigned int acc) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
-    return k(*r, acc + 1u);
   }
+  const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
+  return k(*r, acc + 1u);
 }

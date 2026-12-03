@@ -32,7 +32,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -56,17 +56,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -113,12 +112,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -136,11 +135,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -155,24 +153,19 @@ public:
 };
 
 struct FoldCurriedFixStep {
-  template <typename F0>
-  static uint64_t g(F0 &&base, const List<uint64_t> &l, uint64_t a0,
+  template <typename F>
+  static uint64_t g(F &&base, const List<uint64_t> &l, uint64_t a0,
                     uint64_t l0) {
     return l.template fold_right<crane::fn<uint64_t(uint64_t, uint64_t)>>(
-        [](uint64_t, crane::fn<uint64_t(uint64_t, uint64_t)> acc) {
+        [=](uint64_t, crane::fn<uint64_t(uint64_t, uint64_t)> acc) {
           auto go = [=](List<bool> m, crane::fn<uint64_t(uint64_t, uint64_t)>,
                         uint64_t x, uint64_t x0) -> uint64_t {
-            // Tail recursion as a loop.
             List<bool> cur_m = std::move(m);
-            while (true) {
-              if (std::holds_alternative<List<bool>::Nil>(cur_m.v_mut())) {
-                return acc(x, x0);
-              } else {
-                auto &[_, r] = std::get<List<bool>::Cons>(cur_m.v_mut());
-                const List<bool> &r_value = *r;
-                cur_m = List<bool>(r_value);
-              }
+            while (auto *c = std::get_if<List<bool>::Cons>(&cur_m.v_mut())) {
+              const auto &[_, r] = *c;
+              cur_m = List<bool>(*r);
             }
+            return acc(x, x0);
           };
           return [=](uint64_t _pa0, uint64_t _pa1) {
             return go(List<bool>::nil(), acc, _pa0, _pa1);
@@ -183,9 +176,7 @@ struct FoldCurriedFixStep {
 
   static inline const uint64_t result = g(
       [](uint64_t x, uint64_t y) { return x * 10 + y; },
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+      List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())),
       3,
       4);
 };

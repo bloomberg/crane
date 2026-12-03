@@ -6,7 +6,6 @@ uint64_t STFibonacci::fib_ST(uint64_t n) {
   }
   uint64_t x = 0;
   uint64_t y = 1;
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t x_ = x;
     x = y;
@@ -17,7 +16,7 @@ uint64_t STFibonacci::fib_ST(uint64_t n) {
 }
 
 uint64_t STFibonacci::fib_fun(uint64_t n) {
-  // Explicit stack for the non-tail recursion of fib_fun.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

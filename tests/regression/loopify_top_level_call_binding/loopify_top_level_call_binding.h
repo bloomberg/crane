@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -148,12 +148,12 @@ struct LoopifyTopLevelCallBinding {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0> static P cell_rect(F0 &&f, const cell &c) {
+  template <typename P, typename F> static P cell_rect(F &&f, const cell &c) {
     const auto &[key0, kids0] = std::get<cell::MkCell>(c.v());
     return f(key0, *kids0);
   }
 
-  template <typename P, typename F0> static P cell_rec(F0 &&f, const cell &c) {
+  template <typename P, typename F> static P cell_rec(F &&f, const cell &c) {
     return cell_rect<P>(f, c);
   }
 
@@ -163,13 +163,11 @@ struct LoopifyTopLevelCallBinding {
   /// A chain @p n cells deep, each holding @p k.
   static cell chain(uint64_t n, uint64_t k);
   static inline const cell wide = cell::mkcell(
-      UINT64_C(1),
-      List<cell>::cons(
-          cell::mkcell(UINT64_C(2), List<cell>::nil()),
-          List<cell>::cons(
-              cell::mkcell(
-                  UINT64_C(3),
-                  List<cell>::cons(cell::mkcell(UINT64_C(4), List<cell>::nil()),
-                                   List<cell>::nil())),
-              List<cell>::nil())));
+      1, List<cell>::cons(
+             cell::mkcell(2, List<cell>::nil()),
+             List<cell>::cons(
+                 cell::mkcell(
+                     3, List<cell>::cons(cell::mkcell(4, List<cell>::nil()),
+                                         List<cell>::nil())),
+                 List<cell>::nil())));
 };

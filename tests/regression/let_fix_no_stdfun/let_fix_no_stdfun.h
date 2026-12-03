@@ -4,11 +4,13 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -36,6 +38,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -72,43 +82,20 @@ struct LetFixNoStdfun {
   static uint64_t sum_list(const List<uint64_t> &l);
   static uint64_t flat_map_sum(const List<List<uint64_t>> &xss);
   static List<uint64_t> flatten(const List<List<uint64_t>> &xss);
-  static inline const uint64_t test_sum = sum_list(List<uint64_t>::cons(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(
-              UINT64_C(3),
-              List<uint64_t>::cons(
-                  UINT64_C(4),
-                  List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil()))))));
+  static inline const uint64_t test_sum =
+      sum_list(List<uint64_t>::of({1, 2, 3, 4, 5}));
   static inline const uint64_t test_flat_map_sum =
-      flat_map_sum(
-          List<List<uint64_t>>::cons(
-              List<uint64_t>::cons(
-                  UINT64_C(1),
-                  List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-              List<List<uint64_t>>::cons(
-                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()),
-                  List<List<uint64_t>>::cons(
-                      List<uint64_t>::cons(
-                          UINT64_C(4),
-                          List<uint64_t>::cons(
-                              UINT64_C(5),
-                              List<uint64_t>::cons(UINT64_C(6),
-                                                   List<uint64_t>::nil()))),
-                      List<List<uint64_t>>::nil()))));
+      flat_map_sum(List<List<uint64_t>>::of(
+          {List<uint64_t>::cons(1,
+                                List<uint64_t>::cons(2, List<uint64_t>::nil())),
+           List<uint64_t>::cons(3, List<uint64_t>::nil()),
+           List<uint64_t>::of({4, 5, 6})}));
   static inline const List<uint64_t> test_flatten =
       flatten(
-          List<List<uint64_t>>::cons(
-              List<uint64_t>::cons(
-                  UINT64_C(10),
-                  List<uint64_t>::cons(UINT64_C(20), List<uint64_t>::nil())),
-              List<List<uint64_t>>::cons(
-                  List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil()),
-                  List<List<uint64_t>>::cons(
-                      List<uint64_t>::cons(
-                          UINT64_C(40),
-                          List<uint64_t>::cons(UINT64_C(50),
-                                               List<uint64_t>::nil())),
-                      List<List<uint64_t>>::nil()))));
+          List<List<uint64_t>>::of(
+              {List<uint64_t>::cons(
+                  10, List<uint64_t>::cons(20, List<uint64_t>::nil())),
+               List<uint64_t>::cons(30, List<uint64_t>::nil()),
+               List<uint64_t>::cons(
+                   40, List<uint64_t>::cons(50, List<uint64_t>::nil()))}));
 };

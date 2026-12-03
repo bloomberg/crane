@@ -76,9 +76,9 @@ struct LoopifyTmcSwitchBase {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P num_rect(P f0, F1 &&f1, const num &n) {
-    // Explicit stack for the non-tail recursion of num_rect.
+  template <typename P, typename F>
+  static P num_rect(P f0, F &&f1, const num &n) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const num *n;
     };
@@ -94,9 +94,8 @@ struct LoopifyTmcSwitchBase {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [n_ptr] = std::move(std::get<_call>(_popped));
+        const num &n = *std::get<_call>(_popped).n;
         _stack.pop_back();
-        const num &n = *n_ptr;
         if (std::holds_alternative<num::Z>(n.v())) {
           _result = f0;
         } else {
@@ -113,8 +112,8 @@ struct LoopifyTmcSwitchBase {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P num_rec(P f0, F1 &&f1, const num &n) {
+  template <typename P, typename F>
+  static P num_rec(P f0, F &&f1, const num &n) {
     return num_rect<P>(std::move(f0), f1, n);
   }
 

@@ -8,11 +8,10 @@
 #include <concepts>
 #include <cstdint>
 #include <memory>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -70,24 +69,6 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
-    const List<A> *cur = this;
-    T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
-    }
-  }
 };
 
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
@@ -188,33 +169,31 @@ struct LocalFixMethodPointerJoin {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
-                tree_rect<P>(f, f0, *t1));
     }
+    const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
   struct sz_nat {
-    constexpr static uint64_t sz(uint64_t n) { return n; }
+    static constexpr uint64_t sz(uint64_t n) { return n; }
   };
 
   static_assert(Sz<sz_nat, uint64_t>);
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -252,9 +231,9 @@ struct LocalFixMethodPointerJoin {
   };
 
   struct mon_bool {
-    constexpr static bool munit() { return false; }
+    static constexpr bool munit() { return false; }
 
-    constexpr static bool mop(bool a0, bool a1) { return a0 || a1; }
+    static constexpr bool mop(bool b1, bool b2) { return b1 || b2; }
   };
 
   static_assert(Mon<mon_bool, bool>);
@@ -264,14 +243,9 @@ struct LocalFixMethodPointerJoin {
       crane::fn<uint64_t(uint64_t)> w177;
       List<uint64_t> l118 = List<uint64_t>::nil();
       w177 = [&]() -> crane::fn<uint64_t(uint64_t)> {
-        if (std::holds_alternative<List<uint64_t>::Nil>(l118.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l118.v())) {
           if (mon_bool::mop(true, true)) {
-            return List<unsigned int>::nil().template fold_left<
-                crane::fn<uint64_t(uint64_t)>>(
-                [](crane::fn<uint64_t(uint64_t)>, unsigned int) {
-                  return [](uint64_t) { return UINT64_C(0); };
-                },
-                [](uint64_t) { return UINT64_C(0); });
+            return [](uint64_t) { return UINT64_C(0); };
           } else {
             return sz_nat::sz;
           }
@@ -279,8 +253,8 @@ struct LocalFixMethodPointerJoin {
           return sz_nat::sz;
         }
       }();
-      auto _once1 = w177(UINT64_C(0)) + w177(UINT64_C(3));
-      return _once1 % UINT64_C(10007);
+      auto add1 = w177(UINT64_C(0)) + w177(UINT64_C(3));
+      return add1 % UINT64_C(10007);
     }();
   }();
 };

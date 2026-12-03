@@ -6,8 +6,10 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -112,14 +114,12 @@ struct MemSafetyProbe24 {
 
     /// TEST 5: Nested value type — list of trees stored in a tree-like
     /// structure. Tests clone correctness and ownership for nested types.
-    ///
-    /// @tparam F0 callable for parameter @p f
-    template <typename F0>
-      requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-    tree map_tree(F0 &&f) const {
+    template <typename F>
+      requires std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+    tree map_tree(F &&f) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of map_tree.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -144,11 +144,10 @@ struct MemSafetyProbe24 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = tree::leaf();
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_map_tree{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -175,7 +174,7 @@ struct MemSafetyProbe24 {
     std::pair<tree, uint64_t> tag_tree() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tag_tree.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -202,11 +201,10 @@ struct MemSafetyProbe24 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = std::make_pair(tree::leaf(), UINT64_C(0));
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tag_tree{_self, v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -251,7 +249,7 @@ struct MemSafetyProbe24 {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -276,11 +274,10 @@ struct MemSafetyProbe24 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -300,14 +297,14 @@ struct MemSafetyProbe24 {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -335,11 +332,10 @@ struct MemSafetyProbe24 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -352,10 +348,10 @@ struct MemSafetyProbe24 {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -393,6 +389,14 @@ struct MemSafetyProbe24 {
       return mylist<A>(Mycons{std::move(a0), a1.take()});
     }
 
+    static mylist<A> of(std::initializer_list<A> xs) {
+      mylist<A> l = mylist<A>::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist<A>::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -423,24 +427,14 @@ struct MemSafetyProbe24 {
     const variant_t &v() const { return v_; }
 
     uint64_t length() const {
-      // Loop replaces the recursion; _pending counts the calls still to finish.
       std::size_t _pending = 0;
       const mylist<A> *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
-          uint64_t _result = 0;
-          while (_pending != 0) {
-            ++_result;
-            --_pending;
-          }
-          return _result;
-        } else {
-          const auto &[_, xs] = std::get<typename mylist<A>::Mycons>(_sv.v());
-          ++_pending;
-          cur = xs.get();
-        }
+      while (const auto *m = std::get_if<Mycons>(&cur->v())) {
+        const auto &[_, xs] = *m;
+        ++_pending;
+        cur = xs.get();
       }
+      return _pending;
     }
 
     mylist<A> app(mylist<A> l2) const {
@@ -449,35 +443,29 @@ struct MemSafetyProbe24 {
       std::optional<mylist<A>> _root{};
       std::shared_ptr<mylist<A>> *_write = nullptr;
       const mylist<A> *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
-          auto _value = std::move(l2);
-          (_write ? *(*_write = std::make_shared<mylist<A>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(_sv.v());
-          auto _cell = typename mylist<A>::Mycons(x, nullptr);
-          mylist<A> &_node = _write ? *(*_write = std::make_shared<mylist<A>>(
-                                            std::move(_cell)))
-                                    : _root.emplace(std::move(_cell));
-          _write = &std::get<typename mylist<A>::Mycons>(_node.v_mut()).a1;
-          cur = xs.get();
-          continue;
-        }
+      while (const auto *m = std::get_if<Mycons>(&cur->v())) {
+        const auto &[x, xs] = *m;
+        auto _cell = Mycons(x, nullptr);
+        mylist<A> &_node =
+            _write ? *(*_write = std::make_shared<mylist<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Mycons>(_node.v_mut()).a1;
+        cur = xs.get();
       }
+      auto _value = std::move(l2);
+      (_write ? *(*_write = std::make_shared<mylist<A>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
       return std::move(*_root);
     }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -496,11 +484,10 @@ struct MemSafetyProbe24 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            const auto &[y, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -516,98 +503,81 @@ struct MemSafetyProbe24 {
 
   static uint64_t sum_list(const mylist<uint64_t> &l);
   static inline const uint64_t test_self_annotate =
-      tree::node(tree::leaf(), UINT64_C(5),
-                 tree::leaf())
-          .self_annotate().tree_sum();
+      tree::node(tree::leaf(), 5, tree::leaf()).self_annotate().tree_sum();
   static inline const uint64_t test_pair_self = []() {
     std::pair<tree, uint64_t> p =
-        tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                   UINT64_C(7),
-                   tree::node(tree::leaf(), UINT64_C(11),
-                              tree::leaf()))
+        tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                   tree::node(tree::leaf(), 11, tree::leaf()))
             .pair_self();
     return std::move(p.first).tree_sum() + p.second;
   }();
   static inline const uint64_t test_triple_use = []() {
     std::pair<std::pair<tree, tree>, uint64_t> p =
-        tree::node(tree::leaf(), UINT64_C(5), tree::leaf()).triple_use();
+        tree::node(tree::leaf(), 5, tree::leaf()).triple_use();
     return p.first.first.tree_sum() + p.first.second.tree_sum() + p.second;
   }();
   static inline const uint64_t test_tag_tree = []() {
     std::pair<tree, uint64_t> p =
-        tree::node(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()),
-                   UINT64_C(5),
-                   tree::node(tree::leaf(), UINT64_C(8),
-                              tree::leaf()))
+        tree::node(tree::node(tree::leaf(), 2, tree::leaf()), 5,
+                   tree::node(tree::leaf(), 8, tree::leaf()))
             .tag_tree();
     return std::move(p.first).tree_sum() + p.second;
   }();
   static mylist<uint64_t> tree_to_list(const tree &t);
   static inline const uint64_t test_nested_ops = []() {
-    tree t = tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                        UINT64_C(7),
-                        tree::node(tree::leaf(), UINT64_C(11), tree::leaf()));
+    tree t = tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                        tree::node(tree::leaf(), 11, tree::leaf()));
     tree doubled = t.map_tree([](uint64_t n) { return n * 2; });
     mylist<uint64_t> flat = tree_to_list(doubled);
     return sum_list(flat) + t.tree_sum();
   }();
   static inline const uint64_t test_clone_and_transform =
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(2),
-                 tree::node(tree::leaf(), UINT64_C(3),
+      tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                 tree::node(tree::leaf(), 3,
                             tree::leaf()))
           .clone_and_transform();
   /// TEST 7: Build a tree from a list, using accumulated state. Tests
   /// interaction between list recursion and tree construction.
   static tree list_to_tree(const mylist<uint64_t> &l, tree acc);
   static inline const uint64_t test_list_to_tree =
-      list_to_tree(
-          mylist<uint64_t>::mycons(
-              UINT64_C(1),
-              mylist<uint64_t>::mycons(
-                  UINT64_C(2), mylist<uint64_t>::mycons(
-                                   UINT64_C(3), mylist<uint64_t>::mynil()))),
-          tree::leaf())
-          .tree_sum();
+      list_to_tree(mylist<uint64_t>::of({1, 2, 3}), tree::leaf()).tree_sum();
   /// TEST 8: Zip two trees, producing a list of pairs. Both trees are
   /// destructured simultaneously.
   static mylist<std::pair<uint64_t, uint64_t>> zip_trees(const tree &t1,
                                                          const tree &t2);
   static inline const uint64_t test_zip_trees = sum_list([]() {
-    mylist<std::pair<uint64_t, uint64_t>> pairs = zip_trees(
-        tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                   UINT64_C(2),
-                   tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-        tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                   UINT64_C(20),
-                   tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
+    mylist<std::pair<uint64_t, uint64_t>> pairs =
+        mylist<std::pair<uint64_t, uint64_t>>::of(
+            {std::make_pair(UINT64_C(1), UINT64_C(10)),
+             std::make_pair(UINT64_C(2), UINT64_C(20)),
+             std::make_pair(UINT64_C(3), UINT64_C(30))});
     crane::fn<uint64_t(std::pair<uint64_t, uint64_t>)> add_pair =
         [](std::pair<uint64_t, uint64_t> p) { return p.first + p.second; };
     if (std::holds_alternative<mylist<std::pair<uint64_t, uint64_t>>::Mynil>(
             pairs.v_mut())) {
-      return mylist<uint64_t>::mycons(UINT64_C(0), mylist<uint64_t>::mynil());
+      return mylist<uint64_t>::mycons(0, mylist<uint64_t>::mynil());
     } else {
       auto &[p1, rest] = std::get<mylist<std::pair<uint64_t,
                                                    uint64_t>>::Mycons>(
           pairs.v_mut());
-      auto &&_sv0 = *rest;
       if (std::holds_alternative<mylist<std::pair<uint64_t, uint64_t>>::Mynil>(
-              _sv0.v())) {
+              rest->v())) {
         return mylist<uint64_t>::mycons(add_pair(std::move(p1)),
                                         mylist<uint64_t>::mynil());
       } else {
         const auto &[p2, rest2] =
-            std::get<mylist<std::pair<uint64_t, uint64_t>>::Mycons>(_sv0.v());
-        auto &&_sv1 = *rest2;
+            std::get<mylist<std::pair<uint64_t, uint64_t>>::Mycons>(rest->v());
         if (std::holds_alternative<mylist<std::pair<uint64_t,
-                                                    uint64_t>>::Mynil>(_sv1.v())) {
+                                                    uint64_t>>::Mynil>(
+                rest2->v())) {
           return mylist<uint64_t>::mycons(
               add_pair(std::move(p1)),
               mylist<uint64_t>::mycons(add_pair(p2),
                                        mylist<uint64_t>::mynil()));
         } else {
           const auto &[p3, _] =
-              std::get<mylist<std::pair<uint64_t, uint64_t>>::Mycons>(_sv1.v());
+              std::get<mylist<std::pair<uint64_t, uint64_t>>::Mycons>(
+                  rest2->v());
           return mylist<uint64_t>::mycons(
               add_pair(std::move(p1)),
               mylist<uint64_t>::mycons(

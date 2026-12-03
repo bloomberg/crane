@@ -28,6 +28,6 @@ struct DependentExtractionTargets {
   };
 
   struct B {
-    static inline const uint64_t use = A::get(A::t::t0(UINT64_C(9)));
+    static inline const uint64_t use = A::get(A::t::t0(9));
   };
 };

@@ -24,17 +24,17 @@ struct CtorFieldShadowsType {
     static t mk(uint64_t t_0, uint64_t extra) { return {t_0, extra}; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &, const uint64_t &>
-  static P t_rect(F0 &&f, const t &t0) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
+  static P t_rect(F &&f, const t &t0) {
     const auto &[t1, extra] = t0;
     return f(t1, extra);
   }
 
-  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
     return t_rect<P>(f, t0);
   }
 
   static uint64_t total(const t &x);
-  static inline const uint64_t answer = total(t::mk(UINT64_C(1), UINT64_C(2)));
+  static inline const uint64_t answer = total(t::mk(1, 2));
 };

@@ -3,7 +3,7 @@
 /// A typed mapping's copy and access models decide how a parameter that is only
 /// read is passed, with no list of C++ type names involved:
 ///
-/// - Flag, mapped to `bool` with `BitCopy` and `ReadByValue`: by value.
+/// - `Flag`, mapped to `bool` with `BitCopy` and `ReadByValue`: by value.
 /// - `Bag A`, mapped to `std::vector<%stored(element)>` with `DuplicateValue`
 /// and `ReadByConstReference`: by `const&`.
 /// - `Cell A`, mapped to `std::array<%stored(element), 1>` with

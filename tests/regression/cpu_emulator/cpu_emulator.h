@@ -4,14 +4,16 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -39,6 +41,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -71,18 +81,14 @@ public:
   const variant_t &v() const { return v_; }
 
   List<A> skipn(uint64_t n) const {
-    // Tail recursion as a loop.
     const List<A> *cur = this;
     while (n != 0) {
-      uint64_t n0 = n - 1;
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+      if (std::holds_alternative<Nil>(cur->v())) {
         return List<A>::nil();
-      } else {
-        const auto &[_, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        n = n0;
       }
+      const auto &[_, l0] = std::get<Cons>(cur->v());
+      cur = l0.get();
+      --n;
     }
     return *cur;
   }
@@ -101,23 +107,20 @@ public:
         break;
       }
       uint64_t n0 = n - 1;
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+      if (std::holds_alternative<Nil>(cur->v())) {
         auto _value = List<A>::nil();
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        n = n0;
-        continue;
       }
+      const auto &[a, l0] = std::get<Cons>(cur->v());
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l0.get();
+      n = n0;
     }
     return std::move(*_root);
   }
@@ -133,18 +136,16 @@ struct CpuEmulator {
     if (n == 0) {
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(x, crane::shared_child(xs));
       }
+      const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(x, crane::shared_child(xs));
     } else {
       uint64_t n_ = n - 1;
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
+      const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(y, update_nth<A>(n_, x, *ys));
     }
   }
 
@@ -394,33 +395,33 @@ struct CpuEmulator {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1, typename F2, typename F3, typename F4,
-            typename F5, typename F6, typename F20, typename F21, typename F22,
-            typename F23, typename F24, typename F25, typename F26,
-            typename F27, typename F28>
-    requires std::is_invocable_r_v<P, F1 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F2 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F3 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F4 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F5 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F6 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F20 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F21 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F22 &, const uint64_t &,
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J, typename K, typename L, typename M, typename N,
+            typename O, typename Q, typename R, typename S, typename T,
+            typename U>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &> &&
+             std::is_invocable_r_v<P, H &, const uint64_t &> &&
+             std::is_invocable_r_v<P, I &, const uint64_t &> &&
+             std::is_invocable_r_v<P, J &, const uint64_t &> &&
+             std::is_invocable_r_v<P, K &, const uint64_t &> &&
+             std::is_invocable_r_v<P, L &, const uint64_t &> &&
+             std::is_invocable_r_v<P, M &, const uint64_t &> &&
+             std::is_invocable_r_v<P, N &, const uint64_t &,
                                    const uint64_t &> &&
-             std::is_invocable_r_v<P, F23 &, const uint64_t &,
+             std::is_invocable_r_v<P, O &, const uint64_t &,
                                    const uint64_t &> &&
-             std::is_invocable_r_v<P, F24 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F25 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F26 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F27 &, const uint64_t &,
+             std::is_invocable_r_v<P, Q &, const uint64_t &> &&
+             std::is_invocable_r_v<P, R &, const uint64_t &> &&
+             std::is_invocable_r_v<P, S &, const uint64_t &> &&
+             std::is_invocable_r_v<P, T &, const uint64_t &,
                                    const uint64_t &> &&
-             std::is_invocable_r_v<P, F28 &, const uint64_t &>
-  static P instr_rect(P f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
-                      P f6, P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14,
-                      P f15, P f16, P f17, P f18, F20 &&f19, F21 &&f20,
-                      F22 &&f21, F23 &&f22, F24 &&f23, F25 &&f24, F26 &&f25,
-                      F27 &&f26, F28 &&f27, const instr &i) {
+             std::is_invocable_r_v<P, U &, const uint64_t &>
+  static P instr_rect(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4, K &&f5, P f6,
+                      P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14,
+                      P f15, P f16, P f17, P f18, L &&f19, M &&f20, N &&f21,
+                      O &&f22, Q &&f23, R &&f24, S &&f25, T &&f26, U &&f27,
+                      const instr &i) {
     if (std::holds_alternative<instr::NOP>(i.v())) {
       return f;
     } else if (std::holds_alternative<instr::LDM>(i.v())) {
@@ -497,15 +498,15 @@ struct CpuEmulator {
     }
   }
 
-  template <typename P, typename F1, typename F2, typename F3, typename F4,
-            typename F5, typename F6, typename F20, typename F21, typename F22,
-            typename F23, typename F24, typename F25, typename F26,
-            typename F27, typename F28>
-  static P instr_rec(P f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
-                     P f6, P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14,
-                     P f15, P f16, P f17, P f18, F20 &&f19, F21 &&f20,
-                     F22 &&f21, F23 &&f22, F24 &&f23, F25 &&f24, F26 &&f25,
-                     F27 &&f26, F28 &&f27, const instr &i) {
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J, typename K, typename L, typename M, typename N,
+            typename O, typename Q, typename R, typename S, typename T,
+            typename U>
+  static P instr_rec(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4, K &&f5, P f6,
+                     P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14, P f15,
+                     P f16, P f17, P f18, L &&f19, M &&f20, N &&f21, O &&f22,
+                     Q &&f23, R &&f24, S &&f25, T &&f26, U &&f27,
+                     const instr &i) {
     return instr_rect<P>(std::move(f), f0, f1, f2, f3, f4, f5, std::move(f6),
                          std::move(f7), std::move(f8), std::move(f9),
                          std::move(f10), std::move(f11), std::move(f12),
@@ -515,79 +516,33 @@ struct CpuEmulator {
   }
 
   static state execute(const state &s, const instr &i);
-  static inline const state sample = state{
-      UINT64_C(3),
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(
-                      UINT64_C(4),
-                      List<uint64_t>::cons(
-                          UINT64_C(5),
-                          List<uint64_t>::cons(
-                              UINT64_C(6),
-                              List<uint64_t>::cons(
-                                  UINT64_C(7),
-                                  List<uint64_t>::cons(
-                                      UINT64_C(8),
-                                      List<uint64_t>::cons(
-                                          UINT64_C(9),
-                                          List<uint64_t>::cons(
-                                              UINT64_C(10),
-                                              List<uint64_t>::cons(
-                                                  UINT64_C(11),
-                                                  List<uint64_t>::cons(
-                                                      UINT64_C(12),
-                                                      List<uint64_t>::cons(
-                                                          UINT64_C(13),
-                                                          List<uint64_t>::cons(
-                                                              UINT64_C(14),
-                                                              List<uint64_t>::cons(
-                                                                  UINT64_C(15),
-                                                                  List<uint64_t>::cons(
-                                                                      UINT64_C(
-                                                                          0),
-                                                                      List<
-                                                                          uint64_t>::nil())))))))))))))))),
-      false, UINT64_C(10),
-      List<uint64_t>::cons(
-          UINT64_C(20),
-          List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil())),
-      UINT64_C(42),
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil()))))};
+  static inline const state sample =
+      state{3, List<uint64_t>::of(
+                   {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0}),
+            false, 10, List<uint64_t>::cons(
+                           20, List<uint64_t>::cons(30, List<uint64_t>::nil())),
+            42, List<uint64_t>::of({1, 2, 3, 4})};
   static inline const uint64_t add_result =
-      execute(sample, instr::add(UINT64_C(4))).ex_acc;
+      execute(sample, instr::add(4)).ex_acc;
   static inline const uint64_t nop_acc = execute(sample, instr::nop()).ex_acc;
   static inline const uint64_t ldm_result =
-      execute(sample, instr::ldm(UINT64_C(5))).ex_acc;
-  static inline const uint64_t jun_pc =
-      execute(sample, instr::jun(UINT64_C(1024))).ex_pc;
+      execute(sample, instr::ldm(5)).ex_acc;
+  static inline const uint64_t jun_pc = execute(sample, instr::jun(1024)).ex_pc;
 };
 
 template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

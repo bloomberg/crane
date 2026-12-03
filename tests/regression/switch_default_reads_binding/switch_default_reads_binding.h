@@ -46,15 +46,14 @@ struct SwitchDefaultReadsBinding {
     static shade shade0(Color a, Color b) { return {a, b}; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const Color &, const Color &>
-  static P shade_rect(F0 &&f, const shade &s) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const Color &, const Color &>
+  static P shade_rect(F &&f, const shade &s) {
     const auto &[a, b] = s;
     return f(a, b);
   }
 
-  template <typename P, typename F0>
-  static P shade_rec(F0 &&f, const shade &s) {
+  template <typename P, typename F> static P shade_rec(F &&f, const shade &s) {
     return shade_rect<P>(f, s);
   }
 

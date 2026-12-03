@@ -94,27 +94,23 @@ struct RecordCaseBody {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P list_rect(P f, F1 &&f0, const list<A> &l) {
+  template <typename A, typename P, typename F>
+  static P list_rect(P f, F &&f0, const list<A> &l) {
     if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
       return f;
-    } else {
-      const auto &[y, l0] = std::get<typename list<A>::Cons>(l.v());
-      return f0(y, *l0, list_rect<A, P>(std::move(f), f0, *l0));
     }
+    const auto &[y, l0] = std::get<typename list<A>::Cons>(l.v());
+    return f0(y, *l0, list_rect<A, P>(std::move(f), f0, *l0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P list_rec(P f, F1 &&f0, const list<A> &l) {
+  template <typename A, typename P, typename F>
+  static P list_rec(P f, F &&f0, const list<A> &l) {
     return list_rect<A, P>(std::move(f), f0, l);
   }
 
   static uint64_t sum_list(const list<uint64_t> &l);
   static uint64_t list_in_body(const Rec &r);
-  static inline const uint64_t test1 =
-      case_in_body(Rec{UINT64_C(1), UINT64_C(2), UINT64_C(3)});
-  static inline const uint64_t test2 =
-      fix_in_body(Rec{UINT64_C(4), UINT64_C(5), UINT64_C(6)});
-  static inline const uint64_t test3 =
-      let_in_body(Rec{UINT64_C(0), UINT64_C(1), UINT64_C(2)});
+  static inline const uint64_t test1 = case_in_body(Rec{1, 2, 3});
+  static inline const uint64_t test2 = fix_in_body(Rec{4, 5, 6});
+  static inline const uint64_t test3 = let_in_body(Rec{0, 1, 2});
 };

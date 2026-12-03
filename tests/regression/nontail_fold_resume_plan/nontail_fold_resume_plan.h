@@ -7,11 +7,10 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -69,46 +68,6 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
-    const List<A> *_self = this;
-
-    // Explicit stack for the non-tail recursion of fold_right.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_fold_right {
-      A b;
-    };
-
-    using _frame = std::variant<_call, _after_fold_right>;
-    T1 _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto [_self] = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = a0;
-        } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right{b});
-          _stack.emplace_back(_call{l0.get()});
-        }
-      } else {
-        auto [b] = std::move(std::get<_after_fold_right>(_popped));
-        _stack.pop_back();
-        _result = f(b, std::move(_result));
-      }
-    }
-    return _result;
-  }
 };
 
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
@@ -127,9 +86,9 @@ struct NontailFoldResumePlan {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;

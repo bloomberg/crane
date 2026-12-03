@@ -15,7 +15,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -77,31 +77,26 @@ public:
 
 struct EffectHigherOrder {
   /// 1. Higher-order function with effectful callback
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<void, F0 &, const std::string &>
-  static void apply_effect(F0 &&f, const std::string &x) {
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &, const std::string &>
+  static void apply_effect(F &&f, const std::string &x) {
     f(x);
   }
 
   /// 2. Map-like function over a list with effects
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<void, F0 &, const std::string &>
-  static void for_each_str(F0 &&f, const List<std::string> &xs) {
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &, const std::string &>
+  static void for_each_str(F &&f, const List<std::string> &xs) {
     if (std::holds_alternative<List<std::string>::Nil>(xs.v())) {
       return;
-    } else {
-      const auto &[x, rest] = std::get<List<std::string>::Cons>(xs.v());
-      f(x);
-      for_each_str(f, *rest);
     }
+    const auto &[x, rest] = std::get<List<std::string>::Cons>(xs.v());
+    f(x);
+    for_each_str(f, *rest);
   }
 
   /// 3. Callback that returns a value
-  template <typename F0> static std::string with_line(F0 &&f) {
+  template <typename F> static std::string with_line(F &&f) {
     std::string _bind_result = []() -> std::string {
       std::string _r;
       std::getline(std::cin, _r);
@@ -111,11 +106,9 @@ struct EffectHigherOrder {
   }
 
   /// 4. Nested bind in callback
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<std::string, F0 &, std::string &&>
-  static std::string transform_input(F0 &&f) {
+  template <typename F>
+    requires std::is_invocable_r_v<std::string, F &, std::string &&>
+  static std::string transform_input(F &&f) {
     std::string line;
     std::getline(std::cin, line);
     return f(std::move(line));

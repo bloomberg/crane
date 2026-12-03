@@ -4,25 +4,25 @@
 /// free function, but not when the function is emitted as a *member function*
 /// of its first argument's inductive.
 ///
-/// show_memory_bit takes an inductive first and a Params second, so Crane makes
-/// it a member of `Memory_bit`. The call site is already right --
+/// `show_memory_bit` takes an inductive first and a `Params` second, so Crane
+/// makes it a member of `Memory_bit`. The call site is already right --
 ///
-/// x0_.template show_memory_bit\<_tcI0\>()
+/// x0_.template show_memory_bit\<_tcI0\>().
 ///
 /// -- but the declaration still spells the class as a value parameter, and
-/// Params is a concept:
+/// `Params` is a concept:
 ///
 /// Nat show_memory_bit(const Params \&pa) const { ... pa.width ... }
 ///
 /// Expected: `template <Params _tcI0> Nat show_memory_bit() const`. Actual:
 /// error: expected 'auto' or 'decltype(auto)' after concept name error: 'pa' is
 /// not a class, namespace, or enumeration error: unused parameter 'pa'
-/// `-Werror,-Wunused-parameter`
+/// `-Werror,-Wunused-parameter`.
 ///
 /// This is what is left of `class_as_value_arg` after d77449c8: that test
 /// covered a class *method*, and passes now. Seen in Vellvm 15 times, on the
-/// members of memory_bit and `dvalue_base` under `Context {Pa : Params}` --
-/// show_memory_bit, `memory_bit_eq_dec`, `dtyp_of_dvalue_base`,
+/// members of `memory_bit` and `dvalue_base` under `Context {Pa : Params}` --
+/// `show_memory_bit`, `memory_bit_eq_dec`, `dtyp_of_dvalue_base`,
 /// `dvalue_base_eq_dec`, `is_DVALUE_IX`, `dvalue_base_int_unsigned`.
 
 #include "crane_fn.h"
@@ -39,9 +39,9 @@ concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -103,24 +103,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -160,11 +153,11 @@ public:
   const variant_t &v() const { return v_; }
 
   template <Params ParamsI> Nat show_memory_bit() const {
-    if (std::holds_alternative<Memory_bit::Byte>(this->v())) {
-      const auto &[n] = std::get<Memory_bit::Byte>(this->v());
+    if (std::holds_alternative<Byte>(this->v())) {
+      const auto &[n] = std::get<Byte>(this->v());
       return n.add(ParamsI::width());
     } else {
-      const auto &[n] = std::get<Memory_bit::Ptr>(this->v());
+      const auto &[n] = std::get<Ptr>(this->v());
       return n;
     }
   }

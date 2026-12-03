@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -71,24 +71,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -126,25 +116,22 @@ struct DepMatchUnitList {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const List<uint64_t> &>
-  static P tg_rect(F0 &&f, P f0, bool, const tg &t) {
-    if (std::holds_alternative<tg::TL>(t.v())) {
-      const auto &[l] = std::get<tg::TL>(t.v());
-      return f(l);
-    } else {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const List<uint64_t> &>
+  static P tg_rect(F &&f, P f0, bool, const tg &t) {
+    if (std::holds_alternative<tg::TU>(t.v())) {
       return f0;
     }
+    const auto &[l] = std::get<tg::TL>(t.v());
+    return f(l);
   }
 
-  template <typename P, typename F0>
-  static P tg_rec(F0 &&f, P f0, bool _x, const tg &t) {
+  template <typename P, typename F>
+  static P tg_rec(F &&f, P f0, bool _x, const tg &t) {
     return tg_rect<P>(f, std::move(f0), _x, t);
   }
 
   static List<uint64_t> get(const tg &t);
   static inline const uint64_t go =
-      get(tg::tl(List<uint64_t>::cons(UINT64_C(1),
-                                      List<uint64_t>::nil())))
-          .length();
+      get(tg::tl(List<uint64_t>::cons(1, List<uint64_t>::nil()))).length();
 };

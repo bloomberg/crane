@@ -6,15 +6,15 @@
 /// throws `bad_any_cast`.
 ///
 /// This mirrors the bug in the parse-a-lot `lex_json` wrapper:
-/// - produce returns `option (list token) * bool` where `token = sigT sem_ty`
+/// - `produce` returns `option (list token) * bool` where `token = sigT sem_ty`
 /// and `sem_ty : nat -> Type` is fixpoint-computed, erasing `sem_ty n` to
 /// `std::any` in the second component of `SigT`.
 /// - Crane emits `std::pair<std::optional<List<SigT<nat,std::any>>>,bool>` as
-/// the concrete return type of produce.
-/// - In use_it, the pair match makes `has_tany_in_type` return true for the
+/// the concrete return type of `produce`.
+/// - In `use_it`, the pair match makes `has_tany_in_type` return true for the
 /// scrutinee type. Crane wraps with `any_cast<pair<any,any>>`. At runtime
-/// produce returns a concrete pair, not `std::pair<std::any,std::any>`, so the
-/// cast throws `bad_any_cast`.
+/// `produce` returns a concrete pair, not `std::pair<std::any,std::any>`, so
+/// the cast throws `bad_any_cast`.
 ///
 /// Root cause: `gen_custom_cpp_case` in translation.ml wraps with
 /// `any_cast<pair<any,any>>` when `is_erased_type || has_tany_in_type` is true.
@@ -49,7 +49,7 @@ using token = Specif::SigT<Datatypes::Nat, sem_ty>;
 /// Extracts the second component via a pair match. The match scrutinee has type
 /// `option (list token) * bool`, which is a concrete pair with `std::any`
 /// nested inside. `has_tany_in_type` fires, Crane wraps the scrutinee with
-/// `any_cast<pair<any,any>>`. At runtime produce has type
+/// `any_cast<pair<any,any>>`. At runtime `produce` has type
 /// `std::pair<std::optional<List<SigT<nat,std::any>>>,bool>`, not
 /// `std::pair<std::any,std::any>`, so the cast throws `bad_any_cast`.
 const bool use_it = []() -> bool {

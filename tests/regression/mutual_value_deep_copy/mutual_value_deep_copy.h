@@ -13,12 +13,12 @@ struct MutualValueDeepCopy {
   struct b;
 
   /// Direct self-recursive value ADTs now get iterative clone/destruct paths.
-  /// This test uses mutual recursion instead: MutualValueDeepCopy::a owns
-  /// MutualValueDeepCopy::b, and MutualValueDeepCopy::b owns
-  /// MutualValueDeepCopy::a. Crane currently generates recursive `a::clone` and
-  /// `b::clone` methods that call each other through `unique_ptr` children.
-  /// Copying a deep alternating value with MutualValueDeepCopy::dup_a therefore
-  /// overflows the C++ stack before the copied value can be used.
+  /// This test uses mutual recursion instead: `MutualValueDeepCopy::a` owns
+  /// `MutualValueDeepCopy::b`, and `MutualValueDeepCopy::b` owns
+  /// `MutualValueDeepCopy::a`. Crane currently generates recursive `a::clone`
+  /// and `b::clone` methods that call each other through `unique_ptr` children.
+  /// Copying a deep alternating value with `MutualValueDeepCopy::dup_a`
+  /// therefore overflows the C++ stack before the copied value can be used.
   struct a {
     // TYPES
     struct AEnd {};
@@ -164,26 +164,24 @@ struct MutualValueDeepCopy {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P a_rect(P f, F1 &&f0, const a &a0) {
+  template <typename P, typename F> static P a_rect(P f, F &&f0, const a &a0) {
     if (std::holds_alternative<a::AEnd>(a0.v())) {
       return f;
-    } else {
-      const auto &[b0, b1] = std::get<a::ANode>(a0.v());
-      return f0(b0, *b1);
     }
+    const auto &[b0, b1] = std::get<a::ANode>(a0.v());
+    return f0(b0, *b1);
   }
 
-  template <typename P, typename F1> static P a_rec(P f, F1 &&f0, const a &a0) {
+  template <typename P, typename F> static P a_rec(P f, F &&f0, const a &a0) {
     return a_rect<P>(std::move(f), f0, a0);
   }
 
-  template <typename P, typename F0> static P b_rect(F0 &&f, const b &b0) {
+  template <typename P, typename F> static P b_rect(F &&f, const b &b0) {
     const auto &[a0] = std::get<b::BNode>(b0.v());
     return f(*a0);
   }
 
-  template <typename P, typename F0> static P b_rec(F0 &&f, const b &b0) {
+  template <typename P, typename F> static P b_rec(F &&f, const b &b0) {
     return b_rect<P>(f, b0);
   }
 

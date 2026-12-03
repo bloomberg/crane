@@ -14,7 +14,7 @@ AliasSlot::parts AliasSlot::expr_parts(const AliasSlot::expr &e,
       Ascii::ascii0(false, false, false, true, false, true, false, false),
       String::emptystring()));
 
-  // Explicit stack for the non-tail recursion of expr_parts.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<String> k;
     const AliasSlot::expr *e;
@@ -34,9 +34,9 @@ AliasSlot::parts AliasSlot::expr_parts(const AliasSlot::expr &e,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [k, e_ptr] = std::move(crane::get<_call>(_popped));
+      const AliasSlot::expr &e = *crane::get<_call>(_popped).e;
+      auto [k, _] = std::move(crane::get<_call>(_popped));
       _stack.pop_back();
-      const AliasSlot::expr &e = *e_ptr;
       if (crane::holds_alternative<AliasSlot::expr::ELit>(e.v())) {
         const auto &[s] = crane::get<AliasSlot::expr::ELit>(e.v());
         _result = List<String>::cons(s, std::move(k));
@@ -46,9 +46,9 @@ AliasSlot::parts AliasSlot::expr_parts(const AliasSlot::expr &e,
         _stack.emplace_back(_call{std::move(k), b.get()});
       }
     } else if (crane::holds_alternative<_after_first_expr_parts>(_popped)) {
-      auto [a_ptr] = std::move(crane::get<_after_first_expr_parts>(_popped));
+      const AliasSlot::expr &a =
+          *crane::get<_after_first_expr_parts>(_popped).a;
       _stack.pop_back();
-      const AliasSlot::expr &a = *a_ptr;
       List<String> rest = List<String>::cons(k_1, std::move(_result));
       if (crane::holds_alternative<AliasSlot::expr::ELit>(a.v())) {
         _stack.emplace_back(_call{std::move(rest), &a});
@@ -77,34 +77,29 @@ AliasSlot::parts AliasSlot::comma_parts(const List<String> &xs,
   std::optional<AliasSlot::parts> _root{};
   crane::shared_box<AliasSlot::parts> *_write = nullptr;
   const List<String> *cur_xs = &xs;
-  while (true) {
-    if (crane::holds_alternative<List<String>::Nil>(cur_xs->v())) {
-      auto _value = std::move(k);
-      (_write ? *(*_write = crane::shared_box<AliasSlot::parts>::make(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[x, r] = crane::get<List<String>::Cons>(cur_xs->v());
-      auto _cell = List<String>::Cons(x, crane::shared_box<List<String>>::make(
-                                             List<String>::Cons(k_1, nullptr)));
-      AliasSlot::parts &_node =
-          _write ? *(*_write = crane::shared_box<AliasSlot::parts>::make(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write =
-          &crane::get<List<String>::Cons>(
-              crane::get<List<String>::Cons>(_node.v_mut()).l->v_mut())
-              .l;
-      cur_xs = r.get();
-      continue;
-    }
+  while (const auto *c = crane::get_if<List<String>::Cons>(&cur_xs->v())) {
+    const auto &[x, r] = *c;
+    auto _cell = List<String>::Cons(x, crane::shared_box<List<String>>::make(
+                                           List<String>::Cons(k_1, nullptr)));
+    AliasSlot::parts &_node =
+        _write ? *(*_write = crane::shared_box<AliasSlot::parts>::make(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write =
+        &crane::get<List<String>::Cons>(
+            crane::get<List<String>::Cons>(_node.v_mut()).l->v_mut())
+            .l;
+    cur_xs = r.get();
   }
+  auto _value = std::move(k);
+  (_write ? *(*_write =
+                  crane::shared_box<AliasSlot::parts>::make(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 AliasSlot::line AliasSlot::line_of(const AliasSlot::expr &e) {
-  return line{UINT64_C(2), expr_parts(e, List<String>::nil())};
+  return line{2, expr_parts(e, List<String>::nil())};
 }
 
 uint64_t AliasSlot::count(const AliasSlot::expr &e) {

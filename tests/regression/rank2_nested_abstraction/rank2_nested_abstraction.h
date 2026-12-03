@@ -10,12 +10,12 @@
 #include <utility>
 #include <variant>
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -73,7 +73,7 @@ public:
 };
 
 /// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
-/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`.
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -97,30 +97,30 @@ template <typename A, typename B> struct Prod {
 };
 
 struct Rank2NestedAbstraction {
-  template <typename F0> static Nat app1(F0 &&h) {
+  template <typename F> static Nat app1(F &&h) {
     return h(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))));
   }
 
-  template <typename F0> static Nat outer(F0 &&k) { return k(Bool_::TRUE_); }
+  template <typename F> static Nat outer(F &&k) { return k(Bool_::TRUE_); }
 
   static inline const Nat test = []() {
-    return outer([]<typename T>(T x) -> Nat {
-      return app1([=, x = std::move(x)]<typename U>(const U &u) -> U {
+    return outer([]<typename T>(const T &x) -> Nat {
+      return app1([=, x = x]<typename U>(const U &u) -> U {
         return Prod<U, T>::pair(u, x).fst();
       });
     });
   }();
 
-  template <typename F0> static Bool_ outer2(F0 &&k) { return k(Bool_::TRUE_); }
+  template <typename F> static Bool_ outer2(F &&k) { return k(Bool_::TRUE_); }
 
   static inline const Bool_ test2 = []() {
-    return outer2([]<typename T>(T x) -> T {
+    return outer2([]<typename T>(const T &x) -> T {
       return Prod<Nat, T>::pair(
-          app1([=]<typename U>(const U &u) -> U {
+          app1([=, x = x]<typename U>(const U &u) -> U {
             return Prod<U, T>::pair(u, x).fst();
           }),
           x)
-                 .snd();
+          .snd();
     });
   }();
 };

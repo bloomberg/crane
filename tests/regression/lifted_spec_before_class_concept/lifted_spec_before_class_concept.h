@@ -62,9 +62,9 @@ concept Params = requires {
   -> std::convertible_to<typename I::addr>;
 });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -130,7 +130,7 @@ template <typename A> struct Tagged {
   // ACCESSORS
   Tagged<A> clone() const { return {a0}; }
 
-  template <typename CraneU> operator Tagged<CraneU>() const { return {a0}; }
+  template <typename U> operator Tagged<U>() const { return {a0}; }
 
   // CREATORS
   static Tagged<A> tag(Nat a0) { return {std::move(a0)}; }
@@ -143,7 +143,7 @@ template <typename addr> struct Box {
   // ACCESSORS
   Box<addr> clone() const { return {a0}; }
 
-  template <typename CraneU> operator Box<CraneU>() const { return {a0}; }
+  template <typename U> operator Box<U>() const { return {a0}; }
 
   // CREATORS
   static Box<addr> box0(addr a0) { return {std::move(a0)}; }
@@ -159,9 +159,8 @@ Tagged<Box<typename ParamsI::addr>> walk(const Nat &n,
                                          const typename ParamsI::addr &a) {
   if (std::holds_alternative<Nat::O>(n.v())) {
     return walk_crane_mk<ParamsI, Box<typename ParamsI::addr>>(a);
-  } else {
-    return walk_crane_mk<ParamsI, Box<typename ParamsI::addr>>(ParamsI::bump(a));
   }
+  return walk_crane_mk<ParamsI, Box<typename ParamsI::addr>>(ParamsI::bump(a));
 }
 
 struct natParams {

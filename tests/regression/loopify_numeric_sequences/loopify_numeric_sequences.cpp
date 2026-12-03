@@ -2,7 +2,6 @@
 
 uint64_t LoopifyNumericSequences::collatz_length_fuel(uint64_t fuel,
                                                       uint64_t n) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   while (fuel != 0) {
     uint64_t fuel_ = fuel - 1;
@@ -50,7 +49,7 @@ List<uint64_t> LoopifyNumericSequences::collatz_sequence_fuel(uint64_t fuel,
     }
     uint64_t fuel_ = fuel - 1;
     if (n <= 1) {
-      auto _value = List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil());
+      auto _value = List<uint64_t>::cons(1, List<uint64_t>::nil());
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
@@ -63,8 +62,6 @@ List<uint64_t> LoopifyNumericSequences::collatz_sequence_fuel(uint64_t fuel,
                  : _root.emplace(std::move(_cell));
       _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
       n = n / 2;
-      fuel = fuel_;
-      continue;
     } else {
       auto _cell = List<uint64_t>::Cons(n, nullptr);
       List<uint64_t> &_node =
@@ -73,9 +70,8 @@ List<uint64_t> LoopifyNumericSequences::collatz_sequence_fuel(uint64_t fuel,
                  : _root.emplace(std::move(_cell));
       _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
       n = 3 * n + 1;
-      fuel = fuel_;
-      continue;
     }
+    fuel = fuel_;
   }
   return std::move(*_root);
 }
@@ -85,7 +81,7 @@ List<uint64_t> LoopifyNumericSequences::collatz_sequence(uint64_t n) {
 }
 
 uint64_t LoopifyNumericSequences::tribonacci_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack for the non-tail recursion of tribonacci_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t fuel;
@@ -130,8 +126,7 @@ uint64_t LoopifyNumericSequences::tribonacci_fuel(uint64_t fuel, uint64_t n) {
           _result = 1;
         } else {
           _stack.emplace_back(_after_first_tribonacci_fuel{n, fuel_});
-          _stack.emplace_back(
-              _call{std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
+          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_tribonacci_fuel>(_popped)) {
@@ -139,14 +134,14 @@ uint64_t LoopifyNumericSequences::tribonacci_fuel(uint64_t fuel, uint64_t n) {
           std::move(std::get<_after_first_tribonacci_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_tribonacci_fuel{n, fuel_, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(2)), fuel_});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
     } else if (std::holds_alternative<_after_second_tribonacci_fuel>(_popped)) {
       auto [n, fuel_, tribonacci_fuel_result] =
           std::move(std::get<_after_second_tribonacci_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(
           _after_third_tribonacci_fuel{tribonacci_fuel_result, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(3)), fuel_});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 3), fuel_});
     } else {
       auto [tribonacci_fuel_result_0, tribonacci_fuel_result_1] =
           std::move(std::get<_after_third_tribonacci_fuel>(_popped));
@@ -162,7 +157,7 @@ uint64_t LoopifyNumericSequences::tribonacci(uint64_t n) {
 }
 
 uint64_t LoopifyNumericSequences::staircase_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack for the non-tail recursion of staircase_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t fuel;
@@ -205,8 +200,7 @@ uint64_t LoopifyNumericSequences::staircase_fuel(uint64_t fuel, uint64_t n) {
           _result = 1;
         } else {
           _stack.emplace_back(_after_first_staircase_fuel{n, fuel_});
-          _stack.emplace_back(
-              _call{std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
+          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_staircase_fuel>(_popped)) {
@@ -214,14 +208,14 @@ uint64_t LoopifyNumericSequences::staircase_fuel(uint64_t fuel, uint64_t n) {
           std::move(std::get<_after_first_staircase_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_staircase_fuel{n, fuel_, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(2)), fuel_});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
     } else if (std::holds_alternative<_after_second_staircase_fuel>(_popped)) {
       auto [n, fuel_, staircase_fuel_result] =
           std::move(std::get<_after_second_staircase_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(
           _after_third_staircase_fuel{staircase_fuel_result, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(3)), fuel_});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 3), fuel_});
     } else {
       auto [staircase_fuel_result_0, staircase_fuel_result_1] =
           std::move(std::get<_after_third_staircase_fuel>(_popped));
@@ -237,7 +231,7 @@ uint64_t LoopifyNumericSequences::staircase(uint64_t n) {
 }
 
 uint64_t LoopifyNumericSequences::digitsum_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack for the non-tail recursion of digitsum_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t fuel;
@@ -281,7 +275,7 @@ uint64_t LoopifyNumericSequences::digitsum(uint64_t n) {
 }
 
 uint64_t LoopifyNumericSequences::dec_to_bin_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack for the non-tail recursion of dec_to_bin_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t fuel;
@@ -326,33 +320,29 @@ uint64_t LoopifyNumericSequences::dec_to_bin(uint64_t n) {
 
 uint64_t LoopifyNumericSequences::alternate_sum(bool sign, uint64_t acc,
                                                 const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return acc;
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (sign) {
+      cur_l = xs.get();
+      acc = acc + x;
+      sign = false;
     } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (sign) {
+      if (x <= acc) {
         cur_l = xs.get();
-        acc = acc + x;
-        sign = false;
+        acc = std::sub_sat(acc, x);
       } else {
-        if (x <= acc) {
-          cur_l = xs.get();
-          acc = std::sub_sat(acc, x);
-        } else {
-          cur_l = xs.get();
-          acc = 0;
-        }
-        sign = true;
+        cur_l = xs.get();
+        acc = 0;
       }
+      sign = true;
     }
   }
+  return acc;
 }
 
 uint64_t LoopifyNumericSequences::sum_divisors_aux(uint64_t n, uint64_t d) {
-  // Explicit stack for the non-tail recursion of sum_divisors_aux.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t d;
   };

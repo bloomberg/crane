@@ -2,7 +2,7 @@
 
 uint64_t
 MemSafetyProbe24::sum_list(const MemSafetyProbe24::mylist<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of sum_list.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe24::mylist<uint64_t> *l;
   };
@@ -18,9 +18,8 @@ MemSafetyProbe24::sum_list(const MemSafetyProbe24::mylist<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe24::mylist<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe24::mylist<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<MemSafetyProbe24::mylist<uint64_t>::Mynil>(
               l.v())) {
         _result = 0;
@@ -41,7 +40,7 @@ MemSafetyProbe24::sum_list(const MemSafetyProbe24::mylist<uint64_t> &l) {
 
 MemSafetyProbe24::mylist<uint64_t>
 MemSafetyProbe24::tree_to_list(const MemSafetyProbe24::tree &t) {
-  // Explicit stack for the non-tail recursion of tree_to_list.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe24::tree *t;
   };
@@ -64,9 +63,8 @@ MemSafetyProbe24::tree_to_list(const MemSafetyProbe24::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe24::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe24::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe24::tree::Leaf>(t.v())) {
         _result = mylist<uint64_t>::mynil();
       } else {
@@ -75,9 +73,10 @@ MemSafetyProbe24::tree_to_list(const MemSafetyProbe24::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_tree_to_list>(_popped)) {
-      auto [v, r_ptr] = std::move(std::get<_after_first_tree_to_list>(_popped));
+      const MemSafetyProbe24::tree &r =
+          *std::get<_after_first_tree_to_list>(_popped).r;
+      auto [v, _] = std::move(std::get<_after_first_tree_to_list>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe24::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_tree_to_list{v, std::move(_result)});
       _stack.emplace_back(_call{&r});
     } else {
@@ -94,26 +93,22 @@ MemSafetyProbe24::tree_to_list(const MemSafetyProbe24::tree &t) {
 MemSafetyProbe24::tree
 MemSafetyProbe24::list_to_tree(const MemSafetyProbe24::mylist<uint64_t> &l,
                                MemSafetyProbe24::tree acc) {
-  // Tail recursion as a loop.
   MemSafetyProbe24::tree cur_acc = std::move(acc);
   const MemSafetyProbe24::mylist<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<MemSafetyProbe24::mylist<uint64_t>::Mynil>(
-            cur_l->v())) {
-      return cur_acc;
-    } else {
-      const auto &[x, xs] =
-          std::get<MemSafetyProbe24::mylist<uint64_t>::Mycons>(cur_l->v());
-      cur_acc = tree::node(std::move(cur_acc), x, tree::leaf());
-      cur_l = xs.get();
-    }
+  while (
+      const auto *m =
+          std::get_if<MemSafetyProbe24::mylist<uint64_t>::Mycons>(&cur_l->v())) {
+    const auto &[x, xs] = *m;
+    cur_acc = tree::node(std::move(cur_acc), x, tree::leaf());
+    cur_l = xs.get();
   }
+  return cur_acc;
 }
 
 MemSafetyProbe24::mylist<std::pair<uint64_t, uint64_t>>
 MemSafetyProbe24::zip_trees(const MemSafetyProbe24::tree &t1,
                             const MemSafetyProbe24::tree &t2) {
-  // Explicit stack for the non-tail recursion of zip_trees.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe24::tree *t2;
     const MemSafetyProbe24::tree *t1;
@@ -140,10 +135,9 @@ MemSafetyProbe24::zip_trees(const MemSafetyProbe24::tree &t1,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t2_ptr, t1_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe24::tree &t2 = *std::get<_call>(_popped).t2;
+      const MemSafetyProbe24::tree &t1 = *std::get<_call>(_popped).t1;
       _stack.pop_back();
-      const MemSafetyProbe24::tree &t2 = *t2_ptr;
-      const MemSafetyProbe24::tree &t1 = *t1_ptr;
       if (std::holds_alternative<MemSafetyProbe24::tree::Leaf>(t1.v())) {
         _result = mylist<std::pair<uint64_t, uint64_t>>::mynil();
       } else {
@@ -160,11 +154,13 @@ MemSafetyProbe24::zip_trees(const MemSafetyProbe24::tree &t1,
         }
       }
     } else if (std::holds_alternative<_after_first_zip_trees>(_popped)) {
-      auto [v1, r1_ptr, v2, r2_ptr] =
+      const MemSafetyProbe24::tree &r1 =
+          *std::get<_after_first_zip_trees>(_popped).r1;
+      const MemSafetyProbe24::tree &r2 =
+          *std::get<_after_first_zip_trees>(_popped).r2;
+      auto [v1, _, v2, _] =
           std::move(std::get<_after_first_zip_trees>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe24::tree &r1 = *r1_ptr;
-      const MemSafetyProbe24::tree &r2 = *r2_ptr;
       _stack.emplace_back(_after_second_zip_trees{v1, v2, std::move(_result)});
       _stack.emplace_back(_call{&r2, &r1});
     } else {

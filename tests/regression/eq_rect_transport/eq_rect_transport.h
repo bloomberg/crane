@@ -10,7 +10,7 @@
 struct EqRectTransport {
   template <typename A, typename B> static B cast(A a) { return a; }
 
-  static inline const uint64_t run = cast<uint64_t, uint64_t>(UINT64_C(5));
+  static inline const uint64_t run = cast<uint64_t, uint64_t>(5);
   using idty = uint64_t;
   static inline const uint64_t run2 = cast<idty, uint64_t>(UINT64_C(7));
 };

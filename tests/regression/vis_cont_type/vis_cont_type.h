@@ -24,9 +24,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -83,28 +83,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
@@ -141,30 +134,27 @@ struct VisContType {
 
     explicit treeF(VisF _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU0, typename CraneU1, typename CraneU2>
-    treeF(const treeF<CraneU0, CraneU1, CraneU2> &_other)
+    template <typename U0, typename U1, typename U2>
+    treeF(const treeF<U0, U1, U2> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<
-                    typename treeF<CraneU0, CraneU1, CraneU2>::RetF>(_other.v())) {
+            if (std::holds_alternative<typename treeF<U0, U1, U2>::RetF>(
+                    _other.v())) {
               const auto &[r] =
-                  std::get<typename treeF<CraneU0, CraneU1, CraneU2>::RetF>(
-                      _other.v());
+                  std::get<typename treeF<U0, U1, U2>::RetF>(_other.v());
               return RetF{[&]() -> R {
-                if constexpr (crane_convertible<R, const CraneU1 &>) {
+                if constexpr (crane_convertible<R, const U1 &>) {
                   return crane_convert<R>(r);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }()};
-            } else if (std::holds_alternative<
-                           typename treeF<CraneU0, CraneU1, CraneU2>::TauF>(
+            } else if (std::holds_alternative<typename treeF<U0, U1, U2>::TauF>(
                            _other.v())) {
               const auto &[t] =
-                  std::get<typename treeF<CraneU0, CraneU1, CraneU2>::TauF>(
-                      _other.v());
+                  std::get<typename treeF<U0, U1, U2>::TauF>(_other.v());
               return TauF{[&]() -> T {
-                if constexpr (crane_convertible<T, const CraneU2 &>) {
+                if constexpr (crane_convertible<T, const U2 &>) {
                   return crane_convert<T>(t);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -173,11 +163,10 @@ struct VisContType {
               }()};
             } else {
               const auto &[x, e] =
-                  std::get<typename treeF<CraneU0, CraneU1, CraneU2>::VisF>(
-                      _other.v());
+                  std::get<typename treeF<U0, U1, U2>::VisF>(_other.v());
               return VisF{
                   [&]() -> E {
-                    if constexpr (crane_convertible<E, const CraneU0 &>) {
+                    if constexpr (crane_convertible<E, const U0 &>) {
                       return crane_convert<E>(x);
                     } else {
                       throw std::logic_error("unreachable: inactive "
@@ -210,8 +199,8 @@ struct VisContType {
 
   template <typename E, typename R> struct tree {
     // TYPES
-    template <typename CraneS0 = tree<E, R>> struct Go_ {
-      treeF<E, R, CraneS0> observe;
+    template <typename S0 = tree<E, R>> struct Go_ {
+      treeF<E, R, S0> observe;
     };
 
     using Go = Go_<>;
@@ -229,12 +218,12 @@ struct VisContType {
     explicit tree(Go _v)
         : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-    template <typename CraneU0, typename CraneU1>
-    tree(const tree<CraneU0, CraneU1> &_other)
+    template <typename U0, typename U1>
+    tree(const tree<U0, U1> &_other)
         : lazy_v_(crane::lazy<variant_t>::converted_from(
         _other.lazy_cell(), [=]() -> variant_t {
           const auto &[observe] =
-              std::get<typename tree<CraneU0, CraneU1>::Go>(_other.v());
+              std::get<typename tree<U0, U1>::Go>(_other.v());
           return Go{crane_convert<treeF<E, R, tree<E, R>>>(observe)};
         })) {}
 

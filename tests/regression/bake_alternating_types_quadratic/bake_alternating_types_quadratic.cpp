@@ -18,13 +18,13 @@ BakeAlternatingTypesQuadratic::alt(uint64_t n) {
                 std::move(_cell)))
         : _root.emplace(std::move(_cell));
     _write =
-        &std::get<BakeAlternatingTypesQuadratic::mlist::MCons>(std::get<
-            BakeAlternatingTypesQuadratic::mterm::MAdd>(_node.v_mut()).a1->v_mut())
+        &std::get<BakeAlternatingTypesQuadratic::mlist::MCons>(
+            std::get<BakeAlternatingTypesQuadratic::mterm::MAdd>(_node.v_mut())
+                .a1->v_mut())
             .a0;
     --n;
-    continue;
   }
-  auto _value = mterm::mlit(UINT64_C(0));
+  auto _value = mterm::mlit(0);
   (_write ? *(*_write = std::make_shared<BakeAlternatingTypesQuadratic::mterm>(
                   std::move(_value)))
           : _root.emplace(std::move(_value)));

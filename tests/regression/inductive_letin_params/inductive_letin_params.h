@@ -10,14 +10,16 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -41,17 +43,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -67,6 +68,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -98,22 +107,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -128,25 +132,24 @@ struct InductiveLetinParams {
     // ACCESSORS
     tri<A, B> clone() const { return {a0, a1, a2}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator tri<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(a0);
+    template <typename U0, typename U1> operator tri<U0, U1>() const {
+      return {[&]() -> U0 {
+                if constexpr (crane_convertible<U0, const A &>) {
+                  return crane_convert<U0>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(a1);
+              [&]() -> U1 {
+                if constexpr (crane_convertible<U1, const B &>) {
+                  return crane_convert<U1>(a1);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }(),
-              crane_convert<List<CraneU0>>(a2)};
+              crane_convert<List<U0>>(a2)};
     }
 
     // CREATORS
@@ -169,26 +172,21 @@ struct InductiveLetinParams {
       return a;
     }
 
-    template <typename T1, typename F0> T1 tri_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 tri_rec(F &&f) const {
       return this->template tri_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &, const B &,
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &, const B &,
                                      const List<A> &>
-    T1 tri_rect(F0 &&f) const {
+    T1 tri_rect(F &&f) const {
       const auto &[a, b, l] = *this;
       return f(a, b, l);
     }
   };
 
-  static inline const tri<uint64_t, bool> sample = tri<uint64_t, bool>::tri0(
-      UINT64_C(7), true,
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
+  static inline const tri<uint64_t, bool> sample =
+      tri<uint64_t, bool>::tri0(7, true, List<uint64_t>::of({1, 2, 3}));
   static inline const uint64_t sample_sum =
       sample.tri_rest().template fold_left<uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
@@ -218,15 +216,15 @@ struct InductiveLetinParams {
 
     explicit tagged(Tcons _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU0, typename CraneU1>
-    tagged(const tagged<CraneU0, CraneU1> &_other)
+    template <typename U0, typename U1>
+    tagged(const tagged<U0, U1> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename tagged<CraneU0, CraneU1>::Tnil>(
+            if (std::holds_alternative<typename tagged<U0, U1>::Tnil>(
                     _other.v())) {
               return Tnil{};
             } else {
-              const auto &[a0, a1] = std::get<
-                  typename tagged<CraneU0, CraneU1>::Tcons>(_other.v());
+              const auto &[a0, a1] =
+                  std::get<typename tagged<U0, U1>::Tcons>(_other.v());
               return Tcons{std::pair<A, B>(a0),
                            a1 ? std::make_shared<tagged<A, B>>(
                                     crane_convert<tagged<A, B>>(*a1))
@@ -276,25 +274,18 @@ struct InductiveLetinParams {
       std::optional<List<B>> _root{};
       std::shared_ptr<List<B>> *_write = nullptr;
       const tagged<A, B> *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<typename tagged<A, B>::Tnil>(_sv.v())) {
-          auto _value = List<B>::nil();
-          (_write ? *(*_write = std::make_shared<List<B>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[p, rest] =
-              std::get<typename tagged<A, B>::Tcons>(_sv.v());
-          auto _cell = typename List<B>::Cons(p.second, nullptr);
-          List<B> &_node =
-              _write ? *(*_write = std::make_shared<List<B>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename List<B>::Cons>(_node.v_mut()).l;
-          cur = rest.get();
-          continue;
-        }
+      while (const auto *t = std::get_if<Tcons>(&cur->v())) {
+        const auto &[p, rest] = *t;
+        auto _cell = typename List<B>::Cons(p.second, nullptr);
+        List<B> &_node =
+            _write ? *(*_write = std::make_shared<List<B>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<typename List<B>::Cons>(_node.v_mut()).l;
+        cur = rest.get();
       }
+      auto _value = List<B>::nil();
+      (_write ? *(*_write = std::make_shared<List<B>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
       return std::move(*_root);
     }
 
@@ -304,36 +295,29 @@ struct InductiveLetinParams {
       std::optional<List<A>> _root{};
       std::shared_ptr<List<A>> *_write = nullptr;
       const tagged<A, B> *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<typename tagged<A, B>::Tnil>(_sv.v())) {
-          auto _value = List<A>::nil();
-          (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[p, rest] =
-              std::get<typename tagged<A, B>::Tcons>(_sv.v());
-          auto _cell = typename List<A>::Cons(p.first, nullptr);
-          List<A> &_node =
-              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          cur = rest.get();
-          continue;
-        }
+      while (const auto *t = std::get_if<Tcons>(&cur->v())) {
+        const auto &[p, rest] = *t;
+        auto _cell = typename List<A>::Cons(p.first, nullptr);
+        List<A> &_node =
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
+        cur = rest.get();
       }
+      auto _value = List<A>::nil();
+      (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
       return std::move(*_root);
     }
 
-    template <typename T1, typename F1> T1 tagged_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 tagged_rec(T1 f, F &&f0) const {
       return this->template tagged_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 tagged_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 tagged_rect(T1 f, F &&f0) const {
       const tagged<A, B> *_self = this;
 
-      // Explicit stack for the non-tail recursion of tagged_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tagged<A, B> *_self;
       };
@@ -352,12 +336,10 @@ struct InductiveLetinParams {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename tagged<A, B>::Tnil>(_sv.v())) {
+          if (std::holds_alternative<Tnil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[p, t0] =
-                std::get<typename tagged<A, B>::Tcons>(_sv.v());
+            const auto &[p, t0] = std::get<Tcons>(_self->v());
             _stack.emplace_back(_after_tagged_rect{p, t0});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -395,12 +377,12 @@ struct InductiveLetinParams {
       return crane_any_cast<T>(x);
     }
 
-    template <typename P, typename T, typename F0> P wrap_rec(F0 &&f) const {
+    template <typename P, typename T, typename F> P wrap_rec(F &&f) const {
       const auto &[t] = *this;
       return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<T>(t)));
     }
 
-    template <typename P, typename T, typename F0> P wrap_rect(F0 &&f) const {
+    template <typename P, typename T, typename F> P wrap_rect(F &&f) const {
       const auto &[t] = *this;
       return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<T>(t)));
     }

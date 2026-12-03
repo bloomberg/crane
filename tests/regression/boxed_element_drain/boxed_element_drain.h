@@ -72,31 +72,28 @@ struct BoxedElementDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &,
                                    const crane::list<crane::box<rose>> &>
-  static P rose_rect(F0 &&f, const rose &r) {
+  static P rose_rect(F &&f, const rose &r) {
     const auto &[n, kids] = std::get<rose::Node>(r.v());
     return f(n, kids);
   }
 
-  template <typename P, typename F0> static P rose_rec(F0 &&f, const rose &r) {
+  template <typename P, typename F> static P rose_rec(F &&f, const rose &r) {
     return rose_rect<P>(f, r);
   }
 
   static uint64_t total(const rose &r);
   static rose spine(uint64_t d);
-  static inline const rose sample =
-      rose::node(
-          UINT64_C(2),
+  static inline const rose sample = rose::node(
+      2,
+      crane::cons(
+          rose::node(3, crane::list<crane::box<rose>>{}),
           crane::cons(
-              rose::node(UINT64_C(3), crane::list<crane::box<rose>>{}),
-              crane::cons(
-                  rose::node(
-                      UINT64_C(4),
-                      crane::cons(rose::node(UINT64_C(5),
-                                             crane::list<crane::box<rose>>{}),
-                                  crane::list<crane::box<rose>>{})),
-                  crane::list<crane::box<rose>>{})));
+              rose::node(
+                  4, crane::cons(rose::node(5, crane::list<crane::box<rose>>{}),
+                                 crane::list<crane::box<rose>>{})),
+              crane::list<crane::box<rose>>{})));
   static inline const uint64_t sample_total = total(sample);
 };

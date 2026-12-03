@@ -10,7 +10,7 @@
 #include <variant>
 
 struct List {
-  /// Polymorphic lists and some operations
+  /// Polymorphic lists and some operations.
   template <typename A> struct list {
     // TYPES
     struct Nil {};
@@ -101,17 +101,15 @@ std::optional<A> List::nth_error(const List::list<A> &l, uint64_t n) {
   if (n == 0) {
     if (std::holds_alternative<typename List::list<A>::Nil>(l.v())) {
       return std::optional<A>();
-    } else {
-      const auto &[x, _] = std::get<typename List::list<A>::Cons>(l.v());
-      return std::make_optional<A>(x);
     }
+    const auto &[x, _] = std::get<typename List::list<A>::Cons>(l.v());
+    return std::make_optional<A>(x);
   } else {
     uint64_t n0 = n - 1;
     if (std::holds_alternative<typename List::list<A>::Nil>(l.v())) {
       return std::optional<A>();
-    } else {
-      const auto &[_, l_] = std::get<typename List::list<A>::Cons>(l.v());
-      return nth_error<A>(*l_, n0);
     }
+    const auto &[_, l_] = std::get<typename List::list<A>::Cons>(l.v());
+    return nth_error<A>(*l_, n0);
   }
 }

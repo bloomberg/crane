@@ -56,9 +56,9 @@ struct AssocTypeErasedInLambdaBody {
   static Nat go(const Nat &_x);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -115,7 +115,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -139,17 +139,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -209,18 +208,18 @@ template <Mon MonI, typename A> typename MonI::template m<A> ret(const A &x) {
   return MonI::template ret<A>(x);
 }
 
-template <Mon MonI, typename A, typename B, typename F1>
-typename MonI::template m<B> bind0(typename MonI::template m<A> x, F1 &&x0) {
+template <Mon MonI, typename A, typename B, typename F>
+typename MonI::template m<B> bind0(typename MonI::template m<A> x, F &&x0) {
   return MonI::template bind0<A, B>(std::move(x), x0);
 }
 
 struct MonId {
-  template <typename CraneA0> using m = Id<CraneA0>;
+  template <typename A0> using m = Id<A0>;
 
-  template <typename CraneA0> static Id<CraneA0> ret(CraneA0 a) { return a; }
+  template <typename A0> static Id<A0> ret(A0 a) { return a; }
 
-  template <typename CraneA0, typename CraneA1>
-  static Id<CraneA1> bind0(Id<CraneA0> ma, crane::fn<Id<CraneA1>(CraneA0)> k) {
+  template <typename A0, typename A1>
+  static Id<A1> bind0(Id<A0> ma, crane::fn<Id<A1>(A0)> k) {
     return k(std::move(ma));
   }
 };

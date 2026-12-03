@@ -21,11 +21,10 @@ LoadProgram::load_program(LoadProgram::state s, uint64_t base,
                           const List<uint64_t> &bytes) {
   if (std::holds_alternative<List<uint64_t>::Nil>(bytes.v())) {
     return s;
-  } else {
-    const auto &[b, rest] = std::get<List<uint64_t>::Cons>(bytes.v());
-    return load_program(execute_wpm(set_prom_params(s, base, b, true)),
-                        base + 1, *rest);
   }
+  const auto &[b, rest] = std::get<List<uint64_t>::Cons>(bytes.v());
+  return load_program(execute_wpm(set_prom_params(s, base, b, true)), base + 1,
+                      *rest);
 }
 
 LoadProgram::state_extended
@@ -57,8 +56,7 @@ LoadProgram::load_program_simple(LoadProgram::state_simple s,
                                  const List<uint64_t> &bytes) {
   if (std::holds_alternative<List<uint64_t>::Nil>(bytes.v())) {
     return s;
-  } else {
-    const auto &[b, rest] = std::get<List<uint64_t>::Cons>(bytes.v());
-    return load_program_simple(write_byte(s, b), *rest);
   }
+  const auto &[b, rest] = std::get<List<uint64_t>::Cons>(bytes.v());
+  return load_program_simple(write_byte(s, b), *rest);
 }

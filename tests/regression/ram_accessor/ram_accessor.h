@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -79,18 +79,16 @@ struct RamAccessor {
     if (n == 0) {
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(x, crane::shared_child(xs));
       }
+      const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(x, crane::shared_child(xs));
     } else {
       uint64_t n_ = n - 1;
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
+      const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(y, update_nth<A>(n_, x, *ys));
     }
   }
 
@@ -126,21 +124,18 @@ struct RamAccessor {
     List<uint64_t> state_rom;
   };
 
-  [[gnu::used]] static inline const ram_reg empty_reg =
-      ram_reg{ListDef::repeat<uint64_t>(UINT64_C(0), 16),
-              ListDef::repeat<uint64_t>(UINT64_C(0), 4)};
+  [[gnu::used]] static inline const ram_reg empty_reg = ram_reg{
+      ListDef::repeat<uint64_t>(0, 16), ListDef::repeat<uint64_t>(0, 4)};
   [[gnu::used]] static inline const ram_chip empty_chip =
-      ram_chip{ListDef::repeat<ram_reg>(empty_reg, 4), UINT64_C(0)};
+      ram_chip{ListDef::repeat<ram_reg>(empty_reg, 4), 0};
   [[gnu::used]] static inline const ram_bank empty_bank =
       ram_bank{ListDef::repeat<ram_chip>(empty_chip, 4)};
   static inline const List<ram_bank> empty_ram =
       ListDef::repeat<ram_bank>(empty_bank, 4);
-  static inline const ram_sel default_sel =
-      ram_sel{UINT64_C(0), UINT64_C(0), UINT64_C(0), UINT64_C(0)};
-  static inline const state init_state =
-      state{ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(0), false,
-            UINT64_C(0), List<uint64_t>::nil(), empty_ram, default_sel,
-            ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
+  static inline const ram_sel default_sel = ram_sel{0, 0, 0, 0};
+  static inline const state init_state = state{
+      ListDef::repeat<uint64_t>(0, 16), 0, false, 0, List<uint64_t>::nil(),
+      empty_ram, default_sel, ListDef::repeat<uint64_t>(0, 8)};
   static uint64_t get_main(const ram_reg &rg, uint64_t i);
   static uint64_t get_stat(const ram_reg &rg, uint64_t i);
   static ram_reg upd_main_in_reg(const ram_reg &rg, uint64_t i, uint64_t v);
@@ -177,17 +172,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

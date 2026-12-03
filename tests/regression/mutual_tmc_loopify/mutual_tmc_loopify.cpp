@@ -1,7 +1,7 @@
 #include "mutual_tmc_loopify.h"
 
 MutualTmcLoopify::mylist MutualTmcLoopify::evens(const Nat &n) {
-  // Explicit stack for the non-tail recursion of evens.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Nat *n;
   };
@@ -26,9 +26,8 @@ MutualTmcLoopify::mylist MutualTmcLoopify::evens(const Nat &n) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [n_ptr] = std::move(std::get<_call>(_popped));
+      const Nat &n = *std::get<_call>(_popped).n;
       _stack.pop_back();
-      const Nat &n = *n_ptr;
       if (std::holds_alternative<Nat::O>(n.v())) {
         _result = mylist::mnil();
       } else {
@@ -37,9 +36,8 @@ MutualTmcLoopify::mylist MutualTmcLoopify::evens(const Nat &n) {
         _stack.emplace_back(_call_odds_entry{k.get()});
       }
     } else if (std::holds_alternative<_call_odds_entry>(_popped)) {
-      auto [n0_ptr] = std::move(std::get<_call_odds_entry>(_popped));
+      const Nat &n0 = *std::get<_call_odds_entry>(_popped).n0;
       _stack.pop_back();
-      const Nat &n0 = *n0_ptr;
       if (std::holds_alternative<Nat::O>(n0.v())) {
         _result = mylist::mnil();
       } else {
@@ -63,17 +61,15 @@ MutualTmcLoopify::mylist MutualTmcLoopify::evens(const Nat &n) {
 MutualTmcLoopify::mylist MutualTmcLoopify::odds(const Nat &n) {
   if (std::holds_alternative<Nat::O>(n.v())) {
     return mylist::mnil();
-  } else {
-    const auto &[k] = std::get<Nat::S>(n.v());
-    return mylist::mcons(n, evens(*k));
   }
+  const auto &[k] = std::get<Nat::S>(n.v());
+  return mylist::mcons(n, evens(*k));
 }
 
 Nat MutualTmcLoopify::len(const MutualTmcLoopify::mylist &l) {
   if (std::holds_alternative<MutualTmcLoopify::mylist::Mnil>(l.v())) {
     return Nat::o();
-  } else {
-    const auto &[_, r] = std::get<MutualTmcLoopify::mylist::Mcons>(l.v());
-    return Nat::s(len(*r));
   }
+  const auto &[_, r] = std::get<MutualTmcLoopify::mylist::Mcons>(l.v());
+  return Nat::s(len(*r));
 }

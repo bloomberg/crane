@@ -18,10 +18,11 @@
 #include <utility>
 #include <variant>
 #define CRANE_NON_ATOMIC_RC 1
+#include "crane_fn.h"
 #include "rc.h"
 #include "small_vector.h"
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -84,32 +85,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     crane::rc<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = crane::make_rc<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = crane::make_rc<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = crane::make_rc<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = crane::make_rc<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -198,9 +193,9 @@ struct ReuseForcedViews {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -226,9 +221,8 @@ struct ReuseForcedViews {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -237,18 +231,17 @@ struct ReuseForcedViews {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [n, t0, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [n, t0, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{n, std::move(t0), &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [n, t0, t1_ptr, tree_rect_result] =
+        const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [n, t0, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _result =
             f0(n, *t0, std::move(tree_rect_result), t1, std::move(_result));
       }
@@ -256,8 +249,8 @@ struct ReuseForcedViews {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 

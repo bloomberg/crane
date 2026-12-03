@@ -4,23 +4,21 @@ ClosureMapEscape::mylist<crane::fn<uint64_t(uint64_t)>>
 ClosureMapEscape::map_to_adders(const ClosureMapEscape::mylist<uint64_t> &l) {
   if (std::holds_alternative<ClosureMapEscape::mylist<uint64_t>::Mynil>(l.v())) {
     return mylist<crane::fn<uint64_t(uint64_t)>>::mynil();
-  } else {
-    const auto &[h, t] =
-        std::get<ClosureMapEscape::mylist<uint64_t>::Mycons>(l.v());
-    const ClosureMapEscape::mylist<uint64_t> &t_value = *t;
-    auto add_impl = [=](auto &_self_add, uint64_t x) -> uint64_t {
-      if (x == 0) {
-        return h;
-      }
-      uint64_t x_ = x - 1;
-      return _self_add(_self_add, x_) + 1;
-    };
-    auto add = [=, add_impl = std::move(add_impl)](uint64_t x) -> uint64_t {
-      return add_impl(add_impl, x);
-    };
-    return mylist<crane::fn<uint64_t(uint64_t)>>::mycons(std::move(add),
-                                                         map_to_adders(t_value));
   }
+  const auto &[h, t] =
+      std::get<ClosureMapEscape::mylist<uint64_t>::Mycons>(l.v());
+  auto add_impl = [=](auto &_self_add, uint64_t x) -> uint64_t {
+    if (x == 0) {
+      return h;
+    }
+    uint64_t x_ = x - 1;
+    return _self_add(_self_add, x_) + 1;
+  };
+  auto add = [=, add_impl = std::move(add_impl)](uint64_t x) -> uint64_t {
+    return add_impl(add_impl, x);
+  };
+  return mylist<crane::fn<uint64_t(uint64_t)>>::mycons(std::move(add),
+                                                       map_to_adders(*t));
 }
 
 uint64_t ClosureMapEscape::apply_first(
@@ -30,12 +28,11 @@ uint64_t ClosureMapEscape::apply_first(
           ClosureMapEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
           fns.v())) {
     return 0;
-  } else {
-    const auto &[f, _] = std::get<
-        ClosureMapEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
-        fns.v());
-    return f(arg);
   }
+  const auto &[f, _] =
+      std::get<ClosureMapEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+          fns.v());
+  return f(arg);
 }
 
 uint64_t ClosureMapEscape::sum_apply(
@@ -45,10 +42,9 @@ uint64_t ClosureMapEscape::sum_apply(
           ClosureMapEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
           fns.v())) {
     return 0;
-  } else {
-    const auto &[f, rest] = std::get<
-        ClosureMapEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
-        fns.v());
-    return f(arg) + sum_apply(*rest, arg);
   }
+  const auto &[f, rest] =
+      std::get<ClosureMapEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+          fns.v());
+  return f(arg) + sum_apply(*rest, arg);
 }

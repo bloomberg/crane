@@ -89,9 +89,9 @@ struct HofTreeLoopify {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree<A> &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename A, typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree<A> &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<A> *t;
     };
@@ -117,9 +117,8 @@ struct HofTreeLoopify {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree<A> &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree<A> &t = *t_ptr;
         if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -128,18 +127,17 @@ struct HofTreeLoopify {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, y, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree<A> &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, y, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree<A> &t1 = *t1_ptr;
         _stack.emplace_back(_after_second_tree_rect{std::move(t0), std::move(y),
                                                     &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, y, t1_ptr, tree_rect_result] =
+        const tree<A> &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, y, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree<A> &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), y, t1, std::move(_result));
       }
@@ -147,17 +145,17 @@ struct HofTreeLoopify {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree<A> &t) {
+  template <typename A, typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree<A> &t) {
     return tree_rect<A, P>(std::move(f), f0, t);
   }
 
   static tree<uint64_t> depth_tree(uint64_t n);
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, A &>
-  static tree<B> tree_map(F0 &&f, const tree<A> &t) {
-    // Explicit stack for the non-tail recursion of tree_map.
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, A &>
+  static tree<B> tree_map(F &&f, const tree<A> &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<A> *t;
     };
@@ -180,9 +178,8 @@ struct HofTreeLoopify {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree<A> &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree<A> &t = *t_ptr;
         if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
           _result = tree<B>::leaf();
         } else {
@@ -191,9 +188,9 @@ struct HofTreeLoopify {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_map>(_popped)) {
-        auto [x, r_ptr] = std::move(std::get<_after_first_tree_map>(_popped));
+        const tree<A> &r = *std::get<_after_first_tree_map>(_popped).r;
+        auto [x, _] = std::move(std::get<_after_first_tree_map>(_popped));
         _stack.pop_back();
-        const tree<A> &r = *r_ptr;
         _stack.emplace_back(
             _after_second_tree_map{std::move(x), std::move(_result)});
         _stack.emplace_back(_call{&r});
@@ -208,10 +205,10 @@ struct HofTreeLoopify {
     return _result;
   }
 
-  template <typename A, typename B, typename F1>
-    requires std::is_invocable_r_v<B, F1 &, B &&, A &, B &&>
-  static B tree_fold(B base, F1 &&f, const tree<A> &t) {
-    // Explicit stack for the non-tail recursion of tree_fold.
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, B &&, A &, B &&>
+  static B tree_fold(B base, F &&f, const tree<A> &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<A> *t;
     };
@@ -234,9 +231,8 @@ struct HofTreeLoopify {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree<A> &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree<A> &t = *t_ptr;
         if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
           _result = base;
         } else {
@@ -245,9 +241,9 @@ struct HofTreeLoopify {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_fold>(_popped)) {
-        auto [x, r_ptr] = std::move(std::get<_after_first_tree_fold>(_popped));
+        const tree<A> &r = *std::get<_after_first_tree_fold>(_popped).r;
+        auto [x, _] = std::move(std::get<_after_first_tree_fold>(_popped));
         _stack.pop_back();
-        const tree<A> &r = *r_ptr;
         _stack.emplace_back(
             _after_second_tree_fold{std::move(x), std::move(_result)});
         _stack.emplace_back(_call{&r});
@@ -261,10 +257,10 @@ struct HofTreeLoopify {
     return _result;
   }
 
-  template <typename A, typename B, typename C, typename F0>
-    requires std::is_invocable_r_v<C, F0 &, A &, B &>
-  static tree<C> tree_zip_with(F0 &&f, const tree<A> &t1, const tree<B> &t2) {
-    // Explicit stack for the non-tail recursion of tree_zip_with.
+  template <typename A, typename B, typename C, typename F>
+    requires std::is_invocable_r_v<C, F &, A &, B &>
+  static tree<C> tree_zip_with(F &&f, const tree<A> &t1, const tree<B> &t2) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<B> *t2;
       const tree<A> *t1;
@@ -291,10 +287,9 @@ struct HofTreeLoopify {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t2_ptr, t1_ptr] = std::move(std::get<_call>(_popped));
+        const tree<B> &t2 = *std::get<_call>(_popped).t2;
+        const tree<A> &t1 = *std::get<_call>(_popped).t1;
         _stack.pop_back();
-        const tree<B> &t2 = *t2_ptr;
-        const tree<A> &t1 = *t1_ptr;
         if (std::holds_alternative<typename tree<A>::Leaf>(t1.v())) {
           _result = tree<C>::leaf();
         } else {
@@ -309,11 +304,11 @@ struct HofTreeLoopify {
           }
         }
       } else if (std::holds_alternative<_after_first_tree_zip_with>(_popped)) {
-        auto [x1, r1_ptr, x2, r2_ptr] =
+        const tree<A> &r1 = *std::get<_after_first_tree_zip_with>(_popped).r1;
+        const tree<B> &r2 = *std::get<_after_first_tree_zip_with>(_popped).r2;
+        auto [x1, _, x2, _] =
             std::move(std::get<_after_first_tree_zip_with>(_popped));
         _stack.pop_back();
-        const tree<A> &r1 = *r1_ptr;
-        const tree<B> &r2 = *r2_ptr;
         _stack.emplace_back(_after_second_tree_zip_with{
             std::move(x1), std::move(x2), std::move(_result)});
         _stack.emplace_back(_call{&r2, &r1});
@@ -328,10 +323,10 @@ struct HofTreeLoopify {
     return _result;
   }
 
-  template <typename A, typename B, typename S, typename F0>
-  static std::pair<S, tree<B>> tree_map_accum(F0 &&f, const S &acc,
+  template <typename A, typename B, typename S, typename F>
+  static std::pair<S, tree<B>> tree_map_accum(F &&f, const S &acc,
                                               const tree<A> &t) {
-    // Explicit stack for the non-tail recursion of tree_map_accum.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<A> *t;
       S acc;
@@ -355,9 +350,9 @@ struct HofTreeLoopify {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr, acc] = std::move(std::get<_call>(_popped));
+        const tree<A> &t = *std::get<_call>(_popped).t;
+        auto [_, acc] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<A> &t = *t_ptr;
         if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
           _result = std::make_pair(std::move(acc), tree<B>::leaf());
         } else {
@@ -366,10 +361,9 @@ struct HofTreeLoopify {
           _stack.emplace_back(_call{l.get(), std::move(acc)});
         }
       } else if (std::holds_alternative<_after_first_tree_map_accum>(_popped)) {
-        auto [x, r_ptr] =
-            std::move(std::get<_after_first_tree_map_accum>(_popped));
+        const tree<A> &r = *std::get<_after_first_tree_map_accum>(_popped).r;
+        auto [x, _] = std::move(std::get<_after_first_tree_map_accum>(_popped));
         _stack.pop_back();
-        const tree<A> &r = *r_ptr;
         auto [acc1, l_] = std::move(_result);
         auto [acc2, x_] = f(std::move(acc1), x);
         _stack.emplace_back(
@@ -389,22 +383,19 @@ struct HofTreeLoopify {
   }
 
   static inline const tree<uint64_t> small_tree = tree<uint64_t>::node(
-      tree<uint64_t>::node(
-          tree<uint64_t>::node(tree<uint64_t>::leaf(), UINT64_C(1),
-                               tree<uint64_t>::leaf()),
-          UINT64_C(2), tree<uint64_t>::node(tree<uint64_t>::leaf(), UINT64_C(3),
-                                            tree<uint64_t>::leaf())),
-      UINT64_C(4),
-      tree<uint64_t>::node(
-          tree<uint64_t>::node(tree<uint64_t>::leaf(), UINT64_C(5),
-                               tree<uint64_t>::leaf()),
-          UINT64_C(6), tree<uint64_t>::node(tree<uint64_t>::leaf(), UINT64_C(7),
-                                            tree<uint64_t>::leaf())));
+      tree<uint64_t>::node(tree<uint64_t>::node(tree<uint64_t>::leaf(), 1,
+                                                tree<uint64_t>::leaf()),
+                           2, tree<uint64_t>::node(tree<uint64_t>::leaf(), 3,
+                                                   tree<uint64_t>::leaf())),
+      4, tree<uint64_t>::node(tree<uint64_t>::node(tree<uint64_t>::leaf(), 5,
+                                                   tree<uint64_t>::leaf()),
+                              6, tree<uint64_t>::node(tree<uint64_t>::leaf(), 7,
+                                                      tree<uint64_t>::leaf())));
   static inline const tree<uint64_t> mapped = tree_map<uint64_t, uint64_t>(
       [](uint64_t x) { return x * 2; },
       small_tree);
   static inline const uint64_t folded = tree_fold<uint64_t, uint64_t>(
-      UINT64_C(0),
+      0,
       [](uint64_t l, uint64_t x, uint64_t r) { return l + x + r; },
       small_tree);
   static inline const tree<uint64_t> zipped =
@@ -415,7 +406,7 @@ struct HofTreeLoopify {
   static inline const std::pair<uint64_t, tree<uint64_t>> accum =
       tree_map_accum<uint64_t, uint64_t, uint64_t>(
           [](uint64_t s, uint64_t x) { return std::make_pair(s + x, s); },
-          UINT64_C(0),
+          0,
           small_tree);
   static inline const tree<uint64_t> deep = depth_tree(50000);
 };

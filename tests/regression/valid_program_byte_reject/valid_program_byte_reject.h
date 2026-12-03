@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,14 +72,12 @@ public:
 
   /// find whether a boolean function is satisfied by all the elements of a
   /// list.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<bool, F0 &, A &>
-  bool forallb(F0 &&f) const {
+  template <typename F>
+    requires std::is_invocable_r_v<bool, F &, A &>
+  bool forallb(F &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of forallb.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -97,11 +95,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = true;
         } else {
-          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[a, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_forallb{a});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -115,29 +112,20 @@ public:
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
 struct ValidProgramByteReject {
   static bool valid_program(const List<uint64_t> &bytes);
-  static inline const bool t = valid_program(List<uint64_t>::cons(
-      UINT64_C(0), List<uint64_t>::cons(UINT64_C(256), List<uint64_t>::nil())));
+  static inline const bool t =
+      valid_program(List<uint64_t>::cons(
+          0, List<uint64_t>::cons(256, List<uint64_t>::nil())));
 };

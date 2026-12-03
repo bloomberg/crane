@@ -34,7 +34,7 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};
@@ -101,7 +101,7 @@ struct PairMixBde {
     bsl::pair<unsigned int, List<unsigned int>> acc =
         bsl::pair<unsigned int, List<unsigned int>>(1u,
                                                     List<unsigned int>::nil());
-    if (bsl::holds_alternative<List<bool>::Nil>(l.v_mut())) {
+    if (bsl::holds_alternative<List<bool>::Nil>(l.v())) {
       return bsl::pair<unsigned int, List<unsigned int>>(
           4u, List<unsigned int>::nil());
     } else {

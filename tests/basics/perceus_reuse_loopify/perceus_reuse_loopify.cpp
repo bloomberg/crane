@@ -1,24 +1,20 @@
 #include "perceus_reuse_loopify.h"
 
 R::lst R::rev_append1(const R::lst &l, R::lst acc) {
-  // Tail recursion as a loop.
   R::lst cur_acc = std::move(acc);
   const R::lst *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<R::lst::Nil>(cur_l->v())) {
-      return cur_acc;
-    } else {
-      const auto &[x, xs] = std::get<R::lst::Cons>(cur_l->v());
-      cur_acc = lst::cons(x, std::move(cur_acc));
-      cur_l = xs.get();
-    }
+  while (const auto *c = std::get_if<R::lst::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    cur_acc = lst::cons(x, std::move(cur_acc));
+    cur_l = xs.get();
   }
+  return cur_acc;
 }
 
 R::lst R::rev1(const R::lst &l) { return rev_append1(l, lst::nil()); }
 
 uint64_t R::sum1(const R::lst &l) {
-  // Explicit stack for the non-tail recursion of sum1.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const R::lst *l;
   };
@@ -34,9 +30,8 @@ uint64_t R::sum1(const R::lst &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const R::lst &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const R::lst &l = *l_ptr;
       if (std::holds_alternative<R::lst::Nil>(l.v())) {
         _result = 0;
       } else {

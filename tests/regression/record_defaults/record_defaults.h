@@ -11,8 +11,7 @@ struct RecordDefaults {
     bool cfg_debug;
   };
 
-  static inline const Config default_config =
-      Config{UINT64_C(80), UINT64_C(24), UINT64_C(1), false};
+  static inline const Config default_config = Config{80, 24, 1, false};
   static Config set_width(uint64_t w, const Config &c);
   static Config set_debug(bool d, const Config &c);
 

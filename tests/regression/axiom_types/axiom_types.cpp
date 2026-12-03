@@ -17,7 +17,7 @@ AxiomTypes::MysteryType AxiomTypes::use_axiom() {
 }
 
 AxiomTypes::AxiomRecord AxiomTypes::make_axiom_record() {
-  return AxiomRecord{UINT64_C(42), mystery_value()};
+  return AxiomRecord{42, mystery_value()};
 }
 
 AxiomTypes::MysteryType

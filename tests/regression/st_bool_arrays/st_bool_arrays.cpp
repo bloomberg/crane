@@ -2,7 +2,7 @@
 
 uint64_t STBoolArrays::count_true(std::span<const bool> arr, uint64_t i,
                                   uint64_t n) {
-  // Explicit stack for the non-tail recursion of count_true.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t i;
@@ -39,7 +39,6 @@ uint64_t STBoolArrays::count_true(std::span<const bool> arr, uint64_t i,
 }
 
 void STBoolArrays::set_from(std::span<bool> arr, uint64_t i, uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
     arr[i] = true;
     --n;
@@ -48,7 +47,6 @@ void STBoolArrays::set_from(std::span<bool> arr, uint64_t i, uint64_t n) {
 }
 
 void STBoolArrays::ping_pong(std::span<bool> a, std::span<bool> b, uint64_t n) {
-  // Tail recursion as a loop.
   std::span<bool> cur_b = b;
   std::span<bool> cur_a = a;
   while (n != 0) {
@@ -64,25 +62,23 @@ void STBoolArrays::ping_pong(std::span<bool> a, std::span<bool> b, uint64_t n) {
 
 void STBoolArrays::ping_pong_nat(std::span<uint64_t> a, std::span<uint64_t> b,
                                  uint64_t n) {
-  // Tail recursion as a loop.
   std::span<uint64_t> cur_b = b;
   std::span<uint64_t> cur_a = a;
   while (n != 0) {
-    cur_a[n] = UINT64_C(1);
+    cur_a[n] = 1;
     std::span<uint64_t> _next_b = cur_a;
     std::span<uint64_t> _next_a = cur_b;
     --n;
     cur_b = std::move(_next_b);
     cur_a = std::move(_next_a);
   }
-  cur_a[0] = UINT64_C(1);
+  cur_a[0] = 1;
 }
 
-void STBoolArrays::mark_all(std::shared_ptr<std::valarray<bool>> arr,
+void STBoolArrays::mark_all(const std::shared_ptr<std::valarray<bool>> &arr,
                             const List<uint64_t> &xs) {
   ST::for_each_with<uint64_t, std::monostate>(
-      xs, std::monostate{},
-      [=, arr = std::move(arr)](std::monostate, uint64_t x) {
+      xs, std::monostate{}, [=](std::monostate, uint64_t x) {
         (*arr)[x] = true;
         return std::monostate{};
       });
@@ -100,11 +96,11 @@ STBoolArrays::flip_keep(const std::shared_ptr<std::valarray<bool>> &arr,
 
 std::pair<std::pair<List<bool>, List<bool>>, uint64_t>
 STBoolArrays::bools(uint64_t n) {
-  std::valarray<bool> a(false, static_cast<std::size_t>(n));
+  std::valarray<bool> a(false, n);
   std::shared_ptr<std::valarray<bool>> b =
-      std::make_shared<std::valarray<bool>>(false, static_cast<std::size_t>(n));
+      std::make_shared<std::valarray<bool>>(false, n);
   ping_pong(a, *b, 3);
-  mark_all(b, List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil()));
+  mark_all(b, List<uint64_t>::cons(4, List<uint64_t>::nil()));
   through_alias(a);
   set_from(a, 5, 1);
   std::shared_ptr<std::valarray<bool>> c = flip_keep(b, 0);
@@ -118,10 +114,10 @@ STBoolArrays::bools(uint64_t n) {
 
 std::pair<std::pair<uint64_t, List<uint64_t>>, List<uint64_t>>
 STBoolArrays::nats(uint64_t n) {
-  std::vector<uint64_t> a(4uz, UINT64_C(0));
-  std::vector<uint64_t> b(4uz, UINT64_C(0));
+  std::vector<uint64_t> a(4, 0);
+  std::vector<uint64_t> b(4, 0);
   ping_pong_nat(a, b, 3);
-  std::vector<uint64_t> c(3uz, n);
+  std::vector<uint64_t> c(3, n);
   uint64_t x = first<uint64_t>(c);
   List<uint64_t> la = ST::array_to_list<uint64_t>(a);
   return std::make_pair(std::make_pair(x, std::move(la)),

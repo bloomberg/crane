@@ -15,9 +15,9 @@ struct CofixNestedEponymousUndefined {
   struct Stream {
     struct stream {
       // TYPES
-      template <typename CraneS0 = stream> struct Scons_ {
+      template <typename S0 = stream> struct Scons_ {
         uint64_t a0;
-        CraneS0 a1;
+        S0 a1;
       };
 
       using Scons = Scons_<>;
@@ -55,22 +55,22 @@ struct CofixNestedEponymousUndefined {
       const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
       const uint64_t &hd() const & {
-        const auto &[x, _] = std::get<stream::Scons>(this->v());
+        const auto &[x, _] = std::get<Scons>(this->v());
         return x;
       }
 
       uint64_t hd() const && {
-        const auto &[x, _] = std::get<stream::Scons>(this->v());
+        const auto &[x, _] = std::get<Scons>(this->v());
         return x;
       }
 
       const stream &tl() const & {
-        const auto &[_, t] = std::get<stream::Scons>(this->v());
+        const auto &[_, t] = std::get<Scons>(this->v());
         return t;
       }
 
       stream tl() const && {
-        const auto &[_, t] = std::get<stream::Scons>(this->v());
+        const auto &[_, t] = std::get<Scons>(this->v());
         return t;
       }
     };

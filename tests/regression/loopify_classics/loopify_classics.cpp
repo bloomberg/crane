@@ -1,7 +1,7 @@
 #include "loopify_classics.h"
 
 uint64_t LoopifyClassics::factorial(uint64_t n) {
-  // Explicit stack for the non-tail recursion of factorial.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -36,7 +36,7 @@ uint64_t LoopifyClassics::factorial(uint64_t n) {
 }
 
 uint64_t LoopifyClassics::fib(uint64_t n) {
-  // Explicit stack for the non-tail recursion of fib.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -85,7 +85,7 @@ uint64_t LoopifyClassics::fib(uint64_t n) {
 }
 
 uint64_t LoopifyClassics::ack_fuel(uint64_t fuel, uint64_t m, uint64_t n) {
-  // Explicit stack for the non-tail recursion of ack_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t m;
@@ -114,19 +114,16 @@ uint64_t LoopifyClassics::ack_fuel(uint64_t fuel, uint64_t m, uint64_t n) {
           _result = n + UINT64_C(1);
         } else if (n == UINT64_C(0)) {
           _stack.emplace_back(
-              _call{UINT64_C(1), std::sub_sat<uint64_t>(m, UINT64_C(1)),
-                    fuel_});
+              _call{UINT64_C(1), std::sub_sat<uint64_t>(m, 1), fuel_});
         } else {
           _stack.emplace_back(_after_first_ack_fuel{m, fuel_});
-          _stack.emplace_back(
-              _call{std::sub_sat<uint64_t>(n, UINT64_C(1)), m, fuel_});
+          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), m, fuel_});
         }
       }
     } else {
       auto [m, fuel_] = std::move(std::get<_after_first_ack_fuel>(_popped));
       _stack.pop_back();
-      _stack.emplace_back(
-          _call{_result, std::sub_sat<uint64_t>(m, UINT64_C(1)), fuel_});
+      _stack.emplace_back(_call{_result, std::sub_sat<uint64_t>(m, 1), fuel_});
     }
   }
   return _result;
@@ -137,7 +134,7 @@ uint64_t LoopifyClassics::ack(uint64_t m, uint64_t n) {
 }
 
 uint64_t LoopifyClassics::binomial_fuel(uint64_t fuel, uint64_t n, uint64_t k) {
-  // Explicit stack for the non-tail recursion of binomial_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t k;
     uint64_t n;
@@ -172,9 +169,8 @@ uint64_t LoopifyClassics::binomial_fuel(uint64_t fuel, uint64_t n, uint64_t k) {
           _result = 1;
         } else {
           _stack.emplace_back(_after_first_binomial_fuel{n, k, fuel_});
-          _stack.emplace_back(
-              _call{std::sub_sat<uint64_t>(k, UINT64_C(1)),
-                    std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
+          _stack.emplace_back(_call{std::sub_sat<uint64_t>(k, 1),
+                                    std::sub_sat<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_binomial_fuel>(_popped)) {
@@ -182,8 +178,7 @@ uint64_t LoopifyClassics::binomial_fuel(uint64_t fuel, uint64_t n, uint64_t k) {
           std::move(std::get<_after_first_binomial_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_binomial_fuel{_result});
-      _stack.emplace_back(
-          _call{k, std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
+      _stack.emplace_back(_call{k, std::sub_sat<uint64_t>(n, 1), fuel_});
     } else {
       auto [binomial_fuel_result] =
           std::move(std::get<_after_second_binomial_fuel>(_popped));
@@ -208,15 +203,13 @@ uint64_t LoopifyClassics::pascal(uint64_t row, uint64_t col) {
 }
 
 uint64_t LoopifyClassics::gcd_fuel(uint64_t fuel, uint64_t a, uint64_t b) {
-  // Tail recursion as a loop.
   while (fuel != 0) {
-    uint64_t fuel_ = fuel - 1;
     if (b == 0) {
       return a;
     }
     uint64_t _next_b = b != 0 ? a % b : a;
     uint64_t _next_a = b;
-    fuel = fuel_;
+    --fuel;
     b = _next_b;
     a = _next_a;
   }
@@ -228,7 +221,7 @@ uint64_t LoopifyClassics::gcd(uint64_t a, uint64_t b) {
 }
 
 uint64_t LoopifyClassics::power(uint64_t base, uint64_t exp) {
-  // Explicit stack for the non-tail recursion of power.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t exp;
   };
@@ -260,7 +253,7 @@ uint64_t LoopifyClassics::power(uint64_t base, uint64_t exp) {
 }
 
 uint64_t LoopifyClassics::sum_to(uint64_t n) {
-  // Explicit stack for the non-tail recursion of sum_to.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -295,7 +288,7 @@ uint64_t LoopifyClassics::sum_to(uint64_t n) {
 }
 
 uint64_t LoopifyClassics::sum_squares(uint64_t n) {
-  // Explicit stack for the non-tail recursion of sum_squares.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

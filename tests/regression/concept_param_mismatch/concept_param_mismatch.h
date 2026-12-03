@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -80,11 +80,11 @@ concept C = requires {
 
 struct ConceptParamMismatch {
   struct cNat {
-    constexpr static uint64_t f(std::pair<uint64_t, uint64_t> p) {
+    static constexpr uint64_t f(std::pair<uint64_t, uint64_t> p) {
       return p.first + p.second;
     }
 
-    constexpr static uint64_t g(uint64_t x) { return x + 1; }
+    static constexpr uint64_t g(uint64_t x) { return x + 1; }
 
     static uint64_t h(List<uint64_t>, uint64_t e) { return e; }
   };

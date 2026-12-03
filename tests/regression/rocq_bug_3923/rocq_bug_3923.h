@@ -4,7 +4,7 @@
 #include <concepts>
 #include <stdexcept>
 
-/// unit is a singleton datatype with sole inhabitant `tt`
+/// `unit` is a singleton datatype with sole inhabitant `tt`.
 enum class Unit { TT };
 template <typename M>
 concept TRIVIAL = requires {

@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -34,17 +34,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -102,19 +101,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -145,7 +143,7 @@ template <SEM S> struct Make {
 
   /// Build an entry from a concrete index and a predicate lambda. The lambda is
   /// stored at the erased type `pred_ty (a, [])` = `std::any`.
-  template <typename F1> static entry mk(typename S::idx a, F1 &&f) {
+  template <typename F> static entry mk(typename S::idx a, F &&f) {
     return SigT<prod2, crane::obj>::existt(
         std::make_pair(std::move(a), List<typename S::idx>::nil()),
         crane_erase_fn(f));
@@ -154,18 +152,15 @@ template <SEM S> struct Make {
   /// Look up + apply: destructure the entry and apply the stored predicate.
   /// Here the projected `f` has C++ static type `std::any`, so Crane emits
   /// `any_cast<std::function<...>>(f)(...)` — the failing cast.
-  template <typename F1>
+  template <typename F>
   static bool run(const SigT<std::pair<typename S::idx, List<typename S::idx>>,
                              crane::obj> &e,
-                  F1 &&arg) {
+                  F &&arg) {
     const auto &[x, f] = e;
     const auto &[a, _] = x;
-    if (crane::any_cast<bool>(
-            crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(
-                crane_call_erased(arg, a)))) {
-      return true;
-    }
-    return false;
+    return crane::any_cast<bool>(
+        crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(
+            crane_call_erased(arg, a)));
   }
 };
 

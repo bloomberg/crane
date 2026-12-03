@@ -5,15 +5,17 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <iostream>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -41,6 +43,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -75,11 +85,9 @@ public:
 
 struct EffectPoly {
   /// 1. Polymorphic monadic map
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, A &&>
-  static B map_result(F0 &&f, const A &m) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, A &&>
+  static B map_result(F &&f, const A &m) {
     A a = m;
     return f(std::move(a));
   }
@@ -103,14 +111,13 @@ struct EffectPoly {
   static void test_sequence_void();
 
   /// 6. Polymorphic fold over itree results
-  template <typename A, typename B, typename F0>
-  static A fold_m(F0 &&f, const A &init, const List<B> &xs) {
+  template <typename A, typename B, typename F>
+  static A fold_m(F &&f, const A &init, const List<B> &xs) {
     if (std::holds_alternative<typename List<B>::Nil>(xs.v())) {
       return init;
-    } else {
-      const auto &[x, rest] = std::get<typename List<B>::Cons>(xs.v());
-      return fold_m<A, B>(f, f(init, x), *rest);
     }
+    const auto &[x, rest] = std::get<typename List<B>::Cons>(xs.v());
+    return fold_m<A, B>(f, f(init, x), *rest);
   }
 
   static uint64_t sum_with_logging(uint64_t acc, uint64_t n);

@@ -2,7 +2,7 @@
 
 uint64_t
 MemSafetyProbe15::sum_list(const MemSafetyProbe15::mylist<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of sum_list.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe15::mylist<uint64_t> *l;
   };
@@ -18,9 +18,8 @@ MemSafetyProbe15::sum_list(const MemSafetyProbe15::mylist<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe15::mylist<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe15::mylist<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<MemSafetyProbe15::mylist<uint64_t>::Mynil>(
               l.v())) {
         _result = 0;
@@ -41,7 +40,7 @@ MemSafetyProbe15::sum_list(const MemSafetyProbe15::mylist<uint64_t> &l) {
 
 MemSafetyProbe15::mylist<uint64_t>
 MemSafetyProbe15::flatten(const MemSafetyProbe15::tree &t) {
-  // Explicit stack for the non-tail recursion of flatten.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe15::tree *t;
   };
@@ -64,9 +63,8 @@ MemSafetyProbe15::flatten(const MemSafetyProbe15::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe15::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe15::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe15::tree::Leaf>(t.v())) {
         _result = mylist<uint64_t>::mynil();
       } else {
@@ -75,9 +73,10 @@ MemSafetyProbe15::flatten(const MemSafetyProbe15::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_flatten>(_popped)) {
-      auto [v, r_ptr] = std::move(std::get<_after_first_flatten>(_popped));
+      const MemSafetyProbe15::tree &r =
+          *std::get<_after_first_flatten>(_popped).r;
+      auto [v, _] = std::move(std::get<_after_first_flatten>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe15::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_flatten{v, std::move(_result)});
       _stack.emplace_back(_call{&r});
     } else {
@@ -92,7 +91,7 @@ MemSafetyProbe15::flatten(const MemSafetyProbe15::tree &t) {
 
 MemSafetyProbe15::mylist<uint64_t>
 MemSafetyProbe15::subtree_sums(const MemSafetyProbe15::tree &t) {
-  // Explicit stack for the non-tail recursion of subtree_sums.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe15::tree *t;
   };
@@ -118,9 +117,8 @@ MemSafetyProbe15::subtree_sums(const MemSafetyProbe15::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe15::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe15::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe15::tree::Leaf>(t.v())) {
         _result = mylist<uint64_t>::mynil();
       } else {
@@ -129,18 +127,19 @@ MemSafetyProbe15::subtree_sums(const MemSafetyProbe15::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_subtree_sums>(_popped)) {
-      auto [l, v, r_ptr] =
-          std::move(std::get<_after_first_subtree_sums>(_popped));
+      const MemSafetyProbe15::tree &r =
+          *std::get<_after_first_subtree_sums>(_popped).r;
+      auto [l, v, _] = std::move(std::get<_after_first_subtree_sums>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe15::tree &r = *r_ptr;
       _stack.emplace_back(
           _after_second_subtree_sums{std::move(l), v, &r, std::move(_result)});
       _stack.emplace_back(_call{&r});
     } else {
-      auto [l, v, r_ptr, subtree_sums_l] =
+      const MemSafetyProbe15::tree &r =
+          *std::get<_after_second_subtree_sums>(_popped).r;
+      auto [l, v, _, subtree_sums_l] =
           std::move(std::get<_after_second_subtree_sums>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe15::tree &r = *r_ptr;
       _result =
           mylist<uint64_t>::mycons(l->tree_sum() + v + r.tree_sum(),
                                    subtree_sums_l.myapp(std::move(_result)));
@@ -163,7 +162,6 @@ MemSafetyProbe15::tree MemSafetyProbe15::left_spine(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<MemSafetyProbe15::tree::Node>(_node.v_mut()).a0;
     --n;
-    continue;
   }
   auto _value = tree::leaf();
   (_write ? *(*_write =
@@ -173,7 +171,7 @@ MemSafetyProbe15::tree MemSafetyProbe15::left_spine(uint64_t n) {
 }
 
 MemSafetyProbe15::tree MemSafetyProbe15::make_tree(uint64_t n) {
-  // Explicit stack for the non-tail recursion of make_tree.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

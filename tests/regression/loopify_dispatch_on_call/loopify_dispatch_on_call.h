@@ -89,9 +89,9 @@ struct LoopifyDispatchOnCall {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -115,9 +115,8 @@ struct LoopifyDispatchOnCall {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -126,25 +125,25 @@ struct LoopifyDispatchOnCall {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [l, r_ptr] = std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree &r = *std::get<_after_first_tree_rect>(_popped).r;
+        auto [l, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &r = *r_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(l), &r, std::move(_result)});
         _stack.emplace_back(_call{&r});
       } else {
-        auto [l, r_ptr, tree_rect_result] =
+        const tree &r = *std::get<_after_second_tree_rect>(_popped).r;
+        auto [l, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &r = *r_ptr;
         _result = f0(*l, std::move(tree_rect_result), r, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 

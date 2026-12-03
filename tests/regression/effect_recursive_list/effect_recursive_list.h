@@ -17,7 +17,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -82,18 +82,15 @@ struct EffectRecursiveList {
   static List<std::string> read_n_lines(uint64_t n);
 
   /// 2. Map a function over a list with effects
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<void, F0 &, const std::string &>
-  static void map_effect(F0 &&f, const List<std::string> &xs) {
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &, const std::string &>
+  static void map_effect(F &&f, const List<std::string> &xs) {
     if (std::holds_alternative<List<std::string>::Nil>(xs.v())) {
       return;
-    } else {
-      const auto &[x, xs_] = std::get<List<std::string>::Cons>(xs.v());
-      f(x);
-      map_effect(f, *xs_);
     }
+    const auto &[x, xs_] = std::get<List<std::string>::Cons>(xs.v());
+    f(x);
+    map_effect(f, *xs_);
   }
 
   /// 3. Fold a list with effects, accumulating a result

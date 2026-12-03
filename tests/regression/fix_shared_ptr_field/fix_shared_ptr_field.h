@@ -6,8 +6,10 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -57,6 +59,14 @@ struct FixSharedPtrField {
       return mylist(Mycons{a0, a1.take()});
     }
 
+    static mylist of(std::initializer_list<uint64_t> xs) {
+      mylist l = mylist::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -87,54 +97,45 @@ struct FixSharedPtrField {
     const variant_t &v() const { return v_; }
 
     /// Local fixpoint captures `h : nat` (POD) and `t : shared_ptr<mylist>`
-    /// from the match on value-type FixSharedPtrField::mylist. Both are
+    /// from the match on value-type `FixSharedPtrField::mylist`. Both are
     /// captured by `&`.
     std::optional<crane::fn<uint64_t(uint64_t)>> make_list_fn() const {
-      if (std::holds_alternative<mylist::Mynil>(this->v())) {
+      if (std::holds_alternative<Mynil>(this->v())) {
         return std::optional<crane::fn<uint64_t(uint64_t)>>();
-      } else {
-        const auto &[h, t] = std::get<mylist::Mycons>(this->v());
-        const mylist &t_value = *t;
-        auto compute_impl = [=, t_value = t_value](auto &_self_compute,
-                                                   uint64_t x) -> uint64_t {
-          if (x == 0) {
-            return h + t_value.mylist_sum();
-          }
-          uint64_t x_ = x - 1;
-          return UINT64_C(1) + _self_compute(_self_compute, x_);
-        };
-        auto compute = [=, compute_impl = std::move(compute_impl)](uint64_t x)
-            -> uint64_t { return compute_impl(compute_impl, x); };
-        return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
-            std::move(compute));
       }
+      const auto &[h, t] = std::get<Mycons>(this->v());
+      const mylist &t_value = *t;
+      auto compute_impl =
+          [=, t_value = t_value](auto &_self_compute, uint64_t x) -> uint64_t {
+            if (x == 0) {
+              return h + t_value.mylist_sum();
+            }
+            uint64_t x_ = x - 1;
+            return UINT64_C(1) + _self_compute(_self_compute, x_);
+          };
+      auto compute =
+          [=, compute_impl = std::move(compute_impl)](uint64_t x) -> uint64_t {
+            return compute_impl(compute_impl, x);
+          };
+      return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
+          std::move(compute));
     }
 
     uint64_t mylist_length() const {
-      // Loop replaces the recursion; _pending counts the calls still to finish.
       std::size_t _pending = 0;
       const mylist *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<mylist::Mynil>(_sv.v())) {
-          uint64_t _result = 0;
-          while (_pending != 0) {
-            ++_result;
-            --_pending;
-          }
-          return _result;
-        } else {
-          const auto &[_, t] = std::get<mylist::Mycons>(_sv.v());
-          ++_pending;
-          cur = t.get();
-        }
+      while (const auto *m = std::get_if<Mycons>(&cur->v())) {
+        const auto &[_, t] = *m;
+        ++_pending;
+        cur = t.get();
       }
+      return _pending;
     }
 
     uint64_t mylist_sum() const {
       const mylist *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist *_self;
       };
@@ -152,11 +153,10 @@ struct FixSharedPtrField {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<mylist::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[h, t] = std::get<mylist::Mycons>(_sv.v());
+            const auto &[h, t] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_sum{h});
             _stack.emplace_back(_call{t.get()});
           }
@@ -169,14 +169,14 @@ struct FixSharedPtrField {
       return _result;
     }
 
-    template <typename P, typename F1> P mylist_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P mylist_rec(P f, F &&f0) const {
       return this->template mylist_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P mylist_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P mylist_rect(P f, F &&f0) const {
       const mylist *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist *_self;
       };
@@ -195,11 +195,10 @@ struct FixSharedPtrField {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<mylist::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[n, m0] = std::get<mylist::Mycons>(_sv.v());
+            const auto &[n, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{n, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -225,15 +224,15 @@ struct FixSharedPtrField {
     static wrapper wrap(mylist a0) { return {std::move(a0)}; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const mylist &>
-  static P wrapper_rect(F0 &&f, const wrapper &w) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const mylist &>
+  static P wrapper_rect(F &&f, const wrapper &w) {
     const auto &[m] = w;
     return f(m);
   }
 
-  template <typename P, typename F0>
-  static P wrapper_rec(F0 &&f, const wrapper &w) {
+  template <typename P, typename F>
+  static P wrapper_rec(F &&f, const wrapper &w) {
     return wrapper_rect<P>(f, w);
   }
 
@@ -241,13 +240,7 @@ struct FixSharedPtrField {
   /// (10+50) + 5 = 65. Bug: h and t captured by `&`, dangle after match scope
   /// ends.
   static inline const uint64_t test1 = []() -> uint64_t {
-    auto _cs =
-        mylist::mycons(
-            UINT64_C(10),
-            mylist::mycons(UINT64_C(20),
-                           mylist::mycons(UINT64_C(30),
-                                          mylist::mynil())))
-            .make_list_fn();
+    auto _cs = mylist::of({10, 20, 30}).make_list_fn();
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(5));
@@ -259,17 +252,10 @@ struct FixSharedPtrField {
   /// `100, 200`, h=100, t=`200`, mylist_sum(t)=200. compute(0) = 100+200 = 300.
   static inline const uint64_t test2 = []() {
     std::optional<crane::fn<uint64_t(uint64_t)>> opt =
-        mylist::mycons(UINT64_C(100),
-                       mylist::mycons(UINT64_C(200),
-                                      mylist::mynil()))
+        mylist::mycons(100,
+                       mylist::mycons(200, mylist::mynil()))
             .make_list_fn();
-    uint64_t noise =
-        mylist::mycons(
-            UINT64_C(1),
-            mylist::mycons(UINT64_C(2),
-                           mylist::mycons(UINT64_C(3),
-                                          mylist::mynil())))
-            .mylist_sum();
+    uint64_t noise = mylist::of({1, 2, 3}).mylist_sum();
     if (opt.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *opt;
       return f(UINT64_C(0));
@@ -281,16 +267,7 @@ struct FixSharedPtrField {
   /// `5, 10, 15, 20, 25`, h=5, t=`10,15,20,25`, mylist_sum(t) = 70, compute(10)
   /// = (5+70)+10 = 85.
   static inline const uint64_t test3 = []() -> uint64_t {
-    auto _cs =
-        mylist::mycons(
-            UINT64_C(5),
-            mylist::mycons(UINT64_C(10),
-                           mylist::mycons(UINT64_C(15),
-                                          mylist::mycons(
-                                              UINT64_C(20),
-                                              mylist::mycons(UINT64_C(25),
-                                                             mylist::mynil())))))
-            .make_list_fn();
+    auto _cs = mylist::of({5, 10, 15, 20, 25}).make_list_fn();
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(10));

@@ -53,10 +53,10 @@ struct IndParam {
       const variant_t &v() const { return v_; }
     };
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const typename C::t &> &&
-               std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-    static T1 result_rect(F0 &&f, F1 &&f0, const result &r) {
+    template <typename T1, typename F, typename G>
+      requires std::is_invocable_r_v<T1, F &, const typename C::t &> &&
+               std::is_invocable_r_v<T1, G &, const uint64_t &>
+    static T1 result_rect(F &&f, G &&f0, const result &r) {
       if (std::holds_alternative<typename result::Ok>(r.v())) {
         const auto &[t0] = std::get<typename result::Ok>(r.v());
         return f(t0);
@@ -66,8 +66,8 @@ struct IndParam {
       }
     }
 
-    template <typename T1, typename F0, typename F1>
-    static T1 result_rec(F0 &&f, F1 &&f0, const result &r) {
+    template <typename T1, typename F, typename G>
+    static T1 result_rec(F &&f, G &&f0, const result &r) {
       return result_rect<T1>(f, f0, r);
     }
 
@@ -80,12 +80,11 @@ struct IndParam {
     }
 
     static uint64_t get_size(const result &r) {
-      if (std::holds_alternative<typename result::Ok>(r.v())) {
-        const auto &[c] = std::get<typename result::Ok>(r.v());
-        return C::size(c);
-      } else {
+      if (std::holds_alternative<typename result::Err>(r.v())) {
         return 0;
       }
+      const auto &[c] = std::get<typename result::Ok>(r.v());
+      return C::size(c);
     }
 
     static const result &empty_result() {
@@ -94,7 +93,7 @@ struct IndParam {
     }
 
     static const result &error_result() {
-      static const result v = result::err(UINT64_C(404));
+      static const result v = result::err(404);
       return v;
     }
   };
@@ -146,11 +145,10 @@ struct IndParam {
       const variant_t &v() const { return v_; }
     };
 
-    template <typename P, typename F1, typename F2>
-      requires std::is_invocable_r_v<P, F1 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F2 &, const uint64_t &,
-                                     const uint64_t &>
-    static P t_rect(P f, F1 &&f0, F2 &&f1, const t &t0) {
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
+    static P t_rect(P f, F &&f0, G &&f1, const t &t0) {
       if (std::holds_alternative<t::Empty>(t0.v())) {
         return f;
       } else if (std::holds_alternative<t::Single>(t0.v())) {
@@ -162,8 +160,8 @@ struct IndParam {
       }
     }
 
-    template <typename P, typename F1, typename F2>
-    static P t_rec(P f, F1 &&f0, F2 &&f1, const t &t0) {
+    template <typename P, typename F, typename G>
+    static P t_rec(P f, F &&f0, G &&f1, const t &t0) {
       return t_rect<P>(std::move(f), f0, f1, t0);
     }
 

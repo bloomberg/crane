@@ -1,16 +1,18 @@
 #pragma once
 /// @file
 /// In-place quicksort on an ST array (Lomuto partition), next to the pure
-/// quicksort_fun. `STQuicksortProofs` shows that the two agree.
+/// `quicksort_fun`. `STQuicksortProofs` shows that the two agree.
 
 #include "crane_fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <string>
 #include <string_view>
@@ -18,7 +20,7 @@
 #include <variant>
 #include <vector>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -46,6 +48,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -79,98 +89,69 @@ public:
 
   /// @p n plus the length of `xs`.
   uint64_t length_onto(uint64_t n) const {
-    // Tail recursion as a loop.
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return n;
-      } else {
-        const auto &[_, xs_] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = xs_.get();
-        ++n;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, xs_] = *c;
+      cur = xs_.get();
+      ++n;
     }
+    return n;
   }
 
-  /// filter
-  template <typename F0> List<A> filter(F0 &&f) const {
+  /// `filter`.
+  template <typename F> List<A> filter(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<A>::nil();
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        if (f(x)) {
-          auto _cell = typename List<A>::Cons(x, nullptr);
-          List<A> &_node =
-              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          cur = l0.get();
-          continue;
-        }
-        cur = l0.get();
-        continue;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[x, l0] = *c;
+      if (f(x)) {
+        auto _cell = Cons(x, nullptr);
+        List<A> &_node =
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Cons>(_node.v_mut()).l;
       }
+      cur = l0.get();
     }
+    auto _value = List<A>::nil();
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -205,15 +186,15 @@ uint64_t lomuto_scan(std::span<uint64_t> arr, uint64_t pv, uint64_t lo,
 uint64_t partition(std::span<uint64_t> arr, uint64_t lo, uint64_t hi,
                    uint64_t pividx);
 /// In-place quicksort of `arr[lo..hi]`. The pivot comes out of an effectful
-/// partition, so the recursion is not structural: it is on the accessibility of
-/// `hi - lo`, which partition's bounds decrease. The proofs are erased; no
+/// `partition`, so the recursion is not structural: it is on the accessibility
+/// of `hi - lo`, which `partition`'s bounds decrease. The proofs are erased; no
 /// counter runs.
 void quicksort_ST(std::span<uint64_t> arr, uint64_t lo, uint64_t hi);
 
 struct STQuicksort {
-  /// quicksort_fun, unfolded so it extracts here.
+  /// `quicksort_fun`, unfolded so it extracts here.
   static List<uint64_t> quicksort_fun(const List<uint64_t> &x);
-  /// quicksort_ST_list at the C++ references.
+  /// `quicksort_ST_list` at the C++ references.
   static List<uint64_t> quicksort_ST_mine(const List<uint64_t> &xs);
   /// `List.nth` on `nat`, extracted for the C++ test driver.
   static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default_);
@@ -223,42 +204,21 @@ struct STQuicksort {
   static std::string list_to_string(const List<uint64_t> &l);
   /// An unsorted input shared by both sorts.
   [[gnu::used]] static inline const List<uint64_t> input_lst1 =
-      List<uint64_t>::cons(
-          UINT64_C(212498),
-          List<uint64_t>::cons(
-              UINT64_C(127),
-              List<uint64_t>::cons(
-                  UINT64_C(5981),
-                  List<uint64_t>::cons(
-                      UINT64_C(2749812),
-                      List<uint64_t>::cons(
-                          UINT64_C(74879),
-                          List<uint64_t>::cons(
-                              UINT64_C(126),
-                              List<uint64_t>::cons(
-                                  UINT64_C(4),
-                                  List<uint64_t>::cons(
-                                      UINT64_C(51),
-                                      List<uint64_t>::cons(
-                                          UINT64_C(2412),
-                                          List<uint64_t>::cons(
-                                              UINT64_C(10645),
-                                              List<uint64_t>::nil()))))))))));
-  /// STQuicksort::input_lst1 sorted in place, printed; benchmarked against the
-  /// pure sort.
+      List<uint64_t>::of(
+          {212498, 127, 5981, 2749812, 74879, 126, 4, 51, 2412, 10645});
+  /// `STQuicksort::input_lst1` sorted in place, printed; benchmarked against
+  /// the pure sort.
   static std::string test_quicksort_ST();
-  /// STQuicksort::input_lst1 sorted by STQuicksort::quicksort_fun, printed.
+  /// `STQuicksort::input_lst1` sorted by `STQuicksort::quicksort_fun`, printed.
   static std::string test_quicksort_fun();
 };
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }
@@ -270,17 +230,12 @@ template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
 
 template <typename A>
 void ST::write_from(std::span<A> arr, uint64_t i, const List<A> &xs) {
-  // Tail recursion as a loop.
   const List<A> *cur_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-      return;
-    } else {
-      const auto &[x, xs_] = std::get<typename List<A>::Cons>(cur_xs->v());
-      arr[i] = x;
-      cur_xs = xs_.get();
-      ++i;
-    }
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+    const auto &[x, xs_] = *c;
+    arr[i] = x;
+    cur_xs = xs_.get();
+    ++i;
   }
 }
 
@@ -288,11 +243,10 @@ template <typename A>
 std::shared_ptr<std::vector<A>> ST::array_of_list(const List<A> &elems) {
   if (std::holds_alternative<typename List<A>::Nil>(elems.v())) {
     return std::make_shared<std::vector<A>>();
-  } else {
-    const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
-    std::shared_ptr<std::vector<A>> arr = std::make_shared<std::vector<A>>(
-        static_cast<std::size_t>(xs->length_onto(UINT64_C(1))), x);
-    write_from<A>(*arr, 1, *xs);
-    return arr;
   }
+  const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
+  std::shared_ptr<std::vector<A>> arr =
+      std::make_shared<std::vector<A>>(xs->length_onto(1), x);
+  write_from<A>(*arr, 1, *xs);
+  return arr;
 }

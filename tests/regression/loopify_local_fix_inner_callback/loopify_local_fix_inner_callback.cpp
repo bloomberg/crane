@@ -3,7 +3,7 @@
 uint64_t LoopifyLocalFixInnerCallback::ack(std::pair<uint64_t, uint64_t> p) {
   auto f_impl = [&](auto &_self_f, uint64_t m, uint64_t n) -> uint64_t {
     auto ack_m = [&](uint64_t n0) -> uint64_t {
-      // Explicit stack for the non-tail recursion of ack_m.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         uint64_t n0;
       };

@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test currying and partial application
+/// Test currying and partial application.
 
 #include <cstdint>
 #include <numeric>
@@ -27,26 +27,26 @@ struct Currying {
     }
   };
 
-  template <typename A, typename B, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &, const B &>
-  static P pair_rect(F0 &&f, const pair<A, B> &p) {
+  template <typename A, typename B, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &, const B &>
+  static P pair_rect(F &&f, const pair<A, B> &p) {
     const auto &[a, b] = p;
     return f(a, b);
   }
 
-  template <typename A, typename B, typename P, typename F0>
-  static P pair_rec(F0 &&f, const pair<A, B> &p) {
+  template <typename A, typename B, typename P, typename F>
+  static P pair_rec(F &&f, const pair<A, B> &p) {
     return pair_rect<A, B, P>(f, p);
   }
 
-  template <typename A, typename B, typename C, typename F0>
-    requires std::is_invocable_r_v<C, F0 &, pair<A, B>>
-  static C curry(F0 &&f, const A &a, const B &b) {
+  template <typename A, typename B, typename C, typename F>
+    requires std::is_invocable_r_v<C, F &, pair<A, B>>
+  static C curry(F &&f, const A &a, const B &b) {
     return f(pair<A, B>::pair0(a, b));
   }
 
-  template <typename A, typename B, typename C, typename F0>
-  static C uncurry(F0 &&f, const pair<A, B> &p) {
+  template <typename A, typename B, typename C, typename F>
+  static C uncurry(F &&f, const pair<A, B> &p) {
     return pair_rect<A, B, C>(f, p);
   }
 
@@ -55,9 +55,9 @@ struct Currying {
   static uint64_t
   uncurried_add3(const pair<uint64_t, pair<uint64_t, uint64_t>> &p);
 
-  template <typename A, typename B, typename C, typename F0>
-    requires std::is_invocable_r_v<C, F0 &, const A &, const B &>
-  static C flip(F0 &&f, const B &b, const A &a) {
+  template <typename A, typename B, typename C, typename F>
+    requires std::is_invocable_r_v<C, F &, const A &, const B &>
+  static C flip(F &&f, const B &b, const A &a) {
     return f(a, b);
   }
 

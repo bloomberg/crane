@@ -9,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -148,26 +148,22 @@ struct ErasedIndexFunType {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P ty_rect(P f, F1 &&f0, const ty &t) {
+  template <typename P, typename F> static P ty_rect(P f, F &&f0, const ty &t) {
     if (std::holds_alternative<ty::TN>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, t1] = std::get<ty::TF>(t.v());
-      return crane_any_cast<P>(
-          f0(*t0, ty_rect(f, f0, *t0), *t1, ty_rect(f, f0, *t1)));
     }
+    const auto &[t0, t1] = std::get<ty::TF>(t.v());
+    return crane_any_cast<P>(
+        f0(*t0, ty_rect(f, f0, *t0), *t1, ty_rect(f, f0, *t1)));
   }
 
-  template <typename P, typename F1>
-  static P ty_rec(P f, F1 &&f0, const ty &t) {
+  template <typename P, typename F> static P ty_rec(P f, F &&f0, const ty &t) {
     if (std::holds_alternative<ty::TN>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, t1] = std::get<ty::TF>(t.v());
-      return crane_any_cast<P>(
-          f0(*t0, ty_rec(f, f0, *t0), *t1, ty_rec(f, f0, *t1)));
     }
+    const auto &[t0, t1] = std::get<ty::TF>(t.v());
+    return crane_any_cast<P>(
+        f0(*t0, ty_rec(f, f0, *t0), *t1, ty_rec(f, f0, *t1)));
   }
 
   static crane::obj dflt(const ty &t);

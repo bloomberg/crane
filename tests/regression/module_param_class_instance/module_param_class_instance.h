@@ -46,7 +46,7 @@ struct ModuleParamClassInstance {
     using t = uint64_t;
 
     struct inst {
-      constexpr static uint64_t weigh(uint64_t n) { return n; }
+      static constexpr uint64_t weigh(uint64_t n) { return n; }
     };
 
     static_assert(Weigh<inst, uint64_t>);

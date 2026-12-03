@@ -4,7 +4,9 @@
 #include "crane_fn.h"
 #include "small_vector.h"
 #include <atomic>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -33,14 +35,13 @@ public:
 
   explicit Tree(Node _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Tree(const Tree<CraneU> &_other)
+  template <typename U>
+  Tree(const Tree<U> &_other)
       : v_([&]() -> variant_t {
-          const auto &[a0, a1] =
-              std::get<typename Tree<CraneU>::Node>(_other.v());
+          const auto &[a0, a1] = std::get<typename Tree<U>::Node>(_other.v());
           return Node{
               [&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU &>) {
+                if constexpr (crane_convertible<A, const U &>) {
                   return crane_convert<A>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -88,14 +89,14 @@ public:
 
   explicit Forest(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Forest(const Forest<CraneU> &_other)
+  template <typename U>
+  Forest(const Forest<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Forest<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename Forest<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
             const auto &[a0, a1] =
-                std::get<typename Forest<CraneU>::Cons>(_other.v());
+                std::get<typename Forest<U>::Cons>(_other.v());
             return Cons{
                 a0 ? std::make_shared<Tree<A>>(crane_convert<Tree<A>>(*a0))
                    : nullptr,
@@ -106,6 +107,7 @@ public:
 
   static Forest<A> nil();
   static Forest<A> cons(Tree<A> a0, crane::shared_child_slot<Forest<A>> a1);
+  static Forest<A> of(std::initializer_list<Tree<A>> xs);
   // MANIPULATORS
   ~Forest();
   Forest(const Forest &) = default;
@@ -167,6 +169,15 @@ template <typename A> Forest<A> Forest<A>::nil() { return Forest<A>(Nil{}); }
 template <typename A>
 Forest<A> Forest<A>::cons(Tree<A> a0, crane::shared_child_slot<Forest<A>> a1) {
   return Forest<A>(Cons{std::make_shared<Tree<A>>(std::move(a0)), a1.take()});
+}
+
+template <typename A>
+Forest<A> Forest<A>::of(std::initializer_list<Tree<A>> xs) {
+  Forest<A> l = Forest<A>::nil();
+  for (auto &x : std::views::reverse(xs)) {
+    l = Forest<A>::cons(x, std::move(l));
+  }
+  return l;
 }
 
 template <typename A> Forest<A>::~Forest() {

@@ -4,11 +4,13 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -36,6 +38,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -71,31 +81,11 @@ public:
 struct LetFixIntermediateRef {
   static uint64_t sum_heads(const List<List<uint64_t>> &ll);
   static uint64_t zip_sum(const List<uint64_t> &l1, const List<uint64_t> &l2);
-  static inline const uint64_t test_heads =
-      sum_heads(
-          List<List<uint64_t>>::cons(
-              List<uint64_t>::cons(
-                  UINT64_C(10),
-                  List<uint64_t>::cons(UINT64_C(20), List<uint64_t>::nil())),
-              List<List<uint64_t>>::cons(
-                  List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil()),
-                  List<List<uint64_t>>::cons(
-                      List<uint64_t>::nil(),
-                      List<List<uint64_t>>::cons(
-                          List<uint64_t>::cons(
-                              UINT64_C(40),
-                              List<uint64_t>::cons(UINT64_C(50),
-                                                   List<uint64_t>::nil())),
-                          List<List<uint64_t>>::nil())))));
-  static inline const uint64_t test_zip = zip_sum(
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil()))));
+  static inline const uint64_t test_heads = sum_heads(List<List<uint64_t>>::of({
+      List<uint64_t>::cons(10, List<uint64_t>::cons(20, List<uint64_t>::nil())),
+      List<uint64_t>::cons(30, List<uint64_t>::nil()), List<uint64_t>::nil(),
+      List<uint64_t>::cons(40,
+                           List<uint64_t>::cons(50, List<uint64_t>::nil()))}));
+  static inline const uint64_t test_zip =
+      zip_sum(List<uint64_t>::of({1, 2, 3}), List<uint64_t>::of({10, 20, 30}));
 };

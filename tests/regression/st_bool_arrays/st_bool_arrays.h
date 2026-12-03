@@ -12,7 +12,6 @@
 #include "crane_fn.h"
 #include "small_vector.h"
 #include <atomic>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -21,7 +20,7 @@
 #include <variant>
 #include <vector>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,8 +92,8 @@ struct ST {
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename A, typename B, typename F2>
-  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
+  template <typename A, typename B, typename F>
+  static B for_each_with(const List<A> &xs, const B &v, F &&f);
 };
 
 struct STBoolArrays {
@@ -108,11 +107,11 @@ struct STBoolArrays {
   /// to `0`: a loop swapping its two arrays at every turn, so a loop variable
   /// holding a view would be rebound.
   static void ping_pong(std::span<bool> a, std::span<bool> b, uint64_t n);
-  /// STBoolArrays::ping_pong over arrays of `nat`s, viewed by `std::span`.
+  /// `STBoolArrays::ping_pong` over arrays of `nat`s, viewed by `std::span`.
   static void ping_pong_nat(std::span<uint64_t> a, std::span<uint64_t> b,
                             uint64_t n);
   /// Marks each cell @p xs names, through a closure.
-  static void mark_all(std::shared_ptr<std::valarray<bool>> arr,
+  static void mark_all(const std::shared_ptr<std::valarray<bool>> &arr,
                        const List<uint64_t> &xs);
   /// Writes through an alias of its array.
   static void through_alias(std::span<bool> arr);
@@ -128,19 +127,17 @@ struct STBoolArrays {
   /// Drives every shape over two arrays of @p n cells.
   static std::pair<std::pair<List<bool>, List<bool>>, uint64_t>
   bools(uint64_t n);
-  /// STBoolArrays::first at `nat`, and STBoolArrays::ping_pong_nat.
+  /// `STBoolArrays::first` at `nat`, and `STBoolArrays::ping_pong_nat`.
   static std::pair<std::pair<uint64_t, List<uint64_t>>, List<uint64_t>>
   nats(uint64_t n);
 };
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }
@@ -150,18 +147,14 @@ template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
   return read_below<A>(arr, n, List<A>::nil());
 }
 
-template <typename A, typename B, typename F2>
-B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
-  // Tail recursion as a loop.
+template <typename A, typename B, typename F>
+B ST::for_each_with(const List<A> &xs, const B &v, F &&f) {
   B cur_v = v;
   const List<A> *cur_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-      return cur_v;
-    } else {
-      const auto &[h, t] = std::get<typename List<A>::Cons>(cur_xs->v());
-      cur_v = f(cur_v, h);
-      cur_xs = t.get();
-    }
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+    const auto &[h, t] = *c;
+    cur_v = f(cur_v, h);
+    cur_xs = t.get();
   }
+  return cur_v;
 }

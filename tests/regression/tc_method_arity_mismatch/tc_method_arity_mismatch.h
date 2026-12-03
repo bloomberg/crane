@@ -18,7 +18,7 @@ concept Mk = requires {
 
 struct TcMethodArityMismatch {
   struct MkNat {
-    constexpr static uint64_t mkf(uint64_t a, uint64_t a0) {
+    static constexpr uint64_t mkf(uint64_t a, uint64_t a0) {
       return [&]() {
         uint64_t b = a + 1;
         return [=](uint64_t k) { return k + b; };
@@ -30,7 +30,7 @@ struct TcMethodArityMismatch {
 
   template <typename MkI>
     requires Mk<MkI, uint64_t>
-  constexpr static uint64_t useit(uint64_t k) {
+  static constexpr uint64_t useit(uint64_t k) {
     return MkI::mkf(k, k);
   }
 

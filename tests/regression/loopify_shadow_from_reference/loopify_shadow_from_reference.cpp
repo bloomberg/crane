@@ -2,7 +2,7 @@
 
 uint64_t
 LoopifyShadowFromReference::suml(const LoopifyShadowFromReference::lst &l) {
-  // Explicit stack for the non-tail recursion of suml.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyShadowFromReference::lst *l;
   };
@@ -18,9 +18,8 @@ LoopifyShadowFromReference::suml(const LoopifyShadowFromReference::lst &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyShadowFromReference::lst &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const LoopifyShadowFromReference::lst &l = *l_ptr;
       if (std::holds_alternative<LoopifyShadowFromReference::lst::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -48,30 +47,25 @@ LoopifyShadowFromReference::g(LoopifyShadowFromReference::lst l) {
       crane::rc<LoopifyShadowFromReference::lst>();
   bool _uniq = true;
   const LoopifyShadowFromReference::lst *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<LoopifyShadowFromReference::lst::Nil>(cur_l->v())) {
-      *_write = crane::make_rc<LoopifyShadowFromReference::lst>(lst::nil());
-      break;
-    } else {
-      const auto &[x, t] =
-          std::get<LoopifyShadowFromReference::lst::Cons>(cur_l->v());
-      const LoopifyShadowFromReference::lst &t_value = *t;
-      auto _read = twice(
-          [=, t_value = t_value](uint64_t y) {
-            return suml(lst::cons(y, t_value));
-          },
-          x);
-      auto _rs = crane::reuse_step(_own, _uniq, t);
-      *_write = crane::make_rc_reusing_unchecked(
-          std::move(_rs.token),
-          LoopifyShadowFromReference::lst::Cons(_read, nullptr));
-      _write =
-          &std::get<LoopifyShadowFromReference::lst::Cons>((*_write)->v_mut()).a1;
-      _own = std::move(_rs.next);
-      cur_l = _own.get();
-      continue;
-    }
+  while (const auto *c =
+             std::get_if<LoopifyShadowFromReference::lst::Cons>(&cur_l->v())) {
+    const auto &[x, t] = *c;
+    const LoopifyShadowFromReference::lst &t_value = *t;
+    auto _read = twice(
+        [=, t_value = t_value](uint64_t y) {
+          return suml(lst::cons(y, t_value));
+        },
+        x);
+    auto _rs = crane::reuse_step(_own, _uniq, t);
+    *_write = crane::make_rc_reusing_unchecked(
+        std::move(_rs.token),
+        LoopifyShadowFromReference::lst::Cons(_read, nullptr));
+    _write =
+        &std::get<LoopifyShadowFromReference::lst::Cons>((*_write)->v_mut()).a1;
+    _own = std::move(_rs.next);
+    cur_l = _own.get();
   }
+  *_write = crane::make_rc<LoopifyShadowFromReference::lst>(lst::nil());
   return std::move(*_head);
 }
 
@@ -88,7 +82,6 @@ LoopifyShadowFromReference::lst LoopifyShadowFromReference::upto(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<LoopifyShadowFromReference::lst::Cons>(_node.v_mut()).a1;
     --n;
-    continue;
   }
   auto _value = lst::nil();
   (_write ? *(*_write = crane::make_rc<LoopifyShadowFromReference::lst>(

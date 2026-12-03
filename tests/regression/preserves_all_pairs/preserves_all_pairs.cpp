@@ -2,7 +2,7 @@
 
 uint64_t PreservesAllPairs::get_reg(const PreservesAllPairs::state &s,
                                     uint64_t r) {
-  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, 0);
 }
 
 uint64_t PreservesAllPairs::nibble_of_nat(uint64_t n) { return n % 16; }
@@ -25,6 +25,5 @@ PreservesAllPairs::execute_ld(const PreservesAllPairs::state &s, uint64_t r) {
 
 PreservesAllPairs::state
 PreservesAllPairs::execute_sub(const PreservesAllPairs::state &s, uint64_t r) {
-  return state{s.regs, nibble_of_nat(std::sub_sat<uint64_t>(
-                           s.acc + UINT64_C(16), get_reg(s, r)))};
+  return state{s.regs, nibble_of_nat(std::sub_sat(s.acc + 16, get_reg(s, r)))};
 }

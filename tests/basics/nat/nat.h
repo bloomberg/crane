@@ -62,16 +62,15 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename P, typename F1> P nat_rect(P f, F1 &&f0) const {
+  template <typename P, typename F> P nat_rect(P f, F &&f0) const {
     if (std::holds_alternative<Nat::O>(this->v())) {
       return f;
-    } else {
-      const auto &[n0] = std::get<Nat::S>(this->v());
-      return f0(*n0, n0->template nat_rect<P>(std::move(f), f0));
     }
+    const auto &[n0] = std::get<Nat::S>(this->v());
+    return f0(*n0, n0->template nat_rect<P>(std::move(f), f0));
   }
 
-  template <typename P, typename F1> P nat_rec(P f, F1 &&f0) const {
+  template <typename P, typename F> P nat_rec(P f, F &&f0) const {
     return this->template nat_rect<P>(std::move(f), f0);
   }
 
@@ -79,19 +78,17 @@ public:
   Nat add(Nat n) const {
     if (std::holds_alternative<Nat::O>(this->v())) {
       return n;
-    } else {
-      const auto &[x] = std::get<Nat::S>(this->v());
-      return Nat::s(x->add(std::move(n)));
     }
+    const auto &[x] = std::get<Nat::S>(this->v());
+    return Nat::s(x->add(std::move(n)));
   }
 
-  /// Convert a Peano Nat::nat to a machine Nat::int_.
+  /// Convert a Peano `Nat::nat` to a machine `Nat::int_`.
   int32_t nat_to_int() const {
     if (std::holds_alternative<Nat::O>(this->v())) {
       return 0;
-    } else {
-      const auto &[n_] = std::get<Nat::S>(this->v());
-      return 1 + n_->nat_to_int();
     }
+    const auto &[n_] = std::get<Nat::S>(this->v());
+    return 1 + n_->nat_to_int();
   }
 };

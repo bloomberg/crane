@@ -75,34 +75,31 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 
-  template <typename P, typename F1> P nat_rect(P f, F1 &&f0) const {
+  template <typename P, typename F> P nat_rect(P f, F &&f0) const {
     if (bsl::holds_alternative<Nat::O>(this->v())) {
       return f;
-    } else {
-      const auto &[n0] = bsl::get<Nat::S>(this->v());
-      return f0(*n0, n0->template nat_rect<P>(bsl::move(f), f0));
     }
+    const auto &[n0] = bsl::get<Nat::S>(this->v());
+    return f0(*n0, n0->template nat_rect<P>(bsl::move(f), f0));
   }
 
-  template <typename P, typename F1> P nat_rec(P f, F1 &&f0) const {
+  template <typename P, typename F> P nat_rec(P f, F &&f0) const {
     return this->template nat_rect<P>(bsl::move(f), f0);
   }
 
   Nat add(Nat n) const {
     if (bsl::holds_alternative<Nat::O>(this->v())) {
       return n;
-    } else {
-      const auto &[x] = bsl::get<Nat::S>(this->v());
-      return Nat::s(x->add(bsl::move(n)));
     }
+    const auto &[x] = bsl::get<Nat::S>(this->v());
+    return Nat::s(x->add(bsl::move(n)));
   }
 
   int32_t nat_to_int() const {
     if (bsl::holds_alternative<Nat::O>(this->v())) {
       return 0;
-    } else {
-      const auto &[n_] = bsl::get<Nat::S>(this->v());
-      return 1 + n_->nat_to_int();
     }
+    const auto &[n_] = bsl::get<Nat::S>(this->v());
+    return 1 + n_->nat_to_int();
   }
 };

@@ -5,11 +5,13 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -69,24 +79,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -116,37 +116,26 @@ struct ResetState {
   static state_full reset_state_full(const state_full &s);
   static inline const uint64_t memory_preserve_test = []() {
     state_full s = state_full{
-        UINT64_C(9), List<uint64_t>::cons(
-                         UINT64_C(1), List<uint64_t>::cons(
-                                          UINT64_C(2), List<uint64_t>::nil())),
-        true, UINT64_C(55),
-        List<uint64_t>::cons(
-            UINT64_C(8),
-            List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil())),
-        List<uint64_t>::cons(
-            UINT64_C(3),
-            List<uint64_t>::cons(
-                UINT64_C(4),
-                List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil()))),
-        List<uint64_t>::cons(
-            UINT64_C(10),
-            List<uint64_t>::cons(UINT64_C(11), List<uint64_t>::nil()))};
+        9,
+        List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())),
+        true, 55,
+        List<uint64_t>::cons(8, List<uint64_t>::cons(7, List<uint64_t>::nil())),
+        List<uint64_t>::of({3, 4, 5}),
+        List<uint64_t>::cons(10,
+                             List<uint64_t>::cons(11, List<uint64_t>::nil()))};
     state_full s_ = reset_state_full(s);
-    return s_.acc + ListDef::nth<uint64_t>(1, s_.ram_sys, UINT64_C(0)) +
-           ListDef::nth<uint64_t>(0, s_.rom, UINT64_C(0)) + s_.stack.length();
+    return s_.acc + ListDef::nth<uint64_t>(1, s_.ram_sys, 0) +
+           ListDef::nth<uint64_t>(0, s_.rom, 0) + s_.stack.length();
   }();
   static state_minimal reset_state_minimal(const state_minimal &s);
   static inline const uint64_t pc_clear_test =
       reset_state_minimal(state_minimal{
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-          true, UINT64_C(99),
-          List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()),
-          List<uint64_t>::cons(
-              UINT64_C(4),
-              List<uint64_t>::cons(UINT64_C(5),
-                                   List<uint64_t>::nil()))})
+          List<uint64_t>::cons(1,
+                               List<uint64_t>::cons(2, List<uint64_t>::nil())),
+          true, 99, List<uint64_t>::cons(3, List<uint64_t>::nil()),
+          List<uint64_t>::cons(4,
+                               List<uint64_t>::cons(5,
+                                                    List<uint64_t>::nil()))})
           .pc_minimal;
   static inline const std::pair<uint64_t, uint64_t> t =
       std::make_pair(memory_preserve_test, pc_clear_test);
@@ -156,17 +145,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

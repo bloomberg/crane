@@ -7,9 +7,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -72,7 +72,7 @@ struct TypeLevelTupleFixpoint {
   /// and then reads through it:
   ///
   /// error: no viable conversion from returned value of type 'std::any' to
-  /// function return type 'Nat'
+  /// function return type 'Nat'.
   ///
   /// Unlike `type_level_fixpoint_call`, the computed type is a *tuple*, not a
   /// function type.

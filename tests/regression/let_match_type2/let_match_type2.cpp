@@ -21,7 +21,7 @@ uint64_t LetMatchType2::let_match_pair(bool b) {
 }
 
 List<uint64_t> LetMatchType2::let_match_list(bool b) {
-  return b ? List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil())
+  return b ? List<uint64_t>::cons(1, List<uint64_t>::nil())
            : List<uint64_t>::nil();
 }
 

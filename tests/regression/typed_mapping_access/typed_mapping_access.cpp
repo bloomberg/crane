@@ -56,7 +56,6 @@ uint64_t TypedMappingAccess::push_outer(access_support::buf &b) {
 }
 
 uint64_t TypedMappingAccess::pong(access_support::handle &h, uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t m = n - 1;
     if (m == 0) {
@@ -69,7 +68,6 @@ uint64_t TypedMappingAccess::pong(access_support::handle &h, uint64_t n) {
 }
 
 uint64_t TypedMappingAccess::ping(access_support::handle &h, uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t m = n - 1;
     if (m == 0) {
@@ -104,7 +102,6 @@ uint64_t TypedMappingAccess::push_fresh(uint64_t n) {
 
 uint64_t TypedMappingAccess::reseat_loop(access_support::handle &h,
                                          uint64_t n) {
-  // Tail recursion as a loop.
   access_support::handle &cur_h = h;
   while (n != 0) {
     uint64_t m = n - 1;
@@ -115,7 +112,6 @@ uint64_t TypedMappingAccess::reseat_loop(access_support::handle &h,
 }
 
 uint64_t TypedMappingAccess::push_loop(access_support::buf &b, uint64_t n) {
-  // Tail recursion as a loop.
   access_support::buf &cur_b = b;
   while (n != 0) {
     uint64_t m = n - 1;
@@ -126,7 +122,7 @@ uint64_t TypedMappingAccess::push_loop(access_support::buf &b, uint64_t n) {
 }
 
 uint64_t TypedMappingAccess::reseat_sum(access_support::handle &h, uint64_t n) {
-  // Explicit stack for the non-tail recursion of reseat_sum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -154,9 +150,9 @@ uint64_t TypedMappingAccess::reseat_sum(access_support::handle &h, uint64_t n) {
     } else {
       auto [n] = std::move(std::get<_after_reseat_sum>(_popped));
       _stack.pop_back();
-      auto _once1 = access_support::get(access_support::reseat(h, n));
-      auto _once2 = _result;
-      _result = _once1 + std::move(_once2);
+      auto handle_get1 = access_support::get(access_support::reseat(h, n));
+      auto value = _result;
+      _result = handle_get1 + std::move(value);
     }
   }
   return _result;
@@ -164,34 +160,26 @@ uint64_t TypedMappingAccess::reseat_sum(access_support::handle &h, uint64_t n) {
 
 uint64_t TypedMappingAccess::reseat_each(access_support::handle &h,
                                          const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
   access_support::handle &cur_h = h;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return access_support::get(cur_h);
-    } else {
-      const auto &[x, r] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      cur_l = r.get();
-      cur_h = access_support::reseat(cur_h, x);
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, r] = *c;
+    cur_l = r.get();
+    cur_h = access_support::reseat(cur_h, x);
   }
+  return access_support::get(cur_h);
 }
 
 uint64_t TypedMappingAccess::push_each(access_support::buf &b,
                                        const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
   access_support::buf &cur_b = b;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return access_support::buf_len(cur_b);
-    } else {
-      const auto &[x, r] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      cur_l = r.get();
-      cur_b = access_support::buf_push(cur_b, x);
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, r] = *c;
+    cur_l = r.get();
+    cur_b = access_support::buf_push(cur_b, x);
   }
+  return access_support::buf_len(cur_b);
 }
 
 List<uint64_t> TypedMappingAccess::push_all(access_support::buf &b,
@@ -201,49 +189,34 @@ List<uint64_t> TypedMappingAccess::push_all(access_support::buf &b,
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[x, r] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto _cell = List<uint64_t>::Cons(
-          access_support::buf_len(access_support::buf_push(b, x)), nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = r.get();
-      continue;
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, r] = *c;
+    auto _cell = List<uint64_t>::Cons(
+        access_support::buf_len(access_support::buf_push(b, x)), nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = r.get();
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t TypedMappingAccess::reseat_down(access_support::handle &h,
                                          const List<uint64_t> &l) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const List<uint64_t> *cur_l = &l;
   access_support::handle &cur_h = h;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      uint64_t _result = access_support::get(cur_h);
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[x, r] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      ++_pending;
-      cur_l = r.get();
-      cur_h = access_support::reseat(cur_h, x);
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, r] = *c;
+    ++_pending;
+    cur_l = r.get();
+    cur_h = access_support::reseat(cur_h, x);
   }
+  return (access_support::get(cur_h)) + _pending;
 }
 
 List<uint64_t>

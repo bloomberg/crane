@@ -1,7 +1,7 @@
 #include "loopify_partner_tail_and_invoked.h"
 
 uint64_t LoopifyPartnerTailAndInvoked::walk(uint64_t n) {
-  // Explicit stack for the non-tail recursion of walk.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -68,7 +68,7 @@ uint64_t LoopifyPartnerTailAndInvoked::walk(uint64_t n) {
 }
 
 uint64_t LoopifyPartnerTailAndInvoked::step(uint64_t n) {
-  // Explicit stack for the non-tail recursion of step.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

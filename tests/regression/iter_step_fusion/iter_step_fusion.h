@@ -6,7 +6,7 @@
 #include <utility>
 #include <variant>
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -101,8 +101,8 @@ struct IterStepFusion {
 
   template <typename R> struct itree {
     // TYPES
-    template <typename CraneS0 = itree<R>> struct Go_ {
-      itreeF<R, CraneS0> _observe;
+    template <typename S0 = itree<R>> struct Go_ {
+      itreeF<R, S0> _observe;
     };
 
     using Go = Go_<>;
@@ -235,26 +235,18 @@ struct IterStepFusion {
           [=, k = k](uint64_t x) { return Sum<itree<R>, R>::inl(k(x)); },
           h(e));
       return itree<R>::lazy_([=, h = h]() mutable -> itree<R> {
-        return bind<Sum<itree<R>, R>, R>(step0, [=](const Sum<itree<R>,
-                                                              R> &lr)
-                                             -> itree<R> {
-                                               if (std::holds_alternative<
-                                                       typename Sum<itree<R>,
-                                                                    R>::Inl>(
-                                                       lr.v())) {
-                                                 const auto &[l] =
-                                                     std::get<typename Sum<
-                                                         itree<R>, R>::Inl>(
-                                                         lr.v());
-                                                 return Tau<R>(interp<R>(h, l));
-                                               } else {
-                                                 const auto &[r] =
-                                                     std::get<typename Sum<
-                                                         itree<R>, R>::Inr>(
-                                                         lr.v());
-                                                 return Ret<R>(r);
-                                               }
-                                             });
+        return bind<Sum<itree<R>, R>, R>(
+            step0, [=](const Sum<itree<R>, R> &lr) -> itree<R> {
+              if (std::holds_alternative<typename Sum<itree<R>, R>::Inl>(lr.v())) {
+                const auto &[l] =
+                    std::get<typename Sum<itree<R>, R>::Inl>(lr.v());
+                return Tau<R>(interp<R>(h, l));
+              } else {
+                const auto &[r] =
+                    std::get<typename Sum<itree<R>, R>::Inr>(lr.v());
+                return Ret<R>(r);
+              }
+            });
       });
     }
   }

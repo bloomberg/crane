@@ -27,7 +27,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -86,12 +86,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -109,11 +109,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -124,24 +123,6 @@ public:
       }
     }
     return _result;
-  }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
-    const List<A> *cur = this;
-    T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
-    }
   }
 };
 
@@ -230,10 +211,10 @@ struct LoopifyNestedListLocalFix {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P mterm_rect(F0 &&f, F1 &&f0, const mterm &m) {
-    // Explicit stack for the non-tail recursion of mterm_rect.
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P mterm_rect(F &&f, G &&f0, const mterm &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mterm *m;
     };
@@ -250,9 +231,8 @@ struct LoopifyNestedListLocalFix {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const mterm &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const mterm &m = *m_ptr;
         if (std::holds_alternative<mterm::MLit>(m.v())) {
           const auto &[n] = std::get<mterm::MLit>(m.v());
           _result = f(n);
@@ -270,8 +250,8 @@ struct LoopifyNestedListLocalFix {
     return _result;
   }
 
-  template <typename P, typename F0, typename F1>
-  static P mterm_rec(F0 &&f, F1 &&f0, const mterm &m) {
+  template <typename P, typename F, typename G>
+  static P mterm_rec(F &&f, G &&f0, const mterm &m) {
     return mterm_rect<P>(f, f0, m);
   }
 

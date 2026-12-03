@@ -69,21 +69,20 @@ struct SigSubset {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P lst_rect(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rect(P f, F &&f0, const lst &l) {
     if (std::holds_alternative<lst::Nil>(l.v())) {
       return f;
-    } else {
-      const auto &[n, l0] = std::get<lst::Cons>(l.v());
-      return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
     }
+    const auto &[n, l0] = std::get<lst::Cons>(l.v());
+    return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
   }
 
-  template <typename P, typename F1>
-  static P lst_rec(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rec(P f, F &&f0, const lst &l) {
     return lst_rect<P>(std::move(f), f0, l);
   }
 
   static uint64_t head(const lst &p);
-  static inline const uint64_t go = head(lst::cons(UINT64_C(7), lst::nil()));
+  static inline const uint64_t go = head(lst::cons(7, lst::nil()));
 };

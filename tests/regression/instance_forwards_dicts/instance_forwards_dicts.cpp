@@ -26,13 +26,12 @@ InstanceForwardsDicts::sum_exp(const InstanceForwardsDicts::exp<uint64_t> &e) {
   } else {
     const auto &[m] =
         std::get<InstanceForwardsDicts::exp<uint64_t>::EMeta>(e.v());
-    auto &&_sv0 = *m;
     if (std::holds_alternative<InstanceForwardsDicts::meta<uint64_t>::MNull>(
-            _sv0.v())) {
+            m->v())) {
       return 0;
     } else {
       const auto &[e_] =
-          std::get<InstanceForwardsDicts::meta<uint64_t>::MExp>(_sv0.v());
+          std::get<InstanceForwardsDicts::meta<uint64_t>::MExp>(m->v());
       return sum_exp(*e_);
     }
   }

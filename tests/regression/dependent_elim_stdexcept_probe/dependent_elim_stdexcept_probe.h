@@ -4,9 +4,9 @@
 #include <stdexcept>
 #include <utility>
 
-/// unit is a singleton datatype with sole inhabitant `tt`
+/// `unit` is a singleton datatype with sole inhabitant `tt`.
 enum class Unit { TT };
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
 struct DependentElimStdexceptProbe {

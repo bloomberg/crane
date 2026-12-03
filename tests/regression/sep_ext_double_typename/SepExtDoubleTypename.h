@@ -22,9 +22,8 @@ template <OrderedType X> struct FMapList {
     if (std::holds_alternative<typename Datatypes::template List<
             std::pair<typename X::t, T1>>::Nil>(l.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 
   template <typename T1>
@@ -34,13 +33,12 @@ template <OrderedType X> struct FMapList {
     if (std::holds_alternative<typename Datatypes::template List<
             std::pair<typename X::t, T1>>::Nil>(l.v())) {
       return std::optional<typename X::t>();
-    } else {
-      const auto &[p, _] =
-          std::get<typename Datatypes::template List<
-              std::pair<typename X::t, T1>>::Cons>(l.v());
-      const auto &[k, _] = p;
-      return std::make_optional<typename X::t>(k);
     }
+    const auto &[p, _] = std::get<
+        typename Datatypes::template List<std::pair<typename X::t, T1>>::Cons>(
+        l.v());
+    const auto &[k, _] = p;
+    return std::make_optional<typename X::t>(k);
   }
 };
 } // namespace SepExtDoubleTypename

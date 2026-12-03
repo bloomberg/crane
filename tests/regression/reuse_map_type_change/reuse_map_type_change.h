@@ -14,7 +14,7 @@
 ///
 /// For a type-changing `map : (A -> B) -> lst A -> lst B`, the cons arm
 /// rebuilds `lst B` while the recycled cell belongs to `lst A`, so codegen
-/// emits
+/// emits.
 ///
 /// return lst\<T2\>::cons__reuse(std::move(std::get\<1\>(l.v_mut()).a1), ...) ^
 /// crane::rc\<lst\<T1\>\>, parameter wants crane::rc\<lst\<T2\>\>
@@ -93,33 +93,31 @@ struct ReuseMapTypeChange {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P lst_rect(P f, F1 &&f0, const lst<A> &l) {
+  template <typename A, typename P, typename F>
+  static P lst_rect(P f, F &&f0, const lst<A> &l) {
     if (std::holds_alternative<typename lst<A>::Nil>(l.v())) {
       return f;
-    } else {
-      const auto &[y, l0] = std::get<typename lst<A>::Cons>(l.v());
-      return f0(y, *l0, lst_rect<A, P>(std::move(f), f0, *l0));
     }
+    const auto &[y, l0] = std::get<typename lst<A>::Cons>(l.v());
+    return f0(y, *l0, lst_rect<A, P>(std::move(f), f0, *l0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P lst_rec(P f, F1 &&f0, const lst<A> &l) {
+  template <typename A, typename P, typename F>
+  static P lst_rec(P f, F &&f0, const lst<A> &l) {
     return lst_rect<A, P>(std::move(f), f0, l);
   }
 
   static lst<uint64_t> build(uint64_t n, lst<uint64_t> acc);
   static uint64_t suml(const lst<uint64_t> &l);
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, A &&>
-  static lst<B> mapl(F0 &&f, lst<A> l) {
-    if (std::holds_alternative<typename lst<A>::Nil>(l.v_mut())) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, A &&>
+  static lst<B> mapl(F &&f, lst<A> l) {
+    if (std::holds_alternative<typename lst<A>::Nil>(l.v())) {
       return lst<B>::nil();
-    } else {
-      auto &[x, t] = std::get<typename lst<A>::Cons>(l.v_mut());
-      return lst<B>::cons(f(std::move(x)), mapl<A, B>(f, *t));
     }
+    auto &[x, t] = std::get<typename lst<A>::Cons>(l.v_mut());
+    return lst<B>::cons(f(std::move(x)), mapl<A, B>(f, *t));
   }
 
   static uint64_t go1(uint64_t n);

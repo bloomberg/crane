@@ -11,12 +11,14 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -44,6 +46,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -75,12 +85,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -98,11 +108,10 @@ public:
       if (crane::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(crane::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (crane::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = crane::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -196,7 +205,7 @@ struct FastVariant {
     uint64_t size() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of size.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -219,11 +228,10 @@ struct FastVariant {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, _, r] = crane::get<tree::Node>(_sv.v());
+            const auto &[l, _, r] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_size{r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -246,7 +254,7 @@ struct FastVariant {
     uint64_t sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -270,11 +278,10 @@ struct FastVariant {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, x, r] = crane::get<tree::Node>(_sv.v());
+            const auto &[l, x, r] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_sum{x, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -297,7 +304,7 @@ struct FastVariant {
     tree insert(uint64_t x) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of insert.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -322,11 +329,10 @@ struct FastVariant {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = tree::node(tree::leaf(), x, tree::leaf());
           } else {
-            const auto &[l, y, r] = crane::get<tree::Node>(_sv.v());
+            const auto &[l, y, r] = crane::get<Node>(_self->v());
             if (x <= y) {
               _stack.emplace_back(_after_insert{y, r});
               _stack.emplace_back(_call{l.get()});
@@ -348,14 +354,14 @@ struct FastVariant {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -383,11 +389,10 @@ struct FastVariant {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = crane::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -400,10 +405,10 @@ struct FastVariant {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *crane::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(crane::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -456,32 +461,31 @@ struct FastVariant {
     const variant_t &v() const { return v_; }
 
     uint64_t area() const {
-      if (crane::holds_alternative<shape::Circle>(this->v())) {
-        const auto &[r] = crane::get<shape::Circle>(this->v());
+      if (crane::holds_alternative<Circle>(this->v())) {
+        const auto &[r] = crane::get<Circle>(this->v());
         return 3 * r * r;
-      } else if (crane::holds_alternative<shape::Rect>(this->v())) {
-        const auto &[w, h] = crane::get<shape::Rect>(this->v());
+      } else if (crane::holds_alternative<Rect>(this->v())) {
+        const auto &[w, h] = crane::get<Rect>(this->v());
         return w * h;
       } else {
         return 0;
       }
     }
 
-    template <typename P, typename F0, typename F1>
-    P shape_rec(F0 &&f, F1 &&f0, P f1) const {
+    template <typename P, typename F, typename G>
+    P shape_rec(F &&f, G &&f0, P f1) const {
       return this->template shape_rect<P>(f, f0, std::move(f1));
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F1 &, const uint64_t &,
-                                     const uint64_t &>
-    P shape_rect(F0 &&f, F1 &&f0, P f1) const {
-      if (crane::holds_alternative<shape::Circle>(this->v())) {
-        const auto &[n] = crane::get<shape::Circle>(this->v());
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
+    P shape_rect(F &&f, G &&f0, P f1) const {
+      if (crane::holds_alternative<Circle>(this->v())) {
+        const auto &[n] = crane::get<Circle>(this->v());
         return f(n);
-      } else if (crane::holds_alternative<shape::Rect>(this->v())) {
-        const auto &[n, n0] = crane::get<shape::Rect>(this->v());
+      } else if (crane::holds_alternative<Rect>(this->v())) {
+        const auto &[n, n0] = crane::get<Rect>(this->v());
         return f0(n, n0);
       } else {
         return f1;
@@ -491,9 +495,9 @@ struct FastVariant {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct Cons_ {
+    template <typename S0 = stream> struct Cons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using Cons = Cons_<>;
@@ -532,21 +536,9 @@ struct FastVariant {
 
   static stream from(uint64_t n);
   static List<uint64_t> take(uint64_t n, const stream &s);
-  static inline const tree sample = build(List<uint64_t>::cons(
-      UINT64_C(5),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(
-              UINT64_C(8),
-              List<uint64_t>::cons(
-                  UINT64_C(1),
-                  List<uint64_t>::cons(
-                      UINT64_C(9),
-                      List<uint64_t>::cons(UINT64_C(3),
-                                           List<uint64_t>::nil())))))));
-  static inline const List<shape> shapes = List<shape>::cons(
-      shape::circle(UINT64_C(2)),
-      List<shape>::cons(shape::rect(UINT64_C(3), UINT64_C(4)),
-                        List<shape>::cons(shape::empty(), List<shape>::nil())));
+  static inline const tree sample =
+      build(List<uint64_t>::of({5, 2, 8, 1, 9, 3}));
+  static inline const List<shape> shapes =
+      List<shape>::of({shape::circle(2), shape::rect(3, 4), shape::empty()});
   static inline const List<uint64_t> first_three = take(3, from(10));
 };

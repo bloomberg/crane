@@ -8,8 +8,6 @@
 #include <type_traits>
 #include <variant>
 
-#include "Datatypes.h"
-
 namespace Src {
 struct T {
   // DATA
@@ -21,14 +19,14 @@ struct T {
   // CREATORS
   static T t0(uint64_t a0) { return {a0}; }
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  P t_rect(F0 &&f) const {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  P t_rect(F &&f) const {
     const auto &[n] = *this;
     return f(n);
   }
 
-  template <typename P, typename F0> P t_rec(F0 &&f) const {
+  template <typename P, typename F> P t_rec(F &&f) const {
     return this->template t_rect<P>(f);
   }
 
@@ -38,11 +36,5 @@ struct T {
   }
 };
 
-const uint64_t r =
-    T::t0(UINT64_C(4)).get() +
-    Datatypes::List<uint64_t>::cons(
-        UINT64_C(1), Datatypes::List<uint64_t>::cons(
-                         UINT64_C(2),
-                         Datatypes::List<uint64_t>::nil()))
-        .length();
+const uint64_t r = T::t0(4).get() + UINT64_C(2);
 } // namespace Src

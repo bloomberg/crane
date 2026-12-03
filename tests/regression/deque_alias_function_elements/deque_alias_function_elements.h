@@ -5,9 +5,9 @@
 /// (`st A := nat -> A * nat`) was built at the flattened element type,
 /// `std::deque<fn<pair(nat, nat)(nat, nat)>>`, while `nth_or` is instantiated
 /// at the curried one, `fn<st<nat>(nat)>` (no matching function for call to
-/// 'nth_or'). The same for any typed mapping's constructor: a test-local maybe
-/// mapped to `std::optional` built `std::optional<...>{f}` from a flat lambda,
-/// and `Nothing` at that type failed the typed-fit check.
+/// 'nth_or'). The same for any typed mapping's constructor: a test-local
+/// `maybe` mapped to `std::optional` built `std::optional<...>{f}` from a flat
+/// lambda, and `Nothing` at that type failed the typed-fit check.
 ///
 /// Fixed: a custom constructor compared the slot's instantiation with its own
 /// annotation's by grouping alone, and the annotation has the alias unfolded,
@@ -48,16 +48,16 @@ struct DequeAliasFunctionElements {
               return _a1;
             }(
                 crane::fn<st<uint64_t>(uint64_t)>(
-                    [](uint64_t) { return sret<uint64_t>(UINT64_C(1)); }),
+                    [](uint64_t) { return sret<uint64_t>(1); }),
                 [](auto _a0, auto _a1) {
                   _a1.push_front(_a0);
                   return _a1;
                 }(
                     crane::fn<st<uint64_t>(uint64_t)>(
-                        [](uint64_t) { return sret<uint64_t>(UINT64_C(2)); }),
+                        [](uint64_t) { return sret<uint64_t>(2); }),
                     std::deque<crane::fn<st<uint64_t>(uint64_t)>>{})),
             1,
-            [](uint64_t) { return sret<uint64_t>(UINT64_C(3)); }));
+            [](uint64_t) { return sret<uint64_t>(3); }));
     return crane::apply2(nth_or_1, UINT64_C(0), eta0_);
   };
 
@@ -76,8 +76,8 @@ struct DequeAliasFunctionElements {
         crane::immortal(maybe_or<crane::fn<st<uint64_t>(uint64_t)>>(
             std::optional<crane::fn<st<uint64_t>(uint64_t)>>{
                 crane::fn<st<uint64_t>(uint64_t)>(
-                    [](uint64_t) { return sret<uint64_t>(UINT64_C(1)); })},
-            [](uint64_t) { return sret<uint64_t>(UINT64_C(3)); }));
+                    [](uint64_t) { return sret<uint64_t>(1); })},
+            [](uint64_t) { return sret<uint64_t>(3); }));
     return crane::apply2(maybe_or_1, UINT64_C(0), eta0_);
   };
   static inline const st<uint64_t> n = [](uint64_t eta0_) {
@@ -86,7 +86,7 @@ struct DequeAliasFunctionElements {
     static const auto maybe_or_1 =
         crane::immortal(maybe_or<crane::fn<st<uint64_t>(uint64_t)>>(
             std::optional<crane::fn<st<uint64_t>(uint64_t)>>{},
-            [](uint64_t) { return sret<uint64_t>(UINT64_C(1)); }));
+            [](uint64_t) { return sret<uint64_t>(1); }));
     return crane::apply2(maybe_or_1, UINT64_C(0), eta0_);
   };
   static inline const uint64_t t =

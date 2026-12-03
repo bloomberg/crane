@@ -46,8 +46,7 @@ struct TimingPreservesWfSimple {
   static bool wf(const state &s);
   static uint64_t cycles(Instr i);
   static state execute(const state &s, Instr i);
-  static inline const state sample =
-      state{UINT64_C(4), UINT64_C(4), UINT64_C(100), UINT64_C(2)};
+  static inline const state sample = state{4, 4, 100, 2};
   static inline const bool t =
       wf(sample) && cycles(Instr::JMS) == 24 &&
       wf(execute(sample, Instr::NOP)) && wf(execute(sample, Instr::FIM));

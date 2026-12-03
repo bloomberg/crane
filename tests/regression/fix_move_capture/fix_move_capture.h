@@ -4,7 +4,9 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -51,6 +53,14 @@ struct FixMoveCapture {
       return mylist(Mycons{a0, a1.take()});
     }
 
+    static mylist of(std::initializer_list<uint64_t> xs) {
+      mylist l = mylist::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -81,29 +91,28 @@ struct FixMoveCapture {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P mylist_rect(P f0, F1 &&f1, const mylist &m) {
+  template <typename P, typename F>
+  static P mylist_rect(P f0, F &&f1, const mylist &m) {
     if (std::holds_alternative<mylist::Mynil>(m.v())) {
       return f0;
-    } else {
-      const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
-      return f1(n, *m0, mylist_rect<P>(std::move(f0), f1, *m0));
     }
+    const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
+    return f1(n, *m0, mylist_rect<P>(std::move(f0), f1, *m0));
   }
 
-  template <typename P, typename F1>
-  static P mylist_rec(P f0, F1 &&f1, const mylist &m) {
+  template <typename P, typename F>
+  static P mylist_rec(P f0, F &&f1, const mylist &m) {
     return mylist_rect<P>(std::move(f0), f1, m);
   }
 
   static uint64_t length(const mylist &l);
   static uint64_t sum(const mylist &l);
-  /// FixMoveCapture::dup_head stores @p l in the constructor → @p l escapes →
+  /// `FixMoveCapture::dup_head` stores @p l in the constructor → @p l escapes →
   /// owned. This means the caller passes @p l by value (move semantics).
   static mylist dup_head(const mylist &l);
   /// `f l`: defines a local fixpoint `go` that captures @p l by `&`. Then
   /// `let t := dup_head l in ...`:
-  /// - FixMoveCapture::dup_head takes @p l by value (owned, because @p l
+  /// - `FixMoveCapture::dup_head` takes @p l by value (owned, because @p l
   /// escapes in its body)
   /// - Crane sees that @p l (dead_in_a) is not free in continuation
   /// `g 3 + length t`
@@ -111,14 +120,11 @@ struct FixMoveCapture {
   /// - @p l is now null in caller scope
   /// - `g(3)` calls fixpoint, which accesses @p l via `&` → null → CRASH
   static uint64_t f(mylist l);
-  static inline const uint64_t test1 = f(mylist::mycons(
-      UINT64_C(10),
-      mylist::mycons(UINT64_C(20),
-                     mylist::mycons(UINT64_C(30), mylist::mynil()))));
+  static inline const uint64_t test1 = f(mylist::of({10, 20, 30}));
   /// Even simpler: use the fixpoint, then pass @p l to a consuming function.
   /// The addition's evaluation order is unspecified in C++, so we use a
   /// let-binding to force the order.
   static uint64_t f2(mylist l);
-  static inline const uint64_t test2 = f2(mylist::mycons(
-      UINT64_C(5), mylist::mycons(UINT64_C(15), mylist::mynil())));
+  static inline const uint64_t test2 =
+      f2(mylist::mycons(5, mylist::mycons(15, mylist::mynil())));
 };

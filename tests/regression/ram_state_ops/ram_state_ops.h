@@ -4,12 +4,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -80,18 +90,16 @@ struct RamStateOps {
     if (n == 0) {
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(x, crane::shared_child(xs));
       }
+      const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(x, crane::shared_child(xs));
     } else {
       uint64_t n_ = n - 1;
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
+      const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(y, update_nth<A>(n_, x, *ys));
     }
   }
 
@@ -127,44 +135,31 @@ struct RamStateOps {
     List<uint64_t> state_rom;
   };
 
-  [[gnu::used]] static inline const ram_reg empty_reg =
-      ram_reg{ListDef::repeat<uint64_t>(UINT64_C(0), 16),
-              ListDef::repeat<uint64_t>(UINT64_C(0), 4)};
+  [[gnu::used]] static inline const ram_reg empty_reg = ram_reg{
+      ListDef::repeat<uint64_t>(0, 16), ListDef::repeat<uint64_t>(0, 4)};
   [[gnu::used]] static inline const ram_chip empty_chip =
-      ram_chip{ListDef::repeat<ram_reg>(empty_reg, 4), UINT64_C(0)};
+      ram_chip{ListDef::repeat<ram_reg>(empty_reg, 4), 0};
   [[gnu::used]] static inline const ram_bank empty_bank =
       ram_bank{ListDef::repeat<ram_chip>(empty_chip, 4)};
   static inline const List<ram_bank> empty_ram =
       ListDef::repeat<ram_bank>(empty_bank, 4);
-  [[gnu::used]] static inline const ram_sel default_sel =
-      ram_sel{UINT64_C(0), UINT64_C(0), UINT64_C(0), UINT64_C(0)};
-  static inline const state init_state =
-      state{ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(0), false,
-            UINT64_C(0), List<uint64_t>::nil(), empty_ram, default_sel,
-            ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
-  static inline const state bad_state_wrong_reg_count =
-      state{ListDef::repeat<uint64_t>(UINT64_C(0), 15), UINT64_C(0), false,
-            UINT64_C(0), List<uint64_t>::nil(), empty_ram, default_sel,
-            ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
-  static inline const state bad_state_acc_overflow =
-      state{ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(16), false,
-            UINT64_C(0), List<uint64_t>::nil(), empty_ram, default_sel,
-            ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
-  static inline const state bad_state_pc_overflow =
-      state{ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(0), false,
-            UINT64_C(4096), List<uint64_t>::nil(), empty_ram, default_sel,
-            ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
-  static inline const state bad_state_stack_overflow = state{
-      ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(0), false,
-      UINT64_C(0),
-      List<uint64_t>::cons(
-          UINT64_C(0),
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(
-                  UINT64_C(2),
-                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())))),
-      empty_ram, default_sel, ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
+  [[gnu::used]] static inline const ram_sel default_sel = ram_sel{0, 0, 0, 0};
+  static inline const state init_state = state{
+      ListDef::repeat<uint64_t>(0, 16), 0, false, 0, List<uint64_t>::nil(),
+      empty_ram, default_sel, ListDef::repeat<uint64_t>(0, 8)};
+  static inline const state bad_state_wrong_reg_count = state{
+      ListDef::repeat<uint64_t>(0, 15), 0, false, 0, List<uint64_t>::nil(),
+      empty_ram, default_sel, ListDef::repeat<uint64_t>(0, 8)};
+  static inline const state bad_state_acc_overflow = state{
+      ListDef::repeat<uint64_t>(0, 16), 16, false, 0, List<uint64_t>::nil(),
+      empty_ram, default_sel, ListDef::repeat<uint64_t>(0, 8)};
+  static inline const state bad_state_pc_overflow = state{
+      ListDef::repeat<uint64_t>(0, 16), 0, false, 4096, List<uint64_t>::nil(),
+      empty_ram, default_sel, ListDef::repeat<uint64_t>(0, 8)};
+  static inline const state bad_state_stack_overflow =
+      state{ListDef::repeat<uint64_t>(0, 16), 0, false, 0,
+            List<uint64_t>::of({0, 1, 2, 3}), empty_ram, default_sel,
+            ListDef::repeat<uint64_t>(0, 8)};
   static state reset_state(const state &s);
   static uint64_t get_main(const ram_reg &rg, uint64_t i);
   static uint64_t get_stat(const ram_reg &rg, uint64_t i);
@@ -188,20 +183,14 @@ struct RamStateOps {
   static List<ram_bank> ram_write_status_sys(const state &s, uint64_t idx,
                                              uint64_t v);
   static std::pair<std::optional<uint64_t>, state> pop_stack(const state &s);
-  static inline const state stack_state = state{
-      ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(0), false,
-      UINT64_C(0),
-      List<uint64_t>::cons(
-          UINT64_C(17),
-          List<uint64_t>::cons(
-              UINT64_C(255),
-              List<uint64_t>::cons(UINT64_C(4095), List<uint64_t>::nil()))),
-      empty_ram, default_sel, ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
-  static inline const state cleared_state = state{
-      ListDef::repeat<uint64_t>(UINT64_C(0), 16), UINT64_C(7), true,
-      UINT64_C(99), List<uint64_t>::cons(UINT64_C(300), List<uint64_t>::nil()),
-      empty_ram, ram_sel{UINT64_C(3), UINT64_C(2), UINT64_C(1), UINT64_C(7)},
-      ListDef::repeat<uint64_t>(UINT64_C(0), 8)};
+  static inline const state stack_state =
+      state{ListDef::repeat<uint64_t>(0, 16), 0, false, 0,
+            List<uint64_t>::of({17, 255, 4095}), empty_ram, default_sel,
+            ListDef::repeat<uint64_t>(0, 8)};
+  static inline const state cleared_state =
+      state{ListDef::repeat<uint64_t>(0, 16), 7, true, 99,
+            List<uint64_t>::cons(300, List<uint64_t>::nil()), empty_ram,
+            ram_sel{3, 2, 1, 7}, ListDef::repeat<uint64_t>(0, 8)};
   static inline const ram_reg patched_reg = upd_main_in_reg(empty_reg, 0, 13);
   static inline const ram_chip patched_chip =
       upd_reg_in_chip(empty_chip, 1, patched_reg);
@@ -225,17 +214,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

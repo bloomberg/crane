@@ -1,7 +1,7 @@
 #include "bake_mapped_values.h"
 
 uint64_t BakeMappedValues::weight(const BakeMappedValues::spine &s) {
-  // Explicit stack for the non-tail recursion of weight.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const BakeMappedValues::spine *s;
   };
@@ -17,9 +17,8 @@ uint64_t BakeMappedValues::weight(const BakeMappedValues::spine &s) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [s_ptr] = std::move(std::get<_call>(_popped));
+      const BakeMappedValues::spine &s = *std::get<_call>(_popped).s;
       _stack.pop_back();
-      const BakeMappedValues::spine &s = *s_ptr;
       if (std::holds_alternative<BakeMappedValues::spine::Root>(s.v())) {
         _result = 0;
       } else {

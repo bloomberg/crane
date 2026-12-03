@@ -1,10 +1,10 @@
 #pragma once
 /// @file
 /// Contributed by Laurent Théry (INRIA); Adapted to Coq V8 by the Coq
-/// Development Team
+/// Development Team.
 
 namespace Ascii {
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;

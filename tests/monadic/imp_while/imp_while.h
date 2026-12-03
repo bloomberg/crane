@@ -1,10 +1,10 @@
 #pragma once
 /// @file
 /// An interpreter for a small imperative language whose variables live in an ST
-/// array. exec runs a statement and returns the number of steps it took.
+/// array. `exec` runs a statement and returns the number of steps it took.
 ///
 /// It needs general recursion, written with ITree's `rec` and `call` (`callE`):
-/// a `While` may run forever, so exec has no termination argument (it is
+/// a `While` may run forever, so `exec` has no termination argument (it is
 /// neither structural nor on a measure), and it is not tail recursive -- `Seq`
 /// runs its first statement and then its second, `While` its body and then the
 /// loop again, adding up their steps -- so a `CoFixpoint` would not do either:
@@ -13,7 +13,6 @@
 #include "small_vector.h"
 #include <atomic>
 #include <crane_fn.h>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numeric>
@@ -31,7 +30,7 @@ struct ImpWhile {
   static uint64_t nth(uint64_t n, const List<uint64_t> &l, uint64_t default_);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -426,12 +425,10 @@ Stmt square(uint64_t k);
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }

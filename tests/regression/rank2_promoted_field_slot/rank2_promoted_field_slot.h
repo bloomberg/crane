@@ -98,15 +98,14 @@ struct Rank2PromotedFieldSlot {
 
     explicit memS(Mfail _v) : v_(_v) {}
 
-    template <typename CraneU0, typename CraneU1>
-    memS(const memS<CraneU0, CraneU1> &_other)
+    template <typename U0, typename U1>
+    memS(const memS<U0, U1> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename memS<CraneU0, CraneU1>::Mret>(
-                    _other.v())) {
+            if (std::holds_alternative<typename memS<U0, U1>::Mret>(_other.v())) {
               const auto &[a0] =
-                  std::get<typename memS<CraneU0, CraneU1>::Mret>(_other.v());
+                  std::get<typename memS<U0, U1>::Mret>(_other.v());
               return Mret{[&]() -> X {
-                if constexpr (crane_convertible<X, const CraneU1 &>) {
+                if constexpr (crane_convertible<X, const U1 &>) {
                   return crane_convert<X>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -114,19 +113,17 @@ struct Rank2PromotedFieldSlot {
                 }
               }()};
             } else if (
-                std::holds_alternative<typename memS<CraneU0, CraneU1>::Mget>(
-                    _other.v())) {
+                std::holds_alternative<typename memS<U0, U1>::Mget>(_other.v())) {
               const auto &[a0] =
-                  std::get<typename memS<CraneU0, CraneU1>::Mget>(_other.v());
+                  std::get<typename memS<U0, U1>::Mget>(_other.v());
               return Mget{crane_convert<crane::fn<memS<S, X>(S)>>(a0)};
             } else if (
-                std::holds_alternative<typename memS<CraneU0, CraneU1>::Mput>(
-                    _other.v())) {
+                std::holds_alternative<typename memS<U0, U1>::Mput>(_other.v())) {
               const auto &[a0, a1] =
-                  std::get<typename memS<CraneU0, CraneU1>::Mput>(_other.v());
+                  std::get<typename memS<U0, U1>::Mput>(_other.v());
               return Mput{
                   [&]() -> S {
-                    if constexpr (crane_convertible<S, const CraneU0 &>) {
+                    if constexpr (crane_convertible<S, const U0 &>) {
                       return crane_convert<S>(a0);
                     } else {
                       throw std::logic_error("unreachable: inactive "
@@ -196,10 +193,11 @@ struct Rank2PromotedFieldSlot {
       return f(y);
     } else if (std::holds_alternative<typename memS<S, X>::Mget>(m.v())) {
       const auto &[m0] = std::get<typename memS<S, X>::Mget>(m.v());
-      return f0(m0, [=, f = f, f0 = f0, f1 = f1, m0 = m0, f2 = std::move(f2)](
-                        const S &y) {
-                      return memS_rect<S, X, P>(f, f0, f1, f2, m0(y));
-                    });
+      return f0(
+          m0, [=, f = f, f0 = f0, f1 = f1, m0 = m0, f2 = std::move(f2)](
+                  const S &y) {
+                return memS_rect<S, X, P>(f, f0, f1, f2, m0(y));
+              });
     } else if (std::holds_alternative<typename memS<S, X>::Mput>(m.v())) {
       const auto &[y, m0] = std::get<typename memS<S, X>::Mput>(m.v());
       return f1(y, *m0, memS_rect<S, X, P>(f, f0, f1, std::move(f2), *m0));
@@ -208,9 +206,9 @@ struct Rank2PromotedFieldSlot {
     }
   }
 
-  template <typename S, typename X, typename P, typename F0, typename F1,
-            typename F2>
-  static P memS_rec(F0 &&f, F1 &&f0, F2 &&f1, P f2, const memS<S, X> &m) {
+  template <typename S, typename X, typename P, typename F, typename G,
+            typename H>
+  static P memS_rec(F &&f, G &&f0, H &&f1, P f2, const memS<S, X> &m) {
     return memS_rect<S, X, P>(f, f0, f1, std::move(f2), m);
   }
 
@@ -240,7 +238,7 @@ struct Rank2PromotedFieldSlot {
     using key = typename ParamsI::key;
     using state = typename mm_state::state;
 
-    constexpr static uint64_t cost() { return 1; }
+    static constexpr uint64_t cost() { return 1; }
   };
 
   struct Mem {
@@ -368,7 +366,7 @@ struct Rank2PromotedFieldSlot {
   struct NatParams {
     using key = uint64_t;
 
-    constexpr static uint64_t key0() { return 0; }
+    static constexpr uint64_t key0() { return 0; }
   };
 
   static_assert(Params<NatParams>);

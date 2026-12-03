@@ -7,9 +7,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -129,27 +129,25 @@ struct DefaultedMoveNoexcept {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P seq_rect(P f, F1 &&f0, const seq<A> &s) {
+  template <typename A, typename P, typename F>
+  static P seq_rect(P f, F &&f0, const seq<A> &s) {
     if (std::holds_alternative<typename seq<A>::Nil>(s.v())) {
       return f;
-    } else {
-      const auto &[a, s0] = std::get<typename seq<A>::Cons>(s.v());
-      return f0(a, *s0, seq_rect<A, P>(std::move(f), f0, *s0));
     }
+    const auto &[a, s0] = std::get<typename seq<A>::Cons>(s.v());
+    return f0(a, *s0, seq_rect<A, P>(std::move(f), f0, *s0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P seq_rec(P f, F1 &&f0, const seq<A> &s) {
+  template <typename A, typename P, typename F>
+  static P seq_rec(P f, F &&f0, const seq<A> &s) {
     return seq_rect<A, P>(std::move(f), f0, s);
   }
 
   template <typename A> static Nat len(const seq<A> &s) {
     if (std::holds_alternative<typename seq<A>::Nil>(s.v())) {
       return Nat::o();
-    } else {
-      const auto &[_, r] = std::get<typename seq<A>::Cons>(s.v());
-      return Nat::s(len<A>(*r));
     }
+    const auto &[_, r] = std::get<typename seq<A>::Cons>(s.v());
+    return Nat::s(len<A>(*r));
   }
 };

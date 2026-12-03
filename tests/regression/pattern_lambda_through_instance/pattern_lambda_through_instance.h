@@ -16,7 +16,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -40,17 +40,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -97,50 +96,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -166,19 +154,18 @@ struct PatternLambdaThroughInstance {
     return EndoI::endo(x);
   }
 
-  template <TFunctor TFunctorI, typename U, typename V, typename F0>
+  template <TFunctor TFunctorI, typename U, typename V, typename F>
   static typename TFunctorI::template T<V>
-  tfmap(F0 &&f, typename TFunctorI::template T<U> x) {
+  tfmap(F &&f, typename TFunctorI::template T<U> x) {
     return TFunctorI::template tfmap<U, V>(f, std::move(x));
   }
 
   struct TFunctor_list {
-    template <typename CraneA0> using T = List<CraneA0>;
+    template <typename A0> using T = List<A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static List<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> a0,
-                               List<CraneA0> a1) {
-      return a1.template map<CraneA1>(std::move(a0));
+    template <typename A0, typename A1>
+    static List<A1> tfmap(crane::fn<A1(A0)> a0, List<A0> a1) {
+      return a1.template map<A1>(std::move(a0));
     }
   };
 
@@ -191,10 +178,10 @@ struct PatternLambdaThroughInstance {
     // ACCESSORS
     exp<T> clone() const { return {a0}; }
 
-    template <typename CraneU> operator exp<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const T &>) {
-          return crane_convert<CraneU>(a0);
+    template <typename U> operator exp<U>() const {
+      return {[&]() -> U {
+        if constexpr (crane_convertible<U, const T &>) {
+          return crane_convert<U>(a0);
         } else {
           throw std::logic_error("unreachable: inactive constructor field at "
                                  "this instantiation");
@@ -205,25 +192,25 @@ struct PatternLambdaThroughInstance {
     // CREATORS
     static exp<T> lit(T a0) { return {std::move(a0)}; }
 
-    template <typename T1, typename F0> T1 exp_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 exp_rec(F &&f) const {
       return this->template exp_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const T &>
-    T1 exp_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const T &>
+    T1 exp_rect(F &&f) const {
       const auto &[t] = *this;
       return f(t);
     }
   };
 
   struct TFunctor_exp {
-    template <typename CraneA0> using T = exp<CraneA0>;
+    template <typename A0> using T = exp<A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static exp<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, exp<CraneA0> e) {
+    template <typename A0, typename A1>
+    static exp<A1> tfmap(crane::fn<A1(A0)> f, exp<A0> e) {
       auto &[x] = e;
-      return exp<CraneA1>::lit(f(std::move(x)));
+      return exp<A1>::lit(f(std::move(x)));
     }
   };
 
@@ -237,16 +224,16 @@ struct PatternLambdaThroughInstance {
     // ACCESSORS
     phi<T> clone() const { return {a0, a1}; }
 
-    template <typename CraneU> operator phi<CraneU>() const {
-      return {[&]() -> CraneU {
-                if constexpr (crane_convertible<CraneU, const T &>) {
-                  return crane_convert<CraneU>(a0);
+    template <typename U> operator phi<U>() const {
+      return {[&]() -> U {
+                if constexpr (crane_convertible<U, const T &>) {
+                  return crane_convert<U>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }(),
-              crane_convert<List<std::pair<uint64_t, exp<CraneU>>>>(a1)};
+              crane_convert<List<std::pair<uint64_t, exp<U>>>>(a1)};
     }
 
     // CREATORS
@@ -255,54 +242,51 @@ struct PatternLambdaThroughInstance {
     }
   };
 
-  template <typename T, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const T &,
+  template <typename T, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const T &,
                                    const List<std::pair<uint64_t, exp<T>>> &>
-  static P phi_rect(F0 &&f, const phi<T> &p) {
+  static P phi_rect(F &&f, const phi<T> &p) {
     const auto &[t, l] = p;
     return f(t, l);
   }
 
-  template <typename T, typename P, typename F0>
-  static P phi_rec(F0 &&f, const phi<T> &p) {
+  template <typename T, typename P, typename F>
+  static P phi_rec(F &&f, const phi<T> &p) {
     return phi_rect<T, P>(f, p);
   }
 
   template <typename EndoI, TFunctor TFunctorI>
     requires Endo<EndoI, uint64_t>
   struct TFunctor_phi {
-    template <typename CraneA0> using T = phi<CraneA0>;
+    template <typename A0> using T = phi<A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static phi<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, phi<CraneA0> pat) {
+    template <typename A0, typename A1>
+    static phi<A1> tfmap(crane::fn<A1(A0)> f, phi<A0> pat) {
       auto &[t, args] = pat;
-      return phi<CraneA1>::phi0(
+      return phi<A1>::phi0(
           f(std::move(t)),
-          TFunctor_list::template tfmap<std::pair<uint64_t, exp<CraneA0>>,
-                                        std::pair<uint64_t, exp<CraneA1>>>(
-              [=](const std::pair<uint64_t, exp<CraneA0>> &pat0) {
+          TFunctor_list::template tfmap<std::pair<uint64_t, exp<A0>>,
+                                        std::pair<uint64_t, exp<A1>>>(
+              [=](const std::pair<uint64_t, exp<A0>> &pat0) {
                 const auto &[id, e] = pat0;
-                return std::make_pair(
-                    EndoI::endo(id),
-                    TFunctorI::template tfmap<CraneA0, CraneA1>(f, e));
+                return std::make_pair(EndoI::endo(id),
+                                      TFunctorI::template tfmap<A0, A1>(f, e));
               },
               std::move(args)));
     }
   };
 
   struct Endo_nat {
-    constexpr static uint64_t endo(uint64_t x) { return x + 1; }
+    static constexpr uint64_t endo(uint64_t x) { return x + 1; }
   };
 
   static_assert(Endo<Endo_nat, uint64_t>);
-  static inline const phi<uint64_t> p0 =
-      phi<uint64_t>::phi0(
-          UINT64_C(1),
-          List<std::pair<uint64_t, exp<uint64_t>>>::cons(
-              std::make_pair(UINT64_C(2), exp<uint64_t>::lit(UINT64_C(3))),
-              List<std::pair<uint64_t, exp<uint64_t>>>::cons(
-                  std::make_pair(UINT64_C(4), exp<uint64_t>::lit(UINT64_C(5))),
-                  List<std::pair<uint64_t, exp<uint64_t>>>::nil())));
+  static inline const phi<uint64_t> p0 = phi<uint64_t>::phi0(
+      1, List<std::pair<uint64_t, exp<uint64_t>>>::cons(
+             std::make_pair(UINT64_C(2), exp<uint64_t>::lit(3)),
+             List<std::pair<uint64_t, exp<uint64_t>>>::cons(
+                 std::make_pair(UINT64_C(4), exp<uint64_t>::lit(5)),
+                 List<std::pair<uint64_t, exp<uint64_t>>>::nil())));
   static inline const phi<bool> p1 =
       TFunctor_phi<Endo_nat, TFunctor_exp>::template tfmap<uint64_t, bool>(
           [](uint64_t n) { return n == 3; },

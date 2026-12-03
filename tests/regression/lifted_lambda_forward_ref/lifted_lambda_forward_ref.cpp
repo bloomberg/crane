@@ -3,7 +3,6 @@
 uint64_t LiftedLambdaForwardRef::later(const LiftedLambdaForwardRef::t &x) {
   if (std::holds_alternative<LiftedLambdaForwardRef::t::L>(x.v())) {
     return 1;
-  } else {
-    return 2;
   }
+  return 2;
 }

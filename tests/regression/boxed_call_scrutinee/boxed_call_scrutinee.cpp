@@ -15,7 +15,7 @@ uint64_t BoxedCallScrutinee::py_of(uint64_t n) {
 uint64_t BoxedCallScrutinee::len_of(uint64_t n) {
   return List<uint64_t>(crane::any_cast<List<crane::obj>>(make(true,
                                                                n)))
-             .length();
+      .length();
 }
 
 uint64_t BoxedCallScrutinee::matched_pt(uint64_t n) {

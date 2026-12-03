@@ -25,10 +25,10 @@ template <SymTypes Ty> struct Actions {
       typename Datatypes::template List<typename Ty::sym>,
       crane::fn<bool(symbols_semty)>>;
 
-  template <typename F1>
+  template <typename F>
   static entry
   make_entry(const typename Datatypes::template List<typename Ty::sym> &gamma,
-             F1 &&f) {
+             F &&f) {
     return Specif::template SigT<
         typename Datatypes::template List<typename Ty::sym>,
         crane::fn<bool(crane::obj)>>::existt(gamma, crane_erase_fn<bool>(f));

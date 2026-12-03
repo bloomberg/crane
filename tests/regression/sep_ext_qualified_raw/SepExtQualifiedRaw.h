@@ -39,18 +39,18 @@ template <OrderedType X> struct Make {
 
     explicit Fmap(Node _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    Fmap(const Fmap<CraneU> &_other)
+    template <typename U>
+    Fmap(const Fmap<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename Fmap<CraneU>::Empty>(_other.v())) {
+            if (std::holds_alternative<typename Fmap<U>::Empty>(_other.v())) {
               return Empty{};
             } else {
               const auto &[a0, a1, a2] =
-                  std::get<typename Fmap<CraneU>::Node>(_other.v());
+                  std::get<typename Fmap<U>::Node>(_other.v());
               return Node{
                   a0,
                   [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
+                    if constexpr (crane_convertible<A, const U &>) {
                       return crane_convert<A>(a1);
                     } else {
                       throw std::logic_error("unreachable: inactive "
@@ -100,27 +100,25 @@ template <OrderedType X> struct Make {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 fmap_rect(T2 f, F1 &&f0, const Fmap<T1> &f1) {
+  template <typename T1, typename T2, typename F>
+  static T2 fmap_rect(T2 f, F &&f0, const Fmap<T1> &f1) {
     if (std::holds_alternative<typename Fmap<T1>::Empty>(f1.v())) {
       return f;
-    } else {
-      const auto &[t0, y, f2] = std::get<typename Fmap<T1>::Node>(f1.v());
-      return f0(t0, y, *f2, fmap_rect<T1, T2>(std::move(f), f0, *f2));
     }
+    const auto &[t0, y, f2] = std::get<typename Fmap<T1>::Node>(f1.v());
+    return f0(t0, y, *f2, fmap_rect<T1, T2>(std::move(f), f0, *f2));
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 fmap_rec(T2 f, F1 &&f0, const Fmap<T1> &f1) {
+  template <typename T1, typename T2, typename F>
+  static T2 fmap_rec(T2 f, F &&f0, const Fmap<T1> &f1) {
     return fmap_rect<T1, T2>(std::move(f), f0, f1);
   }
 
   template <typename T1> static bool is_empty(const Fmap<T1> &m) {
     if (std::holds_alternative<typename Fmap<T1>::Empty>(m.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 } // namespace SepExtQualifiedRaw

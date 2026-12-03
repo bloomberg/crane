@@ -21,10 +21,10 @@ struct RecordAtSortTypeField {
     A unwrap;
 
     // ACCESSORS
-    template <typename CraneU> operator wrap<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(unwrap);
+    template <typename U> operator wrap<U>() const {
+      return {[&]() -> U {
+        if constexpr (crane_convertible<U, const A &>) {
+          return crane_convert<U>(unwrap);
         } else {
           throw std::logic_error("unreachable: inactive constructor field at "
                                  "this instantiation");
@@ -40,19 +40,18 @@ struct RecordAtSortTypeField {
     B psnd;
 
     // ACCESSORS
-    template <typename CraneU0, typename CraneU1>
-    operator pair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(pfst);
+    template <typename U0, typename U1> operator pair<U0, U1>() const {
+      return {[&]() -> U0 {
+                if constexpr (crane_convertible<U0, const A &>) {
+                  return crane_convert<U0>(pfst);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(psnd);
+              [&]() -> U1 {
+                if constexpr (crane_convertible<U1, const B &>) {
+                  return crane_convert<U1>(psnd);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
@@ -72,19 +71,18 @@ struct RecordAtSortTypeField {
     // ACCESSORS
     pr<A, B> clone() const { return {a0, a1}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator pr<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(a0);
+    template <typename U0, typename U1> operator pr<U0, U1>() const {
+      return {[&]() -> U0 {
+                if constexpr (crane_convertible<U0, const A &>) {
+                  return crane_convert<U0>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(a1);
+              [&]() -> U1 {
+                if constexpr (crane_convertible<U1, const B &>) {
+                  return crane_convert<U1>(a1);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
@@ -96,20 +94,20 @@ struct RecordAtSortTypeField {
     static pr<A, B> p(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
   };
 
-  template <typename A, typename B, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &, const B &>
-  static P pr_rect(F0 &&f, const pr<A, B> &p0) {
+  template <typename A, typename B, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &, const B &>
+  static P pr_rect(F &&f, const pr<A, B> &p0) {
     const auto &[a, b] = p0;
     return f(a, b);
   }
 
-  template <typename A, typename B, typename P, typename F0>
-  static P pr_rec(F0 &&f, const pr<A, B> &p0) {
+  template <typename A, typename B, typename P, typename F>
+  static P pr_rec(F &&f, const pr<A, B> &p0) {
     return pr_rect<A, B, P>(f, p0);
   }
 
   static inline const pr<crane::obj, uint64_t> p =
-      pr<crane::obj, uint64_t>::p(crane::obj(), UINT64_C(3));
+      pr<crane::obj, uint64_t>::p(crane::obj(), 3);
   static inline const uint64_t result = []() {
     const auto &_sv = p;
     const auto &[_, n] = _sv;

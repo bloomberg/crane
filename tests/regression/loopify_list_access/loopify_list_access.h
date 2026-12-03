@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -83,45 +83,32 @@ struct LoopifyListAccess {
   static List<uint64_t>
   lookup_all(uint64_t key, const List<std::pair<uint64_t, uint64_t>> &l);
 
-  template <typename F0> static uint64_t find(F0 &&p, const List<uint64_t> &l) {
-    // Tail recursion as a loop.
+  template <typename F> static uint64_t find(F &&p, const List<uint64_t> &l) {
     const List<uint64_t> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-        return 0;
-      } else {
-        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-        if (p(x)) {
-          return x;
-        }
-        cur_l = xs.get();
+    while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (p(x)) {
+        return x;
       }
+      cur_l = xs.get();
     }
+    return 0;
   }
 
   static uint64_t count(uint64_t x, const List<uint64_t> &l);
 
-  template <typename F0>
-  static uint64_t count_matching(F0 &&p, const List<uint64_t> &l) {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
+  template <typename F>
+  static uint64_t count_matching(F &&p, const List<uint64_t> &l) {
     std::size_t _pending = 0;
     const List<uint64_t> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-        if (p(x)) {
-          ++_pending;
-        }
-        cur_l = xs.get();
+    while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (p(x)) {
+        ++_pending;
       }
+      cur_l = xs.get();
     }
+    return _pending;
   }
 
   static bool elem_at_eq(uint64_t idx, uint64_t val, const List<uint64_t> &l);

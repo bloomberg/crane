@@ -16,9 +16,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -75,7 +75,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `option A` is the extension of `A` with an extra element `None`
+/// `option A` is the extension of `A` with an extra element `None`.
 template <typename A> struct Option {
   // TYPES
   struct Some {
@@ -98,14 +98,13 @@ public:
 
   explicit Option(None _v) : v_(_v) {}
 
-  template <typename CraneU>
-  Option(const Option<CraneU> &_other)
+  template <typename U>
+  Option(const Option<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Option<CraneU>::Some>(_other.v())) {
-            const auto &[a] =
-                std::get<typename Option<CraneU>::Some>(_other.v());
+          if (std::holds_alternative<typename Option<U>::Some>(_other.v())) {
+            const auto &[a] = std::get<typename Option<U>::Some>(_other.v());
             return Some{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU &>) {
+              if constexpr (crane_convertible<A, const U &>) {
                 return crane_convert<A>(a);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -147,28 +146,26 @@ struct HktInstanceAnyMismatch {
     return MonI::template ret<A>(x);
   }
 
-  template <Mon MonI, typename A, typename B, typename F1>
+  template <Mon MonI, typename A, typename B, typename F>
   static typename MonI::template M<B> bind(typename MonI::template M<A> x,
-                                           F1 &&x0) {
+                                           F &&x0) {
     return MonI::template bind<A, B>(std::move(x), x0);
   }
 
   struct optMon {
-    template <typename CraneA0> using M = Option<CraneA0>;
+    template <typename A0> using M = Option<A0>;
 
-    template <typename CraneA0> static Option<CraneA0> ret(CraneA0 a) {
-      return Option<CraneA0>::some(std::move(a));
+    template <typename A0> static Option<A0> ret(A0 a) {
+      return Option<A0>::some(std::move(a));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static Option<CraneA1> bind(Option<CraneA0> m,
-                                crane::fn<Option<CraneA1>(CraneA0)> f) {
-      if (std::holds_alternative<typename Option<CraneA0>::Some>(m.v_mut())) {
-        auto &[a] = std::get<typename Option<CraneA0>::Some>(m.v_mut());
-        return f(std::move(a));
-      } else {
-        return Option<CraneA1>::none();
+    template <typename A0, typename A1>
+    static Option<A1> bind(Option<A0> m, crane::fn<Option<A1>(A0)> f) {
+      if (std::holds_alternative<typename Option<A0>::None>(m.v())) {
+        return Option<A1>::none();
       }
+      auto &[a] = std::get<typename Option<A0>::Some>(m.v_mut());
+      return f(std::move(a));
     }
   };
 

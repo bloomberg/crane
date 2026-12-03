@@ -2,24 +2,20 @@
 
 uint64_t TypedFitCaseArgument::via_method(bool b) {
   return sz_tree::sz(b ? tree::leaf()
-                       : tree::node(tree::leaf(), UINT64_C(0), tree::leaf()));
+                       : tree::node(tree::leaf(), 0, tree::leaf()));
 }
 
 uint64_t TypedFitCaseArgument::via_local_fix(uint64_t n) {
   return [&]() {
-    auto go = [](const List<bool> &l,
-                 List<crane::fn<uint64_t(uint64_t)>> acc)
+    auto go = [&](const List<bool> &l,
+                  List<crane::fn<uint64_t(uint64_t)>> acc)
         -> List<crane::fn<uint64_t(uint64_t)>> {
-      // Tail recursion as a loop.
       const List<bool> *cur_l = &l;
-      while (true) {
-        if (std::holds_alternative<List<bool>::Nil>(cur_l->v())) {
-          return acc;
-        } else {
-          const auto &[_, r] = std::get<List<bool>::Cons>(cur_l->v());
-          cur_l = r.get();
-        }
+      while (const auto *c = std::get_if<List<bool>::Cons>(&cur_l->v())) {
+        const auto &[_, r] = *c;
+        cur_l = r.get();
       }
+      return acc;
     };
     return go(
         [&]() -> List<bool> {
@@ -31,9 +27,9 @@ uint64_t TypedFitCaseArgument::via_local_fix(uint64_t n) {
 }
 
 TypedFitCaseArgument::r3 TypedFitCaseArgument::via_record(const List<bool> &l) {
-  return r3{UINT64_C(0), std::holds_alternative<List<bool>::Nil>(l.v())
+  return r3{0, std::holds_alternative<List<bool>::Nil>(l.v())
                 ? List<uint64_t>::nil()
-                : List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
+                : List<uint64_t>::cons(1, List<uint64_t>::nil()),
             true};
 }
 
@@ -44,12 +40,10 @@ uint64_t TypedFitCaseArgument::via_record_len(const List<bool> &l) {
 uint64_t TypedFitCaseArgument::plain_f(const TypedFitCaseArgument::tree &t) {
   if (std::holds_alternative<TypedFitCaseArgument::tree::Leaf>(t.v())) {
     return 1;
-  } else {
-    return 2;
   }
+  return 2;
 }
 
 uint64_t TypedFitCaseArgument::plain(bool b) {
-  return plain_f(b ? tree::leaf()
-                   : tree::node(tree::leaf(), UINT64_C(0), tree::leaf()));
+  return plain_f(b ? tree::leaf() : tree::node(tree::leaf(), 0, tree::leaf()));
 }

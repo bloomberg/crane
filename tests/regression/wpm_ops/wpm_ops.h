@@ -4,11 +4,13 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -36,6 +38,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -78,18 +88,16 @@ struct WpmOps {
     if (n == 0) {
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(x, crane::shared_child(xs));
       }
+      const auto &[_, xs] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(x, crane::shared_child(xs));
     } else {
       uint64_t n_ = n - 1;
       if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
         return List<A>::nil();
-      } else {
-        const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
-        return List<A>::cons(y, update_nth<A>(n_, x, *ys));
       }
+      const auto &[y, ys] = std::get<typename List<A>::Cons>(l.v());
+      return List<A>::cons(y, update_nth<A>(n_, x, *ys));
     }
   }
 
@@ -103,21 +111,14 @@ struct WpmOps {
   };
 
   static state1 execute_wpm1(const state1 &s);
-  static inline const state1 sample1 = state1{
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(11),
-              List<uint64_t>::cons(
-                  UINT64_C(12),
-                  List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-      UINT64_C(2), UINT64_C(99), false};
+  static inline const state1 sample1 =
+      state1{List<uint64_t>::of({10, 11, 12, 13}), 2, 99, false};
   static inline const state1 after1 = execute_wpm1(sample1);
   static inline const bool test_wpm_disabled_is_nop =
-      ListDef::nth<uint64_t>(0, after1.rom1, UINT64_C(0)) == 10 &&
-      ListDef::nth<uint64_t>(1, after1.rom1, UINT64_C(0)) == 11 &&
-      ListDef::nth<uint64_t>(2, after1.rom1, UINT64_C(0)) == 12 &&
-      ListDef::nth<uint64_t>(3, after1.rom1, UINT64_C(0)) == 13;
+      ListDef::nth<uint64_t>(0, after1.rom1, 0) == 10 &&
+      ListDef::nth<uint64_t>(1, after1.rom1, 0) == 11 &&
+      ListDef::nth<uint64_t>(2, after1.rom1, 0) == 12 &&
+      ListDef::nth<uint64_t>(3, after1.rom1, 0) == 13;
 
   struct state2 {
     List<uint64_t> ram_sys2;
@@ -128,18 +129,9 @@ struct WpmOps {
   };
 
   static state2 execute_wpm2(const state2 &s);
-  static inline const state2 sample2 = state2{
-      List<uint64_t>::cons(
-          UINT64_C(5),
-          List<uint64_t>::cons(
-              UINT64_C(6),
-              List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil()))),
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(11),
-              List<uint64_t>::cons(UINT64_C(12), List<uint64_t>::nil()))),
-      UINT64_C(1), UINT64_C(99), true};
+  static inline const state2 sample2 =
+      state2{List<uint64_t>::of({5, 6, 7}), List<uint64_t>::of({10, 11, 12}), 1,
+             99, true};
   static inline const bool test_wpm_enabled_preserves_ram =
       nat_list_eqb(execute_wpm2(sample2).ram_sys2, sample2.ram_sys2);
 
@@ -152,18 +144,9 @@ struct WpmOps {
   };
 
   static state3 execute_wpm3(const state3 &s);
-  static inline const state3 sample3 = state3{
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(11),
-              List<uint64_t>::cons(UINT64_C(12), List<uint64_t>::nil()))),
-      UINT64_C(1), UINT64_C(99), true};
+  static inline const state3 sample3 =
+      state3{List<uint64_t>::of({1, 2, 3}), List<uint64_t>::of({10, 11, 12}), 1,
+             99, true};
   static inline const bool test_wpm_enabled_preserves_regs =
       nat_list_eqb(execute_wpm3(sample3).regs3, sample3.regs3);
 
@@ -176,15 +159,9 @@ struct WpmOps {
 
   static state4 execute_wpm4(const state4 &s);
   static inline const uint64_t test_wpm_update_gate = []() {
-    state4 s = state4{
-        List<uint64_t>::cons(
-            UINT64_C(10),
-            List<uint64_t>::cons(
-                UINT64_C(11),
-                List<uint64_t>::cons(UINT64_C(12), List<uint64_t>::nil()))),
-        UINT64_C(1), UINT64_C(99), true};
+    state4 s = state4{List<uint64_t>::of({10, 11, 12}), 1, 99, true};
     state4 s_ = execute_wpm4(s);
-    return ListDef::nth<uint64_t>(1, std::move(s_).rom4, UINT64_C(0));
+    return ListDef::nth<uint64_t>(1, std::move(s_).rom4, 0);
   }();
 
   struct state5 {
@@ -195,17 +172,10 @@ struct WpmOps {
   };
 
   static state5 execute_wpm5(const state5 &s);
-  static inline const state5 sample5 = state5{
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(11),
-              List<uint64_t>::cons(
-                  UINT64_C(12),
-                  List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-      UINT64_C(2), UINT64_C(99), true};
+  static inline const state5 sample5 =
+      state5{List<uint64_t>::of({10, 11, 12, 13}), 2, 99, true};
   static inline const bool test_wpm_updates_rom_at_addr =
-      ListDef::nth<uint64_t>(2, execute_wpm5(sample5).rom5, UINT64_C(0)) == 99;
+      ListDef::nth<uint64_t>(2, execute_wpm5(sample5).rom5, 0) == 99;
 
   struct state6 {
     List<uint64_t> rom6;
@@ -215,21 +185,14 @@ struct WpmOps {
   };
 
   static state6 execute_wpm6(const state6 &s);
-  static inline const state6 sample6 = state6{
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(11),
-              List<uint64_t>::cons(
-                  UINT64_C(12),
-                  List<uint64_t>::cons(UINT64_C(13), List<uint64_t>::nil())))),
-      UINT64_C(2), UINT64_C(99), true};
+  static inline const state6 sample6 =
+      state6{List<uint64_t>::of({10, 11, 12, 13}), 2, 99, true};
   static inline const state6 after6 = execute_wpm6(sample6);
   static inline const bool test_wpm_writes_exactly_once =
-      ListDef::nth<uint64_t>(2, after6.rom6, UINT64_C(0)) == 99 &&
-      ListDef::nth<uint64_t>(0, after6.rom6, UINT64_C(0)) == 10 &&
-      ListDef::nth<uint64_t>(1, after6.rom6, UINT64_C(0)) == 11 &&
-      ListDef::nth<uint64_t>(3, after6.rom6, UINT64_C(0)) == 13;
+      ListDef::nth<uint64_t>(2, after6.rom6, 0) == 99 &&
+      ListDef::nth<uint64_t>(0, after6.rom6, 0) == 10 &&
+      ListDef::nth<uint64_t>(1, after6.rom6, 0) == 11 &&
+      ListDef::nth<uint64_t>(3, after6.rom6, 0) == 13;
   static inline const std::pair<
       std::pair<std::pair<std::pair<std::pair<bool, bool>, bool>, uint64_t>,
                 bool>,
@@ -248,17 +211,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

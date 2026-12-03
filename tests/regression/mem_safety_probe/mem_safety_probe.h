@@ -98,14 +98,12 @@ struct MemSafetyProbe {
     /// ---- TEST 9: Map tree with closure ---- Recursive function that passes a
     /// closure through recursive calls. The closure must remain valid across
     /// all recursive invocations.
-    ///
-    /// @tparam F0 callable for parameter @p f
-    template <typename F0>
-      requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-    tree map_tree(F0 &&f) const {
+    template <typename F>
+      requires std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+    tree map_tree(F &&f) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of map_tree.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -130,11 +128,10 @@ struct MemSafetyProbe {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = tree::leaf();
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_map_tree{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -168,34 +165,29 @@ struct MemSafetyProbe {
 
     /// Sum all values in a tree, plus an accumulator.
     uint64_t sum_values(uint64_t x) const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return x;
-      } else {
-        const auto &[l, v, r] = std::get<tree::Node>(this->v());
-        auto &&_sv0 = *l;
-        if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-          return v + x;
-        } else {
-          const auto &[_, lv, _] = std::get<tree::Node>(_sv0.v());
-          auto &&_sv1 = *r;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            return lv + x;
-          } else {
-            const auto &[_, rv, _] = std::get<tree::Node>(_sv1.v());
-            return lv + rv + v + x;
-          }
-        }
       }
+      const auto &[l, v, r] = std::get<Node>(this->v());
+      if (std::holds_alternative<Leaf>(l->v())) {
+        return v + x;
+      }
+      const auto &[_, lv, _] = std::get<Node>(l->v());
+      if (std::holds_alternative<Leaf>(r->v())) {
+        return lv + x;
+      }
+      const auto &[_, rv, _] = std::get<Node>(r->v());
+      return lv + rv + v + x;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -223,11 +215,10 @@ struct MemSafetyProbe {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -240,10 +231,10 @@ struct MemSafetyProbe {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -270,14 +261,14 @@ struct MemSafetyProbe {
       return f(x);
     }
 
-    template <typename P, typename F0> P fn_box_rec(F0 &&f) const {
+    template <typename P, typename F> P fn_box_rec(F &&f) const {
       return this->template fn_box_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P fn_box_rect(F0 &&f) const {
+    P fn_box_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
@@ -342,14 +333,14 @@ struct MemSafetyProbe {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -368,11 +359,10 @@ struct MemSafetyProbe {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            const auto &[y, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -389,20 +379,17 @@ struct MemSafetyProbe {
   /// ---- TEST 1: Higher-order function calling closure multiple times ---- If
   /// f is a partial application with `&` capture and apply_twice calls it
   /// twice, the second call would use a moved-from value.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&
-             std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t apply_twice(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t> &&
+             std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+  static uint64_t apply_twice(F &&f, uint64_t x) {
     return f(f(x));
   }
 
   static inline const uint64_t test_hof_double = []() {
     return []() {
-      tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                          UINT64_C(20),
-                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                          tree::node(tree::leaf(), 30, tree::leaf()));
       crane::fn<uint64_t(uint64_t)> f =
           [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
             return t.sum_values(_x0);
@@ -418,9 +405,9 @@ struct MemSafetyProbe {
   static uint64_t apply_all(const mylist<crane::fn<uint64_t(uint64_t)>> &fns,
                             uint64_t x);
   static inline const uint64_t test_closure_list = []() {
-    tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-    tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());
-    tree t3 = tree::node(tree::leaf(), UINT64_C(30), tree::leaf());
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    tree t3 = tree::node(tree::leaf(), 30, tree::leaf());
     mylist<crane::fn<uint64_t(uint64_t)>> fns =
         build_adders(mylist<tree>::mycons(
             std::move(t1),
@@ -430,7 +417,7 @@ struct MemSafetyProbe {
     return apply_all(fns, 5);
   }();
   static inline const uint64_t test_pair_closures = []() {
-    tree t = tree::node(tree::leaf(), UINT64_C(42), tree::leaf());
+    tree t = tree::node(tree::leaf(), 42, tree::leaf());
     std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>> p =
         t.pair_of_closures();
     return p.first(UINT64_C(10)) + p.second(UINT64_C(100));
@@ -442,28 +429,23 @@ struct MemSafetyProbe {
                                const crane::fn<uint64_t(uint64_t)> &acc,
                                uint64_t x);
   static inline const uint64_t test_fold_compose = []() {
-    tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-    tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());
-    return fold_compose(
-        mylist<tree>::mycons(
-            std::move(t1),
-            mylist<tree>::mycons(std::move(t2), mylist<tree>::mynil())),
-        [](uint64_t n) { return n; },
-        5);
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    return t1.sum_values(t2.sum_values(5));
   }();
   /// ---- TEST 5: Partial application + match scrutinee reuse ---- f captures t
   /// by partial application, then t is used as a match scrutinee. The escape
   /// analysis must handle this correctly.
   static uint64_t match_partial(tree t);
-  static inline const uint64_t test_match_partial = match_partial(tree::node(
-      tree::node(tree::leaf(), UINT64_C(10), tree::leaf()), UINT64_C(20),
-      tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
+  static inline const uint64_t test_match_partial =
+      match_partial(tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                               tree::node(tree::leaf(), 30, tree::leaf())));
   /// ---- TEST 6: Deep currying chain ---- Multi-level partial application
   /// where each level binds a new value.
   static uint64_t add3(uint64_t a, uint64_t b, uint64_t c);
   static inline const uint64_t test_deep_curry = []() {
-    tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-    uint64_t v = t.sum_values(UINT64_C(0));
+    tree t = tree::node(tree::leaf(), 10, tree::leaf());
+    uint64_t v = t.sum_values(0);
     return add3(v, 20, 30);
   }();
   /// ---- TEST 7: Store partial application in Box, then apply twice ---- The
@@ -471,18 +453,17 @@ struct MemSafetyProbe {
   /// dangling references after make_box returns.
   static fn_box make_box(tree t);
   static inline const uint64_t test_box_apply_twice = []() {
-    tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                        UINT64_C(20),
-                        tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
     fn_box b = make_box(std::move(t));
-    return b.apply_box(UINT64_C(0)) + b.apply_box(UINT64_C(99));
+    return b.apply_box(0) + b.apply_box(99);
   }();
   /// ---- TEST 8: Two closures capture the same tree ---- Both must
   /// independently own data. The second partial application should not move the
   /// tree.
   static inline const uint64_t test_dual_capture = []() {
     return []() {
-      tree t = tree::node(tree::leaf(), UINT64_C(42), tree::leaf());
+      tree t = tree::node(tree::leaf(), 42, tree::leaf());
       crane::fn<uint64_t(uint64_t)> f =
           [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
       crane::fn<uint64_t(uint64_t)> g =
@@ -491,36 +472,33 @@ struct MemSafetyProbe {
     }();
   }();
   static inline const uint64_t test_map_tree = []() {
-    tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                        UINT64_C(20),
-                        tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
     tree t2 = t.map_tree([](uint64_t n) { return n + 1; });
-    return t2.sum_values(UINT64_C(0));
+    return t2.sum_values(0);
   }();
   /// ---- TEST 10: Partial application stored in Box via match ---- The partial
   /// application captures a match-bound tree value and is stored in a Box.
   /// Tests closure escape through constructor inside match.
   static fn_box box_from_match(const tree &t);
   static inline const uint64_t test_box_from_match = []() {
-    tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                        UINT64_C(20),
-                        tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
     fn_box b = box_from_match(t);
-    return b.apply_box(UINT64_C(5));
+    return b.apply_box(5);
   }();
   static inline const uint64_t test_combine = []() {
-    tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-    tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());
-    return t1.combine_trees(std::move(t2), UINT64_C(5));
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    return t1.combine_trees(std::move(t2), 5);
   }();
   /// ---- TEST 12: Chain of partial applications with intermediate let ---- f
   /// captures t, then g uses f's result to build another closure. Tests that
   /// intermediate values are properly kept alive.
   static inline const uint64_t test_chain_partial = []() {
     return []() {
-      tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                          UINT64_C(20),
-                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                          tree::node(tree::leaf(), 30, tree::leaf()));
       crane::fn<uint64_t(uint64_t)> f =
           [&](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
       uint64_t v = f(UINT64_C(0));

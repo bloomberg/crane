@@ -4,11 +4,13 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -36,6 +38,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -88,21 +98,12 @@ struct LoadProgramHeadWrite {
   static state load_program(state s, uint64_t base,
                             const List<uint64_t> &bytes);
   static inline const uint64_t t = []() {
-    state s0 = state{
-        List<uint64_t>::cons(
-            UINT64_C(0),
-            List<uint64_t>::cons(
-                UINT64_C(0),
-                List<uint64_t>::cons(
-                    UINT64_C(0),
-                    List<uint64_t>::cons(UINT64_C(0), List<uint64_t>::nil())))),
-        UINT64_C(0), UINT64_C(0), false};
-    state s1 = load_program(
-        std::move(s0), 1,
-        List<uint64_t>::cons(
-            UINT64_C(7),
-            List<uint64_t>::cons(UINT64_C(8), List<uint64_t>::nil())));
-    return ListDef::nth<uint64_t>(1, std::move(s1).rom, UINT64_C(0));
+    state s0 = state{List<uint64_t>::of({0, 0, 0, 0}), 0, 0, false};
+    state s1 =
+        load_program(std::move(s0), 1,
+                     List<uint64_t>::cons(
+                         7, List<uint64_t>::cons(8, List<uint64_t>::nil())));
+    return ListDef::nth<uint64_t>(1, std::move(s1).rom, 0);
   }();
 };
 
@@ -110,17 +111,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

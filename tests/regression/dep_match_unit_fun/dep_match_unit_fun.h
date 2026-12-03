@@ -44,20 +44,19 @@ struct DepMatchUnitFun {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &,
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &,
                                    const crane::fn<uint64_t(uint64_t)> &>
-  static P tg_rect(F0 &&f, P f0, bool, const tg &t) {
-    if (std::holds_alternative<tg::TF>(t.v())) {
-      const auto &[n] = std::get<tg::TF>(t.v());
-      return f(n);
-    } else {
+  static P tg_rect(F &&f, P f0, bool, const tg &t) {
+    if (std::holds_alternative<tg::TU>(t.v())) {
       return f0;
     }
+    const auto &[n] = std::get<tg::TF>(t.v());
+    return f(n);
   }
 
-  template <typename P, typename F0>
-  static P tg_rec(F0 &&f, P f0, bool _x, const tg &t) {
+  template <typename P, typename F>
+  static P tg_rec(F &&f, P f0, bool _x, const tg &t) {
     return tg_rect<P>(f, std::move(f0), _x, t);
   }
 

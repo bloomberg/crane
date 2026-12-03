@@ -13,7 +13,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,12 +72,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -95,11 +95,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -112,93 +111,17 @@ public:
     return _result;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
-  }
-
-  /// flat_map
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<List<T1>, F0 &, A &>
-  List<T1> flat_map(F0 &&f) const {
-    const List<A> *_self = this;
-
-    // Explicit stack for the non-tail recursion of flat_map.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_flat_map {
-      A x;
-    };
-
-    using _frame = std::variant<_call, _after_flat_map>;
-    List<T1> _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto [_self] = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = List<T1>::nil();
-        } else {
-          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_flat_map{x});
-          _stack.emplace_back(_call{l0.get()});
-        }
-      } else {
-        auto [x] = std::move(std::get<_after_flat_map>(_popped));
-        _stack.pop_back();
-        _result = f(x).app(std::move(_result));
-      }
-    }
-    return _result;
-  }
-
-  /// Concatenation of two lists
-  List<A> app(List<A> m) const {
-    // Builds the result front to back: _write points at the empty tail the next
-    // cell fills.
-    std::optional<List<A>> _root{};
-    std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
-    }
-    return std::move(*_root);
+    return cur_a0;
   }
 };
 
@@ -302,103 +225,65 @@ struct LocalFixCaptureInFoldLambda {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    uint64_t g8(uint64_t, int64_t) const {
-      tree _self_val = *this;
-      return List<uint64_t>::nil().template fold_right<uint64_t>(
-          [=, _self_val = std::move(_self_val)](uint64_t, uint64_t) {
-            return [&]() {
-              List<pt> l = List<pt>::nil();
-              if (std::holds_alternative<List<pt>::Nil>(l.v_mut())) {
-                return tree::leaf();
-              } else {
-                return _self_val;
-              }
-            }().tree_obs();
-          },
-          UINT64_C(0));
-    }
+    uint64_t g8(uint64_t, int64_t) const { return 0; }
 
     uint64_t g7() const {
       tree _self_val = *this;
       return List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2),
-                               List<uint64_t>::nil()))
-                 .template fold_right<uint64_t>(
-          [=, _self_val = std::move(_self_val)](uint64_t e, uint64_t acc) {
-            auto go = [&](const List<uint64_t> &l, uint64_t a) -> uint64_t {
-              // Tail recursion as a loop.
-              const List<uint64_t> *cur_l = &l;
-              while (true) {
-                if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-                  return a;
-                } else {
-                  const auto &[x, r] =
-                      std::get<List<uint64_t>::Cons>(cur_l->v());
-                  a = [&]() {
-                    if (std::holds_alternative<tree::Leaf>(_self_val.v())) {
-                      return x + a;
-                    } else {
-                      const auto &[_, v, _] =
-                          std::get<tree::Node>(_self_val.v());
+          1,
+          List<uint64_t>::cons(2, List<uint64_t>::nil()))
+          .template fold_right<uint64_t>(
+              [=, _self_val = std::move(_self_val)](uint64_t e, uint64_t acc) {
+                auto go = [&](const List<uint64_t> &l, uint64_t a) -> uint64_t {
+                  const List<uint64_t> *cur_l = &l;
+                  while (const auto *c =
+                             std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+                    const auto &[x, r] = *c;
+                    a = [&]() {
+                      if (std::holds_alternative<Leaf>(_self_val.v())) {
+                        return x + a;
+                      }
+                      const auto &[_, v, _] = std::get<Node>(_self_val.v());
                       return v + a;
-                    }
-                  }();
-                  cur_l = r.get();
-                }
-              }
-            };
-            return go(
-                List<uint64_t>::cons(
-                    e, List<uint64_t>::cons(e, List<uint64_t>::nil())),
-                acc);
-          },
-          UINT64_C(0));
+                    }();
+                    cur_l = r.get();
+                  }
+                  return a;
+                };
+                return go(
+                    List<uint64_t>::cons(
+                        e, List<uint64_t>::cons(e, List<uint64_t>::nil())),
+                    acc);
+              },
+              UINT64_C(0));
     }
 
     uint64_t g6() const {
       tree _self_val = *this;
       return List<uint64_t>::cons(
-          UINT64_C(0),
-          List<uint64_t>::cons(UINT64_C(0),
-                               List<uint64_t>::nil()))
-                 .template fold_left<uint64_t>(
-          [=, _self_val = std::move(_self_val)](uint64_t acc,
-                                                uint64_t) -> uint64_t {
-            List<uint64_t> l = std::holds_alternative<tree::Leaf>(_self_val.v())
-                ? List<uint64_t>::nil()
-                : List<uint64_t>::nil();
-            if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
-              return acc + 1;
-            } else {
-              return 0;
-            }
-          },
-          UINT64_C(0));
+          0, List<uint64_t>::cons(0, List<uint64_t>::nil()))
+          .template fold_left<uint64_t>(
+              [=, _self_val = std::move(_self_val)](uint64_t acc,
+                                                    uint64_t) -> uint64_t {
+                List<uint64_t> l = std::holds_alternative<Leaf>(_self_val.v())
+                    ? List<uint64_t>::nil()
+                    : List<uint64_t>::nil();
+                if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
+                  return acc + 1;
+                }
+                return 0;
+              },
+              UINT64_C(0));
     }
 
     List<std::optional<uint64_t>> g5() const {
-      tree _self_val = *this;
-      return List<uint64_t>::nil().template flat_map<std::optional<uint64_t>>(
-          [=, _self_val = std::move(_self_val)](uint64_t)
-              -> List<std::optional<uint64_t>> {
-            List<unsigned int> l = std::holds_alternative<tree::Leaf>(
-                _self_val.v()) ? List<unsigned int>::nil()
-                               : List<unsigned int>::nil();
-            List<std::optional<uint64_t>> acc =
-                List<std::optional<uint64_t>>::nil();
-            if (std::holds_alternative<List<unsigned int>::Nil>(l.v_mut())) {
-              return List<std::optional<uint64_t>>::nil();
-            } else {
-              return acc;
-            }
-          });
+      return List<std::optional<uint64_t>>::nil();
     }
 
     tree g3(std::optional<uint64_t> _x, uint64_t _x0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of g3.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
         std::optional<uint64_t> _x;
@@ -422,24 +307,10 @@ struct LocalFixCaptureInFoldLambda {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self, _x, _x0] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          tree _self_val = *_self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
-            _result = List<List<uint64_t>>::nil().template fold_right<tree>(
-                [=, _self_val = std::move(_self_val)](List<uint64_t>, tree) {
-                  return [&]() {
-                    List<List<uint64_t>> l13 = List<List<uint64_t>>::nil();
-                    if (std::holds_alternative<List<List<uint64_t>>::Nil>(
-                            l13.v_mut())) {
-                      return _self_val;
-                    } else {
-                      return tree::leaf();
-                    }
-                  }().tins(UINT64_C(0));
-                },
-                tree::leaf());
+          if (std::holds_alternative<Leaf>(_self->v())) {
+            _result = tree::leaf();
           } else {
-            const auto &[tl7, _, tr9] = std::get<tree::Node>(_sv.v());
+            const auto &[tl7, _, tr9] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_g3{tr9.get()});
             _stack.emplace_back(
                 _call{tl7.get(), std::optional<uint64_t>(), UINT64_C(0)});
@@ -454,33 +325,18 @@ struct LocalFixCaptureInFoldLambda {
         } else {
           auto [g3_result] = std::move(std::get<_after_second_g3>(_popped));
           _stack.pop_back();
-          _result =
-              tree::node(std::move(g3_result), UINT64_C(0), std::move(_result));
+          _result = tree::node(std::move(g3_result), 0, std::move(_result));
         }
       }
       return _result;
     }
 
-    tree g2(std::optional<uint64_t>, uint64_t) const {
-      tree _self_val = *this;
-      return List<List<uint64_t>>::nil().template fold_right<tree>(
-          [=, _self_val = std::move(_self_val)](List<uint64_t>, tree) {
-            return [&]() {
-              List<List<uint64_t>> l13 = List<List<uint64_t>>::nil();
-              if (std::holds_alternative<List<List<uint64_t>>::Nil>(l13.v_mut())) {
-                return _self_val;
-              } else {
-                return tree::leaf();
-              }
-            }().tins(UINT64_C(0));
-          },
-          tree::leaf());
-    }
+    tree g2(std::optional<uint64_t>, uint64_t) const { return tree::leaf(); }
 
     tree tins(uint64_t n) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tins.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -504,11 +360,10 @@ struct LocalFixCaptureInFoldLambda {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = tree::node(tree::leaf(), n, tree::leaf());
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             if (n < v) {
               _stack.emplace_back(_after_tins{v, r});
               _stack.emplace_back(_call{l.get()});
@@ -533,7 +388,7 @@ struct LocalFixCaptureInFoldLambda {
     uint64_t tree_obs() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_obs.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -558,11 +413,10 @@ struct LocalFixCaptureInFoldLambda {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 1;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_obs{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -576,21 +430,21 @@ struct LocalFixCaptureInFoldLambda {
           auto [v, tree_obs_result] =
               std::move(std::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          auto _once1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
-          _result = _once1 % UINT64_C(10007);
+          auto add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
+          _result = add1 % UINT64_C(10007);
         }
       }
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -618,11 +472,10 @@ struct LocalFixCaptureInFoldLambda {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -635,10 +488,10 @@ struct LocalFixCaptureInFoldLambda {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -728,14 +581,14 @@ struct LocalFixCaptureInFoldLambda {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 ptree_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rec(T1 f, F &&f0) const {
       return this->template ptree_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ptree_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rect(T1 f, F &&f0) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of ptree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -763,12 +616,10 @@ struct LocalFixCaptureInFoldLambda {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[p0, y, p1] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[p0, y, p1] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_rect{p0, y, p1.get()});
             _stack.emplace_back(_call{p0.get()});
           }
@@ -781,10 +632,10 @@ struct LocalFixCaptureInFoldLambda {
               std::move(p0), std::move(y), &p1, std::move(_result)});
           _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto [p0, y, p1_ptr, ptree_rect_result] =
+          const ptree<A> &p1 = *std::get<_after_second_ptree_rect>(_popped).p1;
+          auto [p0, y, _, ptree_rect_result] =
               std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          const ptree<A> &p1 = *p1_ptr;
           _result =
               f0(*p0, std::move(ptree_rect_result), y, p1, std::move(_result));
         }
@@ -795,9 +646,9 @@ struct LocalFixCaptureInFoldLambda {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;

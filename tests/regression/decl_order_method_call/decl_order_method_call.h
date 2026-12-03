@@ -4,12 +4,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -117,22 +127,18 @@ struct Regs {
 /// struct declared after it. Crane used to make it a method; the call alone was
 /// enough to break the header.
 const uint64_t written_second = []() -> uint64_t {
-  auto _cs = Regs::write_r(
-      List<Rv>::cons(Rv::ru(),
-                     List<Rv>::cons(Rv::rs(UINT64_C(1)),
-                                    List<Rv>::cons(Rv::ru(), List<Rv>::nil()))),
-      1, Rv::rs(UINT64_C(7)));
+  auto _cs = Regs::write_r(List<Rv>::of({Rv::ru(), Rv::rs(1), Rv::ru()}), 1,
+                           Rv::rs(7));
   if (_cs.has_value()) {
     const List<Rv> &l = *_cs;
     if (std::holds_alternative<List<Rv>::Nil>(l.v())) {
       return 0;
     } else {
       const auto &[_, l0] = std::get<List<Rv>::Cons>(l.v());
-      auto &&_sv0 = *l0;
-      if (std::holds_alternative<List<Rv>::Nil>(_sv0.v())) {
+      if (std::holds_alternative<List<Rv>::Nil>(l0->v())) {
         return 0;
       } else {
-        const auto &[r0, _] = std::get<List<Rv>::Cons>(_sv0.v());
+        const auto &[r0, _] = std::get<List<Rv>::Cons>(l0->v());
         if (std::holds_alternative<Rv::RU>(r0.v())) {
           return 0;
         } else {
@@ -148,11 +154,7 @@ const uint64_t written_second = []() -> uint64_t {
 const bool out_of_range = []() -> bool {
   auto _cs =
       Regs::write_r(List<Rv>::cons(Rv::ru(), List<Rv>::nil()), 5, Rv::ru());
-  if (_cs.has_value()) {
-    return false;
-  } else {
-    return true;
-  }
+  return !_cs.has_value();
 }();
 
 template <typename A>
@@ -160,18 +162,17 @@ std::optional<List<A>> Regs::replace_nth(const List<A> &l, uint64_t i,
                                          const A &x) {
   if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
     return std::optional<List<A>>();
-  } else {
-    const auto &[y, t] = std::get<typename List<A>::Cons>(l.v());
-    if (i == 0) {
-      return std::make_optional<List<A>>(
-          List<A>::cons(x, crane::shared_child(t)));
-    }
-    uint64_t i_ = i - 1;
-    auto _cs = replace_nth<A>(*t, i_, x);
-    if (_cs.has_value()) {
-      const List<A> &t_ = *_cs;
-      return std::make_optional<List<A>>(List<A>::cons(y, t_));
-    }
-    return std::optional<List<A>>();
   }
+  const auto &[y, t] = std::get<typename List<A>::Cons>(l.v());
+  if (i == 0) {
+    return std::make_optional<List<A>>(List<A>::cons(x,
+                                                     crane::shared_child(t)));
+  }
+  uint64_t i_ = i - 1;
+  auto _cs = replace_nth<A>(*t, i_, x);
+  if (_cs.has_value()) {
+    const List<A> &t_ = *_cs;
+    return std::make_optional<List<A>>(List<A>::cons(y, t_));
+  }
+  return std::optional<List<A>>();
 }

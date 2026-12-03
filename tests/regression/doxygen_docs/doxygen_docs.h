@@ -16,7 +16,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -75,22 +75,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -147,10 +142,10 @@ struct DoxygenDocs {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &, const uint64_t &>
-  static P shape_rect(F0 &&f, F1 &&f0, const shape &s) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
+  static P shape_rect(F &&f, G &&f0, const shape &s) {
     if (std::holds_alternative<shape::Circle>(s.v())) {
       const auto &[r] = std::get<shape::Circle>(s.v());
       return f(r);
@@ -160,8 +155,8 @@ struct DoxygenDocs {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P shape_rec(F0 &&f, F1 &&f0, const shape &s) {
+  template <typename P, typename F, typename G>
+  static P shape_rec(F &&f, G &&f0, const shape &s) {
     return shape_rect<P>(f, f0, s);
   }
 
@@ -173,7 +168,7 @@ struct DoxygenDocs {
     uint64_t py;
   };
 
-  /// The area of @p s, a DoxygenDocs::shape:
+  /// The area of @p s, a `DoxygenDocs::shape`:
   /// - a `Circle` counts its radius three times over itself;
   /// - a `Rect` multiplies its sides.
   ///
@@ -183,13 +178,11 @@ struct DoxygenDocs {
   /// @endcode
   static uint64_t area(const shape &s);
 
-  /// `twice f x` applies @p f to @p x twice: see DoxygenDocs::area for a use.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A> &&
-             std::is_invocable_r_v<A, F0 &, const A &>
-  static A twice(F0 &&f, const A &x) {
+  /// `twice f x` applies @p f to @p x twice: see `DoxygenDocs::area` for a use.
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A twice(F &&f, const A &x) {
     return f(f(x));
   }
 
@@ -200,7 +193,7 @@ struct DoxygenDocs {
 
   static_assert(Sized<sized_point, point>);
 
-  /// The total size of @p xs, by the instance of DoxygenDocs::Sized in scope.
+  /// The total size of @p xs, by the instance of `DoxygenDocs::Sized` in scope.
   template <typename SizedI, typename A>
     requires Sized<SizedI, A>
   static uint64_t total(const List<A> &xs) {
@@ -221,8 +214,8 @@ struct DoxygenDocs {
     static uint64_t scale(uint64_t n);
   };
 
-  /// Ordinary `nat` scaled by DoxygenDocs::Large::scale: a backslash \\ and an
-  /// at \@ sign are text, not commands.
+  /// Ordinary `nat` scaled by `DoxygenDocs::Large::scale`: a backslash \\ and
+  /// an at \@ sign are text, not commands.
   struct NatScalable {
     using t = uint64_t;
     static uint64_t scale(uint64_t n);

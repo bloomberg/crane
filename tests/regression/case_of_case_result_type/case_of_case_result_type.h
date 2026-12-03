@@ -6,11 +6,10 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -68,24 +67,6 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
-    const List<A> *cur = this;
-    T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
-    }
-  }
 };
 
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
@@ -115,7 +96,7 @@ struct CaseOfCaseResultType {
     auto _cs = []() {
       List<bool> m = List<bool>::nil();
       uint64_t acc = 0;
-      if (std::holds_alternative<List<bool>::Nil>(m.v_mut())) {
+      if (std::holds_alternative<List<bool>::Nil>(m.v())) {
         return UINT64_C(0);
       } else {
         return acc;
@@ -139,13 +120,7 @@ struct CaseOfCaseResultType {
   };
 
   static inline const uint64_t v = []() -> uint64_t {
-    auto [_, _] = List<List<bool>>::nil().template fold_left<
-        std::pair<std::optional<uint64_t>, pt>>(
-        [](std::pair<std::optional<uint64_t>, pt>, List<bool>) {
-          return std::make_pair(std::optional<uint64_t>(),
-                                pt{UINT64_C(0), true});
-        },
-        std::make_pair(std::optional<uint64_t>(), pt{UINT64_C(0), true}));
+    auto [_, _] = std::make_pair(std::optional<uint64_t>(), pt{0, true});
     return 3;
   }();
   /// A match applied to an argument: the argument is pushed into the branches,

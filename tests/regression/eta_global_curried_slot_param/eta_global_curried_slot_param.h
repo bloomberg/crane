@@ -13,23 +13,23 @@
 #include <utility>
 
 struct EtaGlobalCurriedSlotParam {
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A> &&
-             std::is_invocable_r_v<A, F0 &, const A &>
-  static A twice(F0 &&f, const A &x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A twice(F &&f, const A &x) {
     return f(f(x));
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t>
-  static uint64_t h(F0 &&k, uint64_t n) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t>
+  static uint64_t h(F &&k, uint64_t n) {
     return k(n + 1);
   }
 
-  template <typename F0, typename F1>
-    requires std::is_invocable_r_v<uint64_t, F0 &,
+  template <typename F, typename G>
+    requires std::is_invocable_r_v<uint64_t, F &,
                                    crane::fn<uint64_t(uint64_t)> &, uint64_t>
-  static uint64_t sh(F0 &&g, F1 &&k, uint64_t n) {
+  static uint64_t sh(F &&g, G &&k, uint64_t n) {
     return g(k, n + 2);
   }
 

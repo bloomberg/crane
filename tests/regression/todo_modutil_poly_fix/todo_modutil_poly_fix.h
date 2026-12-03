@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -77,6 +77,6 @@ struct TodoModutilPolyFix {
     return build_nil_list<A>(n_);
   }
 
-  static inline const List<uint64_t> test_nat = build_nil_list<uint64_t>(3);
-  static inline const List<bool> test_bool = build_nil_list<bool>(2);
+  static inline const List<uint64_t> test_nat = List<uint64_t>::nil();
+  static inline const List<bool> test_bool = List<bool>::nil();
 };

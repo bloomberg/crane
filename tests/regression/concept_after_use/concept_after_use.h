@@ -22,11 +22,11 @@ struct Coq_Pos {
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -101,9 +101,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way, by extending
-/// the positive datatype with a zero. Numbers in N will also be denoted using a
-/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// `N` is a datatype representing natural numbers in a binary way, by extending
+/// the `positive` datatype with a zero. Numbers in `N` will also be denoted
+/// using a decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`.
 struct N {
   // TYPES
   struct N0 {};
@@ -193,19 +193,19 @@ struct Pos {
 struct BinNat {
   static N succ_double(const N &x);
   static N double_(const N &n);
-  /// Subtraction
+  /// Subtraction.
   static N sub(const N &n, const N &m);
-  /// Order
+  /// Order.
   static Comparison compare(const N &n, const N &m);
-  /// Boolean equality and comparison
+  /// Boolean equality and comparison.
   static bool leb(const N &x, const N &y);
-  /// Euclidean division
+  /// Euclidean division.
   static std::pair<N, N> pos_div_eucl(const Positive &a, const N &b);
-  /// Multiplication
+  /// Multiplication.
   static N mul(const N &n, const N &m);
-  /// Boolean equality and comparison
+  /// Boolean equality and comparison.
   static bool eqb(const N &n, const N &m);
-  /// Euclidean division
+  /// Euclidean division.
   static std::pair<N, N> div_eucl(const N &a, const N &b);
   static N div(const N &a, const N &b);
 };
@@ -281,9 +281,9 @@ struct ConceptAfterUse {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const Positive &>
-  static P ty_rect(F0 &&f, F1 &&f0, const ty &t) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const Positive &>
+  static P ty_rect(F &&f, G &&f0, const ty &t) {
     if (std::holds_alternative<ty::TB>(t.v())) {
       const auto &[n] = std::get<ty::TB>(t.v());
       return f(n);
@@ -293,24 +293,23 @@ struct ConceptAfterUse {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P ty_rec(F0 &&f, F1 &&f0, const ty &t) {
+  template <typename P, typename F, typename G>
+  static P ty_rec(F &&f, G &&f0, const ty &t) {
     return ty_rect<P>(f, f0, t);
   }
 
   template <typename SizeI> static N walk(const ty &t) {
     if (std::holds_alternative<ty::TB>(t.v())) {
       return N::n0();
-    } else {
-      const auto &[_, ta] = std::get<ty::TA>(t.v());
-      return SizeI::size_of(*ta);
     }
+    const auto &[_, ta] = std::get<ty::TA>(t.v());
+    return SizeI::size_of(*ta);
   }
 
   static N sz(const ty &t);
 
   struct SizeI {
-    static N size_of(ty a0) { return sz(a0); }
+    static N size_of(ty t) { return sz(t); }
   };
 
   static bool check();

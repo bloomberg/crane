@@ -11,9 +11,9 @@ struct Bool {
   static bool bool_dec(bool b1, bool b2);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -70,7 +70,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -136,23 +136,18 @@ struct PeanoNat {
 };
 
 template <typename A>
-bool forall_dec(const List<A> &l, std::type_identity_t<crane::fn<bool(A)>> hD) {
+bool forall_dec(const List<A> &l,
+                const std::type_identity_t<crane::fn<bool(A)>> &hD) {
   if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
     return true;
-  } else {
-    const auto &[y, l0] = std::get<typename List<A>::Cons>(l.v());
-    const List<A> &l0_value = *l0;
-    bool s = hD(y);
-    if (s) {
-      bool s0 = forall_dec<A>(
-          l0_value, [=, hD = std::move(hD)](const A &x) { return hD(x); });
-      if (s0) {
-        return true;
-      }
-      return false;
-    }
-    return false;
   }
+  const auto &[y, l0] = std::get<typename List<A>::Cons>(l.v());
+  bool s = hD(y);
+  if (s) {
+    bool s0 = forall_dec<A>(*l0, [=, hD = hD](const A &x) { return hD(x); });
+    return s0;
+  }
+  return false;
 }
 
 bool small_dec(const Nat &n);

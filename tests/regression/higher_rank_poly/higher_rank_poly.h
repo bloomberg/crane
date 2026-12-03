@@ -7,9 +7,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -70,7 +70,7 @@ public:
 /// Crane emits the two results without casting them back from `std::any`, and
 /// emits a bogus body for the identity lambda passed in.
 struct HigherRankPoly {
-  template <typename F0> static std::pair<Nat, bool> apply_id(F0 &&f) {
+  template <typename F> static std::pair<Nat, bool> apply_id(F &&f) {
     return std::make_pair(f(Nat::s(Nat::o())), f(true));
   }
 

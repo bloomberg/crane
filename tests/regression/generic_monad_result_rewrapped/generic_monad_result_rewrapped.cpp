@@ -6,8 +6,9 @@ std::shared_ptr<ITree<Nat>> GenericMonadResultRewrapped::twice(Nat n) {
 
 std::shared_ptr<ITree<List<Nat>>>
 GenericMonadResultRewrapped::run(const List<Nat> &l) {
-  return itree_bind(map_monad<Monad_itree<crane::obj>, Nat, Nat>(twice, l),
-                    [](const List<Nat> &ys) { return itree_ret(ys); });
+  return itree_bind(
+      map_monad<Monad_itree<crane::obj>, Nat, Nat>(twice, l),
+      [](const List<Nat> &ys) { return itree_ret(ys); });
 }
 
 std::shared_ptr<ITree<List<Nat>>>

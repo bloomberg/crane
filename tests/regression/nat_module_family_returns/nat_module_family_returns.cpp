@@ -277,21 +277,21 @@ Uint1 Nat::to_num_hex_uint(uint64_t n) {
 
 std::optional<uint64_t> Nat::of_int(const Signed_int &d) {
   auto &&_sv = d.norm();
-  if (std::holds_alternative<Signed_int::Pos>(_sv.v())) {
+  if (std::holds_alternative<Signed_int::Neg>(_sv.v())) {
+    return std::optional<uint64_t>();
+  } else {
     const auto &[u] = std::get<Signed_int::Pos>(_sv.v());
     return std::make_optional<uint64_t>(of_uint(u));
-  } else {
-    return std::optional<uint64_t>();
   }
 }
 
 std::optional<uint64_t> Nat::of_hex_int(const Signed_int0 &d) {
   auto &&_sv = d.norm0();
-  if (std::holds_alternative<Signed_int0::Pos0>(_sv.v())) {
+  if (std::holds_alternative<Signed_int0::Neg0>(_sv.v())) {
+    return std::optional<uint64_t>();
+  } else {
     const auto &[u] = std::get<Signed_int0::Pos0>(_sv.v());
     return std::make_optional<uint64_t>(of_hex_uint(u));
-  } else {
-    return std::optional<uint64_t>();
   }
 }
 
@@ -333,8 +333,8 @@ uint64_t Nat::gcd(uint64_t a, uint64_t b) {
     return b;
   }
   uint64_t a_ = a - 1;
-  auto _once1 = a_ + 1;
-  return gcd(_once1 != 0 ? b % _once1 : b, a_ + 1);
+  auto S1 = a_ + 1;
+  return gcd(S1 != 0 ? b % S1 : b, a_ + 1);
 }
 
 uint64_t Nat::square(uint64_t n) { return n * n; }
@@ -394,8 +394,8 @@ uint64_t Nat::shiftl(uint64_t a, uint64_t n) {
     return a;
   }
   uint64_t n0 = n - 1;
-  auto _once1 = shiftl(a, n0);
-  return _once1 + _once1;
+  auto shiftl1 = shiftl(a, n0);
+  return shiftl1 + shiftl1;
 }
 
 uint64_t Nat::shiftr(uint64_t a, uint64_t n) {
@@ -450,12 +450,7 @@ bool Nat::Private_Dec::max_dec(uint64_t n, uint64_t m) {
   return max_case<bool>(
       n,
       m,
-      [](uint64_t, uint64_t, bool h0) -> bool {
-        if (h0) {
-          return true;
-        }
-        return false;
-      },
+      [](uint64_t, uint64_t, bool h0) -> bool { return h0; },
       true,
       false);
 }
@@ -464,12 +459,7 @@ bool Nat::Private_Dec::min_dec(uint64_t n, uint64_t m) {
   return min_case<bool>(
       n,
       m,
-      [](uint64_t, uint64_t, bool h0) -> bool {
-        if (h0) {
-          return true;
-        }
-        return false;
-      },
+      [](uint64_t, uint64_t, bool h0) -> bool { return h0; },
       true,
       false);
 }
@@ -503,13 +493,13 @@ uint64_t Nat::log2_up(uint64_t a) {
 }
 
 uint64_t Nat::Private_NLcmProp::lcm(uint64_t a, uint64_t b) {
-  auto _once1 = gcd(a, b);
-  return a * (_once1 != 0 ? b / _once1 : 0);
+  auto gcd1 = gcd(a, b);
+  return a * (gcd1 != 0 ? b / gcd1 : 0);
 }
 
 uint64_t Nat::lcm(uint64_t a, uint64_t b) {
-  auto _once1 = gcd(a, b);
-  return a * (_once1 != 0 ? b / _once1 : 0);
+  auto gcd1 = gcd(a, b);
+  return a * (gcd1 != 0 ? b / gcd1 : 0);
 }
 
 Reflect Nat::eqb_spec(uint64_t x, uint64_t y) {
@@ -540,10 +530,7 @@ bool Nat::Even_Odd_dec(uint64_t n) {
     return true;
   }
   uint64_t n0 = n - 1;
-  if (Even_Odd_dec(n0)) {
-    return false;
-  }
-  return true;
+  return !Even_Odd_dec(n0);
 }
 
 Nat::EvenT Nat::EvenT_2(uint64_t, uint64_t h0) {
@@ -609,10 +596,7 @@ Sum<Nat::EvenT, Nat::OddT> Nat::EvenT_OddT_dec(uint64_t n) {
 
 bool Datatypes::xorb(bool b1, bool b2) {
   if (b1) {
-    if (b2) {
-      return false;
-    }
-    return true;
+    return !b2;
   }
   return b2;
 }

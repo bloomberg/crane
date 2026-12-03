@@ -1,10 +1,11 @@
 #pragma once
 /// @file
 /// A primitive integer literal is spelled through the mapping of the primitive
-/// type itself, whatever the short name int_ means where the extraction command
-/// runs. Here a user's own int_, declared after `PrimInt63` is imported and
-/// mapped to a narrower C++ type, shadows the primitive one: a literal spelled
-/// through it would be cast to `int8_t`, and `300` would come out as `44`.
+/// type itself, whatever the short name `int_` means where the extraction
+/// command runs. Here a user's own `int_`, declared after `PrimInt63` is
+/// imported and mapped to a narrower C++ type, shadows the primitive one: a
+/// literal spelled through it would be cast to `int8_t`, and `300` would come
+/// out as `44`.
 
 #include <cstdint>
 

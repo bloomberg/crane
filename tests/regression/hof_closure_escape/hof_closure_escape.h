@@ -88,19 +88,17 @@ struct HofClosureEscape {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
-                tree_rect<P>(f, f0, *t1));
     }
+    const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -109,8 +107,8 @@ struct HofClosureEscape {
   /// wrap_some is a helper that takes a function and wraps it in Some. The
   /// partial application happens at the CALL SITE of wrap_some, so the `&`
   /// lambda is created by the caller and passed through.
-  template <typename F0>
-  static std::optional<crane::fn<uint64_t(uint64_t)>> wrap_some(F0 &&f) {
+  template <typename F>
+  static std::optional<crane::fn<uint64_t(uint64_t)>> wrap_some(F &&f) {
     return std::make_optional<crane::fn<uint64_t(uint64_t)>>(f);
   }
 
@@ -124,9 +122,8 @@ struct HofClosureEscape {
                uint64_t x);
   /// Clobber stack, then use the closure.
   static inline const uint64_t bug_hof_escape = []() {
-    tree t1 = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                         UINT64_C(20),
-                         tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t1 = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                         tree::node(tree::leaf(), 30, tree::leaf()));
     std::optional<crane::fn<uint64_t(uint64_t)>> o1 = hof_escape(t1);
     return apply_option(o1, 0);
   }();

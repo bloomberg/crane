@@ -101,19 +101,18 @@ struct ModuleTypeParameterisedInductive {
       const variant_t &v() const { return v_; }
     };
 
-    template <typename A, typename P, typename F1>
-    static P tr_rect(P f, F1 &&f0, const tr<A> &t) {
+    template <typename A, typename P, typename F>
+    static P tr_rect(P f, F &&f0, const tr<A> &t) {
       if (std::holds_alternative<typename tr<A>::L>(t.v())) {
         return f;
-      } else {
-        const auto &[t0, y, t1] = std::get<typename tr<A>::N>(t.v());
-        return f0(*t0, tr_rect<A, P>(f, f0, *t0), y, *t1,
-                  tr_rect<A, P>(f, f0, *t1));
       }
+      const auto &[t0, y, t1] = std::get<typename tr<A>::N>(t.v());
+      return f0(*t0, tr_rect<A, P>(f, f0, *t0), y, *t1,
+                tr_rect<A, P>(f, f0, *t1));
     }
 
-    template <typename A, typename P, typename F1>
-    static P tr_rec(P f, F1 &&f0, const tr<A> &t) {
+    template <typename A, typename P, typename F>
+    static P tr_rec(P f, F &&f0, const tr<A> &t) {
       return tr_rect<A, P>(std::move(f), f0, t);
     }
 
@@ -127,10 +126,9 @@ struct ModuleTypeParameterisedInductive {
     static uint64_t size(const typename X::template tr<T1> &t) {
       if (std::holds_alternative<typename X::template tr<T1>::L>(t.v())) {
         return 0;
-      } else {
-        const auto &[l, _, r] = std::get<typename X::template tr<T1>::N>(t.v());
-        return size<T1>(*l) + size<T1>(*r) + 1;
       }
+      const auto &[l, _, r] = std::get<typename X::template tr<T1>::N>(t.v());
+      return size<T1>(*l) + size<T1>(*r) + 1;
     }
 
     static uint64_t get(const typename X::template box<uint64_t> &b) {
@@ -139,8 +137,7 @@ struct ModuleTypeParameterisedInductive {
   };
 
   using U = Use<Impl>;
-  static inline const uint64_t result =
-      U::size<uint64_t>(Impl::tr<uint64_t>::n(
-          Impl::tr<uint64_t>::l(), UINT64_C(1), Impl::tr<uint64_t>::l())) +
-      U::get(Impl::box<uint64_t>{UINT64_C(4)});
+  static inline const uint64_t result = U::size<uint64_t>(Impl::tr<uint64_t>::n(
+      Impl::tr<uint64_t>::l(), 1, Impl::tr<uint64_t>::l())) +
+                                        U::get(Impl::box<uint64_t>{4});
 };

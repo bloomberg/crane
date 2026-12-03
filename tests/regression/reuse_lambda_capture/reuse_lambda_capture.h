@@ -4,7 +4,9 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -43,6 +45,14 @@ struct ReuseLambdaCapture {
 
     static mylist mynil() { return mylist(Mynil{}); }
 
+    static mylist of(std::initializer_list<uint64_t> xs) {
+      mylist l = mylist::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -73,32 +83,30 @@ struct ReuseLambdaCapture {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P mylist_rect(F0 &&f, P f0, const mylist &m) {
-    if (std::holds_alternative<mylist::Mycons>(m.v())) {
-      const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
-      return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
-    } else {
+  template <typename P, typename F>
+  static P mylist_rect(F &&f, P f0, const mylist &m) {
+    if (std::holds_alternative<mylist::Mynil>(m.v())) {
       return f0;
     }
+    const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
+    return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
   }
 
-  template <typename P, typename F0>
-  static P mylist_rec(F0 &&f, P f0, const mylist &m) {
+  template <typename P, typename F>
+  static P mylist_rec(F &&f, P f0, const mylist &m) {
     return mylist_rect<P>(f, std::move(f0), m);
   }
 
   static uint64_t length(const mylist &l);
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
-  static mylist map(F0 &&f, const mylist &l) {
-    if (std::holds_alternative<mylist::Mycons>(l.v())) {
-      const auto &[h, t] = std::get<mylist::Mycons>(l.v());
-      return mylist::mycons(f(h), map(f, *t));
-    } else {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, const uint64_t &>
+  static mylist map(F &&f, const mylist &l) {
+    if (std::holds_alternative<mylist::Mynil>(l.v())) {
       return mylist::mynil();
     }
+    const auto &[h, t] = std::get<mylist::Mycons>(l.v());
+    return mylist::mycons(f(h), map(f, *t));
   }
 
   /// BUG: reuse fires, then `length l` inside the lambda accesses moved-from
@@ -109,24 +117,18 @@ struct ReuseLambdaCapture {
   /// map(lambda, xs); // lambda calls length(l) // l is the same object as _rf
   /// // l.d_a1 is null -\> crash return _rf;
   static mylist add_length_to_each(const mylist &l, bool b);
-  static inline const uint64_t test1 = length(add_length_to_each(
-      mylist::mycons(
-          UINT64_C(10),
-          mylist::mycons(UINT64_C(20),
-                         mylist::mycons(UINT64_C(30), mylist::mynil()))),
-      true));
+  static inline const uint64_t test1 =
+      length(add_length_to_each(mylist::of({10, 20, 30}), true));
   /// Expected: map adds length(original list)=3 to each tail element. Original:
-  /// `10, 20, 30` Result: `11, 23, 33` (h+1=11, 20+3=23, 30+3=33) Length = 3
+  /// `10, 20, 30` Result: `11, 23, 33` (h+1=11, 20+3=23, 30+3=33) Length = 3.
   static inline const uint64_t test2 = []() {
     auto &&_sv = add_length_to_each(
-        mylist::mycons(UINT64_C(5),
-                       mylist::mycons(UINT64_C(6), mylist::mynil())),
-        true);
-    if (std::holds_alternative<mylist::Mycons>(_sv.v())) {
+        mylist::mycons(5, mylist::mycons(6, mylist::mynil())), true);
+    if (std::holds_alternative<mylist::Mynil>(_sv.v())) {
+      return UINT64_C(999);
+    } else {
       const auto &[h, _] = std::get<mylist::Mycons>(_sv.v());
       return h;
-    } else {
-      return UINT64_C(999);
     }
   }();
 };

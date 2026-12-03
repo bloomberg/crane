@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -75,9 +75,9 @@ struct LoopifyCoindColist {
     // TYPES
     struct Conil {};
 
-    template <typename CraneS0 = colist<A>> struct Cocons_ {
+    template <typename S0 = colist<A>> struct Cocons_ {
       A a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using Cocons = Cocons_<>;
@@ -127,13 +127,12 @@ struct LoopifyCoindColist {
                          const colist<A> &l) {
     if (std::holds_alternative<typename colist<A>::Conil>(l.v())) {
       return colist<B>::conil();
-    } else {
-      const auto &[x, xs] = std::get<typename colist<A>::Cocons>(l.v());
-      return colist<B>::lazy_(
-          [=, f = f, x = x]() mutable -> typename colist<B>::Cocons {
-            return {f(x), comap<A, B>(f, xs)};
-          });
     }
+    const auto &[x, xs] = std::get<typename colist<A>::Cocons>(l.v());
+    return colist<B>::lazy_(
+        [=, f = f, x = x]() mutable -> typename colist<B>::Cocons {
+          return {f(x), comap<A, B>(f, xs)};
+        });
   }
 
   template <typename A>
@@ -144,26 +143,22 @@ struct LoopifyCoindColist {
     uint64_t n_ = n - 1;
     if (std::holds_alternative<typename colist<A>::Conil>(l.v())) {
       return colist<A>::conil();
-    } else {
-      const auto &[x, xs] = std::get<typename colist<A>::Cocons>(l.v());
-      return colist<A>::lazy_(
-          [=, x = x]() mutable -> typename colist<A>::Cocons {
-            return {x, cotake<A>(n_, xs)};
-          });
     }
+    const auto &[x, xs] = std::get<typename colist<A>::Cocons>(l.v());
+    return colist<A>::lazy_([=, x = x]() mutable -> typename colist<A>::Cocons {
+      return {x, cotake<A>(n_, xs)};
+    });
   }
 
   template <typename A> static colist<A> from_list(const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return colist<A>::conil();
-    } else {
-      const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
-      const List<A> &xs_value = *xs;
-      return colist<A>::lazy_(
-          [=, x = x, xs_value = xs_value]() mutable -> typename colist<A>::Cocons {
-            return {x, from_list<A>(xs_value)};
-          });
     }
+    const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
+    const List<A> &xs_value = *xs;
+    return colist<A>::lazy_([=, x = x,
+                             xs_value = xs_value]() mutable -> typename colist<
+        A>::Cocons { return {x, from_list<A>(xs_value)}; });
   }
 
   template <typename A>
@@ -186,17 +181,15 @@ struct LoopifyCoindColist {
         (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        const auto &[x, xs] = std::get<typename colist<A>::Cocons>(cur_l.v());
-        auto _cell = typename List<A>::Cons(x, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur_l = xs;
-        fuel = f;
-        continue;
       }
+      const auto &[x, xs] = std::get<typename colist<A>::Cocons>(cur_l.v());
+      auto _cell = typename List<A>::Cons(x, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
+      cur_l = xs;
+      fuel = f;
     }
     return std::move(*_root);
   }
@@ -205,18 +198,10 @@ struct LoopifyCoindColist {
       5,
       comap<uint64_t, uint64_t>(
           [](uint64_t n) { return n * 2; },
-          from_list<uint64_t>(List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(
-                  UINT64_C(2),
-                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))))));
-  static inline const List<uint64_t> test_cotake = to_list<uint64_t>(
-      10,
-      cotake<uint64_t>(2,
-                       from_list<uint64_t>(List<uint64_t>::cons(
-                           UINT64_C(10),
-                           List<uint64_t>::cons(
-                               UINT64_C(20),
-                               List<uint64_t>::cons(UINT64_C(30),
-                                                    List<uint64_t>::nil()))))));
+          colist<uint64_t>::cocons(
+              1, colist<uint64_t>::cocons(
+                     2,
+                     colist<uint64_t>::cocons(3, colist<uint64_t>::conil())))));
+  static inline const List<uint64_t> test_cotake =
+      List<uint64_t>::cons(10, List<uint64_t>::cons(20, List<uint64_t>::nil()));
 };

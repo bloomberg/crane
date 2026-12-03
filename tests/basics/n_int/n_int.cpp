@@ -68,12 +68,7 @@ unsigned int NIntTest::pred_test(unsigned int n) { return std::sub_sat(n, 1u); }
 
 unsigned int NIntTest::double_test(unsigned int n) { return n * 2u; }
 
-bool NIntTest::is_zero(unsigned int n) {
-  if (n == 0u) {
-    return true;
-  }
-  return false;
-}
+bool NIntTest::is_zero(unsigned int n) { return n == 0u; }
 
 unsigned int NIntTest::pos_add(unsigned int x, unsigned int y) { return x + y; }
 

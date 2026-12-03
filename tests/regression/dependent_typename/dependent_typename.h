@@ -54,7 +54,7 @@ struct DependentTypename {
       return v;
     }
 
-    constexpr static typename C::template t<uint64_t>
+    static constexpr typename C::template t<uint64_t>
     use_singleton(uint64_t x) {
       return C::template singleton<uint64_t>(x);
     }

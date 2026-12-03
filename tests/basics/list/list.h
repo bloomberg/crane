@@ -4,7 +4,9 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -38,6 +40,14 @@ public:
     return List<A>(Cons{std::move(a), l.take()});
   }
 
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
+  }
+
   // MANIPULATORS
   ~List() {
     // Release the children this node alone owns in a loop, not recursively, so
@@ -67,81 +77,62 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F1> T1 list_rect(T1 f, F1 &&f0) const {
+  template <typename T1, typename F> T1 list_rect(T1 f, F &&f0) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return f;
-    } else {
-      const auto &[y, l0] = std::get<typename List<A>::Cons>(this->v());
-      return f0(y, *l0, l0->template list_rect<T1>(std::move(f), f0));
     }
+    const auto &[y, l0] = std::get<typename List<A>::Cons>(this->v());
+    return f0(y, *l0, l0->template list_rect<T1>(std::move(f), f0));
   }
 
-  template <typename T1, typename F1> T1 list_rec(T1 f, F1 &&f0) const {
+  template <typename T1, typename F> T1 list_rec(T1 f, F &&f0) const {
     return this->template list_rect<T1>(std::move(f), f0);
   }
 
   List<A> tl() const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return List<A>::nil();
-    } else {
-      const auto &[_, ls] = std::get<typename List<A>::Cons>(this->v());
-      return *ls;
     }
+    const auto &[_, ls] = std::get<typename List<A>::Cons>(this->v());
+    return *ls;
   }
 
   A hd(A x) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return x;
-    } else {
-      const auto &[y, _] = std::get<typename List<A>::Cons>(this->v());
-      return y;
     }
+    const auto &[y, _] = std::get<typename List<A>::Cons>(this->v());
+    return y;
   }
 
   A last(A x) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return x;
-    } else {
-      const auto &[y, ls] = std::get<typename List<A>::Cons>(this->v());
-      return ls->last(y);
     }
+    const auto &[y, ls] = std::get<typename List<A>::Cons>(this->v());
+    return ls->last(y);
   }
 
   List<A> app(List<A> l2) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return l2;
-    } else {
-      const auto &[x, l3] = std::get<typename List<A>::Cons>(this->v());
-      return List<A>::cons(x, l3->app(std::move(l2)));
     }
+    const auto &[x, l3] = std::get<typename List<A>::Cons>(this->v());
+    return List<A>::cons(x, l3->app(std::move(l2)));
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
       return List<T1>::nil();
-    } else {
-      const auto &[x, l_] = std::get<typename List<A>::Cons>(this->v());
-      return List<T1>::cons(f(x), l_->template map<T1>(f));
     }
+    const auto &[x, l_] = std::get<typename List<A>::Cons>(this->v());
+    return List<T1>::cons(f(x), l_->template map<T1>(f));
   }
 
   static const List<uint64_t> &mytest() {
-    static const List<uint64_t> v =
-        List<uint64_t>::cons(
-            UINT64_C(3),
-            List<uint64_t>::cons(
-                UINT64_C(1),
-                List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())))
-            .app(List<uint64_t>::cons(
-            UINT64_C(8),
-            List<uint64_t>::cons(
-                UINT64_C(3),
-                List<uint64_t>::cons(
-                    UINT64_C(7),
-                    List<uint64_t>::cons(UINT64_C(9),
-                                         List<uint64_t>::nil())))));
+    static const List<uint64_t> v = List<uint64_t>::of({3, 1, 2, 8, 3, 7, 9});
     return v;
   }
 };

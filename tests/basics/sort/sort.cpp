@@ -4,24 +4,22 @@ List<uint64_t> Sort::sort_cons_prog(uint64_t a, const List<uint64_t> &,
                                     const List<uint64_t> &l_) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l_.v())) {
     return List<uint64_t>::cons(a, List<uint64_t>::nil());
-  } else {
-    const auto &[y, l] = std::get<List<uint64_t>::Cons>(l_.v());
-    const List<uint64_t> &x = sort_cons_prog(a, *l, *l);
-    bool s0 = a <= y;
-    return s0 ? List<uint64_t>::cons(
-                    a, List<uint64_t>::cons(y, crane::shared_child(l)))
-              : List<uint64_t>::cons(y, x);
   }
+  const auto &[y, l] = std::get<List<uint64_t>::Cons>(l_.v());
+  const List<uint64_t> &x = sort_cons_prog(a, *l, *l);
+  bool s0 = a <= y;
+  return s0 ? List<uint64_t>::cons(
+                  a, List<uint64_t>::cons(y, crane::shared_child(l)))
+            : List<uint64_t>::cons(y, x);
 }
 
 List<uint64_t> Sort::isort(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::nil();
-  } else {
-    const auto &[y, l0] = std::get<List<uint64_t>::Cons>(l.v());
-    const List<uint64_t> &x = isort(*l0);
-    return sort_cons_prog(y, *l0, x);
   }
+  const auto &[y, l0] = std::get<List<uint64_t>::Cons>(l.v());
+  const List<uint64_t> &x = isort(*l0);
+  return sort_cons_prog(y, *l0, x);
 }
 
 List<uint64_t> Sort::merge(List<uint64_t> l1, const List<uint64_t> &l2) {
@@ -29,18 +27,15 @@ List<uint64_t> Sort::merge(List<uint64_t> l1, const List<uint64_t> &l2) {
       [&](auto &_self_merge_aux, const List<uint64_t> &l3) -> List<uint64_t> {
         if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
           return l3;
-        } else {
-          const auto &[a1, l1_] = std::get<List<uint64_t>::Cons>(l1.v());
-          if (std::holds_alternative<List<uint64_t>::Nil>(l3.v())) {
-            return l1;
-          } else {
-            const auto &[a2, l2_] = std::get<List<uint64_t>::Cons>(l3.v());
-            return a1 <= a2
-                ? List<uint64_t>::cons(a1, merge(*l1_, l3))
-                : List<uint64_t>::cons(a2,
-                                       _self_merge_aux(_self_merge_aux, *l2_));
-          }
         }
+        const auto &[a1, l1_] = std::get<List<uint64_t>::Cons>(l1.v());
+        if (std::holds_alternative<List<uint64_t>::Nil>(l3.v())) {
+          return l1;
+        }
+        const auto &[a2, l2_] = std::get<List<uint64_t>::Cons>(l3.v());
+        return a1 <= a2
+            ? List<uint64_t>::cons(a1, merge(*l1_, l3))
+            : List<uint64_t>::cons(a2, _self_merge_aux(_self_merge_aux, *l2_));
       };
   return merge_aux_impl(merge_aux_impl, l2);
 }
@@ -107,8 +102,5 @@ bool Compare_dec::le_gt_dec(uint64_t n, uint64_t m) { return n <= m; }
 
 bool Compare_dec::le_dec(uint64_t n, uint64_t m) {
   bool s = le_gt_dec(n, m);
-  if (s) {
-    return true;
-  }
-  return false;
+  return s;
 }

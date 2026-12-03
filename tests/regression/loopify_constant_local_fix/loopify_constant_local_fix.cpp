@@ -3,7 +3,7 @@
 uint64_t LoopifyConstantLocalFix::from_n(uint64_t n) {
   return [&]() {
     auto go = [&](const List<uint64_t> &l) -> List<uint64_t> {
-      // Explicit stack for the non-tail recursion of go.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const List<uint64_t> *l;
       };
@@ -19,9 +19,8 @@ uint64_t LoopifyConstantLocalFix::from_n(uint64_t n) {
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto [l_ptr] = std::move(std::get<_call>(_popped));
+          const List<uint64_t> &l = *std::get<_call>(_popped).l;
           _stack.pop_back();
-          const List<uint64_t> &l = *l_ptr;
           if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
             _result = List<uint64_t>::nil();
           } else {
@@ -37,12 +36,12 @@ uint64_t LoopifyConstantLocalFix::from_n(uint64_t n) {
       }
       return _result;
     };
-    return go(ListDef::repeat<uint64_t>(UINT64_C(1), n));
+    return go(ListDef::repeat<uint64_t>(1, n));
   }().length();
 }
 
 uint64_t Nat::pow(uint64_t n, uint64_t m) {
-  // Explicit stack for the non-tail recursion of pow.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t m;
   };

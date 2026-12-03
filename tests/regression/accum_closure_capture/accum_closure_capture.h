@@ -73,28 +73,23 @@ struct AccumClosureCapture {
     const variant_t &v() const { return v_; }
 
     uint64_t apply_all(uint64_t init) const {
-      // Tail recursion as a loop.
       const fn_list *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<fn_list::FNil>(_sv.v())) {
-          return init;
-        } else {
-          const auto &[f, rest] = std::get<fn_list::FCons>(_sv.v());
-          cur = rest.get();
-          init = f(init);
-        }
+      while (const auto *f0 = std::get_if<FCons>(&cur->v())) {
+        const auto &[f, rest] = *f0;
+        cur = rest.get();
+        init = f(init);
       }
+      return init;
     }
 
-    template <typename P, typename F1> P fn_list_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P fn_list_rec(P f, F &&f0) const {
       return this->template fn_list_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P fn_list_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P fn_list_rect(P f, F &&f0) const {
       const fn_list *_self = this;
 
-      // Explicit stack for the non-tail recursion of fn_list_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const fn_list *_self;
       };
@@ -113,11 +108,10 @@ struct AccumClosureCapture {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<fn_list::FNil>(_sv.v())) {
+          if (std::holds_alternative<FNil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[n, f2] = std::get<fn_list::FCons>(_sv.v());
+            const auto &[n, f2] = std::get<FCons>(_self->v());
             _stack.emplace_back(_after_fn_list_rect{n, f2});
             _stack.emplace_back(_call{f2.get()});
           }
@@ -214,24 +208,23 @@ struct AccumClosureCapture {
     /// this.
     fn_list extract_closures() const {
       tree _self_val = *this;
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return fn_list::fnil();
-      } else {
-        const auto &[_, v, _] = std::get<tree::Node>(this->v());
-        return fn_list::fcons(
-            [=](uint64_t x) { return x + _self_val.tree_sum(); },
-            fn_list::fcons(
-                [=](uint64_t x) { return x + v; },
-                fn_list::fcons(
-                    [=](uint64_t x) { return x + _self_val.tree_sum(); },
-                    fn_list::fnil())));
       }
+      const auto &[_, v, _] = std::get<Node>(this->v());
+      return fn_list::fcons(
+          [=](uint64_t x) { return x + _self_val.tree_sum(); },
+          fn_list::fcons(
+              [=](uint64_t x) { return x + v; },
+              fn_list::fcons(
+                  [=](uint64_t x) { return x + _self_val.tree_sum(); },
+                  fn_list::fnil())));
     }
 
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -256,11 +249,10 @@ struct AccumClosureCapture {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -280,14 +272,14 @@ struct AccumClosureCapture {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -315,11 +307,10 @@ struct AccumClosureCapture {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -332,10 +323,10 @@ struct AccumClosureCapture {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -349,22 +340,17 @@ struct AccumClosureCapture {
   /// garbage.
   static inline const uint64_t test1 = []() {
     fn_list fs =
-        tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                   UINT64_C(20),
-                   tree::node(tree::leaf(), UINT64_C(12),
+        tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                   tree::node(tree::leaf(), 12,
                               tree::leaf()))
             .extract_closures();
-    return fs.apply_all(UINT64_C(0));
+    return fs.apply_all(0);
   }();
   /// test2: Allocate a noise tree between extracting closures and applying
   /// them. Increases memory pressure on freed region.
   static inline const uint64_t test2 = []() {
-    fn_list fs =
-        tree::node(tree::leaf(), UINT64_C(100),
-                   tree::leaf())
-            .extract_closures();
-    uint64_t noise =
-        tree::node(tree::leaf(), UINT64_C(999), tree::leaf()).tree_sum();
+    fn_list fs = tree::node(tree::leaf(), 100, tree::leaf()).extract_closures();
+    uint64_t noise = tree::node(tree::leaf(), 999, tree::leaf()).tree_sum();
     return fs.apply_all(noise);
   }();
 };

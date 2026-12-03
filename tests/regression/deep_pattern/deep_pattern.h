@@ -89,28 +89,24 @@ struct DeepPattern {
     const variant_t &v() const { return v_; }
 
     uint64_t nested_let_match() const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
-        const auto &[n] = std::get<tree::Leaf>(this->v());
+      if (std::holds_alternative<Leaf>(this->v())) {
+        const auto &[n] = std::get<Leaf>(this->v());
         return n;
       } else {
-        const auto &[l, r] = std::get<tree::Node>(this->v());
+        const auto &[l, r] = std::get<Node>(this->v());
         uint64_t a = [&]() {
-          auto &&_sv0 = *l;
-          if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-            const auto &[x] = std::get<tree::Leaf>(_sv0.v());
-            return x;
-          } else {
+          if (std::holds_alternative<Node>(l->v())) {
             return UINT64_C(0);
           }
+          const auto &[x] = std::get<Leaf>(l->v());
+          return x;
         }();
         uint64_t b = [&]() {
-          auto &&_sv1 = *r;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            const auto &[y] = std::get<tree::Leaf>(_sv1.v());
-            return y;
-          } else {
+          if (std::holds_alternative<Node>(r->v())) {
             return UINT64_C(0);
           }
+          const auto &[y] = std::get<Leaf>(r->v());
+          return y;
         }();
         uint64_t c = a + b;
         uint64_t d = c * 2;
@@ -119,31 +115,29 @@ struct DeepPattern {
     }
 
     uint64_t conditional_match(uint64_t target) const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
-        const auto &[n] = std::get<tree::Leaf>(this->v());
+      if (std::holds_alternative<Leaf>(this->v())) {
+        const auto &[n] = std::get<Leaf>(this->v());
         if (n == target) {
           return 100;
         }
         return n;
       } else {
-        const auto &[l, _] = std::get<tree::Node>(this->v());
+        const auto &[l, _] = std::get<Node>(this->v());
         if (this->has_value(target)) {
           return 200;
         }
-        auto &&_sv0 = *l;
-        if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-          const auto &[a] = std::get<tree::Leaf>(_sv0.v());
-          return a;
-        } else {
+        if (std::holds_alternative<Node>(l->v())) {
           return 0;
         }
+        const auto &[a] = std::get<Leaf>(l->v());
+        return a;
       }
     }
 
     bool has_value(uint64_t target) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of has_value.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -166,12 +160,11 @@ struct DeepPattern {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
-            const auto &[n] = std::get<tree::Leaf>(_sv.v());
+          if (std::holds_alternative<Leaf>(_self->v())) {
+            const auto &[n] = std::get<Leaf>(_self->v());
             _result = n == target;
           } else {
-            const auto &[l, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_has_value{r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -194,193 +187,169 @@ struct DeepPattern {
     tree as_pattern_test() const { return *this; }
 
     uint64_t wildcard_with_bindings() const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
-        const auto &[n] = std::get<tree::Leaf>(this->v());
+      if (std::holds_alternative<Leaf>(this->v())) {
+        const auto &[n] = std::get<Leaf>(this->v());
         return n;
       } else {
-        const auto &[l, r] = std::get<tree::Node>(this->v());
+        const auto &[l, r] = std::get<Node>(this->v());
         uint64_t x = [&]() {
-          auto &&_sv0 = *l;
-          if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-            const auto &[a] = std::get<tree::Leaf>(_sv0.v());
-            return a;
-          } else {
+          if (std::holds_alternative<Node>(l->v())) {
             return UINT64_C(0);
           }
+          const auto &[a] = std::get<Leaf>(l->v());
+          return a;
         }();
         uint64_t y = [&]() {
-          auto &&_sv1 = *r;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            const auto &[b] = std::get<tree::Leaf>(_sv1.v());
-            return b;
-          } else {
+          if (std::holds_alternative<Node>(r->v())) {
             return UINT64_C(0);
           }
+          const auto &[b] = std::get<Leaf>(r->v());
+          return b;
         }();
         return x + y;
       }
     }
 
     uint64_t multi_constructor(const tree &t2) const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
-        const auto &[a] = std::get<tree::Leaf>(this->v());
-        if (std::holds_alternative<tree::Leaf>(t2.v())) {
-          const auto &[b] = std::get<tree::Leaf>(t2.v());
+      if (std::holds_alternative<Leaf>(this->v())) {
+        const auto &[a] = std::get<Leaf>(this->v());
+        if (std::holds_alternative<Leaf>(t2.v())) {
+          const auto &[b] = std::get<Leaf>(t2.v());
           return a + b;
         } else {
-          const auto &[t, _] = std::get<tree::Node>(t2.v());
-          auto &&_sv1 = *t;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            const auto &[b] = std::get<tree::Leaf>(_sv1.v());
-            return a + b;
-          } else {
+          const auto &[t, _] = std::get<Node>(t2.v());
+          if (std::holds_alternative<Node>(t->v())) {
             return 0;
+          } else {
+            const auto &[b] = std::get<Leaf>(t->v());
+            return a + b;
           }
         }
       } else {
-        const auto &[t, t0] = std::get<tree::Node>(this->v());
-        auto &&_sv0 = *t;
-        if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-          const auto &[a] = std::get<tree::Leaf>(_sv0.v());
-          auto &&_sv1 = *t0;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            const auto &[b] = std::get<tree::Leaf>(_sv1.v());
-            if (std::holds_alternative<tree::Leaf>(t2.v())) {
-              const auto &[b0] = std::get<tree::Leaf>(t2.v());
-              return a + b0;
+        const auto &[t, t0] = std::get<Node>(this->v());
+        if (std::holds_alternative<Node>(t->v())) {
+          return 0;
+        } else {
+          const auto &[a] = std::get<Leaf>(t->v());
+          if (std::holds_alternative<Node>(t0->v())) {
+            if (std::holds_alternative<Node>(t2.v())) {
+              return 0;
             } else {
-              const auto &[t3, t4] = std::get<tree::Node>(t2.v());
-              auto &&_sv3 = *t3;
-              if (std::holds_alternative<tree::Leaf>(_sv3.v())) {
-                const auto &[c] = std::get<tree::Leaf>(_sv3.v());
-                auto &&_sv4 = *t4;
-                if (std::holds_alternative<tree::Leaf>(_sv4.v())) {
-                  const auto &[d] = std::get<tree::Leaf>(_sv4.v());
-                  return a + b + c + d;
-                } else {
-                  return 0;
-                }
-              } else {
-                return 0;
-              }
+              const auto &[b] = std::get<Leaf>(t2.v());
+              return a + b;
             }
           } else {
-            if (std::holds_alternative<tree::Leaf>(t2.v())) {
-              const auto &[b] = std::get<tree::Leaf>(t2.v());
-              return a + b;
+            const auto &[b] = std::get<Leaf>(t0->v());
+            if (std::holds_alternative<Leaf>(t2.v())) {
+              const auto &[b0] = std::get<Leaf>(t2.v());
+              return a + b0;
             } else {
-              return 0;
+              const auto &[t3, t4] = std::get<Node>(t2.v());
+              if (std::holds_alternative<Node>(t3->v())) {
+                return 0;
+              }
+              const auto &[c] = std::get<Leaf>(t3->v());
+              if (std::holds_alternative<Node>(t4->v())) {
+                return 0;
+              }
+              const auto &[d] = std::get<Leaf>(t4->v());
+              return a + b + c + d;
             }
           }
-        } else {
-          return 0;
         }
       }
     }
 
     uint64_t deep_match() const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
-        const auto &[n] = std::get<tree::Leaf>(this->v());
+      if (std::holds_alternative<Leaf>(this->v())) {
+        const auto &[n] = std::get<Leaf>(this->v());
         return n;
       } else {
-        const auto &[t0, t1] = std::get<tree::Node>(this->v());
-        auto &&_sv0 = *t0;
-        if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-          const auto &[a] = std::get<tree::Leaf>(_sv0.v());
-          auto &&_sv1 = *t1;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            const auto &[b] = std::get<tree::Leaf>(_sv1.v());
+        const auto &[t0, t1] = std::get<Node>(this->v());
+        if (std::holds_alternative<Leaf>(t0->v())) {
+          const auto &[a] = std::get<Leaf>(t0->v());
+          if (std::holds_alternative<Leaf>(t1->v())) {
+            const auto &[b] = std::get<Leaf>(t1->v());
             return a + b;
           } else {
-            const auto &[t2, t3] = std::get<tree::Node>(_sv1.v());
-            auto &&_sv2 = *t2;
-            if (std::holds_alternative<tree::Leaf>(_sv2.v())) {
-              const auto &[b] = std::get<tree::Leaf>(_sv2.v());
-              auto &&_sv3 = *t3;
-              if (std::holds_alternative<tree::Leaf>(_sv3.v())) {
-                const auto &[c] = std::get<tree::Leaf>(_sv3.v());
-                return a + b + c;
-              } else {
-                return 0;
-              }
-            } else {
+            const auto &[t2, t3] = std::get<Node>(t1->v());
+            if (std::holds_alternative<Node>(t2->v())) {
               return 0;
+            } else {
+              const auto &[b] = std::get<Leaf>(t2->v());
+              if (std::holds_alternative<Node>(t3->v())) {
+                return 0;
+              } else {
+                const auto &[c] = std::get<Leaf>(t3->v());
+                return a + b + c;
+              }
             }
           }
         } else {
-          const auto &[t2, t3] = std::get<tree::Node>(_sv0.v());
-          auto &&_sv1 = *t2;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            const auto &[a] = std::get<tree::Leaf>(_sv1.v());
-            auto &&_sv2 = *t3;
-            if (std::holds_alternative<tree::Leaf>(_sv2.v())) {
-              const auto &[b] = std::get<tree::Leaf>(_sv2.v());
-              auto &&_sv3 = *t1;
-              if (std::holds_alternative<tree::Leaf>(_sv3.v())) {
-                const auto &[c] = std::get<tree::Leaf>(_sv3.v());
+          const auto &[t2, t3] = std::get<Node>(t0->v());
+          if (std::holds_alternative<Leaf>(t2->v())) {
+            const auto &[a] = std::get<Leaf>(t2->v());
+            if (std::holds_alternative<Node>(t3->v())) {
+              return 0;
+            } else {
+              const auto &[b] = std::get<Leaf>(t3->v());
+              if (std::holds_alternative<Leaf>(t1->v())) {
+                const auto &[c] = std::get<Leaf>(t1->v());
                 return a + b + c;
               } else {
-                const auto &[t4, t5] = std::get<tree::Node>(_sv3.v());
-                auto &&_sv4 = *t4;
-                if (std::holds_alternative<tree::Leaf>(_sv4.v())) {
-                  const auto &[c] = std::get<tree::Leaf>(_sv4.v());
-                  auto &&_sv5 = *t5;
-                  if (std::holds_alternative<tree::Leaf>(_sv5.v())) {
-                    const auto &[d] = std::get<tree::Leaf>(_sv5.v());
-                    return a + b + c + d;
-                  } else {
-                    return 0;
-                  }
-                } else {
+                const auto &[t4, t5] = std::get<Node>(t1->v());
+                if (std::holds_alternative<Node>(t4->v())) {
                   return 0;
+                } else {
+                  const auto &[c] = std::get<Leaf>(t4->v());
+                  if (std::holds_alternative<Node>(t5->v())) {
+                    return 0;
+                  } else {
+                    const auto &[d] = std::get<Leaf>(t5->v());
+                    return a + b + c + d;
+                  }
                 }
               }
-            } else {
-              return 0;
             }
           } else {
-            const auto &[t4, t5] = std::get<tree::Node>(_sv1.v());
-            auto &&_sv2 = *t4;
-            if (std::holds_alternative<tree::Leaf>(_sv2.v())) {
-              const auto &[a] = std::get<tree::Leaf>(_sv2.v());
-              auto &&_sv3 = *t5;
-              if (std::holds_alternative<tree::Leaf>(_sv3.v())) {
-                const auto &[b] = std::get<tree::Leaf>(_sv3.v());
-                auto &&_sv4 = *t3;
-                if (std::holds_alternative<tree::Leaf>(_sv4.v())) {
-                  const auto &[c] = std::get<tree::Leaf>(_sv4.v());
-                  auto &&_sv5 = *t1;
-                  if (std::holds_alternative<tree::Leaf>(_sv5.v())) {
-                    const auto &[d] = std::get<tree::Leaf>(_sv5.v());
-                    return a + b + c + d;
-                  } else {
-                    return 0;
-                  }
-                } else {
-                  return 0;
-                }
-              } else {
-                return 0;
-              }
-            } else {
+            const auto &[t4, t5] = std::get<Node>(t2->v());
+            if (std::holds_alternative<Node>(t4->v())) {
               return 0;
+            } else {
+              const auto &[a] = std::get<Leaf>(t4->v());
+              if (std::holds_alternative<Node>(t5->v())) {
+                return 0;
+              } else {
+                const auto &[b] = std::get<Leaf>(t5->v());
+                if (std::holds_alternative<Node>(t3->v())) {
+                  return 0;
+                } else {
+                  const auto &[c] = std::get<Leaf>(t3->v());
+                  if (std::holds_alternative<Node>(t1->v())) {
+                    return 0;
+                  } else {
+                    const auto &[d] = std::get<Leaf>(t1->v());
+                    return a + b + c + d;
+                  }
+                }
+              }
             }
           }
         }
       }
     }
 
-    template <typename P, typename F0, typename F1>
-    P tree_rec(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+    P tree_rec(F &&f, G &&f0) const {
       return this->template tree_rect<P>(f, f0);
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P tree_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P tree_rect(F &&f, G &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -406,12 +375,11 @@ struct DeepPattern {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
-            const auto &[n] = std::get<tree::Leaf>(_sv.v());
+          if (std::holds_alternative<Leaf>(_self->v())) {
+            const auto &[n] = std::get<Leaf>(_self->v());
             _result = f(n);
           } else {
-            const auto &[t0, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -424,10 +392,10 @@ struct DeepPattern {
               _after_second_tree_rect{std::move(t0), &t1, std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), t1, std::move(_result));
         }
@@ -494,14 +462,14 @@ struct DeepPattern {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 list_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 list_rec(T1 f, F &&f0) const {
       return this->template list_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 list_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 list_rect(T1 f, F &&f0) const {
       const list<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of list_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const list<A> *_self;
       };
@@ -520,11 +488,10 @@ struct DeepPattern {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename list<A>::Nil>(_sv.v())) {
+          if (std::holds_alternative<Nil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, l0] = std::get<typename list<A>::Cons>(_sv.v());
+            const auto &[y, l0] = std::get<Cons>(_self->v());
             _stack.emplace_back(_after_list_rect{y, l0});
             _stack.emplace_back(_call{l0.get()});
           }
@@ -540,7 +507,7 @@ struct DeepPattern {
 
   static uint64_t list_deep_match(const list<tree> &l);
   static inline const uint64_t test1 =
-      tree::node(tree::leaf(UINT64_C(1)), tree::leaf(UINT64_C(2))).deep_match();
+      tree::node(tree::leaf(1), tree::leaf(2)).deep_match();
   static inline const uint64_t test2 =
-      tree::leaf(UINT64_C(5)).multi_constructor(tree::leaf(UINT64_C(10)));
+      tree::leaf(5).multi_constructor(tree::leaf(10));
 };

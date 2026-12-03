@@ -2,7 +2,7 @@
 
 uint64_t FramePushMovesScrutineeField::weigh(List<List<uint64_t>> s,
                                              const List<uint64_t> &x) {
-  // Explicit stack for the non-tail recursion of weigh.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> x;
     List<List<uint64_t>> s;
@@ -38,10 +38,10 @@ uint64_t FramePushMovesScrutineeField::weigh(List<List<uint64_t>> s,
     } else if (std::holds_alternative<_call_weigh1>(_popped)) {
       auto [t, s] = std::move(std::get<_call_weigh1>(_popped));
       _stack.pop_back();
-      if (std::holds_alternative<List<List<uint64_t>>::Nil>(s.v_mut())) {
+      if (std::holds_alternative<List<List<uint64_t>>::Nil>(s.v())) {
         _result = 0;
       } else {
-        auto &[x0, xs] = std::get<List<List<uint64_t>>::Cons>(s.v_mut());
+        const auto &[x0, xs] = std::get<List<List<uint64_t>>::Cons>(s.v());
         if (std::holds_alternative<List<uint64_t>::Nil>(t.v())) {
           _result = 0;
         } else {

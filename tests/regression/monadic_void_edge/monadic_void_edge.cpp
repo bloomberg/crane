@@ -1,17 +1,17 @@
 #include "monadic_void_edge.h"
 
 uint64_t MonadicVoidEdge::bind_void_then_value() {
-  std::cout << std::string("hello") << '\n';
+  std::cout << "hello" << '\n';
   return 42;
 }
 
 void MonadicVoidEdge::bind_void_void() {
-  std::cout << std::string("a") << '\n';
-  std::cout << std::string("b") << '\n';
+  std::cout << "a" << '\n';
+  std::cout << "b" << '\n';
 }
 
 uint64_t MonadicVoidEdge::let_bind_monadic_void() {
-  std::cout << std::string("side effect") << '\n';
+  std::cout << "side effect" << '\n';
   return 99;
 }
 
@@ -23,7 +23,7 @@ uint64_t MonadicVoidEdge::match_after_bind() {
 }
 
 std::string MonadicVoidEdge::void_nontail() {
-  std::cout << std::string("prefix") << '\n';
+  std::cout << "prefix" << '\n';
   std::string name;
   std::getline(std::cin, name);
   std::cout << name << '\n';
@@ -31,16 +31,16 @@ std::string MonadicVoidEdge::void_nontail() {
 }
 
 void MonadicVoidEdge::deeply_nested_void() {
-  std::cout << std::string("1") << '\n';
-  std::cout << std::string("2") << '\n';
-  std::cout << std::string("3") << '\n';
-  std::cout << std::string("4") << '\n';
+  std::cout << "1" << '\n';
+  std::cout << "2" << '\n';
+  std::cout << "3" << '\n';
+  std::cout << "4" << '\n';
 }
 
 void MonadicVoidEdge::test_apply_effect() {
   apply_effect(
       [](uint64_t) {
-        std::cout << std::string("applied") << '\n';
+        std::cout << "applied" << '\n';
         return std::monostate{};
       },
       5);
@@ -48,7 +48,7 @@ void MonadicVoidEdge::test_apply_effect() {
 
 std::optional<std::monostate> MonadicVoidEdge::maybe_print(bool b) {
   if (b) {
-    std::cout << std::string("yes") << '\n';
+    std::cout << "yes" << '\n';
     return std::make_optional<std::monostate>(std::monostate{});
   }
   return std::optional<std::monostate>();
@@ -68,11 +68,11 @@ List<std::monostate> MonadicVoidEdge::unit_in_list() {
 }
 
 uint64_t MonadicVoidEdge::mixed_binds() {
-  std::cout << std::string("start") << '\n';
+  std::cout << "start" << '\n';
   uint64_t a = 10;
-  std::cout << std::string("middle") << '\n';
+  std::cout << "middle" << '\n';
   uint64_t b = 20;
-  std::cout << std::string("end") << '\n';
+  std::cout << "end" << '\n';
   return a + b;
 }
 
@@ -84,11 +84,11 @@ void MonadicVoidEdge::sequence_effects(const std::monostate &e1,
 void MonadicVoidEdge::test_sequence() {
   sequence_effects(
       []() {
-        std::cout << std::string("first") << '\n';
+        std::cout << "first" << '\n';
         return std::monostate{};
       }(),
       []() {
-        std::cout << std::string("second") << '\n';
+        std::cout << "second" << '\n';
         return std::monostate{};
       }());
 }

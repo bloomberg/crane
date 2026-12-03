@@ -5,7 +5,9 @@
 #include <atomic>
 #include <concepts>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -32,13 +34,13 @@ concept Monoid = requires {
 struct TypeApp {
   template <typename A> static A id(A x) { return x; }
 
-  static inline const uint64_t id_int = id<uint64_t>(UINT64_C(42));
+  static inline const uint64_t id_int = id<uint64_t>(42);
   static inline const bool id_bool = id<bool>(true);
 
-  template <typename A, typename B, typename C, typename F0, typename F1>
-    requires std::is_invocable_r_v<C, F0 &, B> &&
-             std::is_invocable_r_v<B, F1 &, const A &>
-  static C compose(F0 &&g, F1 &&f, const A &x) {
+  template <typename A, typename B, typename C, typename F, typename G>
+    requires std::is_invocable_r_v<C, F &, B> &&
+             std::is_invocable_r_v<B, G &, const A &>
+  static C compose(F &&g, G &&f, const A &x) {
     return g(f(x));
   }
 
@@ -75,6 +77,14 @@ struct TypeApp {
       return list<A>(Cons{std::move(a0), a1.take()});
     }
 
+    static list<A> of(std::initializer_list<A> xs) {
+      list<A> l = list<A>::nil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = list<A>::cons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~list() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -105,54 +115,46 @@ struct TypeApp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P list_rect(P f, F1 &&f0, const list<A> &l) {
+  template <typename A, typename P, typename F>
+  static P list_rect(P f, F &&f0, const list<A> &l) {
     if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
       return f;
-    } else {
-      const auto &[y, l0] = std::get<typename list<A>::Cons>(l.v());
-      return f0(y, *l0, list_rect<A, P>(std::move(f), f0, *l0));
     }
+    const auto &[y, l0] = std::get<typename list<A>::Cons>(l.v());
+    return f0(y, *l0, list_rect<A, P>(std::move(f), f0, *l0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P list_rec(P f, F1 &&f0, const list<A> &l) {
+  template <typename A, typename P, typename F>
+  static P list_rec(P f, F &&f0, const list<A> &l) {
     return list_rect<A, P>(std::move(f), f0, l);
   }
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, const A &>
-  static list<B> map(F0 &&f, const list<A> &l) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static list<B> map(F &&f, const list<A> &l) {
     if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
       return list<B>::nil();
-    } else {
-      const auto &[x, xs] = std::get<typename list<A>::Cons>(l.v());
-      return list<B>::cons(f(x), map<A, B>(f, *xs));
     }
+    const auto &[x, xs] = std::get<typename list<A>::Cons>(l.v());
+    return list<B>::cons(f(x), map<A, B>(f, *xs));
   }
 
   static inline const list<uint64_t> test_map = map<uint64_t, uint64_t>(
       [](uint64_t x) { return x + 1; },
-      list<uint64_t>::cons(
-          UINT64_C(1),
-          list<uint64_t>::cons(
-              UINT64_C(2),
-              list<uint64_t>::cons(UINT64_C(3), list<uint64_t>::nil()))));
+      list<uint64_t>::of({1, 2, 3}));
   static list<uint64_t> map_succ(const list<uint64_t> &l);
-  static inline const list<uint64_t> test_map_succ =
-      map_succ(list<uint64_t>::cons(
-          UINT64_C(5),
-          list<uint64_t>::cons(UINT64_C(6), list<uint64_t>::nil())));
+  static inline const list<uint64_t> test_map_succ = map_succ(
+      list<uint64_t>::cons(5, list<uint64_t>::cons(6, list<uint64_t>::nil())));
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A> &&
-             std::is_invocable_r_v<A, F0 &, const A &>
-  static A twice(F0 &&f, const A &x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A twice(F &&f, const A &x) {
     return f(f(x));
   }
 
   static inline const uint64_t test_twice =
-      twice<uint64_t>([](uint64_t x) { return x + 1; }, UINT64_C(10));
+      twice<uint64_t>([](uint64_t x) { return x + 1; }, 10);
 
   struct NatMonoid {
     using T = uint64_t;

@@ -6,9 +6,9 @@
 #include <cstdint>
 #include <utility>
 
-template <typename CraneInst, typename I>
+template <typename Inst, typename I>
 concept RefClass = requires {
-  { CraneInst::mkRef(std::declval<I>()) } -> std::convertible_to<crane::obj>;
+  { Inst::mkRef(std::declval<I>()) } -> std::convertible_to<crane::obj>;
 };
 
 struct RefNat {

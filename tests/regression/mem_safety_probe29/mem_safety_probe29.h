@@ -92,7 +92,7 @@ struct MemSafetyProbe29 {
     inner double_inner() const {
       const inner *_self = this;
 
-      // Explicit stack for the non-tail recursion of double_inner.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const inner *_self;
       };
@@ -117,11 +117,10 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<inner::ILeaf>(_sv.v())) {
+          if (std::holds_alternative<ILeaf>(_self->v())) {
             _result = inner::ileaf();
           } else {
-            const auto &[l, v, r] = std::get<inner::INode>(_sv.v());
+            const auto &[l, v, r] = std::get<INode>(_self->v());
             _stack.emplace_back(_after_first_double_inner{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -147,7 +146,7 @@ struct MemSafetyProbe29 {
     uint64_t inner_sum() const {
       const inner *_self = this;
 
-      // Explicit stack for the non-tail recursion of inner_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const inner *_self;
       };
@@ -172,11 +171,10 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<inner::ILeaf>(_sv.v())) {
+          if (std::holds_alternative<ILeaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<inner::INode>(_sv.v());
+            const auto &[l, v, r] = std::get<INode>(_self->v());
             _stack.emplace_back(_after_first_inner_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -197,14 +195,14 @@ struct MemSafetyProbe29 {
       return _result;
     }
 
-    template <typename P, typename F1> P inner_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P inner_rec(P f, F &&f0) const {
       return this->template inner_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P inner_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P inner_rect(P f, F &&f0) const {
       const inner *_self = this;
 
-      // Explicit stack for the non-tail recursion of inner_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const inner *_self;
       };
@@ -232,11 +230,10 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<inner::ILeaf>(_sv.v())) {
+          if (std::holds_alternative<ILeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[i0, n, i1] = std::get<inner::INode>(_sv.v());
+            const auto &[i0, n, i1] = std::get<INode>(_self->v());
             _stack.emplace_back(_after_first_inner_rect{i0, n, i1.get()});
             _stack.emplace_back(_call{i0.get()});
           }
@@ -249,10 +246,10 @@ struct MemSafetyProbe29 {
                                                        std::move(_result)});
           _stack.emplace_back(_call{i1_ptr});
         } else {
-          auto [i0, n, i1_ptr, inner_rect_result] =
+          const inner &i1 = *std::get<_after_second_inner_rect>(_popped).i1;
+          auto [i0, n, _, inner_rect_result] =
               std::move(std::get<_after_second_inner_rect>(_popped));
           _stack.pop_back();
-          const inner &i1 = *i1_ptr;
           _result =
               f0(*i0, std::move(inner_rect_result), n, i1, std::move(_result));
         }
@@ -346,7 +343,7 @@ struct MemSafetyProbe29 {
     outer transform_outer() const {
       const outer *_self = this;
 
-      // Explicit stack for the non-tail recursion of transform_outer.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const outer *_self;
       };
@@ -371,11 +368,10 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<outer::OLeaf>(_sv.v())) {
+          if (std::holds_alternative<OLeaf>(_self->v())) {
             _result = outer::oleaf();
           } else {
-            const auto &[l, i, r] = std::get<outer::ONode>(_sv.v());
+            const auto &[l, i, r] = std::get<ONode>(_self->v());
             _stack.emplace_back(_after_first_transform_outer{i, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -402,7 +398,7 @@ struct MemSafetyProbe29 {
     uint64_t outer_sum() const {
       const outer *_self = this;
 
-      // Explicit stack for the non-tail recursion of outer_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const outer *_self;
       };
@@ -427,11 +423,10 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<outer::OLeaf>(_sv.v())) {
+          if (std::holds_alternative<OLeaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, i, r] = std::get<outer::ONode>(_sv.v());
+            const auto &[l, i, r] = std::get<ONode>(_self->v());
             _stack.emplace_back(_after_first_outer_sum{i, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -452,14 +447,14 @@ struct MemSafetyProbe29 {
       return _result;
     }
 
-    template <typename P, typename F1> P outer_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P outer_rec(P f, F &&f0) const {
       return this->template outer_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P outer_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P outer_rect(P f, F &&f0) const {
       const outer *_self = this;
 
-      // Explicit stack for the non-tail recursion of outer_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const outer *_self;
       };
@@ -487,11 +482,10 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<outer::OLeaf>(_sv.v())) {
+          if (std::holds_alternative<OLeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[o0, i, o1] = std::get<outer::ONode>(_sv.v());
+            const auto &[o0, i, o1] = std::get<ONode>(_self->v());
             _stack.emplace_back(_after_first_outer_rect{o0, i, o1.get()});
             _stack.emplace_back(_call{o0.get()});
           }
@@ -504,10 +498,10 @@ struct MemSafetyProbe29 {
               std::move(o0), std::move(i), &o1, std::move(_result)});
           _stack.emplace_back(_call{o1_ptr});
         } else {
-          auto [o0, i, o1_ptr, outer_rect_result] =
+          const outer &o1 = *std::get<_after_second_outer_rect>(_popped).o1;
+          auto [o0, i, _, outer_rect_result] =
               std::move(std::get<_after_second_outer_rect>(_popped));
           _stack.pop_back();
-          const outer &o1 = *o1_ptr;
           _result =
               f0(*o0, std::move(outer_rect_result), i, o1, std::move(_result));
         }
@@ -645,7 +639,7 @@ struct MemSafetyProbe29 {
     inner expr_to_inner() const {
       const expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of expr_to_inner.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const expr *_self;
       };
@@ -678,19 +672,18 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<expr::Lit>(_sv.v())) {
-            const auto &[n] = std::get<expr::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = inner::inode(inner::ileaf(), n, inner::ileaf());
-          } else if (std::holds_alternative<expr::Neg>(_sv.v())) {
-            const auto &[a] = std::get<expr::Neg>(_sv.v());
+          } else if (std::holds_alternative<Neg>(_self->v())) {
+            const auto &[a] = std::get<Neg>(_self->v());
             _stack.emplace_back(_call{a.get()});
-          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
-            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+          } else if (std::holds_alternative<Add>(_self->v())) {
+            const auto &[a, b] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_expr_to_inner{b.get()});
             _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a, b] = std::get<expr::Mul>(_sv.v());
+            const auto &[a, b] = std::get<Mul>(_self->v());
             _stack.emplace_back(_after_first_expr_to_inner_in_Mul{b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -705,7 +698,7 @@ struct MemSafetyProbe29 {
           auto [expr_to_inner_result] =
               std::move(std::get<_after_second_expr_to_inner>(_popped));
           _stack.pop_back();
-          _result = inner::inode(std::move(expr_to_inner_result), UINT64_C(0),
+          _result = inner::inode(std::move(expr_to_inner_result), 0,
                                  std::move(_result));
         } else if (std::holds_alternative<_after_first_expr_to_inner_in_Mul>(
                        _popped)) {
@@ -720,7 +713,7 @@ struct MemSafetyProbe29 {
           auto [expr_to_inner_result] =
               std::move(std::get<_after_second_expr_to_inner_in_Mul>(_popped));
           _stack.pop_back();
-          _result = inner::inode(std::move(expr_to_inner_result), UINT64_C(1),
+          _result = inner::inode(std::move(expr_to_inner_result), 1,
                                  std::move(_result));
         }
       }
@@ -731,7 +724,7 @@ struct MemSafetyProbe29 {
     expr double_expr() const {
       const expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of double_expr.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const expr *_self;
       };
@@ -766,20 +759,19 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<expr::Lit>(_sv.v())) {
-            const auto &[n] = std::get<expr::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = expr::lit(n * 2);
-          } else if (std::holds_alternative<expr::Neg>(_sv.v())) {
-            const auto &[a] = std::get<expr::Neg>(_sv.v());
+          } else if (std::holds_alternative<Neg>(_self->v())) {
+            const auto &[a] = std::get<Neg>(_self->v());
             _stack.emplace_back(_after_double_expr{});
             _stack.emplace_back(_call{a.get()});
-          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
-            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+          } else if (std::holds_alternative<Add>(_self->v())) {
+            const auto &[a, b] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_double_expr{b.get()});
             _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a, b] = std::get<expr::Mul>(_sv.v());
+            const auto &[a, b] = std::get<Mul>(_self->v());
             _stack.emplace_back(_after_first_double_expr_in_Mul{b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -821,7 +813,7 @@ struct MemSafetyProbe29 {
     uint64_t eval_expr() const {
       const expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of eval_expr.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const expr *_self;
       };
@@ -853,19 +845,18 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<expr::Lit>(_sv.v())) {
-            const auto &[n] = std::get<expr::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = std::move(n);
-          } else if (std::holds_alternative<expr::Neg>(_sv.v())) {
-            const auto &[a] = std::get<expr::Neg>(_sv.v());
+          } else if (std::holds_alternative<Neg>(_self->v())) {
+            const auto &[a] = std::get<Neg>(_self->v());
             _stack.emplace_back(_call{a.get()});
-          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
-            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+          } else if (std::holds_alternative<Add>(_self->v())) {
+            const auto &[a, b] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_eval_expr{b.get()});
             _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a, b] = std::get<expr::Mul>(_sv.v());
+            const auto &[a, b] = std::get<Mul>(_self->v());
             _stack.emplace_back(_after_first_eval_expr_in_Mul{b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -898,17 +889,17 @@ struct MemSafetyProbe29 {
       return _result;
     }
 
-    template <typename P, typename F0, typename F1, typename F2, typename F3>
-    P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2) const {
+    template <typename P, typename F, typename G, typename H, typename I>
+    P expr_rec(F &&f, G &&f0, H &&f1, I &&f2) const {
       return this->template expr_rect<P>(f, f0, f1, f2);
     }
 
-    template <typename P, typename F0, typename F1, typename F2, typename F3>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2) const {
+    template <typename P, typename F, typename G, typename H, typename I>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P expr_rect(F &&f, G &&f0, H &&f1, I &&f2) const {
       const expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of expr_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const expr *_self;
       };
@@ -951,20 +942,19 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<expr::Lit>(_sv.v())) {
-            const auto &[n] = std::get<expr::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = f(n);
-          } else if (std::holds_alternative<expr::Neg>(_sv.v())) {
-            const auto &[e0] = std::get<expr::Neg>(_sv.v());
+          } else if (std::holds_alternative<Neg>(_self->v())) {
+            const auto &[e0] = std::get<Neg>(_self->v());
             _stack.emplace_back(_after_expr_rect{e0});
             _stack.emplace_back(_call{e0.get()});
-          } else if (std::holds_alternative<expr::Add>(_sv.v())) {
-            const auto &[e0, e1] = std::get<expr::Add>(_sv.v());
+          } else if (std::holds_alternative<Add>(_self->v())) {
+            const auto &[e0, e1] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_expr_rect{e0, e1.get()});
             _stack.emplace_back(_call{e0.get()});
           } else {
-            const auto &[e0, e1] = std::get<expr::Mul>(_sv.v());
+            const auto &[e0, e1] = std::get<Mul>(_self->v());
             _stack.emplace_back(_after_first_expr_rect_in_Mul{e0, e1.get()});
             _stack.emplace_back(_call{e0.get()});
           }
@@ -981,10 +971,10 @@ struct MemSafetyProbe29 {
               _after_second_expr_rect{std::move(e0), &e1, std::move(_result)});
           _stack.emplace_back(_call{e1_ptr});
         } else if (std::holds_alternative<_after_second_expr_rect>(_popped)) {
-          auto [e0, e1_ptr, expr_rect_result] =
+          const expr &e1 = *std::get<_after_second_expr_rect>(_popped).e1;
+          auto [e0, _, expr_rect_result] =
               std::move(std::get<_after_second_expr_rect>(_popped));
           _stack.pop_back();
-          const expr &e1 = *e1_ptr;
           _result =
               f1(*e0, std::move(expr_rect_result), e1, std::move(_result));
         } else if (std::holds_alternative<_after_first_expr_rect_in_Mul>(
@@ -998,10 +988,11 @@ struct MemSafetyProbe29 {
                                              std::move(_result)});
           _stack.emplace_back(_call{e1_ptr});
         } else {
-          auto [e0, e1_ptr, expr_rect_result] =
+          const expr &e1 =
+              *std::get<_after_second_expr_rect_in_Mul>(_popped).e1;
+          auto [e0, _, expr_rect_result] =
               std::move(std::get<_after_second_expr_rect_in_Mul>(_popped));
           _stack.pop_back();
-          const expr &e1 = *e1_ptr;
           _result =
               f2(*e0, std::move(expr_rect_result), e1, std::move(_result));
         }
@@ -1096,7 +1087,7 @@ struct MemSafetyProbe29 {
     uint64_t tree3_sum() const {
       const tree3 *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree3_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree3 *_self;
       };
@@ -1130,20 +1121,19 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree3::T3Leaf>(_sv.v())) {
+          if (std::holds_alternative<T3Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[a, b, c, v] = std::get<tree3::T3Node>(_sv.v());
+            const auto &[a, b, c, v] = std::get<T3Node>(_self->v());
             _stack.emplace_back(_after_first_tree3_sum{b.get(), c.get(), v});
             _stack.emplace_back(_call{a.get()});
           }
         } else if (std::holds_alternative<_after_first_tree3_sum>(_popped)) {
-          auto [b_ptr, c_ptr, v] =
+          const tree3 &c = *std::get<_after_first_tree3_sum>(_popped).c;
+          auto [b_ptr, _, v] =
               std::move(std::get<_after_first_tree3_sum>(_popped));
           _stack.pop_back();
           const tree3 &b = *b_ptr;
-          const tree3 &c = *c_ptr;
           _stack.emplace_back(_after_second_tree3_sum{&c, v, _result});
           _stack.emplace_back(_call{b_ptr});
         } else if (std::holds_alternative<_after_second_tree3_sum>(_popped)) {
@@ -1164,14 +1154,14 @@ struct MemSafetyProbe29 {
       return _result;
     }
 
-    template <typename P, typename F1> P tree3_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree3_rec(P f, F &&f0) const {
       return this->template tree3_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree3_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree3_rect(P f, F &&f0) const {
       const tree3 *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree3_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree3 *_self;
       };
@@ -1211,41 +1201,39 @@ struct MemSafetyProbe29 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree3::T3Leaf>(_sv.v())) {
+          if (std::holds_alternative<T3Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, t1, t2, n] = std::get<tree3::T3Node>(_sv.v());
+            const auto &[t0, t1, t2, n] = std::get<T3Node>(_self->v());
             _stack.emplace_back(
                 _after_first_tree3_rect{t0, t1.get(), t2.get(), n});
             _stack.emplace_back(_call{t0.get()});
           }
         } else if (std::holds_alternative<_after_first_tree3_rect>(_popped)) {
-          auto [t0, t1_ptr, t2_ptr, n] =
+          const tree3 &t2 = *std::get<_after_first_tree3_rect>(_popped).t2;
+          auto [t0, t1_ptr, _, n] =
               std::move(std::get<_after_first_tree3_rect>(_popped));
           _stack.pop_back();
           const tree3 &t1 = *t1_ptr;
-          const tree3 &t2 = *t2_ptr;
           _stack.emplace_back(_after_second_tree3_rect{std::move(t0), &t1, &t2,
                                                        n, std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else if (std::holds_alternative<_after_second_tree3_rect>(_popped)) {
-          auto [t0, t1_ptr, t2_ptr, n, tree3_rect_result] =
+          const tree3 &t1 = *std::get<_after_second_tree3_rect>(_popped).t1;
+          auto [t0, _, t2_ptr, n, tree3_rect_result] =
               std::move(std::get<_after_second_tree3_rect>(_popped));
           _stack.pop_back();
-          const tree3 &t1 = *t1_ptr;
           const tree3 &t2 = *t2_ptr;
           _stack.emplace_back(_after_third_tree3_rect{
               std::move(t0), &t1, &t2, n, std::move(tree3_rect_result),
               std::move(_result)});
           _stack.emplace_back(_call{t2_ptr});
         } else {
-          auto [t0, t1_ptr, t2_ptr, n, tree3_rect_result_0,
-                tree3_rect_result_1] =
+          const tree3 &t1 = *std::get<_after_third_tree3_rect>(_popped).t1;
+          const tree3 &t2 = *std::get<_after_third_tree3_rect>(_popped).t2;
+          auto [t0, _, _, n, tree3_rect_result_0, tree3_rect_result_1] =
               std::move(std::get<_after_third_tree3_rect>(_popped));
           _stack.pop_back();
-          const tree3 &t1 = *t1_ptr;
-          const tree3 &t2 = *t2_ptr;
           _result =
               f0(*t0, std::move(tree3_rect_result_0), t1,
                  std::move(tree3_rect_result_1), t2, std::move(_result), n);
@@ -1260,62 +1248,54 @@ struct MemSafetyProbe29 {
   static inline const uint64_t test_outer_basic = []() {
     outer o = outer::onode(
         outer::onode(outer::oleaf(),
-                     inner::inode(inner::ileaf(), UINT64_C(10), inner::ileaf()),
+                     inner::inode(inner::ileaf(), 10, inner::ileaf()),
                      outer::oleaf()),
-        inner::inode(inner::inode(inner::ileaf(), UINT64_C(1), inner::ileaf()),
-                     UINT64_C(2),
-                     inner::inode(inner::ileaf(), UINT64_C(3), inner::ileaf())),
+        inner::inode(inner::inode(inner::ileaf(), 1, inner::ileaf()), 2,
+                     inner::inode(inner::ileaf(), 3, inner::ileaf())),
         outer::onode(outer::oleaf(),
-                     inner::inode(inner::ileaf(), UINT64_C(20), inner::ileaf()),
+                     inner::inode(inner::ileaf(), 20, inner::ileaf()),
                      outer::oleaf()));
     return o.outer_sum();
   }();
   /// TEST 2: Dup pattern — use inner tree twice in outer construction.
   static outer dup_inner(const inner &i);
   static inline const uint64_t test_dup_inner = []() {
-    inner i = inner::inode(
-        inner::inode(inner::ileaf(), UINT64_C(5), inner::ileaf()), UINT64_C(10),
-        inner::inode(inner::ileaf(), UINT64_C(15), inner::ileaf()));
+    inner i = inner::inode(inner::inode(inner::ileaf(), 5, inner::ileaf()), 10,
+                           inner::inode(inner::ileaf(), 15, inner::ileaf()));
     return dup_inner(i).outer_sum();
   }();
   static inline const uint64_t test_transform = []() {
-    outer o =
+    outer o = outer::onode(
+        outer::oleaf(), inner::inode(inner::ileaf(), 5, inner::ileaf()),
         outer::onode(outer::oleaf(),
-                     inner::inode(inner::ileaf(), UINT64_C(5), inner::ileaf()),
-                     outer::onode(outer::oleaf(),
-                                  inner::inode(inner::ileaf(), UINT64_C(10),
-                                               inner::ileaf()),
-                                  outer::oleaf()));
+                     inner::inode(inner::ileaf(), 10, inner::ileaf()),
+                     outer::oleaf()));
     return o.transform_outer().outer_sum();
   }();
   /// TEST 4: Build and evaluate a complex expression tree.
   static inline const uint64_t test_expr = []() {
     expr e = expr::add(
-        expr::mul(expr::add(expr::lit(UINT64_C(2)), expr::lit(UINT64_C(3))),
-                  expr::lit(UINT64_C(4))),
-        expr::neg(expr::add(expr::lit(UINT64_C(10)), expr::lit(UINT64_C(5)))));
+        expr::mul(expr::add(expr::lit(2), expr::lit(3)), expr::lit(4)),
+        expr::neg(expr::add(expr::lit(10), expr::lit(5))));
     return e.eval_expr();
   }();
   /// TEST 5: Deep 3-child tree to stress clone/destructor.
   static tree3 build_tree3(uint64_t n);
   static inline const uint64_t test_tree3 = build_tree3(4).tree3_sum();
   static inline const uint64_t test_dup_outer = []() {
-    outer o =
-        outer::onode(outer::oleaf(),
-                     inner::inode(inner::ileaf(), UINT64_C(42), inner::ileaf()),
-                     outer::oleaf());
+    outer o = outer::onode(outer::oleaf(),
+                           inner::inode(inner::ileaf(), 42, inner::ileaf()),
+                           outer::oleaf());
     std::pair<outer, outer> p = o.dup_outer();
     return std::move(p.first).outer_sum() + std::move(p.second).outer_sum();
   }();
   static inline const uint64_t test_double_expr =
-      expr::add(expr::lit(UINT64_C(5)),
-                expr::mul(expr::lit(UINT64_C(3)),
-                          expr::lit(UINT64_C(7))))
+      expr::add(expr::lit(5),
+                expr::mul(expr::lit(3),
+                          expr::lit(7)))
           .double_expr().eval_expr();
   static inline const uint64_t test_cross_type = []() {
-    expr e =
-        expr::add(expr::lit(UINT64_C(5)),
-                  expr::mul(expr::lit(UINT64_C(3)), expr::lit(UINT64_C(7))));
+    expr e = expr::add(expr::lit(5), expr::mul(expr::lit(3), expr::lit(7)));
     inner i = e.expr_to_inner();
     outer o = outer::onode(outer::oleaf(), i, outer::oleaf());
     return o.outer_sum() + i.inner_sum();

@@ -69,19 +69,19 @@ struct OppositePropertyTransferTraceCase {
   static EquivT<LeftProperty, RightProperty>
   dual_property_equiv(const PreStableCategory &_x);
 
-  template <typename P, typename Q, typename F0, typename F1>
+  template <typename P, typename Q, typename F, typename G>
     requires std::is_invocable_r_v<std::pair<crane::fn<Q(P)>, crane::fn<P(Q)>>,
-                                   F0 &, PreStableCategory>
+                                   F &, PreStableCategory>
   static Q theorem_doubling_principle_correct(
-      F0 &&h_dual, F1 &&h_theorem, const PreStableCategory &pS,
+      F &&h_dual, G &&h_theorem, const PreStableCategory &pS,
       const LeftStableWitness &h_left_op, const Triangle1Witness &h_tri1_op) {
     auto [q, _] = h_dual(opposite_prestable_category(pS));
     return q(h_theorem(opposite_prestable_category(pS), h_left_op, h_tri1_op));
   }
 
-  template <typename P, typename Q, typename F0, typename F1>
+  template <typename P, typename Q, typename F, typename G>
   static Q theorem_doubling_principle_final(
-      F0 &&h_dual, F1 &&h_theorem, const PreStableCategory &pS,
+      F &&h_dual, G &&h_theorem, const PreStableCategory &pS,
       const RightStableWitness &h_right, const Triangle2Witness &h_tri2) {
     return theorem_doubling_principle_correct<P, Q>(
         h_dual, h_theorem, pS, right_stable_gives_opposite_left(pS, h_right),
@@ -94,16 +94,16 @@ struct OppositePropertyTransferTraceCase {
   }
 
   static inline const PreStableCategory sample_category = PreStableCategory{
-      UINT64_C(7),
-      UINT64_C(4),
+      7,
+      4,
       [](uint64_t x) { return x + 10; },
       [](uint64_t x) { return x + 3; },
       [](uint64_t x) { return x + 20; },
       [](uint64_t x) { return x + 5; }};
   static inline const is_right_semi_stable sample_right_stable =
-      RightStableWitness{UINT64_C(6), UINT64_C(11)};
+      RightStableWitness{6, 11};
   static inline const satisfies_triangle_2 sample_triangle2 =
-      Triangle2Witness{UINT64_C(8), UINT64_C(16)};
+      Triangle2Witness{8, 16};
   static inline const RightProperty sample_right_property =
       theorem_doubling_principle_final<LeftProperty, RightProperty>(
           dual_property_equiv, sample_left_property, sample_category,

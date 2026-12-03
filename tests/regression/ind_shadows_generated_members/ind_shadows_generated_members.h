@@ -74,9 +74,9 @@ struct IndShadowsGeneratedMembers {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P variant_t_rect(F0 &&f, F1 &&f0, const variant_t0 &v) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P variant_t_rect(F &&f, G &&f0, const variant_t0 &v) {
     if (std::holds_alternative<variant_t0::V_mut>(v.v())) {
       const auto &[n] = std::get<variant_t0::V_mut>(v.v());
       return f(n);
@@ -86,12 +86,11 @@ struct IndShadowsGeneratedMembers {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P variant_t_rec(F0 &&f, F1 &&f0, const variant_t0 &v) {
+  template <typename P, typename F, typename G>
+  static P variant_t_rec(F &&f, G &&f0, const variant_t0 &v) {
     return variant_t_rect<P>(f, f0, v);
   }
 
   static uint64_t depth(const variant_t0 &x);
-  static inline const uint64_t run =
-      depth(variant_t0::V_p(variant_t0::V_p(variant_t0::V_mut_(UINT64_C(2)))));
+  static constexpr uint64_t run = 4;
 };

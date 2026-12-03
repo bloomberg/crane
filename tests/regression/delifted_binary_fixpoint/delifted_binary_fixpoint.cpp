@@ -3,7 +3,6 @@
 bool DeliftedBinaryFixpoint::same(const Positive &a, const Positive &b) {
   const Positive &p = Positive::xo(a);
   const Positive &x = Positive::xo(b);
-  // Tail recursion as a loop.
   const Positive *cur_x = &x;
   const Positive *cur_p = &p;
   while (true) {

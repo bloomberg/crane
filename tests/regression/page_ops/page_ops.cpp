@@ -9,11 +9,11 @@ uint64_t PageOps::page_base(uint64_t p) { return page_of(p) * 256; }
 uint64_t PageOps::page_offset(uint64_t p) { return p % 256; }
 
 uint64_t PageOps::pc_inc1(const PageOps::state &s) {
-  return addr12_of_nat(s.pc + UINT64_C(1));
+  return addr12_of_nat(s.pc + 1);
 }
 
 uint64_t PageOps::pc_inc2(const PageOps::state &s) {
-  return addr12_of_nat(s.pc + UINT64_C(2));
+  return addr12_of_nat(s.pc + 2);
 }
 
 uint64_t PageOps::base_for_next1(const PageOps::state &s) {
@@ -39,14 +39,12 @@ PageOps::disassemble(const List<uint64_t> &rom, uint64_t addr) {
     return std::optional<std::pair<PageOps::instruction, uint64_t>>();
   } else {
     const auto &[b1, l] = std::get<List<uint64_t>::Cons>(_sv.v());
-    auto &&_sv0 = *l;
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l->v())) {
       return std::optional<std::pair<PageOps::instruction, uint64_t>>();
-    } else {
-      const auto &[b2, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-      return std::make_optional<std::pair<PageOps::instruction, uint64_t>>(
-          std::make_pair(decode(b1, b2), addr + 2));
     }
+    const auto &[b2, _] = std::get<List<uint64_t>::Cons>(l->v());
+    return std::make_optional<std::pair<PageOps::instruction, uint64_t>>(
+        std::make_pair(decode(b1, b2), addr + 2));
   }
 }
 

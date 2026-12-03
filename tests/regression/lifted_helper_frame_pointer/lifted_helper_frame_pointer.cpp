@@ -10,7 +10,7 @@ uint64_t LiftedHelperFramePointer::zigzag(
 
 LiftedHelperFramePointer::tree<bool>
 LiftedHelperFramePointer::full_bool(uint64_t n) {
-  // Explicit stack for the non-tail recursion of full_bool.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -64,20 +64,19 @@ LiftedHelperFramePointer::spine(uint64_t n) {
   std::optional<LiftedHelperFramePointer::tree<uint64_t>> _root{};
   std::shared_ptr<LiftedHelperFramePointer::tree<uint64_t>> *_write = nullptr;
   while (n != 0) {
-    uint64_t k = n - 1;
+    --n;
     auto _cell = LiftedHelperFramePointer::tree<uint64_t>::Node(
         std::make_shared<LiftedHelperFramePointer::tree<uint64_t>>(
             tree<uint64_t>::leaf()),
-        k, nullptr);
+        n, nullptr);
     LiftedHelperFramePointer::tree<uint64_t> &_node = _write
         ? *(*_write =
                 std::make_shared<LiftedHelperFramePointer::tree<uint64_t>>(
                     std::move(_cell)))
         : _root.emplace(std::move(_cell));
     _write =
-        &std::get<LiftedHelperFramePointer::tree<uint64_t>::Node>(_node.v_mut()).a2;
-    n = k;
-    continue;
+        &std::get<LiftedHelperFramePointer::tree<uint64_t>::Node>(_node.v_mut())
+            .a2;
   }
   auto _value = tree<uint64_t>::leaf();
   (_write ? *(*_write =
@@ -89,7 +88,7 @@ LiftedHelperFramePointer::spine(uint64_t n) {
 
 LiftedHelperFramePointer::tree<uint64_t>
 LiftedHelperFramePointer::full(uint64_t n) {
-  // Explicit stack for the non-tail recursion of full.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -134,7 +133,6 @@ LiftedHelperFramePointer::full(uint64_t n) {
 }
 
 bool Nat::even(uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t n0 = n - 1;
     if (n0 == 0) {

@@ -11,12 +11,12 @@
 
 struct SigTNotations {};
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -73,7 +73,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `option A` is the extension of `A` with an extra element `None`
+/// `option A` is the extension of `A` with an extra element `None`.
 template <typename A> struct Option {
   // TYPES
   struct Some {
@@ -96,14 +96,13 @@ public:
 
   explicit Option(None _v) : v_(_v) {}
 
-  template <typename CraneU>
-  Option(const Option<CraneU> &_other)
+  template <typename U>
+  Option(const Option<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Option<CraneU>::Some>(_other.v())) {
-            const auto &[a] =
-                std::get<typename Option<CraneU>::Some>(_other.v());
+          if (std::holds_alternative<typename Option<U>::Some>(_other.v())) {
+            const auto &[a] = std::get<typename Option<U>::Some>(_other.v());
             return Some{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU &>) {
+              if constexpr (crane_convertible<A, const U &>) {
                 return crane_convert<A>(a);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -127,7 +126,7 @@ public:
 };
 
 /// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
-/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`.
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -136,19 +135,18 @@ template <typename A, typename B> struct Prod {
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator Prod<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(a0);
+  template <typename U0, typename U1> operator Prod<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const B &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const B &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -181,10 +179,10 @@ template <typename A> struct Sig {
   // ACCESSORS
   Sig<A> clone() const { return {x}; }
 
-  template <typename CraneU> operator Sig<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const A &>) {
-        return crane_convert<CraneU>(x);
+  template <typename U> operator Sig<U>() const {
+    return {[&]() -> U {
+      if constexpr (crane_convertible<U, const A &>) {
+        return crane_convert<U>(x);
       } else {
         throw std::logic_error("unreachable: inactive constructor field at "
                                "this instantiation");
@@ -203,10 +201,10 @@ template <typename A> struct Sig2 {
   // ACCESSORS
   Sig2<A> clone() const { return {x}; }
 
-  template <typename CraneU> operator Sig2<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const A &>) {
-        return crane_convert<CraneU>(x);
+  template <typename U> operator Sig2<U>() const {
+    return {[&]() -> U {
+      if constexpr (crane_convertible<U, const A &>) {
+        return crane_convert<U>(x);
       } else {
         throw std::logic_error("unreachable: inactive constructor field at "
                                "this instantiation");
@@ -228,19 +226,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -261,27 +258,27 @@ template <typename A, typename P, typename Q> struct SigT2 {
   // ACCESSORS
   SigT2<A, P, Q> clone() const { return {x, a1, a2}; }
 
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  operator SigT2<CraneU0, CraneU1, CraneU2>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1, typename U2>
+  operator SigT2<U0, U1, U2>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU2 {
-              if constexpr (crane_convertible<CraneU2, const Q &>) {
-                return crane_convert<CraneU2>(a2);
+            [&]() -> U2 {
+              if constexpr (crane_convertible<U2, const Q &>) {
+                return crane_convert<U2>(a2);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -295,11 +292,11 @@ template <typename A, typename P, typename Q> struct SigT2 {
   }
 };
 
-/// sumbool is a boolean type equipped with the justification of their value
+/// `sumbool` is a boolean type equipped with the justification of their value.
 enum class Sumbool { LEFT, RIGHT };
 
-/// sumor is an option type equipped with the justification of why it may not be
-/// a regular value
+/// `sumor` is an option type equipped with the justification of why it may not
+/// be a regular value.
 template <typename A> struct Sumor {
   // TYPES
   struct Inleft {
@@ -322,14 +319,13 @@ public:
 
   explicit Sumor(Inright _v) : v_(_v) {}
 
-  template <typename CraneU>
-  Sumor(const Sumor<CraneU> &_other)
+  template <typename U>
+  Sumor(const Sumor<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sumor<CraneU>::Inleft>(_other.v())) {
-            const auto &[a0] =
-                std::get<typename Sumor<CraneU>::Inleft>(_other.v());
+          if (std::holds_alternative<typename Sumor<U>::Inleft>(_other.v())) {
+            const auto &[a0] = std::get<typename Sumor<U>::Inleft>(_other.v());
             return Inleft{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU &>) {
+              if constexpr (crane_convertible<A, const U &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -365,10 +361,10 @@ struct RocqBug14174 {
       // ACCESSORS
       sig<A> clone() const { return {x}; }
 
-      template <typename CraneU> operator sig<CraneU>() const {
-        return {[&]() -> CraneU {
-          if constexpr (crane_convertible<CraneU, const A &>) {
-            return crane_convert<CraneU>(x);
+      template <typename U> operator sig<U>() const {
+        return {[&]() -> U {
+          if constexpr (crane_convertible<U, const A &>) {
+            return crane_convert<U>(x);
           } else {
             throw std::logic_error("unreachable: inactive constructor field at "
                                    "this instantiation");
@@ -380,18 +376,17 @@ struct RocqBug14174 {
       static sig<A> exist(A x) { return {std::move(x)}; }
 
       template <typename T1>
-      T1 eq_sig_rec_uncurried(const sig<A> &f, T1 p) const {
-        return this->template eq_sig_rect_uncurried<T1>(f, std::move(p));
+      T1 eq_sig_rec_uncurried(const sig<A> &f, const T1 &p) const {
+        return this->template eq_sig_rect_uncurried<T1>(f, p);
       }
 
       /// We want uncurried versions so `inversion_sigma` can accept
       /// intropatterns, but we use `ex` types for the induction hypothesis to
       /// avoid extraction errors about informative inductive types having Prop
-      /// instances
+      /// instances.
       template <typename T1>
-      T1 eq_sig_rect_uncurried(const sig<A> &v, T1 f) const {
-        return this->template eq_sig_rect<T1>(
-            v, [=, f = std::move(f)]() { return f; }());
+      T1 eq_sig_rect_uncurried(const sig<A> &v, const T1 &f) const {
+        return this->template eq_sig_rect<T1>(v, [=, f = f]() { return f; }());
       }
 
       template <typename T1>
@@ -401,7 +396,7 @@ struct RocqBug14174 {
 
       /// In order to have a performant `inversion_sigma`, we define specialized
       /// versions for when we have constructors on one or both sides of the
-      /// equality
+      /// equality.
       template <typename T1>
       T1 eq_sig_rect_exist_l(const A &u1, const T1 &f) const {
         return sig<A>::exist(u1).template eq_sig_rect<T1>(*this, f);
@@ -411,7 +406,7 @@ struct RocqBug14174 {
         return this->template eq_sig_rect<T1>(f, p);
       }
 
-      /// Induction principle for `@eq (sig _)`
+      /// Induction principle for `@eq (sig _)`.
       template <typename T1> T1 eq_sig_rect(const sig<A> &, const T1 &f) const {
         return f;
       }
@@ -421,13 +416,13 @@ struct RocqBug14174 {
         return a;
       }
 
-      template <typename T1, typename F0> T1 sig_rec(F0 &&f) const {
+      template <typename T1, typename F> T1 sig_rec(F &&f) const {
         return this->template sig_rect<T1>(f);
       }
 
-      template <typename T1, typename F0>
-        requires std::is_invocable_r_v<T1, F0 &, const A &>
-      T1 sig_rect(F0 &&f) const {
+      template <typename T1, typename F>
+        requires std::is_invocable_r_v<T1, F &, const A &>
+      T1 sig_rect(F &&f) const {
         const auto &[x] = *this;
         return f(x);
       }
@@ -440,10 +435,10 @@ struct RocqBug14174 {
       // ACCESSORS
       sig2<A> clone() const { return {x}; }
 
-      template <typename CraneU> operator sig2<CraneU>() const {
-        return {[&]() -> CraneU {
-          if constexpr (crane_convertible<CraneU, const A &>) {
-            return crane_convert<CraneU>(x);
+      template <typename U> operator sig2<U>() const {
+        return {[&]() -> U {
+          if constexpr (crane_convertible<U, const A &>) {
+            return crane_convert<U>(x);
           } else {
             throw std::logic_error("unreachable: inactive constructor field at "
                                    "this instantiation");
@@ -455,18 +450,17 @@ struct RocqBug14174 {
       static sig2<A> exist2(A x) { return {std::move(x)}; }
 
       template <typename T1>
-      T1 eq_sig2_rec_uncurried(const sig2<A> &f, T1 p) const {
-        return this->template eq_sig2_rect_uncurried<T1>(f, std::move(p));
+      T1 eq_sig2_rec_uncurried(const sig2<A> &f, const T1 &p) const {
+        return this->template eq_sig2_rect_uncurried<T1>(f, p);
       }
 
       /// We want uncurried versions so `inversion_sigma` can accept
       /// intropatterns, but we use `ex2` types for the induction hypothesis to
       /// avoid extraction errors about informative inductive types having Prop
-      /// instances
+      /// instances.
       template <typename T1>
-      T1 eq_sig2_rect_uncurried(const sig2<A> &v, T1 f) const {
-        return this->template eq_sig2_rect<T1>(
-            v, [=, f = std::move(f)]() { return f; }());
+      T1 eq_sig2_rect_uncurried(const sig2<A> &v, const T1 &f) const {
+        return this->template eq_sig2_rect<T1>(v, [=, f = f]() { return f; }());
       }
 
       template <typename T1>
@@ -476,7 +470,7 @@ struct RocqBug14174 {
 
       /// In order to have a performant `inversion_sigma`, we define specialized
       /// versions for when we have constructors on one or both sides of the
-      /// equality
+      /// equality.
       template <typename T1>
       T1 eq_sig2_rect_exist2_l(const A &u1, const T1 &f) const {
         return sig2<A>::exist2(u1).template eq_sig2_rect<T1>(*this, f);
@@ -487,21 +481,22 @@ struct RocqBug14174 {
         return this->template eq_sig2_rect<T1>(f, p);
       }
 
-      /// Induction principle for `@eq (sig2 _ _)`
+      /// Induction principle for `@eq (sig2 _ _)`.
       template <typename T1>
       T1 eq_sig2_rect(const sig2<A> &, const T1 &f) const {
         return f;
       }
 
-      /// RocqBug14174::A::sig2 of a predicate can be projected to a
-      /// RocqBug14174::A::sig.
+      /// `RocqBug14174::A::sig2` of a predicate can be projected to a
+      /// `RocqBug14174::A::sig`.
       ///
-      /// This allows RocqBug14174::A::proj1_sig and RocqBug14174::A::proj2_sig
-      /// to be usable with RocqBug14174::A::sig2.
+      /// This allows `RocqBug14174::A::proj1_sig` and
+      /// `RocqBug14174::A::proj2_sig` to be usable with
+      /// `RocqBug14174::A::sig2`.
       ///
       /// The `let` statements occur in the body of the `exist` so that
-      /// RocqBug14174::A::proj1_sig of a coerced `X : sig2 P Q` will unify with
-      /// `let (a, _, _) := X in a`
+      /// `RocqBug14174::A::proj1_sig` of a coerced `X : sig2 P Q` will unify
+      /// with `let (a, _, _) := X in a`.
       sig<A> sig_of_sig2() const {
         return sig<A>::exist([&]() {
           const auto &[a] = *this;
@@ -509,13 +504,13 @@ struct RocqBug14174 {
         }());
       }
 
-      template <typename T1, typename F0> T1 sig2_rec(F0 &&f) const {
+      template <typename T1, typename F> T1 sig2_rec(F &&f) const {
         return this->template sig2_rect<T1>(f);
       }
 
-      template <typename T1, typename F0>
-        requires std::is_invocable_r_v<T1, F0 &, const A &>
-      T1 sig2_rect(F0 &&f) const {
+      template <typename T1, typename F>
+        requires std::is_invocable_r_v<T1, F &, const A &>
+      T1 sig2_rect(F &&f) const {
         const auto &[x] = *this;
         return f(x);
       }
@@ -531,19 +526,18 @@ struct RocqBug14174 {
       // ACCESSORS
       sigT<A, P> clone() const { return {x, a1}; }
 
-      template <typename CraneU0, typename CraneU1>
-      operator sigT<CraneU0, CraneU1>() const {
-        return {[&]() -> CraneU0 {
-                  if constexpr (crane_convertible<CraneU0, const A &>) {
-                    return crane_convert<CraneU0>(x);
+      template <typename U0, typename U1> operator sigT<U0, U1>() const {
+        return {[&]() -> U0 {
+                  if constexpr (crane_convertible<U0, const A &>) {
+                    return crane_convert<U0>(x);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                [&]() -> CraneU1 {
-                  if constexpr (crane_convertible<CraneU1, const P &>) {
-                    return crane_convert<CraneU1>(a1);
+                [&]() -> U1 {
+                  if constexpr (crane_convertible<U1, const P &>) {
+                    return crane_convert<U1>(a1);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
@@ -557,18 +551,17 @@ struct RocqBug14174 {
       }
 
       template <typename T1>
-      T1 eq_sigT_rec_uncurried(const sigT<A, P> &f, T1 p) const {
-        return this->template eq_sigT_rect_uncurried<T1>(f, std::move(p));
+      T1 eq_sigT_rec_uncurried(const sigT<A, P> &f, const T1 &p) const {
+        return this->template eq_sigT_rect_uncurried<T1>(f, p);
       }
 
       /// We want uncurried versions so `inversion_sigma` can accept
       /// intropatterns, but we use `ex` types for the induction hypothesis to
       /// avoid extraction errors about informative inductive types having Prop
-      /// instances
+      /// instances.
       template <typename T1>
-      T1 eq_sigT_rect_uncurried(const sigT<A, P> &v, T1 f) const {
-        return this->template eq_sigT_rect<T1>(
-            v, [=, f = std::move(f)]() { return f; }());
+      T1 eq_sigT_rect_uncurried(const sigT<A, P> &v, const T1 &f) const {
+        return this->template eq_sigT_rect<T1>(v, [=, f = f]() { return f; }());
       }
 
       template <typename T1>
@@ -578,7 +571,7 @@ struct RocqBug14174 {
 
       /// In order to have a performant `inversion_sigma`, we define specialized
       /// versions for when we have constructors on one or both sides of the
-      /// equality
+      /// equality.
       template <typename T1>
       T1 eq_sigT_rect_existT_l(const A &u1, const P &u2, const T1 &f) const {
         return sigT<A, P>::existt(u1, u2).template eq_sigT_rect<T1>(*this, f);
@@ -589,7 +582,7 @@ struct RocqBug14174 {
         return this->template eq_sigT_rect<T1>(f, p);
       }
 
-      /// Induction principle for `@eq (sigT _)`
+      /// Induction principle for `@eq (sigT _)`.
       template <typename T1>
       T1 eq_sigT_rect(const sigT<A, P> &, const T1 &f) const {
         return f;
@@ -609,13 +602,13 @@ struct RocqBug14174 {
         return a;
       }
 
-      template <typename T1, typename F0> T1 sigT_rec(F0 &&f) const {
+      template <typename T1, typename F> T1 sigT_rec(F &&f) const {
         return this->template sigT_rect<T1>(f);
       }
 
-      template <typename T1, typename F0>
-        requires std::is_invocable_r_v<T1, F0 &, const A &, const P &>
-      T1 sigT_rect(F0 &&f) const {
+      template <typename T1, typename F>
+        requires std::is_invocable_r_v<T1, F &, const A &, const P &>
+      T1 sigT_rect(F &&f) const {
         const auto &[x, p] = *this;
         return f(x, p);
       }
@@ -630,27 +623,27 @@ struct RocqBug14174 {
       // ACCESSORS
       sigT2<A, P, Q> clone() const { return {x, a1, a2}; }
 
-      template <typename CraneU0, typename CraneU1, typename CraneU2>
-      operator sigT2<CraneU0, CraneU1, CraneU2>() const {
-        return {[&]() -> CraneU0 {
-                  if constexpr (crane_convertible<CraneU0, const A &>) {
-                    return crane_convert<CraneU0>(x);
+      template <typename U0, typename U1, typename U2>
+      operator sigT2<U0, U1, U2>() const {
+        return {[&]() -> U0 {
+                  if constexpr (crane_convertible<U0, const A &>) {
+                    return crane_convert<U0>(x);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                [&]() -> CraneU1 {
-                  if constexpr (crane_convertible<CraneU1, const P &>) {
-                    return crane_convert<CraneU1>(a1);
+                [&]() -> U1 {
+                  if constexpr (crane_convertible<U1, const P &>) {
+                    return crane_convert<U1>(a1);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                [&]() -> CraneU2 {
-                  if constexpr (crane_convertible<CraneU2, const Q &>) {
-                    return crane_convert<CraneU2>(a2);
+                [&]() -> U2 {
+                  if constexpr (crane_convertible<U2, const Q &>) {
+                    return crane_convert<U2>(a2);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
@@ -664,18 +657,18 @@ struct RocqBug14174 {
       }
 
       template <typename T1>
-      T1 eq_sigT2_rec_uncurried(const sigT2<A, P, Q> &f, T1 p) const {
-        return this->template eq_sigT2_rect_uncurried<T1>(f, std::move(p));
+      T1 eq_sigT2_rec_uncurried(const sigT2<A, P, Q> &f, const T1 &p) const {
+        return this->template eq_sigT2_rect_uncurried<T1>(f, p);
       }
 
       /// We want uncurried versions so `inversion_sigma` can accept
       /// intropatterns, but we use `ex2` types for the induction hypothesis to
       /// avoid extraction errors about informative inductive types having Prop
-      /// instances
+      /// instances.
       template <typename T1>
-      T1 eq_sigT2_rect_uncurried(const sigT2<A, P, Q> &v, T1 f) const {
-        return this->template eq_sigT2_rect<T1>(
-            v, [=, f = std::move(f)]() { return f; }());
+      T1 eq_sigT2_rect_uncurried(const sigT2<A, P, Q> &v, const T1 &f) const {
+        return this->template eq_sigT2_rect<T1>(v,
+                                                [=, f = f]() { return f; }());
       }
 
       template <typename T1>
@@ -687,12 +680,12 @@ struct RocqBug14174 {
 
       /// In order to have a performant `inversion_sigma`, we define specialized
       /// versions for when we have constructors on one or both sides of the
-      /// equality
+      /// equality.
       template <typename T1>
       T1 eq_sigT2_rect_existT2_l(const A &u1, const P &u2, const Q &u3,
                                  const T1 &f) const {
-        return sigT2<A, P, Q>::existt2(u1, u2, u3).template eq_sigT2_rect<T1>(
-            *this, f);
+        return sigT2<A, P, Q>::existt2(u1, u2, u3)
+            .template eq_sigT2_rect<T1>(*this, f);
       }
 
       template <typename T1>
@@ -700,7 +693,7 @@ struct RocqBug14174 {
         return this->template eq_sigT2_rect<T1>(f, p);
       }
 
-      /// Induction principle for `@eq (sigT2 _ _)`
+      /// Induction principle for `@eq (sigT2 _ _)`.
       template <typename T1>
       T1 eq_sigT2_rect(const sigT2<A, P, Q> &, const T1 &f) const {
         return f;
@@ -711,15 +704,15 @@ struct RocqBug14174 {
         return c;
       }
 
-      /// RocqBug14174::A::sigT2 of a predicate can be projected to a
-      /// RocqBug14174::A::sigT.
+      /// `RocqBug14174::A::sigT2` of a predicate can be projected to a
+      /// `RocqBug14174::A::sigT`.
       ///
-      /// This allows RocqBug14174::A::projT1 and RocqBug14174::A::projT2 to be
-      /// usable with RocqBug14174::A::sigT2.
+      /// This allows `RocqBug14174::A::projT1` and `RocqBug14174::A::projT2` to
+      /// be usable with `RocqBug14174::A::sigT2`.
       ///
       /// The `let` statements occur in the body of the `existT` so that
-      /// RocqBug14174::A::projT1 of a coerced `X : sigT2 P Q` will unify with
-      /// `let (a, _, _) := X in a`
+      /// `RocqBug14174::A::projT1` of a coerced `X : sigT2 P Q` will unify with
+      /// `let (a, _, _) := X in a`.
       sigT<A, P> sigT_of_sigT2() const {
         return sigT<A, P>::existt(
             [&]() {
@@ -732,14 +725,13 @@ struct RocqBug14174 {
             }());
       }
 
-      template <typename T1, typename F0> T1 sigT2_rec(F0 &&f) const {
+      template <typename T1, typename F> T1 sigT2_rec(F &&f) const {
         return this->template sigT2_rect<T1>(f);
       }
 
-      template <typename T1, typename F0>
-        requires std::is_invocable_r_v<T1, F0 &, const A &, const P &,
-                                       const Q &>
-      T1 sigT2_rect(F0 &&f) const {
+      template <typename T1, typename F>
+        requires std::is_invocable_r_v<T1, F &, const A &, const P &, const Q &>
+      T1 sigT2_rect(F &&f) const {
         const auto &[x, p, q] = *this;
         return f(x, p, q);
       }
@@ -747,8 +739,8 @@ struct RocqBug14174 {
 
     using SigTNotations = SigTNotations;
 
-    /// RocqBug14174::A::sigT of a predicate is equivalent to
-    /// RocqBug14174::A::sig
+    /// `RocqBug14174::A::sigT` of a predicate is equivalent to
+    /// `RocqBug14174::A::sig`.
     template <typename A>
     static sig<A> sig_of_sigT(const sigT<A, crane::obj> &x) {
       return sig<A>::exist(x.projT1());
@@ -760,8 +752,8 @@ struct RocqBug14174 {
       return sigT<A, crane::obj>::existt(x.proj1_sig(), crane::obj());
     }
 
-    /// RocqBug14174::A::sigT2 of a predicate is equivalent to
-    /// RocqBug14174::A::sig2
+    /// `RocqBug14174::A::sigT2` of a predicate is equivalent to
+    /// `RocqBug14174::A::sig2`.
     template <typename A>
     static sig2<A> sig2_of_sigT2(const sigT2<A, crane::obj, crane::obj> &x) {
       return sig2<A>::exist2(x.sigT_of_sigT2().projT1());
@@ -781,8 +773,8 @@ struct RocqBug14174 {
     template <typename A, typename P, typename Q>
     static Q eq_sigT_rect_existT(const A &u1, const P &u2, const A &v1,
                                  const P &v2, const Q &f) {
-      return sigT<A, P>::existt(u1, u2).template eq_sigT_rect<Q>(
-          sigT<A, P>::existt(v1, v2), f);
+      return sigT<A, P>::existt(u1, u2)
+          .template eq_sigT_rect<Q>(sigT<A, P>::existt(v1, v2), f);
     }
 
     template <typename A, typename Q>
@@ -794,8 +786,8 @@ struct RocqBug14174 {
     static R eq_sigT2_rect_existT2(const A &u1, const P &u2, const Q &u3,
                                    const A &v1, const P &v2, const Q &v3,
                                    const R &f) {
-      return sigT2<A, P, Q>::existt2(u1, u2, u3).template eq_sigT2_rect<R>(
-          sigT2<A, P, Q>::existt2(v1, v2, v3), f);
+      return sigT2<A, P, Q>::existt2(u1, u2, u3)
+          .template eq_sigT2_rect<R>(sigT2<A, P, Q>::existt2(v1, v2, v3), f);
     }
 
     template <typename A, typename R>
@@ -804,8 +796,8 @@ struct RocqBug14174 {
                                                           f);
     }
 
-    /// RocqBug14174::A::sumbool is a boolean type equipped with the
-    /// justification of their value
+    /// `RocqBug14174::A::sumbool` is a boolean type equipped with the
+    /// justification of their value.
     enum class Sumbool { LEFT, RIGHT };
 
     template <typename P>
@@ -827,8 +819,8 @@ struct RocqBug14174 {
       return sumbool_rect<P>(f, f0, s);
     }
 
-    /// RocqBug14174::A::sumor is an option type equipped with the justification
-    /// of why it may not be a regular value
+    /// `RocqBug14174::A::sumor` is an option type equipped with the
+    /// justification of why it may not be a regular value.
     template <typename A> struct sumor {
       // TYPES
       struct Inleft {
@@ -851,15 +843,14 @@ struct RocqBug14174 {
 
       explicit sumor(Inright _v) : v_(_v) {}
 
-      template <typename CraneU>
-      sumor(const sumor<CraneU> &_other)
+      template <typename U>
+      sumor(const sumor<U> &_other)
           : v_([&]() -> variant_t {
-              if (std::holds_alternative<typename sumor<CraneU>::Inleft>(
-                      _other.v())) {
+              if (std::holds_alternative<typename sumor<U>::Inleft>(_other.v())) {
                 const auto &[a0] =
-                    std::get<typename sumor<CraneU>::Inleft>(_other.v());
+                    std::get<typename sumor<U>::Inleft>(_other.v());
                 return Inleft{[&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a0);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -881,20 +872,19 @@ struct RocqBug14174 {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename T1, typename F0>
-      T1 sumor_rec(F0 &&f, const T1 &f0) const {
+      template <typename T1, typename F>
+      T1 sumor_rec(F &&f, const T1 &f0) const {
         return this->template sumor_rect<T1>(f, f0);
       }
 
-      template <typename T1, typename F0>
-        requires std::is_invocable_r_v<T1, F0 &, const A &>
-      T1 sumor_rect(F0 &&f, const T1 &f0) const {
-        if (std::holds_alternative<typename sumor<A>::Inleft>(this->v())) {
-          const auto &[a] = std::get<typename sumor<A>::Inleft>(this->v());
-          return f(a);
-        } else {
+      template <typename T1, typename F>
+        requires std::is_invocable_r_v<T1, F &, const A &>
+      T1 sumor_rect(F &&f, const T1 &f0) const {
+        if (std::holds_alternative<Inright>(this->v())) {
           return f0;
         }
+        const auto &[a] = std::get<Inleft>(this->v());
+        return f(a);
       }
     };
 
@@ -939,12 +929,11 @@ struct RocqBug14174 {
     dependent_choice(std::type_identity_t<crane::fn<sig<X>(X)>> h, X x0) {
       auto f_impl =
           [=, h = std::move(h), x0 = std::move(x0)](auto &_self_f, Nat n) -> X {
-            if (std::holds_alternative<Nat::O>(n.v_mut())) {
+            if (std::holds_alternative<Nat::O>(n.v())) {
               return x0;
-            } else {
-              auto &[n_] = std::get<Nat::S>(n.v_mut());
-              return h(_self_f(_self_f, *n_)).proj1_sig();
             }
+            const auto &[n_] = std::get<Nat::S>(n.v());
+            return h(_self_f(_self_f, *n_)).proj1_sig();
           };
       auto f = [=, f_impl = std::move(f_impl)](Nat n) -> X {
         return f_impl(f_impl, std::move(n));

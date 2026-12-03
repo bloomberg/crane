@@ -1,7 +1,7 @@
 #include "loopify_generators.h"
 
 List<uint64_t> LoopifyGenerators::cycle(uint64_t n, const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of cycle.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -69,11 +69,11 @@ LoopifyGenerators::zip_longest_aux(const List<uint64_t> &l1,
                     std::move(_cell)))
             : _root.emplace(std::move(_cell));
         _write =
-            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut())
+                .l;
         fuel = f;
         cur_l2 = List<uint64_t>(*ys);
         cur_l1 = List<uint64_t>::nil();
-        continue;
       }
     } else {
       const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1.v());
@@ -85,11 +85,11 @@ LoopifyGenerators::zip_longest_aux(const List<uint64_t> &l1,
                     std::move(_cell)))
             : _root.emplace(std::move(_cell));
         _write =
-            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut())
+                .l;
         fuel = f;
         cur_l2 = List<uint64_t>::nil();
         cur_l1 = List<uint64_t>(*xs);
-        continue;
       } else {
         const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2.v());
         auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(
@@ -99,11 +99,11 @@ LoopifyGenerators::zip_longest_aux(const List<uint64_t> &l1,
                     std::move(_cell)))
             : _root.emplace(std::move(_cell));
         _write =
-            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut())
+                .l;
         fuel = f;
         cur_l2 = List<uint64_t>(*ys);
         cur_l1 = List<uint64_t>(*xs);
-        continue;
       }
     }
   }
@@ -111,23 +111,14 @@ LoopifyGenerators::zip_longest_aux(const List<uint64_t> &l1,
 }
 
 uint64_t LoopifyGenerators::len_impl(const List<uint64_t> &l) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[_, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      ++_pending;
-      cur_l = xs.get();
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[_, xs] = *c;
+    ++_pending;
+    cur_l = xs.get();
   }
+  return _pending;
 }
 
 List<std::pair<uint64_t, uint64_t>>
@@ -137,7 +128,7 @@ LoopifyGenerators::zip_longest(const List<uint64_t> &l1,
 }
 
 List<uint64_t> LoopifyGenerators::build_list_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack for the non-tail recursion of build_list_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t fuel;
@@ -165,7 +156,7 @@ List<uint64_t> LoopifyGenerators::build_list_fuel(uint64_t fuel, uint64_t n) {
         } else {
           uint64_t n_ = n - 1;
           if (n_ == 0) {
-            _result = List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil());
+            _result = List<uint64_t>::cons(1, List<uint64_t>::nil());
           } else {
             uint64_t half = n_ / 2;
             _stack.emplace_back(_after_build_list_fuel{n_});
@@ -199,25 +190,21 @@ List<uint64_t> LoopifyGenerators::take(uint64_t n, const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (n == 0) {
-        auto _value = List<uint64_t>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
-      auto _cell = List<uint64_t>::Cons(x, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = xs.get();
-      n = std::sub_sat(n, UINT64_C(1));
-      continue;
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (n == 0) {
+      auto _value = List<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    auto _cell = List<uint64_t>::Cons(x, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = xs.get();
+    n = std::sub_sat(n, UINT64_C(1));
   }
   return std::move(*_root);
 }
@@ -234,7 +221,6 @@ List<uint64_t> LoopifyGenerators::repeat(uint64_t x, uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     --n;
-    continue;
   }
   auto _value = List<uint64_t>::nil();
   (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
@@ -248,7 +234,7 @@ List<uint64_t> LoopifyGenerators::replicate_single(uint64_t x, uint64_t n) {
 
 List<uint64_t> LoopifyGenerators::replicate_each(uint64_t n,
                                                  const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of replicate_each.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -264,9 +250,8 @@ List<uint64_t> LoopifyGenerators::replicate_each(uint64_t n,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = List<uint64_t>::nil();
       } else {

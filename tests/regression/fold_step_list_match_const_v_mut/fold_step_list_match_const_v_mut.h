@@ -3,16 +3,14 @@
 
 #include "crane_fn.h"
 #include "lazy.h"
-#include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -35,28 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -93,62 +69,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
-    const List<A> *_self = this;
-
-    // Explicit stack for the non-tail recursion of fold_right.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_fold_right {
-      A b;
-    };
-
-    using _frame = std::variant<_call, _after_fold_right>;
-    T1 _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto [_self] = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = a0;
-        } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right{b});
-          _stack.emplace_back(_call{l0.get()});
-        }
-      } else {
-        auto [b] = std::move(std::get<_after_fold_right>(_popped));
-        _stack.pop_back();
-        _result = f(b, std::move(_result));
-      }
-    }
-    return _result;
-  }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -171,9 +102,9 @@ struct FoldStepListMatchConstVMut {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -213,74 +144,33 @@ struct FoldStepListMatchConstVMut {
   static inline const uint64_t t_2 = []() {
     return []() {
       crane::fn<List<int64_t>(List<bool>)> w62 =
-          List<List<pt>>::nil().template fold_right<
-              crane::fn<List<int64_t>(List<bool>)>>(
-              [](List<pt> e5, crane::fn<List<int64_t>(List<bool>)>) {
-                auto go6 =
-                    [](List<bool> l7, crane::fn<List<int64_t>(List<bool>)>,
-                       List<bool>) -> List<int64_t> {
-                      // Tail recursion as a loop.
-                      List<bool> cur_l7 = std::move(l7);
-                      while (true) {
-                        if (std::holds_alternative<List<bool>::Nil>(
-                                cur_l7.v_mut())) {
-                          return List<int64_t>::nil();
-                        } else {
-                          auto &[_, rest10] =
-                              std::get<List<bool>::Cons>(cur_l7.v_mut());
-                          const List<bool> &rest10_value = *rest10;
-                          cur_l7 = List<bool>(rest10_value);
-                        }
-                      }
-                    };
-                return [=](List<bool> _pa0) {
-                  return go6(
-                      [&]() {
-                        if (std::holds_alternative<List<pt>::Nil>(e5.v())) {
-                          return List<bool>::nil();
-                        } else {
-                          const auto &[_, l] = std::get<List<pt>::Cons>(e5.v());
-                          auto &&_sv = *l;
-                          if (std::holds_alternative<List<pt>::Nil>(_sv.v())) {
-                            return List<bool>::nil();
-                          } else {
-                            return List<bool>::nil();
-                          }
-                        }
-                      }(),
-                      [](const List<bool> &) { return List<int64_t>::nil(); },
-                      _pa0);
-                };
-              },
-              [](List<bool>) { return List<int64_t>::nil(); });
-      auto _once5 = [&]() {
+          [](const List<bool> &) { return List<int64_t>::nil(); };
+      auto add3 = [&]() {
         List<int64_t> w63 = w62(List<bool>::nil());
         return w63.template fold_left<uint64_t>(
             [](uint64_t w65, int64_t e) {
-              auto _once3 =
+              auto abs2 =
                   e < 0 ? static_cast<int64_t>(-static_cast<uint64_t>(e)) : e;
-              auto _once4 =
-                  w65 * 3 +
-                  (static_cast<uint64_t>(_once3 < 0 ? 0 : _once3) * 2 +
-                   (e < 0 ? UINT64_C(1) : UINT64_C(0)));
-              return _once4 % UINT64_C(10007);
+              auto add2 =
+                  w65 * 3 + (static_cast<uint64_t>(abs2 < 0 ? 0 : abs2) * 2 +
+                             (e < 0 ? UINT64_C(1) : UINT64_C(0)));
+              return add2 % UINT64_C(10007);
             },
             UINT64_C(1));
       }() + [&]() {
         List<int64_t> w63 = w62(List<bool>::nil());
         return w63.template fold_left<uint64_t>(
             [](uint64_t w65, int64_t e) {
-              auto _once1 =
+              auto abs1 =
                   e < 0 ? static_cast<int64_t>(-static_cast<uint64_t>(e)) : e;
-              auto _once2 =
-                  w65 * 3 +
-                  (static_cast<uint64_t>(_once1 < 0 ? 0 : _once1) * 2 +
-                   (e < 0 ? UINT64_C(1) : UINT64_C(0)));
-              return _once2 % UINT64_C(10007);
+              auto add1 =
+                  w65 * 3 + (static_cast<uint64_t>(abs1 < 0 ? 0 : abs1) * 2 +
+                             (e < 0 ? UINT64_C(1) : UINT64_C(0)));
+              return add1 % UINT64_C(10007);
             },
             UINT64_C(1));
       }();
-      return _once5 % UINT64_C(10007);
+      return add3 % UINT64_C(10007);
     }();
   }();
 };

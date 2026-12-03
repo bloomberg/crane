@@ -12,7 +12,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -82,9 +82,7 @@ struct LoopifyNumericSequences {
   static uint64_t staircase_fuel(uint64_t fuel, uint64_t n);
   static uint64_t staircase(uint64_t n);
 
-  template <typename F1>
-  static uint64_t church(uint64_t n, F1 &&f, uint64_t x) {
-    // Tail recursion as a loop.
+  template <typename F> static uint64_t church(uint64_t n, F &&f, uint64_t x) {
     while (n != 0) {
       x = f(x);
       --n;

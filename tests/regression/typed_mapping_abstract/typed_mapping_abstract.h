@@ -3,10 +3,10 @@
 /// Typed mappings with an abstract interface, and the diagnostics of using a
 /// mapped type the way its mapping forbids.
 ///
-/// - Counter: an axiomatised type mapped to `std::int64_t` with
+/// - `Counter`: an axiomatised type mapped to `std::int64_t` with
 /// `AbstractInterface`, used only through operation mappings.
-/// - Token: an inductive mapped abstractly. Matching on it, or building it, in
-/// source is refused.
+/// - `Token`: an inductive mapped abstractly. Matching on it, or building it,
+/// in source is refused.
 /// - `Bead`: given a legacy `Crane Extract Numeral` and a typed mapping, which
 /// is refused.
 

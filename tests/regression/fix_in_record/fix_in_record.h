@@ -25,7 +25,7 @@ struct FixInRecord {
   static fn_box make_box(uint64_t n);
   /// test1: n=10, base=30, fn = add where add(x) = 30+x. fn(make_box 10)(7) =
   /// 30 + 7 = 37. Bug: `base` captured by `&` in `add`, dangles after
-  /// FixInRecord::make_box returns.
+  /// `FixInRecord::make_box` returns.
   static inline const uint64_t test1 = make_box(10).fn(UINT64_C(7));
   /// test2: With intervening work. n=20, base=60, fn(5) = 60+5 = 65.
   static inline const uint64_t test2 = []() {

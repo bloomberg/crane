@@ -72,14 +72,13 @@ struct DependentChoiceContinuation {
 
     explicit MemS(Mchoose _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    MemS(const MemS<CraneU> &_other)
+    template <typename U>
+    MemS(const MemS<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename MemS<CraneU>::MRet>(_other.v())) {
-              const auto &[a] =
-                  std::get<typename MemS<CraneU>::MRet>(_other.v());
+            if (std::holds_alternative<typename MemS<U>::MRet>(_other.v())) {
+              const auto &[a] = std::get<typename MemS<U>::MRet>(_other.v());
               return MRet{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU &>) {
+                if constexpr (crane_convertible<A, const U &>) {
                   return crane_convert<A>(a);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -88,7 +87,7 @@ struct DependentChoiceContinuation {
               }()};
             } else {
               const auto &[c, k] =
-                  std::get<typename MemS<CraneU>::Mchoose>(_other.v());
+                  std::get<typename MemS<U>::Mchoose>(_other.v());
               return Mchoose{c, crane_convert<crane::fn<MemS<A>(memCType)>>(k)};
             }
           }()) {}
@@ -124,12 +123,12 @@ struct DependentChoiceContinuation {
     }
   }
 
-  template <typename A, typename P, typename F0, typename F1>
-  static P MemS_rec(F0 &&f, F1 &&f0, const MemS<A> &m) {
+  template <typename A, typename P, typename F, typename G>
+  static P MemS_rec(F &&f, G &&f0, const MemS<A> &m) {
     return MemS_rect<A, P>(f, crane_erase_fn<P>(f0), m);
   }
 
-  template <typename A, typename F0> static MemS<A> Mfresh_prov(F0 &&k) {
+  template <typename A, typename F> static MemS<A> Mfresh_prov(F &&k) {
     return MemS<A>::mchoose(MemC::CFRESH_PROV, crane_erase_fn<MemS<A>>(k));
   }
 

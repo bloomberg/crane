@@ -41,18 +41,18 @@ template <S X> struct HashTrie {
 
     explicit Trie(Node _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    Trie(const Trie<CraneU> &_other)
+    template <typename U>
+    Trie(const Trie<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename Trie<CraneU>::Empty>(_other.v())) {
+            if (std::holds_alternative<typename Trie<U>::Empty>(_other.v())) {
               return Empty{};
             } else {
               const auto &[k, v_1, left, right] =
-                  std::get<typename Trie<CraneU>::Node>(_other.v());
+                  std::get<typename Trie<U>::Node>(_other.v());
               return Node{
                   k,
                   [&]() -> V {
-                    if constexpr (crane_convertible<V, const CraneU &>) {
+                    if constexpr (crane_convertible<V, const U &>) {
                       return crane_convert<V>(v_1);
                     } else {
                       throw std::logic_error("unreachable: inactive "
@@ -124,20 +124,18 @@ template <S X> struct HashTrie {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 Trie_rect(T2 f, F1 &&f0, const Trie<T1> &t0) {
+  template <typename T1, typename T2, typename F>
+  static T2 Trie_rect(T2 f, F &&f0, const Trie<T1> &t0) {
     if (std::holds_alternative<typename Trie<T1>::Empty>(t0.v())) {
       return f;
-    } else {
-      const auto &[k, v, left, right] =
-          std::get<typename Trie<T1>::Node>(t0.v());
-      return f0(k, v, *left, Trie_rect<T1, T2>(f, f0, *left), *right,
-                Trie_rect<T1, T2>(f, f0, *right));
     }
+    const auto &[k, v, left, right] = std::get<typename Trie<T1>::Node>(t0.v());
+    return f0(k, v, *left, Trie_rect<T1, T2>(f, f0, *left), *right,
+              Trie_rect<T1, T2>(f, f0, *right));
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 Trie_rec(T2 f, F1 &&f0, const Trie<T1> &t0) {
+  template <typename T1, typename T2, typename F>
+  static T2 Trie_rec(T2 f, F &&f0, const Trie<T1> &t0) {
     return Trie_rect<T1, T2>(std::move(f), f0, t0);
   }
 
@@ -149,9 +147,8 @@ template <S X> struct HashTrie {
   template <typename T1> static bool is_empty(const Trie<T1> &t0) {
     if (std::holds_alternative<typename Trie<T1>::Empty>(t0.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 } // namespace SepExtSelfRefInductive

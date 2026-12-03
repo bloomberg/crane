@@ -12,7 +12,7 @@ struct OptionalSelfDeepCopy {
   /// Self-recursion hidden under `option` is not the direct field shape handled
   /// by the iterative clone/destructor generator. Crane currently lowers the
   /// field to an owned `std::optional` containing an owned
-  /// OptionalSelfDeepCopy::chain, then emits invalid clone code that tries to
+  /// `OptionalSelfDeepCopy::chain`, then emits invalid clone code that tries to
   /// call `.clone()` on the `std::optional` object itself. The generated C++
   /// does not compile.
   struct chain {
@@ -84,18 +84,17 @@ struct OptionalSelfDeepCopy {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P chain_rect(P f, F1 &&f0, const chain &c) {
+  template <typename P, typename F>
+  static P chain_rect(P f, F &&f0, const chain &c) {
     if (std::holds_alternative<chain::Stop>(c.v())) {
       return f;
-    } else {
-      const auto &[o] = std::get<chain::More>(c.v());
-      return f0(*o);
     }
+    const auto &[o] = std::get<chain::More>(c.v());
+    return f0(*o);
   }
 
-  template <typename P, typename F1>
-  static P chain_rec(P f, F1 &&f0, const chain &c) {
+  template <typename P, typename F>
+  static P chain_rec(P f, F &&f0, const chain &c) {
     return chain_rect<P>(std::move(f), f0, c);
   }
 

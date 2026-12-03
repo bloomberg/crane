@@ -23,13 +23,13 @@
 
 namespace ParserAnyCast {
 struct ParserAnyCast {
-  /// A tag type with different semantic types per variant
+  /// A tag type with different semantic types per variant.
   enum class Tag { A, B };
   using sem_ty = crane::obj;
-  /// A grammar entry: dependent pair of tag and its semantic value
+  /// A grammar entry: dependent pair of tag and its semantic value.
   using entry = Specif::SigT<Tag, sem_ty>;
 
-  /// Construct entries
+  /// Construct entries.
   static const entry &entry_a() {
     static const entry v =
         Specif::SigT<Tag, crane::obj>::existt(Tag::A, UINT64_C(42));
@@ -39,27 +39,21 @@ struct ParserAnyCast {
   static const entry &entry_b() {
     static const entry v = Specif::SigT<Tag, crane::obj>::existt(
         Tag::B,
-        String::String::string0(
-            Ascii::Ascii::ascii0(false, false, false, true, false, true, true,
-                                 false),
-            String::String::string0(
-                Ascii::Ascii::ascii0(true, false, true, false, false, true,
-                                     true, false),
-                String::String::string0(
-                    Ascii::Ascii::ascii0(false, false, true, true, false, true,
-                                         true, false),
-                    String::String::string0(
-                        Ascii::Ascii::ascii0(false, false, true, true, false,
-                                             true, true, false),
-                        String::String::string0(
+        String::String::of({Ascii::Ascii::ascii0(false, false, false, true,
+                                                 false, true, true, false),
+                            Ascii::Ascii::ascii0(true, false, true, false,
+                                                 false, true, true, false),
+                            Ascii::Ascii::ascii0(false, false, true, true,
+                                                 false, true, true, false),
+                            Ascii::Ascii::ascii0(false, false, true, true,
+                                                 false, true, true, false),
                             Ascii::Ascii::ascii0(true, true, true, true, false,
-                                                 true, true, false),
-                            String::String::emptystring()))))));
+                                                 true, true, false)}));
     return v;
   }
 
   /// A function that examines entries via projT1/projT2 — requires correct
-  /// any_cast
+  /// any_cast.
   static Tag get_tag(const entry &x);
   static Datatypes::List<Tag>
   process_entries(const Datatypes::List<Specif::SigT<Tag, crane::obj>> &es);
@@ -77,7 +71,7 @@ struct ParserAnyCast {
   }
 
   /// More importantly: a function that uses the dependent second projection,
-  /// which requires correct type-erased casting
+  /// which requires correct type-erased casting.
   static uint64_t get_a_value(const Specif::SigT<Tag, crane::obj> &e);
   static uint64_t
   sum_a_entries(const Datatypes::List<Specif::SigT<Tag, crane::obj>> &es);
@@ -92,7 +86,8 @@ struct ParserAnyCast {
   /// crashes because monostate is stored, not std::any. Reproduces defLiteral
   /// in parse-a-lot's Semantic module.
   enum class Label { NUML, STRL, UNITL };
-  /// Non-uniform type family: different types per branch -\> erased to std::any
+  /// Non-uniform type family: different types per branch -\> erased to
+  /// std::any.
   using label_sem = crane::obj;
 
   static const Label &def_label() {
@@ -107,7 +102,7 @@ struct ParserAnyCast {
     return v;
   }
 
-  /// A sigT entry using label_sem — forces actual use of the erased type
+  /// A sigT entry using label_sem — forces actual use of the erased type.
   using labeled_entry = Specif::SigT<Label, label_sem>;
 
   static const labeled_entry &make_default_entry() {

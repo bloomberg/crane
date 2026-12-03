@@ -4,12 +4,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -33,17 +35,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -59,6 +60,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -152,18 +161,14 @@ struct RamOps {
   static List<ram_bank_main> ram_write_main_sys(const state_main &s,
                                                 uint64_t v);
   static inline const uint64_t test_main_write_chain = []() {
-    ram_reg_main rg0 = ram_reg_main{List<uint64_t>::cons(
-        UINT64_C(0), List<uint64_t>::cons(
-                         UINT64_C(0), List<uint64_t>::cons(
-                                          UINT64_C(0),
-                                          List<uint64_t>::nil())))};
+    ram_reg_main rg0 = ram_reg_main{List<uint64_t>::of({0, 0, 0})};
     ram_chip_main ch0 = ram_chip_main{
         List<ram_reg_main>::cons(std::move(rg0), List<ram_reg_main>::nil())};
     ram_bank_main bk0 = ram_bank_main{
         List<ram_chip_main>::cons(std::move(ch0), List<ram_chip_main>::nil())};
     state_main s = state_main{
         List<ram_bank_main>::cons(std::move(bk0), List<ram_bank_main>::nil()),
-        UINT64_C(0), UINT64_C(0), UINT64_C(0), UINT64_C(1)};
+        0, 0, 0, 1};
     List<ram_bank_main> sys_ = ram_write_main_sys(s, 19);
     ram_bank_main bk_ = ListDef::nth<ram_bank_main>(
         0, sys_, ram_bank_main{List<ram_chip_main>::nil()});
@@ -172,7 +177,7 @@ struct RamOps {
                                     ram_chip_main{List<ram_reg_main>::nil()});
     ram_reg_main rg_ = ListDef::nth<ram_reg_main>(
         0, std::move(ch_).chip_regs_main, ram_reg_main{List<uint64_t>::nil()});
-    return ListDef::nth<uint64_t>(1, std::move(rg_).reg_main, UINT64_C(0));
+    return ListDef::nth<uint64_t>(1, std::move(rg_).reg_main, 0);
   }();
 
   struct chip_port {
@@ -203,17 +208,16 @@ struct RamOps {
                                               const bank_port &bk);
   static List<bank_port> ram_write_port_sys(const state_port &s, uint64_t v);
   static inline const uint64_t test_port_write_chain = []() {
-    chip_port ch0 = chip_port{UINT64_C(0)};
+    chip_port ch0 = chip_port{0};
     bank_port bk0 = bank_port{
         List<chip_port>::cons(std::move(ch0), List<chip_port>::nil())};
     state_port s = state_port{
-        List<bank_port>::cons(std::move(bk0), List<bank_port>::nil()),
-        UINT64_C(0), UINT64_C(0)};
+        List<bank_port>::cons(std::move(bk0), List<bank_port>::nil()), 0, 0};
     List<bank_port> sys_ = ram_write_port_sys(s, 17);
     bank_port bk_ =
         ListDef::nth<bank_port>(0, sys_, bank_port{List<chip_port>::nil()});
     chip_port ch_ = ListDef::nth<chip_port>(0, std::move(bk_).bank_chips_port,
-                                            chip_port{UINT64_C(0)});
+                                            chip_port{0});
     return std::move(ch_).chip_port_val;
   }();
 
@@ -258,15 +262,7 @@ struct RamOps {
   static List<ram_bank_status> ram_write_status_sys(const state_status &s,
                                                     uint64_t idx, uint64_t v);
   static inline const uint64_t test_status_write_chain = []() {
-    ram_reg_status rg0 =
-        ram_reg_status{List<uint64_t>::cons(
-            UINT64_C(0),
-            List<uint64_t>::cons(
-                UINT64_C(0),
-                List<uint64_t>::cons(
-                    UINT64_C(0),
-                    List<uint64_t>::cons(UINT64_C(0),
-                                         List<uint64_t>::nil()))))};
+    ram_reg_status rg0 = ram_reg_status{List<uint64_t>::of({0, 0, 0, 0})};
     ram_chip_status ch0 = ram_chip_status{
         List<ram_reg_status>::cons(std::move(rg0),
                                    List<ram_reg_status>::nil())};
@@ -275,7 +271,7 @@ struct RamOps {
     state_status s =
         state_status{List<ram_bank_status>::cons(std::move(bk0),
                                                  List<ram_bank_status>::nil()),
-                     UINT64_C(0), UINT64_C(0), UINT64_C(0)};
+                     0, 0, 0};
     List<ram_bank_status> sys_ = ram_write_status_sys(s, 2, 25);
     ram_bank_status bk_ = ListDef::nth<ram_bank_status>(
         0, sys_, ram_bank_status{List<ram_chip_status>::nil()});
@@ -285,7 +281,7 @@ struct RamOps {
     ram_reg_status rg_ =
         ListDef::nth<ram_reg_status>(0, std::move(ch_).chip_regs_status,
                                      ram_reg_status{List<uint64_t>::nil()});
-    return ListDef::nth<uint64_t>(2, std::move(rg_).reg_status, UINT64_C(0));
+    return ListDef::nth<uint64_t>(2, std::move(rg_).reg_status, 0);
   }();
 
   struct ram_reg_sel {
@@ -317,7 +313,7 @@ struct RamOps {
   [[gnu::used]] static inline const ram_reg_sel empty_reg_sel =
       ram_reg_sel{List<uint64_t>::nil(), List<uint64_t>::nil()};
   [[gnu::used]] static inline const ram_chip_sel empty_chip_sel =
-      ram_chip_sel{List<ram_reg_sel>::nil(), UINT64_C(0)};
+      ram_chip_sel{List<ram_reg_sel>::nil(), 0};
   [[gnu::used]] static inline const ram_bank_sel empty_bank_sel =
       ram_bank_sel{List<ram_chip_sel>::nil()};
   static ram_bank_sel get_bank_sel(const state_sel &s, uint64_t b);
@@ -326,30 +322,15 @@ struct RamOps {
   static uint64_t get_main_sel(const ram_reg_sel &rg, uint64_t i);
   static uint64_t ram_read_main(const state_sel &s);
   static inline const ram_reg_sel sample_reg_sel = ram_reg_sel{
-      List<uint64_t>::cons(
-          UINT64_C(5),
-          List<uint64_t>::cons(
-              UINT64_C(6),
-              List<uint64_t>::cons(
-                  UINT64_C(7),
-                  List<uint64_t>::cons(UINT64_C(8), List<uint64_t>::nil())))),
-      List<uint64_t>::cons(
-          UINT64_C(0),
-          List<uint64_t>::cons(
-              UINT64_C(0),
-              List<uint64_t>::cons(
-                  UINT64_C(0),
-                  List<uint64_t>::cons(UINT64_C(0), List<uint64_t>::nil()))))};
+      List<uint64_t>::of({5, 6, 7, 8}), List<uint64_t>::of({0, 0, 0, 0})};
   static inline const ram_chip_sel sample_chip_sel = ram_chip_sel{
-      List<ram_reg_sel>::cons(sample_reg_sel, List<ram_reg_sel>::nil()),
-      UINT64_C(3)};
+      List<ram_reg_sel>::cons(sample_reg_sel, List<ram_reg_sel>::nil()), 3};
   static inline const ram_bank_sel sample_bank_sel = ram_bank_sel{
       List<ram_chip_sel>::cons(sample_chip_sel, List<ram_chip_sel>::nil())};
-  static inline const ram_sel sample_sel =
-      ram_sel{UINT64_C(0), UINT64_C(0), UINT64_C(2)};
+  static inline const ram_sel sample_sel = ram_sel{0, 0, 2};
   static inline const state_sel sample_state_sel = state_sel{
-      List<ram_bank_sel>::cons(sample_bank_sel, List<ram_bank_sel>::nil()),
-      UINT64_C(0), sample_sel};
+      List<ram_bank_sel>::cons(sample_bank_sel, List<ram_bank_sel>::nil()), 0,
+      sample_sel};
   static inline const uint64_t test_read_main_selector =
       ram_read_main(sample_state_sel);
 
@@ -382,7 +363,7 @@ struct RamOps {
   [[gnu::used]] static inline const ram_reg_nested empty_reg_nested =
       ram_reg_nested{List<uint64_t>::nil(), List<uint64_t>::nil()};
   [[gnu::used]] static inline const ram_chip_nested empty_chip_nested =
-      ram_chip_nested{List<ram_reg_nested>::nil(), UINT64_C(0)};
+      ram_chip_nested{List<ram_reg_nested>::nil(), 0};
   [[gnu::used]] static inline const ram_bank_nested empty_bank_nested =
       ram_bank_nested{List<ram_chip_nested>::nil()};
   static ram_bank_nested get_bank_nested(const state_nested &s, uint64_t b);
@@ -392,33 +373,20 @@ struct RamOps {
   static uint64_t get_main_nested(const ram_reg_nested &rg, uint64_t i);
   static uint64_t ram_read_main_nested(const state_nested &s);
   static inline const ram_reg_nested sample_reg_nested = ram_reg_nested{
-      List<uint64_t>::cons(
-          UINT64_C(5),
-          List<uint64_t>::cons(
-              UINT64_C(6),
-              List<uint64_t>::cons(
-                  UINT64_C(7),
-                  List<uint64_t>::cons(UINT64_C(8), List<uint64_t>::nil())))),
-      List<uint64_t>::cons(
-          UINT64_C(0),
-          List<uint64_t>::cons(
-              UINT64_C(0),
-              List<uint64_t>::cons(
-                  UINT64_C(0),
-                  List<uint64_t>::cons(UINT64_C(0), List<uint64_t>::nil()))))};
+      List<uint64_t>::of({5, 6, 7, 8}), List<uint64_t>::of({0, 0, 0, 0})};
   static inline const ram_chip_nested sample_chip_nested =
       ram_chip_nested{List<ram_reg_nested>::cons(sample_reg_nested,
                                                  List<ram_reg_nested>::nil()),
-                      UINT64_C(3)};
+                      3};
   static inline const ram_bank_nested sample_bank_nested = ram_bank_nested{
       List<ram_chip_nested>::cons(sample_chip_nested,
                                   List<ram_chip_nested>::nil())};
   static inline const ram_sel_nested sample_sel_nested =
-      ram_sel_nested{UINT64_C(0), UINT64_C(0), UINT64_C(2)};
+      ram_sel_nested{0, 0, 2};
   static inline const state_nested sample_state_nested =
       state_nested{List<ram_bank_nested>::cons(sample_bank_nested,
                                                List<ram_bank_nested>::nil()),
-                   UINT64_C(0), sample_sel_nested};
+                   0, sample_sel_nested};
   static inline const uint64_t test_read_nested =
       ram_read_main_nested(sample_state_nested);
 
@@ -440,36 +408,14 @@ struct RamOps {
   static inline const bank_frame sample_bank_frame =
       List<List<List<uint64_t>>>::cons(
           List<List<uint64_t>>::cons(
-              List<uint64_t>::cons(
-                  UINT64_C(1),
-                  List<uint64_t>::cons(
-                      UINT64_C(2),
-                      List<uint64_t>::cons(UINT64_C(3),
-                                           List<uint64_t>::nil()))),
-              List<List<uint64_t>>::cons(
-                  List<uint64_t>::cons(
-                      UINT64_C(4),
-                      List<uint64_t>::cons(
-                          UINT64_C(5), List<uint64_t>::cons(
-                                           UINT64_C(6),
-                                           List<uint64_t>::nil()))),
-                  List<List<uint64_t>>::nil())),
+              List<uint64_t>::of({1, 2, 3}),
+              List<List<uint64_t>>::cons(List<uint64_t>::of({4, 5, 6}),
+                                         List<List<uint64_t>>::nil())),
           List<List<List<uint64_t>>>::cons(
               List<List<uint64_t>>::cons(
-                  List<uint64_t>::cons(
-                      UINT64_C(7),
-                      List<uint64_t>::cons(
-                          UINT64_C(8), List<uint64_t>::cons(
-                                           UINT64_C(9),
-                                           List<uint64_t>::nil()))),
-                  List<List<uint64_t>>::cons(
-                      List<uint64_t>::cons(
-                          UINT64_C(10),
-                          List<uint64_t>::cons(
-                              UINT64_C(11),
-                              List<uint64_t>::cons(UINT64_C(12),
-                                                   List<uint64_t>::nil()))),
-                      List<List<uint64_t>>::nil())),
+                  List<uint64_t>::of({7, 8, 9}),
+                  List<List<uint64_t>>::cons(List<uint64_t>::of({10, 11, 12}),
+                                             List<List<uint64_t>>::nil())),
               List<List<List<uint64_t>>>::nil()));
   static inline const bank_frame updated_bank_frame = []() {
     chip_frame ch =
@@ -485,7 +431,7 @@ struct RamOps {
                  0, ListDef::nth<chip_frame>(1, updated_bank_frame,
                                              List<List<uint64_t>>::nil()),
                  List<uint64_t>::nil()),
-          UINT64_C(0)) ==
+          0) ==
       7;
 
   template <typename A>
@@ -501,19 +447,11 @@ struct RamOps {
   static List<uint64_t> ram_write_main_sys_preserve(const state_preserve &s,
                                                     uint64_t v);
   static state_preserve execute_write(const state_preserve &s, uint64_t v);
-  static inline const state_preserve sample_preserve = state_preserve{
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(
-                  UINT64_C(30),
-                  List<uint64_t>::cons(UINT64_C(40), List<uint64_t>::nil())))),
-      UINT64_C(1)};
+  static inline const state_preserve sample_preserve =
+      state_preserve{List<uint64_t>::of({10, 20, 30, 40}), 1};
   static inline const bool test_write_main_preserves_other_bank =
       ListDef::nth<uint64_t>(
-          3, execute_write(sample_preserve, 99).ram_sys_preserve,
-          UINT64_C(0)) ==
+          3, execute_write(sample_preserve, 99).ram_sys_preserve, 0) ==
       40;
   static bool ram_addr_disjointb(uint64_t b1, uint64_t c1, uint64_t r1,
                                  uint64_t i1, uint64_t b2, uint64_t c2,
@@ -555,9 +493,7 @@ struct RamOps {
           bank_nested_bank{List<chip_nested_bank>::cons(
               chip_nested_bank{List<reg_nested_bank>::cons(
                   reg_nested_bank{List<uint64_t>::cons(
-                      UINT64_C(3),
-                      List<uint64_t>::cons(UINT64_C(4),
-                                           List<uint64_t>::nil()))},
+                      3, List<uint64_t>::cons(4, List<uint64_t>::nil()))},
                   List<reg_nested_bank>::nil())},
               List<chip_nested_bank>::nil())},
           List<bank_nested_bank>::nil())};
@@ -623,17 +559,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

@@ -35,22 +35,22 @@ struct SubSelfUnusedParam {
     static box box0(uint64_t n) { return {n}; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P box_rect(F0 &&f, const box &b) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P box_rect(F &&f, const box &b) {
     const auto &[n] = b;
     return f(n);
   }
 
-  template <typename P, typename F0> static P box_rec(F0 &&f, const box &b) {
+  template <typename P, typename F> static P box_rec(F &&f, const box &b) {
     return box_rect<P>(f, b);
   }
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -92,6 +92,6 @@ struct SubSelfUnusedParam {
   static uint64_t on_stream(const stream &s);
   static uint64_t in_branch(bool c, const box &b);
   static inline const uint64_t result =
-      on_box(box::box0(UINT64_C(5))) + on_stream(sconst(3)) +
-      in_branch(false, box::box0(UINT64_C(5)));
+      on_box(box::box0(5)) + on_stream(sconst(3)) +
+      in_branch(false, box::box0(5));
 };

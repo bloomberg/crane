@@ -44,9 +44,9 @@ struct DequeAnyCast {
   struct nat_monoid {
     using m_carrier = uint64_t;
 
-    constexpr static uint64_t m_op(uint64_t a0, uint64_t a1) { return a0 + a1; }
+    static constexpr uint64_t m_op(uint64_t n, uint64_t m) { return n + m; }
 
-    constexpr static uint64_t m_id() { return 0; }
+    static constexpr uint64_t m_id() { return 0; }
   };
 
   static_assert(Monoid<nat_monoid>);
@@ -54,7 +54,7 @@ struct DequeAnyCast {
   template <Monoid MonoidI>
   static typename MonoidI::m_carrier
   mfold(const std::deque<typename MonoidI::m_carrier> &l) {
-    // Explicit stack for the non-tail recursion of mfold.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       std::deque<typename MonoidI::m_carrier> l;
     };

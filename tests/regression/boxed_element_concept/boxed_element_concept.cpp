@@ -27,7 +27,7 @@ uint64_t BoxedElementConcept::Forest::count(
         return n + size(r);
       },
       l,
-      UINT64_C(0));
+      0);
 }
 
 crane::list<crane::box<BoxedElementConcept::rose>>

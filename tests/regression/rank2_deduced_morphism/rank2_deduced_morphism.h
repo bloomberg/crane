@@ -14,12 +14,12 @@
 #include <utility>
 #include <variant>
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -76,7 +76,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `option A` is the extension of `A` with an extra element `None`
+/// `option A` is the extension of `A` with an extra element `None`.
 template <typename A> struct Option {
   // TYPES
   struct Some {
@@ -111,7 +111,7 @@ public:
 };
 
 /// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
-/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`.
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -124,7 +124,7 @@ template <typename A, typename B> struct Prod {
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -196,15 +196,15 @@ struct Rank2DeducedMorphism {
     static box<A> box0(A a0) { return {std::move(a0)}; }
   };
 
-  template <typename A, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &>
-  static P box_rect(F0 &&f, const box<A> &b) {
+  template <typename A, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &>
+  static P box_rect(F &&f, const box<A> &b) {
     const auto &[a] = b;
     return f(a);
   }
 
-  template <typename A, typename P, typename F0>
-  static P box_rec(F0 &&f, const box<A> &b) {
+  template <typename A, typename P, typename F>
+  static P box_rec(F &&f, const box<A> &b) {
     return box_rect<A, P>(f, b);
   }
 
@@ -213,7 +213,7 @@ struct Rank2DeducedMorphism {
     return x;
   }
 
-  template <typename F0> static Prod<Nat, Bool_> both(F0 &&h) {
+  template <typename F> static Prod<Nat, Bool_> both(F &&h) {
     return Prod<Nat, Bool_>::pair(
         h(box<Nat>::box0(Nat::s(Nat::s(Nat::s(Nat::o()))))),
         h(box<Bool_>::box0(Bool_::TRUE_)));
@@ -223,17 +223,15 @@ struct Rank2DeducedMorphism {
       both([]<typename X>(const box<X> &x) -> X { return unbox<X>(x); });
 
   template <typename X> static List<X> to_list(const Option<X> &o) {
-    if (std::holds_alternative<typename Option<X>::Some>(o.v())) {
-      const auto &[x] = std::get<typename Option<X>::Some>(o.v());
-      return List<X>::cons(x, List<X>::nil());
-    } else {
+    if (std::holds_alternative<typename Option<X>::None>(o.v())) {
       return List<X>::nil();
     }
+    const auto &[x] = std::get<typename Option<X>::Some>(o.v());
+    return List<X>::cons(x, List<X>::nil());
   }
 
   /// A monad morphism applied at two types.
-  template <typename F0>
-  static Prod<List<Nat>, List<Bool_>> morph_both(F0 &&m) {
+  template <typename F> static Prod<List<Nat>, List<Bool_>> morph_both(F &&m) {
     return Prod<List<Nat>, List<Bool_>>::pair(
         m(Option<Nat>::some(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))),
         m(Option<Bool_>::none()));

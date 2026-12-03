@@ -12,8 +12,8 @@
 /// and then defined out of line -- so the missing piece is the same treatment
 /// for hoisted members.
 ///
-/// Expected: deeper is a member of tree, and its body names `Helper`, so
-/// `Helper` must be at least declared before tree is defined.
+/// Expected: `deeper` is a member of `tree`, and its body names `Helper`, so
+/// `Helper` must be at least declared before `tree` is defined.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -28,9 +28,9 @@ struct Helper {
   static Nat pick(Nat a, Nat b);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -172,7 +172,7 @@ public:
 inline Nat Tree::deeper() const {
   const Tree *_self = this;
 
-  // Explicit stack for the non-tail recursion of deeper.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Tree *_self;
   };
@@ -194,11 +194,10 @@ inline Nat Tree::deeper() const {
     if (std::holds_alternative<_call>(_popped)) {
       auto [_self] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      auto &&_sv = *_self;
-      if (std::holds_alternative<Tree::Leaf>(_sv.v())) {
+      if (std::holds_alternative<Tree::Leaf>(_self->v())) {
         _result = Nat::o();
       } else {
-        const auto &[l, r] = std::get<Tree::Node>(_sv.v());
+        const auto &[l, r] = std::get<Tree::Node>(_self->v());
         _stack.emplace_back(_after_first_deeper{r.get()});
         _stack.emplace_back(_call{l.get()});
       }

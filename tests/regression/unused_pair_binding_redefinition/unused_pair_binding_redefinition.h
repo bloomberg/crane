@@ -21,7 +21,7 @@ struct UnusedPairBindingRedefinition {
   static uint64_t g(uint64_t a);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};

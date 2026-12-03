@@ -25,7 +25,7 @@ struct CanonStruct {
   struct nat_eqType {
     using carrier = uint64_t;
 
-    constexpr static bool eqb(uint64_t a0, uint64_t a1) { return a0 == a1; }
+    static constexpr bool eqb(uint64_t n, uint64_t m) { return n == m; }
   };
 
   static_assert(EqType<nat_eqType>);
@@ -33,7 +33,7 @@ struct CanonStruct {
   struct bool_eqType {
     using carrier = bool;
 
-    constexpr static bool eqb(bool a0, bool a1) { return Bool::eqb(a0, a1); }
+    static constexpr bool eqb(bool b1, bool b2) { return Bool::eqb(b1, b2); }
   };
 
   static_assert(EqType<bool_eqType>);

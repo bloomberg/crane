@@ -8,11 +8,10 @@ LoopifyGrouping::prepend_to_groups(uint64_t x, bool same,
       return List<List<uint64_t>>::cons(
           List<uint64_t>::cons(x, List<uint64_t>::nil()),
           List<List<uint64_t>>::nil());
-    } else {
-      const auto &[g, gs] = std::get<List<List<uint64_t>>::Cons>(groups.v());
-      return List<List<uint64_t>>::cons(List<uint64_t>::cons(x, g),
-                                        crane::shared_child(gs));
     }
+    const auto &[g, gs] = std::get<List<List<uint64_t>>::Cons>(groups.v());
+    return List<List<uint64_t>>::cons(List<uint64_t>::cons(x, g),
+                                      crane::shared_child(gs));
   } else {
     return List<List<uint64_t>>::cons(
         List<uint64_t>::cons(x, List<uint64_t>::nil()), groups);
@@ -21,7 +20,7 @@ LoopifyGrouping::prepend_to_groups(uint64_t x, bool same,
 
 List<List<uint64_t>> LoopifyGrouping::group_fuel(uint64_t fuel,
                                                  const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of group_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> l;
     uint64_t fuel;
@@ -45,17 +44,16 @@ List<List<uint64_t>> LoopifyGrouping::group_fuel(uint64_t fuel,
         _result = List<List<uint64_t>>::nil();
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = List<List<uint64_t>>::nil();
         } else {
-          auto &[x, l0] = std::get<List<uint64_t>::Cons>(l.v_mut());
-          auto &&_sv0 = *l0;
-          if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+          const auto &[x, l0] = std::get<List<uint64_t>::Cons>(l.v());
+          if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
             _result = List<List<uint64_t>>::cons(
                 List<uint64_t>::cons(std::move(x), List<uint64_t>::nil()),
                 List<List<uint64_t>>::nil());
           } else {
-            const auto &[y, rest] = std::get<List<uint64_t>::Cons>(_sv0.v());
+            const auto &[y, rest] = std::get<List<uint64_t>::Cons>(l0->v());
             _stack.emplace_back(_after_group_fuel{x, y});
             _stack.emplace_back(_call{
                 List<uint64_t>::cons(y, crane::shared_child(rest)), fuel_});
@@ -77,23 +75,19 @@ List<List<uint64_t>> LoopifyGrouping::group(const List<uint64_t> &l) {
 }
 
 bool LoopifyGrouping::elem(uint64_t x, const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return false;
-    } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x == y) {
-        return true;
-      }
-      cur_l = ys.get();
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[y, ys] = *c;
+    if (x == y) {
+      return true;
     }
+    cur_l = ys.get();
   }
+  return false;
 }
 
 List<uint64_t> LoopifyGrouping::nub(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of nub.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -109,9 +103,8 @@ List<uint64_t> LoopifyGrouping::nub(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = List<uint64_t>::nil();
       } else {
@@ -140,34 +133,27 @@ List<uint64_t> LoopifyGrouping::remove_elem(uint64_t x,
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x == y) {
-        cur_l = ys.get();
-        continue;
-      }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[y, ys] = *c;
+    if (!(x == y)) {
       auto _cell = List<uint64_t>::Cons(y, nullptr);
       List<uint64_t> &_node =
           _write ? *(*_write =
                          std::make_shared<List<uint64_t>>(std::move(_cell)))
                  : _root.emplace(std::move(_cell));
       _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = ys.get();
-      continue;
     }
+    cur_l = ys.get();
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 std::pair<std::pair<List<uint64_t>, List<uint64_t>>, List<uint64_t>>
 LoopifyGrouping::partition3(uint64_t pivot, const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of partition3.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -184,9 +170,8 @@ LoopifyGrouping::partition3(uint64_t pivot, const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(
             std::make_pair(List<uint64_t>::nil(), List<uint64_t>::nil()),
@@ -222,25 +207,16 @@ LoopifyGrouping::partition3(uint64_t pivot, const List<uint64_t> &l) {
 }
 
 uint64_t LoopifyGrouping::count_elem(uint64_t x, const List<uint64_t> &l) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x == y) {
-        ++_pending;
-      }
-      cur_l = ys.get();
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[y, ys] = *c;
+    if (x == y) {
+      ++_pending;
     }
+    cur_l = ys.get();
   }
+  return _pending;
 }
 
 List<std::pair<uint64_t, uint64_t>>
@@ -258,43 +234,34 @@ LoopifyGrouping::group_pairs(const List<uint64_t> &l) {
                           std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv = *xs;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
-        auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                            std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        auto &&_sv1 = *xs;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv1.v())) {
-          auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
-          (_write ? *(*_write =
-                          std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                              std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[y, rest] = std::get<List<uint64_t>::Cons>(_sv1.v());
-          auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(
-              std::make_pair(x, y), nullptr);
-          List<std::pair<uint64_t, uint64_t>> &_node = _write
-              ? *(*_write =
-                      std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                          std::move(_cell)))
-              : _root.emplace(std::move(_cell));
-          _write =
-              &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(
-                  _node.v_mut())
-                  .l;
-          cur_l = rest.get();
-          continue;
-        }
-      }
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
+      auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
+      (_write ? *(*_write =
+                      std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                          std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
+      auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
+      (_write ? *(*_write =
+                      std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                          std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, rest] = std::get<List<uint64_t>::Cons>(xs->v());
+    auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(std::make_pair(x, y),
+                                                           nullptr);
+    List<std::pair<uint64_t, uint64_t>> &_node = _write
+        ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                std::move(_cell)))
+        : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_l = rest.get();
   }
   return std::move(*_root);
 }

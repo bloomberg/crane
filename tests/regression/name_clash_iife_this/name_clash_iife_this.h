@@ -67,8 +67,8 @@ struct NameClashIifeThis {
     const variant_t &v() const { return v_; }
 
     uint64_t nested_match(Color c) const {
-      if (std::holds_alternative<shape::Circle>(this->v())) {
-        const auto &[r] = std::get<shape::Circle>(this->v());
+      if (std::holds_alternative<Circle>(this->v())) {
+        const auto &[r] = std::get<Circle>(this->v());
         switch (c) {
         case Color::RED: {
           return r + 10;
@@ -83,7 +83,7 @@ struct NameClashIifeThis {
           std::unreachable();
         }
       } else {
-        const auto &[w, h] = std::get<shape::Square>(this->v());
+        const auto &[w, h] = std::get<Square>(this->v());
         switch (c) {
         case Color::RED: {
           return w * h;
@@ -117,32 +117,31 @@ struct NameClashIifeThis {
         }
       }();
       uint64_t shape_val = [&]() {
-        if (std::holds_alternative<shape::Circle>(this->v())) {
-          const auto &[r] = std::get<shape::Circle>(this->v());
+        if (std::holds_alternative<Circle>(this->v())) {
+          const auto &[r] = std::get<Circle>(this->v());
           return r;
         } else {
-          const auto &[w, h] = std::get<shape::Square>(this->v());
+          const auto &[w, h] = std::get<Square>(this->v());
           return w + h;
         }
       }();
       return color_val + shape_val;
     }
 
-    template <typename P, typename F0, typename F1>
-    P shape_rec(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+    P shape_rec(F &&f, G &&f0) const {
       return this->template shape_rect<P>(f, f0);
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F1 &, const uint64_t &,
-                                     const uint64_t &>
-    P shape_rect(F0 &&f, F1 &&f0) const {
-      if (std::holds_alternative<shape::Circle>(this->v())) {
-        const auto &[n] = std::get<shape::Circle>(this->v());
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
+    P shape_rect(F &&f, G &&f0) const {
+      if (std::holds_alternative<Circle>(this->v())) {
+        const auto &[n] = std::get<Circle>(this->v());
         return f(n);
       } else {
-        const auto &[n, n0] = std::get<shape::Square>(this->v());
+        const auto &[n, n0] = std::get<Square>(this->v());
         return f0(n, n0);
       }
     }
@@ -186,58 +185,56 @@ struct NameClashIifeThis {
     const variant_t &v() const { return v_; }
 
     uint64_t triple_nest() const {
-      if (std::holds_alternative<wrapper::Wrap>(this->v())) {
-        const auto &[c, s] = std::get<wrapper::Wrap>(this->v());
-        if (std::holds_alternative<shape::Circle>(s.v())) {
-          const auto &[r] = std::get<shape::Circle>(s.v());
-          switch (c) {
-          case Color::RED: {
-            return r;
-          }
-          case Color::GREEN: {
-            return r * 2;
-          }
-          case Color::BLUE: {
-            return r * 3;
-          }
-          default:
-            std::unreachable();
-          }
-        } else {
-          const auto &[w0, h] = std::get<shape::Square>(s.v());
-          switch (c) {
-          case Color::RED: {
-            return w0 + h;
-          }
-          case Color::GREEN: {
-            return w0 * h;
-          }
-          case Color::BLUE: {
-            return 0;
-          }
-          default:
-            std::unreachable();
-          }
+      if (std::holds_alternative<Empty>(this->v())) {
+        return 0;
+      }
+      const auto &[c, s] = std::get<Wrap>(this->v());
+      if (std::holds_alternative<shape::Circle>(s.v())) {
+        const auto &[r] = std::get<shape::Circle>(s.v());
+        switch (c) {
+        case Color::RED: {
+          return r;
+        }
+        case Color::GREEN: {
+          return r * 2;
+        }
+        case Color::BLUE: {
+          return r * 3;
+        }
+        default:
+          std::unreachable();
         }
       } else {
-        return 0;
+        const auto &[w0, h] = std::get<shape::Square>(s.v());
+        switch (c) {
+        case Color::RED: {
+          return w0 + h;
+        }
+        case Color::GREEN: {
+          return w0 * h;
+        }
+        case Color::BLUE: {
+          return 0;
+        }
+        default:
+          std::unreachable();
+        }
       }
     }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const Color &, const shape &>
-  static P wrapper_rect(F0 &&f, P f0, const wrapper &w) {
-    if (std::holds_alternative<wrapper::Wrap>(w.v())) {
-      const auto &[c, s] = std::get<wrapper::Wrap>(w.v());
-      return f(c, s);
-    } else {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const Color &, const shape &>
+  static P wrapper_rect(F &&f, P f0, const wrapper &w) {
+    if (std::holds_alternative<wrapper::Empty>(w.v())) {
       return f0;
     }
+    const auto &[c, s] = std::get<wrapper::Wrap>(w.v());
+    return f(c, s);
   }
 
-  template <typename P, typename F0>
-  static P wrapper_rec(F0 &&f, P f0, const wrapper &w) {
+  template <typename P, typename F>
+  static P wrapper_rec(F &&f, P f0, const wrapper &w) {
     return wrapper_rect<P>(f, std::move(f0), w);
   }
 };

@@ -4,12 +4,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -114,9 +124,9 @@ struct InstructionSequenceExec {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F2>
-    requires std::is_invocable_r_v<P, F2 &, const uint64_t &>
-  static P instruction_rect(P f, P f0, F2 &&f1, const instruction &i) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P instruction_rect(P f, P f0, F &&f1, const instruction &i) {
     if (std::holds_alternative<instruction::NOP_>(i.v())) {
       return f;
     } else if (std::holds_alternative<instruction::INC_PC>(i.v())) {
@@ -127,24 +137,19 @@ struct InstructionSequenceExec {
     }
   }
 
-  template <typename P, typename F2>
-  static P instruction_rec(P f, P f0, F2 &&f1, const instruction &i) {
+  template <typename P, typename F>
+  static P instruction_rec(P f, P f0, F &&f1, const instruction &i) {
     return instruction_rect<P>(std::move(f), std::move(f0), f1, i);
   }
 
   static state execute(state s, const instruction &i);
   static state exec_program(const List<instruction> &prog, state s);
-  static inline const state sample = state{UINT64_C(0), UINT64_C(1)};
+  static inline const state sample = state{0, 1};
   static inline const uint64_t t = []() {
-    state s_ =
-        exec_program(
-            List<instruction>::cons(
-                instruction::inc_pc(),
-                List<instruction>::cons(
-                    instruction::add_acc(UINT64_C(2)),
-                    List<instruction>::cons(instruction::inc_pc(),
-                                            List<instruction>::nil()))),
-            sample);
+    state s_ = exec_program(
+        List<instruction>::of({instruction::inc_pc(), instruction::add_acc(2),
+                               instruction::inc_pc()}),
+        sample);
     return s_.pc_ + s_.acc_;
   }();
 };

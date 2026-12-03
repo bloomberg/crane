@@ -53,10 +53,10 @@ struct FactoryHidesFieldType {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const pt &> &&
-             std::is_invocable_r_v<P, F1 &, const pt &>
-  static P shape_rect(F0 &&f, F1 &&f0, const shape &s) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const pt &> &&
+             std::is_invocable_r_v<P, G &, const pt &>
+  static P shape_rect(F &&f, G &&f0, const shape &s) {
     if (std::holds_alternative<shape::Pt>(s.v())) {
       const auto &[p] = std::get<shape::Pt>(s.v());
       return f(p);
@@ -66,13 +66,12 @@ struct FactoryHidesFieldType {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P shape_rec(F0 &&f, F1 &&f0, const shape &s) {
+  template <typename P, typename F, typename G>
+  static P shape_rec(F &&f, G &&f0, const shape &s) {
     return shape_rect<P>(f, f0, s);
   }
 
   static uint64_t area(const shape &s);
   static inline const uint64_t result =
-      area(shape::tag(pt{UINT64_C(2), UINT64_C(3)})) +
-      area(shape::Pt_(pt{UINT64_C(2), UINT64_C(3)}));
+      area(shape::tag(pt{2, 3})) + area(shape::Pt_(pt{2, 3}));
 };

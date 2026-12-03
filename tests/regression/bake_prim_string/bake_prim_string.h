@@ -24,7 +24,7 @@
 extern const crane::bake::image crane_baked_words_56303450632f;
 extern const crane::bake::image crane_baked_greeting_5eb3a447a71f;
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -83,14 +83,13 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Head and tail
+  /// Head and tail.
   A hd(A default_) const {
-    if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
+    if (std::holds_alternative<Nil>(this->v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(this->v());
-      return x;
     }
+    const auto &[x, _] = std::get<Cons>(this->v());
+    return x;
   }
 };
 

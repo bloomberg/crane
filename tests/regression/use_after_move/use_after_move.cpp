@@ -27,8 +27,7 @@ UseAfterMove::pattern5(const UseAfterMove::State &s1) {
 
 std::pair<UseAfterMove::State, uint64_t>
 UseAfterMove::pattern6(const UseAfterMove::State &s) {
-  return s.flag == UINT64_C(0) ? std::make_pair(s, s.value)
-                               : std::make_pair(s, s.data);
+  return s.flag == 0 ? std::make_pair(s, s.value) : std::make_pair(s, s.data);
 }
 
 std::pair<std::pair<std::pair<UseAfterMove::State, uint64_t>, uint64_t>,

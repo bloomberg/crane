@@ -15,9 +15,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -101,20 +101,20 @@ struct SingletonClassPolyMethod {
   }
 
   struct RetOption {
-    template <typename CraneA0> using M = std::optional<CraneA0>;
+    template <typename A0> using M = std::optional<A0>;
 
-    template <typename CraneA0> static std::optional<CraneA0> ret(CraneA0 x) {
-      return std::make_optional<CraneA0>(std::move(x));
+    template <typename A0> static std::optional<A0> ret(A0 x) {
+      return std::make_optional<A0>(std::move(x));
     }
   };
 
   static_assert(Ret<RetOption>);
 
   struct FailOption {
-    template <typename CraneA0> using M = std::optional<CraneA0>;
+    template <typename A0> using M = std::optional<A0>;
 
-    template <typename CraneA0> static std::optional<CraneA0> fail() {
-      return std::optional<CraneA0>();
+    template <typename A0> static std::optional<A0> fail() {
+      return std::optional<A0>();
     }
   };
 

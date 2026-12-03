@@ -4,17 +4,15 @@ bool PromOps::nat_list_eqb(const List<uint64_t> &xs, const List<uint64_t> &ys) {
   if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
     if (std::holds_alternative<List<uint64_t>::Nil>(ys.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   } else {
     const auto &[x, xs_] = std::get<List<uint64_t>::Cons>(xs.v());
     if (std::holds_alternative<List<uint64_t>::Nil>(ys.v())) {
       return false;
-    } else {
-      const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(ys.v());
-      return x == y && nat_list_eqb(*xs_, *ys_);
     }
+    const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(ys.v());
+    return x == y && nat_list_eqb(*xs_, *ys_);
   }
 }
 
@@ -26,7 +24,7 @@ uint64_t PromOps::prom_data_or_zero(const PromOps::state1 &s) {
 }
 
 uint64_t PromOps::flagged_sum(const PromOps::state2 &s) {
-  return s.acc2 + s.prom_addr2 + (s.prom_enable2 ? s.prom_data2 : UINT64_C(0));
+  return s.acc2 + s.prom_addr2 + (s.prom_enable2 ? s.prom_data2 : 0);
 }
 
 PromOps::state3
@@ -96,13 +94,7 @@ PromOps::state11 PromOps::execute_wpm11(const PromOps::state11 &s) {
 
 bool Bool::eqb(bool b1, bool b2) {
   if (b1) {
-    if (b2) {
-      return true;
-    }
-    return false;
+    return b2;
   }
-  if (b2) {
-    return false;
-  }
-  return true;
+  return !b2;
 }

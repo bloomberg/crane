@@ -8,9 +8,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -133,18 +133,17 @@ struct DependentMatchBranchTypes {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P vec_rect(P f, F1 &&f0, const Nat &, const vec &v) {
+  template <typename P, typename F>
+  static P vec_rect(P f, F &&f0, const Nat &, const vec &v) {
     if (std::holds_alternative<vec::Vnil>(v.v())) {
       return f;
-    } else {
-      const auto &[n, n0, v0] = std::get<vec::Vcons>(v.v());
-      return f0(n, n0, *v0, vec_rect<P>(std::move(f), f0, n, *v0));
     }
+    const auto &[n, n0, v0] = std::get<vec::Vcons>(v.v());
+    return f0(n, n0, *v0, vec_rect<P>(std::move(f), f0, n, *v0));
   }
 
-  template <typename P, typename F1>
-  static P vec_rec(P f, F1 &&f0, const Nat &_x, const vec &v) {
+  template <typename P, typename F>
+  static P vec_rec(P f, F &&f0, const Nat &_x, const vec &v) {
     return vec_rect<P>(std::move(f), f0, _x, v);
   }
 

@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -76,23 +76,16 @@ struct LocalTailLoopDefault {
   static uint64_t sum_to(uint64_t n);
 
   /// The accumulator is an owned loop variable, rebuilt on every step.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
-  static List<uint64_t> rev_map(F0 &&f, const List<uint64_t> &l) {
-    List<uint64_t> acc = List<uint64_t>::nil();
-    // Tail recursion as a loop.
-    List<uint64_t> cur_acc = std::move(acc);
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, const uint64_t &>
+  static List<uint64_t> rev_map(F &&f, const List<uint64_t> &l) {
+    List<uint64_t> cur_acc = List<uint64_t>::nil();
     const List<uint64_t> *cur_l0 = &l;
-    while (true) {
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l0->v())) {
-        return cur_acc;
-      } else {
-        const auto &[x, r] = std::get<List<uint64_t>::Cons>(cur_l0->v());
-        cur_acc = List<uint64_t>::cons(f(x), std::move(cur_acc));
-        cur_l0 = r.get();
-      }
+    while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l0->v())) {
+      const auto &[x, r] = *c;
+      cur_acc = List<uint64_t>::cons(f(x), std::move(cur_acc));
+      cur_l0 = r.get();
     }
+    return cur_acc;
   }
 };

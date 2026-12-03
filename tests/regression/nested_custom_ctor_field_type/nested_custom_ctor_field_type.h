@@ -3,18 +3,18 @@
 /// A custom constructor nested in another takes the outer one's field type as
 /// its own.
 ///
-/// In run_exc, `Ret (inr (inr a)) : itree E (itree E A + (exc + A))` builds the
-/// inner `inr` at `exc + A`, the outer `inr`'s field. Giving a custom
+/// In `run_exc`, `Ret (inr (inr a)) : itree E (itree E A + (exc + A))` builds
+/// the inner `inr` at `exc + A`, the outer `inr`'s field. Giving a custom
 /// constructor's argument its field's type (rather than the constructor's i-th
 /// type argument) made the inner constructor come out one level too deep:
 ///
 /// Sum\<ITree\<T1\>, Sum\<Dvalue, T1\>\>::inr(Sum\<Dvalue, Sum\<Dvalue,
-/// T1\>\>::inr(a))
+/// T1\>\>::inr(a)).
 ///
-/// and the same for `inl x`. It takes the Params section, and exc over a
+/// and the same for `inl x`. It takes the `Params` section, and `exc` over a
 /// promoted type, to reproduce; a plain `nat + (bool + A)` comes out right.
 ///
-/// Reported by the Vellvm-side session at install \#19, in run_exc
+/// Reported by the Vellvm-side session at install \#19, in `run_exc`
 /// (Semantics/Denotation.v:838), as a regression from 56ea1fc04.
 
 #include <atomic>
@@ -42,9 +42,9 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -101,7 +101,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -126,15 +126,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -142,10 +140,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -188,14 +185,13 @@ public:
 
   explicit Dvalue(DU _v) : v_(_v) {}
 
-  template <typename CraneU>
-  Dvalue(const Dvalue<CraneU> &_other)
+  template <typename U>
+  Dvalue(const Dvalue<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dvalue<CraneU>::DP>(_other.v())) {
-            const auto &[a0] =
-                std::get<typename Dvalue<CraneU>::DP>(_other.v());
+          if (std::holds_alternative<typename Dvalue<U>::DP>(_other.v())) {
+            const auto &[a0] = std::get<typename Dvalue<U>::DP>(_other.v());
             return DP{[&]() -> ptr {
-              if constexpr (crane_convertible<ptr, const CraneU &>) {
+              if constexpr (crane_convertible<ptr, const U &>) {
                 return crane_convert<ptr>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "

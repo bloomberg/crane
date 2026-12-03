@@ -14,11 +14,12 @@ uint64_t FamilyCallResultDeepShape::sz(const FamilyCallResultDeepShape::ty &t,
     const FamilyCallResultDeepShape::ty &a_value = *a;
     return List<FamilyCallResultDeepShape::den>(
         crane::any_cast<List<crane::obj>>(std::move(n)))
-               .template fold_left<uint64_t>(
-        [=, a_value = a_value](uint64_t acc, FamilyCallResultDeepShape::den x) {
-          return acc + sz(a_value, std::move(x));
-        },
-        UINT64_C(0));
+        .template fold_left<uint64_t>(
+            [=, a_value = a_value](uint64_t acc,
+                                   FamilyCallResultDeepShape::den x) {
+              return acc + sz(a_value, std::move(x));
+            },
+            UINT64_C(0));
   }
 }
 

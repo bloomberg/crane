@@ -12,11 +12,13 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -44,6 +46,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -94,10 +104,10 @@ struct FixLetBinderSelfReference {
                       },
                       _pa0);
                 };
-            if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+            if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
               return 0;
             } else {
-              auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v_mut());
+              const auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v());
               return h0(*l0);
             }
           };
@@ -112,10 +122,6 @@ struct FixLetBinderSelfReference {
         }();
       }();
   static inline const uint64_t result =
-      both.first(List<uint64_t>::cons(
-          UINT64_C(4),
-          List<uint64_t>::cons(
-              UINT64_C(5),
-              List<uint64_t>::cons(UINT64_C(6), List<uint64_t>::nil())))) +
-      both.second(List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()));
+      both.first(List<uint64_t>::of({4, 5, 6})) +
+      both.second(List<uint64_t>::cons(1, List<uint64_t>::nil()));
 };

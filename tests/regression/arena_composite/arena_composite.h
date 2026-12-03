@@ -12,12 +12,12 @@
 #include "crane_fn.h"
 #include "small_vector.h"
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -81,24 +81,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -190,7 +183,7 @@ struct Comp {
     Nat esize() const {
       const expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of esize.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const expr *_self;
       };
@@ -213,11 +206,10 @@ struct Comp {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<expr::Lit>(_sv.v())) {
+          if (std::holds_alternative<Lit>(_self->v())) {
             _result = Nat::s(Nat::o());
           } else {
-            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+            const auto &[a, b] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_esize{b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -231,9 +223,7 @@ struct Comp {
           auto [esize_result] =
               std::move(std::get<_after_second_esize>(_popped));
           _stack.pop_back();
-          _result =
-              Nat::s(Nat::o()).add(std::move(esize_result)).add(
-                  std::move(_result));
+          _result = Nat::s(std::move(esize_result)).add(std::move(_result));
         }
       }
       return _result;
@@ -242,7 +232,7 @@ struct Comp {
     Nat eval() const {
       const expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of eval.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const expr *_self;
       };
@@ -264,12 +254,11 @@ struct Comp {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<expr::Lit>(_sv.v())) {
-            const auto &[n] = std::get<expr::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = std::move(n);
           } else {
-            const auto &[a, b] = std::get<expr::Add>(_sv.v());
+            const auto &[a, b] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_eval{b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -288,17 +277,17 @@ struct Comp {
       return _result;
     }
 
-    template <typename P, typename F0, typename F1>
-    P expr_rec(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+    P expr_rec(F &&f, G &&f0) const {
       return this->template expr_rect<P>(f, f0);
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const Nat &>
-    P expr_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const Nat &>
+    P expr_rect(F &&f, G &&f0) const {
       const expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of expr_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const expr *_self;
       };
@@ -324,12 +313,11 @@ struct Comp {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<expr::Lit>(_sv.v())) {
-            const auto &[n] = std::get<expr::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = f(n);
           } else {
-            const auto &[e0, e1] = std::get<expr::Add>(_sv.v());
+            const auto &[e0, e1] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_expr_rect{e0, e1.get()});
             _stack.emplace_back(_call{e0.get()});
           }
@@ -342,10 +330,10 @@ struct Comp {
               _after_second_expr_rect{std::move(e0), &e1, std::move(_result)});
           _stack.emplace_back(_call{e1_ptr});
         } else {
-          auto [e0, e1_ptr, expr_rect_result] =
+          const expr &e1 = *std::get<_after_second_expr_rect>(_popped).e1;
+          auto [e0, _, expr_rect_result] =
               std::move(std::get<_after_second_expr_rect>(_popped));
           _stack.pop_back();
-          const expr &e1 = *e1_ptr;
           _result =
               f0(*e0, std::move(expr_rect_result), e1, std::move(_result));
         }
@@ -437,7 +425,7 @@ struct Comp {
     Nat size() const {
       const avl *_self = this;
 
-      // Explicit stack for the non-tail recursion of size.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const avl *_self;
       };
@@ -459,11 +447,10 @@ struct Comp {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<avl::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = Nat::o();
           } else {
-            const auto &[l, _, _, r, _] = std::get<avl::Node>(_sv.v());
+            const auto &[l, _, _, r, _] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_size{r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -476,53 +463,46 @@ struct Comp {
         } else {
           auto [size_result] = std::move(std::get<_after_second_size>(_popped));
           _stack.pop_back();
-          _result =
-              Nat::s(Nat::o()).add(std::move(size_result)).add(
-                  std::move(_result));
+          _result = Nat::s(std::move(size_result)).add(std::move(_result));
         }
       }
       return _result;
     }
 
     expr find(const Nat &k) const {
-      // Tail recursion as a loop.
       const avl *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<avl::Leaf>(_sv.v())) {
-          return expr::lit(Nat::o());
-        } else {
-          const auto &[l, k_, v_, r, _] = std::get<avl::Node>(_sv.v());
-          switch (PeanoNat::ltb(k, k_)) {
+      while (const auto *n = std::get_if<Node>(&cur->v())) {
+        const auto &[l, k_, v_, r, _] = *n;
+        switch (PeanoNat::ltb(k, k_)) {
+        case Bool_::TRUE_: {
+          cur = l.get();
+          break;
+        }
+        case Bool_::FALSE_: {
+          switch (PeanoNat::ltb(k_, k)) {
           case Bool_::TRUE_: {
-            cur = l.get();
+            cur = r.get();
             break;
           }
           case Bool_::FALSE_: {
-            switch (PeanoNat::ltb(k_, k)) {
-            case Bool_::TRUE_: {
-              cur = r.get();
-              break;
-            }
-            case Bool_::FALSE_: {
-              return v_;
-            }
-            default:
-              std::unreachable();
-            }
-            break;
+            return v_;
           }
           default:
             std::unreachable();
           }
+          break;
+        }
+        default:
+          std::unreachable();
         }
       }
+      return expr::lit(Nat::o());
     }
 
     avl insert(const Nat &k, const expr &v) const {
       const avl *_self = this;
 
-      // Explicit stack for the non-tail recursion of insert.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const avl *_self;
       };
@@ -548,11 +528,10 @@ struct Comp {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<avl::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = avl::leaf().mk(k, v, avl::leaf());
           } else {
-            const auto &[l, k_, v_, r, h] = std::get<avl::Node>(_sv.v());
+            const auto &[l, k_, v_, r, h] = std::get<Node>(_self->v());
             switch (PeanoNat::ltb(k, k_)) {
             case Bool_::TRUE_: {
               _stack.emplace_back(_after_insert{k_, v_, r});
@@ -620,46 +599,42 @@ struct Comp {
     }
 
     avl rotate_left(const Nat &k, const expr &v, const avl &r) const {
-      if (std::holds_alternative<avl::Leaf>(r.v())) {
+      if (std::holds_alternative<Leaf>(r.v())) {
         return this->mk(k, v, r);
-      } else {
-        const auto &[rl, rk, rv, rr, _] = std::get<avl::Node>(r.v());
-        return this->mk(k, v, *rl).mk(rk, rv, *rr);
       }
+      const auto &[rl, rk, rv, rr, _] = std::get<Node>(r.v());
+      return this->mk(k, v, *rl).mk(rk, rv, *rr);
     }
 
     avl rotate_right(const Nat &k, const expr &v, const avl &r) const {
-      if (std::holds_alternative<avl::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return this->mk(k, v, r);
-      } else {
-        const auto &[ll, lk, lv, lr, _] = std::get<avl::Node>(this->v());
-        return ll->mk(lk, lv, lr->mk(k, v, r));
       }
+      const auto &[ll, lk, lv, lr, _] = std::get<Node>(this->v());
+      return ll->mk(lk, lv, lr->mk(k, v, r));
     }
 
     avl mk(const Nat &k, const expr &v, const avl &r) const {
-      return avl::node(
-          crane::shared_child(this), k, v, r,
-          Nat::s(Nat::o()).add(PeanoNat::max(this->height(), r.height())));
+      return avl::node(crane::shared_child(this), k, v, r,
+                       Nat::s(PeanoNat::max(this->height(), r.height())));
     }
 
     Nat height() const {
-      if (std::holds_alternative<avl::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return Nat::o();
-      } else {
-        const auto &[_, _, _, _, h] = std::get<avl::Node>(this->v());
-        return h;
       }
+      const auto &[_, _, _, _, h] = std::get<Node>(this->v());
+      return h;
     }
 
-    template <typename P, typename F1> P avl_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P avl_rec(P f, F &&f0) const {
       return this->template avl_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P avl_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P avl_rect(P f, F &&f0) const {
       const avl *_self = this;
 
-      // Explicit stack for the non-tail recursion of avl_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const avl *_self;
       };
@@ -691,11 +666,10 @@ struct Comp {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<avl::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[a0, n, e, a1, n0] = std::get<avl::Node>(_sv.v());
+            const auto &[a0, n, e, a1, n0] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_avl_rect{a0, n, e, a1.get(), n0});
             _stack.emplace_back(_call{a0.get()});
           }
@@ -709,10 +683,10 @@ struct Comp {
                                      &a1, std::move(n0), std::move(_result)});
           _stack.emplace_back(_call{a1_ptr});
         } else {
-          auto [a0, n, e, a1_ptr, n0, avl_rect_result] =
+          const avl &a1 = *std::get<_after_second_avl_rect>(_popped).a1;
+          auto [a0, n, e, _, n0, avl_rect_result] =
               std::move(std::get<_after_second_avl_rect>(_popped));
           _stack.pop_back();
-          const avl &a1 = *a1_ptr;
           _result = f0(*a0, std::move(avl_rect_result), n, e, a1,
                        std::move(_result), n0);
         }

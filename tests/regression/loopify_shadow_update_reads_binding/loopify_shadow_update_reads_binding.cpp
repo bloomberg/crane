@@ -2,7 +2,6 @@
 
 uint64_t LoopifyShadowUpdateReadsBinding::apply_n(
     uint64_t n, uint64_t v, const List<crane::fn<uint64_t(uint64_t)>> &fs) {
-  // Tail recursion as a loop.
   List<crane::fn<uint64_t(uint64_t)>> cur_fs = fs;
   while (n != 0) {
     uint64_t m = n - 1;

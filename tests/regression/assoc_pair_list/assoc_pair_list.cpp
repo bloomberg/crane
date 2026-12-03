@@ -8,8 +8,7 @@ AssocPairList::t AssocPairList::wrap(uint64_t k, const AssocPairList::t &acc) {
 
 uint64_t AssocPairList::count(const AssocPairList::t &x) {
   const auto &[l] = std::get<AssocPairList::t::Node>(x.v());
-  const List<std::pair<uint64_t, AssocPairList::t>> &l_value = *l;
-  return l_value.template fold_left<uint64_t>(
+  return l->template fold_left<uint64_t>(
       [](uint64_t a, const std::pair<uint64_t, AssocPairList::t> &p) {
         return a + count(p.second);
       },

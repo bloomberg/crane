@@ -41,7 +41,7 @@ struct DependentTemplateStress {
       return v;
     }
 
-    constexpr static typename C::template t<uint64_t> complex_use(uint64_t x) {
+    static constexpr typename C::template t<uint64_t> complex_use(uint64_t x) {
       return C::template singleton<uint64_t>(x);
     }
   };

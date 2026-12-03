@@ -12,9 +12,9 @@
 
 template <typename G = void, typename A = void> using edge = crane::obj;
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -71,7 +71,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,17 +95,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -152,35 +151,27 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// filter
-  template <typename F0> List<A> filter(F0 &&f) const {
+  /// `filter`.
+  template <typename F> List<A> filter(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<A>::nil();
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        if (f(x)) {
-          auto _cell = typename List<A>::Cons(x, nullptr);
-          List<A> &_node =
-              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          cur = l0.get();
-          continue;
-        }
-        cur = l0.get();
-        continue;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[x, l0] = *c;
+      if (f(x)) {
+        auto _cell = Cons(x, nullptr);
+        List<A> &_node =
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Cons>(_node.v_mut()).l;
       }
+      cur = l0.get();
     }
+    auto _value = List<A>::nil();
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -189,7 +180,7 @@ template <typename A> struct Directed;
 template <typename A> struct UndirectedEdge;
 template <typename A> struct Undirected;
 struct NatEq;
-/// Decidable equality via a boolean function Graph::eqb.
+/// Decidable equality via a boolean function `Graph::eqb`.
 template <typename I, typename A>
 concept Eq = requires {
   { I::eqb(std::declval<A>(), std::declval<A>()) } -> std::convertible_to<bool>;
@@ -216,24 +207,24 @@ concept Graph = requires {
   } -> std::convertible_to<List<typename I::edge>>;
 };
 
-/// An edge in a directed graph, from Graph::edge_from to Graph::edge_to.
+/// An edge in a directed graph, from `Graph::edge_from` to `Graph::edge_to`.
 template <typename A> struct DirectedEdge {
   A edge_from;
   A edge_to;
 
   // ACCESSORS
-  template <typename CraneU> operator DirectedEdge<CraneU>() const {
-    return {[&]() -> CraneU {
-              if constexpr (crane_convertible<CraneU, const A &>) {
-                return crane_convert<CraneU>(edge_from);
+  template <typename U> operator DirectedEdge<U>() const {
+    return {[&]() -> U {
+              if constexpr (crane_convertible<U, const A &>) {
+                return crane_convert<U>(edge_from);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU {
-              if constexpr (crane_convertible<CraneU, const A &>) {
-                return crane_convert<CraneU>(edge_to);
+            [&]() -> U {
+              if constexpr (crane_convertible<U, const A &>) {
+                return crane_convert<U>(edge_to);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -248,23 +239,23 @@ bool directed_originates(const T1 &a, const DirectedEdge<T1> &e) {
   return EqI::eqb(e.edge_from, a);
 }
 
-/// A directed graph storing its Graph::directed_nodes and
-/// Graph::directed_edges.
+/// A directed graph storing its `Graph::directed_nodes` and
+/// `Graph::directed_edges`.
 template <typename A> struct Directed {
   List<A> directed_nodes;
   List<DirectedEdge<A>> directed_edges;
 
   // ACCESSORS
-  template <typename CraneU> operator Directed<CraneU>() const {
-    return {crane_convert<List<CraneU>>(directed_nodes),
-            crane_convert<List<DirectedEdge<CraneU>>>(directed_edges)};
+  template <typename U> operator Directed<U>() const {
+    return {crane_convert<List<U>>(directed_nodes),
+            crane_convert<List<DirectedEdge<U>>>(directed_edges)};
   }
 };
 
 template <typename EqI, typename T1>
   requires Eq<EqI, T1>
 struct DirectedGraph {
-  template <typename CraneA0> using G = Directed<CraneA0>;
+  template <typename A0> using G = Directed<A0>;
   using edge = DirectedEdge<T1>;
 
   static Directed<T1> empty() {
@@ -291,25 +282,25 @@ struct DirectedGraph {
   }
 };
 
-/// An edge in an undirected graph connecting Graph::edge_first and
-/// Graph::edge_second.
+/// An edge in an undirected graph connecting `Graph::edge_first` and
+/// `Graph::edge_second`.
 template <typename A> struct UndirectedEdge {
   A edge_first;
   A edge_second;
 
   // ACCESSORS
-  template <typename CraneU> operator UndirectedEdge<CraneU>() const {
-    return {[&]() -> CraneU {
-              if constexpr (crane_convertible<CraneU, const A &>) {
-                return crane_convert<CraneU>(edge_first);
+  template <typename U> operator UndirectedEdge<U>() const {
+    return {[&]() -> U {
+              if constexpr (crane_convertible<U, const A &>) {
+                return crane_convert<U>(edge_first);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU {
-              if constexpr (crane_convertible<CraneU, const A &>) {
-                return crane_convert<CraneU>(edge_second);
+            [&]() -> U {
+              if constexpr (crane_convertible<U, const A &>) {
+                return crane_convert<U>(edge_second);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -329,16 +320,16 @@ template <typename A> struct Undirected {
   List<UndirectedEdge<A>> undirected_edges;
 
   // ACCESSORS
-  template <typename CraneU> operator Undirected<CraneU>() const {
-    return {crane_convert<List<CraneU>>(undirected_nodes),
-            crane_convert<List<UndirectedEdge<CraneU>>>(undirected_edges)};
+  template <typename U> operator Undirected<U>() const {
+    return {crane_convert<List<U>>(undirected_nodes),
+            crane_convert<List<UndirectedEdge<U>>>(undirected_edges)};
   }
 };
 
 template <typename EqI, typename T1>
   requires Eq<EqI, T1>
 struct UndirectedGraph {
-  template <typename CraneA0> using G = Undirected<CraneA0>;
+  template <typename A0> using G = Undirected<A0>;
   using edge = UndirectedEdge<T1>;
 
   static Undirected<T1> empty() {
@@ -371,7 +362,7 @@ struct UndirectedGraph {
 bool nat_eqb(const Nat &n, const Nat &m);
 
 struct NatEq {
-  static bool eqb(Nat a0, Nat a1) { return nat_eqb(a0, a1); }
+  static bool eqb(Nat n, Nat m) { return nat_eqb(n, m); }
 };
 
 static_assert(Eq<NatEq, Nat>);

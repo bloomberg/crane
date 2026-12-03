@@ -81,17 +81,15 @@ struct RecordMediatedDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P t_rect(P f, F1 &&f0, const t &t0) {
+  template <typename P, typename F> static P t_rect(P f, F &&f0, const t &t0) {
     if (std::holds_alternative<t::Stop>(t0.v())) {
       return f;
-    } else {
-      const auto &[c] = std::get<t::More>(t0.v());
-      return f0(*c);
     }
+    const auto &[c] = std::get<t::More>(t0.v());
+    return f0(*c);
   }
 
-  template <typename P, typename F1> static P t_rec(P f, F1 &&f0, const t &t0) {
+  template <typename P, typename F> static P t_rec(P f, F &&f0, const t &t0) {
     return t_rect<P>(std::move(f), f0, t0);
   }
 

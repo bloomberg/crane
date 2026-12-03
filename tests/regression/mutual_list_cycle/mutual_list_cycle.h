@@ -10,9 +10,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -74,29 +74,22 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -120,17 +113,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -184,12 +176,12 @@ struct branch;
 
 /// A mutual inductive group whose cycle runs through a container.
 ///
-/// tree holds its children as a `list branch`, and branch holds a tree back.
-/// Neither struct can be written whole before the other: `Tree::leaf` takes a
-/// `List<Branch>` by value, which instantiates `List<Branch>` and so needs
-/// `Branch` complete, while `Branch::branch0` takes a `Tree` by value and needs
-/// `Tree` complete. The members that cross the cycle are written after the
-/// whole group, which is the order that exists.
+/// `tree` holds its children as a `list branch`, and `branch` holds a `tree`
+/// back. Neither struct can be written whole before the other: `Tree::leaf`
+/// takes a `List<Branch>` by value, which instantiates `List<Branch>` and so
+/// needs `Branch` complete, while `Branch::branch0` takes a `Tree` by value and
+/// needs `Tree` complete. The members that cross the cycle are written after
+/// the whole group, which is the order that exists.
 ///
 /// The group is at the top level on purpose: inside a module a nested class's
 /// member bodies are only compiled once the enclosing class is complete, so the
@@ -271,11 +263,10 @@ inline Nat Tree::tree_size() const {
       [](auto &_self_branches_size, const List<Branch> &l) -> Nat {
         if (std::holds_alternative<List<Branch>::Nil>(l.v())) {
           return Nat::o();
-        } else {
-          const auto &[b, rest] = std::get<List<Branch>::Cons>(l.v());
-          return b.branch_size().add(
-              _self_branches_size(_self_branches_size, *rest));
         }
+        const auto &[b, rest] = std::get<List<Branch>::Cons>(l.v());
+        return b.branch_size().add(
+            _self_branches_size(_self_branches_size, *rest));
       };
   auto branches_size = [&](const List<Branch> &l) -> Nat {
     return branches_size_impl(branches_size_impl, l);

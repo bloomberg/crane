@@ -5,7 +5,9 @@
 #include <atomic>
 #include <concepts>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -24,7 +26,7 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -48,17 +50,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -74,6 +75,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -105,48 +114,38 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  /// An alternative tail-recursive definition for reverse
+  /// An alternative tail-recursive definition for reverse.
   List<A> rev_append(List<A> l_) const {
-    // Tail recursion as a loop.
     const List<A> *cur = this;
     List<A> cur_l_ = std::move(l_);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_l_;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_l_ = List<A>::cons(a, std::move(cur_l_));
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      cur = l0.get();
+      cur_l_ = List<A>::cons(a, std::move(cur_l_));
     }
+    return cur_l_;
   }
 };
 
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 /// `map_monad_acc` (Vellvm's `ListUtil.map_monad_acc`) is a local `fix` whose
@@ -179,10 +178,10 @@ struct LocalFixEscapesByRef {
     // ACCESSORS
     res<A> clone() const { return {s, a}; }
 
-    template <typename CraneU> operator res<CraneU>() const {
-      return {s, [&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(a);
+    template <typename U> operator res<U>() const {
+      return {s, [&]() -> U {
+        if constexpr (crane_convertible<U, const A &>) {
+          return crane_convert<U>(a);
         } else {
           throw std::logic_error("unreachable: inactive constructor field at "
                                  "this instantiation");
@@ -194,15 +193,15 @@ struct LocalFixEscapesByRef {
     static res<A> res0(uint64_t s, A a) { return {s, std::move(a)}; }
   };
 
-  template <typename A, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &, const A &>
-  static P res_rect(F0 &&f, const res<A> &r) {
+  template <typename A, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &, const A &>
+  static P res_rect(F &&f, const res<A> &r) {
     const auto &[s, a] = r;
     return f(s, a);
   }
 
-  template <typename A, typename P, typename F0>
-  static P res_rec(F0 &&f, const res<A> &r) {
+  template <typename A, typename P, typename F>
+  static P res_rec(F &&f, const res<A> &r) {
     return res_rect<A, P>(f, r);
   }
 
@@ -210,23 +209,23 @@ struct LocalFixEscapesByRef {
     crane::fn<res<A>(uint64_t)> runst;
 
     // ACCESSORS
-    template <typename CraneU> operator st<CraneU>() const {
-      return {crane_convert<crane::fn<res<CraneU>(uint64_t)>>(runst)};
+    template <typename U> operator st<U>() const {
+      return {crane_convert<crane::fn<res<U>(uint64_t)>>(runst)};
     }
   };
 
   struct Monad_st {
-    template <typename CraneA0> using m = st<CraneA0>;
+    template <typename A0> using m = st<A0>;
 
-    template <typename CraneA0> static st<CraneA0> ret(CraneA0 x) {
-      return st<CraneA0>{[=, x = std::move(x)](uint64_t s) {
+    template <typename A0> static st<A0> ret(A0 x) {
+      return st<A0>{[=, x = std::move(x)](uint64_t s) {
         return res<crane::obj>::res0(s, x);
       }};
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static st<CraneA1> bind(st<CraneA0> m, crane::fn<st<CraneA1>(CraneA0)> k) {
-      return st<CraneA1>{[=, k = std::move(k), m = std::move(m)](uint64_t s) {
+    template <typename A0, typename A1>
+    static st<A1> bind(st<A0> m, crane::fn<st<A1>(A0)> k) {
+      return st<A1>{[=, k = std::move(k), m = std::move(m)](uint64_t s) {
         const auto &_sv = m.runst(s);
         const auto &[s_, a] = _sv;
         return k(a).runst(s_);
@@ -236,24 +235,22 @@ struct LocalFixEscapesByRef {
 
   static_assert(Monad<Monad_st>);
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<st<B>, const F0 &, A &&>
-  static st<List<B>> map_monad_acc(F0 &&f, const List<A> &l) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<st<B>, const F &, A &&>
+  static st<List<B>> map_monad_acc(F &&f, const List<A> &l) {
     auto loop_impl =
         [=](auto &_self_loop, List<B> acc, List<A> l0) -> st<List<B>> {
-          if (std::holds_alternative<typename List<A>::Nil>(l0.v_mut())) {
+          if (std::holds_alternative<typename List<A>::Nil>(l0.v())) {
             return Monad_st::template ret<List<B>>(
                 acc.rev_append(List<B>::nil()));
-          } else {
-            auto &[a, l_] = std::get<typename List<A>::Cons>(l0.v_mut());
-            const List<A> &l_value_ = *l_;
-            return Monad_st::template bind<B, List<B>>(
-                f(std::move(a)),
-                [=, l_value_ = l_value_, acc = std::move(acc)](const B &b) {
-                  return _self_loop(_self_loop, List<B>::cons(b, acc),
-                                    l_value_);
-                });
           }
+          auto &[a, l_] = std::get<typename List<A>::Cons>(l0.v_mut());
+          const List<A> &l_value_ = *l_;
+          return Monad_st::template bind<B, List<B>>(
+              f(std::move(a)),
+              [=, l_value_ = l_value_, acc = std::move(acc)](const B &b) {
+                return _self_loop(_self_loop, List<B>::cons(b, acc), l_value_);
+              });
         };
     List<B> acc0 = List<B>::nil();
     List<A> l1 = l;
@@ -270,8 +267,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

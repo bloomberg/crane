@@ -6,28 +6,28 @@
 ///
 /// Three distinct defects, all from the same definition:
 ///
-/// 1. defined_intrinsics is emitted as
+/// 1. `defined_intrinsics` is emitted as
 ///
-/// template \<Params _tcI0\> intrinsic_definitions\<T1\> defined_intrinsics()
+/// template \<Params _tcI0\> intrinsic_definitions\<T1\> defined_intrinsics().
 ///
 /// -- the return type names `T1` but the head never declares it:
 ///
-/// error: use of undeclared identifier 'T1'
+/// error: use of undeclared identifier 'T1'.
 ///
 /// The call site does pass it, `defined_intrinsics<_tcI0, FailE>()`, so the
 /// head is one parameter short of the call.
 ///
-/// 2. The alias intrinsic_definitions is declared higher-kinded,
+/// 2. The alias `intrinsic_definitions` is declared higher-kinded,
 ///
 /// template \<template \<typename\> class e\> using intrinsic_definitions =
 /// List\<std::pair\<Nat, semantic_function\<e\>\>\>;
 ///
 /// yet every use passes a plain type (`intrinsic_definitions<FailE>`).
-/// semantic_function right above it gets the correct
+/// `semantic_function` right above it gets the correct
 /// `template <typename e = void>`, so the two aliases disagree about the kind
 /// of the same Rocq parameter.
 ///
-/// 3. one declares `template <Params _tcI0, typename T1>` but is called as
+/// 3. `one` declares `template <Params _tcI0, typename T1>` but is called as
 /// `one<_tcI0>()`, dropping the event argument.
 ///
 /// Both aliases are phantom in `E`: it occurs only under `itree`, which the
@@ -57,9 +57,9 @@ concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -116,7 +116,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -140,17 +140,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "

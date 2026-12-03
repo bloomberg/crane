@@ -5,7 +5,7 @@ uint64_t FrameSaveClosureCapturedRef::g(
     uint64_t i) {
   uint64_t k = 3;
 
-  // Explicit stack for the non-tail recursion of h5.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t k;
   };
@@ -31,7 +31,6 @@ uint64_t FrameSaveClosureCapturedRef::g(
             std::make_shared<std::pair<uint64_t, uint64_t>>(
                 std::make_pair(i, UINT64_C(0)));
         auto h11 = [&](uint64_t j) -> uint64_t {
-          // Tail recursion as a loop.
           while (j != 0) {
             uint64_t j_ = j - 1;
             auto [_, _] = (*q)[0];

@@ -1,7 +1,7 @@
 #include "loopify_nested_constructs.h"
 
 uint64_t LoopifyNestedConstructs::multi_let(uint64_t n) {
-  // Explicit stack for the non-tail recursion of multi_let.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -38,7 +38,6 @@ uint64_t LoopifyNestedConstructs::multi_let(uint64_t n) {
 }
 
 uint64_t LoopifyNestedConstructs::nested_if_fuel(uint64_t fuel, uint64_t n) {
-  // Tail recursion as a loop.
   while (fuel != 0) {
     uint64_t fuel_ = fuel - 1;
     if (n <= 0) {
@@ -66,7 +65,7 @@ uint64_t LoopifyNestedConstructs::nested_if(uint64_t n) {
 }
 
 uint64_t LoopifyNestedConstructs::deep_nest(uint64_t n) {
-  // Explicit stack for the non-tail recursion of deep_nest.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -99,7 +98,7 @@ uint64_t LoopifyNestedConstructs::deep_nest(uint64_t n) {
 }
 
 uint64_t LoopifyNestedConstructs::let_nested(uint64_t n) {
-  // Explicit stack for the non-tail recursion of let_nested.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -135,7 +134,7 @@ uint64_t LoopifyNestedConstructs::let_nested(uint64_t n) {
 }
 
 uint64_t LoopifyNestedConstructs::mod_pattern_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack for the non-tail recursion of mod_pattern_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t fuel;
@@ -162,15 +161,14 @@ uint64_t LoopifyNestedConstructs::mod_pattern_fuel(uint64_t fuel, uint64_t n) {
           _result = 1;
         } else {
           _stack.emplace_back(_after_mod_pattern_fuel{n});
-          _stack.emplace_back(
-              _call{std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
+          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
         }
       }
     } else {
       auto [n] = std::move(std::get<_after_mod_pattern_fuel>(_popped));
       _stack.pop_back();
-      auto _once1 = 1 + _result;
-      _result = (_once1 != 0 ? n % _once1 : n);
+      auto add1 = 1 + _result;
+      _result = (add1 != 0 ? n % add1 : n);
     }
   }
   return _result;
@@ -182,7 +180,7 @@ uint64_t LoopifyNestedConstructs::mod_pattern(uint64_t n) {
 
 std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
 LoopifyNestedConstructs::tuple_constr(uint64_t n) {
-  // Explicit stack for the non-tail recursion of tuple_constr.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -220,7 +218,7 @@ LoopifyNestedConstructs::tuple_constr(uint64_t n) {
 }
 
 uint64_t LoopifyNestedConstructs::alternating_ops(uint64_t n) {
-  // Explicit stack for the non-tail recursion of alternating_ops.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -268,7 +266,7 @@ uint64_t LoopifyNestedConstructs::alternating_ops(uint64_t n) {
 }
 
 bool LoopifyNestedConstructs::chained_comp_fuel(uint64_t fuel, uint64_t n) {
-  // Explicit stack for the non-tail recursion of chained_comp_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t fuel;
@@ -301,8 +299,7 @@ bool LoopifyNestedConstructs::chained_comp_fuel(uint64_t fuel, uint64_t n) {
           _result = true;
         } else {
           _stack.emplace_back(_after_first_chained_comp_fuel{n, fuel_});
-          _stack.emplace_back(
-              _call{std::sub_sat<uint64_t>(n, UINT64_C(1)), fuel_});
+          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_chained_comp_fuel>(_popped)) {
@@ -310,7 +307,7 @@ bool LoopifyNestedConstructs::chained_comp_fuel(uint64_t fuel, uint64_t n) {
           std::move(std::get<_after_first_chained_comp_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_chained_comp_fuel{_result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, UINT64_C(2)), fuel_});
+      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
     } else {
       auto [chained_comp_fuel_result] =
           std::move(std::get<_after_second_chained_comp_fuel>(_popped));
@@ -329,7 +326,7 @@ uint64_t LoopifyNestedConstructs::chained_comp(uint64_t n) {
 }
 
 uint64_t LoopifyNestedConstructs::compute_with_lets(uint64_t n) {
-  // Explicit stack for the non-tail recursion of compute_with_lets.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -381,7 +378,7 @@ uint64_t LoopifyNestedConstructs::compute_with_lets(uint64_t n) {
 }
 
 uint64_t LoopifyNestedConstructs::nested_match(uint64_t n) {
-  // Explicit stack for the non-tail recursion of nested_match.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

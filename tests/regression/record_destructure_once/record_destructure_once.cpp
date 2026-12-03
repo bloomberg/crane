@@ -2,7 +2,7 @@
 
 RecordDestructureOnce::triple RecordDestructureOnce::count(uint64_t n) {
   if (n == 0) {
-    return triple{UINT64_C(0), UINT64_C(0), UINT64_C(0)};
+    return triple{0, 0, 0};
   }
   uint64_t m = n - 1;
   auto _cs = count(m);

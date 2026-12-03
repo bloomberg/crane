@@ -4,7 +4,7 @@
 #include <concepts>
 #include <utility>
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 template <typename I, typename A>
 concept Factory = requires {
@@ -13,7 +13,7 @@ concept Factory = requires {
 
 struct TypeclassMethodFunctionReturnProbe {
   struct boolFactory {
-    constexpr static Bool_ make(Bool_ x, Bool_ y) {
+    static constexpr Bool_ make(Bool_ x, Bool_ y) {
       switch (x) {
       case Bool_::TRUE_: {
         return y;

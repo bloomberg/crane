@@ -22,11 +22,11 @@ struct Rank2AliasDefinitionAsValue {
   using clist =
       crane::fn<crane::obj(crane::fn<crane::obj(A, crane::obj)>, crane::obj)>;
 
-  template <typename A, typename R, typename F0> static R cnil(F0 &&, R n) {
+  template <typename A, typename R, typename F> static R cnil(F &&, R n) {
     return n;
   }
 
-  template <typename F0> static uint64_t csum(F0 &&l) {
+  template <typename F> static uint64_t csum(F &&l) {
     return l(
         std::type_identity<uint64_t>{},
         [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
@@ -36,18 +36,18 @@ struct Rank2AliasDefinitionAsValue {
   using nfold = crane::fn<
       crane::obj(crane::fn<crane::obj(uint64_t, crane::obj)>, crane::obj)>;
 
-  template <typename R, typename F0> static R fnil(F0 &&, R n) { return n; }
+  template <typename R, typename F> static R fnil(F &&, R n) { return n; }
 
-  template <typename F0> static uint64_t fsum(F0 &&l) { return csum(l); }
+  template <typename F> static uint64_t fsum(F &&l) { return csum(l); }
 
   template <typename A>
   using box = crane::fn<crane::obj(crane::fn<crane::obj(A)>)>;
 
-  template <typename R, typename F0> static R bnat(F0 &&k) {
+  template <typename R, typename F> static R bnat(F &&k) {
     return k(UINT64_C(3));
   }
 
-  template <typename F0> static uint64_t unbox(F0 &&b) {
+  template <typename F> static uint64_t unbox(F &&b) {
     return b(std::type_identity<uint64_t>{}, [](uint64_t x) { return x; });
   }
 

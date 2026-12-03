@@ -12,11 +12,9 @@ ReuseMapTypeChange::build(uint64_t n, ReuseMapTypeChange::lst<uint64_t> acc) {
 uint64_t ReuseMapTypeChange::suml(const ReuseMapTypeChange::lst<uint64_t> &l) {
   if (std::holds_alternative<ReuseMapTypeChange::lst<uint64_t>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[x, t] =
-        std::get<ReuseMapTypeChange::lst<uint64_t>::Cons>(l.v());
-    return x + suml(*t);
   }
+  const auto &[x, t] = std::get<ReuseMapTypeChange::lst<uint64_t>::Cons>(l.v());
+  return x + suml(*t);
 }
 
 uint64_t ReuseMapTypeChange::go1(uint64_t n) {

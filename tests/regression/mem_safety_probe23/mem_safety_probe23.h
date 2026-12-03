@@ -98,9 +98,9 @@ struct MemSafetyProbe23 {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -126,9 +126,8 @@ struct MemSafetyProbe23 {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -137,18 +136,17 @@ struct MemSafetyProbe23 {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, n, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, n, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, n, t1_ptr, tree_rect_result] =
+        const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, n, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
@@ -156,8 +154,8 @@ struct MemSafetyProbe23 {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -168,18 +166,18 @@ struct MemSafetyProbe23 {
   /// Loopifier must handle: owned param + pointer-safe children.
   static std::pair<tree, uint64_t> sum_with_original(const tree &t);
   static inline const uint64_t test_sum_with_original = []() {
-    std::pair<tree, uint64_t> r = sum_with_original(tree::node(
-        tree::node(tree::leaf(), UINT64_C(3), tree::leaf()), UINT64_C(7),
-        tree::node(tree::leaf(), UINT64_C(11), tree::leaf())));
+    std::pair<tree, uint64_t> r = sum_with_original(
+        tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                   tree::node(tree::leaf(), 11, tree::leaf())));
     return r.second + tree_sum(std::move(r.first));
   }();
   /// TEST 2: Return a PAIR of the original tree and a transformed copy. Forces
   /// tree to be owned; two recursive calls on children.
   static std::pair<tree, tree> dup_and_double(const tree &t);
   static inline const uint64_t test_dup_and_double = []() {
-    std::pair<tree, tree> r = dup_and_double(tree::node(
-        tree::node(tree::leaf(), UINT64_C(3), tree::leaf()), UINT64_C(5),
-        tree::node(tree::leaf(), UINT64_C(7), tree::leaf())));
+    std::pair<tree, tree> r =
+        dup_and_double(tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 5,
+                                  tree::node(tree::leaf(), 7, tree::leaf())));
     return tree_sum(std::move(r.first)) + tree_sum(std::move(r.second));
   }();
   /// TEST 3: Store children in result alongside recursive processing. l and r
@@ -189,9 +187,9 @@ struct MemSafetyProbe23 {
   static std::pair<std::pair<tree, tree>, uint64_t>
   collect_children(const tree &t);
   static inline const uint64_t test_collect_children = []() {
-    auto [p, s] = collect_children(tree::node(
-        tree::node(tree::leaf(), UINT64_C(2), tree::leaf()), UINT64_C(5),
-        tree::node(tree::leaf(), UINT64_C(8), tree::leaf())));
+    auto [p, s] = collect_children(
+        tree::node(tree::node(tree::leaf(), 2, tree::leaf()), 5,
+                   tree::node(tree::leaf(), 8, tree::leaf())));
     auto [left_child, right_child] = std::move(p);
     return tree_sum(left_child) + tree_sum(right_child) + s;
   }();
@@ -200,11 +198,10 @@ struct MemSafetyProbe23 {
   /// Two recursive calls on children.
   static std::pair<tree, uint64_t> sum_with_acc(const tree &t, uint64_t acc);
   static inline const uint64_t test_sum_with_acc = []() {
-    std::pair<tree, uint64_t> r = sum_with_acc(
-        tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                   UINT64_C(2),
-                   tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-        0);
+    std::pair<tree, uint64_t> r =
+        sum_with_acc(tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                                tree::node(tree::leaf(), 3, tree::leaf())),
+                     0);
     return r.second + tree_sum(std::move(r.first));
   }();
   /// TEST 5: Function using tree_sum on children INSIDE the same expression as
@@ -212,9 +209,9 @@ struct MemSafetyProbe23 {
   /// operations happen on the same tree.
   static std::pair<uint64_t, uint64_t> interleaved_ops(const tree &t);
   static inline const uint64_t test_interleaved_ops = []() {
-    std::pair<uint64_t, uint64_t> r = interleaved_ops(tree::node(
-        tree::node(tree::leaf(), UINT64_C(2), tree::leaf()), UINT64_C(5),
-        tree::node(tree::leaf(), UINT64_C(3), tree::leaf())));
+    std::pair<uint64_t, uint64_t> r =
+        interleaved_ops(tree::node(tree::node(tree::leaf(), 2, tree::leaf()), 5,
+                                   tree::node(tree::leaf(), 3, tree::leaf())));
     return r.first + r.second;
   }();
   /// TEST 6: Nested tree type — tree of trees. Tests clone correctness for
@@ -222,24 +219,23 @@ struct MemSafetyProbe23 {
   static uint64_t flatten_tree_of_trees(const tree &t, const tree &inner);
   static inline const uint64_t test_flatten_tree_of_trees =
       flatten_tree_of_trees(
-          tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                     UINT64_C(2),
-                     tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-          tree::node(tree::leaf(), UINT64_C(10), tree::leaf()));
+          tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                     tree::node(tree::leaf(), 3, tree::leaf())),
+          tree::node(tree::leaf(), 10, tree::leaf()));
   /// TEST 7: Two recursive calls where one takes a CONSTRUCTED tree with t
   /// embedded AND another takes a child of t. Forces t to NOT be pointer-safe.
   /// The After frame saves state for the child-based call.
   static uint64_t mixed_recurse(const tree &t, uint64_t n);
   static inline const uint64_t test_mixed_recurse =
-      mixed_recurse(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()), 1);
+      mixed_recurse(tree::node(tree::leaf(), 5, tree::leaf()), 1);
   /// TEST 8: Three-way split: function returns original tree AND uses tree_size
   /// on children. Forces tree owned; exercises the interplay between clone,
   /// move, and raw pointer in continuation frames.
   static std::pair<tree, uint64_t> annotate_sizes(const tree &t);
   static inline const uint64_t test_annotate_sizes = []() {
-    std::pair<tree, uint64_t> r = annotate_sizes(tree::node(
-        tree::node(tree::leaf(), UINT64_C(10), tree::leaf()), UINT64_C(20),
-        tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
+    std::pair<tree, uint64_t> r = annotate_sizes(
+        tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                   tree::node(tree::leaf(), 30, tree::leaf())));
     return tree_sum(std::move(r.first)) + r.second;
   }();
 };

@@ -88,8 +88,8 @@ struct ThisCaptureDangling {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// BUG HYPOTHESIS: When ThisCaptureDangling::get_fn is methodified (tree is
-    /// the only inductive), the first argument `t` becomes the raw `this`
+    /// BUG HYPOTHESIS: When `ThisCaptureDangling::get_fn` is methodified (tree
+    /// is the only inductive), the first argument `t` becomes the raw `this`
     /// pointer.
     ///
     /// The return type is `option (nat -> nat)` — one branch returns `None`,
@@ -116,7 +116,7 @@ struct ThisCaptureDangling {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -141,11 +141,10 @@ struct ThisCaptureDangling {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -165,14 +164,14 @@ struct ThisCaptureDangling {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -200,11 +199,10 @@ struct ThisCaptureDangling {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -217,10 +215,10 @@ struct ThisCaptureDangling {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -240,24 +238,25 @@ struct ThisCaptureDangling {
     static wrapper wrap(tree a0) { return {std::move(a0)}; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const tree &>
-  static P wrapper_rect(F0 &&f, const wrapper &w) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const tree &>
+  static P wrapper_rect(F &&f, const wrapper &w) {
     const auto &[t] = w;
     return f(t);
   }
 
-  template <typename P, typename F0>
-  static P wrapper_rec(F0 &&f, const wrapper &w) {
+  template <typename P, typename F>
+  static P wrapper_rec(F &&f, const wrapper &w) {
     return wrapper_rect<P>(f, w);
   }
 
-  /// test1: Call ThisCaptureDangling::get_fn on a temporary tree with sum=42.
-  /// The tree shared_ptr is released after ThisCaptureDangling::get_fn returns.
-  /// Unwrapping the option and calling the closure dereferences the dangling
-  /// `this`. Expected: match result is Some f, then f 10 = 10 + 42 = 52.
+  /// test1: Call `ThisCaptureDangling::get_fn` on a temporary tree with sum=42.
+  /// The tree shared_ptr is released after `ThisCaptureDangling::get_fn`
+  /// returns. Unwrapping the option and calling the closure dereferences the
+  /// dangling `this`. Expected: match result is Some f, then f 10 = 10 + 42 =
+  /// 52.
   static inline const uint64_t test1 = []() -> uint64_t {
-    auto _cs = tree::node(tree::leaf(), UINT64_C(42), tree::leaf()).get_fn();
+    auto _cs = tree::node(tree::leaf(), 42, tree::leaf()).get_fn();
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(10));
@@ -268,10 +267,8 @@ struct ThisCaptureDangling {
   /// test2: Same pattern with a larger tree (sum = 42). Expected: 5 + 42 = 47.
   static inline const uint64_t test2 = []() -> uint64_t {
     auto _cs =
-        tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                   UINT64_C(20),
-                   tree::node(tree::leaf(), UINT64_C(12),
-                              tree::leaf()))
+        tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                   tree::node(tree::leaf(), 12, tree::leaf()))
             .get_fn();
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
@@ -285,12 +282,10 @@ struct ThisCaptureDangling {
   /// noise + 100 where noise = 1+2+3 = 6. So 106.
   static inline const uint64_t test3 = []() {
     std::optional<crane::fn<uint64_t(uint64_t)>> opt =
-        tree::node(tree::leaf(), UINT64_C(100), tree::leaf()).get_fn();
+        tree::node(tree::leaf(), 100, tree::leaf()).get_fn();
     uint64_t noise =
-        tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                   UINT64_C(2),
-                   tree::node(tree::leaf(), UINT64_C(3),
-                              tree::leaf()))
+        tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                   tree::node(tree::leaf(), 3, tree::leaf()))
             .tree_sum();
     if (opt.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *opt;

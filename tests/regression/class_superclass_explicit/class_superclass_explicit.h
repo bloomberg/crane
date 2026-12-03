@@ -17,7 +17,7 @@ concept Ext = requires {
 
 struct ClassSuperclassExplicit {
   struct bn {
-    constexpr static uint64_t base(uint64_t n) { return n; }
+    static constexpr uint64_t base(uint64_t n) { return n; }
   };
 
   static_assert(Base<bn, uint64_t>);
@@ -25,7 +25,7 @@ struct ClassSuperclassExplicit {
   struct en {
     using ext_base = bn;
 
-    constexpr static uint64_t ext(uint64_t n) { return n + 1; }
+    static constexpr uint64_t ext(uint64_t n) { return n + 1; }
   };
 
   static_assert(Ext<en, uint64_t>);
@@ -36,5 +36,5 @@ struct ClassSuperclassExplicit {
     return ExtI::ext_base::base(x) + ExtI::ext(x);
   }
 
-  static inline const uint64_t go = use<en, uint64_t>(UINT64_C(3));
+  static inline const uint64_t go = use<en, uint64_t>(3);
 };

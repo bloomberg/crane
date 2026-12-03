@@ -10,21 +10,21 @@ Positive Pos::pred_double(Positive x) {
           std::move(crane::get<Positive::XI>(x.v_mut()).a0),
           Positive::xo(std::move(p)));
     }
-    if (crane::holds_alternative<Positive::XI>(x.v_mut())) {
-      auto &[p] = crane::get<Positive::XI>(x.v_mut());
+    if (crane::holds_alternative<Positive::XI>(x.v())) {
+      const auto &[p] = crane::get<Positive::XI>(x.v());
       return Positive::xi(Positive::xo(crane::child(p)));
-    } else if (crane::holds_alternative<Positive::XO>(x.v_mut())) {
-      auto &[p] = crane::get<Positive::XO>(x.v_mut());
+    } else if (crane::holds_alternative<Positive::XO>(x.v())) {
+      const auto &[p] = crane::get<Positive::XO>(x.v());
       return Positive::xi(pred_double(*p));
     } else {
       return Positive::xh();
     }
   } else {
-    if (crane::holds_alternative<Positive::XI>(x.v_mut())) {
-      auto &[p] = crane::get<Positive::XI>(x.v_mut());
+    if (crane::holds_alternative<Positive::XI>(x.v())) {
+      const auto &[p] = crane::get<Positive::XI>(x.v());
       return Positive::xi(Positive::xo(crane::child(p)));
-    } else if (crane::holds_alternative<Positive::XO>(x.v_mut())) {
-      auto &[p] = crane::get<Positive::XO>(x.v_mut());
+    } else if (crane::holds_alternative<Positive::XO>(x.v())) {
+      const auto &[p] = crane::get<Positive::XO>(x.v());
       return Positive::xi(pred_double(*p));
     } else {
       return Positive::xh();
@@ -33,10 +33,10 @@ Positive Pos::pred_double(Positive x) {
 }
 
 Pos::mask Pos::succ_double_mask(Pos::mask x) {
-  if (crane::holds_alternative<Pos::mask::IsNul>(x.v_mut())) {
+  if (crane::holds_alternative<Pos::mask::IsNul>(x.v())) {
     return mask::ispos(Positive::xh());
-  } else if (crane::holds_alternative<Pos::mask::IsPos>(x.v_mut())) {
-    auto &[p] = crane::get<Pos::mask::IsPos>(x.v_mut());
+  } else if (crane::holds_alternative<Pos::mask::IsPos>(x.v())) {
+    const auto &[p] = crane::get<Pos::mask::IsPos>(x.v());
     return mask::ispos(Positive::xi(crane::child(p)));
   } else {
     return mask::isneg();
@@ -44,10 +44,10 @@ Pos::mask Pos::succ_double_mask(Pos::mask x) {
 }
 
 Pos::mask Pos::double_mask(Pos::mask x) {
-  if (crane::holds_alternative<Pos::mask::IsNul>(x.v_mut())) {
+  if (crane::holds_alternative<Pos::mask::IsNul>(x.v())) {
     return mask::isnul();
-  } else if (crane::holds_alternative<Pos::mask::IsPos>(x.v_mut())) {
-    auto &[p] = crane::get<Pos::mask::IsPos>(x.v_mut());
+  } else if (crane::holds_alternative<Pos::mask::IsPos>(x.v())) {
+    const auto &[p] = crane::get<Pos::mask::IsPos>(x.v());
     return mask::ispos(Positive::xo(crane::child(p)));
   } else {
     return mask::isneg();
@@ -167,44 +167,40 @@ uint64_t Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 N BinNat::succ_double(N x) {
-  if (crane::holds_alternative<N::N0>(x.v_mut())) {
+  if (crane::holds_alternative<N::N0>(x.v())) {
     return N::npos(Positive::xh());
-  } else {
-    auto &[p] = crane::get<N::Npos>(x.v_mut());
-    return N::npos(Positive::xi(crane::child(p)));
   }
+  const auto &[p] = crane::get<N::Npos>(x.v());
+  return N::npos(Positive::xi(crane::child(p)));
 }
 
 N BinNat::double_(N n) {
-  if (crane::holds_alternative<N::N0>(n.v_mut())) {
+  if (crane::holds_alternative<N::N0>(n.v())) {
     return N::n0();
-  } else {
-    auto &[p] = crane::get<N::Npos>(n.v_mut());
-    return N::npos(Positive::xo(crane::child(p)));
   }
+  const auto &[p] = crane::get<N::Npos>(n.v());
+  return N::npos(Positive::xo(crane::child(p)));
 }
 
 N BinNat::sub(N n, N m) {
   if (crane::holds_alternative<N::N0>(n.v())) {
     return N::n0();
+  }
+  const auto &[n_] = crane::get<N::Npos>(n.v());
+  if (crane::holds_alternative<N::N0>(m.v())) {
+    return n;
+  }
+  const auto &[m_] = crane::get<N::Npos>(m.v());
+  auto &&_sv1 = Pos::sub_mask(*n_, *m_);
+  if (crane::holds_alternative<Pos::mask::IsPos>(_sv1.v())) {
+    const auto &[p] = crane::get<Pos::mask::IsPos>(_sv1.v());
+    return N::npos(*p);
   } else {
-    const auto &[n_] = crane::get<N::Npos>(n.v());
-    if (crane::holds_alternative<N::N0>(m.v_mut())) {
-      return n;
-    } else {
-      auto &[m_] = crane::get<N::Npos>(m.v_mut());
-      auto &&_sv1 = Pos::sub_mask(*n_, *m_);
-      if (crane::holds_alternative<Pos::mask::IsPos>(_sv1.v())) {
-        const auto &[p] = crane::get<Pos::mask::IsPos>(_sv1.v());
-        return N::npos(*p);
-      } else {
-        return N::n0();
-      }
-    }
+    return N::n0();
   }
 }
 
@@ -212,17 +208,15 @@ Comparison BinNat::compare(const N &n, const N &m) {
   if (crane::holds_alternative<N::N0>(n.v())) {
     if (crane::holds_alternative<N::N0>(m.v())) {
       return Comparison::EQ;
-    } else {
-      return Comparison::LT;
     }
+    return Comparison::LT;
   } else {
     const auto &[n_] = crane::get<N::Npos>(n.v());
     if (crane::holds_alternative<N::N0>(m.v())) {
       return Comparison::GT;
-    } else {
-      const auto &[m_] = crane::get<N::Npos>(m.v());
-      return Pos::compare(*n_, *m_);
     }
+    const auto &[m_] = crane::get<N::Npos>(m.v());
+    return Pos::compare(*n_, *m_);
   }
 }
 
@@ -253,16 +247,14 @@ std::pair<N, N> BinNat::pos_div_eucl(const Positive &a, N b) {
                                        sub(std::move(r_), std::move(b)))
                       : std::make_pair(double_(std::move(q)), std::move(r_));
   } else {
-    if (crane::holds_alternative<N::N0>(b.v_mut())) {
+    if (crane::holds_alternative<N::N0>(b.v())) {
       return std::make_pair(N::n0(), N::npos(Positive::xh()));
+    }
+    const auto &[p] = crane::get<N::Npos>(b.v());
+    if (crane::holds_alternative<Positive::XH>(p->v())) {
+      return std::make_pair(N::npos(Positive::xh()), N::n0());
     } else {
-      auto &[p] = crane::get<N::Npos>(b.v_mut());
-      auto &&_sv = *p;
-      if (crane::holds_alternative<Positive::XH>(_sv.v())) {
-        return std::make_pair(N::npos(Positive::xh()), N::n0());
-      } else {
-        return std::make_pair(N::n0(), N::npos(Positive::xh()));
-      }
+      return std::make_pair(N::n0(), N::npos(Positive::xh()));
     }
   }
 }
@@ -270,14 +262,12 @@ std::pair<N, N> BinNat::pos_div_eucl(const Positive &a, N b) {
 std::pair<N, N> BinNat::div_eucl(const N &a, N b) {
   if (crane::holds_alternative<N::N0>(a.v())) {
     return std::make_pair(N::n0(), N::n0());
-  } else {
-    const auto &[na] = crane::get<N::Npos>(a.v());
-    if (crane::holds_alternative<N::N0>(b.v())) {
-      return std::make_pair(N::n0(), a);
-    } else {
-      return pos_div_eucl(*na, b);
-    }
   }
+  const auto &[na] = crane::get<N::Npos>(a.v());
+  if (crane::holds_alternative<N::N0>(b.v())) {
+    return std::make_pair(N::n0(), a);
+  }
+  return pos_div_eucl(*na, b);
 }
 
 N BinNat::div(const N &a, N b) { return div_eucl(a, std::move(b)).first; }
@@ -285,10 +275,9 @@ N BinNat::div(const N &a, N b) { return div_eucl(a, std::move(b)).first; }
 uint64_t BinNat::to_nat(const N &a) {
   if (crane::holds_alternative<N::N0>(a.v())) {
     return 0;
-  } else {
-    const auto &[p] = crane::get<N::Npos>(a.v());
-    return Pos::to_nat(*p);
   }
+  const auto &[p] = crane::get<N::Npos>(a.v());
+  return Pos::to_nat(*p);
 }
 
 List<uint64_t> ReuseListShapes::bump(List<uint64_t> l) {
@@ -299,22 +288,17 @@ List<uint64_t> ReuseListShapes::bump(List<uint64_t> l) {
   crane::rc<List<uint64_t>> _own = crane::rc<List<uint64_t>>();
   bool _uniq = true;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (crane::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      *_write = crane::make_rc<List<uint64_t>>(List<uint64_t>::nil());
-      break;
-    } else {
-      const auto &[x, t] = crane::get<List<uint64_t>::Cons>(cur_l->v());
-      auto _rs = crane::reuse_step(_own, _uniq, t);
-      *_write = crane::make_rc_reusing_unchecked(
-          std::move(_rs.token),
-          List<uint64_t>::Cons(crane::unbox(x) + 1, nullptr));
-      _write = &crane::get<List<uint64_t>::Cons>((*_write)->v_mut()).l;
-      _own = std::move(_rs.next);
-      cur_l = _own.get();
-      continue;
-    }
+  while (const auto *c = crane::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, t] = *c;
+    auto _rs = crane::reuse_step(_own, _uniq, t);
+    *_write = crane::make_rc_reusing_unchecked(
+        std::move(_rs.token),
+        List<uint64_t>::Cons(crane::unbox(x) + 1, nullptr));
+    _write = &crane::get<List<uint64_t>::Cons>((*_write)->v_mut()).l;
+    _own = std::move(_rs.next);
+    cur_l = _own.get();
   }
+  *_write = crane::make_rc<List<uint64_t>>(List<uint64_t>::nil());
   return std::move(*_head);
 }
 
@@ -335,10 +319,10 @@ List<uint64_t> ReuseListShapes::take(uint64_t n, List<uint64_t> l) {
             take(m, std::move(t)));
       }
     }
-    if (crane::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+    if (crane::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return List<uint64_t>::nil();
     } else {
-      auto &[x, t] = crane::get<List<uint64_t>::Cons>(l.v_mut());
+      const auto &[x, t] = crane::get<List<uint64_t>::Cons>(l.v());
       if (n == 0) {
         return List<uint64_t>::nil();
       } else {
@@ -347,10 +331,10 @@ List<uint64_t> ReuseListShapes::take(uint64_t n, List<uint64_t> l) {
       }
     }
   } else {
-    if (crane::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+    if (crane::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return List<uint64_t>::nil();
     } else {
-      auto &[x, t] = crane::get<List<uint64_t>::Cons>(l.v_mut());
+      const auto &[x, t] = crane::get<List<uint64_t>::Cons>(l.v());
       if (n == 0) {
         return List<uint64_t>::nil();
       } else {
@@ -364,15 +348,14 @@ List<uint64_t> ReuseListShapes::take(uint64_t n, List<uint64_t> l) {
 List<uint64_t> ReuseListShapes::ins(uint64_t k, List<uint64_t> s) {
   if (crane::holds_alternative<List<uint64_t>::Nil>(s.v())) {
     return List<uint64_t>::cons(k, List<uint64_t>::nil());
-  } else {
-    const auto &[y, t] = crane::get<List<uint64_t>::Cons>(s.v());
-    if (k < crane::unbox(y)) {
-      return List<uint64_t>::cons(k, s);
-    }
-    return k == crane::unbox(y)
-        ? List<uint64_t>::cons(k, crane::child(t))
-        : List<uint64_t>::cons(crane::unbox(y), ins(k, *t));
   }
+  const auto &[y, t] = crane::get<List<uint64_t>::Cons>(s.v());
+  if (k < crane::unbox(y)) {
+    return List<uint64_t>::cons(k, s);
+  }
+  return k == crane::unbox(y)
+      ? List<uint64_t>::cons(k, crane::child(t))
+      : List<uint64_t>::cons(crane::unbox(y), ins(k, *t));
 }
 
 ReuseListShapes::frames

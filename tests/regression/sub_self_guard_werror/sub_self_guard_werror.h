@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -84,8 +84,5 @@ struct SubSelfGuardWerror {
   /// The subtraction inside a local fixpoint, of its accumulator.
   static unsigned int k(const List<uint64_t> &l, unsigned int acc);
   static inline const unsigned int tk =
-      k(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-        5);
+      k(List<uint64_t>::cons(2, List<uint64_t>::nil()), 5u + 1u);
 };

@@ -25,7 +25,7 @@ struct FrameKeptConsumedBeforeCall {
   static List<List<uint64_t>> again(uint64_t fuel, List<List<uint64_t>> l);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};

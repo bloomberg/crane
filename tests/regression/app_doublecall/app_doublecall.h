@@ -3,7 +3,7 @@
 /// Regression test for double-call UB in the Datatypes.app extraction template.
 ///
 /// The template in Mapping/DequeList.v is: "`&`() { auto _r = a1.begin(),
-/// \%a1.end()); return _r; }()"
+/// \%a1.end()); return _r; }()".
 ///
 /// The placeholder \%a1 appears twice: once for .begin() and once for .end().
 /// When \%a1 is a function call expression (not a variable), it is evaluated
@@ -28,6 +28,6 @@ struct AppDoublecall {
   /// When extracted, the (++) here uses the Datatypes.app template. gen_list a
   /// and gen_list b are both function calls, so the template substitutes
   /// gen_list(b) twice: auto _r = gen_list(a); _r.insert(_r.end(),
-  /// gen_list(b).begin(), gen_list(b).end()); (* BUG *)
+  /// gen_list(b).begin(), gen_list(b).end()); (* BUG *).
   static std::deque<uint64_t> concat_two(uint64_t a, uint64_t b);
 };

@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -46,7 +46,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -68,7 +68,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -144,9 +144,9 @@ concept SIG3 = requires {
 struct FunctorStListOptionalObj {
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;

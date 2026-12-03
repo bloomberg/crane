@@ -26,13 +26,14 @@ struct LocalFixReturnsFunction {
   /// The same fixpoint at top level, applied to fewer arguments than it binds
   /// once eta-expansion gives it the definition's last parameter: the closure
   /// for the partial application passed the written arguments last first,
-  /// `go(acc, l, _pa0)`, which does not compile for LocalFixReturnsFunction::g
-  /// and swaps `l` and `acc` for LocalFixReturnsFunction::h.
+  /// `go(acc, l, _pa0)`, which does not compile for
+  /// `LocalFixReturnsFunction::g` and swaps `l` and `acc` for
+  /// `LocalFixReturnsFunction::h`.
   static std::optional<uint64_t> g(uint64_t _x, std::optional<uint64_t> x);
   static std::optional<uint64_t> h(uint64_t n, std::optional<uint64_t> x);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -56,17 +57,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "

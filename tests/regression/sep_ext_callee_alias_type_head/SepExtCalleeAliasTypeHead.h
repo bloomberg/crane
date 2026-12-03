@@ -28,6 +28,6 @@
 
 namespace SepExtCalleeAliasTypeHead {
 uint64_t lex_rules(const Datatypes::List<uint64_t> &code);
-const uint64_t result = lex_rules(Datatypes::List<uint64_t>::cons(
-    UINT64_C(4), Datatypes::List<uint64_t>::nil()));
+const uint64_t result = lex_rules(
+    Datatypes::List<uint64_t>::cons(4, Datatypes::List<uint64_t>::nil()));
 } // namespace SepExtCalleeAliasTypeHead

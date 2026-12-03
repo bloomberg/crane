@@ -16,13 +16,13 @@ bool DependentChoiceContinuation::run(
     }
     case MemC::CFRESH_PROV: {
       auto &&_sv0 = k(true);
-      if (std::holds_alternative<DependentChoiceContinuation::MemS<bool>::MRet>(
-              _sv0.v())) {
+      if (std::holds_alternative<
+              DependentChoiceContinuation::MemS<bool>::Mchoose>(_sv0.v())) {
+        return false;
+      } else {
         const auto &[b] =
             std::get<DependentChoiceContinuation::MemS<bool>::MRet>(_sv0.v());
         return b;
-      } else {
-        return false;
       }
       break;
     }

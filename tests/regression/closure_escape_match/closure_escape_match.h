@@ -69,38 +69,35 @@ struct ClosureEscapeMatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
-    } else {
-      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
-      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
+    const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+    return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
     return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
   template <typename A> static uint64_t length(const mylist<A> &l) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(l.v())) {
       return 0;
-    } else {
-      const auto &[_, xs] = std::get<typename mylist<A>::Mycons>(l.v());
-      return length<A>(*xs) + 1;
     }
+    const auto &[_, xs] = std::get<typename mylist<A>::Mycons>(l.v());
+    return length<A>(*xs) + 1;
   }
 
   template <typename A>
   static mylist<A> app(const mylist<A> &l1, mylist<A> l2) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(l1.v())) {
       return l2;
-    } else {
-      const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(l1.v());
-      return mylist<A>::mycons(x, app<A>(*xs, std::move(l2)));
     }
+    const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(l1.v());
+    return mylist<A>::mycons(x, app<A>(*xs, std::move(l2)));
   }
 
   /// Return a closure wrapped in option — prevents uncurrying. The closure

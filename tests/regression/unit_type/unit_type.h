@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test unit type extraction
+/// Test unit type extraction.
 
 #include <cstdint>
 #include <type_traits>
@@ -27,20 +27,20 @@ struct UnitType {
     }
   };
 
-  template <typename A, typename B, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &, const B &>
-  static P pair_rect(F0 &&f, const pair<A, B> &p) {
+  template <typename A, typename B, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &, const B &>
+  static P pair_rect(F &&f, const pair<A, B> &p) {
     const auto &[a, b] = p;
     return f(a, b);
   }
 
-  template <typename A, typename B, typename P, typename F0>
-  static P pair_rec(F0 &&f, const pair<A, B> &p) {
+  template <typename A, typename B, typename P, typename F>
+  static P pair_rec(F &&f, const pair<A, B> &p) {
     return pair_rect<A, B, P>(f, p);
   }
 
   static inline const pair<uint64_t, std::monostate> pair_with_unit =
-      pair<uint64_t, std::monostate>::pair0(UINT64_C(3), std::monostate{});
+      pair<uint64_t, std::monostate>::pair0(3, std::monostate{});
   static inline const pair<std::monostate, std::monostate> unit_pair =
       pair<std::monostate, std::monostate>::pair0(std::monostate{},
                                                   std::monostate{});
@@ -49,8 +49,7 @@ struct UnitType {
   template <typename A, typename B> static B seq(const A &, B b) { return b; }
 
   static inline const uint64_t sequenced = seq<std::monostate, uint64_t>(
-      std::monostate{},
-      seq<std::monostate, uint64_t>(std::monostate{}, UINT64_C(5)));
+      std::monostate{}, seq<std::monostate, uint64_t>(std::monostate{}, 5));
   static inline const uint64_t test_take = take_unit();
   static inline const uint64_t test_match = match_unit();
   static inline const uint64_t test_seq = sequenced;

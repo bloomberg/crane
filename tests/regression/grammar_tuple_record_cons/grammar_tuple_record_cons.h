@@ -43,11 +43,11 @@
 ///
 /// This repro mirrors the PPM Triples production faithfully:
 /// `tuple (map symbol_semty gamma)` domain (the essential ingredient
-/// established in grammar_tuple_leaf_ctor), a single-constructor Record rgb
+/// established in grammar_tuple_leaf_ctor), a single-constructor Record `rgb`
 /// with three scalar fields (=\> aggregate brace-init like rgb_triple), an
 /// action doing `mkRGB x y z :: tpls` (SHAPE A), and a predicate forwarding the
-/// erased list `tpls` into triples_le_max (SHAPE B). Uses Mapping.DequeList so
-/// lists become std::deque, matching the real deque\<any\> vs deque\<rgb\>
+/// erased list `tpls` into `triples_le_max` (SHAPE B). Uses Mapping.DequeList
+/// so lists become std::deque, matching the real deque\<any\> vs deque\<rgb\>
 /// mismatch.
 using tuple = crane::obj;
 using symbols_semty = tuple;
@@ -64,19 +64,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");

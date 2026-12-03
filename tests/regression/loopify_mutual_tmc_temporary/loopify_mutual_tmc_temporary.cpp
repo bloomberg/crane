@@ -2,7 +2,7 @@
 
 LoopifyMutualTmcTemporary::num
 LoopifyMutualTmcTemporary::ea(const LoopifyMutualTmcTemporary::num &n) {
-  // Explicit stack for the non-tail recursion of ea.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMutualTmcTemporary::num *n;
   };
@@ -21,9 +21,8 @@ LoopifyMutualTmcTemporary::ea(const LoopifyMutualTmcTemporary::num &n) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [n_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMutualTmcTemporary::num &n = *std::get<_call>(_popped).n;
       _stack.pop_back();
-      const LoopifyMutualTmcTemporary::num &n = *n_ptr;
       if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(n.v())) {
         _result = num::z();
       } else {
@@ -31,22 +30,21 @@ LoopifyMutualTmcTemporary::ea(const LoopifyMutualTmcTemporary::num &n) {
         _stack.emplace_back(_after_eb_entry{});
         _stack.emplace_back(_call_eb_entry{
             [&]() {
-              auto &&_sv1 = *m;
               if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(
-                      _sv1.v())) {
+                      m->v())) {
                 return num::z();
-              } else {
-                const auto &[k] =
-                    std::get<LoopifyMutualTmcTemporary::num::Su>(_sv1.v());
-                return *k;
               }
+              const auto &[k] =
+                  std::get<LoopifyMutualTmcTemporary::num::Su>(m->v());
+              return *k;
             }(),
             m.get()});
       }
     } else if (std::holds_alternative<_call_eb_entry>(_popped)) {
-      auto [x, n0_ptr] = std::move(std::get<_call_eb_entry>(_popped));
+      const LoopifyMutualTmcTemporary::num &n0 =
+          *std::get<_call_eb_entry>(_popped).n0;
+      auto [x, _] = std::move(std::get<_call_eb_entry>(_popped));
       _stack.pop_back();
-      const LoopifyMutualTmcTemporary::num &n0 = *n0_ptr;
       if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(n0.v())) {
         _result = std::move(x);
       } else {
@@ -77,40 +75,30 @@ LoopifyMutualTmcTemporary::eb(const LoopifyMutualTmcTemporary::num &n,
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[m] =
-          std::get<LoopifyMutualTmcTemporary::num::Su>(cur_n->v());
-      auto &&_sv0 = *m;
-      if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(_sv0.v())) {
-        auto _value = num::z();
-        (_write ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[m0] =
-            std::get<LoopifyMutualTmcTemporary::num::Su>(_sv0.v());
-        auto _cell = LoopifyMutualTmcTemporary::num::Su(nullptr);
-        LoopifyMutualTmcTemporary::num &_node = _write
-            ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
-                    std::move(_cell)))
-            : _root.emplace(std::move(_cell));
-        _write = &std::get<LoopifyMutualTmcTemporary::num::Su>(_node.v_mut()).n;
-        cur_x = [&]() {
-          auto &&_sv1 = *m0;
-          if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(
-                  _sv1.v())) {
-            return num::z();
-          } else {
-            const auto &[k] =
-                std::get<LoopifyMutualTmcTemporary::num::Su>(_sv1.v());
-            return *k;
-          }
-        }();
-        cur_n = m0.get();
-        continue;
-      }
     }
+    const auto &[m] = std::get<LoopifyMutualTmcTemporary::num::Su>(cur_n->v());
+    if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(m->v())) {
+      auto _value = num::z();
+      (_write ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
+                      std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[m0] = std::get<LoopifyMutualTmcTemporary::num::Su>(m->v());
+    auto _cell = LoopifyMutualTmcTemporary::num::Su(nullptr);
+    LoopifyMutualTmcTemporary::num &_node =
+        _write ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<LoopifyMutualTmcTemporary::num::Su>(_node.v_mut()).n;
+    cur_x = [&]() {
+      if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(m0->v())) {
+        return num::z();
+      }
+      const auto &[k] = std::get<LoopifyMutualTmcTemporary::num::Su>(m0->v());
+      return *k;
+    }();
+    cur_n = m0.get();
   }
   return std::move(*_root);
 }
@@ -118,31 +106,27 @@ LoopifyMutualTmcTemporary::eb(const LoopifyMutualTmcTemporary::num &n,
 LoopifyMutualTmcTemporary::num
 LoopifyMutualTmcTemporary::da(LoopifyMutualTmcTemporary::Color c,
                               const LoopifyMutualTmcTemporary::num &n) {
-  // Tail recursion as a loop.
   const LoopifyMutualTmcTemporary::num *cur_n = &n;
-  while (true) {
-    if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(cur_n->v())) {
-      return num::z();
-    } else {
-      const auto &[m] =
-          std::get<LoopifyMutualTmcTemporary::num::Su>(cur_n->v());
-      switch (c) {
-      case Color::RED: {
-        return db(*m);
-      }
-      case Color::GREEN: {
-        return num::su(db(*m));
-      }
-      case Color::BLUE: {
-        cur_n = m.get();
-        c = Color::RED;
-        break;
-      }
-      default:
-        std::unreachable();
-      }
+  while (const auto *s =
+             std::get_if<LoopifyMutualTmcTemporary::num::Su>(&cur_n->v())) {
+    const auto &[m] = *s;
+    switch (c) {
+    case Color::RED: {
+      return db(*m);
+    }
+    case Color::GREEN: {
+      return num::su(db(*m));
+    }
+    case Color::BLUE: {
+      cur_n = m.get();
+      c = Color::RED;
+      break;
+    }
+    default:
+      std::unreachable();
     }
   }
+  return num::z();
 }
 
 LoopifyMutualTmcTemporary::num
@@ -159,51 +143,43 @@ LoopifyMutualTmcTemporary::db(const LoopifyMutualTmcTemporary::num &n) {
                       std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[m] =
-          std::get<LoopifyMutualTmcTemporary::num::Su>(cur_n->v());
-      LoopifyMutualTmcTemporary::Color c = Color::BLUE;
-      auto &&_sv0 = *m;
-      if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(_sv0.v())) {
-        auto _value = num::z();
-        (_write ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[m0] =
-            std::get<LoopifyMutualTmcTemporary::num::Su>(_sv0.v());
-        switch (c) {
-        case Color::RED: {
-          cur_n = m0.get();
-          continue;
-          break;
-        }
-        case Color::GREEN: {
-          auto _cell = LoopifyMutualTmcTemporary::num::Su(nullptr);
-          LoopifyMutualTmcTemporary::num &_node = _write
-              ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
-                      std::move(_cell)))
-              : _root.emplace(std::move(_cell));
-          _write =
-              &std::get<LoopifyMutualTmcTemporary::num::Su>(_node.v_mut()).n;
-          cur_n = m0.get();
-          continue;
-          break;
-        }
-        case Color::BLUE: {
-          auto _value = da(Color::RED, *m0);
-          (
-              _write ? *(*_write =
-                             std::make_shared<LoopifyMutualTmcTemporary::num>(
-                                 std::move(_value)))
-                     : _root.emplace(std::move(_value)));
-          return std::move(*_root);
-        }
-        default:
-          std::unreachable();
-        }
-      }
+    }
+    const auto &[m] = std::get<LoopifyMutualTmcTemporary::num::Su>(cur_n->v());
+    LoopifyMutualTmcTemporary::Color c = Color::BLUE;
+    if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(m->v())) {
+      auto _value = num::z();
+      (_write ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
+                      std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[m0] = std::get<LoopifyMutualTmcTemporary::num::Su>(m->v());
+    switch (c) {
+    case Color::RED: {
+      cur_n = m0.get();
+      continue;
+      break;
+    }
+    case Color::GREEN: {
+      auto _cell = LoopifyMutualTmcTemporary::num::Su(nullptr);
+      LoopifyMutualTmcTemporary::num &_node =
+          _write ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
+                         std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<LoopifyMutualTmcTemporary::num::Su>(_node.v_mut()).n;
+      cur_n = m0.get();
+      continue;
+      break;
+    }
+    case Color::BLUE: {
+      auto _value = da(Color::RED, *m0);
+      (_write ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
+                      std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      return std::move(*_root);
+    }
+    default:
+      std::unreachable();
     }
   }
   return std::move(*_root);
@@ -222,7 +198,6 @@ LoopifyMutualTmcTemporary::num LoopifyMutualTmcTemporary::of_nat(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<LoopifyMutualTmcTemporary::num::Su>(_node.v_mut()).n;
     --n;
-    continue;
   }
   auto _value = num::z();
   (_write ? *(*_write = std::make_shared<LoopifyMutualTmcTemporary::num>(
@@ -233,24 +208,15 @@ LoopifyMutualTmcTemporary::num LoopifyMutualTmcTemporary::of_nat(uint64_t n) {
 
 uint64_t
 LoopifyMutualTmcTemporary::to_nat(const LoopifyMutualTmcTemporary::num &n) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const LoopifyMutualTmcTemporary::num *cur_n = &n;
-  while (true) {
-    if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(cur_n->v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[m] =
-          std::get<LoopifyMutualTmcTemporary::num::Su>(cur_n->v());
-      ++_pending;
-      cur_n = m.get();
-    }
+  while (const auto *s =
+             std::get_if<LoopifyMutualTmcTemporary::num::Su>(&cur_n->v())) {
+    const auto &[m] = *s;
+    ++_pending;
+    cur_n = m.get();
   }
+  return _pending;
 }
 
 uint64_t LoopifyMutualTmcTemporary::run_ea(uint64_t n) {

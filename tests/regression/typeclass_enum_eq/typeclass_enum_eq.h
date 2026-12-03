@@ -39,12 +39,12 @@ struct TypeclassEnumEq {
   static bool color_eqb(Color x, Color y);
 
   struct ColorEq {
-    constexpr static bool eqb(Color a0, Color a1) { return color_eqb(a0, a1); }
+    static constexpr bool eqb(Color x, Color y) { return color_eqb(x, y); }
   };
 
   static_assert(Eq<ColorEq, Color>);
 
-  /// Equality at any type with an TypeclassEnumEq::Eq instance.
+  /// Equality at any type with an `TypeclassEnumEq::Eq` instance.
   template <typename EqI, typename A>
     requires Eq<EqI, A>
   static bool is_equal(const A &x, const A &y) {

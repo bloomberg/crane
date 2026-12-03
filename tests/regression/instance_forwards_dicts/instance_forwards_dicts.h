@@ -36,9 +36,9 @@ struct InstanceForwardsDicts {
     return EndoI::endo(x);
   }
 
-  template <TFunctor TFunctorI, typename U, typename V, typename F0>
+  template <TFunctor TFunctorI, typename U, typename V, typename F>
   static typename TFunctorI::template T<V>
-  tfmap(F0 &&f, typename TFunctorI::template T<U> x) {
+  tfmap(F &&f, typename TFunctorI::template T<U> x) {
     return TFunctorI::template tfmap<U, V>(f, std::move(x));
   }
 
@@ -161,35 +161,30 @@ struct InstanceForwardsDicts {
 
     explicit exp(EMeta _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    exp(const exp<CraneU> &_other)
+    template <typename U>
+    exp(const exp<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename exp<CraneU>::Lit>(_other.v())) {
-              const auto &[a0, a1] =
-                  std::get<typename exp<CraneU>::Lit>(_other.v());
+            if (std::holds_alternative<typename exp<U>::Lit>(_other.v())) {
+              const auto &[a0, a1] = std::get<typename exp<U>::Lit>(_other.v());
               return Lit{a0, [&]() -> T {
-                if constexpr (crane_convertible<T, const CraneU &>) {
+                if constexpr (crane_convertible<T, const U &>) {
                   return crane_convert<T>(a1);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }()};
-            } else if (std::holds_alternative<typename exp<CraneU>::Ops>(
-                           _other.v())) {
+            } else if (std::holds_alternative<typename exp<U>::Ops>(_other.v())) {
               const auto &[a0, a1, a2] =
-                  std::get<typename exp<CraneU>::Ops>(_other.v());
+                  std::get<typename exp<U>::Ops>(_other.v());
               return Ops{a0, a1, a2};
-            } else if (std::holds_alternative<typename exp<CraneU>::Neg>(
-                           _other.v())) {
-              const auto &[a0, a1] =
-                  std::get<typename exp<CraneU>::Neg>(_other.v());
+            } else if (std::holds_alternative<typename exp<U>::Neg>(_other.v())) {
+              const auto &[a0, a1] = std::get<typename exp<U>::Neg>(_other.v());
               return Neg{
                   a0, a1 ? std::make_shared<exp<T>>(crane_convert<exp<T>>(*a1))
                          : nullptr};
             } else {
-              const auto &[a0] =
-                  std::get<typename exp<CraneU>::EMeta>(_other.v());
+              const auto &[a0] = std::get<typename exp<U>::EMeta>(_other.v());
               return EMeta{
                   a0 ? std::make_shared<meta<T>>(crane_convert<meta<T>>(*a0))
                      : nullptr};
@@ -284,14 +279,13 @@ struct InstanceForwardsDicts {
 
     explicit meta(MExp _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    meta(const meta<CraneU> &_other)
+    template <typename U>
+    meta(const meta<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename meta<CraneU>::MNull>(_other.v())) {
+            if (std::holds_alternative<typename meta<U>::MNull>(_other.v())) {
               return MNull{};
             } else {
-              const auto &[a0] =
-                  std::get<typename meta<CraneU>::MExp>(_other.v());
+              const auto &[a0] = std::get<typename meta<U>::MExp>(_other.v());
               return MExp{
                   a0 ? std::make_shared<exp<T>>(crane_convert<exp<T>>(*a0))
                      : nullptr};
@@ -356,12 +350,12 @@ struct InstanceForwardsDicts {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T, typename P, typename F0, typename F1, typename F2,
-            typename F3>
-    requires std::is_invocable_r_v<P, F0 &, const Tag &, const T &> &&
-             std::is_invocable_r_v<P, F1 &, const Op &, const Cmp &,
+  template <typename T, typename P, typename F, typename G, typename H,
+            typename I>
+    requires std::is_invocable_r_v<P, F &, const Tag &, const T &> &&
+             std::is_invocable_r_v<P, G &, const Op &, const Cmp &,
                                    const Flag &>
-  static P exp_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const exp<T> &e) {
+  static P exp_rect(F &&f, G &&f0, H &&f1, I &&f2, const exp<T> &e) {
     if (std::holds_alternative<typename exp<T>::Lit>(e.v())) {
       const auto &[t, y] = std::get<typename exp<T>::Lit>(e.v());
       return f(t, y);
@@ -377,33 +371,32 @@ struct InstanceForwardsDicts {
     }
   }
 
-  template <typename T, typename P, typename F0, typename F1, typename F2,
-            typename F3>
-  static P exp_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const exp<T> &e) {
+  template <typename T, typename P, typename F, typename G, typename H,
+            typename I>
+  static P exp_rec(F &&f, G &&f0, H &&f1, I &&f2, const exp<T> &e) {
     return exp_rect<T, P>(f, f0, f1, f2, e);
   }
 
-  template <typename T, typename P, typename F1>
-  static P meta_rect(P f, F1 &&f0, const meta<T> &m) {
+  template <typename T, typename P, typename F>
+  static P meta_rect(P f, F &&f0, const meta<T> &m) {
     if (std::holds_alternative<typename meta<T>::MNull>(m.v())) {
       return f;
-    } else {
-      const auto &[e] = std::get<typename meta<T>::MExp>(m.v());
-      return f0(*e);
     }
+    const auto &[e] = std::get<typename meta<T>::MExp>(m.v());
+    return f0(*e);
   }
 
-  template <typename T, typename P, typename F1>
-  static P meta_rec(P f, F1 &&f0, const meta<T> &m) {
+  template <typename T, typename P, typename F>
+  static P meta_rec(P f, F &&f0, const meta<T> &m) {
     return meta_rect<T, P>(std::move(f), f0, m);
   }
 
   template <typename EndoI, typename EndoI0, typename EndoI1, typename EndoI2,
-            typename EndoI3, typename U, typename V, typename F0>
+            typename EndoI3, typename U, typename V, typename F>
     requires Endo<EndoI, Flag> && Endo<EndoI0, Cmp> && Endo<EndoI1, Op> &&
              Endo<EndoI2, uint64_t> && Endo<EndoI3, Tag> &&
-             std::is_invocable_r_v<V, F0 &, const U &>
-  static exp<V> ft_exp(F0 &&f, const exp<U> &e) {
+             std::is_invocable_r_v<V, F &, const U &>
+  static exp<V> ft_exp(F &&f, const exp<U> &e) {
     if (std::holds_alternative<typename exp<U>::Lit>(e.v())) {
       const auto &[t, x] = std::get<typename exp<U>::Lit>(e.v());
       return exp<V>::lit(EndoI3::endo(t), f(x));
@@ -423,17 +416,16 @@ struct InstanceForwardsDicts {
   }
 
   template <typename EndoI, typename EndoI0, typename EndoI1, typename EndoI2,
-            typename EndoI3, typename U, typename V, typename F0>
+            typename EndoI3, typename U, typename V, typename F>
     requires Endo<EndoI, Flag> && Endo<EndoI0, Cmp> && Endo<EndoI1, Op> &&
              Endo<EndoI2, uint64_t> && Endo<EndoI3, Tag>
-  static meta<V> ft_meta(F0 &&f, const meta<U> &m) {
+  static meta<V> ft_meta(F &&f, const meta<U> &m) {
     if (std::holds_alternative<typename meta<U>::MNull>(m.v())) {
       return meta<V>::mnull();
-    } else {
-      const auto &[e] = std::get<typename meta<U>::MExp>(m.v());
-      return meta<V>::mexp(
-          ft_exp<EndoI, EndoI0, EndoI1, EndoI2, EndoI3, U, V>(f, *e));
     }
+    const auto &[e] = std::get<typename meta<U>::MExp>(m.v());
+    return meta<V>::mexp(
+        ft_exp<EndoI, EndoI0, EndoI1, EndoI2, EndoI3, U, V>(f, *e));
   }
 
   template <typename EndoI, typename EndoI0, typename EndoI1, typename EndoI2,
@@ -441,17 +433,17 @@ struct InstanceForwardsDicts {
     requires Endo<EndoI, Tag> && Endo<EndoI0, uint64_t> && Endo<EndoI1, Op> &&
              Endo<EndoI2, Cmp> && Endo<EndoI3, Flag>
   struct TFunctor_exp {
-    template <typename CraneA0> using T = exp<CraneA0>;
+    template <typename A0> using T = exp<A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static exp<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> a0, exp<CraneA0> a1) {
-      return ft_exp<EndoI3, EndoI2, EndoI1, EndoI0, EndoI, CraneA0, CraneA1>(
+    template <typename A0, typename A1>
+    static exp<A1> tfmap(crane::fn<A1(A0)> a0, exp<A0> a1) {
+      return ft_exp<EndoI3, EndoI2, EndoI1, EndoI0, EndoI, A0, A1>(
           std::move(a0), a1);
     }
   };
 
   struct Endo_tag {
-    constexpr static Tag endo(Tag t) {
+    static constexpr Tag endo(Tag t) {
       switch (t) {
       case Tag::A: {
         return Tag::B;
@@ -468,31 +460,31 @@ struct InstanceForwardsDicts {
   static_assert(Endo<Endo_tag, Tag>);
 
   struct Endo_nat {
-    constexpr static uint64_t endo(uint64_t x) { return x + 1; }
+    static constexpr uint64_t endo(uint64_t x) { return x + 1; }
   };
 
   static_assert(Endo<Endo_nat, uint64_t>);
 
   struct Endo_op {
-    constexpr static Op endo(Op x) { return x; }
+    static constexpr Op endo(Op x) { return x; }
   };
 
   static_assert(Endo<Endo_op, Op>);
 
   struct Endo_cmp {
-    constexpr static Cmp endo(Cmp x) { return x; }
+    static constexpr Cmp endo(Cmp x) { return x; }
   };
 
   static_assert(Endo<Endo_cmp, Cmp>);
 
   struct Endo_flag {
-    constexpr static Flag endo(Flag x) { return x; }
+    static constexpr Flag endo(Flag x) { return x; }
   };
 
   static_assert(Endo<Endo_flag, Flag>);
-  static inline const exp<uint64_t> e0 = exp<uint64_t>::neg(
-      UINT64_C(1), exp<uint64_t>::emeta(meta<uint64_t>::mexp(
-                       exp<uint64_t>::lit(Tag::A, UINT64_C(2)))));
+  static inline const exp<uint64_t> e0 =
+      exp<uint64_t>::neg(1, exp<uint64_t>::emeta(meta<uint64_t>::mexp(
+                                exp<uint64_t>::lit(Tag::A, 2))));
   static inline const exp<uint64_t> e1 =
       TFunctor_exp<Endo_tag, Endo_nat, Endo_op, Endo_cmp,
                    Endo_flag>::template tfmap<uint64_t, uint64_t>(

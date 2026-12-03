@@ -12,19 +12,17 @@ BakedConstantsDefault::tree BakedConstantsDefault::build(uint64_t n) {
 uint64_t BakedConstantsDefault::size(const BakedConstantsDefault::tree &t) {
   if (std::holds_alternative<BakedConstantsDefault::tree::Leaf>(t.v())) {
     return 0;
-  } else {
-    const auto &[l, _, r] = std::get<BakedConstantsDefault::tree::Node>(t.v());
-    return 1 + size(*l) + size(*r);
   }
+  const auto &[l, _, r] = std::get<BakedConstantsDefault::tree::Node>(t.v());
+  return 1 + size(*l) + size(*r);
 }
 
 uint64_t BakedConstantsDefault::sum_tree(const BakedConstantsDefault::tree &t) {
   if (std::holds_alternative<BakedConstantsDefault::tree::Leaf>(t.v())) {
     return 0;
-  } else {
-    const auto &[l, x, r] = std::get<BakedConstantsDefault::tree::Node>(t.v());
-    return sum_tree(*l) + x + sum_tree(*r);
   }
+  const auto &[l, x, r] = std::get<BakedConstantsDefault::tree::Node>(t.v());
+  return sum_tree(*l) + x + sum_tree(*r);
 }
 
 crane::shared_array<uint64_t> BakedConstantsDefault::row(uint64_t k) {
@@ -37,21 +35,23 @@ uint64_t BakedConstantsDefault::big_size() { return size(big); }
 uint64_t BakedConstantsDefault::big_sum() { return sum_tree(big); }
 
 uint64_t BakedConstantsDefault::cell(uint64_t i, uint64_t j) {
-  auto _once1 = table.first;
-  auto _once2 =
-      static_cast<std::size_t>(i) < (_once1).size()
-          ? (_once1)[static_cast<std::size_t>(i)]
+  auto fst1 = table.first;
+  auto vec_nth1 =
+      static_cast<std::size_t>(i) < (fst1).size()
+          ? (fst1)[static_cast<std::size_t>(i)]
           : crane::shared_array<uint64_t>{};
-  return static_cast<std::size_t>(j) < (_once2).size() ? (_once2)[static_cast<
-                                                              std::size_t>(j)]
-                                                       : UINT64_C(0);
+  return static_cast<std::size_t>(j) < (vec_nth1).size() ? (vec_nth1)[
+                                                                static_cast<
+                                                                    std::size_t>(
+                                                                    j)]
+                                                         : UINT64_C(0);
 }
 
 bool BakedConstantsDefault::accept(uint64_t i) {
-  auto _once1 = table.second;
-  return static_cast<std::size_t>(i) < (_once1).size() ? (_once1)[static_cast<
-                                                              std::size_t>(i)]
-                                                       : false;
+  auto snd1 = table.second;
+  return static_cast<std::size_t>(i) < (snd1).size() ? (snd1)[static_cast<
+                                                            std::size_t>(i)]
+                                                     : false;
 }
 
 std::string BakedConstantsDefault::names() {

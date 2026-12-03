@@ -13,7 +13,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,17 +37,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -94,50 +93,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -206,33 +194,30 @@ struct LoopifyMutualPartialApp {
 
     explicit e(Meta _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    e(const e<CraneU> &_other)
+    template <typename U0>
+    e(const e<U0> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename e<CraneU>::Leaf>(_other.v())) {
-              const auto &[n] = std::get<typename e<CraneU>::Leaf>(_other.v());
+            if (std::holds_alternative<typename e<U0>::Leaf>(_other.v())) {
+              const auto &[n] = std::get<typename e<U0>::Leaf>(_other.v());
               return Leaf{n};
-            } else if (
-                    std::holds_alternative<typename e<CraneU>::Tag>(_other.v())) {
-              const auto &[u] = std::get<typename e<CraneU>::Tag>(_other.v());
+            } else if (std::holds_alternative<typename e<U0>::Tag>(_other.v())) {
+              const auto &[u] = std::get<typename e<U0>::Tag>(_other.v());
               return Tag{[&]() -> U {
-                if constexpr (crane_convertible<U, const CraneU &>) {
+                if constexpr (crane_convertible<U, const U0 &>) {
                   return crane_convert<U>(u);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }()};
-            } else if (
-                    std::holds_alternative<typename e<CraneU>::Add>(_other.v())) {
-              const auto &[a, b] =
-                  std::get<typename e<CraneU>::Add>(_other.v());
+            } else if (std::holds_alternative<typename e<U0>::Add>(_other.v())) {
+              const auto &[a, b] = std::get<typename e<U0>::Add>(_other.v());
               return Add{
                   a ? std::make_shared<e<U>>(crane_convert<e<U>>(*a)) : nullptr,
                   b ? std::make_shared<e<U>>(crane_convert<e<U>>(*b))
                     : nullptr};
             } else {
-              const auto &[m] = std::get<typename e<CraneU>::Meta>(_other.v());
+              const auto &[m] = std::get<typename e<U0>::Meta>(_other.v());
               return Meta{m ? std::make_shared<md<U>>(crane_convert<md<U>>(*m))
                             : nullptr};
             }
@@ -350,18 +335,18 @@ struct LoopifyMutualPartialApp {
 
     explicit md(MPair _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    md(const md<CraneU> &_other)
+    template <typename U0>
+    md(const md<U0> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename md<CraneU>::MNull>(_other.v())) {
+            if (std::holds_alternative<typename md<U0>::MNull>(_other.v())) {
               return MNull{};
             } else if (
-                std::holds_alternative<typename md<CraneU>::MConst>(_other.v())) {
+                    std::holds_alternative<typename md<U0>::MConst>(_other.v())) {
               const auto &[u, x] =
-                  std::get<typename md<CraneU>::MConst>(_other.v());
+                  std::get<typename md<U0>::MConst>(_other.v());
               return MConst{
                   [&]() -> U {
-                    if constexpr (crane_convertible<U, const CraneU &>) {
+                    if constexpr (crane_convertible<U, const U0 &>) {
                       return crane_convert<U>(u);
                     } else {
                       throw std::logic_error("unreachable: inactive "
@@ -372,15 +357,13 @@ struct LoopifyMutualPartialApp {
                   x ? std::make_shared<e<U>>(crane_convert<e<U>>(*x))
                     : nullptr};
             } else if (
-                std::holds_alternative<typename md<CraneU>::MNode>(_other.v())) {
-              const auto &[l] =
-                  std::get<typename md<CraneU>::MNode>(_other.v());
+                    std::holds_alternative<typename md<U0>::MNode>(_other.v())) {
+              const auto &[l] = std::get<typename md<U0>::MNode>(_other.v());
               return MNode{l ? std::make_shared<List<md<U>>>(
                                    crane_convert<List<md<U>>>(*l))
                              : nullptr};
             } else {
-              const auto &[a, b] =
-                  std::get<typename md<CraneU>::MPair>(_other.v());
+              const auto &[a, b] = std::get<typename md<U0>::MPair>(_other.v());
               return MPair{a ? std::make_shared<md<U>>(crane_convert<md<U>>(*a))
                              : nullptr,
                            b ? std::make_shared<md<U>>(crane_convert<md<U>>(*b))
@@ -483,12 +466,12 @@ struct LoopifyMutualPartialApp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename U, typename P, typename F0, typename F1, typename F2,
-            typename F3>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const U &>
-  static P e_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const e<U> &e0) {
-    // Explicit stack for the non-tail recursion of e_rect.
+  template <typename U, typename P, typename F, typename G, typename H,
+            typename I>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const U &>
+  static P e_rect(F &&f, G &&f0, H &&f1, I &&f2, const e<U> &e0) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const e<U> *e0;
     };
@@ -512,9 +495,8 @@ struct LoopifyMutualPartialApp {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [e0_ptr] = std::move(std::get<_call>(_popped));
+        const e<U> &e0 = *std::get<_call>(_popped).e0;
         _stack.pop_back();
-        const e<U> &e0 = *e0_ptr;
         if (std::holds_alternative<typename e<U>::Leaf>(e0.v())) {
           const auto &[n] = std::get<typename e<U>::Leaf>(e0.v());
           _result = f(n);
@@ -530,32 +512,32 @@ struct LoopifyMutualPartialApp {
           _result = f2(*m);
         }
       } else if (std::holds_alternative<_after_first_e_rect>(_popped)) {
-        auto [a, b_ptr] = std::move(std::get<_after_first_e_rect>(_popped));
+        const e<U> &b = *std::get<_after_first_e_rect>(_popped).b;
+        auto [a, _] = std::move(std::get<_after_first_e_rect>(_popped));
         _stack.pop_back();
-        const e<U> &b = *b_ptr;
         _stack.emplace_back(
             _after_second_e_rect{std::move(a), &b, std::move(_result)});
         _stack.emplace_back(_call{&b});
       } else {
-        auto [a, b_ptr, e_rect_result] =
+        const e<U> &b = *std::get<_after_second_e_rect>(_popped).b;
+        auto [a, _, e_rect_result] =
             std::move(std::get<_after_second_e_rect>(_popped));
         _stack.pop_back();
-        const e<U> &b = *b_ptr;
         _result = f1(*a, std::move(e_rect_result), b, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename U, typename P, typename F0, typename F1, typename F2,
-            typename F3>
-  static P e_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, const e<U> &e0) {
+  template <typename U, typename P, typename F, typename G, typename H,
+            typename I>
+  static P e_rec(F &&f, G &&f0, H &&f1, I &&f2, const e<U> &e0) {
     return e_rect<U, P>(f, f0, f1, f2, e0);
   }
 
-  template <typename U, typename P, typename F1, typename F2, typename F3>
-  static P md_rect(P f, F1 &&f0, F2 &&f1, F3 &&f2, const md<U> &m) {
-    // Explicit stack for the non-tail recursion of md_rect.
+  template <typename U, typename P, typename F, typename G, typename H>
+  static P md_rect(P f, F &&f0, G &&f1, H &&f2, const md<U> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const md<U> *m;
     };
@@ -579,9 +561,8 @@ struct LoopifyMutualPartialApp {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const md<U> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const md<U> &m = *m_ptr;
         if (std::holds_alternative<typename md<U>::MNull>(m.v())) {
           _result = f;
         } else if (std::holds_alternative<typename md<U>::MConst>(m.v())) {
@@ -596,34 +577,34 @@ struct LoopifyMutualPartialApp {
           _stack.emplace_back(_call{a.get()});
         }
       } else if (std::holds_alternative<_after_first_md_rect>(_popped)) {
-        auto [a, b_ptr] = std::move(std::get<_after_first_md_rect>(_popped));
+        const md<U> &b = *std::get<_after_first_md_rect>(_popped).b;
+        auto [a, _] = std::move(std::get<_after_first_md_rect>(_popped));
         _stack.pop_back();
-        const md<U> &b = *b_ptr;
         _stack.emplace_back(
             _after_second_md_rect{std::move(a), &b, std::move(_result)});
         _stack.emplace_back(_call{&b});
       } else {
-        auto [a, b_ptr, md_rect_result] =
+        const md<U> &b = *std::get<_after_second_md_rect>(_popped).b;
+        auto [a, _, md_rect_result] =
             std::move(std::get<_after_second_md_rect>(_popped));
         _stack.pop_back();
-        const md<U> &b = *b_ptr;
         _result = f2(*a, std::move(md_rect_result), b, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename U, typename P, typename F1, typename F2, typename F3>
-  static P md_rec(P f, F1 &&f0, F2 &&f1, F3 &&f2, const md<U> &m) {
+  template <typename U, typename P, typename F, typename G, typename H>
+  static P md_rec(P f, F &&f0, G &&f1, H &&f2, const md<U> &m) {
     return md_rect<U, P>(std::move(f), f0, f1, f2, m);
   }
 
-  template <typename EndoI, typename U, typename V, typename F0>
+  template <typename EndoI, typename U, typename V, typename F>
     requires Endo<EndoI, uint64_t> &&
-             std::is_invocable_r_v<V, F0 &, const U &> &&
-             std::is_invocable_r_v<V, F0 &, U &>
-  static e<V> ft_e(F0 &&f, const e<U> &x) {
-    // Explicit stack for the non-tail recursion of ft_e.
+             std::is_invocable_r_v<V, F &, const U &> &&
+             std::is_invocable_r_v<V, F &, U &>
+  static e<V> ft_e(F &&f, const e<U> &x) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const e<U> *x;
     };
@@ -648,9 +629,8 @@ struct LoopifyMutualPartialApp {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [x_ptr] = std::move(std::get<_call>(_popped));
+        const e<U> &x = *std::get<_call>(_popped).x;
         _stack.pop_back();
-        const e<U> &x = *x_ptr;
         if (std::holds_alternative<typename e<U>::Leaf>(x.v())) {
           const auto &[n] = std::get<typename e<U>::Leaf>(x.v());
           _result = e<V>::leaf(EndoI::endo(n));
@@ -663,31 +643,27 @@ struct LoopifyMutualPartialApp {
           _stack.emplace_back(_call{a.get()});
         } else {
           const auto &[m] = std::get<typename e<U>::Meta>(x.v());
-          const md<U> &m_value = *m;
-          if (std::holds_alternative<typename md<U>::MNull>(m_value.v())) {
+          if (std::holds_alternative<typename md<U>::MNull>(m->v())) {
             _result = e<V>::meta(md<V>::mnull());
-          } else if (
-                  std::holds_alternative<typename md<U>::MConst>(m_value.v())) {
-            const auto &[u, x0] = std::get<typename md<U>::MConst>(m_value.v());
+          } else if (std::holds_alternative<typename md<U>::MConst>(m->v())) {
+            const auto &[u, x0] = std::get<typename md<U>::MConst>(m->v());
             _stack.emplace_back(_after_ft_e{u});
             _stack.emplace_back(_call{x0.get()});
-          } else if (std::holds_alternative<typename md<U>::MNode>(m_value.v())) {
-            const auto &[l] = std::get<typename md<U>::MNode>(m_value.v());
-            const List<md<U>> &l_value = *l;
-            _result = e<V>::meta(md<V>::mnode(l_value.template map<md<V>>(
-                [=](md<U> _x0) -> md<V> {
+          } else if (std::holds_alternative<typename md<U>::MNode>(m->v())) {
+            const auto &[l] = std::get<typename md<U>::MNode>(m->v());
+            _result = e<V>::meta(
+                md<V>::mnode(l->template map<md<V>>([=](md<U> _x0) -> md<V> {
                   return ft_md<EndoI, U, V>(f, _x0);
                 })));
           } else {
-            const auto &[a, b] = std::get<typename md<U>::MPair>(m_value.v());
+            const auto &[a, b] = std::get<typename md<U>::MPair>(m->v());
             _result = e<V>::meta(md<V>::mpair(ft_md<EndoI, U, V>(f, *a),
                                               ft_md<EndoI, U, V>(f, *b)));
           }
         }
       } else if (std::holds_alternative<_after_first_ft_e>(_popped)) {
-        auto [b_ptr] = std::move(std::get<_after_first_ft_e>(_popped));
+        const e<U> &b = *std::get<_after_first_ft_e>(_popped).b;
         _stack.pop_back();
-        const e<U> &b = *b_ptr;
         _stack.emplace_back(_after_second_ft_e{std::move(_result)});
         _stack.emplace_back(_call{&b});
       } else if (std::holds_alternative<_after_second_ft_e>(_popped)) {
@@ -703,12 +679,12 @@ struct LoopifyMutualPartialApp {
     return _result;
   }
 
-  template <typename EndoI, typename U, typename V, typename F0>
+  template <typename EndoI, typename U, typename V, typename F>
     requires Endo<EndoI, uint64_t> &&
-             std::is_invocable_r_v<V, F0 &, const U &> &&
-             std::is_invocable_r_v<V, F0 &, U &>
-  static md<V> ft_md(F0 &&f, const md<U> &m) {
-    // Explicit stack for the non-tail recursion of ft_md.
+             std::is_invocable_r_v<V, F &, const U &> &&
+             std::is_invocable_r_v<V, F &, U &>
+  static md<V> ft_md(F &&f, const md<U> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const md<U> *m;
     };
@@ -733,33 +709,30 @@ struct LoopifyMutualPartialApp {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const md<U> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const md<U> &m = *m_ptr;
         if (std::holds_alternative<typename md<U>::MNull>(m.v())) {
           _result = md<V>::mnull();
         } else if (std::holds_alternative<typename md<U>::MConst>(m.v())) {
           const auto &[u, x] = std::get<typename md<U>::MConst>(m.v());
-          auto &&_sv0 = *x;
-          if (std::holds_alternative<typename e<U>::Leaf>(_sv0.v())) {
-            const auto &[n] = std::get<typename e<U>::Leaf>(_sv0.v());
+          if (std::holds_alternative<typename e<U>::Leaf>(x->v())) {
+            const auto &[n] = std::get<typename e<U>::Leaf>(x->v());
             _result = md<V>::mconst(f(u), e<V>::leaf(EndoI::endo(n)));
-          } else if (std::holds_alternative<typename e<U>::Tag>(_sv0.v())) {
-            const auto &[u0] = std::get<typename e<U>::Tag>(_sv0.v());
+          } else if (std::holds_alternative<typename e<U>::Tag>(x->v())) {
+            const auto &[u0] = std::get<typename e<U>::Tag>(x->v());
             _result = md<V>::mconst(f(u), e<V>::tag(f(u0)));
-          } else if (std::holds_alternative<typename e<U>::Add>(_sv0.v())) {
-            const auto &[a, b] = std::get<typename e<U>::Add>(_sv0.v());
+          } else if (std::holds_alternative<typename e<U>::Add>(x->v())) {
+            const auto &[a, b] = std::get<typename e<U>::Add>(x->v());
             _result = md<V>::mconst(f(u), e<V>::add(ft_e<EndoI, U, V>(f, *a),
                                                     ft_e<EndoI, U, V>(f, *b)));
           } else {
-            const auto &[m0] = std::get<typename e<U>::Meta>(_sv0.v());
+            const auto &[m0] = std::get<typename e<U>::Meta>(x->v());
             _stack.emplace_back(_after_ft_md{u});
             _stack.emplace_back(_call{m0.get()});
           }
         } else if (std::holds_alternative<typename md<U>::MNode>(m.v())) {
           const auto &[l] = std::get<typename md<U>::MNode>(m.v());
-          const List<md<U>> &l_value = *l;
-          _result = md<V>::mnode(l_value.template map<md<V>>(
+          _result = md<V>::mnode(l->template map<md<V>>(
               [=](md<U> _x0) -> md<V> { return ft_md<EndoI, U, V>(f, _x0); }));
         } else {
           const auto &[a, b] = std::get<typename md<U>::MPair>(m.v());
@@ -771,9 +744,8 @@ struct LoopifyMutualPartialApp {
         _stack.pop_back();
         _result = md<V>::mconst(f(u), e<V>::meta(std::move(_result)));
       } else if (std::holds_alternative<_after_first_ft_md>(_popped)) {
-        auto [b_ptr] = std::move(std::get<_after_first_ft_md>(_popped));
+        const md<U> &b = *std::get<_after_first_ft_md>(_popped).b;
         _stack.pop_back();
-        const md<U> &b = *b_ptr;
         _stack.emplace_back(_after_second_ft_md{std::move(_result)});
         _stack.emplace_back(_call{&b});
       } else {
@@ -789,23 +761,21 @@ struct LoopifyMutualPartialApp {
   static uint64_t sum_md(const md<uint64_t> &m);
 
   struct endo_double {
-    constexpr static uint64_t endo(uint64_t n) { return 2 * n; }
+    static constexpr uint64_t endo(uint64_t n) { return 2 * n; }
   };
 
   static_assert(Endo<endo_double, uint64_t>);
   [[gnu::used]] static inline const e<uint64_t> sample = e<uint64_t>::add(
-      e<uint64_t>::leaf(UINT64_C(1)),
+      e<uint64_t>::leaf(1),
       e<uint64_t>::meta(md<uint64_t>::mpair(
-          md<uint64_t>::mconst(UINT64_C(5),
-                               e<uint64_t>::add(e<uint64_t>::leaf(UINT64_C(2)),
-                                                e<uint64_t>::tag(UINT64_C(7)))),
+          md<uint64_t>::mconst(
+              5, e<uint64_t>::add(e<uint64_t>::leaf(2), e<uint64_t>::tag(7))),
           md<uint64_t>::mnode(List<md<uint64_t>>::cons(
               md<uint64_t>::mnull(),
               List<md<uint64_t>>::cons(
-                  md<uint64_t>::mconst(UINT64_C(1),
-                                       e<uint64_t>::leaf(UINT64_C(4))),
+                  md<uint64_t>::mconst(1, e<uint64_t>::leaf(4)),
                   List<md<uint64_t>>::nil()))))));
   /// leaves doubled: 2*(1+2+4) = 14; tags and consts +100 each: 107 + 105 + 101
-  /// = 313
+  /// = 313.
   static bool check();
 };

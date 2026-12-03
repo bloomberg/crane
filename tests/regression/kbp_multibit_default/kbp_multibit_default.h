@@ -9,6 +9,6 @@ struct KbpMultibitDefault {
   };
 
   static state execute_kbp(const state &s);
-  static inline const state sample = state{UINT64_C(3)};
-  static inline const bool t = execute_kbp(sample).acc == UINT64_C(15);
+  static inline const state sample = state{3};
+  static inline const bool t = execute_kbp(sample).acc == 15;
 };

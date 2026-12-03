@@ -19,8 +19,7 @@ TypedMappingExactNumbers::predecessor(const boost::multiprecision::cpp_int &n) {
   if (n == 0) {
     return boost::multiprecision::cpp_int("0");
   }
-  boost::multiprecision::cpp_int k = boost::multiprecision::cpp_int(n - 1);
-  return k;
+  return boost::multiprecision::cpp_int(n - 1);
 }
 
 boost::multiprecision::cpp_int

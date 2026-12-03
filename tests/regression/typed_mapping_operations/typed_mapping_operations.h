@@ -2,18 +2,18 @@
 /// @file
 /// Operation mappings (`OperationMapping (Ref op)`):
 ///
-/// - Counter, an abstract type mapped to `std::int64_t`, used only through
+/// - `Counter`, an abstract type mapped to `std::int64_t`, used only through
 /// operation mappings: pure `Read` operations, one that splices its argument
-/// twice (counter_double), and an effectful one (counter_log).
-/// - combine splices its second argument twice and its first after it;
-/// ignore_first ignores its first argument. Called on ticks (an operation with
-/// an effect), each argument is evaluated once, in source order: each is bound
-/// ahead, and the ignored one evaluated as a statement.
-/// - Buffer, mapped to a copy-counting C++ type passed by `const&`: buffer_push
-/// takes its buffer (`Take`), so a function passing its parameter there owns
-/// it, moves it at its last use and copies it where it is still live;
-/// buffer_size only reads it (`Read`).
-/// - Cell, a mutable handle written in place (`Write`): borrowed.
+/// twice (`counter_double`), and an effectful one (`counter_log`).
+/// - `combine` splices its second argument twice and its first after it;
+/// `ignore_first` ignores its first argument. Called on `tick`s (an operation
+/// with an effect), each argument is evaluated once, in source order: each is
+/// bound ahead, and the ignored one evaluated as a statement.
+/// - `Buffer`, mapped to a copy-counting C++ type passed by `const&`:
+/// `buffer_push` takes its buffer (`Take`), so a function passing its parameter
+/// there owns it, moves it at its last use and copies it where it is still
+/// live; `buffer_size` only reads it (`Read`).
+/// - `Cell`, a mutable handle written in place (`Write`): borrowed.
 /// - `Box A`, a parametric type: `%stored(element)` in an operation template
 /// names the C++ type of the element, found in the type of an argument or of
 /// the result, and the erased type parameter takes no argument.

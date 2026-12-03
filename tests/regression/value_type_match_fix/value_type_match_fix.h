@@ -26,22 +26,22 @@ struct ValueTypeMatchFix {
     }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &, const uint64_t &,
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &,
                                    const uint64_t &>
-  static P triple_rect(F0 &&f, const triple &t) {
+  static P triple_rect(F &&f, const triple &t) {
     const auto &[n, n0, n1] = t;
     return f(n, n0, n1);
   }
 
-  template <typename P, typename F0>
-  static P triple_rec(F0 &&f, const triple &t) {
+  template <typename P, typename F>
+  static P triple_rec(F &&f, const triple &t) {
     return triple_rect<P>(f, t);
   }
 
   /// A fixpoint that captures a field from a value-type match.
   ///
-  /// BUG HYPOTHESIS: ValueTypeMatchFix::triple is a value type
+  /// BUG HYPOTHESIS: `ValueTypeMatchFix::triple` is a value type
   /// (stack-allocated, non-recursive). When pattern matching on a value type,
   /// the fields are bound as references into the stack-allocated object. If a
   /// fixpoint captures these references by `&` and then escapes, the references
@@ -53,8 +53,7 @@ struct ValueTypeMatchFix {
   make_adder_from_triple(const triple &t);
   /// test1: MkTriple 10 20 30 -\> base=60, go(5) = 60+5 = 65.
   static inline const uint64_t test1 = []() -> uint64_t {
-    auto _cs = make_adder_from_triple(
-        triple::mktriple(UINT64_C(10), UINT64_C(20), UINT64_C(30)));
+    auto _cs = make_adder_from_triple(triple::mktriple(10, 20, 30));
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(5));
@@ -64,8 +63,8 @@ struct ValueTypeMatchFix {
   }();
   /// test2: With noise between creation and use.
   static inline const uint64_t test2 = []() {
-    std::optional<crane::fn<uint64_t(uint64_t)>> o = make_adder_from_triple(
-        triple::mktriple(UINT64_C(100), UINT64_C(200), UINT64_C(300)));
+    std::optional<crane::fn<uint64_t(uint64_t)>> o =
+        make_adder_from_triple(triple::mktriple(100, 200, 300));
     uint64_t noise = 55;
     if (o.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *o;
@@ -79,8 +78,7 @@ struct ValueTypeMatchFix {
   make_field_adder(const triple &t);
   /// test3: MkTriple 42 0 0 -\> a=42, go(3) = 42+3 = 45.
   static inline const uint64_t test3 = []() -> uint64_t {
-    auto _cs = make_field_adder(
-        triple::mktriple(UINT64_C(42), UINT64_C(0), UINT64_C(0)));
+    auto _cs = make_field_adder(triple::mktriple(42, 0, 0));
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(3));

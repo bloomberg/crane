@@ -27,7 +27,7 @@ concept SymTypes = requires {
 template <SymTypes Ty> struct Destruct {
   using symbols_semty = tuple;
 
-  /// Bug A: match destructuring generates dangling const-ref bindings
+  /// Bug A: match destructuring generates dangling const-ref bindings.
   static std::pair<crane::obj, crane::obj>
   swap_pair(typename Ty::sym, typename Ty::sym,
             const typename Datatypes::template List<typename Ty::sym> &,
@@ -39,16 +39,18 @@ template <SymTypes Ty> struct Destruct {
     return std::make_pair(crane::obj(std::move(b)), crane::obj(std::move(a)));
   }
 
-  /// Bug B: let-chain through snd generates .first on std::any
+  /// Bug B: let-chain through snd generates .first on std::any.
   static std::pair<crane::obj, crane::obj>
   use_both(typename Ty::sym, typename Ty::sym,
            const typename Datatypes::template List<typename Ty::sym> &,
            symbols_semty vs) {
     auto a = crane::any_cast<std::pair<crane::obj, crane::obj>>(vs).first;
     auto tail =
-        crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(vs)).second;
+        crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(vs))
+            .second;
     auto b =
-        crane_any_cast<std::pair<crane::obj, crane::obj>>(std::move(tail)).first;
+        crane_any_cast<std::pair<crane::obj, crane::obj>>(std::move(tail))
+            .first;
     return std::make_pair(crane::obj(std::move(a)), crane::obj(std::move(b)));
   }
 };

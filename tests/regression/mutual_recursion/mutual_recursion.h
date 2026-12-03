@@ -118,9 +118,9 @@ struct MutualRecursion {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1, typename F2>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P expr_rect(F0 &&f, F1 &&f0, F2 &&f4, const expr &e) {
+  template <typename P, typename F, typename G, typename H>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P expr_rect(F &&f, G &&f0, H &&f4, const expr &e) {
     if (std::holds_alternative<expr::Val>(e.v())) {
       const auto &[n] = std::get<expr::Val>(e.v());
       return f(n);
@@ -134,8 +134,8 @@ struct MutualRecursion {
     }
   }
 
-  template <typename P, typename F0, typename F1, typename F2>
-  static P expr_rec(F0 &&f, F1 &&f0, F2 &&f4, const expr &e) {
+  template <typename P, typename F, typename G, typename H>
+  static P expr_rec(F &&f, G &&f0, H &&f4, const expr &e) {
     return expr_rect<P>(f, f0, f4, e);
   }
 
@@ -145,7 +145,5 @@ struct MutualRecursion {
   static uint64_t f3(uint64_t n);
   static inline const bool test_even = even(10);
   static inline const uint64_t test_sum = sum_even_indices(5, 0);
-  static inline const uint64_t test_eval =
-      eval_expr(expr::binop(UINT64_C(0), expr::val(UINT64_C(5)),
-                            expr::val(UINT64_C(10))));
+  static inline const uint64_t test_eval = 15;
 };

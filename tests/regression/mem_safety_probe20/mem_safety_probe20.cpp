@@ -77,7 +77,7 @@ MemSafetyProbe20::wrap_list(MemSafetyProbe20::tree t, bool b) {
 
 uint64_t MemSafetyProbe20::sum_wrapped(
     const MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped> &l, uint64_t x) {
-  // Explicit stack for the non-tail recursion of sum_wrapped.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped> *l;
   };
@@ -93,9 +93,9 @@ uint64_t MemSafetyProbe20::sum_wrapped(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped> &l = *l_ptr;
       if (std::holds_alternative<
               MemSafetyProbe20::mylist<MemSafetyProbe20::wrapped>::Mynil>(l.v())) {
         _result = 0;

@@ -77,12 +77,12 @@ struct DrainOptionPairField {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0> static P t_rect(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rect(F &&f, const t &t0) {
     const auto &[o] = std::get<t::C>(t0.v());
     return f(*o);
   }
 
-  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
     return t_rect<P>(f, t0);
   }
 

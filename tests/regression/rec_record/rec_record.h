@@ -6,8 +6,10 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -41,6 +43,14 @@ struct RecRecord {
       return rlist<A>(Rcons{std::move(a0), a1.take()});
     }
 
+    static rlist<A> of(std::initializer_list<A> xs) {
+      rlist<A> l = rlist<A>::rnil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = rlist<A>::rcons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~rlist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -71,34 +81,24 @@ struct RecRecord {
     const variant_t &v() const { return v_; }
 
     uint64_t rlist_length() const {
-      // Loop replaces the recursion; _pending counts the calls still to finish.
       std::size_t _pending = 0;
       const rlist<A> *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<typename rlist<A>::Rnil>(_sv.v())) {
-          uint64_t _result = 0;
-          while (_pending != 0) {
-            ++_result;
-            --_pending;
-          }
-          return _result;
-        } else {
-          const auto &[_, rest] = std::get<typename rlist<A>::Rcons>(_sv.v());
-          ++_pending;
-          cur = rest.get();
-        }
+      while (const auto *r = std::get_if<Rcons>(&cur->v())) {
+        const auto &[_, rest] = *r;
+        ++_pending;
+        cur = rest.get();
       }
+      return _pending;
     }
 
-    template <typename T1, typename F1> T1 rlist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 rlist_rec(T1 f, F &&f0) const {
       return this->template rlist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 rlist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 rlist_rect(T1 f, F &&f0) const {
       const rlist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of rlist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const rlist<A> *_self;
       };
@@ -117,11 +117,10 @@ struct RecRecord {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename rlist<A>::Rnil>(_sv.v())) {
+          if (std::holds_alternative<Rnil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, r0] = std::get<typename rlist<A>::Rcons>(_sv.v());
+            const auto &[y, r0] = std::get<Rcons>(_self->v());
             _stack.emplace_back(_after_rlist_rect{y, r0});
             _stack.emplace_back(_call{r0.get()});
           }
@@ -208,21 +207,21 @@ struct RecRecord {
     }
 
     std::optional<RNode> rn_next() const {
-      const auto &[_, rn_next0] = std::get<RNode::MkRNode>(this->v());
+      const auto &[_, rn_next0] = std::get<MkRNode>(this->v());
       return *rn_next0;
     }
 
     uint64_t rn_value() const {
-      const auto &[rn_value0, _] = std::get<RNode::MkRNode>(this->v());
+      const auto &[rn_value0, _] = std::get<MkRNode>(this->v());
       return rn_value0;
     }
 
-    template <typename P, typename F0> P RNode_rec(F0 &&f) const {
+    template <typename P, typename F> P RNode_rec(F &&f) const {
       return this->template RNode_rect<P>(f);
     }
 
-    template <typename P, typename F0> P RNode_rect(F0 &&f) const {
-      const auto &[rn_value0, rn_next0] = std::get<RNode::MkRNode>(this->v());
+    template <typename P, typename F> P RNode_rect(F &&f) const {
+      const auto &[rn_value0, rn_next0] = std::get<MkRNode>(this->v());
       return f(rn_value0, *rn_next0);
     }
   };
@@ -239,21 +238,18 @@ struct RecRecord {
   };
 
   static uint64_t rlist_sum(const rlist<uint64_t> &l);
-  static inline const rlist<uint64_t> test_rlist = rlist<uint64_t>::rcons(
-      UINT64_C(1), rlist<uint64_t>::rcons(
-                       UINT64_C(2), rlist<uint64_t>::rcons(
-                                        UINT64_C(3), rlist<uint64_t>::rnil())));
+  static inline const rlist<uint64_t> test_rlist =
+      rlist<uint64_t>::of({1, 2, 3});
   static inline const uint64_t test_rlist_len = test_rlist.rlist_length();
   static inline const uint64_t test_rlist_sum = rlist_sum(test_rlist);
   static inline const RNode test_rnode = RNode::mkrnode(
-      UINT64_C(1), std::make_optional<RNode>(RNode::mkrnode(
-                       UINT64_C(2), std::make_optional<RNode>(RNode::mkrnode(
-                                        UINT64_C(3),
-                                        std::optional<RNode>())))));
+      1, std::make_optional<RNode>(
+             RNode::mkrnode(2, std::make_optional<RNode>(
+                                   RNode::mkrnode(3,
+                                                  std::optional<RNode>())))));
   static inline const uint64_t test_rnode_depth = test_rnode.rnode_depth();
-  static inline const Employee test_emp = Employee{UINT64_C(42), UINT64_C(7)};
-  static inline const Department test_dept =
-      Department{UINT64_C(7), test_emp, UINT64_C(50)};
+  static inline const Employee test_emp = Employee{42, 7};
+  static inline const Department test_dept = Department{7, test_emp, 50};
   static inline const uint64_t test_dept_head_name =
       test_dept.dept_head.emp_name;
 };

@@ -40,10 +40,10 @@ struct Rank2MethodTypeAbstraction {
     // ACCESSORS
     box<A> clone() const { return {a0}; }
 
-    template <typename CraneU> operator box<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(a0);
+    template <typename U> operator box<U>() const {
+      return {[&]() -> U {
+        if constexpr (crane_convertible<U, const A &>) {
+          return crane_convert<U>(a0);
         } else {
           throw std::logic_error("unreachable: inactive constructor field at "
                                  "this instantiation");
@@ -73,21 +73,21 @@ struct Rank2MethodTypeAbstraction {
       return std::make_optional<A>(x);
     }
 
-    template <typename T1, typename F0> T1 box_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 box_rec(F &&f) const {
       return this->template box_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &>
-    T1 box_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    T1 box_rect(F &&f) const {
       const auto &[a] = *this;
       return f(a);
     }
   };
 
-  template <typename F, typename G, typename H, typename X, typename F0,
-            typename F1>
-  static crane::rebind_t<H, X> compose_nt(F0 &&a, F1 &&b,
+  template <typename F, typename G, typename H, typename X, typename I,
+            typename J>
+  static crane::rebind_t<H, X> compose_nt(I &&a, J &&b,
                                           crane::rebind_t<F, X> x) {
     return b(std::type_identity<X>{}, a(std::type_identity<X>{}, std::move(x)));
   }
@@ -97,7 +97,7 @@ struct Rank2MethodTypeAbstraction {
   }
 
   static inline const uint64_t t_1 = []() -> uint64_t {
-    auto _cs = box<uint64_t>::box0(UINT64_C(3)).ntc8();
+    auto _cs = box<uint64_t>::box0(3).ntc8();
     if (_cs.has_value()) {
       const uint64_t &n = *_cs;
       return n;

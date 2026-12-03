@@ -23,8 +23,7 @@ concept T = requires {
 struct FunctorParamCtorField {
   template <T D> struct Impl {
     static typename D::frame mk(typename D::nt x) {
-      return D::frame::fr(std::make_optional<typename D::nt>(std::move(x)),
-                          UINT64_C(0));
+      return D::frame::fr(std::make_optional<typename D::nt>(std::move(x)), 0);
     }
 
     static uint64_t depth(const typename D::frame &f) {
@@ -50,16 +49,16 @@ struct FunctorParamCtorField {
       }
     };
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const std::optional<bool> &,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const std::optional<bool> &,
                                      const uint64_t &>
-    static P frame_rect(F0 &&f, const frame &f0) {
+    static P frame_rect(F &&f, const frame &f0) {
       const auto &[lhs, n] = f0;
       return f(lhs, n);
     }
 
-    template <typename P, typename F0>
-    static P frame_rec(F0 &&f, const frame &f0) {
+    template <typename P, typename F>
+    static P frame_rec(F &&f, const frame &f0) {
       return frame_rect<P>(f, f0);
     }
   };

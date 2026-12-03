@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -263,16 +263,15 @@ struct TripleListDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0> static P t_rect(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rect(F &&f, const t &t0) {
     const auto &[n, l] = std::get<t::Node>(t0.v());
     return f(n, *l);
   }
 
-  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
     return t_rect<P>(f, t0);
   }
 
   static t wrap(uint64_t k, const t &acc);
-  static inline const t empty =
-      t::node(UINT64_C(0), List<List<List<t>>>::nil());
+  static inline const t empty = t::node(0, List<List<List<t>>>::nil());
 };

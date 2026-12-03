@@ -2,15 +2,15 @@
 /// @file
 /// Two aliases over one section variable disagree about its {e kind}.
 ///
-/// semantic_function applies `E` -- `itree E _` -- which the reified backend
+/// `semantic_function` applies `E` -- `itree E _` -- which the reified backend
 /// erases, so `E` is spelled nowhere in the rendered type and comes out
-/// phantom, `typename e = void`. intrinsic_definitions never applies `E`; it
-/// only forwards it into semantic_function. With no application of its own, its
-/// kind is read from `E`'s Rocq type `Type -> Type` and emitted faithfully as
-/// `template <typename> class e` -- which is then passed to the `typename` slot
-/// the first alias declared:
+/// phantom, `typename e = void`. `intrinsic_definitions` never applies `E`; it
+/// only forwards it into `semantic_function`. With no application of its own,
+/// its kind is read from `E`'s Rocq type `Type -> Type` and emitted faithfully
+/// as `template <typename> class e` -- which is then passed to the `typename`
+/// slot the first alias declared:
 ///
-/// error: use of template template parameter 'e' requires template arguments
+/// error: use of template template parameter 'e' requires template arguments.
 ///
 /// Erasure is what makes them disagree: it removes the evidence of arity from
 /// the applier and leaves it in the forwarder. Neither alias is wrong read
@@ -18,14 +18,14 @@
 ///
 /// `phantom_alias_targ_unbound` is the same pair of definitions and does {e
 /// not} reproduce this -- there both aliases come out phantom. The difference
-/// is the promoted class field: with a ptr in the parameter list the
+/// is the promoted class field: with a `ptr` in the parameter list the
 /// forwarder's rendered type spells something, and the phantom judgement that
 /// covered the whole list no longer covers `e` with it.
 ///
 /// Seen in Vellvm at `vellvm_bench.h:15261`, from
 /// `rocq/Semantics/IntrinsicsDefinitions.v:380`, with four more locations
-/// downstream of it: defined_intrinsics's declaration and definition (`:17285`,
-/// `:55521`) and its one call site (`:63054`, `:63055`).
+/// downstream of it: `defined_intrinsics`'s declaration and definition
+/// (`:17285`, `:55521`) and its one call site (`:63054`, `:63055`).
 
 #include <atomic>
 #include <concepts>
@@ -54,9 +54,9 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -113,7 +113,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -137,17 +137,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "

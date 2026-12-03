@@ -13,12 +13,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -46,6 +48,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -88,10 +98,7 @@ struct NumeralStress {
   static inline const std::pair<uint64_t, int64_t> pair_nums =
       std::make_pair(UINT64_C(42), INT64_C(-7));
   /// 3. Numeral in a list
-  static inline const List<int64_t> z_list = List<int64_t>::cons(
-      INT64_C(1), List<int64_t>::cons(
-                      INT64_C(-2),
-                      List<int64_t>::cons(INT64_C(3), List<int64_t>::nil())));
+  static inline const List<int64_t> z_list = List<int64_t>::of({1, -2, 3});
   /// 4. Numeral as argument to Nat.add
   static inline const uint64_t add_big = 3000;
   /// 5. Numeral in match scrutinee
@@ -110,8 +117,8 @@ struct NumeralStress {
     uint64_t py;
   };
 
-  static inline const point origin = point{UINT64_C(0), UINT64_C(0)};
-  static inline const point far_point = point{UINT64_C(999), UINT64_C(888)};
+  static inline const point origin = point{0, 0};
+  static inline const point far_point = point{999, 888};
   /// 9. Numeral in boolean expression
   static bool check_range(uint64_t n);
   static inline const bool test_range = check_range(50);

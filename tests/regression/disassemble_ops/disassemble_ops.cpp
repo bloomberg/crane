@@ -11,10 +11,9 @@ List<uint64_t> DisassembleOps::drop_(uint64_t n, const List<uint64_t> &l) {
   uint64_t n_ = n - 1;
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::nil();
-  } else {
-    const auto &[_, l_] = std::get<List<uint64_t>::Cons>(l.v());
-    return drop_(n_, *l_);
   }
+  const auto &[_, l_] = std::get<List<uint64_t>::Cons>(l.v());
+  return drop_(n_, *l_);
 }
 
 std::optional<std::pair<DisassembleOps::instruction, uint64_t>>
@@ -24,15 +23,12 @@ DisassembleOps::disassemble1(const List<uint64_t> &rom0, uint64_t addr) {
     return std::optional<std::pair<DisassembleOps::instruction, uint64_t>>();
   } else {
     const auto &[b1, l] = std::get<List<uint64_t>::Cons>(_sv.v());
-    auto &&_sv0 = *l;
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l->v())) {
       return std::optional<std::pair<DisassembleOps::instruction, uint64_t>>();
-    } else {
-      const auto &[b2, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-      return std::make_optional<
-          std::pair<DisassembleOps::instruction, uint64_t>>(
-          std::make_pair(decode1(b1, b2), addr + 2));
     }
+    const auto &[b2, _] = std::get<List<uint64_t>::Cons>(l->v());
+    return std::make_optional<std::pair<DisassembleOps::instruction, uint64_t>>(
+        std::make_pair(decode1(b1, b2), addr + 2));
   }
 }
 
@@ -47,15 +43,12 @@ DisassembleOps::disassemble2(const List<uint64_t> &rom0, uint64_t addr) {
     return std::optional<std::pair<DisassembleOps::instruction, uint64_t>>();
   } else {
     const auto &[b1, l] = std::get<List<uint64_t>::Cons>(_sv.v());
-    auto &&_sv0 = *l;
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l->v())) {
       return std::optional<std::pair<DisassembleOps::instruction, uint64_t>>();
-    } else {
-      const auto &[b2, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-      return std::make_optional<
-          std::pair<DisassembleOps::instruction, uint64_t>>(
-          std::make_pair(decode2(b1, b2), addr + 2));
     }
+    const auto &[b2, _] = std::get<List<uint64_t>::Cons>(l->v());
+    return std::make_optional<std::pair<DisassembleOps::instruction, uint64_t>>(
+        std::make_pair(decode2(b1, b2), addr + 2));
   }
 }
 
@@ -70,15 +63,12 @@ DisassembleOps::disassemble3(const List<uint64_t> &rom0, uint64_t addr) {
     return std::optional<std::pair<DisassembleOps::instruction, uint64_t>>();
   } else {
     const auto &[b1, l] = std::get<List<uint64_t>::Cons>(_sv.v());
-    auto &&_sv0 = *l;
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l->v())) {
       return std::optional<std::pair<DisassembleOps::instruction, uint64_t>>();
-    } else {
-      const auto &[b2, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-      return std::make_optional<
-          std::pair<DisassembleOps::instruction, uint64_t>>(
-          std::make_pair(decode3(b1, b2), addr + 2));
     }
+    const auto &[b2, _] = std::get<List<uint64_t>::Cons>(l->v());
+    return std::make_optional<std::pair<DisassembleOps::instruction, uint64_t>>(
+        std::make_pair(decode3(b1, b2), addr + 2));
   }
 }
 
@@ -93,14 +83,11 @@ DisassembleOps::disassemble4(const List<uint64_t> &rom0, uint64_t addr) {
     return std::optional<std::pair<DisassembleOps::instruction, uint64_t>>();
   } else {
     const auto &[b1, l] = std::get<List<uint64_t>::Cons>(_sv.v());
-    auto &&_sv0 = *l;
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l->v())) {
       return std::optional<std::pair<DisassembleOps::instruction, uint64_t>>();
-    } else {
-      const auto &[b2, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-      return std::make_optional<
-          std::pair<DisassembleOps::instruction, uint64_t>>(
-          std::make_pair(decode4(b1, b2), addr + 2));
     }
+    const auto &[b2, _] = std::get<List<uint64_t>::Cons>(l->v());
+    return std::make_optional<std::pair<DisassembleOps::instruction, uint64_t>>(
+        std::make_pair(decode4(b1, b2), addr + 2));
   }
 }

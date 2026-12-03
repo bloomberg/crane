@@ -2,7 +2,7 @@
 
 crane::obj LoopifyExistentialRecursiveCall::eval(
     const LoopifyExistentialRecursiveCall::expr &e) {
-  // Explicit stack for the non-tail recursion of eval.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyExistentialRecursiveCall::expr *e;
   };
@@ -33,9 +33,9 @@ crane::obj LoopifyExistentialRecursiveCall::eval(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [e_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyExistentialRecursiveCall::expr &e =
+          *std::get<_call>(_popped).e;
       _stack.pop_back();
-      const LoopifyExistentialRecursiveCall::expr &e = *e_ptr;
       if (std::holds_alternative<LoopifyExistentialRecursiveCall::expr::Lit>(
               e.v())) {
         const auto &[n] =
@@ -78,19 +78,20 @@ crane::obj LoopifyExistentialRecursiveCall::eval(
       _stack.pop_back();
       _result = crane::any_cast<uint64_t>(std::move(_result)) + 1;
     } else if (std::holds_alternative<_after_first_eval>(_popped)) {
-      auto [t_ptr, f_ptr] = std::move(std::get<_after_first_eval>(_popped));
+      const LoopifyExistentialRecursiveCall::expr &t =
+          *std::get<_after_first_eval>(_popped).t;
+      const LoopifyExistentialRecursiveCall::expr &f =
+          *std::get<_after_first_eval>(_popped).f;
       _stack.pop_back();
-      const LoopifyExistentialRecursiveCall::expr &t = *t_ptr;
-      const LoopifyExistentialRecursiveCall::expr &f = *f_ptr;
       if (crane::any_cast<bool>(std::move(_result))) {
         _stack.emplace_back(_call{&t});
       } else {
         _stack.emplace_back(_call{&f});
       }
     } else if (std::holds_alternative<_after_first_eval_in_PairE>(_popped)) {
-      auto [y_ptr] = std::move(std::get<_after_first_eval_in_PairE>(_popped));
+      const LoopifyExistentialRecursiveCall::expr &y =
+          *std::get<_after_first_eval_in_PairE>(_popped).y;
       _stack.pop_back();
-      const LoopifyExistentialRecursiveCall::expr &y = *y_ptr;
       _stack.emplace_back(_after_second_eval{std::move(_result)});
       _stack.emplace_back(_call{&y});
     } else if (std::holds_alternative<_after_second_eval>(_popped)) {
@@ -101,7 +102,8 @@ crane::obj LoopifyExistentialRecursiveCall::eval(
     } else {
       _stack.pop_back();
       _result =
-          crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(_result)).first;
+          crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(_result))
+              .first;
     }
   }
   return _result;

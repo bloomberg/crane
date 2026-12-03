@@ -8,6 +8,6 @@ WrrRdrRoundtrip::execute_wrr(const WrrRdrRoundtrip::state &s) {
 
 WrrRdrRoundtrip::state
 WrrRdrRoundtrip::execute_rdr(const WrrRdrRoundtrip::state &s) {
-  return state{ListDef::nth<uint64_t>(s.sel_rom, s.rom_ports, UINT64_C(0)),
-               s.rom_ports, s.sel_rom};
+  return state{ListDef::nth<uint64_t>(s.sel_rom, s.rom_ports, 0), s.rom_ports,
+               s.sel_rom};
 }

@@ -30,11 +30,11 @@ struct Pos {
   static Positive of_succ_nat(uint64_t n);
 };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -109,11 +109,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way. An integer is
-/// either zero or a strictly positive number (coded as a positive) or a
-/// strictly negative number (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
-/// will abbreviate `Zneg (xO (xI xH))`
+/// `Z` is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a `positive`) or a
+/// strictly negative number (whose opposite is stored as a `positive` value).
+/// Numbers in `Z` will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`.
 struct Z {
   // TYPES
   struct Z0 {};
@@ -156,7 +156,7 @@ public:
 };
 
 struct BinInt {
-  /// From `nat` to `Z`
+  /// From `nat` to `Z`.
   static Z of_nat(uint64_t n);
 };
 
@@ -194,19 +194,17 @@ struct TypedFitScrutineeLet {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P t3_rect(P f, F1 &&f0, const t3 &t) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P t3_rect(P f, F &&f0, const t3 &t) {
     if (std::holds_alternative<t3::A>(t.v())) {
       return f;
-    } else {
-      const auto &[n] = std::get<t3::B>(t.v());
-      return f0(n);
     }
+    const auto &[n] = std::get<t3::B>(t.v());
+    return f0(n);
   }
 
-  template <typename P, typename F1>
-  static P t3_rec(P f, F1 &&f0, const t3 &t) {
+  template <typename P, typename F> static P t3_rec(P f, F &&f0, const t3 &t) {
     return t3_rect<P>(std::move(f), f0, t);
   }
 

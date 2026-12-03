@@ -21,19 +21,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -48,9 +47,9 @@ template <typename A, typename P> struct SigT {
 struct RcPolicyNamesEveryBlock {
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -90,10 +89,10 @@ struct RcPolicyNamesEveryBlock {
   static stream from(uint64_t n);
   static uint64_t hd(const stream &s);
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&
-             std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t twice(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t> &&
+             std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+  static uint64_t twice(F &&f, uint64_t x) {
     return f(f(x));
   }
 

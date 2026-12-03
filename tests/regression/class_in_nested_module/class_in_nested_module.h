@@ -18,9 +18,9 @@ concept Show = requires {
 struct ClassInNestedModule {
   struct Cls {
     struct SN {
-      constexpr static uint64_t sz(uint64_t x) { return x; }
+      static constexpr uint64_t sz(uint64_t x) { return x; }
 
-      constexpr static uint64_t tag() { return 1; }
+      static constexpr uint64_t tag() { return 1; }
     };
 
     static_assert(Show<SN, uint64_t>);
@@ -32,5 +32,5 @@ struct ClassInNestedModule {
     return ShowI::sz(x) + ShowI::tag();
   }
 
-  static inline const uint64_t run = use<Cls::SN, uint64_t>(UINT64_C(5));
+  static inline const uint64_t run = use<Cls::SN, uint64_t>(5);
 };

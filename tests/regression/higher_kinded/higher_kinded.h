@@ -12,9 +12,9 @@
 #include <variant>
 
 struct HigherKinded {
-  template <template <typename> class F, typename A, typename F0, typename F1,
-            typename B = std::invoke_result_t<F1 &, A &>>
-  static F<B> hk_map(F0 &&map_f, F1 &&f, F<A> x) {
+  template <template <typename> class F, typename A, typename G, typename H,
+            typename B = std::invoke_result_t<H &, A &>>
+  static F<B> hk_map(G &&map_f, H &&f, F<A> x) {
     return map_f(std::type_identity<A>{}, std::type_identity<B>{}, f,
                  std::move(x));
   }
@@ -97,9 +97,9 @@ struct HigherKinded {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const A &>
-  static P Tree_rect(F0 &&f, F1 &&f0, const Tree<A> &t) {
+  template <typename A, typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const A &>
+  static P Tree_rect(F &&f, G &&f0, const Tree<A> &t) {
     if (std::holds_alternative<typename Tree<A>::Leaf>(t.v())) {
       const auto &[y] = std::get<typename Tree<A>::Leaf>(t.v());
       return f(y);
@@ -110,14 +110,14 @@ struct HigherKinded {
     }
   }
 
-  template <typename A, typename P, typename F0, typename F1>
-  static P Tree_rec(F0 &&f, F1 &&f0, const Tree<A> &t) {
+  template <typename A, typename P, typename F, typename G>
+  static P Tree_rec(F &&f, G &&f0, const Tree<A> &t) {
     return Tree_rect<A, P>(f, f0, t);
   }
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, const A &>
-  static Tree<B> tree_map(F0 &&f, const Tree<A> &t) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static Tree<B> tree_map(F &&f, const Tree<A> &t) {
     if (std::holds_alternative<typename Tree<A>::Leaf>(t.v())) {
       const auto &[x] = std::get<typename Tree<A>::Leaf>(t.v());
       return Tree<B>::leaf(f(x));
@@ -127,10 +127,10 @@ struct HigherKinded {
     }
   }
 
-  template <typename A, typename B, typename F0, typename F1>
-    requires std::is_invocable_r_v<B, F0 &, const A &> &&
-             std::is_invocable_r_v<B, F1 &, B, B>
-  static B tree_fold(F0 &&leaf_f, F1 &&branch_f, const Tree<A> &t) {
+  template <typename A, typename B, typename F, typename G>
+    requires std::is_invocable_r_v<B, F &, const A &> &&
+             std::is_invocable_r_v<B, G &, B, B>
+  static B tree_fold(F &&leaf_f, G &&branch_f, const Tree<A> &t) {
     if (std::holds_alternative<typename Tree<A>::Leaf>(t.v())) {
       const auto &[x] = std::get<typename Tree<A>::Leaf>(t.v());
       return leaf_f(x);
@@ -150,8 +150,8 @@ struct HigherKinded {
         t);
   }
 
-  template <typename A, typename B, typename F0>
-  static std::optional<B> map_option(F0 &&f, const std::optional<A> &o) {
+  template <typename A, typename B, typename F>
+  static std::optional<B> map_option(F &&f, const std::optional<A> &o) {
     if (o.has_value()) {
       const A &x = *o;
       return std::make_optional<B>(f(x));
@@ -160,9 +160,8 @@ struct HigherKinded {
   }
 
   static inline const Tree<uint64_t> test_tree = Tree<uint64_t>::branch(
-      Tree<uint64_t>::leaf(UINT64_C(1)),
-      Tree<uint64_t>::branch(Tree<uint64_t>::leaf(UINT64_C(2)),
-                             Tree<uint64_t>::leaf(UINT64_C(3))));
+      Tree<uint64_t>::leaf(1),
+      Tree<uint64_t>::branch(Tree<uint64_t>::leaf(2), Tree<uint64_t>::leaf(3)));
   static inline const uint64_t test_tree_sum = tree_sum(test_tree);
   static inline const uint64_t test_tree_size = tree_size<uint64_t>(test_tree);
   static inline const Tree<uint64_t> test_tree_map =

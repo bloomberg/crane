@@ -1,7 +1,7 @@
 #include "mem_safety_probe23.h"
 
 uint64_t MemSafetyProbe23::tree_sum(const MemSafetyProbe23::tree &t) {
-  // Explicit stack for the non-tail recursion of tree_sum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe23::tree *t;
   };
@@ -24,9 +24,8 @@ uint64_t MemSafetyProbe23::tree_sum(const MemSafetyProbe23::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe23::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe23::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe23::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
@@ -35,9 +34,10 @@ uint64_t MemSafetyProbe23::tree_sum(const MemSafetyProbe23::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_tree_sum>(_popped)) {
-      auto [v, r_ptr] = std::move(std::get<_after_first_tree_sum>(_popped));
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_first_tree_sum>(_popped).r;
+      auto [v, _] = std::move(std::get<_after_first_tree_sum>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_tree_sum{v, _result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -51,7 +51,7 @@ uint64_t MemSafetyProbe23::tree_sum(const MemSafetyProbe23::tree &t) {
 }
 
 uint64_t MemSafetyProbe23::tree_size(const MemSafetyProbe23::tree &t) {
-  // Explicit stack for the non-tail recursion of tree_size.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe23::tree *t;
   };
@@ -72,9 +72,8 @@ uint64_t MemSafetyProbe23::tree_size(const MemSafetyProbe23::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe23::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe23::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe23::tree::Leaf>(t.v())) {
         _result = 1;
       } else {
@@ -83,9 +82,9 @@ uint64_t MemSafetyProbe23::tree_size(const MemSafetyProbe23::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_tree_size>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_tree_size>(_popped));
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_first_tree_size>(_popped).r;
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_tree_size{_result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -100,7 +99,7 @@ uint64_t MemSafetyProbe23::tree_size(const MemSafetyProbe23::tree &t) {
 
 std::pair<MemSafetyProbe23::tree, uint64_t>
 MemSafetyProbe23::sum_with_original(const MemSafetyProbe23::tree &t) {
-  // Explicit stack for the non-tail recursion of sum_with_original.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe23::tree *t;
   };
@@ -125,9 +124,8 @@ MemSafetyProbe23::sum_with_original(const MemSafetyProbe23::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe23::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe23::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe23::tree::Leaf>(t.v())) {
         _result = std::make_pair(tree::leaf(), UINT64_C(0));
       } else {
@@ -136,10 +134,11 @@ MemSafetyProbe23::sum_with_original(const MemSafetyProbe23::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_sum_with_original>(_popped)) {
-      auto [t, v, r_ptr] =
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_first_sum_with_original>(_popped).r;
+      auto [t, v, _] =
           std::move(std::get<_after_first_sum_with_original>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       _stack.emplace_back(
           _after_second_sum_with_original{t, v, std::move(_result)});
       _stack.emplace_back(_call{&r});
@@ -156,7 +155,7 @@ MemSafetyProbe23::sum_with_original(const MemSafetyProbe23::tree &t) {
 
 std::pair<MemSafetyProbe23::tree, MemSafetyProbe23::tree>
 MemSafetyProbe23::dup_and_double(const MemSafetyProbe23::tree &t) {
-  // Explicit stack for the non-tail recursion of dup_and_double.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe23::tree *t;
   };
@@ -181,9 +180,8 @@ MemSafetyProbe23::dup_and_double(const MemSafetyProbe23::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe23::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe23::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe23::tree::Leaf>(t.v())) {
         _result = std::make_pair(tree::leaf(), tree::leaf());
       } else {
@@ -192,10 +190,11 @@ MemSafetyProbe23::dup_and_double(const MemSafetyProbe23::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_dup_and_double>(_popped)) {
-      auto [t, v, r_ptr] =
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_first_dup_and_double>(_popped).r;
+      auto [t, v, _] =
           std::move(std::get<_after_first_dup_and_double>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       _stack.emplace_back(
           _after_second_dup_and_double{t, v, std::move(_result)});
       _stack.emplace_back(_call{&r});
@@ -215,7 +214,7 @@ MemSafetyProbe23::dup_and_double(const MemSafetyProbe23::tree &t) {
 
 std::pair<std::pair<MemSafetyProbe23::tree, MemSafetyProbe23::tree>, uint64_t>
 MemSafetyProbe23::collect_children(const MemSafetyProbe23::tree &t) {
-  // Explicit stack for the non-tail recursion of collect_children.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe23::tree *t;
   };
@@ -243,9 +242,8 @@ MemSafetyProbe23::collect_children(const MemSafetyProbe23::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe23::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe23::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe23::tree::Leaf>(t.v())) {
         _result = std::make_pair(std::make_pair(tree::leaf(), tree::leaf()),
                                  UINT64_C(0));
@@ -255,18 +253,20 @@ MemSafetyProbe23::collect_children(const MemSafetyProbe23::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_collect_children>(_popped)) {
-      auto [l, v, r_ptr] =
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_first_collect_children>(_popped).r;
+      auto [l, v, _] =
           std::move(std::get<_after_first_collect_children>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_collect_children{std::move(l), v, &r,
                                                          std::move(_result)});
       _stack.emplace_back(_call{&r});
     } else {
-      auto [l, v, r_ptr, pl] =
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_second_collect_children>(_popped).r;
+      auto [l, v, _, pl] =
           std::move(std::get<_after_second_collect_children>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       std::pair<std::pair<MemSafetyProbe23::tree, MemSafetyProbe23::tree>,
                 uint64_t> pr = std::move(_result);
       uint64_t s = [&]() -> uint64_t {
@@ -286,7 +286,7 @@ MemSafetyProbe23::collect_children(const MemSafetyProbe23::tree &t) {
 
 std::pair<MemSafetyProbe23::tree, uint64_t>
 MemSafetyProbe23::sum_with_acc(const MemSafetyProbe23::tree &t, uint64_t acc) {
-  // Explicit stack for the non-tail recursion of sum_with_acc.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t acc;
     const MemSafetyProbe23::tree *t;
@@ -310,9 +310,9 @@ MemSafetyProbe23::sum_with_acc(const MemSafetyProbe23::tree &t, uint64_t acc) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [acc, t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe23::tree &t = *std::get<_call>(_popped).t;
+      auto [acc, _] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe23::tree::Leaf>(t.v())) {
         _result = std::make_pair(tree::leaf(), acc);
       } else {
@@ -321,9 +321,10 @@ MemSafetyProbe23::sum_with_acc(const MemSafetyProbe23::tree &t, uint64_t acc) {
         _stack.emplace_back(_call{acc + v, l.get()});
       }
     } else if (std::holds_alternative<_after_first_sum_with_acc>(_popped)) {
-      auto [v, r_ptr] = std::move(std::get<_after_first_sum_with_acc>(_popped));
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_first_sum_with_acc>(_popped).r;
+      auto [v, _] = std::move(std::get<_after_first_sum_with_acc>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       std::pair<MemSafetyProbe23::tree, uint64_t> pl = std::move(_result);
       _stack.emplace_back(_after_second_sum_with_acc{v, pl});
       _stack.emplace_back(_call{std::move(pl.second), &r});
@@ -341,7 +342,7 @@ MemSafetyProbe23::sum_with_acc(const MemSafetyProbe23::tree &t, uint64_t acc) {
 
 std::pair<uint64_t, uint64_t>
 MemSafetyProbe23::interleaved_ops(const MemSafetyProbe23::tree &t) {
-  // Explicit stack for the non-tail recursion of interleaved_ops.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe23::tree *t;
   };
@@ -368,9 +369,8 @@ MemSafetyProbe23::interleaved_ops(const MemSafetyProbe23::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe23::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe23::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe23::tree::Leaf>(t.v())) {
         _result = std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
@@ -381,10 +381,11 @@ MemSafetyProbe23::interleaved_ops(const MemSafetyProbe23::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_interleaved_ops>(_popped)) {
-      auto [v, r_ptr, sl, sr] =
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_first_interleaved_ops>(_popped).r;
+      auto [v, _, sl, sr] =
           std::move(std::get<_after_first_interleaved_ops>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       std::pair<uint64_t, uint64_t> pl = std::move(_result);
       _stack.emplace_back(_after_second_interleaved_ops{v, sl, sr, pl});
       _stack.emplace_back(_call{&r});
@@ -402,7 +403,7 @@ MemSafetyProbe23::interleaved_ops(const MemSafetyProbe23::tree &t) {
 uint64_t
 MemSafetyProbe23::flatten_tree_of_trees(const MemSafetyProbe23::tree &t,
                                         const MemSafetyProbe23::tree &inner) {
-  // Explicit stack for the non-tail recursion of flatten_tree_of_trees.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     MemSafetyProbe23::tree inner;
     const MemSafetyProbe23::tree *t;
@@ -425,9 +426,9 @@ MemSafetyProbe23::flatten_tree_of_trees(const MemSafetyProbe23::tree &t,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [inner, t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe23::tree &t = *std::get<_call>(_popped).t;
+      auto [inner, _] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe23::tree::Leaf>(t.v())) {
         _result = tree_sum(inner);
       } else {
@@ -439,10 +440,11 @@ MemSafetyProbe23::flatten_tree_of_trees(const MemSafetyProbe23::tree &t,
       }
     } else if (
             std::holds_alternative<_after_first_flatten_tree_of_trees>(_popped)) {
-      auto [r_ptr, inner] =
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_first_flatten_tree_of_trees>(_popped).r;
+      auto [_, inner] =
           std::move(std::get<_after_first_flatten_tree_of_trees>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_flatten_tree_of_trees{_result});
       _stack.emplace_back(_call{std::move(inner), &r});
     } else {
@@ -457,7 +459,7 @@ MemSafetyProbe23::flatten_tree_of_trees(const MemSafetyProbe23::tree &t,
 
 uint64_t MemSafetyProbe23::mixed_recurse(const MemSafetyProbe23::tree &t,
                                          uint64_t n) {
-  // Explicit stack for the non-tail recursion of mixed_recurse.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     MemSafetyProbe23::tree t;
@@ -511,7 +513,7 @@ uint64_t MemSafetyProbe23::mixed_recurse(const MemSafetyProbe23::tree &t,
 
 std::pair<MemSafetyProbe23::tree, uint64_t>
 MemSafetyProbe23::annotate_sizes(const MemSafetyProbe23::tree &t) {
-  // Explicit stack for the non-tail recursion of annotate_sizes.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe23::tree *t;
   };
@@ -538,9 +540,8 @@ MemSafetyProbe23::annotate_sizes(const MemSafetyProbe23::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe23::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe23::tree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe23::tree::Leaf>(t.v())) {
         _result = std::make_pair(tree::leaf(), UINT64_C(0));
       } else {
@@ -551,10 +552,11 @@ MemSafetyProbe23::annotate_sizes(const MemSafetyProbe23::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_annotate_sizes>(_popped)) {
-      auto [v, r_ptr, sl, sr] =
+      const MemSafetyProbe23::tree &r =
+          *std::get<_after_first_annotate_sizes>(_popped).r;
+      auto [v, _, sl, sr] =
           std::move(std::get<_after_first_annotate_sizes>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe23::tree &r = *r_ptr;
       _stack.emplace_back(
           _after_second_annotate_sizes{v, sl, sr, std::move(_result)});
       _stack.emplace_back(_call{&r});

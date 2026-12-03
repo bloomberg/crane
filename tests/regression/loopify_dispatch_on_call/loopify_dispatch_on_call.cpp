@@ -1,7 +1,7 @@
 #include "loopify_dispatch_on_call.h"
 
 bool LoopifyDispatchOnCall::parity(const LoopifyDispatchOnCall::tree &t) {
-  // Explicit stack for the non-tail recursion of parity.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyDispatchOnCall::tree *t;
   };
@@ -19,9 +19,8 @@ bool LoopifyDispatchOnCall::parity(const LoopifyDispatchOnCall::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyDispatchOnCall::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyDispatchOnCall::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyDispatchOnCall::tree::Leaf>(t.v())) {
         _result = true;
       } else {
@@ -30,9 +29,9 @@ bool LoopifyDispatchOnCall::parity(const LoopifyDispatchOnCall::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_parity>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_parity>(_popped));
+      const LoopifyDispatchOnCall::tree &r =
+          *std::get<_after_first_parity>(_popped).r;
       _stack.pop_back();
-      const LoopifyDispatchOnCall::tree &r = *r_ptr;
       if (_result) {
         _stack.emplace_back(_after_second_parity{});
       }
@@ -47,7 +46,7 @@ bool LoopifyDispatchOnCall::parity(const LoopifyDispatchOnCall::tree &t) {
 
 LoopifyDispatchOnCall::tree
 LoopifyDispatchOnCall::graft(const LoopifyDispatchOnCall::tree &t) {
-  // Explicit stack for the non-tail recursion of graft.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyDispatchOnCall::tree *t;
   };
@@ -71,9 +70,8 @@ LoopifyDispatchOnCall::graft(const LoopifyDispatchOnCall::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyDispatchOnCall::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyDispatchOnCall::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyDispatchOnCall::tree::Leaf>(t.v())) {
         _result = tree::leaf();
       } else {
@@ -82,17 +80,16 @@ LoopifyDispatchOnCall::graft(const LoopifyDispatchOnCall::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_graft>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_graft>(_popped));
+      const LoopifyDispatchOnCall::tree &r =
+          *std::get<_after_first_graft>(_popped).r;
       _stack.pop_back();
-      const LoopifyDispatchOnCall::tree &r = *r_ptr;
       LoopifyDispatchOnCall::tree _tmp3 = std::move(_result);
-      if (std::holds_alternative<LoopifyDispatchOnCall::tree::Leaf>(
-              _tmp3.v_mut())) {
+      if (std::holds_alternative<LoopifyDispatchOnCall::tree::Leaf>(_tmp3.v())) {
         _stack.emplace_back(_after_second_graft{});
         _stack.emplace_back(_call{&r});
       } else {
-        auto &[a, b] =
-            std::get<LoopifyDispatchOnCall::tree::Node>(_tmp3.v_mut());
+        const auto &[a, b] =
+            std::get<LoopifyDispatchOnCall::tree::Node>(_tmp3.v());
         _stack.emplace_back(_after_second_graft_in_Node{a, b});
         _stack.emplace_back(_call{&r});
       }
@@ -111,7 +108,7 @@ LoopifyDispatchOnCall::graft(const LoopifyDispatchOnCall::tree &t) {
 }
 
 uint64_t LoopifyDispatchOnCall::size(const LoopifyDispatchOnCall::tree &t) {
-  // Explicit stack for the non-tail recursion of size.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyDispatchOnCall::tree *t;
   };
@@ -131,9 +128,8 @@ uint64_t LoopifyDispatchOnCall::size(const LoopifyDispatchOnCall::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyDispatchOnCall::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyDispatchOnCall::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyDispatchOnCall::tree::Leaf>(t.v())) {
         _result = 1;
       } else {
@@ -142,9 +138,9 @@ uint64_t LoopifyDispatchOnCall::size(const LoopifyDispatchOnCall::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_size>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_size>(_popped));
+      const LoopifyDispatchOnCall::tree &r =
+          *std::get<_after_first_size>(_popped).r;
       _stack.pop_back();
-      const LoopifyDispatchOnCall::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_size{_result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -157,7 +153,7 @@ uint64_t LoopifyDispatchOnCall::size(const LoopifyDispatchOnCall::tree &t) {
 }
 
 LoopifyDispatchOnCall::tree LoopifyDispatchOnCall::comb(uint64_t n) {
-  // Explicit stack for the non-tail recursion of comb.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

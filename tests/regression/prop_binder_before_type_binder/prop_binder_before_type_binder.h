@@ -22,7 +22,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -86,19 +86,17 @@ struct PropBinderBeforeTypeBinder {
   template <typename A> static A pick(A d, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return d;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   }
 
-  static inline const uint64_t picked = pick<uint64_t>(
-      UINT64_C(0), List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil()));
+  static inline const uint64_t picked =
+      pick<uint64_t>(0, List<uint64_t>::cons(5, List<uint64_t>::nil()));
 
   template <typename A> static A pick2(const A &, A e) { return e; }
 
-  static inline const uint64_t second =
-      pick2<uint64_t>(UINT64_C(4), UINT64_C(5));
+  static inline const uint64_t second = pick2<uint64_t>(4, 5);
 
   template <typename A> struct guarded {
     // TYPES
@@ -133,46 +131,41 @@ struct PropBinderBeforeTypeBinder {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P0, typename F0>
-    requires std::is_invocable_r_v<P0, F0 &, const A &>
-  static P0 guarded_rect(F0 &&f, P0 f0, const guarded<A> &g) {
-    if (std::holds_alternative<typename guarded<A>::G>(g.v())) {
-      const auto &[a] = std::get<typename guarded<A>::G>(g.v());
-      return f(a);
-    } else {
+  template <typename A, typename P0, typename F>
+    requires std::is_invocable_r_v<P0, F &, const A &>
+  static P0 guarded_rect(F &&f, P0 f0, const guarded<A> &g) {
+    if (std::holds_alternative<typename guarded<A>::N>(g.v())) {
       return f0;
     }
+    const auto &[a] = std::get<typename guarded<A>::G>(g.v());
+    return f(a);
   }
 
-  template <typename A, typename P0, typename F0>
-  static P0 guarded_rec(F0 &&f, P0 f0, const guarded<A> &g) {
+  template <typename A, typename P0, typename F>
+  static P0 guarded_rec(F &&f, P0 f0, const guarded<A> &g) {
     return guarded_rect<A, P0>(f, std::move(f0), g);
   }
 
   template <typename A> static A gget(A d, const guarded<A> &g) {
-    if (std::holds_alternative<typename guarded<A>::G>(g.v())) {
-      const auto &[x] = std::get<typename guarded<A>::G>(g.v());
-      return x;
-    } else {
+    if (std::holds_alternative<typename guarded<A>::N>(g.v())) {
       return d;
     }
+    const auto &[x] = std::get<typename guarded<A>::G>(g.v());
+    return x;
   }
 
   static inline const uint64_t guard_sum =
-      gget<uint64_t>(UINT64_C(0), guarded<uint64_t>::g(UINT64_C(5))) +
-      gget<uint64_t>(UINT64_C(7), guarded<uint64_t>::n());
+      gget<uint64_t>(0, guarded<uint64_t>::g(5)) +
+      gget<uint64_t>(7, guarded<uint64_t>::n());
 
-  template <typename A, typename F0>
-  static A sel(F0 &&dec, A def, uint64_t n, A a) {
+  template <typename A, typename F>
+  static A sel(F &&dec, A def, uint64_t n, A a) {
     if (dec(n)) {
       return a;
     }
     return def;
   }
 
-  static inline const uint64_t selected = sel<uint64_t>(
-      [](uint64_t n) { return n == 2; },
-      UINT64_C(0),
-      2,
-      UINT64_C(6));
+  static inline const uint64_t selected =
+      sel<uint64_t>([](uint64_t n) { return n == 2; }, 0, 2, 6);
 };

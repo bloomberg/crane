@@ -11,18 +11,14 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
             t2.v())) {
       const auto &[sz0] =
           std::get<CustomMatchLambdaScrutinee::dtyp_base::DTYPE_I>(t2.v());
-
-      if ([&]() {
+      return [&]() {
         auto f_impl =
             [](auto &_self_f, const Positive &p, const Positive &x) -> bool {
               if (std::holds_alternative<Positive::XI>(p.v())) {
                 const auto &[p0] = std::get<Positive::XI>(p.v());
                 if (std::holds_alternative<Positive::XI>(x.v())) {
                   const auto &[p1] = std::get<Positive::XI>(x.v());
-                  if (_self_f(_self_f, *p0, *p1)) {
-                    return true;
-                  }
-                  return false;
+                  return _self_f(_self_f, *p0, *p1);
                 } else {
                   return false;
                 }
@@ -30,10 +26,7 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
                 const auto &[p0] = std::get<Positive::XO>(p.v());
                 if (std::holds_alternative<Positive::XO>(x.v())) {
                   const auto &[p1] = std::get<Positive::XO>(x.v());
-                  if (_self_f(_self_f, *p0, *p1)) {
-                    return true;
-                  }
-                  return false;
+                  return _self_f(_self_f, *p0, *p1);
                 } else {
                   return false;
                 }
@@ -49,11 +42,7 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
           return f_impl(f_impl, p, x);
         };
         return f(sz, sz0);
-      }()) {
-        return true;
-      }
-
-      return false;
+      }();
     } else {
       return false;
     }
@@ -122,18 +111,14 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
             t2.v())) {
       const auto &[sz0] =
           std::get<CustomMatchLambdaScrutinee::dtyp_base::DTYPE_B>(t2.v());
-
-      if ([&]() {
+      return [&]() {
         auto f_impl =
             [](auto &_self_f, const Positive &p, const Positive &x) -> bool {
               if (std::holds_alternative<Positive::XI>(p.v())) {
                 const auto &[p0] = std::get<Positive::XI>(p.v());
                 if (std::holds_alternative<Positive::XI>(x.v())) {
                   const auto &[p1] = std::get<Positive::XI>(x.v());
-                  if (_self_f(_self_f, *p0, *p1)) {
-                    return true;
-                  }
-                  return false;
+                  return _self_f(_self_f, *p0, *p1);
                 } else {
                   return false;
                 }
@@ -141,10 +126,7 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
                 const auto &[p0] = std::get<Positive::XO>(p.v());
                 if (std::holds_alternative<Positive::XO>(x.v())) {
                   const auto &[p1] = std::get<Positive::XO>(x.v());
-                  if (_self_f(_self_f, *p0, *p1)) {
-                    return true;
-                  }
-                  return false;
+                  return _self_f(_self_f, *p0, *p1);
                 } else {
                   return false;
                 }
@@ -160,11 +142,7 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
           return f_impl(f_impl, p, x);
         };
         return f(sz, sz0);
-      }()) {
-        return true;
-      }
-
-      return false;
+      }();
     } else {
       return false;
     }
@@ -174,8 +152,5 @@ bool CustomMatchLambdaScrutinee::dtyp_base_eq_dec(
 bool CustomMatchLambdaScrutinee::dtyp_base_eqb(
     const CustomMatchLambdaScrutinee::dtyp_base &a,
     const CustomMatchLambdaScrutinee::dtyp_base &b) {
-  if (dtyp_base_eq_dec(a, b)) {
-    return true;
-  }
-  return false;
+  return dtyp_base_eq_dec(a, b);
 }

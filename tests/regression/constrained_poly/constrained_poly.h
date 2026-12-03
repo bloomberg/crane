@@ -57,37 +57,35 @@ struct ConstrainedPoly {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &>
-  static P UOption_rect(F0 &&f, P f0, const UOption<A> &u) {
-    if (std::holds_alternative<typename UOption<A>::USome>(u.v())) {
-      const auto &[a] = std::get<typename UOption<A>::USome>(u.v());
-      return f(a);
-    } else {
+  template <typename A, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &>
+  static P UOption_rect(F &&f, P f0, const UOption<A> &u) {
+    if (std::holds_alternative<typename UOption<A>::UNone>(u.v())) {
       return f0;
     }
+    const auto &[a] = std::get<typename UOption<A>::USome>(u.v());
+    return f(a);
   }
 
-  template <typename A, typename P, typename F0>
-  static P UOption_rec(F0 &&f, P f0, const UOption<A> &u) {
+  template <typename A, typename P, typename F>
+  static P UOption_rec(F &&f, P f0, const UOption<A> &u) {
     return UOption_rect<A, P>(f, std::move(f0), u);
   }
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, const A &>
-  static UOption<B> uoption_map(F0 &&f, const UOption<A> &o) {
-    if (std::holds_alternative<typename UOption<A>::USome>(o.v())) {
-      const auto &[x] = std::get<typename UOption<A>::USome>(o.v());
-      return UOption<B>::usome(f(x));
-    } else {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static UOption<B> uoption_map(F &&f, const UOption<A> &o) {
+    if (std::holds_alternative<typename UOption<A>::UNone>(o.v())) {
       return UOption<B>::unone();
     }
+    const auto &[x] = std::get<typename UOption<A>::USome>(o.v());
+    return UOption<B>::usome(f(x));
   }
 
-  static inline const uint64_t test_id_nat = poly_id<uint64_t>(UINT64_C(42));
+  static inline const uint64_t test_id_nat = poly_id<uint64_t>(42);
   static inline const bool test_id_bool = poly_id<bool>(true);
   static inline const UPair<uint64_t, bool> test_pair =
-      wrap_pair<uint64_t, bool>(UINT64_C(5), false);
+      wrap_pair<uint64_t, bool>(5, false);
   static inline const UPair<bool, uint64_t> test_swap =
       swap<uint64_t, bool>(test_pair);
   static inline const uint64_t test_fst = test_pair.ufst;
@@ -95,5 +93,5 @@ struct ConstrainedPoly {
   static inline const UOption<uint64_t> test_umap =
       uoption_map<uint64_t, uint64_t>(
           [](uint64_t n) { return n + 1; },
-          UOption<uint64_t>::usome(UINT64_C(9)));
+          UOption<uint64_t>::usome(9));
 };

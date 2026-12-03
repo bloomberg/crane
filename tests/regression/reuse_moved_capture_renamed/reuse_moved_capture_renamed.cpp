@@ -10,43 +10,35 @@ ReuseMovedCaptureRenamed::adders(
       nullptr;
   const ReuseMovedCaptureRenamed::mylist<ReuseMovedCaptureRenamed::tree> *cur_ts =
       &ts;
-  while (true) {
-    if (std::holds_alternative<ReuseMovedCaptureRenamed::mylist<
-            ReuseMovedCaptureRenamed::tree>::Mynil>(cur_ts->v())) {
-      auto _value = mylist<crane::fn<uint64_t(uint64_t)>>::mynil();
-      (_write ? *(*_write = crane::make_rc<ReuseMovedCaptureRenamed::mylist<
-                      crane::fn<uint64_t(uint64_t)>>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[t, rest] = std::get<ReuseMovedCaptureRenamed::mylist<
-          ReuseMovedCaptureRenamed::tree>::Mycons>(cur_ts->v());
-      const ReuseMovedCaptureRenamed::mylist<ReuseMovedCaptureRenamed::tree> &rest_value =
-          *rest;
-      auto _cell = ReuseMovedCaptureRenamed::mylist<
-          crane::fn<uint64_t(uint64_t)>>::Mycons(
-          [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return t.peek(_x0);
-          },
-          nullptr);
-      ReuseMovedCaptureRenamed::mylist<crane::fn<uint64_t(uint64_t)>> &_node =
-          _write ? *(*_write = crane::make_rc<ReuseMovedCaptureRenamed::mylist<
-                         crane::fn<uint64_t(uint64_t)>>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write =
-          &std::get<ReuseMovedCaptureRenamed::mylist<
-              crane::fn<uint64_t(uint64_t)>>::Mycons>(_node.v_mut()).a1;
-      cur_ts = &rest_value;
-      continue;
-    }
+  while (const auto *m = std::get_if<ReuseMovedCaptureRenamed::mylist<
+             ReuseMovedCaptureRenamed::tree>::Mycons>(&cur_ts->v())) {
+    const auto &[t, rest] = *m;
+    auto _cell =
+        ReuseMovedCaptureRenamed::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons(
+            [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+              return t.peek(_x0);
+            },
+            nullptr);
+    ReuseMovedCaptureRenamed::mylist<crane::fn<uint64_t(uint64_t)>> &_node =
+        _write ? *(*_write = crane::make_rc<ReuseMovedCaptureRenamed::mylist<
+                       crane::fn<uint64_t(uint64_t)>>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<ReuseMovedCaptureRenamed::mylist<
+            crane::fn<uint64_t(uint64_t)>>::Mycons>(_node.v_mut()).a1;
+    cur_ts = rest.get();
   }
+  auto _value = mylist<crane::fn<uint64_t(uint64_t)>>::mynil();
+  (_write ? *(*_write = crane::make_rc<ReuseMovedCaptureRenamed::mylist<
+                  crane::fn<uint64_t(uint64_t)>>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t ReuseMovedCaptureRenamed::apply_all(
     const ReuseMovedCaptureRenamed::mylist<crane::fn<uint64_t(uint64_t)>> &fs,
     uint64_t x) {
-  // Explicit stack for the non-tail recursion of apply_all.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const ReuseMovedCaptureRenamed::mylist<crane::fn<uint64_t(uint64_t)>> *fs;
   };
@@ -62,10 +54,9 @@ uint64_t ReuseMovedCaptureRenamed::apply_all(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [fs_ptr] = std::move(std::get<_call>(_popped));
-      _stack.pop_back();
       const ReuseMovedCaptureRenamed::mylist<crane::fn<uint64_t(uint64_t)>> &fs =
-          *fs_ptr;
+          *std::get<_call>(_popped).fs;
+      _stack.pop_back();
       if (std::holds_alternative<ReuseMovedCaptureRenamed::mylist<
               crane::fn<uint64_t(uint64_t)>>::Mynil>(fs.v())) {
         _result = 0;

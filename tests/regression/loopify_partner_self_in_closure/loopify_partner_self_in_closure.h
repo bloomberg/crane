@@ -5,13 +5,15 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -35,17 +37,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -61,6 +62,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -92,22 +101,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -297,9 +301,9 @@ struct LoopifyPartnerSelfInClosure {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P e_rect(F0 &&f, F1 &&f0, const e &e0) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P e_rect(F &&f, G &&f0, const e &e0) {
     if (std::holds_alternative<e::Leaf>(e0.v())) {
       const auto &[n] = std::get<e::Leaf>(e0.v());
       return f(n);
@@ -309,13 +313,13 @@ struct LoopifyPartnerSelfInClosure {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P e_rec(F0 &&f, F1 &&f0, const e &e0) {
+  template <typename P, typename F, typename G>
+  static P e_rec(F &&f, G &&f0, const e &e0) {
     return e_rect<P>(f, f0, e0);
   }
 
-  template <typename P, typename F1, typename F2>
-  static P md_rect(P f, F1 &&f0, F2 &&f1, const md &m) {
+  template <typename P, typename F, typename G>
+  static P md_rect(P f, F &&f0, G &&f1, const md &m) {
     if (std::holds_alternative<md::MNil>(m.v())) {
       return f;
     } else if (std::holds_alternative<md::MNode>(m.v())) {
@@ -327,13 +331,13 @@ struct LoopifyPartnerSelfInClosure {
     }
   }
 
-  template <typename P, typename F1, typename F2>
-  static P md_rec(P f, F1 &&f0, F2 &&f1, const md &m) {
+  template <typename P, typename F, typename G>
+  static P md_rec(P f, F &&f0, G &&f1, const md &m) {
     return md_rect<P>(std::move(f), f0, f1, m);
   }
 
   static uint64_t sum_e(const e &x);
   static uint64_t sum_md(const md &m);
-  /// 1 + (2 + (1 + 3))
+  /// 1 + (2 + (1 + 3)).
   static bool check();
 };

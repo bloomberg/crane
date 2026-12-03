@@ -18,8 +18,8 @@ struct ExistentialRecordDictField {
     crane::fn<uint64_t(A)> sh;
 
     // ACCESSORS
-    template <typename CraneU> operator ShR<CraneU>() const {
-      return {crane_convert<crane::fn<uint64_t(CraneU)>>(sh)};
+    template <typename U> operator ShR<U>() const {
+      return {crane_convert<crane::fn<uint64_t(U)>>(sh)};
     }
   };
 

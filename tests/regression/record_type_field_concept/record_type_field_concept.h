@@ -5,13 +5,15 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -35,17 +37,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -61,6 +62,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -92,43 +101,28 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -142,29 +136,17 @@ struct RecordTypeFieldConcept {
 
   using dty = crane::obj;
   static uint64_t read(const dyn &d);
-  static inline const List<dyn> ds =
-      List<dyn>::cons(
-          dyn{UINT64_C(7),
-              crane_erase_fn<uint64_t>([](const auto &n) { return n; })},
-          List<dyn>::cons(
-              dyn{List<uint64_t>::cons(
-                  UINT64_C(1),
-                  List<uint64_t>::cons(
-                      UINT64_C(2),
-                      List<uint64_t>::cons(UINT64_C(3),
-                                           List<uint64_t>::nil()))),
-                  crane_erase_fn<uint64_t>(
-                      [](const List<uint64_t> &_x) { return _x.length(); })},
-              List<dyn>::cons(
-                  dyn{std::make_pair(UINT64_C(3), UINT64_C(4)),
-                      crane_erase_fn<uint64_t>(
-                          [](const auto &p) {
-                            return crane_any_cast<std::pair<uint64_t,
-                                                            uint64_t>>(p).first *
-                                   crane_any_cast<std::pair<uint64_t,
-                                                            uint64_t>>(p).second;
-                          })},
-                  List<dyn>::nil())));
+  static inline const List<dyn> ds = List<dyn>::of({
+      dyn{UINT64_C(7),
+          crane_erase_fn<uint64_t>([](const auto &n) { return n; })},
+      dyn{List<uint64_t>::of({1, 2, 3}),
+          crane_erase_fn<uint64_t>(
+              [](const List<uint64_t> &_x) { return _x.length(); })},
+      dyn{std::make_pair(UINT64_C(3), UINT64_C(4)),
+          crane_erase_fn<uint64_t>([](const auto &p) {
+            return crane_any_cast<std::pair<uint64_t, uint64_t>>(p).first *
+                   crane_any_cast<std::pair<uint64_t, uint64_t>>(p).second;
+          })}});
   static inline const uint64_t total = ds.template fold_left<uint64_t>(
       [](uint64_t acc, const dyn &d) { return acc + read(d); },
       UINT64_C(0));

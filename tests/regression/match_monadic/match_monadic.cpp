@@ -3,15 +3,15 @@
 std::string MatchMonadic::color_name(Color c) {
   switch (c) {
   case Color::RED: {
-    std::cout << std::string("red") << '\n';
+    std::cout << "red" << '\n';
     return "red";
   }
   case Color::GREEN: {
-    std::cout << std::string("green") << '\n';
+    std::cout << "green" << '\n';
     return "green";
   }
   case Color::BLUE: {
-    std::cout << std::string("blue") << '\n';
+    std::cout << "blue" << '\n';
     return "blue";
   }
   default:
@@ -23,7 +23,7 @@ std::string MatchMonadic::conditional_read(bool b) {
   if (b) {
     std::string line;
     std::getline(std::cin, line);
-    return (std::string("got: ") + line).substr(0, 16777211);
+    return ("got: " + line).substr(0, 16777211);
   }
   return "skipped";
 }
@@ -50,23 +50,22 @@ std::string MatchMonadic::nested_match(uint64_t n, bool b) {
 uint64_t MatchMonadic::handle_option(std::optional<uint64_t> o) {
   if (o.has_value()) {
     const uint64_t &n = *o;
-    std::cout << std::string("found") << '\n';
+    std::cout << "found" << '\n';
     return n;
   }
-  std::cout << std::string("missing") << '\n';
+  std::cout << "missing" << '\n';
   return 0;
 }
 
 uint64_t MatchMonadic::tree_sum(const Tree<uint64_t> &t) {
   if (std::holds_alternative<Tree<uint64_t>::Leaf>(t.v())) {
     return 0;
-  } else {
-    const auto &[l, v, r] = std::get<Tree<uint64_t>::Node>(t.v());
-    std::cout << std::string("visiting") << '\n';
-    uint64_t sl = tree_sum(*l);
-    uint64_t sr = tree_sum(*r);
-    return sl + v + sr;
   }
+  const auto &[l, v, r] = std::get<Tree<uint64_t>::Node>(t.v());
+  std::cout << "visiting" << '\n';
+  uint64_t sl = tree_sum(*l);
+  uint64_t sr = tree_sum(*r);
+  return sl + v + sr;
 }
 
 std::string MatchMonadic::match_then_bind(uint64_t n) {
@@ -86,7 +85,7 @@ int64_t MatchMonadic::bind_then_match() {
   std::getline(std::cin, line);
   int64_t len = static_cast<int64_t>(std::string_view{line}.size());
   if (len == INT64_C(0)) {
-    std::cout << std::string("empty") << '\n';
+    std::cout << "empty" << '\n';
     return INT64_C(0);
   }
   return len;

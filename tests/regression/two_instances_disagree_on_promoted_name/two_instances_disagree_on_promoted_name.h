@@ -21,7 +21,7 @@ using iptr = crane::obj;struct Nat;template <typename I>concept IPtr = requires 
                                                           { I::zero_iptr() } -> std::convertible_to<typename I::iptr>;
                                                         } || requires {
                                                           { I::zero_iptr } -> std::convertible_to<typename I::iptr>;
-                                                        });/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+                                                        });/// `nat` is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in `nat` can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
 struct O {
@@ -74,21 +74,15 @@ Nat add(Nat m) const {
 std::optional<Nat> _root{};
 std::shared_ptr<Nat>* _write = nullptr;
 const Nat* cur = this;
-while (true) {
-auto&& _sv = *cur;
-if (std::holds_alternative<Nat::O>(_sv.v())) {
+while (const auto* s = std::get_if<S>(&cur->v())) {
+const auto& [p] = *s;
+auto _cell = S(nullptr);
+Nat& _node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell))) : _root.emplace(std::move(_cell));
+_write = &std::get<S>(_node.v_mut()).a0;
+cur = p.get();
+}
 auto _value = std::move(m);
 (_write ? *(*_write = std::make_shared<Nat>(std::move(_value))) : _root.emplace(std::move(_value)));
-break;
-} else {
-const auto& [p] = std::get<Nat::S>(_sv.v());
-auto _cell = Nat::S(nullptr);
-Nat& _node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell))) : _root.emplace(std::move(_cell));
-_write = &std::get<Nat::S>(_node.v_mut()).a0;
-cur = p.get();
-continue;
-}
-}
 return std::move(*_root);}
 };template <typename iptr>struct Dval {
   // TYPES
@@ -107,19 +101,19 @@ public:
 Dval() {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
 explicit Dval(DNat _v) : v_(std::move(_v)) {}
-template <typename CraneU>
-Dval(const Dval<CraneU>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<CraneU>::DIptr>(_other.v())) {
-const auto& [i] = std::get<typename Dval<CraneU>::DIptr>(_other.v());
+template <typename U>
+Dval(const Dval<U>& _other) : v_([&]() -> variant_t {
+if (std::holds_alternative<typename Dval<U>::DIptr>(_other.v())) {
+const auto& [i] = std::get<typename Dval<U>::DIptr>(_other.v());
 return DIptr{[&]() -> iptr {
-if constexpr (crane_convertible<iptr, const CraneU&>) {
+if constexpr (crane_convertible<iptr, const U&>) {
 return crane_convert<iptr>(i);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
 }
 }()};
 } else {
-const auto& [n] = std::get<typename Dval<CraneU>::DNat>(_other.v());
+const auto& [n] = std::get<typename Dval<U>::DNat>(_other.v());
 return DNat{n};
 }
 }()) {}
@@ -152,7 +146,7 @@ return n;}
 };
 static_assert(IPtr<natIPtr>);struct boolIPtr {
 using iptr = bool;
-constexpr static bool zero_iptr() {
+static constexpr bool zero_iptr() {
 return false;}
 static Nat to_Z(bool b) {
 return b ? Nat::s(Nat::o()) : Nat::o();}

@@ -3,10 +3,9 @@
 uint64_t NestedPartialApp::tree_sum(const NestedPartialApp::tree &t) {
   if (std::holds_alternative<NestedPartialApp::tree::Leaf>(t.v())) {
     return 0;
-  } else {
-    const auto &[l, v, r] = std::get<NestedPartialApp::tree::Node>(t.v());
-    return tree_sum(*l) + v + tree_sum(*r);
   }
+  const auto &[l, v, r] = std::get<NestedPartialApp::tree::Node>(t.v());
+  return tree_sum(*l) + v + tree_sum(*r);
 }
 
 NestedPartialApp::tree

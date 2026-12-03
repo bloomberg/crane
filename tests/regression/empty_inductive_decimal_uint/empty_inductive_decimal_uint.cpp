@@ -122,10 +122,9 @@ String EmptyInductiveDecimalUint::s(const Nat::nat &n) {
 Uint Nat::to_little_uint(const Nat::nat &n, Uint acc) {
   if (std::holds_alternative<Nat::nat::O>(n.v())) {
     return acc;
-  } else {
-    const auto &[n0] = std::get<Nat::nat::S>(n.v());
-    return to_little_uint(*n0, Little::succ(acc));
   }
+  const auto &[n0] = std::get<Nat::nat::S>(n.v());
+  return to_little_uint(*n0, Little::succ(acc));
 }
 
 Uint Nat::to_uint(const Nat::nat &n) {

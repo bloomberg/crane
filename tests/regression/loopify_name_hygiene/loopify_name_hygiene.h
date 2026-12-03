@@ -79,10 +79,10 @@ struct LoopifyNameHygiene {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P Frame_rect_(F0 &&f, F1 &&f0, const Frame_ &f_) {
-    // Explicit stack for the non-tail recursion of _Frame_rect.
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P Frame_rect_(F &&f, G &&f0, const Frame_ &f_) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const Frame_ *f_;
     };
@@ -98,9 +98,8 @@ struct LoopifyNameHygiene {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [f_ptr_] = std::move(std::get<_call>(_popped));
+        const Frame_ &f_ = *std::get<_call>(_popped).f_;
         _stack.pop_back();
-        const Frame_ &f_ = *f_ptr_;
         if (std::holds_alternative<Frame_::Enter_>(f_.v())) {
           const auto &[n] = std::get<Frame_::Enter_>(f_.v());
           _result = f(n);
@@ -118,8 +117,8 @@ struct LoopifyNameHygiene {
     return _result;
   }
 
-  template <typename P, typename F0, typename F1>
-  static P Frame_rec_(F0 &&f, F1 &&f0, const Frame_ &f_) {
+  template <typename P, typename F, typename G>
+  static P Frame_rec_(F &&f, G &&f0, const Frame_ &f_) {
     return Frame_rect_<P>(f, f0, f_);
   }
 

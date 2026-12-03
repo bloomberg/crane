@@ -21,15 +21,15 @@ struct TodoEtaExpansionTaxiom {
     }
   };
 
-  template <typename A, typename B, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &, const B &>
-  static P Pair_rect(F0 &&f, const Pair<A, B> &p) {
+  template <typename A, typename B, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &, const B &>
+  static P Pair_rect(F &&f, const Pair<A, B> &p) {
     const auto &[a, b] = p;
     return f(a, b);
   }
 
-  template <typename A, typename B, typename P, typename F0>
-  static P Pair_rec(F0 &&f, const Pair<A, B> &p) {
+  template <typename A, typename B, typename P, typename F>
+  static P Pair_rec(F &&f, const Pair<A, B> &p) {
     return Pair_rect<A, B, P>(f, p);
   }
 
@@ -45,8 +45,7 @@ struct TodoEtaExpansionTaxiom {
   }
 
   static inline const Pair<bool, uint64_t> test_swap =
-      swap_pair<uint64_t, bool>(Pair<uint64_t, bool>::mkpair(UINT64_C(3),
-                                                             true));
-  static inline const uint64_t test_fst = fst_pair<uint64_t, bool>(
-      Pair<uint64_t, bool>::mkpair(UINT64_C(42), true));
+      swap_pair<uint64_t, bool>(Pair<uint64_t, bool>::mkpair(3, true));
+  static inline const uint64_t test_fst =
+      fst_pair<uint64_t, bool>(Pair<uint64_t, bool>::mkpair(42, true));
 };

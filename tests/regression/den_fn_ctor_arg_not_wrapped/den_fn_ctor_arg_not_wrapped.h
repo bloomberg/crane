@@ -94,14 +94,14 @@ struct DenFnCtorArgNotWrapped {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F1> P ty_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P ty_rec(P f, F &&f0) const {
       return this->template ty_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P ty_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P ty_rect(P f, F &&f0) const {
       const ty *_self = this;
 
-      // Explicit stack for the non-tail recursion of ty_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ty *_self;
       };
@@ -127,11 +127,10 @@ struct DenFnCtorArgNotWrapped {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<ty::TNat>(_sv.v())) {
+          if (std::holds_alternative<TNat>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, t1] = std::get<ty::TFun>(_sv.v());
+            const auto &[t0, t1] = std::get<TFun>(_self->v());
             _stack.emplace_back(_after_first_ty_rect{t0, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -144,10 +143,10 @@ struct DenFnCtorArgNotWrapped {
               _after_second_ty_rect{std::move(t0), &t1, std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, t1_ptr, ty_rect_result] =
+          const ty &t1 = *std::get<_after_second_ty_rect>(_popped).t1;
+          auto [t0, _, ty_rect_result] =
               std::move(std::get<_after_second_ty_rect>(_popped));
           _stack.pop_back();
-          const ty &t1 = *t1_ptr;
           _result = f0(*t0, std::move(ty_rect_result), t1, std::move(_result));
         }
       }
@@ -168,15 +167,15 @@ struct DenFnCtorArgNotWrapped {
     static box box0(den a0) { return {std::move(a0)}; }
   };
 
-  template <typename P, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, const den &>
-  static P box_rect(const ty &, F1 &&f, const box &b) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const den &>
+  static P box_rect(const ty &, F &&f, const box &b) {
     const auto &[d] = b;
     return f(d);
   }
 
-  template <typename P, typename F1>
-  static P box_rec(const ty &_x, F1 &&f, const box &b) {
+  template <typename P, typename F>
+  static P box_rec(const ty &_x, F &&f, const box &b) {
     return box_rect<P>(_x, f, b);
   }
 

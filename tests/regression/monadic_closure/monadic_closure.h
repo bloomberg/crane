@@ -6,15 +6,17 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <iostream>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -42,6 +44,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -79,11 +89,9 @@ struct MonadicClosure {
   static int64_t capture_bind();
 
   /// 2. Higher-order function taking a pure callback
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, A &&>
-  static B apply_after_effect(F0 &&f, const A &m) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, A &&>
+  static B apply_after_effect(F &&f, const A &m) {
     A x = m;
     return f(std::move(x));
   }
@@ -93,11 +101,9 @@ struct MonadicClosure {
   static crane::fn<std::string(std::string)> make_greeter();
 
   /// 4. Passing effectful result to a HOF
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<int64_t, F0 &, int64_t>
-  static int64_t with_length(F0 &&f) {
+  template <typename F>
+    requires std::is_invocable_r_v<int64_t, F &, int64_t>
+  static int64_t with_length(F &&f) {
     std::string line;
     std::getline(std::cin, line);
     return f(static_cast<int64_t>(std::string_view{line}.size()));
@@ -108,18 +114,17 @@ struct MonadicClosure {
   static int64_t nested_capture();
 
   /// 6. Closure used in a fold-like pattern
-  template <typename F0>
-  static uint64_t count_matching(F0 &&pred, const List<std::string> &xs) {
+  template <typename F>
+  static uint64_t count_matching(F &&pred, const List<std::string> &xs) {
     if (std::holds_alternative<List<std::string>::Nil>(xs.v())) {
       return 0;
-    } else {
-      const auto &[x, rest] = std::get<List<std::string>::Cons>(xs.v());
-      uint64_t n = count_matching(pred, *rest);
-      if (pred(x)) {
-        return n + 1;
-      }
-      return n;
     }
+    const auto &[x, rest] = std::get<List<std::string>::Cons>(xs.v());
+    uint64_t n = count_matching(pred, *rest);
+    if (pred(x)) {
+      return n + 1;
+    }
+    return n;
   }
 
   static uint64_t test_count();

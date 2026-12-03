@@ -94,38 +94,33 @@ struct MoveSafety {
     /// A function that stores its tree argument inside a constructor. This
     /// causes the parameter to be passed by value (it "escapes").
     tree wrap_tree() const {
-      return tree::node(crane::shared_child(this), UINT64_C(0), tree::leaf());
+      return tree::node(crane::shared_child(this), 0, tree::leaf());
     }
 
     uint64_t sum_values(uint64_t x) const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return x;
-      } else {
-        const auto &[l, v, r] = std::get<tree::Node>(this->v());
-        auto &&_sv0 = *l;
-        if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-          return v + x;
-        } else {
-          const auto &[_, lv, _] = std::get<tree::Node>(_sv0.v());
-          auto &&_sv1 = *r;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            return lv + x;
-          } else {
-            const auto &[_, rv, _] = std::get<tree::Node>(_sv1.v());
-            return lv + rv + v + x;
-          }
-        }
       }
+      const auto &[l, v, r] = std::get<Node>(this->v());
+      if (std::holds_alternative<Leaf>(l->v())) {
+        return v + x;
+      }
+      const auto &[_, lv, _] = std::get<Node>(l->v());
+      if (std::holds_alternative<Leaf>(r->v())) {
+        return lv + x;
+      }
+      const auto &[_, rv, _] = std::get<Node>(r->v());
+      return lv + rv + v + x;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -153,11 +148,10 @@ struct MoveSafety {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -170,10 +164,10 @@ struct MoveSafety {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -200,14 +194,14 @@ struct MoveSafety {
       return f(x);
     }
 
-    template <typename P, typename F0> P fn_box_rec(F0 &&f) const {
+    template <typename P, typename F> P fn_box_rec(F &&f) const {
       return this->template fn_box_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P fn_box_rect(F0 &&f) const {
+    P fn_box_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
@@ -218,29 +212,26 @@ struct MoveSafety {
   /// by value, so std::move(t) is generated. The lambda then holds a dangling
   /// reference.
   static inline const uint64_t bug_partial_then_wrap = []() {
-    tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                        UINT64_C(20),
-                        tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
-    return t.sum_values(UINT64_C(99));
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    return t.sum_values(99);
   }();
   /// TEST 2: Store partial application in a Box. If the eta-expanded lambda
   /// uses `&` capture, the Box will hold a dangling reference after the
   /// function returns.
   static fn_box make_box(tree t);
   static inline const uint64_t bug_box_escape = []() {
-    tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                        UINT64_C(20),
-                        tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
     fn_box b = make_box(std::move(t));
-    return b.apply_box(UINT64_C(99));
+    return b.apply_box(99);
   }();
   /// TEST 3: Two partial applications of same variable. Second one should not
   /// move t.
   static inline const uint64_t bug_double_partial = []() {
     return []() {
-      tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                          UINT64_C(20),
-                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                          tree::node(tree::leaf(), 30, tree::leaf()));
       crane::fn<uint64_t(uint64_t)> f =
           [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
       crane::fn<uint64_t(uint64_t)> g =
@@ -250,16 +241,15 @@ struct MoveSafety {
   }();
   static inline const uint64_t bug_partial_then_id = []() {
     return []() {
-      tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                          UINT64_C(20),
-                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                          tree::node(tree::leaf(), 30, tree::leaf()));
       crane::fn<uint64_t(uint64_t)> f =
           [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
       tree t2 = t.tree_id();
-      if (std::holds_alternative<tree::Leaf>(t2.v_mut())) {
+      if (std::holds_alternative<tree::Leaf>(t2.v())) {
         return f(UINT64_C(0));
       } else {
-        auto &[_, v, _] = std::get<tree::Node>(t2.v_mut());
+        const auto &[_, v, _] = std::get<tree::Node>(t2.v());
         return f(std::move(v));
       }
     }();

@@ -111,9 +111,9 @@ struct PatternImpossible {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P nested_rect(F0 &&f, F1 &&f0, const nested &n) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P nested_rect(F &&f, G &&f0, const nested &n) {
     if (std::holds_alternative<nested::Leaf>(n.v())) {
       const auto &[n0] = std::get<nested::Leaf>(n.v());
       return f(n0);
@@ -124,8 +124,8 @@ struct PatternImpossible {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P nested_rec(F0 &&f, F1 &&f0, const nested &n) {
+  template <typename P, typename F, typename G>
+  static P nested_rec(F &&f, G &&f0, const nested &n) {
     return nested_rect<P>(f, f0, n);
   }
 
@@ -134,7 +134,7 @@ struct PatternImpossible {
   static uint64_t double_match(Three x, Three y);
   static uint64_t multi_arg_pattern(const nested &n);
   static inline const uint64_t test1 = complex_match(Three::ONE);
-  static inline const uint64_t test2 = nested_match(
-      nested::node(nested::leaf(UINT64_C(5)), nested::leaf(UINT64_C(10))));
+  static inline const uint64_t test2 =
+      nested_match(nested::node(nested::leaf(5), nested::leaf(10)));
   static inline const uint64_t test3 = double_match(Three::ONE, Three::TWO);
 };

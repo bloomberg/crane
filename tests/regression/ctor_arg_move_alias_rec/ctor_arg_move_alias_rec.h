@@ -15,7 +15,7 @@
 ///
 /// `annotate` rebuilds the list, interleaving a running total. Because `h`
 /// occurs exactly once and `o` is owned (it escapes through the `mynil`
-/// branch), Crane used to emit
+/// branch), Crane used to emit.
 ///
 /// {`auto& [a0, a1] = std::get<Mycons>(o.v_mut()); return mylist<inner>::mycons( std::move(a0), mylist<inner>::mycons(inner::icons(osum(o), inner::inil()), annotate( *a1 )));`}
 ///
@@ -88,7 +88,7 @@ struct CtorArgMoveAliasRec {
     uint64_t isum() const {
       const inner *_self = this;
 
-      // Explicit stack for the non-tail recursion of isum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const inner *_self;
       };
@@ -106,11 +106,10 @@ struct CtorArgMoveAliasRec {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<inner::INil>(_sv.v())) {
+          if (std::holds_alternative<INil>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[x, xs] = std::get<inner::ICons>(_sv.v());
+            const auto &[x, xs] = std::get<ICons>(_self->v());
             _stack.emplace_back(_after_isum{x});
             _stack.emplace_back(_call{xs.get()});
           }
@@ -123,14 +122,14 @@ struct CtorArgMoveAliasRec {
       return _result;
     }
 
-    template <typename P, typename F1> P inner_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P inner_rec(P f, F &&f0) const {
       return this->template inner_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P inner_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P inner_rect(P f, F &&f0) const {
       const inner *_self = this;
 
-      // Explicit stack for the non-tail recursion of inner_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const inner *_self;
       };
@@ -149,11 +148,10 @@ struct CtorArgMoveAliasRec {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<inner::INil>(_sv.v())) {
+          if (std::holds_alternative<INil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[n, i0] = std::get<inner::ICons>(_sv.v());
+            const auto &[n, i0] = std::get<ICons>(_self->v());
             _stack.emplace_back(_after_inner_rect{n, i0});
             _stack.emplace_back(_call{i0.get()});
           }
@@ -225,14 +223,14 @@ struct CtorArgMoveAliasRec {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -251,11 +249,10 @@ struct CtorArgMoveAliasRec {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            const auto &[y, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -274,7 +271,7 @@ struct CtorArgMoveAliasRec {
   /// sibling argument still reads @p o.
   static mylist<inner> annotate(const mylist<inner> &o);
   /// For `n = 1` the input is `ICons 1 INil; ICons 2 INil`, so
-  /// CtorArgMoveAliasRec::annotate yields `I 1; I 3; I 2; I 2` and
+  /// `CtorArgMoveAliasRec::annotate` yields `I 1; I 3; I 2; I 2` and
   /// `run 1 = 1+3+2+2 = 8`.
   static uint64_t run(uint64_t n);
 };

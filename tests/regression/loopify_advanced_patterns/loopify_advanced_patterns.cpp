@@ -1,23 +1,14 @@
 #include "loopify_advanced_patterns.h"
 
 uint64_t LoopifyAdvancedPatterns::len_impl(const List<uint64_t> &l) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[_, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      ++_pending;
-      cur_l = xs.get();
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[_, xs] = *c;
+    ++_pending;
+    cur_l = xs.get();
   }
+  return _pending;
 }
 
 List<uint64_t> LoopifyAdvancedPatterns::as_guard(const List<uint64_t> &l) {
@@ -26,33 +17,26 @@ List<uint64_t> LoopifyAdvancedPatterns::as_guard(const List<uint64_t> &l) {
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (3 < len_impl(*cur_l)) {
-        auto _cell = List<uint64_t>::Cons(x, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        continue;
-      }
-      cur_l = xs.get();
-      continue;
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (3 < len_impl(*cur_l)) {
+      auto _cell = List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     }
+    cur_l = xs.get();
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t LoopifyAdvancedPatterns::multi_guard(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of multi_guard.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -71,9 +55,8 @@ uint64_t LoopifyAdvancedPatterns::multi_guard(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -98,7 +81,7 @@ uint64_t LoopifyAdvancedPatterns::multi_guard(const List<uint64_t> &l) {
 }
 
 uint64_t LoopifyAdvancedPatterns::four_elem(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of four_elem.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -117,28 +100,24 @@ uint64_t LoopifyAdvancedPatterns::four_elem(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
         const auto &[a, l0] = std::get<List<uint64_t>::Cons>(l.v());
-        auto &&_sv0 = *l0;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
           _result = 1;
         } else {
-          const auto &[b, l1] = std::get<List<uint64_t>::Cons>(_sv0.v());
-          auto &&_sv1 = *l1;
-          if (std::holds_alternative<List<uint64_t>::Nil>(_sv1.v())) {
+          const auto &[b, l1] = std::get<List<uint64_t>::Cons>(l0->v());
+          if (std::holds_alternative<List<uint64_t>::Nil>(l1->v())) {
             _result = 2;
           } else {
-            const auto &[c, l2] = std::get<List<uint64_t>::Cons>(_sv1.v());
-            auto &&_sv2 = *l2;
-            if (std::holds_alternative<List<uint64_t>::Nil>(_sv2.v())) {
+            const auto &[c, l2] = std::get<List<uint64_t>::Cons>(l1->v());
+            if (std::holds_alternative<List<uint64_t>::Nil>(l2->v())) {
               _result = 3;
             } else {
-              const auto &[d, rest] = std::get<List<uint64_t>::Cons>(_sv2.v());
+              const auto &[d, rest] = std::get<List<uint64_t>::Cons>(l2->v());
               _stack.emplace_back(_after_four_elem{a, b, c, d});
               _stack.emplace_back(_call{rest.get()});
             }
@@ -156,7 +135,7 @@ uint64_t LoopifyAdvancedPatterns::four_elem(const List<uint64_t> &l) {
 
 uint64_t LoopifyAdvancedPatterns::nested_pattern(
     const List<std::pair<std::pair<uint64_t, uint64_t>, uint64_t>> &l) {
-  // Explicit stack for the non-tail recursion of nested_pattern.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<std::pair<std::pair<uint64_t, uint64_t>, uint64_t>> *l;
   };
@@ -174,10 +153,9 @@ uint64_t LoopifyAdvancedPatterns::nested_pattern(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
-      _stack.pop_back();
       const List<std::pair<std::pair<uint64_t, uint64_t>, uint64_t>> &l =
-          *l_ptr;
+          *std::get<_call>(_popped).l;
+      _stack.pop_back();
       if (std::holds_alternative<
               List<std::pair<std::pair<uint64_t, uint64_t>, uint64_t>>::Nil>(
               l.v())) {
@@ -202,27 +180,23 @@ uint64_t LoopifyAdvancedPatterns::nested_pattern(
 
 uint64_t LoopifyAdvancedPatterns::guard_accum(uint64_t acc,
                                               const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return acc;
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (100 < x) {
+      cur_l = xs.get();
+      acc = acc * 2;
+    } else if (50 < x) {
+      cur_l = xs.get();
+      acc = acc + x;
+    } else if (0 < x) {
+      cur_l = xs.get();
+      ++acc;
     } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (100 < x) {
-        cur_l = xs.get();
-        acc = acc * 2;
-      } else if (50 < x) {
-        cur_l = xs.get();
-        acc = acc + x;
-      } else if (0 < x) {
-        cur_l = xs.get();
-        ++acc;
-      } else {
-        cur_l = xs.get();
-      }
+      cur_l = xs.get();
     }
   }
+  return acc;
 }
 
 List<uint64_t> LoopifyAdvancedPatterns::cons_computed(uint64_t n,
@@ -232,31 +206,25 @@ List<uint64_t> LoopifyAdvancedPatterns::cons_computed(uint64_t n,
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    uint64_t next_n;
+    if (0 < n) {
+      next_n = std::sub_sat(n, UINT64_C(1));
     } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      uint64_t next_n;
-      if (0 < n) {
-        next_n = std::sub_sat(n, UINT64_C(1));
-      } else {
-        next_n = n;
-      }
-      auto _cell = List<uint64_t>::Cons(x, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = xs.get();
-      n = next_n;
-      continue;
+      next_n = n;
     }
+    auto _cell = List<uint64_t>::Cons(x, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = xs.get();
+    n = next_n;
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
@@ -277,7 +245,7 @@ uint64_t LoopifyAdvancedPatterns::extract_value(
 
 uint64_t LoopifyAdvancedPatterns::sum_shapes(
     const List<LoopifyAdvancedPatterns::shape> &l) {
-  // Explicit stack for the non-tail recursion of sum_shapes.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyAdvancedPatterns::shape> *l;
   };
@@ -293,9 +261,9 @@ uint64_t LoopifyAdvancedPatterns::sum_shapes(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<LoopifyAdvancedPatterns::shape> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<LoopifyAdvancedPatterns::shape> &l = *l_ptr;
       if (std::holds_alternative<List<LoopifyAdvancedPatterns::shape>::Nil>(
               l.v())) {
         _result = 0;
@@ -317,7 +285,7 @@ uint64_t LoopifyAdvancedPatterns::sum_shapes(
 std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
 LoopifyAdvancedPatterns::count_by_shape(
     const List<LoopifyAdvancedPatterns::shape> &l) {
-  // Explicit stack for the non-tail recursion of count_by_shape.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyAdvancedPatterns::shape> *l;
   };
@@ -333,9 +301,9 @@ LoopifyAdvancedPatterns::count_by_shape(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<LoopifyAdvancedPatterns::shape> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<LoopifyAdvancedPatterns::shape> &l = *l_ptr;
       if (std::holds_alternative<List<LoopifyAdvancedPatterns::shape>::Nil>(
               l.v())) {
         _result = std::make_pair(std::make_pair(UINT64_C(0), UINT64_C(0)),
@@ -351,12 +319,11 @@ LoopifyAdvancedPatterns::count_by_shape(
       _stack.pop_back();
       auto [p, triangles] = std::move(_result);
       const auto &[circles, squares] = p;
-      if (std::holds_alternative<LoopifyAdvancedPatterns::shape::Circle>(
-              s.v_mut())) {
+      if (std::holds_alternative<LoopifyAdvancedPatterns::shape::Circle>(s.v())) {
         _result =
             std::make_pair(std::make_pair(circles + 1, squares), triangles);
-      } else if (std::holds_alternative<LoopifyAdvancedPatterns::shape::Square>(
-                     s.v_mut())) {
+      } else if (
+          std::holds_alternative<LoopifyAdvancedPatterns::shape::Square>(s.v())) {
         _result =
             std::make_pair(std::make_pair(circles, squares + 1), triangles);
       } else {
@@ -381,25 +348,21 @@ List<uint64_t> LoopifyAdvancedPatterns::replace_at(uint64_t idx, uint64_t value,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (idx == 0) {
-        auto _value = List<uint64_t>::cons(value, crane::shared_child(xs));
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
-      auto _cell = List<uint64_t>::Cons(x, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = xs.get();
-      idx = std::sub_sat(idx, UINT64_C(1));
-      continue;
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (idx == 0) {
+      auto _value = List<uint64_t>::cons(value, crane::shared_child(xs));
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    auto _cell = List<uint64_t>::Cons(x, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = xs.get();
+    idx = std::sub_sat(idx, UINT64_C(1));
   }
   return std::move(*_root);
 }

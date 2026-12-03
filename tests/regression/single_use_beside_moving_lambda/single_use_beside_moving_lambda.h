@@ -25,7 +25,7 @@
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
   /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
@@ -40,7 +40,7 @@ struct SingleUseBesideMovingLambda {
   static uint64_t count(uint64_t k);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -99,22 +99,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -130,18 +125,16 @@ struct ST {
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename A, typename B, typename F2>
-  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
+  template <typename A, typename B, typename F>
+  static B for_each_with(const List<A> &xs, const B &v, F &&f);
 };
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }
@@ -151,18 +144,14 @@ template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
   return read_below<A>(arr, n, List<A>::nil());
 }
 
-template <typename A, typename B, typename F2>
-B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
-  // Tail recursion as a loop.
+template <typename A, typename B, typename F>
+B ST::for_each_with(const List<A> &xs, const B &v, F &&f) {
   B cur_v = v;
   const List<A> *cur_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-      return cur_v;
-    } else {
-      const auto &[h, t] = std::get<typename List<A>::Cons>(cur_xs->v());
-      cur_v = f(cur_v, h);
-      cur_xs = t.get();
-    }
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+    const auto &[h, t] = *c;
+    cur_v = f(cur_v, h);
+    cur_xs = t.get();
   }
+  return cur_v;
 }

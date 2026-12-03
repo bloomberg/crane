@@ -10,7 +10,7 @@ struct Datatypes {
   static Bool_ negb(Bool_ b);
 };
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 template <typename I, typename A>
 concept HasEndo = requires {
@@ -19,7 +19,7 @@ concept HasEndo = requires {
 
 struct TypeclassFunctionFieldProbe {
   struct boolEndo {
-    constexpr static Bool_ endo(Bool_ a0) { return Datatypes::negb(a0); }
+    static constexpr Bool_ endo(Bool_ b) { return Datatypes::negb(b); }
   };
 
   static_assert(HasEndo<boolEndo, Bool_>);

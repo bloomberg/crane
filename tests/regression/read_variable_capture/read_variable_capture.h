@@ -16,7 +16,7 @@
 #include <system_error>
 
 struct ReadVariableCapture {
-  /// Works: literal argument — no capture needed
+  /// Works: literal argument — no capture needed.
   static std::string read_literal();
   /// Bug: variable argument — @p path not captured by
   /// <tt>[]() { \.\.\. path \.\.\. }()</tt>

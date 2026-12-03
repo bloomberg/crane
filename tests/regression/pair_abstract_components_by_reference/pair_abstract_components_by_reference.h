@@ -15,7 +15,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -156,19 +156,16 @@ struct PairAbstractComponentsByReference {
   static uint64_t sum_pair(std::pair<uint64_t, uint64_t> p);
   static inline const Comparison test_pair = P::compare(
       std::make_pair(
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+          List<uint64_t>::cons(1,
+                               List<uint64_t>::cons(2, List<uint64_t>::nil())),
           UINT64_C(3)),
       std::make_pair(
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
+          List<uint64_t>::cons(1,
+                               List<uint64_t>::cons(2, List<uint64_t>::nil())),
           UINT64_C(4)));
   static inline const Comparison test_opt = O::compare(
       std::make_optional<List<uint64_t>>(
-          List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil())),
+          List<uint64_t>::cons(1, List<uint64_t>::nil())),
       std::make_optional<List<uint64_t>>(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(0), List<uint64_t>::nil()))));
+          1, List<uint64_t>::cons(0, List<uint64_t>::nil()))));
 };

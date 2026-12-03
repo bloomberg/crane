@@ -16,7 +16,7 @@ uint64_t Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 uint64_t BinInt::to_nat(const Z &z) {
@@ -52,25 +52,18 @@ Z IntDef::succ_double(const Z &x) {
   }
 }
 
-std::string PrimStringPairLiteralCopyMode::first(uint64_t) {
-  std::string p = "ab";
-  return p;
-}
+std::string PrimStringPairLiteralCopyMode::first(uint64_t) { return "ab"; }
 
-std::string PrimStringPairLiteralCopyMode::of_sum(uint64_t) {
-  std::string p = "cd";
-  return p;
-}
+std::string PrimStringPairLiteralCopyMode::of_sum(uint64_t) { return "cd"; }
 
 std::string PrimStringPairLiteralCopyMode::of_list(uint64_t) {
   std::string h = "e";
   List<std::string> l = List<std::string>::cons("f", List<std::string>::nil());
-  if (std::holds_alternative<List<std::string>::Nil>(l.v_mut())) {
+  if (std::holds_alternative<List<std::string>::Nil>(l.v())) {
     return h;
-  } else {
-    auto &[h0, _] = std::get<List<std::string>::Cons>(l.v_mut());
-    return std::move(h0);
   }
+  auto &[h0, _] = std::get<List<std::string>::Cons>(l.v_mut());
+  return std::move(h0);
 }
 
 uint64_t PrimStringPairLiteralCopyMode::len(uint64_t n) {

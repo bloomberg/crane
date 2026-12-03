@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Regression test for use-after-move bugs in constructor arguments
+/// Regression test for use-after-move bugs in constructor arguments.
 ///
 /// Demonstrates the bug where Crane could generate: Ctor{std::move(x),
 /// std::move(x)-\>field}

@@ -87,19 +87,17 @@ struct OptionClosureEscape {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
-                tree_rect<P>(f, f0, *t1));
     }
+    const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -111,9 +109,8 @@ struct OptionClosureEscape {
   /// Call pair_escape, then call it again to clobber the stack, then use the
   /// first result's closure.
   static inline const uint64_t bug_pair_clobber = []() {
-    tree t1 = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                         UINT64_C(20),
-                         tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t1 = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                         tree::node(tree::leaf(), 30, tree::leaf()));
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p1 =
         pair_escape(std::move(t1));
     return p1.first(UINT64_C(0));
@@ -122,9 +119,8 @@ struct OptionClosureEscape {
   static std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
   match_pair(const tree &t);
   static inline const uint64_t bug_match_pair_clobber = []() {
-    tree t1 = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                         UINT64_C(20),
-                         tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t1 = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                         tree::node(tree::leaf(), 30, tree::leaf()));
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p1 = match_pair(t1);
     return p1.first(UINT64_C(0));
   }();

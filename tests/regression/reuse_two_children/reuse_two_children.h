@@ -103,19 +103,18 @@ struct ReuseTwoChildren {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree<A> &t) {
+  template <typename A, typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree<A> &t) {
     if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t2, n, y, t3] = std::get<typename tree<A>::Node>(t.v());
-      return f0(*t2, tree_rect<A, P>(f, f0, *t2), n, crane::unbox(y), *t3,
-                tree_rect<A, P>(f, f0, *t3));
     }
+    const auto &[t2, n, y, t3] = std::get<typename tree<A>::Node>(t.v());
+    return f0(*t2, tree_rect<A, P>(f, f0, *t2), n, crane::unbox(y), *t3,
+              tree_rect<A, P>(f, f0, *t3));
   }
 
-  template <typename A, typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree<A> &t) {
+  template <typename A, typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree<A> &t) {
     return tree_rect<A, P>(std::move(f), f0, t);
   }
 
@@ -143,10 +142,10 @@ struct ReuseTwoChildren {
             std::move(std::get<typename tree<A>::Node>(t.v_mut()).a0),
             std::move(l), k, v, std::move(r));
       }
-      if (std::holds_alternative<typename tree<A>::Leaf>(t.v_mut())) {
+      if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
         return tree<A>::node(tree<A>::leaf(), k, v, tree<A>::leaf());
       } else {
-        auto &[l, k_, v_, r] = std::get<typename tree<A>::Node>(t.v_mut());
+        const auto &[l, k_, v_, r] = std::get<typename tree<A>::Node>(t.v());
         if (k < k_) {
           return tree<A>::node(insert<A>(k, v, *l), std::move(k_),
                                crane::unbox(v_), crane::child(r));
@@ -158,10 +157,10 @@ struct ReuseTwoChildren {
         return tree<A>::node(crane::child(l), k, v, crane::child(r));
       }
     } else {
-      if (std::holds_alternative<typename tree<A>::Leaf>(t.v_mut())) {
+      if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
         return tree<A>::node(tree<A>::leaf(), k, v, tree<A>::leaf());
       } else {
-        auto &[l, k_, v_, r] = std::get<typename tree<A>::Node>(t.v_mut());
+        const auto &[l, k_, v_, r] = std::get<typename tree<A>::Node>(t.v());
         if (k < k_) {
           return tree<A>::node(insert<A>(k, v, *l), std::move(k_),
                                crane::unbox(v_), crane::child(r));
@@ -179,36 +178,34 @@ struct ReuseTwoChildren {
   static std::optional<A> find(uint64_t k, const tree<A> &t) {
     if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
       return std::optional<A>();
-    } else {
-      const auto &[l, k_, v, r] = std::get<typename tree<A>::Node>(t.v());
-      if (k < k_) {
-        return find<A>(k, *l);
-      }
-      return k_ < k ? find<A>(k, *r) : std::make_optional<A>(crane::unbox(v));
     }
+    const auto &[l, k_, v, r] = std::get<typename tree<A>::Node>(t.v());
+    if (k < k_) {
+      return find<A>(k, *l);
+    }
+    return k_ < k ? find<A>(k, *r) : std::make_optional<A>(crane::unbox(v));
   }
 
   template <typename A> static uint64_t size(const tree<A> &t) {
     if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
       return 0;
-    } else {
-      const auto &[l, _, _, r] = std::get<typename tree<A>::Node>(t.v());
-      return 1 + size<A>(*l) + size<A>(*r);
     }
+    const auto &[l, _, _, r] = std::get<typename tree<A>::Node>(t.v());
+    return 1 + size<A>(*l) + size<A>(*r);
   }
 
   static inline const tree<uint64_t> t0 =
-      insert<uint64_t>(
-          5, UINT64_C(50),
-          insert<uint64_t>(
-              3, UINT64_C(30),
-              insert<uint64_t>(8, UINT64_C(80),
+      insert<uint64_t>(5, 50,
+                       insert<uint64_t>(
+                           3, 30,
+                           insert<uint64_t>(
+                               8, 80,
                                insert<uint64_t>(
-                                   1, UINT64_C(10),
-                                   insert<uint64_t>(4, UINT64_C(40),
-                                                    tree<uint64_t>::leaf())))));
+                                   1, 10, insert<uint64_t>(
+                                              4, 40,
+                                              tree<uint64_t>::leaf())))));
   static inline const tree<uint64_t> t1 =
-      insert<uint64_t>(3, UINT64_C(33), insert<uint64_t>(8, UINT64_C(88), t0));
+      insert<uint64_t>(3, 33, insert<uint64_t>(8, 88, t0));
   static inline const uint64_t result = []() -> uint64_t {
     auto _cs = find<uint64_t>(3, t1);
     if (_cs.has_value()) {

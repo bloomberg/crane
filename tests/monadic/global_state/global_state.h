@@ -16,12 +16,12 @@
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
   /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -83,7 +83,7 @@ public:
   List<A> rev() const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of rev.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -101,11 +101,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = List<A>::nil();
         } else {
-          const auto &[x, l_] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[x, l_] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_rev{x});
           _stack.emplace_back(_call{l_.get()});
         }
@@ -118,31 +117,25 @@ public:
     return _result;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -151,8 +144,8 @@ struct ST {
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename A, typename B, typename F2>
-  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
+  template <typename A, typename B, typename F>
+  static B for_each_with(const List<A> &xs, const B &v, F &&f);
 };
 
 struct GlobalStateExamples {
@@ -165,7 +158,7 @@ struct GlobalStateExamples {
   /// A fresh name, @p prefix then the counter's value, printed as made.
   static std::string gensym_io(uint64_t *ctr, const std::string &prefix);
   /// @p n fresh names from a new counter, in order.
-  static List<std::string> gensyms_io(std::string prefix, uint64_t n);
+  static List<std::string> gensyms_io(const std::string &prefix, uint64_t n);
 };
 
 struct GlobalStateTests {
@@ -179,25 +172,21 @@ struct GlobalStateTests {
   static std::shared_ptr<uint64_t> counter();
   /// `GlobalStateExamples.counter_next` at the C++ references.
   static uint64_t counter_next_mine(uint64_t *ctr);
-  /// A fresh name from GlobalStateTests::counter.
+  /// A fresh name from `GlobalStateTests::counter`.
   static std::string gensym(uint64_t *counter0, const std::string &prefix);
   /// `GlobalStateExamples.gensyms_io`: the store runs in place
   /// (`ST.run_global_cpp`), the console stays an effect of the program.
-  static List<std::string> gensyms_io(std::string prefix, uint64_t n);
+  static List<std::string> gensyms_io(const std::string &prefix, uint64_t n);
 };
 
-template <typename A, typename B, typename F2>
-B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
-  // Tail recursion as a loop.
+template <typename A, typename B, typename F>
+B ST::for_each_with(const List<A> &xs, const B &v, F &&f) {
   B cur_v = v;
   const List<A> *cur_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-      return cur_v;
-    } else {
-      const auto &[h, t] = std::get<typename List<A>::Cons>(cur_xs->v());
-      cur_v = f(cur_v, h);
-      cur_xs = t.get();
-    }
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+    const auto &[h, t] = *c;
+    cur_v = f(cur_v, h);
+    cur_xs = t.get();
   }
+  return cur_v;
 }

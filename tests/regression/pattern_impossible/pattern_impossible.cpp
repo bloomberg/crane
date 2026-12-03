@@ -22,19 +22,15 @@ uint64_t PatternImpossible::nested_match(const PatternImpossible::nested &n) {
     return x;
   } else {
     const auto &[n0, n1] = std::get<PatternImpossible::nested::Node>(n.v());
-    auto &&_sv0 = *n0;
-    if (std::holds_alternative<PatternImpossible::nested::Leaf>(_sv0.v())) {
-      const auto &[a] = std::get<PatternImpossible::nested::Leaf>(_sv0.v());
-      auto &&_sv1 = *n1;
-      if (std::holds_alternative<PatternImpossible::nested::Leaf>(_sv1.v())) {
-        const auto &[b] = std::get<PatternImpossible::nested::Leaf>(_sv1.v());
-        return a + b;
-      } else {
-        return 0;
-      }
-    } else {
+    if (std::holds_alternative<PatternImpossible::nested::Node>(n0->v())) {
       return 0;
     }
+    const auto &[a] = std::get<PatternImpossible::nested::Leaf>(n0->v());
+    if (std::holds_alternative<PatternImpossible::nested::Node>(n1->v())) {
+      return 0;
+    }
+    const auto &[b] = std::get<PatternImpossible::nested::Leaf>(n1->v());
+    return a + b;
   }
 }
 
@@ -72,34 +68,23 @@ uint64_t
 PatternImpossible::multi_arg_pattern(const PatternImpossible::nested &n) {
   if (std::holds_alternative<PatternImpossible::nested::Leaf>(n.v())) {
     return 0;
-  } else {
-    const auto &[n0, n1] = std::get<PatternImpossible::nested::Node>(n.v());
-    auto &&_sv0 = *n0;
-    if (std::holds_alternative<PatternImpossible::nested::Leaf>(_sv0.v())) {
-      const auto &[x] = std::get<PatternImpossible::nested::Leaf>(_sv0.v());
-      auto &&_sv1 = *n1;
-      if (std::holds_alternative<PatternImpossible::nested::Leaf>(_sv1.v())) {
-        return 0;
-      } else {
-        const auto &[n2, n3] =
-            std::get<PatternImpossible::nested::Node>(_sv1.v());
-        auto &&_sv2 = *n2;
-        if (std::holds_alternative<PatternImpossible::nested::Leaf>(_sv2.v())) {
-          const auto &[y] = std::get<PatternImpossible::nested::Leaf>(_sv2.v());
-          auto &&_sv3 = *n3;
-          if (std::holds_alternative<PatternImpossible::nested::Leaf>(_sv3.v())) {
-            const auto &[z] =
-                std::get<PatternImpossible::nested::Leaf>(_sv3.v());
-            return x + y + z;
-          } else {
-            return 0;
-          }
-        } else {
-          return 0;
-        }
-      }
-    } else {
-      return 0;
-    }
   }
+  const auto &[n0, n1] = std::get<PatternImpossible::nested::Node>(n.v());
+  if (std::holds_alternative<PatternImpossible::nested::Node>(n0->v())) {
+    return 0;
+  }
+  const auto &[x] = std::get<PatternImpossible::nested::Leaf>(n0->v());
+  if (std::holds_alternative<PatternImpossible::nested::Leaf>(n1->v())) {
+    return 0;
+  }
+  const auto &[n2, n3] = std::get<PatternImpossible::nested::Node>(n1->v());
+  if (std::holds_alternative<PatternImpossible::nested::Node>(n2->v())) {
+    return 0;
+  }
+  const auto &[y] = std::get<PatternImpossible::nested::Leaf>(n2->v());
+  if (std::holds_alternative<PatternImpossible::nested::Node>(n3->v())) {
+    return 0;
+  }
+  const auto &[z] = std::get<PatternImpossible::nested::Leaf>(n3->v());
+  return x + y + z;
 }

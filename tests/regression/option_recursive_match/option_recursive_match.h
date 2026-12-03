@@ -13,9 +13,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -72,7 +72,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `option A` is the extension of `A` with an extra element `None`
+/// `option A` is the extension of `A` with an extra element `None`.
 template <typename A> struct Option {
   // TYPES
   struct Some {
@@ -170,19 +170,16 @@ struct OptionRecursiveMatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P chain_rect(F0 &&f, const chain &c) {
+  template <typename P, typename F> static P chain_rect(F &&f, const chain &c) {
     const auto &[n, o] = std::get<chain::C>(c.v());
     return f(n, *o);
   }
 
-  template <typename P, typename F0>
-  static P chain_rec(F0 &&f, const chain &c) {
+  template <typename P, typename F> static P chain_rec(F &&f, const chain &c) {
     return chain_rect<P>(f, c);
   }
 
   static Nat len(const chain &c);
-  static inline const Nat test = len(chain::c(
-      Nat::s(Nat::o()), Option<chain>::some(chain::c(Nat::s(Nat::s(Nat::o())),
-                                                     Option<chain>::none()))));
+  static inline const Nat test =
+      Nat::s(len(chain::c(Nat::s(Nat::s(Nat::o())), Option<chain>::none())));
 };

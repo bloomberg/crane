@@ -2,7 +2,7 @@
 
 uint64_t FimOperatesOnPairs::get_reg(const FimOperatesOnPairs::state &s,
                                      uint64_t r) {
-  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, 0);
 }
 
 FimOperatesOnPairs::state

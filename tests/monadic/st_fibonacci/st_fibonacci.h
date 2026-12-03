@@ -10,8 +10,8 @@
 #include <variant>
 
 struct STFibonacci {
-  /// fib_ST at the C++ references, its loop unfolded in place.
+  /// `fib_ST` at the C++ references, its loop unfolded in place.
   static uint64_t fib_ST(uint64_t n);
-  /// fib_fun, unfolded so it extracts here.
+  /// `fib_fun`, unfolded so it extracts here.
   static uint64_t fib_fun(uint64_t n);
 };

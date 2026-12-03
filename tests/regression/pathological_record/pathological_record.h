@@ -18,7 +18,7 @@ struct PathologicalRecord {
   static uint64_t double_match(const Rec &r1, const Rec &r2);
   static uint64_t closure_over_fields(const Rec &r, uint64_t x);
   static inline const uint64_t use_closure =
-      closure_over_fields(Rec{UINT64_C(1), UINT64_C(2), UINT64_C(3)}, 10);
+      closure_over_fields(Rec{1, 2, 3}, 10);
   static uint64_t guarded_pattern(const Rec &r);
 
   struct BigRec {
@@ -31,11 +31,7 @@ struct PathologicalRecord {
 
   static uint64_t scrambled_access(const BigRec &r);
   static uint64_t repeated_access(const BigRec &r);
-  static inline const uint64_t test1 =
-      hof_access(Rec{UINT64_C(1), UINT64_C(2), UINT64_C(3)});
-  static inline const uint64_t test2 =
-      nested_lets(Rec{UINT64_C(4), UINT64_C(5), UINT64_C(6)});
-  static inline const uint64_t test3 =
-      double_match(Rec{UINT64_C(1), UINT64_C(2), UINT64_C(3)},
-                   Rec{UINT64_C(4), UINT64_C(5), UINT64_C(6)});
+  static inline const uint64_t test1 = hof_access(Rec{1, 2, 3});
+  static inline const uint64_t test2 = nested_lets(Rec{4, 5, 6});
+  static inline const uint64_t test3 = double_match(Rec{1, 2, 3}, Rec{4, 5, 6});
 };

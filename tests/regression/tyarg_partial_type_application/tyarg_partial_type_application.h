@@ -20,7 +20,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -44,17 +44,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -101,32 +100,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -145,8 +138,8 @@ concept Mon = requires {
 };
 
 struct TyargPartialTypeApplication {
-  template <typename A, typename B, typename F1>
-  static std::optional<B> bindo(const std::optional<A> &o, F1 &&k) {
+  template <typename A, typename B, typename F>
+  static std::optional<B> bindo(const std::optional<A> &o, F &&k) {
     if (o.has_value()) {
       const A &a = *o;
       return k(a);
@@ -154,8 +147,8 @@ struct TyargPartialTypeApplication {
     return std::optional<B>();
   }
 
-  template <typename B, typename F1>
-  static std::optional<B> bind_nat(std::optional<uint64_t> o, F1 &&k) {
+  template <typename B, typename F>
+  static std::optional<B> bind_nat(std::optional<uint64_t> o, F &&k) {
     return bindo<uint64_t, B>(o, k);
   }
 
@@ -168,28 +161,27 @@ struct TyargPartialTypeApplication {
     return MonI::template ret<A>(x);
   }
 
-  template <Mon MonI, typename A, typename B, typename F1>
+  template <Mon MonI, typename A, typename B, typename F>
   static typename MonI::template M<B> bnd(typename MonI::template M<A> x,
-                                          F1 &&x0) {
+                                          F &&x0) {
     return MonI::template bnd<A, B>(std::move(x), x0);
   }
 
   struct Mon_option {
-    template <typename CraneA0> using M = std::optional<CraneA0>;
+    template <typename A0> using M = std::optional<A0>;
 
-    template <typename CraneA0> static std::optional<CraneA0> ret(CraneA0 a) {
-      return std::make_optional<CraneA0>(std::move(a));
+    template <typename A0> static std::optional<A0> ret(A0 a) {
+      return std::make_optional<A0>(std::move(a));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static std::optional<CraneA1>
-    bnd(std::optional<CraneA0> o,
-        crane::fn<std::optional<CraneA1>(CraneA0)> k) {
+    template <typename A0, typename A1>
+    static std::optional<A1> bnd(std::optional<A0> o,
+                                 crane::fn<std::optional<A1>(A0)> k) {
       if (o.has_value()) {
-        const CraneA0 &a = *o;
+        const A0 &a = *o;
         return k(a);
       }
-      return std::optional<CraneA1>();
+      return std::optional<A1>();
     }
   };
 
@@ -204,8 +196,8 @@ struct TyargPartialTypeApplication {
     });
   }
 
-  template <typename A, typename B, typename F0>
-  static std::optional<B> lift_opt(F0 &&f, const std::optional<A> &m) {
+  template <typename A, typename B, typename F>
+  static std::optional<B> lift_opt(F &&f, const std::optional<A> &m) {
     return liftO<Mon_option, A, B>(f, m);
   }
 
@@ -219,10 +211,9 @@ struct TyargPartialTypeApplication {
   }
 
   static inline const List<std::pair<uint64_t, uint64_t>> doubled =
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2),
-                               List<uint64_t>::nil()))
+      List<uint64_t>::cons(1,
+                           List<uint64_t>::cons(2,
+                                                List<uint64_t>::nil()))
           .template map<std::pair<uint64_t, uint64_t>>(twice<uint64_t>);
   static inline const uint64_t first_of_doubled = []() {
     auto &&_sv = doubled;

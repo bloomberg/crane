@@ -14,7 +14,7 @@
 #include <type_traits>
 #include <utility>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -51,22 +51,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -109,9 +104,9 @@ struct ImmortalGlobalConstant {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -137,9 +132,8 @@ struct ImmortalGlobalConstant {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (crane::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(crane::get<_call>(_popped));
+        const tree &t = *crane::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (crane::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -148,18 +142,18 @@ struct ImmortalGlobalConstant {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (crane::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, n, t1_ptr] =
+        const tree &t1 = *crane::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, n, _] =
             std::move(crane::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, n, t1_ptr, tree_rect_result] =
+        const tree &t1 = *crane::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, n, _, tree_rect_result] =
             std::move(crane::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
@@ -167,8 +161,8 @@ struct ImmortalGlobalConstant {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -185,8 +179,7 @@ struct ImmortalGlobalConstant {
       crane::immortal(std::make_pair(
           full(2), List<tree>::cons(
                        full(1), List<tree>::cons(full(3), List<tree>::nil()))));
-  static inline const entry entry_table =
-      crane::immortal(entry{UINT64_C(7), full(3)});
+  static inline const entry entry_table = crane::immortal(entry{7, full(3)});
   static List<uint64_t> upto(uint64_t n, List<uint64_t> acc);
   static inline const List<uint64_t> long_table =
       crane::immortal(upto(100000, List<uint64_t>::nil()));

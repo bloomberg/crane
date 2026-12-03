@@ -1,27 +1,19 @@
 #include "inner_fix_captures_ind.h"
 
 uint64_t InnerFixCapturesInd::len(const InnerFixCapturesInd::lst &l) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const InnerFixCapturesInd::lst *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<InnerFixCapturesInd::lst::Nil>(cur_l->v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[_, r] = std::get<InnerFixCapturesInd::lst::Cons>(cur_l->v());
-      ++_pending;
-      cur_l = r.get();
-    }
+  while (const auto *c =
+             std::get_if<InnerFixCapturesInd::lst::Cons>(&cur_l->v())) {
+    const auto &[_, r] = *c;
+    ++_pending;
+    cur_l = r.get();
   }
+  return _pending;
 }
 
 uint64_t InnerFixCapturesInd::outer(const InnerFixCapturesInd::lst &l) {
-  // Explicit stack for the non-tail recursion of outer.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const InnerFixCapturesInd::lst *l;
   };
@@ -37,9 +29,8 @@ uint64_t InnerFixCapturesInd::outer(const InnerFixCapturesInd::lst &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const InnerFixCapturesInd::lst &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const InnerFixCapturesInd::lst &l = *l_ptr;
       if (std::holds_alternative<InnerFixCapturesInd::lst::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -53,19 +44,15 @@ uint64_t InnerFixCapturesInd::outer(const InnerFixCapturesInd::lst &l) {
       _result = [&]() {
         auto inner =
             [&](const InnerFixCapturesInd::lst &m, uint64_t a) -> uint64_t {
-              // Tail recursion as a loop.
               const InnerFixCapturesInd::lst *cur_m = &m;
-              while (true) {
-                if (std::holds_alternative<InnerFixCapturesInd::lst::Nil>(
-                        cur_m->v())) {
-                  return a;
-                } else {
-                  const auto &[_, s] =
-                      std::get<InnerFixCapturesInd::lst::Cons>(cur_m->v());
-                  a = a + len(*r);
-                  cur_m = s.get();
-                }
+              while (
+                  const auto *c =
+                      std::get_if<InnerFixCapturesInd::lst::Cons>(&cur_m->v())) {
+                const auto &[_, s] = *c;
+                a = a + len(*r);
+                cur_m = s.get();
               }
+              return a;
             };
         return inner(*r, UINT64_C(0));
       }() + _result;
@@ -87,7 +74,6 @@ InnerFixCapturesInd::lst InnerFixCapturesInd::mk(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<InnerFixCapturesInd::lst::Cons>(_node.v_mut()).a1;
     --n;
-    continue;
   }
   auto _value = lst::nil();
   (_write ? *(*_write =

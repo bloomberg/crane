@@ -39,7 +39,7 @@ struct UserInductiveShadowsStdlib {
   static uint64_t mine(Comparison c);
   static uint64_t theirs(uint64_t a, uint64_t b);
   /// The standard `comparison` named as a type inside the struct, where the
-  /// bare name finds the user's UserInductiveShadowsStdlib::Comparison.
+  /// bare name finds the user's `UserInductiveShadowsStdlib::Comparison`.
   static ::Comparison theirs_cmp(uint64_t a, uint64_t b);
   static inline const uint64_t run =
       mine(Comparison::EQ_) + theirs(1, 2) + []() {

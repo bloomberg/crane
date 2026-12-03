@@ -7,7 +7,7 @@ MemSafetyProbe29::dup_inner(const MemSafetyProbe29::inner &i) {
 }
 
 MemSafetyProbe29::tree3 MemSafetyProbe29::build_tree3(uint64_t n) {
-  // Explicit stack for the non-tail recursion of build_tree3.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

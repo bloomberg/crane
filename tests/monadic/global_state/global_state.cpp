@@ -10,7 +10,6 @@ uint64_t GlobalStateTests::fib_Glob(uint64_t n) {
   }
   uint64_t x = 0;
   uint64_t y = 1;
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t x_ = x;
     x = y;
@@ -21,7 +20,7 @@ uint64_t GlobalStateTests::fib_Glob(uint64_t n) {
 }
 
 uint64_t GlobalStateTests::fib_fun(uint64_t n) {
-  // Explicit stack for the non-tail recursion of fib_fun.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -84,8 +83,9 @@ std::string GlobalStateTests::gensym(uint64_t *counter0,
   return (prefix + std::to_string(v)).substr(0, 16777211);
 }
 
-List<std::string> GlobalStateTests::gensyms_io(std::string prefix, uint64_t n) {
-  return GlobalStateExamples::gensyms_io(std::move(prefix), n);
+List<std::string> GlobalStateTests::gensyms_io(const std::string &prefix,
+                                               uint64_t n) {
+  return GlobalStateExamples::gensyms_io(prefix, n);
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
@@ -101,7 +101,6 @@ List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
     _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     --len;
     ++start;
-    continue;
   }
   auto _value = List<uint64_t>::nil();
   (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
@@ -116,7 +115,7 @@ std::pair<uint64_t, uint64_t> GlobalStateExamples::new_and_read_both_nat() {
 }
 
 std::shared_ptr<uint64_t> GlobalStateExamples::start_counter() {
-  return std::make_shared<uint64_t>(UINT64_C(0));
+  return std::make_shared<uint64_t>(0);
 }
 
 uint64_t GlobalStateExamples::counter_next(uint64_t *ctr) {
@@ -133,14 +132,12 @@ std::string GlobalStateExamples::gensym_io(uint64_t *ctr,
   return s;
 }
 
-List<std::string> GlobalStateExamples::gensyms_io(std::string prefix,
+List<std::string> GlobalStateExamples::gensyms_io(const std::string &prefix,
                                                   uint64_t n) {
   std::shared_ptr<uint64_t> ctr = start_counter();
   List<std::string> names = ST::for_each_with<uint64_t, List<std::string>>(
       ListDef::seq(0, n), List<std::string>::nil(),
-      [=, ctr = std::move(ctr), prefix = std::move(prefix)](
-          const List<std::string> &acc,
-          uint64_t) {
+      [=, ctr = std::move(ctr)](const List<std::string> &acc, uint64_t) {
         return List<std::string>::cons(gensym_io(&*ctr, prefix), acc);
       });
   return names.rev();

@@ -42,7 +42,7 @@ using ptr = crane::obj;struct Nat;template <typename I>concept IPtr = requires {
                                                                                                                                  { I::zero_addr() } -> std::convertible_to<typename I::ADDR>;
                                                                                                                                } || requires {
                                                                                                                                  { I::zero_addr } -> std::convertible_to<typename I::ADDR>;
-                                                                                                                               });/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+                                                                                                                               });/// `nat` is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in `nat` can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
 struct O {
@@ -107,21 +107,21 @@ public:
 Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
-template <typename CraneU0, typename CraneU1>
-Dval(const Dval<CraneU0, CraneU1>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<CraneU0, CraneU1>::DPtr>(_other.v())) {
-const auto& [p] = std::get<typename Dval<CraneU0, CraneU1>::DPtr>(_other.v());
+template <typename U0, typename U1>
+Dval(const Dval<U0, U1>& _other) : v_([&]() -> variant_t {
+if (std::holds_alternative<typename Dval<U0, U1>::DPtr>(_other.v())) {
+const auto& [p] = std::get<typename Dval<U0, U1>::DPtr>(_other.v());
 return DPtr{[&]() -> ptr {
-if constexpr (crane_convertible<ptr, const CraneU0&>) {
+if constexpr (crane_convertible<ptr, const U0&>) {
 return crane_convert<ptr>(p);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
 }
 }()};
 } else {
-const auto& [i] = std::get<typename Dval<CraneU0, CraneU1>::DIptr>(_other.v());
+const auto& [i] = std::get<typename Dval<U0, U1>::DIptr>(_other.v());
 return DIptr{[&]() -> iptr {
-if constexpr (crane_convertible<iptr, const CraneU1&>) {
+if constexpr (crane_convertible<iptr, const U1&>) {
 return crane_convert<iptr>(i);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
@@ -143,10 +143,9 @@ template <Params ParamsI>
 Nat inner_eqb() const {
 if (std::holds_alternative<typename Dval<ptr, iptr>::DPtr>(this->v())) {
 return Nat::o();
-} else {
+}
 const auto& [i] = std::get<typename Dval<ptr, iptr>::DIptr>(this->v());
-return ParamsI::IPTR::to_Z(i);
-}}
+return ParamsI::IPTR::to_Z(i);}
 };template <Params ParamsI>Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr> inner_zero(){
 return Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>::diptr(ParamsI::IPTR::zero_iptr());}struct natIPtr {
 using iptr = Nat;
@@ -157,7 +156,7 @@ return n;}
 };
 static_assert(IPtr<natIPtr>);struct ProvenanceV {
 using prov = bool;
-constexpr static bool nil_prov() {
+static constexpr bool nil_prov() {
 return false;}
 };
 static_assert(Provenance<ProvenanceV>);struct PointerV {

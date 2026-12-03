@@ -8,7 +8,6 @@ Tokenizer::next_token(std::basic_string_view<char> input,
   uint64_t fuel = static_cast<uint64_t>(input.length());
   int64_t index = INT64_C(0);
   const std::basic_string_view<char> &s = input;
-  // Tail recursion as a loop.
   std::basic_string_view<char> cur_s = s;
   int64_t cur_index = index;
   uint64_t cur_fuel = fuel;
@@ -28,25 +27,23 @@ Tokenizer::next_token(std::basic_string_view<char> input,
                                                                        cur_index]))
                                                          : 0;
     if (hard.contains(static_cast<char>(c))) {
-      auto _once1 =
-          static_cast<int64_t>((static_cast<uint64_t>(cur_index) + 1) &
-                               UINT64_C(9223372036854775807));
+      auto add1 = static_cast<int64_t>((static_cast<uint64_t>(cur_index) + 1) &
+                                       UINT64_C(9223372036854775807));
       return std::make_pair(
           std::make_optional<std::basic_string_view<char>>(
               true &&
               INT64_C(0) <= static_cast<int64_t>(cur_s.length())
                   ? cur_s.substr(INT64_C(0), cur_index)
                   : std::basic_string_view<char>()),
-          _once1 >= 0 &&
-          _once1 <= static_cast<int64_t>(cur_s.length())
+          add1 >= 0 &&
+          add1 <= static_cast<int64_t>(cur_s.length())
               ? cur_s.substr(
-                    _once1,
-                    static_cast<int64_t>(
-                        (static_cast<uint64_t>(input.length()) -
-                         static_cast<uint64_t>(static_cast<int64_t>(
-                             (static_cast<uint64_t>(cur_index) + 1) &
-                             UINT64_C(9223372036854775807)))) &
-                        UINT64_C(9223372036854775807)))
+                    add1, static_cast<int64_t>(
+                              (static_cast<uint64_t>(input.length()) -
+                               static_cast<uint64_t>(static_cast<int64_t>(
+                                   (static_cast<uint64_t>(cur_index) + 1) &
+                                   UINT64_C(9223372036854775807)))) &
+                              UINT64_C(9223372036854775807)))
               : std::basic_string_view<char>());
     }
     if (soft.contains(static_cast<char>(c))) {
@@ -62,7 +59,7 @@ Tokenizer::next_token(std::basic_string_view<char> input,
         cur_index = INT64_C(0);
         cur_fuel = fuel_;
       } else {
-        auto _once2 =
+        auto add2 =
             static_cast<int64_t>((static_cast<uint64_t>(cur_index) + 1) &
                                  UINT64_C(9223372036854775807));
         return std::make_pair(
@@ -72,9 +69,9 @@ Tokenizer::next_token(std::basic_string_view<char> input,
                 static_cast<int64_t>(cur_s.length())
                     ? cur_s.substr(INT64_C(0), cur_index)
                     : std::basic_string_view<char>()),
-            _once2 >= 0 &&
-            _once2 <= static_cast<int64_t>(cur_s.length())
-                ? cur_s.substr(_once2,
+            add2 >= 0 &&
+            add2 <= static_cast<int64_t>(cur_s.length())
+                ? cur_s.substr(add2,
                                static_cast<int64_t>((
                                    static_cast<uint64_t>(input.length()) -
                                    static_cast<uint64_t>(static_cast<int64_t>(

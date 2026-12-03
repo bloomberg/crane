@@ -17,19 +17,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -60,7 +59,7 @@ struct Dim10TowerProofChainCase {
     uint64_t go_dim;
   };
 
-  static inline const GradedObj go_zero = GradedObj{UINT64_C(0)};
+  static inline const GradedObj go_zero = GradedObj{0};
   static uint64_t nat_sub(uint64_t n, uint64_t m);
   static uint64_t poly_approx_dim(uint64_t n, uint64_t m);
   static uint64_t layer_dim(uint64_t base_dim, uint64_t n);
@@ -86,12 +85,12 @@ struct Dim10TowerProofChainCase {
       make_graded_goodwillie_tower(10);
   static inline const SigT<uint64_t, crane::obj> dim10_layers_stabilize = []() {
     auto s = graded_goodwillie_layers_stabilize(10);
-    auto &[x, _] = s;
+    const auto &[x, _] = s;
     return SigT<uint64_t, crane::obj>::existt(std::move(x), crane::obj());
   }();
   static inline const SigT<uint64_t, crane::obj> dim10_P_stabilizes = []() {
     auto s = graded_goodwillie_P_stabilizes(10);
-    auto &[x, _] = s;
+    const auto &[x, _] = s;
     return SigT<uint64_t, crane::obj>::existt(std::move(x), crane::obj());
   }();
   static std::pair<std::pair<std::pair<IsIntegerValued, EventuallyZero>,

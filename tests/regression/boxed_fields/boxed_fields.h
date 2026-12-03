@@ -13,13 +13,15 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -47,6 +49,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{crane::field<A>(std::move(a)), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -78,22 +88,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, A>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, A>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), crane::unbox(b));
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), crane::unbox(b));
     }
+    return cur_a0;
   }
 };
 
@@ -119,14 +124,13 @@ struct BoxedFields {
       return x;
     }
 
-    template <typename P, typename F0> P point_rec(F0 &&f) const {
+    template <typename P, typename F> P point_rec(F &&f) const {
       return this->template point_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
-                                     const uint64_t &>
-    P point_rect(F0 &&f) const {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
+    P point_rect(F &&f) const {
       const auto &[n, n0] = *this;
       return f(n, n0);
     }
@@ -186,17 +190,16 @@ struct BoxedFields {
     const variant_t &v() const { return v_; }
 
     uint64_t weight() const {
-      if (std::holds_alternative<shape::Circle>(this->v())) {
-        const auto &[c, r] = std::get<shape::Circle>(this->v());
+      if (std::holds_alternative<Circle>(this->v())) {
+        const auto &[c, r] = std::get<Circle>(this->v());
         return c->px() + c->py() + r;
-      } else if (std::holds_alternative<shape::Poly>(this->v())) {
-        const auto &[ps] = std::get<shape::Poly>(this->v());
-        const List<point> &ps_value = *ps;
-        return ps_value.template fold_left<uint64_t>(
+      } else if (std::holds_alternative<Poly>(this->v())) {
+        const auto &[ps] = std::get<Poly>(this->v());
+        return ps->template fold_left<uint64_t>(
             [](uint64_t acc, const point &p) { return acc + p.px() + p.py(); },
             UINT64_C(0));
       } else {
-        const auto &[o, p0] = std::get<shape::Tagged>(this->v());
+        const auto &[o, p0] = std::get<Tagged>(this->v());
         const auto &[n, p] = *p0;
         return n + p.px() + [&]() -> uint64_t {
           if ((*o).has_value()) {
@@ -209,8 +212,8 @@ struct BoxedFields {
     }
   };
 
-  template <typename P, typename F0, typename F1, typename F2>
-  static P shape_rect(F0 &&f, F1 &&f0, F2 &&f1, const shape &s) {
+  template <typename P, typename F, typename G, typename H>
+  static P shape_rect(F &&f, G &&f0, H &&f1, const shape &s) {
     if (std::holds_alternative<shape::Circle>(s.v())) {
       const auto &[p, n] = std::get<shape::Circle>(s.v());
       return f(*p, n);
@@ -223,8 +226,8 @@ struct BoxedFields {
     }
   }
 
-  template <typename P, typename F0, typename F1, typename F2>
-  static P shape_rec(F0 &&f, F1 &&f0, F2 &&f1, const shape &s) {
+  template <typename P, typename F, typename G, typename H>
+  static P shape_rec(F &&f, G &&f0, H &&f1, const shape &s) {
     return shape_rect<P>(f, f0, f1, s);
   }
 
@@ -257,6 +260,14 @@ struct BoxedFields {
 
     static scene layer(shape a0, crane::shared_child_slot<scene> a1) {
       return scene(Layer{std::make_shared<shape>(std::move(a0)), a1.take()});
+    }
+
+    static scene of(std::initializer_list<shape> xs) {
+      scene l = scene::empty();
+      for (auto &x : std::views::reverse(xs)) {
+        l = scene::layer(x, std::move(l));
+      }
+      return l;
     }
 
     // MANIPULATORS
@@ -294,58 +305,48 @@ struct BoxedFields {
       std::optional<scene> _root{};
       std::shared_ptr<scene> *_write = nullptr;
       const scene *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<scene::Empty>(_sv.v())) {
-          auto _value = scene::empty();
-          (_write ? *(*_write = std::make_shared<scene>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
+      while (const auto *l = std::get_if<Layer>(&cur->v())) {
+        const auto &[t, rest] = *l;
+        if (std::holds_alternative<shape::Circle>(t->v())) {
+          const auto &[p, r] = std::get<shape::Circle>(t->v());
+          const auto &[x, y] = *p;
+          auto _cell = Layer(
+              std::make_shared<shape>(shape::circle(point::pt(x + d, y), r)),
+              nullptr);
+          scene &_node =
+              _write ? *(*_write = std::make_shared<scene>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
+          _write = &std::get<Layer>(_node.v_mut()).a1;
+          cur = rest.get();
+        } else if (std::holds_alternative<shape::Poly>(t->v())) {
+          const auto &[ps] = std::get<shape::Poly>(t->v());
+          auto _cell = Layer(
+              std::make_shared<shape>(shape::poly(shift(d, *ps))), nullptr);
+          scene &_node =
+              _write ? *(*_write = std::make_shared<scene>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
+          _write = &std::get<Layer>(_node.v_mut()).a1;
+          cur = rest.get();
         } else {
-          const auto &[t, rest] = std::get<scene::Layer>(_sv.v());
-          auto &&_sv0 = *t;
-          if (std::holds_alternative<shape::Circle>(_sv0.v())) {
-            const auto &[p, r] = std::get<shape::Circle>(_sv0.v());
-            const auto &_sv1 = *p;
-            const auto &[x, y] = _sv1;
-            auto _cell = scene::Layer(
-                std::make_shared<shape>(shape::circle(point::pt(x + d, y), r)),
-                nullptr);
-            scene &_node =
-                _write ? *(*_write = std::make_shared<scene>(std::move(_cell)))
-                       : _root.emplace(std::move(_cell));
-            _write = &std::get<scene::Layer>(_node.v_mut()).a1;
-            cur = rest.get();
-            continue;
-          } else if (std::holds_alternative<shape::Poly>(_sv0.v())) {
-            const auto &[ps] = std::get<shape::Poly>(_sv0.v());
-            auto _cell = scene::Layer(
-                std::make_shared<shape>(shape::poly(shift(d, *ps))), nullptr);
-            scene &_node =
-                _write ? *(*_write = std::make_shared<scene>(std::move(_cell)))
-                       : _root.emplace(std::move(_cell));
-            _write = &std::get<scene::Layer>(_node.v_mut()).a1;
-            cur = rest.get();
-            continue;
-          } else {
-            auto _cell = scene::Layer(
-                std::make_shared<std::decay_t<decltype(*t)>>(*t), nullptr);
-            scene &_node =
-                _write ? *(*_write = std::make_shared<scene>(std::move(_cell)))
-                       : _root.emplace(std::move(_cell));
-            _write = &std::get<scene::Layer>(_node.v_mut()).a1;
-            cur = rest.get();
-            continue;
-          }
+          auto _cell =
+              Layer(std::make_shared<std::decay_t<decltype(*t)>>(*t), nullptr);
+          scene &_node =
+              _write ? *(*_write = std::make_shared<scene>(std::move(_cell)))
+                     : _root.emplace(std::move(_cell));
+          _write = &std::get<Layer>(_node.v_mut()).a1;
+          cur = rest.get();
         }
       }
+      auto _value = scene::empty();
+      (_write ? *(*_write = std::make_shared<scene>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
       return std::move(*_root);
     }
 
     uint64_t total() const {
       const scene *_self = this;
 
-      // Explicit stack for the non-tail recursion of total.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const scene *_self;
       };
@@ -363,11 +364,10 @@ struct BoxedFields {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<scene::Empty>(_sv.v())) {
+          if (std::holds_alternative<Empty>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[sh, rest] = std::get<scene::Layer>(_sv.v());
+            const auto &[sh, rest] = std::get<Layer>(_self->v());
             _stack.emplace_back(_after_total{sh});
             _stack.emplace_back(_call{rest.get()});
           }
@@ -380,14 +380,14 @@ struct BoxedFields {
       return _result;
     }
 
-    template <typename P, typename F1> P scene_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P scene_rec(P f, F &&f0) const {
       return this->template scene_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P scene_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P scene_rect(P f, F &&f0) const {
       const scene *_self = this;
 
-      // Explicit stack for the non-tail recursion of scene_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const scene *_self;
       };
@@ -406,11 +406,10 @@ struct BoxedFields {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<scene::Empty>(_sv.v())) {
+          if (std::holds_alternative<Empty>(_self->v())) {
             _result = f;
           } else {
-            const auto &[s0, s1] = std::get<scene::Layer>(_sv.v());
+            const auto &[s0, s1] = std::get<Layer>(_self->v());
             _stack.emplace_back(_after_scene_rect{s0, s1});
             _stack.emplace_back(_call{s1.get()});
           }
@@ -424,26 +423,14 @@ struct BoxedFields {
     }
   };
 
-  static inline const scene sample = scene::layer(
-      shape::circle(point::pt(UINT64_C(1), UINT64_C(2)), UINT64_C(3)),
-      scene::layer(
-          shape::poly(
-              List<point>::cons(
-                  point::pt(UINT64_C(1), UINT64_C(1)),
-                  List<point>::cons(
-                      point::pt(UINT64_C(2), UINT64_C(2)),
-                      List<point>::cons(point::pt(UINT64_C(3), UINT64_C(3)),
-                                        List<point>::nil())))),
-          scene::layer(
-              shape::Tagged_(
-                  std::make_optional<point>(point::pt(UINT64_C(4),
-                                                      UINT64_C(5))),
-                  std::make_pair(UINT64_C(6),
-                                 point::pt(UINT64_C(7), UINT64_C(8)))),
-              scene::empty())));
+  static inline const scene sample = scene::of({
+      shape::circle(point::pt(1, 2), 3),
+      shape::poly(
+          List<point>::of({point::pt(1, 1), point::pt(2, 2), point::pt(3, 3)})),
+      shape::Tagged_(std::make_optional<point>(point::pt(4, 5)),
+                     std::make_pair(UINT64_C(6), point::pt(7, 8)))});
   static inline const uint64_t sample_total = sample.total();
-  static inline const uint64_t moved_total =
-      sample.move_all(UINT64_C(10)).total();
+  static inline const uint64_t moved_total = sample.move_all(10).total();
 
   /// Fields typed by a parameter: boxed or not per instantiation.
   template <typename A> struct tagged {
@@ -467,22 +454,20 @@ struct BoxedFields {
       return crane::unbox(a);
     }
 
-    template <typename T1, typename F0> T1 tagged_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 tagged_rec(F &&f) const {
       return this->template tagged_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &, A>
-    T1 tagged_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const uint64_t &, A>
+    T1 tagged_rect(F &&f) const {
       const auto &[n, a] = *this;
       return f(n, crane::unbox(a));
     }
   };
 
-  static inline const tagged<scene> heavy =
-      tagged<scene>::tag(UINT64_C(1), sample);
-  static inline const tagged<uint64_t> light =
-      tagged<uint64_t>::tag(UINT64_C(2), UINT64_C(40));
+  static inline const tagged<scene> heavy = tagged<scene>::tag(1, sample);
+  static inline const tagged<uint64_t> light = tagged<uint64_t>::tag(2, 40);
   static inline const uint64_t heavy_total =
       heavy.tag_of() + heavy.untag().total();
   static inline const uint64_t light_total = light.tag_of() + light.untag();

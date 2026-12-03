@@ -12,7 +12,7 @@
 /// constraints not satisfied for class template 'overlaps_ptoi'
 /// `with _tcI0 = provNat, _tcI1 = ptrNat, _tcI2 = piNat` (Vellvm: "because
 /// 'I::ptr_to_int(std::declval\<ptr\>())' would be invalid: no viable
-/// conversion from 'std::any' to 'typename PointerV\<IPZ\>::ptr'")
+/// conversion from 'std::any' to 'typename PointerV\<IPZ\>::ptr'").
 ///
 /// Reduced from Vellvm, `Semantics/Interfaces/Pointer.v:84`
 /// (`Instance overlaps_ptoi {P : Provenance} {A : @Pointer P} {PI : @PI P A} : @Overlaps P A`),
@@ -27,9 +27,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -86,46 +86,34 @@ public:
   const variant_t &v() const { return v_; }
 
   bool leb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        return true;
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    return true;
   }
 
-  /// Truncated subtraction: `n-m` is `0` if `n<=m`
+  /// Truncated subtraction: `n-m` is `0` if `n<=m`.
   Nat sub(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[k] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
         return *cur;
-      } else {
-        const auto &[k] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return *cur;
-        } else {
-          const auto &[l] = std::get<Nat::S>(cur_m->v());
-          cur = k.get();
-          cur_m = l.get();
-        }
       }
+      const auto &[l] = std::get<S>(cur_m->v());
+      cur = k.get();
+      cur_m = l.get();
     }
+    return *cur;
   }
 
   Nat add(Nat m) const {
@@ -134,24 +122,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };

@@ -2,7 +2,7 @@
 
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifyListPairing::unzip(const List<std::pair<uint64_t, uint64_t>> &l) {
-  // Explicit stack for the non-tail recursion of unzip.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<std::pair<uint64_t, uint64_t>> *l;
   };
@@ -19,9 +19,9 @@ LoopifyListPairing::unzip(const List<std::pair<uint64_t, uint64_t>> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<std::pair<uint64_t, uint64_t>> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<std::pair<uint64_t, uint64_t>> &l = *l_ptr;
       if (std::holds_alternative<List<std::pair<uint64_t, uint64_t>>::Nil>(
               l.v())) {
         _result = std::make_pair(List<uint64_t>::nil(), List<uint64_t>::nil());
@@ -45,7 +45,7 @@ LoopifyListPairing::unzip(const List<std::pair<uint64_t, uint64_t>> &l) {
 
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifyListPairing::swizzle(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of swizzle.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -61,9 +61,8 @@ LoopifyListPairing::swizzle(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(List<uint64_t>::nil(), List<uint64_t>::nil());
       } else {
@@ -84,7 +83,7 @@ LoopifyListPairing::swizzle(const List<uint64_t> &l) {
 
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifyListPairing::partition(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of partition.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -100,9 +99,8 @@ LoopifyListPairing::partition(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(List<uint64_t>::nil(), List<uint64_t>::nil());
       } else {
@@ -163,11 +161,11 @@ LoopifyListPairing::zip_longest_fuel(uint64_t fuel, const List<uint64_t> &l1,
                     std::move(_cell)))
             : _root.emplace(std::move(_cell));
         _write =
-            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut())
+                .l;
         cur_l2 = List<uint64_t>(*ys);
         cur_l1 = List<uint64_t>::nil();
         fuel = fuel_;
-        continue;
       }
     } else {
       const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1.v());
@@ -179,11 +177,11 @@ LoopifyListPairing::zip_longest_fuel(uint64_t fuel, const List<uint64_t> &l1,
                     std::move(_cell)))
             : _root.emplace(std::move(_cell));
         _write =
-            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut())
+                .l;
         cur_l2 = List<uint64_t>::nil();
         cur_l1 = List<uint64_t>(*xs);
         fuel = fuel_;
-        continue;
       } else {
         const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2.v());
         auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(
@@ -193,11 +191,11 @@ LoopifyListPairing::zip_longest_fuel(uint64_t fuel, const List<uint64_t> &l1,
                     std::move(_cell)))
             : _root.emplace(std::move(_cell));
         _write =
-            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut())
+                .l;
         cur_l2 = List<uint64_t>(*ys);
         cur_l1 = List<uint64_t>(*xs);
         fuel = fuel_;
-        continue;
       }
     }
   }
@@ -232,27 +230,22 @@ List<uint64_t> LoopifyListPairing::zipWith(const List<uint64_t> &l1,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
-        auto _value = List<uint64_t>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
-        auto _cell = List<uint64_t>::Cons(x + y, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l2 = ys.get();
-        cur_l1 = xs.get();
-        continue;
-      }
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
+      auto _value = List<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
+    auto _cell = List<uint64_t>::Cons(x + y, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l2 = ys.get();
+    cur_l1 = xs.get();
   }
   return std::move(*_root);
 }

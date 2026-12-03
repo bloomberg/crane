@@ -23,43 +23,7 @@ struct Ascii0 {
   static uint64_t nat_of_ascii(const Ascii &a);
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
-template <typename A, typename B> struct Sum {
-  // TYPES
-  struct Inl {
-    A a0;
-  };
-
-  struct Inr {
-    B a0;
-  };
-
-  using variant_t = std::variant<Inl, Inr>;
-
-private:
-  // DATA
-  variant_t v_;
-
-public:
-  // CREATORS
-  Sum() {}
-
-  explicit Sum(Inl _v) : v_(std::move(_v)) {}
-
-  explicit Sum(Inr _v) : v_(std::move(_v)) {}
-
-  static Sum<A, B> inl(A a0) { return Sum<A, B>(Inl{std::move(a0)}); }
-
-  static Sum<A, B> inr(B a0) { return Sum<A, B>(Inr{std::move(a0)}); }
-
-  // MANIPULATORS
-  inline variant_t &v_mut() { return v_; }
-
-  // ACCESSORS
-  const variant_t &v() const { return v_; }
-};
-
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -119,7 +83,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -141,7 +105,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -200,32 +164,22 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Length
+  /// Length.
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const String *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, s_] = std::get<String::String0>(_sv.v());
-        ++_pending;
-        cur = s_.get();
-      }
+    while (const auto *s = std::get_if<String0>(&cur->v())) {
+      const auto &[_, s_] = *s;
+      ++_pending;
+      cur = s_.get();
     }
+    return _pending;
   }
 
-  /// Nth character of a string
+  /// Nth character of a string.
   std::optional<Ascii> get(uint64_t n) const;
   /// `substring n m s` returns the substring of `s` that starts at position
-  /// @p n and of length @p m; if this does not make sense it returns `""`
+  /// @p n and of length @p m; if this does not make sense it returns `""`.
   String substring(uint64_t n, uint64_t m) const;
 };
 
@@ -327,14 +281,14 @@ struct PolySumPayloadObj {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -362,11 +316,10 @@ struct PolySumPayloadObj {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -379,10 +332,10 @@ struct PolySumPayloadObj {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -397,7 +350,7 @@ struct PolySumPayloadObj {
   };
 
   struct sz_nat {
-    constexpr static uint64_t sz(uint64_t n) { return n; }
+    static constexpr uint64_t sz(uint64_t n) { return n; }
   };
 
   static_assert(Sz<sz_nat, uint64_t>);
@@ -478,12 +431,12 @@ struct PolySumPayloadObj {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, T1 &&, A &>
-    T1 pfold(F0 &&f, T1 acc) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, T1 &&, A &>
+    T1 pfold(F &&f, T1 acc) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of pfold.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
         T1 acc;
@@ -503,11 +456,10 @@ struct PolySumPayloadObj {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self, acc] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = std::move(acc);
           } else {
-            const auto &[l, x, r] = std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[l, x, r] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_pfold{x, r.get()});
             _stack.emplace_back(_call{l.get(), std::move(acc)});
           }
@@ -521,12 +473,12 @@ struct PolySumPayloadObj {
       return _result;
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, A &>
-    ptree<T1> pmap(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, A &>
+    ptree<T1> pmap(F &&f) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of pmap.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -550,11 +502,10 @@ struct PolySumPayloadObj {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = ptree<T1>::pleaf();
           } else {
-            const auto &[l, x, r] = std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[l, x, r] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_pmap{x, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -576,14 +527,14 @@ struct PolySumPayloadObj {
       return _result;
     }
 
-    template <typename T1, typename F1> T1 ptree_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rec(T1 f, F &&f0) const {
       return this->template ptree_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ptree_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rect(T1 f, F &&f0) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of ptree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -611,12 +562,10 @@ struct PolySumPayloadObj {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[p0, y, p1] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[p0, y, p1] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_rect{p0, y, p1.get()});
             _stack.emplace_back(_call{p0.get()});
           }
@@ -629,10 +578,10 @@ struct PolySumPayloadObj {
               std::move(p0), std::move(y), &p1, std::move(_result)});
           _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto [p0, y, p1_ptr, ptree_rect_result] =
+          const ptree<A> &p1 = *std::get<_after_second_ptree_rect>(_popped).p1;
+          auto [p0, y, _, ptree_rect_result] =
               std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          const ptree<A> &p1 = *p1_ptr;
           _result =
               f0(*p0, std::move(ptree_rect_result), y, p1, std::move(_result));
         }
@@ -643,9 +592,9 @@ struct PolySumPayloadObj {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -688,30 +637,20 @@ struct PolySumPayloadObj {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 
-  template <typename SzI, typename A, typename F1>
+  template <typename SzI, typename A, typename F>
     requires Sz<SzI, A>
-  static String f2(const A &a20, F1 &&, const ptree<bool> &) {
-    auto _once1 =
-        ptree<Sum<tree, A>>::pnode(ptree<Sum<tree, A>>::pleaf(),
-                                   Sum<tree, A>::inr(a20),
-                                   ptree<Sum<tree, A>>::pleaf())
-            .template pmap<uint64_t>([](Sum<tree, A>) {
-          return UINT64_C(0);
-        })
-            .template pfold<uint64_t>(
-            [](uint64_t, uint64_t) { return UINT64_C(0); },
-            UINT64_C(0));
-    return String::emptystring().substring(UINT64_C(0), _once1 % UINT64_C(4));
+  static String f2(const A &, F &&, const ptree<bool> &) {
+    return String::emptystring().substring(0, 0);
   }
 
   static inline const uint64_t t_5 = []() {
     return []() {
       String w111 = f2<sz_nat, uint64_t>(
-          UINT64_C(0),
-          [](uint64_t) { return sret<pt>(pt{UINT64_C(0), true}); },
+          0,
+          [](uint64_t) { return sret<pt>(pt{0, true}); },
           ptree<bool>::pleaf());
       return w111.length() * UINT64_C(13) + [&]() -> uint64_t {
-        auto _cs = w111.get(UINT64_C(0));
+        auto _cs = w111.get(0);
         if (_cs.has_value()) {
           const Ascii &c = *_cs;
           return Ascii0::nat_of_ascii(c);
@@ -724,22 +663,17 @@ struct PolySumPayloadObj {
 };
 
 inline std::optional<Ascii> String::get(uint64_t n) const {
-  // Tail recursion as a loop.
   const String *cur = this;
-  while (true) {
-    auto &&_sv = *cur;
-    if (std::holds_alternative<String::EmptyString>(_sv.v())) {
-      return std::optional<Ascii>();
-    } else {
-      const auto &[c, s_] = std::get<String::String0>(_sv.v());
-      if (n == 0) {
-        return std::make_optional<Ascii>(c);
-      }
-      uint64_t n_ = n - 1;
-      cur = s_.get();
-      n = n_;
+  while (const auto *s = std::get_if<String::String0>(&cur->v())) {
+    const auto &[c, s_] = *s;
+    if (n == 0) {
+      return std::make_optional<Ascii>(c);
     }
+    uint64_t n_ = n - 1;
+    cur = s_.get();
+    n = n_;
   }
+  return std::optional<Ascii>();
 }
 
 inline String String::substring(uint64_t n, uint64_t m) const {
@@ -757,14 +691,13 @@ inline String String::substring(uint64_t n, uint64_t m) const {
         break;
       }
       uint64_t m_ = m - 1;
-      auto &&_sv = *cur;
-      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
+      if (std::holds_alternative<String::EmptyString>(cur->v())) {
         auto _value = *cur;
         (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[c, s_] = std::get<String::String0>(_sv.v());
+        const auto &[c, s_] = std::get<String::String0>(cur->v());
         auto _cell = String::String0(c, nullptr);
         String &_node =
             _write ? *(*_write = std::make_shared<String>(std::move(_cell)))
@@ -773,21 +706,18 @@ inline String String::substring(uint64_t n, uint64_t m) const {
         cur = s_.get();
         n = 0;
         m = m_;
-        continue;
       }
     } else {
       uint64_t n_ = n - 1;
-      auto &&_sv0 = *cur;
-      if (std::holds_alternative<String::EmptyString>(_sv0.v())) {
+      if (std::holds_alternative<String::EmptyString>(cur->v())) {
         auto _value = *cur;
         (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
       } else {
-        const auto &[_, s_] = std::get<String::String0>(_sv0.v());
+        const auto &[_, s_] = std::get<String::String0>(cur->v());
         cur = s_.get();
         n = n_;
-        continue;
       }
     }
   }

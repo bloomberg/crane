@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test matching on empty types (absurd patterns)
+/// Test matching on empty types (absurd patterns).
 
 #include <cstdint>
 #include <stdexcept>
@@ -64,10 +64,10 @@ struct EmptyMatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename B, typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const A &> &&
-             std::is_invocable_r_v<P, F1 &, const B &>
-  static P either_rect(F0 &&f, F1 &&f0, const either<A, B> &e) {
+  template <typename A, typename B, typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const A &> &&
+             std::is_invocable_r_v<P, G &, const B &>
+  static P either_rect(F &&f, G &&f0, const either<A, B> &e) {
     if (std::holds_alternative<typename either<A, B>::Left>(e.v())) {
       const auto &[a] = std::get<typename either<A, B>::Left>(e.v());
       return f(a);
@@ -77,8 +77,8 @@ struct EmptyMatch {
     }
   }
 
-  template <typename A, typename B, typename P, typename F0, typename F1>
-  static P either_rec(F0 &&f, F1 &&f0, const either<A, B> &e) {
+  template <typename A, typename B, typename P, typename F, typename G>
+  static P either_rec(F &&f, G &&f0, const either<A, B> &e) {
     return either_rect<A, B, P>(f, f0, e);
   }
 
@@ -93,7 +93,7 @@ struct EmptyMatch {
   }
 
   static inline const either<uint64_t, empty> test_either =
-      either<uint64_t, empty>::left(UINT64_C(5));
+      either<uint64_t, empty>::left(5);
   static inline const uint64_t test_handle = handle_left<uint64_t>(test_either);
 
   template <typename A, typename B>

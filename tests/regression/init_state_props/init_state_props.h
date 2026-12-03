@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -69,24 +69,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -100,9 +90,8 @@ struct InitStateProps {
     List<uint64_t> rom;
   };
 
-  static inline const state init_state =
-      state{ListDef::repeat<uint64_t>(UINT64_C(0), 16),
-            ListDef::repeat<uint64_t>(UINT64_C(0), 4096)};
+  static inline const state init_state = state{
+      ListDef::repeat<uint64_t>(0, 16), ListDef::repeat<uint64_t>(0, 4096)};
   static inline const uint64_t test_register_count = init_state.regs.length();
   static inline const uint64_t test_rom_length = init_state.rom.length();
   static inline const std::pair<uint64_t, uint64_t> t =

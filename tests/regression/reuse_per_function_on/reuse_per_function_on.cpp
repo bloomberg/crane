@@ -15,17 +15,17 @@ ReusePerFunctionOn::incr_reused(ReusePerFunctionOn::lst l) {
           std::move(std::get<ReusePerFunctionOn::lst::Cons>(l.v_mut()).a1),
           x + 1, incr_reused(std::move(xs)));
     }
-    if (std::holds_alternative<ReusePerFunctionOn::lst::Nil>(l.v_mut())) {
+    if (std::holds_alternative<ReusePerFunctionOn::lst::Nil>(l.v())) {
       return lst::nil();
     } else {
-      auto &[x, xs] = std::get<ReusePerFunctionOn::lst::Cons>(l.v_mut());
+      const auto &[x, xs] = std::get<ReusePerFunctionOn::lst::Cons>(l.v());
       return lst::cons(std::move(x) + 1, incr_reused(*xs));
     }
   } else {
-    if (std::holds_alternative<ReusePerFunctionOn::lst::Nil>(l.v_mut())) {
+    if (std::holds_alternative<ReusePerFunctionOn::lst::Nil>(l.v())) {
       return lst::nil();
     } else {
-      auto &[x, xs] = std::get<ReusePerFunctionOn::lst::Cons>(l.v_mut());
+      const auto &[x, xs] = std::get<ReusePerFunctionOn::lst::Cons>(l.v());
       return lst::cons(std::move(x) + 1, incr_reused(*xs));
     }
   }
@@ -35,10 +35,9 @@ ReusePerFunctionOn::lst
 ReusePerFunctionOn::incr_fresh(const ReusePerFunctionOn::lst &l) {
   if (std::holds_alternative<ReusePerFunctionOn::lst::Nil>(l.v())) {
     return lst::nil();
-  } else {
-    const auto &[x, xs] = std::get<ReusePerFunctionOn::lst::Cons>(l.v());
-    return lst::cons(x + 1 + 1, incr_fresh(*xs));
   }
+  const auto &[x, xs] = std::get<ReusePerFunctionOn::lst::Cons>(l.v());
+  return lst::cons(x + 1 + 1, incr_fresh(*xs));
 }
 
 ReusePerFunctionOn::lst ReusePerFunctionOn::upto(uint64_t n) {
@@ -52,8 +51,7 @@ ReusePerFunctionOn::lst ReusePerFunctionOn::upto(uint64_t n) {
 uint64_t ReusePerFunctionOn::sum(const ReusePerFunctionOn::lst &l) {
   if (std::holds_alternative<ReusePerFunctionOn::lst::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[x, xs] = std::get<ReusePerFunctionOn::lst::Cons>(l.v());
-    return x + sum(*xs);
   }
+  const auto &[x, xs] = std::get<ReusePerFunctionOn::lst::Cons>(l.v());
+  return x + sum(*xs);
 }

@@ -8,13 +8,11 @@
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <string>
-#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -76,38 +74,27 @@ public:
 
 struct VoidCallback {
   /// 1. Pure HOF with void callback — the callback returns unit
-  template <typename F0>
-  static void for_each(F0 &&f, const List<uint64_t> &xs) {
+  template <typename F> static void for_each(F &&f, const List<uint64_t> &xs) {
     if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return;
-    } else {
-      const auto &[_, rest] = std::get<List<uint64_t>::Cons>(xs.v());
-      for_each(f, *rest);
     }
+    const auto &[_, rest] = std::get<List<uint64_t>::Cons>(xs.v());
+    for_each(f, *rest);
   }
 
   static void print_nat(uint64_t _x);
-  static inline const std::monostate test_for_each = []() {
-    for_each(print_nat,
-             List<uint64_t>::cons(
-                 UINT64_C(1),
-                 List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())));
-    return std::monostate{};
-  }();
+  static constexpr std::monostate test_for_each = std::monostate{};
 
   /// 2. Monadic for-each: callback returns itree ioE unit
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<void, F0 &, const uint64_t &>
-  static void for_each_m(F0 &&f, const List<uint64_t> &xs) {
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &, const uint64_t &>
+  static void for_each_m(F &&f, const List<uint64_t> &xs) {
     if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return;
-    } else {
-      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(xs.v());
-      f(x);
-      for_each_m(f, *rest);
     }
+    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(xs.v());
+    f(x);
+    for_each_m(f, *rest);
   }
 
   static void test_for_each_m();
@@ -116,30 +103,21 @@ struct VoidCallback {
   static constexpr uint64_t use_side_effect = 42;
 
   /// 4. Callback that ignores argument and returns nat
-  template <typename F0>
-  static uint64_t ignore_and_count(F0 &&f, const List<uint64_t> &xs) {
+  template <typename F>
+  static uint64_t ignore_and_count(F &&f, const List<uint64_t> &xs) {
     if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return 0;
-    } else {
-      const auto &[_, rest] = std::get<List<uint64_t>::Cons>(xs.v());
-      return ignore_and_count(f, *rest) + 1;
     }
+    const auto &[_, rest] = std::get<List<uint64_t>::Cons>(xs.v());
+    return ignore_and_count(f, *rest) + 1;
   }
 
-  static inline const uint64_t test_ignore = ignore_and_count(
-      print_nat, List<uint64_t>::cons(
-                     UINT64_C(1),
-                     List<uint64_t>::cons(
-                         UINT64_C(2), List<uint64_t>::cons(
-                                          UINT64_C(3),
-                                          List<uint64_t>::nil()))));
+  static constexpr uint64_t test_ignore = 3;
 
   /// 5. Nested void callbacks
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<void, F0 &, uint64_t &>
-  static void apply_twice(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &, uint64_t &>
+  static void apply_twice(F &&f, uint64_t x) {
     f(x);
   }
 
@@ -149,11 +127,9 @@ struct VoidCallback {
   }();
 
   /// 6. Void function as argument to polymorphic function
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, const A &>
-  static B apply_to(F0 &&f, const A &x) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static B apply_to(F &&f, const A &x) {
     return f(x);
   }
 
@@ -163,7 +139,7 @@ struct VoidCallback {
           print_nat(_wa0);
           return std::monostate{};
         },
-        UINT64_C(5));
+        5);
     return std::monostate{};
   }();
   /// 7. Void returning function in a match arm

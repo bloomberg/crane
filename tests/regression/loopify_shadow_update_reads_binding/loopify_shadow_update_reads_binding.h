@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -33,17 +33,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -101,12 +100,10 @@ public:
 struct LoopifyShadowUpdateReadsBinding {
   static uint64_t apply_n(uint64_t n, uint64_t v,
                           const List<crane::fn<uint64_t(uint64_t)>> &fs);
-  static inline const uint64_t result =
-      apply_n(4, 2, List<crane::fn<uint64_t(uint64_t)>>::cons(
-                        [](uint64_t x) { return x + 1; },
-                        List<crane::fn<uint64_t(uint64_t)>>::cons(
-                            [](uint64_t x) { return x * 10; },
-                            List<crane::fn<uint64_t(uint64_t)>>::cons(
-                                [](uint64_t x) { return x + 3; },
-                                List<crane::fn<uint64_t(uint64_t)>>::nil()))));
+  static inline const uint64_t result = []() {
+    uint64_t x;
+    uint64_t x0 = 3;
+    x = x0 * 10;
+    return x + 3;
+  }();
 };

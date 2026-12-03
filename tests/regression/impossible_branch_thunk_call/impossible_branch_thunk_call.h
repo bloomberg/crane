@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -71,24 +71,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -132,10 +122,10 @@ struct ImpossibleBranchThunkCall {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const List<uint64_t> &>
-  static P tagged_rect(F0 &&f, F1 &&f0, bool, const tagged &t) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const List<uint64_t> &>
+  static P tagged_rect(F &&f, G &&f0, bool, const tagged &t) {
     if (std::holds_alternative<tagged::TN>(t.v())) {
       const auto &[n] = std::get<tagged::TN>(t.v());
       return f(n);
@@ -145,8 +135,8 @@ struct ImpossibleBranchThunkCall {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P tagged_rec(F0 &&f, F1 &&f0, bool _x, const tagged &t) {
+  template <typename P, typename F, typename G>
+  static P tagged_rec(F &&f, G &&f0, bool _x, const tagged &t) {
     return tagged_rect<P>(f, f0, _x, t);
   }
 

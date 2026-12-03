@@ -16,9 +16,8 @@ unsigned int
 PlaceholderBindingBde::middle(const PlaceholderBindingBde::tree &t) {
   if (bsl::holds_alternative<PlaceholderBindingBde::tree::Leaf>(t.v())) {
     return 0u;
-  } else {
-    const auto &[d_l, x, d_r] =
-        bsl::get<PlaceholderBindingBde::tree::Node>(t.v());
-    return x;
   }
+  const auto &[d_l, x, d_r] =
+      bsl::get<PlaceholderBindingBde::tree::Node>(t.v());
+  return x;
 }

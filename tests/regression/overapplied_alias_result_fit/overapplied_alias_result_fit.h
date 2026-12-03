@@ -21,7 +21,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -91,10 +91,9 @@ struct OverappliedAliasResultFit {
   template <typename A> static A hd_or(A d, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return d;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   }
 
   static inline const st<uint64_t> f = [](uint64_t eta0_) {
@@ -102,7 +101,7 @@ struct OverappliedAliasResultFit {
     // touching its counts.
     static const auto hd_or_1 =
         crane::immortal(hd_or<crane::fn<st<uint64_t>(uint64_t)>>(
-            [](uint64_t) { return sret<uint64_t>(UINT64_C(7)); },
+            [](uint64_t) { return sret<uint64_t>(7); },
             List<crane::fn<st<uint64_t>(uint64_t)>>::nil()));
     return crane::apply2(hd_or_1, UINT64_C(3), eta0_);
   };

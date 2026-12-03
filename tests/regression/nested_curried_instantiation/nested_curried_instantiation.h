@@ -30,7 +30,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -89,50 +89,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -141,16 +130,15 @@ struct NestedCurriedInstantiation {
   template <typename A> static A hd_or(A d, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return d;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   }
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A> &&
-             std::is_invocable_r_v<A, F0 &, const A &>
-  static A twice(F0 &&f, const A &x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A twice(F &&f, const A &x) {
     return f(f(x));
   }
 
@@ -176,8 +164,8 @@ struct NestedCurriedInstantiation {
     return List<bool>::cons(true,
                             List<bool>::cons(false,
                                              List<bool>::nil()))
-               .template map<crane::fn<uint64_t(uint64_t)>>(
-        hd_or<crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>(
+        .template map<crane::fn<uint64_t(uint64_t)>>(hd_or<
+            crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>(
             [](bool) {
               return [](uint64_t n) { return n; };
             },
@@ -192,33 +180,20 @@ struct NestedCurriedInstantiation {
                   };
                 },
                 List<crane::fn<crane::fn<uint64_t(uint64_t)>(bool)>>::nil())))
-               .template fold_left<uint64_t>(
-        [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &f) {
-          return a + f(UINT64_C(4));
-        },
-        UINT64_C(0));
+        .template fold_left<uint64_t>(
+            [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &f) {
+              return a + f(UINT64_C(4));
+            },
+            UINT64_C(0));
   }();
   /// The same under a fold: `fold_left`'s step, at the transformer type, takes
   /// its accumulator and returns its result at the curried type the member
   /// `fold_left`'s template argument writes.
   static inline const uint64_t result3 = []() {
     return twice<crane::fn<uint64_t(uint64_t)>>(
-        List<uint64_t>::cons(
-            UINT64_C(1),
-            List<uint64_t>::cons(UINT64_C(2),
-                                 List<uint64_t>::nil()))
-            .template fold_left<crane::fn<
-            crane::fn<uint64_t(uint64_t)>(crane::fn<uint64_t(uint64_t)>)>>(
-            [](crane::fn<
-                crane::fn<uint64_t(uint64_t)>(crane::fn<uint64_t(uint64_t)>)>,
-               uint64_t e) {
-              return [=](crane::fn<uint64_t(uint64_t)> g) {
-                return [=, g = std::move(g)](uint64_t n) { return g(n) + e; };
-              };
-            },
-            [](crane::fn<uint64_t(uint64_t)> g) {
-              return [=, g = std::move(g)](uint64_t n) { return g(n) + 1; };
-            }),
+        [](crane::fn<uint64_t(uint64_t)> g) {
+          return [=, g = std::move(g)](uint64_t n) { return g(n) + 2; };
+        },
         [](uint64_t n) { return n; })(UINT64_C(3));
   }();
 };

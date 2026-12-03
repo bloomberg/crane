@@ -70,22 +70,21 @@ struct DepMatchUnitVec {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P vec_rect(P f, F1 &&f0, uint64_t, const vec<A> &v) {
+  template <typename A, typename P, typename F>
+  static P vec_rect(P f, F &&f0, uint64_t, const vec<A> &v) {
     if (std::holds_alternative<typename vec<A>::Vnil>(v.v())) {
       return f;
-    } else {
-      const auto &[n, y, v0] = std::get<typename vec<A>::Vcons>(v.v());
-      return f0(n, y, *v0, vec_rect<A, P>(std::move(f), f0, n, *v0));
     }
+    const auto &[n, y, v0] = std::get<typename vec<A>::Vcons>(v.v());
+    return f0(n, y, *v0, vec_rect<A, P>(std::move(f), f0, n, *v0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P vec_rec(P f, F1 &&f0, uint64_t _x, const vec<A> &v) {
+  template <typename A, typename P, typename F>
+  static P vec_rec(P f, F &&f0, uint64_t _x, const vec<A> &v) {
     return vec_rect<A, P>(std::move(f), f0, _x, v);
   }
 
   static uint64_t head(uint64_t _x, const vec<uint64_t> &v);
-  static inline const uint64_t go = head(
-      0, vec<uint64_t>::vcons(UINT64_C(0), UINT64_C(5), vec<uint64_t>::vnil()));
+  static inline const uint64_t go =
+      head(0, vec<uint64_t>::vcons(0, 5, vec<uint64_t>::vnil()));
 };

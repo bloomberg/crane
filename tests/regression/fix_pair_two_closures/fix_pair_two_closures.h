@@ -10,7 +10,7 @@ struct FixPairTwoClosures {
   ///
   /// BUG: Both `f` and `g` use `&` capture. They capture @p a, @p b, and each
   /// other's `std::function` variables. All captured references dangle after
-  /// FixPairTwoClosures::make_ops returns.
+  /// `FixPairTwoClosures::make_ops` returns.
   static std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>
   make_ops(uint64_t a, uint64_t b);
   /// test1: make_ops(10, 20). fst(3) = 10+3 = 13, snd(5) = 20+5 = 25. Total =

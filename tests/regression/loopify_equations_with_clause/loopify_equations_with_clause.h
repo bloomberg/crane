@@ -39,7 +39,7 @@ concept FunctionalInduction = requires {
   -> std::convertible_to<typename I::fun_ind_prf_ty>;
 });
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -63,17 +63,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -122,23 +121,22 @@ public:
 };
 
 struct LoopifyEquationsWithClause {
-  template <typename F3>
+  template <typename F>
   static uint64_t zeros_clause_2(uint64_t, bool refine,
-                                 const List<uint64_t> &xs, F3 &&zeros0) {
+                                 const List<uint64_t> &xs, F &&zeros0) {
     if (refine) {
       return zeros0(xs) + 1;
     }
     return zeros0(xs);
   }
 
-  template <typename F1>
-  static uint64_t zeros_functional(const List<uint64_t> &l, F1 &&zeros0) {
+  template <typename F>
+  static uint64_t zeros_functional(const List<uint64_t> &l, F &&zeros0) {
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return 0;
-    } else {
-      const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
-      return zeros_clause_2(n, n == 0, *l0, zeros0);
     }
+    const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
+    return zeros_clause_2(n, n == 0, *l0, zeros0);
   }
 
   static uint64_t zeros(const List<uint64_t> &x);
@@ -341,9 +339,9 @@ struct LoopifyEquationsWithClause {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename P0, typename F1>
+  template <typename P, typename P0, typename F>
   static P zeros_graph_mut(
-      P f, F1 &&f0,
+      P f, F &&f0,
       std::type_identity_t<
           crane::fn<P0(uint64_t, List<uint64_t>, zeros_graph, P)>> f1,
       std::type_identity_t<
@@ -390,9 +388,9 @@ struct LoopifyEquationsWithClause {
     return f3(x, x1);
   }
 
-  template <typename P, typename P0, typename F1, typename F2, typename F3>
+  template <typename P, typename P0, typename F, typename G, typename H>
   static P0
-  zeros_clause_2_graph_mut(P f, F1 &&f0, F2 &&f1, F3 &&f2, uint64_t x, bool x0,
+  zeros_clause_2_graph_mut(P f, F &&f0, G &&f1, H &&f2, uint64_t x, bool x0,
                            const List<uint64_t> &x1, uint64_t x2,
                            const zeros_clause_2_graph &x3) {
     auto f3_impl = [&](auto &_self_f3, auto &_self_f4, const List<uint64_t> &,
@@ -432,8 +430,8 @@ struct LoopifyEquationsWithClause {
     return f4_impl(f3_impl, f4_impl, x, x0, x1, x2, x3);
   }
 
-  template <typename P, typename P0, typename F1, typename F2, typename F3>
-  static P zeros_graph_rect(P f, F1 &&f0, F2 &&f1, F3 &&f2,
+  template <typename P, typename P0, typename F, typename G, typename H>
+  static P zeros_graph_rect(P f, F &&f0, G &&f1, H &&f2,
                             const List<uint64_t> &l, uint64_t n,
                             const zeros_graph &z) {
     return zeros_graph_mut<P, P0>(std::move(f), f0, f1, f2, l, n, z);
@@ -442,29 +440,27 @@ struct LoopifyEquationsWithClause {
   static zeros_graph zeros_graph_correct(const List<uint64_t> &x);
 
   template <typename P>
-  static P
-  zeros_elim(P f,
-             std::type_identity_t<crane::fn<P(uint64_t, List<uint64_t>, P)>> f1,
-             std::type_identity_t<crane::fn<P(uint64_t, List<uint64_t>, P)>> f2,
-             const List<uint64_t> &l) {
+  static P zeros_elim(
+      P f,
+      const std::type_identity_t<crane::fn<P(uint64_t, List<uint64_t>, P)>> &f1,
+      const std::type_identity_t<crane::fn<P(uint64_t, List<uint64_t>, P)>> &f2,
+      const List<uint64_t> &l) {
     return zeros_graph_mut<P, P>(
         std::move(f),
         [](uint64_t, List<uint64_t>, zeros_clause_2_graph, const P &x) {
           return x;
         },
-        [=, f1 = std::move(f1)](uint64_t x, const List<uint64_t> &xs,
-                                zeros_graph,
-                                const P &x0) { return f1(x, xs, x0); },
-        [=, f2 = std::move(f2)](uint64_t x, const List<uint64_t> &xs,
-                                zeros_graph,
-                                const P &x0) { return f2(x, xs, x0); },
+        [=, f1 = f1](uint64_t x, const List<uint64_t> &xs, zeros_graph,
+                     const P &x0) { return f1(x, xs, x0); },
+        [=, f2 = f2](uint64_t x, const List<uint64_t> &xs, zeros_graph,
+                     const P &x0) { return f2(x, xs, x0); },
         l,
         zeros(l),
         zeros_graph_correct(l));
   }
 
-  template <typename F1, typename F2>
-  static crane::obj FunctionalElimination_zeros(crane::obj f, F1 &&f1, F2 &&f2,
+  template <typename F, typename G>
+  static crane::obj FunctionalElimination_zeros(crane::obj f, F &&f1, G &&f2,
                                                 const List<uint64_t> &l) {
     return zeros_elim(f, f1, f2, l);
   }
@@ -480,14 +476,13 @@ struct LoopifyEquationsWithClause {
   static_assert(FunctionalInduction<FunctionalInduction_zeros,
                                     crane::fn<uint64_t(List<uint64_t>)>>);
 
-  template <typename F1>
-  static uint64_t plain_functional(const List<uint64_t> &l, F1 &&plain0) {
+  template <typename F>
+  static uint64_t plain_functional(const List<uint64_t> &l, F &&plain0) {
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return 0;
-    } else {
-      const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
-      return n + plain0(*l0);
     }
+    const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
+    return n + plain0(*l0);
   }
 
   static uint64_t plain(const List<uint64_t> &x);
@@ -558,10 +553,10 @@ struct LoopifyEquationsWithClause {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P plain_graph_rect(P f, F1 &&f0, const List<uint64_t> &_x,
-                            uint64_t _x0, const plain_graph &p) {
-    // Explicit stack for the non-tail recursion of plain_graph_rect.
+  template <typename P, typename F>
+  static P plain_graph_rect(P f, F &&f0, const List<uint64_t> &_x, uint64_t _x0,
+                            const plain_graph &p) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const plain_graph *p;
       uint64_t _x0;
@@ -581,10 +576,10 @@ struct LoopifyEquationsWithClause {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [p_ptr, _x0, _x_ptr] = std::move(std::get<_call>(_popped));
+        const plain_graph &p = *std::get<_call>(_popped).p;
+        const List<uint64_t> &_x = *std::get<_call>(_popped)._x;
+        auto [_, _x0, _] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const plain_graph &p = *p_ptr;
-        const List<uint64_t> &_x = *_x_ptr;
         if (std::holds_alternative<plain_graph::Plain_graph_equation_1>(p.v())) {
           _result = f;
         } else {
@@ -605,13 +600,13 @@ struct LoopifyEquationsWithClause {
 
   static plain_graph plain_graph_correct(const List<uint64_t> &x);
 
-  template <typename P, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, uint64_t &, List<uint64_t> &, P &&>
-  static P plain_elim(P f, F1 &&f0, const List<uint64_t> &l) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, uint64_t &, List<uint64_t> &, P &&>
+  static P plain_elim(P f, F &&f0, const List<uint64_t> &l) {
     uint64_t _x0 = plain(l);
     const plain_graph &p = plain_graph_correct(l);
 
-    // Explicit stack for the non-tail recursion of f1.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const plain_graph *p;
       uint64_t _x0;
@@ -630,10 +625,10 @@ struct LoopifyEquationsWithClause {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [p_ptr, _x0, _x_ptr] = std::move(std::get<_call>(_popped));
+        const plain_graph &p = *std::get<_call>(_popped).p;
+        const List<uint64_t> &l = *std::get<_call>(_popped)._x;
+        auto [_, _x0, _] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const plain_graph &p = *p_ptr;
-        const List<uint64_t> &l = *_x_ptr;
         if (std::holds_alternative<plain_graph::Plain_graph_equation_1>(p.v())) {
           _result = f;
         } else {
@@ -651,8 +646,8 @@ struct LoopifyEquationsWithClause {
     return _result;
   }
 
-  template <typename F1>
-  static crane::obj FunctionalElimination_plain(crane::obj f, F1 &&f0,
+  template <typename F>
+  static crane::obj FunctionalElimination_plain(crane::obj f, F &&f0,
                                                 const List<uint64_t> &l) {
     return plain_elim(f, f0, l);
   }

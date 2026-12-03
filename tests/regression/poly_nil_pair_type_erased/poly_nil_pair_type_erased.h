@@ -7,11 +7,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -69,27 +68,9 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f0, T1 a0) const {
-    // Tail recursion as a loop.
-    const List<A> *cur = this;
-    T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f0(std::move(cur_a0), b);
-      }
-    }
-  }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -111,7 +92,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -170,26 +151,16 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Length
+  /// Length.
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const String *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, s_] = std::get<String::String0>(_sv.v());
-        ++_pending;
-        cur = s_.get();
-      }
+    while (const auto *s = std::get_if<String0>(&cur->v())) {
+      const auto &[_, s_] = *s;
+      ++_pending;
+      cur = s_.get();
     }
+    return _pending;
   }
 };
 
@@ -209,16 +180,12 @@ concept Sz = requires {
 };
 
 struct PolyNilPairTypeErased {
-  template <typename A> static uint64_t f(const A &) {
-    return List<std::pair<uint64_t, A>>::nil().template fold_left<uint64_t>(
-        [](uint64_t acc, std::pair<uint64_t, A>) { return acc + 1; },
-        UINT64_C(3));
-  }
+  template <typename A> static uint64_t f(const A &) { return 3; }
 
   static inline const uint64_t t = f<bool>(true);
 
   struct sz_nat {
-    constexpr static uint64_t sz(uint64_t n) { return n; }
+    static constexpr uint64_t sz(uint64_t n) { return n; }
   };
 
   static_assert(Sz<sz_nat, uint64_t>);
@@ -226,20 +193,15 @@ struct PolyNilPairTypeErased {
   template <typename SzI, typename A>
     requires Sz<SzI, A>
   static String f1(const A &) {
-    List<bool> l = List<List<A>>::nil().template fold_left<List<bool>>(
-        [](List<bool>, List<A>) {
-          return List<bool>::cons(true, List<bool>::nil());
-        },
-        List<bool>::nil());
-    if (std::holds_alternative<List<bool>::Nil>(l.v_mut())) {
+    List<bool> l = List<bool>::nil();
+    if (std::holds_alternative<List<bool>::Nil>(l.v())) {
       return String::emptystring();
-    } else {
-      return String::string0(
-          Ascii::ascii0(true, false, false, false, false, true, true, false),
-          String::string0(Ascii::ascii0(false, true, false, false, false, true,
-                                        true, false),
-                          String::emptystring()));
     }
+    return String::string0(
+        Ascii::ascii0(true, false, false, false, false, true, true, false),
+        String::string0(
+            Ascii::ascii0(false, true, false, false, false, true, true, false),
+            String::emptystring()));
   }
 
   static String f4(uint64_t n);

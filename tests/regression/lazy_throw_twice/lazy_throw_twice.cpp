@@ -34,10 +34,5 @@ LazyThrowTwice::stream LazyThrowTwice::tl(const LazyThrowTwice::stream &s) {
 }
 
 LazyThrowTwice::stream LazyThrowTwice::sample() {
-  return upto(1, List<uint64_t>::cons(
-                     UINT64_C(1),
-                     List<uint64_t>::cons(
-                         UINT64_C(2), List<uint64_t>::cons(
-                                          UINT64_C(3),
-                                          List<uint64_t>::nil()))));
+  return upto(1, List<uint64_t>::of({1, 2, 3}));
 }

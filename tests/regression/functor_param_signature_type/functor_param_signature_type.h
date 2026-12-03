@@ -24,19 +24,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -88,11 +87,8 @@ struct FunctorParamSignatureType {
     static bool same(const SigT<typename D::SymTy::terminal, crane::obj> &t0,
                      typename D::SymTy::terminal a) {
       const auto &[a_, _] = t0;
-      if (D::Defs::t_eq_dec(crane::any_cast<typename D::Defs::TA::t>(a_),
-                            std::move(a))) {
-        return true;
-      }
-      return false;
+      return D::Defs::t_eq_dec(crane::any_cast<typename D::Defs::TA::t>(a_),
+                               std::move(a));
     }
   };
 };

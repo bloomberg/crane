@@ -7,11 +7,10 @@
 #include <concepts>
 #include <cstdint>
 #include <memory>
-#include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -69,24 +68,6 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f0, T1 a0) const {
-    // Tail recursion as a loop.
-    const List<A> *cur = this;
-    T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f0(std::move(cur_a0), b);
-      }
-    }
-  }
 };
 
 /// Found by Ephyra (https://github.com/datadog-labs/ephyra) differential
@@ -114,30 +95,18 @@ struct BranchCallablesDistinctTypes {
   };
 
   static inline const uint64_t t = []() {
-    return []() {
-      crane::fn<pt(uint64_t)> w =
-          List<bool>::cons(true, List<bool>::nil()).template fold_left<
-              crane::fn<pt(uint64_t)>>(
-              [](crane::fn<pt(uint64_t)>, bool e) -> crane::fn<pt(uint64_t)> {
-                if (!e) {
-                  crane::fn<pt(uint64_t)> cf =
-                      [](uint64_t) { return pt{UINT64_C(1), true}; };
-                  crane::fn<uint64_t(uint64_t)> cg =
-                      [](uint64_t k) { return k; };
-                  return [=, cf = std::move(cf), cg = std::move(cg)](uint64_t c) {
-                    return cf(cg(c));
-                  };
-                } else {
-                  return [](uint64_t) { return pt{UINT64_C(2), true}; };
-                }
-              },
-              [](uint64_t) { return pt{UINT64_C(0), true}; });
-      return w(UINT64_C(0)).px + w(UINT64_C(3)).px;
-    }();
+    crane::fn<pt(uint64_t)> w = [](uint64_t) {
+      if (!(true)) {
+        return pt{1, true};
+      } else {
+        return pt{2, true};
+      }
+    };
+    return w(UINT64_C(0)).px + w(UINT64_C(3)).px;
   }();
 
   struct sz_nat {
-    constexpr static uint64_t sz(uint64_t n) { return n; }
+    static constexpr uint64_t sz(uint64_t n) { return n; }
   };
 
   static_assert(Sz<sz_nat, uint64_t>);
@@ -219,26 +188,24 @@ struct BranchCallablesDistinctTypes {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P ptree_rect(P f0, F1 &&f1, const ptree<A> &p) {
+  template <typename A, typename P, typename F>
+  static P ptree_rect(P f0, F &&f1, const ptree<A> &p) {
     if (std::holds_alternative<typename ptree<A>::PLeaf>(p.v())) {
       return f0;
-    } else {
-      const auto &[p0, y, p1] = std::get<typename ptree<A>::PNode>(p.v());
-      return f1(*p0, ptree_rect<A, P>(f0, f1, *p0), y, *p1,
-                ptree_rect<A, P>(f0, f1, *p1));
     }
+    const auto &[p0, y, p1] = std::get<typename ptree<A>::PNode>(p.v());
+    return f1(*p0, ptree_rect<A, P>(f0, f1, *p0), y, *p1,
+              ptree_rect<A, P>(f0, f1, *p1));
   }
 
-  template <typename A, typename P, typename F1>
-  static P ptree_rec(P f0, F1 &&f1, const ptree<A> &p) {
+  template <typename A, typename P, typename F>
+  static P ptree_rec(P f0, F &&f1, const ptree<A> &p) {
     return ptree_rect<A, P>(std::move(f0), f1, p);
   }
 
   static ptree<crane::fn<uint64_t(uint64_t)>> f(bool b, List<uint64_t> l);
   static inline const uint64_t u = []() {
-    auto &&_sv =
-        f(false, List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()));
+    auto &&_sv = f(false, List<uint64_t>::cons(1, List<uint64_t>::nil()));
     if (std::holds_alternative<ptree<crane::fn<uint64_t(uint64_t)>>::PLeaf>(
             _sv.v())) {
       return UINT64_C(0);

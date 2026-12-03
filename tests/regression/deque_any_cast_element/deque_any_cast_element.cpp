@@ -34,8 +34,8 @@ uint64_t get_length(const SigT<Tag, output_ty> &r) {
   const auto &[x, n] = r;
   switch (x) {
   case Tag::TAGA: {
-    return static_cast<uint64_t>(
-        crane::any_cast<std::deque<crane::obj>>(n).size());
+    return static_cast<uint64_t>(crane::any_cast<std::deque<crane::obj>>(n)
+                                     .size());
   }
   case Tag::TAGB: {
     return crane::any_cast<uint64_t>(n);

@@ -26,7 +26,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -50,17 +50,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -110,28 +109,24 @@ public:
 
 struct LocalFixInlinedFnJoin {
   static inline const uint64_t result = []() {
-    return []() {
+    return [&]() {
       crane::fn<uint64_t(uint64_t)> w;
       List<bool> l = List<bool>::nil();
       crane::fn<uint64_t(uint64_t)> acc = [](uint64_t) { return UINT64_C(1); };
       w = [&]() -> crane::fn<uint64_t(uint64_t)> {
-        if (std::holds_alternative<List<bool>::Nil>(l.v_mut())) {
+        if (std::holds_alternative<List<bool>::Nil>(l.v())) {
           return std::move(acc);
         } else {
-          auto &[_, r] = std::get<List<bool>::Cons>(l.v_mut());
+          const auto &[_, r] = std::get<List<bool>::Cons>(l.v());
           const List<bool> &r_value = *r;
-          auto go2 = [](List<bool> l2, crane::fn<uint64_t(uint64_t)>,
-                        uint64_t) -> uint64_t {
-            // Tail recursion as a loop.
+          auto go2 = [=](List<bool> l2, crane::fn<uint64_t(uint64_t)>,
+                         uint64_t) -> uint64_t {
             List<bool> cur_l2 = std::move(l2);
-            while (true) {
-              if (std::holds_alternative<List<bool>::Nil>(cur_l2.v_mut())) {
-                return 0;
-              } else {
-                auto &[_, r2] = std::get<List<bool>::Cons>(cur_l2.v_mut());
-                cur_l2 = List<bool>(*r2);
-              }
+            while (auto *c = std::get_if<List<bool>::Cons>(&cur_l2.v_mut())) {
+              const auto &[_, r2] = *c;
+              cur_l2 = List<bool>(*r2);
             }
+            return 0;
           };
           return [=, r_value = r_value](uint64_t _pa0) {
             return go2(r_value, [](uint64_t) { return UINT64_C(0); }, _pa0);

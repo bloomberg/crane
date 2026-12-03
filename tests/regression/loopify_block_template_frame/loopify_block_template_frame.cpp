@@ -1,7 +1,7 @@
 #include "loopify_block_template_frame.h"
 
 List<uint64_t> LoopifyBlockTemplateFrame::doubles(uint64_t n) {
-  // Explicit stack for the non-tail recursion of doubles.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

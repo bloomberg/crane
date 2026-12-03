@@ -23,7 +23,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -47,17 +47,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -113,31 +112,21 @@ struct LocalFixAliasAccJoin {
   }
 
   static inline const uint64_t result = []() {
-    return []() {
+    return [&]() {
       crane::fn<st<uint64_t>(uint64_t)> f;
-      auto go = [](List<uint64_t> l, crane::fn<st<uint64_t>(uint64_t)> acc,
-                   uint64_t) -> st<uint64_t> {
-        // Tail recursion as a loop.
-        crane::fn<st<uint64_t>(uint64_t)> cur_acc = std::move(acc);
+      auto go = [=](List<uint64_t> l, crane::fn<st<uint64_t>(uint64_t)>,
+                    uint64_t) -> st<uint64_t> {
         List<uint64_t> cur_l = std::move(l);
-        while (true) {
-          if (std::holds_alternative<List<uint64_t>::Nil>(cur_l.v_mut())) {
-            return sret<uint64_t>(UINT64_C(7));
-          } else {
-            auto &[_, rest] = std::get<List<uint64_t>::Cons>(cur_l.v_mut());
-            const List<uint64_t> &rest_value = *rest;
-            cur_acc = false
-                ? crane::fn<st<uint64_t>(uint64_t)>(
-                      [](uint64_t) { return sret<uint64_t>(UINT64_C(1)); })
-                : crane::fn<st<uint64_t>(uint64_t)>(std::move(cur_acc));
-            cur_l = List<uint64_t>(rest_value);
-          }
+        while (auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l.v_mut())) {
+          const auto &[_, rest] = *c;
+          cur_l = List<uint64_t>(*rest);
         }
+        return sret<uint64_t>(7);
       };
       f = [=](uint64_t _pa0) {
         return go(
             List<uint64_t>::nil(),
-            [](uint64_t) { return sret<uint64_t>(UINT64_C(2)); },
+            [](uint64_t) { return sret<uint64_t>(2); },
             _pa0);
       };
       return crane::apply2(f, UINT64_C(0), UINT64_C(3)).first;

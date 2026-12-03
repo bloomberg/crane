@@ -40,13 +40,12 @@ void STMTest::stm_enqueue(const stm::TVar<List<uint64_t>> &q, uint64_t x) {
 
 uint64_t STMTest::stm_dequeue(const stm::TVar<List<uint64_t>> &q) {
   List<uint64_t> xs = stm::readTVar(q);
-  if (std::holds_alternative<List<uint64_t>::Nil>(xs.v_mut())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
     return stm::retry<uint64_t>();
-  } else {
-    auto &[y, ys] = std::get<List<uint64_t>::Cons>(xs.v_mut());
-    stm::writeTVar(q, *ys);
-    return std::move(y);
   }
+  const auto &[y, ys] = std::get<List<uint64_t>::Cons>(xs.v());
+  stm::writeTVar(q, *ys);
+  return std::move(y);
 }
 
 uint64_t STMTest::stm_try_dequeue(const stm::TVar<List<uint64_t>> &q,
@@ -68,9 +67,9 @@ uint64_t STMTest::io_queue_roundtrip(uint64_t x, uint64_t y) {
 }
 
 uint64_t STMTest::stm_or_else_retry_example() {
-  stm::TVar<List<uint64_t>> q =
-      stm::newTVar<List<uint64_t>>(List<uint64_t>::nil());
-  return stm::orElse<uint64_t>(stm_dequeue(q), UINT64_C(42));
+  return stm::orElse<uint64_t>(
+      stm_dequeue(stm::newTVar<List<uint64_t>>(List<uint64_t>::nil())),
+      UINT64_C(42));
 }
 
 uint64_t STMTest::io_or_else_retry_example() {

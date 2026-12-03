@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -68,44 +68,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-struct ListDef {
-  template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
-};
-
 struct RegionPatchWrite {
   static List<uint64_t> update_region(const List<uint64_t> &rom, uint64_t base,
                                       const List<uint64_t> &bytes);
-  static inline const uint64_t t = ListDef::nth<uint64_t>(
-      2, update_region(
-             List<uint64_t>::cons(
-                 UINT64_C(0),
-                 List<uint64_t>::cons(
-                     UINT64_C(0),
-                     List<uint64_t>::cons(
-                         UINT64_C(0), List<uint64_t>::cons(
-                                          UINT64_C(0),
-                                          List<uint64_t>::nil())))),
-             1, List<uint64_t>::cons(
-                    UINT64_C(7),
-                    List<uint64_t>::cons(UINT64_C(8), List<uint64_t>::nil()))),
-      UINT64_C(0));
+  static constexpr uint64_t t = 8;
 };
-
-template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
-  if (n == 0) {
-    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
-      return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
-    }
-  } else {
-    uint64_t m = n - 1;
-    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
-      return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
-    }
-  }
-}

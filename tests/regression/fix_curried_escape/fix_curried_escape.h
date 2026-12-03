@@ -11,13 +11,13 @@ struct FixCurriedEscape {
   /// A local fixpoint that escapes through an option wrapper, preventing Crane
   /// from uncurrying it away.
   ///
-  /// FixCurriedEscape::make_fn defines a local fixpoint `go` with `&` capture
+  /// `FixCurriedEscape::make_fn` defines a local fixpoint `go` with `&` capture
   /// of @p base (a stack variable). Wrapping in `Some` forces the fixpoint to
   /// be stored as a `std::function`, because the return type
   /// `option (nat -> nat)` cannot be uncurried.
   ///
   /// BUG: The `std::function` holds `&` references to @p base. After
-  /// FixCurriedEscape::make_fn returns, @p base is destroyed, and calling the
+  /// `FixCurriedEscape::make_fn` returns, @p base is destroyed, and calling the
   /// extracted function accesses freed memory.
   static std::optional<crane::fn<uint64_t(uint64_t)>> make_fn(uint64_t base);
   /// test1: unwrap and call — go captures base=42. go 3 = 42 + 3 = 45.

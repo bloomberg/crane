@@ -1,7 +1,7 @@
 #include "loopify_class_method_frame_save.h"
 
 bool LoopifyClassMethodFrameSave::g(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of g.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -17,9 +17,8 @@ bool LoopifyClassMethodFrameSave::g(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = true;
       } else {
@@ -38,7 +37,7 @@ bool LoopifyClassMethodFrameSave::g(const List<uint64_t> &l) {
 }
 
 uint64_t LoopifyClassMethodFrameSave::h(uint64_t n) {
-  // Explicit stack for the non-tail recursion of h.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

@@ -4,11 +4,13 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -36,6 +38,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -70,48 +80,34 @@ public:
 
 struct LetFixMoveAcc {
   template <typename A> static List<A> reverse_list(const List<A> &l) {
-    List<A> acc = List<A>::nil();
-    // Tail recursion as a loop.
-    List<A> cur_acc = std::move(acc);
+    List<A> cur_acc = List<A>::nil();
     const List<A> *cur_xs = &l;
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-        return cur_acc;
-      } else {
-        const auto &[x, rest] = std::get<typename List<A>::Cons>(cur_xs->v());
-        cur_acc = List<A>::cons(x, std::move(cur_acc));
-        cur_xs = rest.get();
-      }
+    while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+      const auto &[x, rest] = *c;
+      cur_acc = List<A>::cons(x, std::move(cur_acc));
+      cur_xs = rest.get();
     }
+    return cur_acc;
   }
 
   template <typename A> static List<A> snoc(const List<A> &l, const A &x) {
-    auto rev = [](const List<A> &xs, List<A> acc) -> List<A> {
-      // Tail recursion as a loop.
+    auto rev = [&](const List<A> &xs, List<A> acc) -> List<A> {
       List<A> cur_acc = std::move(acc);
       const List<A> *cur_xs = &xs;
-      while (true) {
-        if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-          return cur_acc;
-        } else {
-          const auto &[y, rest] = std::get<typename List<A>::Cons>(cur_xs->v());
-          cur_acc = List<A>::cons(y, std::move(cur_acc));
-          cur_xs = rest.get();
-        }
+      while (const auto *c =
+                 std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+        const auto &[y, rest] = *c;
+        cur_acc = List<A>::cons(y, std::move(cur_acc));
+        cur_xs = rest.get();
       }
+      return cur_acc;
     };
     return rev(rev(l, List<A>::nil()), List<A>::cons(x, List<A>::nil()));
   }
 
   static inline const List<uint64_t> test_rev =
-      reverse_list<uint64_t>(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
+      reverse_list<uint64_t>(List<uint64_t>::of({1, 2, 3}));
   static inline const List<uint64_t> test_snoc = snoc<uint64_t>(
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(UINT64_C(20), List<uint64_t>::nil())),
-      UINT64_C(30));
+      List<uint64_t>::cons(10, List<uint64_t>::cons(20, List<uint64_t>::nil())),
+      30);
 };

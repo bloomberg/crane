@@ -14,15 +14,13 @@ bool SllPairCast::sll_final_config(const SllPairCast::sll_subparser &sp) {
   if (fr_ret0.has_value()) {
     return false;
   }
-  if (std::holds_alternative<Datatypes::List<uint64_t>::Nil>(fr_suf0.v())) {
-    if (std::holds_alternative<Datatypes::List<SllPairCast::sll_frame>::Nil>(
-            l.v())) {
-      return true;
-    } else {
-      return false;
-    }
-  } else {
+  if (std::holds_alternative<Datatypes::List<uint64_t>::Cons>(fr_suf0.v())) {
     return false;
   }
+  if (std::holds_alternative<Datatypes::List<SllPairCast::sll_frame>::Nil>(
+          l.v())) {
+    return true;
+  }
+  return false;
 }
 } // namespace SllPairCast

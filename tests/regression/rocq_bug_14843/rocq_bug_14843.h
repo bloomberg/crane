@@ -3,7 +3,7 @@
 
 #include "fn.h"
 
-/// unit is a singleton datatype with sole inhabitant `tt`
+/// `unit` is a singleton datatype with sole inhabitant `tt`.
 enum class Unit { TT };
 
 struct RocqBug14843 {

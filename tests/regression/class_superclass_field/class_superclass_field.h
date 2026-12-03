@@ -17,7 +17,7 @@ concept Ord = requires {
 
 struct ClassSuperclassField {
   struct eqnat {
-    constexpr static bool eqb(uint64_t a0, uint64_t a1) { return a0 == a1; }
+    static constexpr bool eqb(uint64_t n, uint64_t m) { return n == m; }
   };
 
   static_assert(Eqb<eqnat, uint64_t>);
@@ -25,7 +25,7 @@ struct ClassSuperclassField {
   struct ordnat {
     using ord_eq = eqnat;
 
-    constexpr static bool le(uint64_t a0, uint64_t a1) { return a0 <= a1; }
+    static constexpr bool le(uint64_t n, uint64_t m) { return n <= m; }
   };
 
   static_assert(Ord<ordnat, uint64_t>);
@@ -42,6 +42,5 @@ struct ClassSuperclassField {
     return 2;
   }
 
-  static inline const uint64_t go =
-      cmp<ordnat, uint64_t>(UINT64_C(1), UINT64_C(2));
+  static inline const uint64_t go = cmp<ordnat, uint64_t>(1, 2);
 };

@@ -9,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -68,16 +68,16 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// A curried two-argument lambda passed to HktCurriedPureArity::pure is typed
+/// A curried two-argument lambda passed to `HktCurriedPureArity::pure` is typed
 /// as an uncurried `std::function`, so the partially-applied
-/// HktCurriedPureArity::ap no longer matches:
+/// `HktCurriedPureArity::ap` no longer matches:
 ///
 /// pure\<ApOpt, std::function\<Nat(Nat, Nat)\>\>( [](const auto \&x, const auto
-/// \&) { return x; })
+/// \&) { return x; }).
 ///
 /// should be `std::function<std::function<Nat(Nat)>(Nat)>`.
 ///
-/// error: no matching function for call to 'ap'
+/// error: no matching function for call to 'ap'.
 template <typename I>
 concept Apply = requires {
   typename I::template F<crane::obj>;
@@ -105,24 +105,24 @@ struct HktCurriedPureArity {
   }
 
   struct ApOpt {
-    template <typename CraneA0> using F = std::optional<CraneA0>;
+    template <typename A0> using F = std::optional<A0>;
 
-    template <typename CraneA0> static std::optional<CraneA0> pure(CraneA0 x) {
-      return std::make_optional<CraneA0>(std::move(x));
+    template <typename A0> static std::optional<A0> pure(A0 x) {
+      return std::make_optional<A0>(std::move(x));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static std::optional<CraneA1>
-    ap(std::optional<crane::fn<CraneA1(CraneA0)>> f, std::optional<CraneA0> o) {
+    template <typename A0, typename A1>
+    static std::optional<A1> ap(std::optional<crane::fn<A1(A0)>> f,
+                                std::optional<A0> o) {
       if (f.has_value()) {
-        const crane::fn<CraneA1(CraneA0)> &g = *f;
+        const crane::fn<A1(A0)> &g = *f;
         if (o.has_value()) {
-          const CraneA0 &x = *o;
-          return std::make_optional<CraneA1>(g(x));
+          const A0 &x = *o;
+          return std::make_optional<A1>(g(x));
         }
-        return std::optional<CraneA1>();
+        return std::optional<A1>();
       }
-      return std::optional<CraneA1>();
+      return std::optional<A1>();
     }
   };
 

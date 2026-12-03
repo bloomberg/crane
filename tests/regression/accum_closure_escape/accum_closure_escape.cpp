@@ -6,14 +6,12 @@ AccumClosureEscape::build_adders(
     AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>> acc) {
   if (std::holds_alternative<AccumClosureEscape::mylist<uint64_t>::Mynil>(l.v())) {
     return acc;
-  } else {
-    const auto &[h, t] =
-        std::get<AccumClosureEscape::mylist<uint64_t>::Mycons>(l.v());
-    const AccumClosureEscape::mylist<uint64_t> &t_value = *t;
-    return build_adders(t_value, mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-                                     [=](uint64_t x) { return h + x; },
-                                     std::move(acc)));
   }
+  const auto &[h, t] =
+      std::get<AccumClosureEscape::mylist<uint64_t>::Mycons>(l.v());
+  return build_adders(*t, mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
+                              [=](uint64_t x) { return h + x; },
+                              std::move(acc)));
 }
 
 uint64_t AccumClosureEscape::apply_first(
@@ -23,12 +21,11 @@ uint64_t AccumClosureEscape::apply_first(
           AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
           fns.v())) {
     return 0;
-  } else {
-    const auto &[f, _] = std::get<
-        AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
-        fns.v());
-    return f(x);
   }
+  const auto &[f, _] = std::get<
+      AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+      fns.v());
+  return f(x);
 }
 
 uint64_t AccumClosureEscape::apply_all_sum(
@@ -38,12 +35,11 @@ uint64_t AccumClosureEscape::apply_all_sum(
           AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
           fns.v())) {
     return 0;
-  } else {
-    const auto &[f, rest] = std::get<
-        AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
-        fns.v());
-    return f(x) + apply_all_sum(*rest, x);
   }
+  const auto &[f, rest] = std::get<
+      AccumClosureEscape::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+      fns.v());
+  return f(x) + apply_all_sum(*rest, x);
 }
 
 uint64_t AccumClosureEscape::compose_from_list(
@@ -51,13 +47,11 @@ uint64_t AccumClosureEscape::compose_from_list(
     const crane::fn<uint64_t(uint64_t)> &acc, uint64_t x) {
   if (std::holds_alternative<AccumClosureEscape::mylist<uint64_t>::Mynil>(l.v())) {
     return acc(x);
-  } else {
-    const auto &[h, t] =
-        std::get<AccumClosureEscape::mylist<uint64_t>::Mycons>(l.v());
-    const AccumClosureEscape::mylist<uint64_t> &t_value = *t;
-    return compose_from_list(
-        t_value,
-        [=, acc = acc](uint64_t x0) { return acc(h + x0); },
-        x);
   }
+  const auto &[h, t] =
+      std::get<AccumClosureEscape::mylist<uint64_t>::Mycons>(l.v());
+  return compose_from_list(
+      *t,
+      [=, acc = acc](uint64_t x0) { return acc(h + x0); },
+      x);
 }

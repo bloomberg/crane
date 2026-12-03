@@ -16,10 +16,10 @@ struct FixDirectReturn {
   /// (a std::function) inside the outer lambda still holds `&` references to
   /// the destroyed stack variables.
   ///
-  /// @tparam F1 callable for parameter @p x
-  template <typename F1>
-    requires std::is_invocable_r_v<uint64_t, F1 &, uint64_t>
-  static uint64_t make_callback(uint64_t base, F1 &&x) {
+  /// @tparam F callable for parameter @p x
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t>
+  static uint64_t make_callback(uint64_t base, F &&x) {
     auto add_impl = [&](auto &_self_add, uint64_t x0) -> uint64_t {
       if (x0 == 0) {
         return base;

@@ -5,9 +5,8 @@ InstructionCycles::cycles_jms(const InstructionCycles::state2 &,
                               const InstructionCycles::instruction2 &i) {
   if (std::holds_alternative<InstructionCycles::instruction2::JMS2>(i.v())) {
     return 24;
-  } else {
-    return 8;
   }
+  return 8;
 }
 
 uint64_t InstructionCycles::cycles_min(InstructionCycles::Instr3 i) {
@@ -56,11 +55,10 @@ uint64_t InstructionCycles::program_cycles5(
   if (std::holds_alternative<List<InstructionCycles::instruction5>::Nil>(
           prog.v())) {
     return 0;
-  } else {
-    const auto &[i, rest] =
-        std::get<List<InstructionCycles::instruction5>::Cons>(prog.v());
-    return i.cycles_sum(s) + program_cycles5(i.execute5(s), *rest);
   }
+  const auto &[i, rest] =
+      std::get<List<InstructionCycles::instruction5>::Cons>(prog.v());
+  return i.cycles_sum(s) + program_cycles5(i.execute5(s), *rest);
 }
 
 uint64_t InstructionCycles::cycles6(const InstructionCycles::state6 &) {
@@ -73,11 +71,10 @@ uint64_t InstructionCycles::program_cycles6(
   if (std::holds_alternative<List<InstructionCycles::Instruction6>::Nil>(
           prog.v())) {
     return 0;
-  } else {
-    const auto &[_, rest] =
-        std::get<List<InstructionCycles::Instruction6>::Cons>(prog.v());
-    return cycles6(s) + program_cycles6(s, *rest);
   }
+  const auto &[_, rest] =
+      std::get<List<InstructionCycles::Instruction6>::Cons>(prog.v());
+  return cycles6(s) + program_cycles6(s, *rest);
 }
 
 uint64_t InstructionCycles::cycles7(const InstructionCycles::state7 &) {
@@ -90,9 +87,8 @@ uint64_t InstructionCycles::program_cycles7(
   if (std::holds_alternative<List<InstructionCycles::Instruction7>::Nil>(
           prog.v())) {
     return 0;
-  } else {
-    const auto &[_, rest] =
-        std::get<List<InstructionCycles::Instruction7>::Cons>(prog.v());
-    return cycles7(s) + program_cycles7(s, *rest);
   }
+  const auto &[_, rest] =
+      std::get<List<InstructionCycles::Instruction7>::Cons>(prog.v());
+  return cycles7(s) + program_cycles7(s, *rest);
 }

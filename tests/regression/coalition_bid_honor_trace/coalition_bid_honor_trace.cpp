@@ -292,10 +292,7 @@ CoalitionBidHonorTraceCase::clan_eq_dec(CoalitionBidHonorTraceCase::Clan c1,
 
 bool CoalitionBidHonorTraceCase::clan_eqb(CoalitionBidHonorTraceCase::Clan c1,
                                           CoalitionBidHonorTraceCase::Clan c2) {
-  if (clan_eq_dec(c1, c2)) {
-    return true;
-  }
-  return false;
+  return clan_eq_dec(c1, c2);
 }
 
 uint64_t
@@ -405,7 +402,7 @@ uint64_t CoalitionBidHonorTraceCase::unit_effective_combat_rating(
 CoalitionBidHonorTraceCase::ForceMetrics
 CoalitionBidHonorTraceCase::unit_to_metrics(
     const CoalitionBidHonorTraceCase::Unit &u) {
-  return ForceMetrics{UINT64_C(1), u.unit_tonnage,
+  return ForceMetrics{1, u.unit_tonnage,
                       u.unit_is_elite ? UINT64_C(1) : UINT64_C(0),
                       u.unit_is_clan ? UINT64_C(1) : UINT64_C(0),
                       unit_battle_value(u), unit_effective_combat_rating(u)};
@@ -473,18 +470,17 @@ CoalitionBidHonorTraceCase::update_coalition_force(
   if (std::holds_alternative<
           List<CoalitionBidHonorTraceCase::CoalitionMember>::Nil>(c.v())) {
     return List<CoalitionBidHonorTraceCase::CoalitionMember>::nil();
-  } else {
-    const auto &[m, rest] = std::get<
-        List<CoalitionBidHonorTraceCase::CoalitionMember>::Cons>(c.v());
-    if (idx == 0) {
-      return List<CoalitionBidHonorTraceCase::CoalitionMember>::cons(
-          CoalitionMember{m.cm_clan, m.cm_commander, new_force},
-          crane::shared_child(rest));
-    }
-    uint64_t n = idx - 1;
-    return List<CoalitionBidHonorTraceCase::CoalitionMember>::cons(
-        m, update_coalition_force(*rest, n, new_force));
   }
+  const auto &[m, rest] =
+      std::get<List<CoalitionBidHonorTraceCase::CoalitionMember>::Cons>(c.v());
+  if (idx == 0) {
+    return List<CoalitionBidHonorTraceCase::CoalitionMember>::cons(
+        CoalitionMember{m.cm_clan, m.cm_commander, new_force},
+        crane::shared_child(rest));
+  }
+  uint64_t n = idx - 1;
+  return List<CoalitionBidHonorTraceCase::CoalitionMember>::cons(
+      m, update_coalition_force(*rest, n, new_force));
 }
 
 CoalitionBidHonorTraceCase::ForceMetrics
@@ -499,12 +495,11 @@ CoalitionBidHonorTraceCase::coalition_lead_commander(
   if (std::holds_alternative<
           List<CoalitionBidHonorTraceCase::CoalitionMember>::Nil>(c.v())) {
     return std::optional<CoalitionBidHonorTraceCase::Commander>();
-  } else {
-    const auto &[m, _] = std::get<
-        List<CoalitionBidHonorTraceCase::CoalitionMember>::Cons>(c.v());
-    return std::make_optional<CoalitionBidHonorTraceCase::Commander>(
-        m.cm_commander);
   }
+  const auto &[m, _] =
+      std::get<List<CoalitionBidHonorTraceCase::CoalitionMember>::Cons>(c.v());
+  return std::make_optional<CoalitionBidHonorTraceCase::Commander>(
+      m.cm_commander);
 }
 
 std::optional<CoalitionBidHonorTraceCase::ForceBid>
@@ -700,15 +695,14 @@ CoalitionBidHonorTraceCase::Honor CoalitionBidHonorTraceCase::ledger_lookup(
     const List<std::pair<uint64_t, Z>> &ledger, uint64_t warrior_id) {
   if (std::holds_alternative<List<std::pair<uint64_t, Z>>::Nil>(ledger.v())) {
     return Z::z0();
-  } else {
-    const auto &[h, rest] =
-        std::get<List<std::pair<uint64_t, Z>>::Cons>(ledger.v());
-    const auto &[id, honor] = h;
-    if (id == warrior_id) {
-      return honor;
-    }
-    return ledger_lookup(*rest, warrior_id);
   }
+  const auto &[h, rest] =
+      std::get<List<std::pair<uint64_t, Z>>::Cons>(ledger.v());
+  const auto &[id, honor] = h;
+  if (id == warrior_id) {
+    return honor;
+  }
+  return ledger_lookup(*rest, warrior_id);
 }
 
 CoalitionBidHonorTraceCase::HonorLedger
@@ -719,17 +713,16 @@ CoalitionBidHonorTraceCase::ledger_update_by_id(
     return List<std::pair<uint64_t, Z>>::cons(
         std::make_pair(warrior_id, new_honor),
         List<std::pair<uint64_t, Z>>::nil());
-  } else {
-    const auto &[h, rest] =
-        std::get<List<std::pair<uint64_t, Z>>::Cons>(ledger.v());
-    const auto &[id, honor] = h;
-    return id == warrior_id
-        ? List<std::pair<uint64_t, Z>>::cons(std::make_pair(id, new_honor),
-                                             crane::shared_child(rest))
-        : List<std::pair<uint64_t, Z>>::cons(
-              std::make_pair(id, honor),
-              ledger_update_by_id(*rest, warrior_id, new_honor));
   }
+  const auto &[h, rest] =
+      std::get<List<std::pair<uint64_t, Z>>::Cons>(ledger.v());
+  const auto &[id, honor] = h;
+  return id == warrior_id
+      ? List<std::pair<uint64_t, Z>>::cons(std::make_pair(id, new_honor),
+                                           crane::shared_child(rest))
+      : List<std::pair<uint64_t, Z>>::cons(
+            std::make_pair(id, honor),
+            ledger_update_by_id(*rest, warrior_id, new_honor));
 }
 
 CoalitionBidHonorTraceCase::HonorLedger
@@ -748,9 +741,8 @@ CoalitionBidHonorTraceCase::refusal_honor_delta(
           CoalitionBidHonorTraceCase::RefusalReason::RefusalInsufficientRank>(
           r.v())) {
     return Z::z0();
-  } else {
-    return Z::zneg(Positive::xh());
   }
+  return Z::zneg(Positive::xh());
 }
 
 CoalitionBidHonorTraceCase::Honor

@@ -5,7 +5,7 @@
 /// parameter whose module type declares a sub-module I with a nullary field
 /// val. Crane currently emits O::I::val (function reference) instead of
 /// O::I::val() (function call), causing errors like: cannot initialize a
-/// variable of type 'T' with an lvalue of type 'const T \&()'
+/// variable of type 'T' with an lvalue of type 'const T \&()'.
 
 #include <concepts>
 #include <cstdint>

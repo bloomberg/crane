@@ -37,9 +37,8 @@ uint64_t CPS::tree_sum_cps(const CPS::tree &t,
     return k(n);
   } else {
     const auto &[l, r] = std::get<CPS::tree::Node>(t.v());
-    const CPS::tree &l_value = *l;
     const CPS::tree &r_value = *r;
-    return tree_sum_cps(l_value, [=, k = k, r_value = r_value](uint64_t sl) {
+    return tree_sum_cps(*l, [=, k = k, r_value = r_value](uint64_t sl) {
       return tree_sum_cps(r_value,
                           [=, k = k](uint64_t sr) { return k(sl + sr); });
     });
@@ -54,33 +53,28 @@ uint64_t CPS::sum_cps(const List<uint64_t> &l,
                       const crane::fn<uint64_t(uint64_t)> &k) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return k(UINT64_C(0));
-  } else {
-    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
-    const List<uint64_t> &rest_value = *rest;
-    return sum_cps(rest_value, [=, k = k](uint64_t r) { return k(x + r); });
   }
+  const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
+  return sum_cps(*rest, [=, k = k](uint64_t r) { return k(x + r); });
 }
 
 uint64_t CPS::list_sum(const List<uint64_t> &l) {
   return sum_cps(l, [](uint64_t x) { return x; });
 }
 
-uint64_t
-CPS::partition_cps(crane::fn<bool(uint64_t)> p, const List<uint64_t> &l,
-                   crane::fn<uint64_t(List<uint64_t>, List<uint64_t>)> k) {
+uint64_t CPS::partition_cps(
+    const crane::fn<bool(uint64_t)> &p, const List<uint64_t> &l,
+    const crane::fn<uint64_t(List<uint64_t>, List<uint64_t>)> &k) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return k(List<uint64_t>::nil(), List<uint64_t>::nil());
-  } else {
-    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
-    const List<uint64_t> &rest_value = *rest;
-    return partition_cps(
-        p, rest_value, [=, k = std::move(k)](const List<uint64_t> &yes,
-                                             const List<uint64_t> &no)
-            -> uint64_t {
-              return p(x) ? k(List<uint64_t>::cons(x, yes), no)
-                          : k(yes, List<uint64_t>::cons(x, no));
-            });
   }
+  const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
+  return partition_cps(
+      p, *rest, [=, k = k, p = p](const List<uint64_t> &yes,
+                                  const List<uint64_t> &no) -> uint64_t {
+                  return p(x) ? k(List<uint64_t>::cons(x, yes), no)
+                              : k(yes, List<uint64_t>::cons(x, no));
+                });
 }
 
 uint64_t CPS::count_evens(const List<uint64_t> &l) {

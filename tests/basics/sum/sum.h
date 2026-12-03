@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test extraction of sum types
+/// Test extraction of sum types.
 
 #include <cstdint>
 #include <type_traits>
@@ -44,59 +44,58 @@ struct Sum {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const B &>
-    either<A, T1> map_right(F0 &&f) const {
-      if (std::holds_alternative<typename either<A, B>::Left>(this->v())) {
-        const auto &[a] = std::get<typename either<A, B>::Left>(this->v());
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const B &>
+    either<A, T1> map_right(F &&f) const {
+      if (std::holds_alternative<Left>(this->v())) {
+        const auto &[a] = std::get<Left>(this->v());
         return either<A, T1>::left(a);
       } else {
-        const auto &[b] = std::get<typename either<A, B>::Right>(this->v());
+        const auto &[b] = std::get<Right>(this->v());
         return either<A, T1>::right(f(b));
       }
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &>
-    either<T1, B> map_left(F0 &&f) const {
-      if (std::holds_alternative<typename either<A, B>::Left>(this->v())) {
-        const auto &[a] = std::get<typename either<A, B>::Left>(this->v());
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    either<T1, B> map_left(F &&f) const {
+      if (std::holds_alternative<Left>(this->v())) {
+        const auto &[a] = std::get<Left>(this->v());
         return either<T1, B>::left(f(a));
       } else {
-        const auto &[b] = std::get<typename either<A, B>::Right>(this->v());
+        const auto &[b] = std::get<Right>(this->v());
         return either<T1, B>::right(b);
       }
     }
 
     bool is_left() const {
-      if (std::holds_alternative<typename either<A, B>::Left>(this->v())) {
+      if (std::holds_alternative<Left>(this->v())) {
         return true;
-      } else {
-        return false;
       }
+      return false;
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 either_rec(F0 &&f, F1 &&f0) const {
+    template <typename T1, typename F, typename G>
+    T1 either_rec(F &&f, G &&f0) const {
       return this->template either_rect<T1>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const A &> &&
-               std::is_invocable_r_v<T1, F1 &, const B &>
-    T1 either_rect(F0 &&f, F1 &&f0) const {
-      if (std::holds_alternative<typename either<A, B>::Left>(this->v())) {
-        const auto &[a] = std::get<typename either<A, B>::Left>(this->v());
+    template <typename T1, typename F, typename G>
+      requires std::is_invocable_r_v<T1, F &, const A &> &&
+               std::is_invocable_r_v<T1, G &, const B &>
+    T1 either_rect(F &&f, G &&f0) const {
+      if (std::holds_alternative<Left>(this->v())) {
+        const auto &[a] = std::get<Left>(this->v());
         return f(a);
       } else {
-        const auto &[b] = std::get<typename either<A, B>::Right>(this->v());
+        const auto &[b] = std::get<Right>(this->v());
         return f0(b);
       }
     }
   };
 
   static inline const either<uint64_t, bool> left_val =
-      either<uint64_t, bool>::left(UINT64_C(5));
+      either<uint64_t, bool>::left(5);
   static inline const either<uint64_t, bool> right_val =
       either<uint64_t, bool>::right(true);
   static uint64_t either_to_nat(const either<uint64_t, uint64_t> &e);
@@ -149,25 +148,24 @@ struct Sum {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-    T1 triple_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename T1, typename F, typename G, typename H>
+    T1 triple_rec(F &&f, G &&f0, H &&f1) const {
       return this->template triple_rect<T1>(f, f0, f1);
     }
 
-    template <typename T1, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<T1, F0 &, const A &> &&
-               std::is_invocable_r_v<T1, F1 &, const B &> &&
-               std::is_invocable_r_v<T1, F2 &, const C &>
-    T1 triple_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
-      if (std::holds_alternative<typename triple<A, B, C>::First>(this->v())) {
-        const auto &[a] = std::get<typename triple<A, B, C>::First>(this->v());
+    template <typename T1, typename F, typename G, typename H>
+      requires std::is_invocable_r_v<T1, F &, const A &> &&
+               std::is_invocable_r_v<T1, G &, const B &> &&
+               std::is_invocable_r_v<T1, H &, const C &>
+    T1 triple_rect(F &&f, G &&f0, H &&f1) const {
+      if (std::holds_alternative<First>(this->v())) {
+        const auto &[a] = std::get<First>(this->v());
         return f(a);
-      } else if (std::holds_alternative<typename triple<A, B, C>::Second>(
-                     this->v())) {
-        const auto &[b] = std::get<typename triple<A, B, C>::Second>(this->v());
+      } else if (std::holds_alternative<Second>(this->v())) {
+        const auto &[b] = std::get<Second>(this->v());
         return f0(b);
       } else {
-        const auto &[c] = std::get<typename triple<A, B, C>::Third>(this->v());
+        const auto &[c] = std::get<Third>(this->v());
         return f1(c);
       }
     }
@@ -178,5 +176,5 @@ struct Sum {
   static inline const bool test_left = left_val.is_left();
   static inline const bool test_right = right_val.is_left();
   static inline const uint64_t test_either =
-      either_to_nat(either<uint64_t, uint64_t>::left(UINT64_C(3)));
+      either_to_nat(either<uint64_t, uint64_t>::left(3));
 };

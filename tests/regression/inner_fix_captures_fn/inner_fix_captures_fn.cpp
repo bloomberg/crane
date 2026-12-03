@@ -13,7 +13,6 @@ InnerFixCapturesFn::lst InnerFixCapturesFn::mk(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<InnerFixCapturesFn::lst::Cons>(_node.v_mut()).a1;
     --n;
-    continue;
   }
   auto _value = lst::nil();
   (_write ? *(*_write =

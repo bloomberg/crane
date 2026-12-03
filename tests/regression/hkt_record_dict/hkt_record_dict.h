@@ -9,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -77,29 +77,29 @@ struct HktRecordDict {
     crane::fn<F(crane::fn<crane::obj(crane::obj)>, F)> fmd;
 
     // ACCESSORS
-    template <typename CraneU> operator FnD<CraneU>() const {
-      return {crane_convert<
-          crane::fn<CraneU(crane::fn<crane::obj(crane::obj)>, CraneU)>>(fmd)};
+    template <typename U> operator FnD<U>() const {
+      return {crane_convert<crane::fn<U(crane::fn<crane::obj(crane::obj)>, U)>>(
+          fmd)};
     }
   };
 
-  template <template <typename> class F, typename A, typename F1,
-            typename B = std::invoke_result_t<F1 &, A &>>
-  static F<B> fmd(const FnD<F<crane::obj>> &f, F1 &&x, F<A> x0) {
+  template <template <typename> class F, typename A, typename G,
+            typename B = std::invoke_result_t<G &, A &>>
+  static F<B> fmd(const FnD<F<crane::obj>> &f, G &&x, F<A> x0) {
     return crane_container_cast<F<B>>(
         f.fmd(crane_erase_fn<crane::obj>(x),
               crane_container_cast<F<crane::obj>>(std::move(x0))));
   }
 
   static inline const FnD<std::optional<crane::obj>> optd =
-      FnD<std::optional<crane::obj>>{[]<typename CraneX>(
-          const crane::fn<CraneX(CraneX)> &f,
-          const std::optional<CraneX> &o) -> std::optional<crane::obj> {
+      FnD<std::optional<crane::obj>>{[]<typename X>(const crane::fn<X(X)> &f,
+                                                    const std::optional<X> &o)
+                                         -> std::optional<crane::obj> {
         if (o.has_value()) {
           const auto &x = *o;
-          return std::make_optional<CraneX>(CraneX(crane_call_erased(f, x)));
+          return std::make_optional<X>(X(crane_call_erased(f, x)));
         } else {
-          return std::optional<CraneX>();
+          return std::optional<X>();
         }
       }};
   static inline const std::optional<Nat> ex = fmd<std::optional>(

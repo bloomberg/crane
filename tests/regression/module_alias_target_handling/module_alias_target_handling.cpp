@@ -195,7 +195,7 @@ unsigned int Pos::pred_double(unsigned int x) {
 
 Pos::mask Pos::succ_double_mask(const Pos::mask &x) {
   if (std::holds_alternative<Pos::mask::IsNul>(x.v())) {
-    return mask::ispos(1u);
+    return mask::ispos(1);
   } else if (std::holds_alternative<Pos::mask::IsPos>(x.v())) {
     const auto &[p] = std::get<Pos::mask::IsPos>(x.v());
     return mask::ispos(2u * p + 1u);
@@ -300,7 +300,7 @@ std::pair<unsigned int, Pos::mask> Pos::sqrtrem(unsigned int p) {
   if (p % 2u != 0u) {
     unsigned int p0 = (p - 1u) / 2u;
     if (p0 == 1u) {
-      return std::make_pair(1u, mask::ispos(2u));
+      return std::make_pair(1u, mask::ispos(2));
     }
     if (p0 % 2u != 0u) {
       unsigned int p1 = (p0 - 1u) / 2u;
@@ -318,7 +318,7 @@ std::pair<unsigned int, Pos::mask> Pos::sqrtrem(unsigned int p) {
   } else {
     unsigned int p0 = p / 2u;
     if (p0 == 1u) {
-      return std::make_pair(1u, mask::ispos(1u));
+      return std::make_pair(1u, mask::ispos(1));
     }
     if (p0 % 2u != 0u) {
       unsigned int p1 = (p0 - 1u) / 2u;
@@ -576,7 +576,7 @@ unsigned int Coq_Pos::pred_N(unsigned int x) {
 unsigned int Coq_Pos::pow(unsigned int x, unsigned int x0) {
   return iter<unsigned int>(
       [=](unsigned int _x0) -> unsigned int { return x * _x0; },
-      1u,
+      1,
       x0);
 }
 
@@ -744,10 +744,7 @@ unsigned int Coq_Pos::shiftl(unsigned int p, unsigned int n) {
 
 bool Coq_Pos::testbit_nat(unsigned int p, uint64_t n) {
   if (p == 1u) {
-    if (n == 0) {
-      return true;
-    }
-    return false;
+    return n == 0;
   }
   if (p % 2u != 0u) {
     unsigned int p0 = (p - 1u) / 2u;
@@ -770,10 +767,7 @@ bool Coq_Pos::testbit_nat(unsigned int p, uint64_t n) {
 
 bool Coq_Pos::testbit(unsigned int p, unsigned int n) {
   if (p == 1u) {
-    if (n == 0u) {
-      return true;
-    }
-    return false;
+    return n == 0u;
   }
   if (p % 2u != 0u) {
     unsigned int p0 = (p - 1u) / 2u;
@@ -1098,12 +1092,9 @@ unsigned int N::div2(unsigned int n) {
     return 0;
   }
   if (p0 % 2u != 0u) {
-    unsigned int p = (p0 - 1u) / 2u;
-    return p;
-  } else {
-    unsigned int p = p0 / 2u;
-    return p;
+    return (p0 - 1u) / 2u;
   }
+  return p0 / 2u;
 }
 
 bool N::even(unsigned int n) {
@@ -1217,8 +1208,8 @@ std::pair<unsigned int, unsigned int> N::sqrtrem(unsigned int n) {
   }
   unsigned int p = n;
   auto [s, m] = Pos::sqrtrem(p);
-  if (std::holds_alternative<Pos::mask::IsPos>(m.v_mut())) {
-    auto &[r] = std::get<Pos::mask::IsPos>(m.v_mut());
+  if (std::holds_alternative<Pos::mask::IsPos>(m.v())) {
+    const auto &[r] = std::get<Pos::mask::IsPos>(m.v());
     return std::make_pair(s, std::move(r));
   } else {
     return std::make_pair(s, 0u);
@@ -1297,21 +1288,21 @@ unsigned int N::of_num_uint(const Uint1 &d) {
 
 std::optional<unsigned int> N::of_int(const Signed_int &d) {
   auto &&_sv = d.norm();
-  if (std::holds_alternative<Signed_int::Pos>(_sv.v())) {
+  if (std::holds_alternative<Signed_int::Neg>(_sv.v())) {
+    return std::optional<unsigned int>();
+  } else {
     const auto &[d0] = std::get<Signed_int::Pos>(_sv.v());
     return std::make_optional<unsigned int>(Coq_Pos::of_uint(d0));
-  } else {
-    return std::optional<unsigned int>();
   }
 }
 
 std::optional<unsigned int> N::of_hex_int(const Signed_int0 &d) {
   auto &&_sv = d.norm0();
-  if (std::holds_alternative<Signed_int0::Pos0>(_sv.v())) {
+  if (std::holds_alternative<Signed_int0::Neg0>(_sv.v())) {
+    return std::optional<unsigned int>();
+  } else {
     const auto &[d0] = std::get<Signed_int0::Pos0>(_sv.v());
     return std::make_optional<unsigned int>(Coq_Pos::of_hex_uint(d0));
-  } else {
-    return std::optional<unsigned int>();
   }
 }
 
@@ -1381,12 +1372,7 @@ bool N::Private_Dec::max_dec(unsigned int n, unsigned int m) {
   return max_case<bool>(
       n,
       m,
-      [](unsigned int, unsigned int, bool h0) -> bool {
-        if (h0) {
-          return true;
-        }
-        return false;
-      },
+      [](unsigned int, unsigned int, bool h0) -> bool { return h0; },
       true,
       false);
 }
@@ -1395,12 +1381,7 @@ bool N::Private_Dec::min_dec(unsigned int n, unsigned int m) {
   return min_case<bool>(
       n,
       m,
-      [](unsigned int, unsigned int, bool h0) -> bool {
-        if (h0) {
-          return true;
-        }
-        return false;
-      },
+      [](unsigned int, unsigned int, bool h0) -> bool { return h0; },
       true,
       false);
 }
@@ -1438,13 +1419,13 @@ unsigned int N::log2_up(unsigned int a) {
 }
 
 unsigned int N::Private_NLcmProp::lcm(unsigned int a, unsigned int b) {
-  auto _once1 = gcd(a, b);
-  return a * (_once1 == 0u ? 0u : b / _once1);
+  auto gcd1 = gcd(a, b);
+  return a * (gcd1 == 0u ? 0u : b / gcd1);
 }
 
 unsigned int N::lcm(unsigned int a, unsigned int b) {
-  auto _once1 = gcd(a, b);
-  return a * (_once1 == 0u ? 0u : b / _once1);
+  auto gcd1 = gcd(a, b);
+  return a * (gcd1 == 0u ? 0u : b / gcd1);
 }
 
 Reflect N::eqb_spec(unsigned int x, unsigned int y) {

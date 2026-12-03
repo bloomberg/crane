@@ -39,7 +39,7 @@ struct LoopifyItreeSeq {
   static uint64_t test_delay();
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};

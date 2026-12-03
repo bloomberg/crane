@@ -22,11 +22,13 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -54,6 +56,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -90,26 +100,19 @@ struct LocalFixFnResultJoin {
   static inline const uint64_t result = []() {
     return []() {
       crane::fn<uint64_t(uint64_t)> f;
-      List<uint64_t> l = List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())));
+      List<uint64_t> l = List<uint64_t>::of({1, 2, 3});
       crane::fn<uint64_t(uint64_t)> acc = [](uint64_t) { return UINT64_C(3); };
       f = [&]() -> crane::fn<uint64_t(uint64_t)> {
-        if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           return std::move(acc);
         } else {
-          auto &[_, rest] = std::get<List<uint64_t>::Cons>(l.v_mut());
-          const List<uint64_t> &rest_value = *rest;
+          const auto &[_, rest] = std::get<List<uint64_t>::Cons>(l.v());
           List<std::pair<bool, uint64_t>> k = [&]() {
-            if (std::holds_alternative<List<uint64_t>::Nil>(rest_value.v())) {
+            if (std::holds_alternative<List<uint64_t>::Nil>(rest->v())) {
               return List<std::pair<bool, uint64_t>>::nil();
             } else {
-              const auto &[_, l0] =
-                  std::get<List<uint64_t>::Cons>(rest_value.v());
-              auto &&_sv = *l0;
-              if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+              const auto &[_, l0] = std::get<List<uint64_t>::Cons>(rest->v());
+              if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
                 return List<std::pair<bool, uint64_t>>::cons(
                     std::make_pair(false, UINT64_C(12)),
                     List<std::pair<bool, uint64_t>>::nil());
@@ -123,13 +126,12 @@ struct LocalFixFnResultJoin {
             }
           }();
           if (std::holds_alternative<List<std::pair<bool, uint64_t>>::Nil>(
-                  k.v_mut())) {
+                  k.v())) {
             return [](uint64_t) { return UINT64_C(0); };
           } else {
             List<uint64_t> m = List<uint64_t>::cons(
-                UINT64_C(3),
-                List<uint64_t>::cons(UINT64_C(12), List<uint64_t>::nil()));
-            if (std::holds_alternative<List<uint64_t>::Nil>(m.v_mut())) {
+                3, List<uint64_t>::cons(12, List<uint64_t>::nil()));
+            if (std::holds_alternative<List<uint64_t>::Nil>(m.v())) {
               return [](uint64_t) { return UINT64_C(10); };
             } else {
               return std::move(acc);

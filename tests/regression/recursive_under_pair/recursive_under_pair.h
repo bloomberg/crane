@@ -79,17 +79,15 @@ struct RecursiveUnderPair {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P c_rect(P f, F1 &&f0, const c &c0) {
+  template <typename P, typename F> static P c_rect(P f, F &&f0, const c &c0) {
     if (std::holds_alternative<c::Stop>(c0.v())) {
       return f;
-    } else {
-      const auto &[p] = std::get<c::N>(c0.v());
-      return f0(*p);
     }
+    const auto &[p] = std::get<c::N>(c0.v());
+    return f0(*p);
   }
 
-  template <typename P, typename F1> static P c_rec(P f, F1 &&f0, const c &c0) {
+  template <typename P, typename F> static P c_rec(P f, F &&f0, const c &c0) {
     return c_rect<P>(std::move(f), f0, c0);
   }
 

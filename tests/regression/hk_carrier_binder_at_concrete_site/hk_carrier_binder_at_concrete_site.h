@@ -13,7 +13,7 @@
 /// typ -\> F dtyp. Instance ConvertTyp_mcfg : ConvertTyp mcfg := fun env =\>
 /// tfmap (typ_to_dtyp env).
 ///
-/// with \`mcfg = fun T =\> modul T (cfg T)\`.  That emits
+/// with \`mcfg = fun T =\> modul T (cfg T)\`.  That emits.
 ///
 /// static inline const ConvertTyp\<mcfg\> ConvertTyp_mcfg = []() { ... return
 /// Traversal::template tfmap\<_crane_carrier_tch1\<T1\>::template c\>([]() {
@@ -28,7 +28,7 @@
 /// rejects the \`template\` keyword.
 ///
 /// error: use of undeclared identifier 'T1' error: 'template' keyword not
-/// permitted here
+/// permitted here.
 ///
 /// Expected: \`convert_holder\` names \`cfg\`, or whatever the concrete
 /// argument is.
@@ -41,9 +41,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -104,24 +104,18 @@ public:
   }
 
   bool leb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        return true;
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    return true;
   }
 };
 
@@ -135,8 +129,8 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
-template <TFunctor TFunctorI, typename U, typename V, typename F0>
-typename TFunctorI::template T<V> tfmap(F0 &&f,
+template <TFunctor TFunctorI, typename U, typename V, typename F>
+typename TFunctorI::template T<V> tfmap(F &&f,
                                         typename TFunctorI::template T<U> x) {
   return TFunctorI::template tfmap<U, V>(f, std::move(x));
 }
@@ -145,10 +139,10 @@ template <typename T> struct box {
   T b_payload;
 
   // ACCESSORS
-  template <typename CraneU> operator box<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const T &>) {
-        return crane_convert<CraneU>(b_payload);
+  template <typename U> operator box<U>() const {
+    return {[&]() -> U {
+      if constexpr (crane_convertible<U, const T &>) {
+        return crane_convert<U>(b_payload);
       } else {
         throw std::logic_error("unreachable: inactive constructor field at "
                                "this instantiation");
@@ -158,11 +152,11 @@ template <typename T> struct box {
 };
 
 struct TFunctor_box {
-  template <typename CraneA0> using T = box<CraneA0>;
+  template <typename A0> using T = box<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static box<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, box<CraneA0> b) {
-    return box<CraneA1>{f(std::move(b).b_payload)};
+  template <typename A0, typename A1>
+  static box<A1> tfmap(crane::fn<A1(A0)> f, box<A0> b) {
+    return box<A1>{f(std::move(b).b_payload)};
   }
 };
 
@@ -173,19 +167,18 @@ template <typename T, typename Body> struct holder {
   Body h_body;
 
   // ACCESSORS
-  template <typename CraneU0, typename CraneU1>
-  operator holder<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const T &>) {
-                return crane_convert<CraneU0>(h_head);
+  template <typename U0, typename U1> operator holder<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const T &>) {
+                return crane_convert<U0>(h_head);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const Body &>) {
-                return crane_convert<CraneU1>(h_body);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const Body &>) {
+                return crane_convert<U1>(h_body);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -195,15 +188,14 @@ template <typename T, typename Body> struct holder {
 };
 
 template <TFunctor TFunctorI> struct TFunctor_holder {
-  template <typename CraneA0>
-  using T = holder<CraneA0, typename TFunctorI::template T<CraneA0>>;
+  template <typename A0>
+  using T = holder<A0, typename TFunctorI::template T<A0>>;
 
-  template <typename CraneA0, typename CraneA1>
-  static holder<CraneA1, typename TFunctorI::template T<CraneA1>>
-  tfmap(crane::fn<CraneA1(CraneA0)> f,
-        holder<CraneA0, typename TFunctorI::template T<CraneA0>> m) {
-    return holder<CraneA1, typename TFunctorI::template T<CraneA1>>{
-        f(m.h_head), TFunctorI::template tfmap<CraneA0, CraneA1>(f, m.h_body)};
+  template <typename A0, typename A1>
+  static holder<A1, typename TFunctorI::template T<A1>>
+  tfmap(crane::fn<A1(A0)> f, holder<A0, typename TFunctorI::template T<A0>> m) {
+    return holder<A1, typename TFunctorI::template T<A1>>{
+        f(m.h_head), TFunctorI::template tfmap<A0, A1>(f, m.h_body)};
   }
 };
 
@@ -222,7 +214,7 @@ convert(const Nat &x, typename ConvertI::template F<Nat> x0) {
 }
 
 struct Convert_holder {
-  template <typename CraneA0> using F = holder<CraneA0, box<CraneA0>>;
+  template <typename A0> using F = holder<A0, box<A0>>;
 
   static holder<bool, box<bool>> convert(Nat n, holder<Nat, box<Nat>> a0) {
     return TFunctor_holder<TFunctor_box>::template tfmap<Nat, bool>(

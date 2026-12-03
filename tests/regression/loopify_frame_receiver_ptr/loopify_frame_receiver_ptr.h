@@ -24,7 +24,7 @@ struct LoopifyFrameReceiverPtr {
   static String f(const List<String> &l);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -84,7 +84,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -106,7 +106,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -171,24 +171,18 @@ public:
     std::optional<String> _root{};
     std::shared_ptr<String> *_write = nullptr;
     const String *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
-        auto _value = std::move(s2);
-        (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[c, s1_] = std::get<String::String0>(_sv.v());
-        auto _cell = String::String0(c, nullptr);
-        String &_node =
-            _write ? *(*_write = std::make_shared<String>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<String::String0>(_node.v_mut()).a1;
-        cur = s1_.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<String0>(&cur->v())) {
+      const auto &[c, s1_] = *s;
+      auto _cell = String0(c, nullptr);
+      String &_node =
+          _write ? *(*_write = std::make_shared<String>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<String0>(_node.v_mut()).a1;
+      cur = s1_.get();
     }
+    auto _value = std::move(s2);
+    (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
@@ -197,7 +191,7 @@ public:
   String concat(const List<String> &ls) const {
     const String *_self = this;
 
-    // Explicit stack for the non-tail recursion of concat.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<String> *ls;
     };
@@ -213,15 +207,13 @@ public:
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [ls_ptr] = std::move(std::get<_call>(_popped));
+        const List<String> &ls = *std::get<_call>(_popped).ls;
         _stack.pop_back();
-        const List<String> &ls = *ls_ptr;
         if (std::holds_alternative<List<String>::Nil>(ls.v())) {
           _result = String::emptystring();
         } else {
           const auto &[x, xs] = std::get<List<String>::Cons>(ls.v());
-          auto &&_sv = *xs;
-          if (std::holds_alternative<List<String>::Nil>(_sv.v())) {
+          if (std::holds_alternative<List<String>::Nil>(xs->v())) {
             _result = std::move(x);
           } else {
             _stack.emplace_back(_after_concat{x});

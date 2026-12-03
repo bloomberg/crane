@@ -41,26 +41,17 @@ bool run(const SigT<std::pair<uint64_t, List<uint64_t>>,
   const auto &[x, fg] = e;
   const auto &[n, _] = x;
   const auto &[f, _] = fg;
-  if (crane::any_cast<bool>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(garg(n)))) {
-    return true;
-  }
-  return false;
+  return crane::any_cast<bool>(
+      crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(garg(n)));
 }
 
 bool check() { return run(my_entry); }
 
 bool Bool::eqb(bool b1, bool b2) {
   if (b1) {
-    if (b2) {
-      return true;
-    }
-    return false;
+    return b2;
   }
-  if (b2) {
-    return false;
-  }
-  return true;
+  return !b2;
 }
 
 bool Ascii0::eqb0(char a, char b) {
@@ -95,10 +86,7 @@ bool Ascii0::eqb0(char a, char b) {
 
 bool String0::eqb1(const std::string &s1, const std::string &s2) {
   if (s1.empty()) {
-    if (s2.empty()) {
-      return true;
-    }
-    return false;
+    return s2.empty();
   }
   char c1 = s1[0];
   std::string s1_ = s1.substr(1);

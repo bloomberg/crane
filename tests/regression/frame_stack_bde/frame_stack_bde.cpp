@@ -15,8 +15,7 @@ namespace BloombergLP {}
 unsigned int FrameStackBde::sum(const List<unsigned int> &l) {
   if (bsl::holds_alternative<List<unsigned int>::Nil>(l.v())) {
     return 0u;
-  } else {
-    const auto &[x, r] = bsl::get<List<unsigned int>::Cons>(l.v());
-    return x + sum(*r);
   }
+  const auto &[x, r] = bsl::get<List<unsigned int>::Cons>(l.v());
+  return x + sum(*r);
 }

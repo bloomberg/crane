@@ -4,17 +4,15 @@ Bool_ PeanoNat::eqb(const Nat &n, const Nat &m) {
   if (std::holds_alternative<Nat::O>(n.v())) {
     if (std::holds_alternative<Nat::O>(m.v())) {
       return Bool_::TRUE_;
-    } else {
-      return Bool_::FALSE_;
     }
+    return Bool_::FALSE_;
   } else {
     const auto &[n_] = std::get<Nat::S>(n.v());
     if (std::holds_alternative<Nat::O>(m.v())) {
       return Bool_::FALSE_;
-    } else {
-      const auto &[m_] = std::get<Nat::S>(m.v());
-      return eqb(*n_, *m_);
     }
+    const auto &[m_] = std::get<Nat::S>(m.v());
+    return eqb(*n_, *m_);
   }
 }
 

@@ -4,7 +4,9 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -39,6 +41,14 @@ struct ReuseFnInBody {
 
     static mylist mynil() { return mylist(Mynil{}); }
 
+    static mylist of(std::initializer_list<uint64_t> xs) {
+      mylist l = mylist::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -69,18 +79,17 @@ struct ReuseFnInBody {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P mylist_rect(F0 &&f, P f0, const mylist &m) {
-    if (std::holds_alternative<mylist::Mycons>(m.v())) {
-      const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
-      return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
-    } else {
+  template <typename P, typename F>
+  static P mylist_rect(F &&f, P f0, const mylist &m) {
+    if (std::holds_alternative<mylist::Mynil>(m.v())) {
       return f0;
     }
+    const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
+    return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
   }
 
-  template <typename P, typename F0>
-  static P mylist_rec(F0 &&f, P f0, const mylist &m) {
+  template <typename P, typename F>
+  static P mylist_rec(F &&f, P f0, const mylist &m) {
     return mylist_rect<P>(f, std::move(f0), m);
   }
 
@@ -97,19 +106,15 @@ struct ReuseFnInBody {
   /// shared_ptr → CRASH.
   ///
   /// This is similar to `reuse_use_after_move` but the scrutinee is used
-  /// through a DIFFERENT function (ReuseFnInBody::sum instead of
-  /// ReuseFnInBody::length) AND combined with a pattern variable in an
+  /// through a DIFFERENT function (`ReuseFnInBody::sum` instead of
+  /// `ReuseFnInBody::length`) AND combined with a pattern variable in an
   /// arithmetic expression.
   static mylist prefix_sum(const mylist &l, bool b);
-  static inline const uint64_t test1 = sum(prefix_sum(
-      mylist::mycons(
-          UINT64_C(1),
-          mylist::mycons(UINT64_C(2),
-                         mylist::mycons(UINT64_C(3), mylist::mynil()))),
-      true));
+  static inline const uint64_t test1 =
+      sum(prefix_sum(mylist::of({1, 2, 3}), true));
   /// Original list: `1, 2, 3`. sum = 6. prefix_sum: head becomes sum(`1,2,3`) +
   /// 1 = 6 + 1 = 7, tail = `2, 3`. Result: `7, 2, 3`. sum = 12. BUG: sum(l)
   /// crashes because l's fields are moved.
   static inline const uint64_t test2 =
-      sum(prefix_sum(mylist::mycons(UINT64_C(10), mylist::mynil()), true));
+      sum(prefix_sum(mylist::mycons(10, mylist::mynil()), true));
 };

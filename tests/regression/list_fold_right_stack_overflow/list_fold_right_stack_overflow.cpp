@@ -1,12 +1,10 @@
 #include "list_fold_right_stack_overflow.h"
 
 List<uint64_t> ListFoldRightStackOverflow::bld(uint64_t n, List<uint64_t> acc) {
-  // Tail recursion as a loop.
   List<uint64_t> cur_acc = std::move(acc);
   while (n != 0) {
-    uint64_t j = n - 1;
-    cur_acc = List<uint64_t>::cons(j, std::move(cur_acc));
-    n = j;
+    --n;
+    cur_acc = List<uint64_t>::cons(n, std::move(cur_acc));
   }
   return cur_acc;
 }

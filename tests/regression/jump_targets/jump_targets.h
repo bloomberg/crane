@@ -5,13 +5,15 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -39,6 +41,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -71,24 +81,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -138,31 +138,31 @@ struct JumpTargets {
     const variant_t &v() const { return v_; }
 
     std::optional<uint64_t> jump_target_collection() const {
-      if (std::holds_alternative<instr_collection::JUN_coll>(this->v())) {
-        const auto &[a] = std::get<instr_collection::JUN_coll>(this->v());
+      if (std::holds_alternative<JUN_coll>(this->v())) {
+        const auto &[a] = std::get<JUN_coll>(this->v());
         return std::make_optional<uint64_t>(a);
-      } else if (std::holds_alternative<instr_collection::JMS_coll>(this->v())) {
-        const auto &[a] = std::get<instr_collection::JMS_coll>(this->v());
+      } else if (std::holds_alternative<JMS_coll>(this->v())) {
+        const auto &[a] = std::get<JMS_coll>(this->v());
         return std::make_optional<uint64_t>(a);
       } else {
         return std::optional<uint64_t>();
       }
     }
 
-    template <typename P, typename F0, typename F1>
-    P instr_collection_rec(F0 &&f, F1 &&f0, P f1) const {
+    template <typename P, typename F, typename G>
+    P instr_collection_rec(F &&f, G &&f0, P f1) const {
       return this->template instr_collection_rect<P>(f, f0, std::move(f1));
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F1 &, const uint64_t &>
-    P instr_collection_rect(F0 &&f, F1 &&f0, P f1) const {
-      if (std::holds_alternative<instr_collection::JUN_coll>(this->v())) {
-        const auto &[n] = std::get<instr_collection::JUN_coll>(this->v());
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const uint64_t &>
+    P instr_collection_rect(F &&f, G &&f0, P f1) const {
+      if (std::holds_alternative<JUN_coll>(this->v())) {
+        const auto &[n] = std::get<JUN_coll>(this->v());
         return f(n);
-      } else if (std::holds_alternative<instr_collection::JMS_coll>(this->v())) {
-        const auto &[n] = std::get<instr_collection::JMS_coll>(this->v());
+      } else if (std::holds_alternative<JMS_coll>(this->v())) {
+        const auto &[n] = std::get<JMS_coll>(this->v());
         return f0(n);
       } else {
         return f1;
@@ -172,15 +172,10 @@ struct JumpTargets {
 
   static List<uint64_t> collect_targets(const List<instr_collection> &prog);
   static inline const uint64_t test_collection =
-      collect_targets(List<instr_collection>::cons(
-          instr_collection::jun_coll(UINT64_C(17)),
-          List<instr_collection>::cons(instr_collection::nop_coll(),
-                                       List<instr_collection>::cons(
-                                           instr_collection::jms_coll(
-                                               UINT64_C(511)),
-                                           List<instr_collection>::cons(
-                                               instr_collection::nop_coll(),
-                                               List<instr_collection>::nil())))))
+      collect_targets(List<instr_collection>::of(
+          {instr_collection::jun_coll(17), instr_collection::nop_coll(),
+           instr_collection::jms_coll(511),
+           instr_collection::nop_coll()}))
           .length();
 
   struct instr_region {
@@ -228,31 +223,31 @@ struct JumpTargets {
     const variant_t &v() const { return v_; }
 
     std::optional<uint64_t> jump_target_region() const {
-      if (std::holds_alternative<instr_region::JUN_reg>(this->v())) {
-        const auto &[a] = std::get<instr_region::JUN_reg>(this->v());
+      if (std::holds_alternative<JUN_reg>(this->v())) {
+        const auto &[a] = std::get<JUN_reg>(this->v());
         return std::make_optional<uint64_t>(a);
-      } else if (std::holds_alternative<instr_region::JMS_reg>(this->v())) {
-        const auto &[a] = std::get<instr_region::JMS_reg>(this->v());
+      } else if (std::holds_alternative<JMS_reg>(this->v())) {
+        const auto &[a] = std::get<JMS_reg>(this->v());
         return std::make_optional<uint64_t>(a);
       } else {
         return std::optional<uint64_t>();
       }
     }
 
-    template <typename P, typename F0, typename F1>
-    P instr_region_rec(F0 &&f, F1 &&f0, P f1) const {
+    template <typename P, typename F, typename G>
+    P instr_region_rec(F &&f, G &&f0, P f1) const {
       return this->template instr_region_rect<P>(f, f0, std::move(f1));
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F1 &, const uint64_t &>
-    P instr_region_rect(F0 &&f, F1 &&f0, P f1) const {
-      if (std::holds_alternative<instr_region::JUN_reg>(this->v())) {
-        const auto &[n] = std::get<instr_region::JUN_reg>(this->v());
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const uint64_t &>
+    P instr_region_rect(F &&f, G &&f0, P f1) const {
+      if (std::holds_alternative<JUN_reg>(this->v())) {
+        const auto &[n] = std::get<JUN_reg>(this->v());
         return f(n);
-      } else if (std::holds_alternative<instr_region::JMS_reg>(this->v())) {
-        const auto &[n] = std::get<instr_region::JMS_reg>(this->v());
+      } else if (std::holds_alternative<JMS_reg>(this->v())) {
+        const auto &[n] = std::get<JMS_reg>(this->v());
         return f0(n);
       } else {
         return f1;
@@ -267,8 +262,8 @@ struct JumpTargets {
 
   static bool addr_in_region(uint64_t addr, const layout &l);
   static bool in_layout(const layout &l, const instr_region &i);
-  static inline const bool test_region_check = in_layout(
-      layout{UINT64_C(16), UINT64_C(32)}, instr_region::jun_reg(UINT64_C(40)));
+  static inline const bool test_region_check =
+      in_layout(layout{16, 32}, instr_region::jun_reg(40));
 
   struct instr_jms {
     // TYPES
@@ -311,31 +306,31 @@ struct JumpTargets {
     const variant_t &v() const { return v_; }
 
     std::optional<uint64_t> jump_target_jms() const {
-      if (std::holds_alternative<instr_jms::JUN_jms>(this->v())) {
-        const auto &[a] = std::get<instr_jms::JUN_jms>(this->v());
+      if (std::holds_alternative<JUN_jms>(this->v())) {
+        const auto &[a] = std::get<JUN_jms>(this->v());
         return std::make_optional<uint64_t>(a);
-      } else if (std::holds_alternative<instr_jms::JMS_jms>(this->v())) {
-        const auto &[a] = std::get<instr_jms::JMS_jms>(this->v());
+      } else if (std::holds_alternative<JMS_jms>(this->v())) {
+        const auto &[a] = std::get<JMS_jms>(this->v());
         return std::make_optional<uint64_t>(a);
       } else {
         return std::optional<uint64_t>();
       }
     }
 
-    template <typename P, typename F0, typename F1>
-    P instr_jms_rec(F0 &&f, F1 &&f0, P f1) const {
+    template <typename P, typename F, typename G>
+    P instr_jms_rec(F &&f, G &&f0, P f1) const {
       return this->template instr_jms_rect<P>(f, f0, std::move(f1));
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F1 &, const uint64_t &>
-    P instr_jms_rect(F0 &&f, F1 &&f0, P f1) const {
-      if (std::holds_alternative<instr_jms::JUN_jms>(this->v())) {
-        const auto &[n] = std::get<instr_jms::JUN_jms>(this->v());
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const uint64_t &>
+    P instr_jms_rect(F &&f, G &&f0, P f1) const {
+      if (std::holds_alternative<JUN_jms>(this->v())) {
+        const auto &[n] = std::get<JUN_jms>(this->v());
         return f(n);
-      } else if (std::holds_alternative<instr_jms::JMS_jms>(this->v())) {
-        const auto &[n] = std::get<instr_jms::JMS_jms>(this->v());
+      } else if (std::holds_alternative<JMS_jms>(this->v())) {
+        const auto &[n] = std::get<JMS_jms>(this->v());
         return f0(n);
       } else {
         return f1;
@@ -345,7 +340,7 @@ struct JumpTargets {
 
   static uint64_t option_nat_or_zero(std::optional<uint64_t> o);
   static inline const uint64_t test_jms =
-      option_nat_or_zero(instr_jms::jms_jms(UINT64_C(144)).jump_target_jms());
+      option_nat_or_zero(instr_jms::jms_jms(144).jump_target_jms());
 
   struct instr_jun {
     // TYPES
@@ -388,31 +383,31 @@ struct JumpTargets {
     const variant_t &v() const { return v_; }
 
     std::optional<uint64_t> jump_target_jun() const {
-      if (std::holds_alternative<instr_jun::JUN_jun>(this->v())) {
-        const auto &[a] = std::get<instr_jun::JUN_jun>(this->v());
+      if (std::holds_alternative<JUN_jun>(this->v())) {
+        const auto &[a] = std::get<JUN_jun>(this->v());
         return std::make_optional<uint64_t>(a);
-      } else if (std::holds_alternative<instr_jun::JMS_jun>(this->v())) {
-        const auto &[a] = std::get<instr_jun::JMS_jun>(this->v());
+      } else if (std::holds_alternative<JMS_jun>(this->v())) {
+        const auto &[a] = std::get<JMS_jun>(this->v());
         return std::make_optional<uint64_t>(a);
       } else {
         return std::optional<uint64_t>();
       }
     }
 
-    template <typename P, typename F0, typename F1>
-    P instr_jun_rec(F0 &&f, F1 &&f0, P f1) const {
+    template <typename P, typename F, typename G>
+    P instr_jun_rec(F &&f, G &&f0, P f1) const {
       return this->template instr_jun_rect<P>(f, f0, std::move(f1));
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F1 &, const uint64_t &>
-    P instr_jun_rect(F0 &&f, F1 &&f0, P f1) const {
-      if (std::holds_alternative<instr_jun::JUN_jun>(this->v())) {
-        const auto &[n] = std::get<instr_jun::JUN_jun>(this->v());
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const uint64_t &>
+    P instr_jun_rect(F &&f, G &&f0, P f1) const {
+      if (std::holds_alternative<JUN_jun>(this->v())) {
+        const auto &[n] = std::get<JUN_jun>(this->v());
         return f(n);
-      } else if (std::holds_alternative<instr_jun::JMS_jun>(this->v())) {
-        const auto &[n] = std::get<instr_jun::JMS_jun>(this->v());
+      } else if (std::holds_alternative<JMS_jun>(this->v())) {
+        const auto &[n] = std::get<JMS_jun>(this->v());
         return f0(n);
       } else {
         return f1;
@@ -422,7 +417,7 @@ struct JumpTargets {
 
   static uint64_t target_default(std::optional<uint64_t> o);
   static inline const uint64_t test_jun =
-      target_default(instr_jun::jun_jun(UINT64_C(511)).jump_target_jun());
+      target_default(instr_jun::jun_jun(511).jump_target_jun());
   static inline const std::pair<std::pair<std::pair<uint64_t, bool>, uint64_t>,
                                 uint64_t> t = std::make_pair(
       std::make_pair(std::make_pair(test_collection, test_region_check),

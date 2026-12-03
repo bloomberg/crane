@@ -2,12 +2,12 @@
 /// @file
 /// References and arrays passed to a local loop helper that is called more than
 /// once, so that it cannot be inlined into its caller:
-/// - bump_twice passes the same reference to every call: the helper captures it
-/// by reference instead of taking it, and the reference is a local of
-/// bump_twice;
-/// - bump_each passes two references: the helper takes each by its view,
-/// `uint64_t*`, and both are locals of bump_each;
-/// - fill_each does the same with arrays, taken by `std::span`.
+/// - `bump_twice` passes the same reference to every call: the helper captures
+/// it by reference instead of taking it, and the reference is a local of
+/// `bump_twice`;
+/// - `bump_each` passes two references: the helper takes each by its view,
+/// `uint64_t*`, and both are locals of `bump_each`;
+/// - `fill_each` does the same with arrays, taken by `std::span`.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -18,7 +18,7 @@
 #include <variant>
 #include <vector>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -103,12 +103,10 @@ struct LocalLambdaRefs {
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }

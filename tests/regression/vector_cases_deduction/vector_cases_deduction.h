@@ -14,9 +14,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -97,17 +97,16 @@ public:
 
   explicit T(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  T(const T<CraneU> &_other)
+  template <typename U>
+  T(const T<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename T<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename T<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[h, n, a2] =
-                std::get<typename T<CraneU>::Cons>(_other.v());
+            const auto &[h, n, a2] = std::get<typename T<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(h);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -136,8 +135,8 @@ public:
 };
 
 struct Vector {
-  template <typename A, typename P, typename F0>
-  static P caseS(F0 &&h, const Nat &_x, const T<A> &v);
+  template <typename A, typename P, typename F>
+  static P caseS(F &&h, const Nat &_x, const T<A> &v);
   template <typename A> static A hd(const Nat &n, const T<A> &v);
 };
 
@@ -151,15 +150,14 @@ struct VectorCasesDeduction {
   static inline const Nat test = hd3(v3);
 };
 
-template <typename A, typename P, typename F0>
-P Vector::caseS(F0 &&h, const Nat &, const T<A> &v) {
+template <typename A, typename P, typename F>
+P Vector::caseS(F &&h, const Nat &, const T<A> &v) {
   if (std::holds_alternative<typename T<A>::Nil>(v.v())) {
     return crane_any_cast<P>(
         ([]() -> crane::obj { throw std::logic_error("unreachable"); })());
-  } else {
-    const auto &[h0, n0, t0] = std::get<typename T<A>::Cons>(v.v());
-    return h(h0, n0, *t0);
   }
+  const auto &[h0, n0, t0] = std::get<typename T<A>::Cons>(v.v());
+  return h(h0, n0, *t0);
 }
 
 template <typename A> A Vector::hd(const Nat &n, const T<A> &v) {

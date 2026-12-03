@@ -10,9 +10,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -73,46 +73,34 @@ public:
   }
 
   bool leb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        return true;
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    return true;
   }
 
-  /// Truncated subtraction: `n-m` is `0` if `n<=m`
+  /// Truncated subtraction: `n-m` is `0` if `n<=m`.
   Nat sub(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[k] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
         return *cur;
-      } else {
-        const auto &[k] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return *cur;
-        } else {
-          const auto &[l] = std::get<Nat::S>(cur_m->v());
-          cur = k.get();
-          cur_m = l.get();
-        }
       }
+      const auto &[l] = std::get<S>(cur_m->v());
+      cur = k.get();
+      cur_m = l.get();
     }
+    return *cur;
   }
 
   Nat add(Nat m) const {
@@ -121,29 +109,22 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -208,7 +189,8 @@ public:
 /// inside a lambda -- adopts one as a second machine entry, and installing the
 /// adoption reroutes calls by name. The names are shared (`loop_impl`, `loop`,
 /// `_self_loop`), so the other fixpoint's calls were rerouted too, to an entry
-/// that never handles them: error: use of undeclared identifier '_adopted_loop'
+/// that never handles them: error: use of undeclared identifier
+/// '_adopted_loop'.
 ///
 /// Reduced from Vellvm, `Semantics/MemoryBytes.v:112` (`dvalue_extract_byte`:
 /// `dvalue_extract_struct_bytes` under its `pad` lambda, and
@@ -320,9 +302,9 @@ struct LoopifyAdoptedFixNameShared {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1, typename F2>
-    requires std::is_invocable_r_v<P, F0 &, const Nat &>
-  static P tree_rect(F0 &&f0, F1 &&f1, F2 &&f2, const tree &t) {
+  template <typename P, typename F, typename G, typename H>
+    requires std::is_invocable_r_v<P, F &, const Nat &>
+  static P tree_rect(F &&f0, G &&f1, H &&f2, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       const auto &[n] = std::get<tree::Leaf>(t.v());
       return f0(n);
@@ -335,8 +317,8 @@ struct LoopifyAdoptedFixNameShared {
     }
   }
 
-  template <typename P, typename F0, typename F1, typename F2>
-  static P tree_rec(F0 &&f0, F1 &&f1, F2 &&f2, const tree &t) {
+  template <typename P, typename F, typename G, typename H>
+  static P tree_rec(F &&f0, G &&f1, H &&f2, const tree &t) {
     return tree_rect<P>(f0, f1, f2, t);
   }
 

@@ -69,18 +69,17 @@ struct ReuseSelfCycle {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P mylist_rect(F0 &&f, P f0, const mylist &m) {
-    if (std::holds_alternative<mylist::Mycons>(m.v())) {
-      const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
-      return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
-    } else {
+  template <typename P, typename F>
+  static P mylist_rect(F &&f, P f0, const mylist &m) {
+    if (std::holds_alternative<mylist::Mynil>(m.v())) {
       return f0;
     }
+    const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
+    return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
   }
 
-  template <typename P, typename F0>
-  static P mylist_rec(F0 &&f, P f0, const mylist &m) {
+  template <typename P, typename F>
+  static P mylist_rec(F &&f, P f0, const mylist &m) {
     return mylist_rect<P>(f, std::move(f0), m);
   }
 
@@ -93,8 +92,8 @@ struct ReuseSelfCycle {
   /// reuse, the SAME cell is mutated: `d_a1 <- l` makes the cell point to
   /// itself.
   ///
-  /// Calling ReuseSelfCycle::length on the result causes infinite recursion -\>
-  /// stack overflow.
+  /// Calling `ReuseSelfCycle::length` on the result causes infinite recursion
+  /// -\> stack overflow.
   ///
   /// Reuse fires because:
   /// 1. @p l escapes in `else l` -\> owned
@@ -105,12 +104,12 @@ struct ReuseSelfCycle {
   /// test1: prepend_self(`1, 2`, true) should produce `1, 1, 2`. In Rocq:
   /// mycons 1 (mycons 1 (mycons 2 mynil)), length = 3. With reuse bug: mycons 1
   /// -\> itself (cycle), length = infinite loop.
-  static inline const uint64_t test1 = length(prepend_self(
-      mylist::mycons(UINT64_C(1), mylist::mycons(UINT64_C(2), mylist::mynil())),
-      true));
+  static inline const uint64_t test1 =
+      length(prepend_self(mylist::mycons(1, mylist::mycons(2, mylist::mynil())),
+                          true));
   /// test2: Even simpler - single element list. prepend_self(`42`, true) should
   /// produce `42, 42`, length = 2. With bug: `42` -\> itself, length =
   /// infinite.
   static inline const uint64_t test2 =
-      length(prepend_self(mylist::mycons(UINT64_C(42), mylist::mynil()), true));
+      length(prepend_self(mylist::mycons(42, mylist::mynil()), true));
 };

@@ -2,7 +2,6 @@
 
 uint64_t LoopifyItreeSeq::count_down(uint64_t n) {
   uint64_t acc = 0;
-  // Tail recursion as a loop.
   uint64_t cur_acc = acc;
   while (n != 0) {
     ++cur_acc;
@@ -13,7 +12,6 @@ uint64_t LoopifyItreeSeq::count_down(uint64_t n) {
 
 uint64_t LoopifyItreeSeq::sum_to(uint64_t n) {
   uint64_t acc = 0;
-  // Tail recursion as a loop.
   uint64_t cur_acc = acc;
   while (n != 0) {
     uint64_t k_ = n - 1;
@@ -24,7 +22,7 @@ uint64_t LoopifyItreeSeq::sum_to(uint64_t n) {
 }
 
 List<uint64_t> LoopifyItreeSeq::countdown_list(uint64_t n) {
-  // Explicit stack for the non-tail recursion of countdown_list.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -43,7 +41,7 @@ List<uint64_t> LoopifyItreeSeq::countdown_list(uint64_t n) {
       auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
       if (n == 0) {
-        _result = List<uint64_t>::cons(UINT64_C(0), List<uint64_t>::nil());
+        _result = List<uint64_t>::cons(0, List<uint64_t>::nil());
       } else {
         uint64_t n_ = n - 1;
         _stack.emplace_back(_after_countdown_list{n});
@@ -60,7 +58,6 @@ List<uint64_t> LoopifyItreeSeq::countdown_list(uint64_t n) {
 }
 
 uint64_t LoopifyItreeSeq::delay_ret(uint64_t n, uint64_t v) {
-  // Tail recursion as a loop.
   while (n != 0) {
     --n;
   }
@@ -68,13 +65,11 @@ uint64_t LoopifyItreeSeq::delay_ret(uint64_t n, uint64_t v) {
 }
 
 void LoopifyItreeSeq::spin() {
-  // Tail recursion as a loop.
   while (true) {
   }
 }
 
 void LoopifyItreeSeq::forever(uint64_t) {
-  // Tail recursion as a loop.
   while (true) {
   }
 }

@@ -103,18 +103,17 @@ struct BakeStdOptional {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[l, x, r] = std::get<tree::Node>(t.v());
-      return f0(*l, tree_rect<P>(f, f0, *l), x, *r, tree_rect<P>(f, f0, *r));
     }
+    const auto &[l, x, r] = std::get<tree::Node>(t.v());
+    return f0(*l, tree_rect<P>(f, f0, *l), x, *r, tree_rect<P>(f, f0, *r));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 

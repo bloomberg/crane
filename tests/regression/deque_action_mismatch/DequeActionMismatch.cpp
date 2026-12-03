@@ -47,8 +47,8 @@ uint64_t get_length(const Specif::SigT<Tag, sem_ty> &v) {
   const auto &[x, ps] = v;
   switch (x) {
   case Tag::TAGLIST: {
-    return static_cast<uint64_t>(
-        crane::any_cast<std::deque<crane::obj>>(ps).size());
+    return static_cast<uint64_t>(crane::any_cast<std::deque<crane::obj>>(ps)
+                                     .size());
   }
   case Tag::TAGNAT: {
     return 0;

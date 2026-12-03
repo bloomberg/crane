@@ -4,7 +4,7 @@
 
 namespace PairDerefValue {
 bool NatKey::key_eq_dec(const Datatypes::Nat &n, const Datatypes::Nat &x0) {
-  // Explicit stack for the non-tail recursion of key_eq_dec.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Datatypes::Nat *x0;
     const Datatypes::Nat *n;
@@ -19,10 +19,9 @@ bool NatKey::key_eq_dec(const Datatypes::Nat &n, const Datatypes::Nat &x0) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [x0_ptr, n_ptr] = std::move(std::get<_call>(_popped));
+      const Datatypes::Nat &x0 = *std::get<_call>(_popped).x0;
+      const Datatypes::Nat &n = *std::get<_call>(_popped).n;
       _stack.pop_back();
-      const Datatypes::Nat &x0 = *x0_ptr;
-      const Datatypes::Nat &n = *n_ptr;
       if (std::holds_alternative<Datatypes::Nat::O>(n.v())) {
         if (std::holds_alternative<Datatypes::Nat::O>(x0.v())) {
           _result = true;

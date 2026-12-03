@@ -76,12 +76,7 @@ mpz_class NGMPTest::pred_test(const mpz_class &n) {
 
 mpz_class NGMPTest::double_test(const mpz_class &n) { return n * 2; }
 
-bool NGMPTest::is_zero(const mpz_class &n) {
-  if (n == 0) {
-    return true;
-  }
-  return false;
-}
+bool NGMPTest::is_zero(const mpz_class &n) { return n == 0; }
 
 mpz_class NGMPTest::pos_add(const mpz_class &x, const mpz_class &y) {
   return x + y;

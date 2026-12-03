@@ -29,11 +29,8 @@ bool run(const SigT<std::pair<uint64_t, List<uint64_t>>,
   const auto &[x, fg] = e;
   const auto &[n, _] = x;
   const auto &[f, _] = fg;
-  if (crane::any_cast<bool>(
-          crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(garg(n)))) {
-    return true;
-  }
-  return false;
+  return crane::any_cast<bool>(
+      crane::any_cast<crane::fn<crane::obj(crane::obj)>>(f)(garg(n)));
 }
 
 bool check() { return run(my_entry); }

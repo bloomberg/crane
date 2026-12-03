@@ -26,7 +26,7 @@ struct LoopifyConditionalRecursion {
   accum_with_cache(uint64_t key, const List<uint64_t> &l);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -35,17 +35,17 @@ public:
 
   explicit Forest(Node _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Forest(const Forest<CraneU> &_other)
+  template <typename U>
+  Forest(const Forest<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Forest<CraneU>::Leaf>(_other.v())) {
+          if (std::holds_alternative<typename Forest<U>::Leaf>(_other.v())) {
             return Leaf{};
           } else {
             const auto &[a0, a1] =
-                std::get<typename Forest<CraneU>::Node>(_other.v());
+                std::get<typename Forest<U>::Node>(_other.v());
             return Node{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a0);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "

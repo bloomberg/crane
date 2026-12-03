@@ -19,10 +19,10 @@ struct LoopifyCoercedSelfCall {
   static uint64_t half(uint64_t n);
 };
 
-/// Implementation of `NAxiomsSig` by `nat`
+/// Implementation of `NAxiomsSig` by `nat`.
 struct Nat {
   /// additional versions of parity predicates in `Type` useful for eliminating
-  /// into `Type`, but still with opaque proofs
+  /// into `Type`, but still with opaque proofs.
   using EvenT = uint64_t;
   [[gnu::used]] static inline const EvenT EvenT_0 = UINT64_C(0);
   static EvenT EvenT_2(uint64_t _x, uint64_t h0);

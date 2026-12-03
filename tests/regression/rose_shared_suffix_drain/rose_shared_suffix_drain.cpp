@@ -28,7 +28,7 @@ uint64_t RoseSharedSuffixDrain::run(uint64_t n) {
           List<RoseSharedSuffixDrain::rose>::cons(
               rose::node(n + 1 + 1, List<RoseSharedSuffixDrain::rose>::nil()),
               List<RoseSharedSuffixDrain::rose>::nil())));
-  uint64_t a = rsum(rose::node(UINT64_C(1), t));
-  uint64_t b = rsum(rose::node(UINT64_C(2), std::move(t)));
+  uint64_t a = rsum(rose::node(1, t));
+  uint64_t b = rsum(rose::node(2, std::move(t)));
   return a + b;
 }

@@ -16,8 +16,7 @@ std::pair<std::string, int64_t> EffectNestedIo::read_pair() {
 std::string EffectNestedIo::read_and_greet() {
   std::string name;
   std::getline(std::cin, name);
-  std::string greeting = (std::string("Hello, ") + name).substr(0, 16777211);
-  return greeting;
+  return ("Hello, " + name).substr(0, 16777211);
 }
 
 std::pair<std::string, std::string> EffectNestedIo::read_two_lines() {

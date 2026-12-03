@@ -42,7 +42,6 @@ LoopifyAdoptedFixAliasResult::keys(uint64_t n, uint64_t i, uint64_t step) {
         &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
     ++i;
     --n;
-    continue;
   }
   auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
   (_write ? *(*_write =

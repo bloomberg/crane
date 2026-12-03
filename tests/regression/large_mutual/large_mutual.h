@@ -646,8 +646,8 @@ struct LargeMutual {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1, typename F2, typename F3>
-  static P stmt_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, P f3, const stmt &s) {
+  template <typename P, typename F, typename G, typename H, typename I>
+  static P stmt_rect(F &&f, G &&f0, H &&f1, I &&f2, P f3, const stmt &s) {
     if (std::holds_alternative<stmt::SAssign>(s.v())) {
       const auto &[n, e] = std::get<stmt::SAssign>(s.v());
       return f(n, *e);
@@ -667,17 +667,16 @@ struct LargeMutual {
     }
   }
 
-  template <typename P, typename F0, typename F1, typename F2, typename F3>
-  static P stmt_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, P f3, const stmt &s) {
+  template <typename P, typename F, typename G, typename H, typename I>
+  static P stmt_rec(F &&f, G &&f0, H &&f1, I &&f2, P f3, const stmt &s) {
     return stmt_rect<P>(f, f0, f1, f2, std::move(f3), s);
   }
 
-  template <typename P, typename F0, typename F1, typename F2, typename F3,
-            typename F4>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P expr_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
-                     const expr &e) {
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &>
+  static P expr_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, const expr &e) {
     if (std::holds_alternative<expr::ENum>(e.v())) {
       const auto &[n] = std::get<expr::ENum>(e.v());
       return f(n);
@@ -699,15 +698,15 @@ struct LargeMutual {
     }
   }
 
-  template <typename P, typename F0, typename F1, typename F2, typename F3,
-            typename F4>
-  static P expr_rec(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, const expr &e) {
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J>
+  static P expr_rec(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, const expr &e) {
     return expr_rect<P>(f, f0, f1, f2, f3, e);
   }
 
-  template <typename P, typename F2, typename F3, typename F4, typename F5,
-            typename F6>
-  static P bexpr_rect(P f, P f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J>
+  static P bexpr_rect(P f, P f0, F &&f1, G &&f2, H &&f3, I &&f4, J &&f5,
                       const bexpr &b) {
     if (std::holds_alternative<bexpr::BTrue>(b.v())) {
       return f;
@@ -734,9 +733,9 @@ struct LargeMutual {
     }
   }
 
-  template <typename P, typename F2, typename F3, typename F4, typename F5,
-            typename F6>
-  static P bexpr_rec(P f, P f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J>
+  static P bexpr_rec(P f, P f0, F &&f1, G &&f2, H &&f3, I &&f4, J &&f5,
                      const bexpr &b) {
     return bexpr_rect<P>(std::move(f), std::move(f0), f1, f2, f3, f4, f5, b);
   }
@@ -744,17 +743,15 @@ struct LargeMutual {
   static uint64_t expr_size(const expr &e);
   static uint64_t bexpr_size(const bexpr &b);
   static uint64_t stmt_size(const stmt &s);
-  static inline const expr test_expr = expr::eadd(
-      expr::ENum_(UINT64_C(1)),
-      expr::emul(expr::ENum_(UINT64_C(2)), expr::ENum_(UINT64_C(3))));
-  static inline const bexpr test_bexpr = bexpr::band(
-      bexpr::beq(expr::evar(UINT64_C(0)), expr::ENum_(UINT64_C(5))),
-      bexpr::blt(expr::evar(UINT64_C(1)), expr::ENum_(UINT64_C(10))));
-  static inline const stmt test_stmt = stmt::sseq(
-      stmt::sassign(UINT64_C(0), expr::ENum_(UINT64_C(42))),
-      stmt::sif(bexpr::beq(expr::evar(UINT64_C(0)), expr::ENum_(UINT64_C(42))),
-                stmt::sskip(),
-                stmt::sassign(UINT64_C(0), expr::ENum_(UINT64_C(0)))));
+  static inline const expr test_expr =
+      expr::eadd(expr::ENum_(1), expr::emul(expr::ENum_(2), expr::ENum_(3)));
+  static inline const bexpr test_bexpr =
+      bexpr::band(bexpr::beq(expr::evar(0), expr::ENum_(5)),
+                  bexpr::blt(expr::evar(1), expr::ENum_(10)));
+  static inline const stmt test_stmt =
+      stmt::sseq(stmt::sassign(0, expr::ENum_(42)),
+                 stmt::sif(bexpr::beq(expr::evar(0), expr::ENum_(42)),
+                           stmt::sskip(), stmt::sassign(0, expr::ENum_(0))));
   static inline const uint64_t test_expr_size = expr_size(test_expr);
   static inline const uint64_t test_bexpr_size = bexpr_size(test_bexpr);
   static inline const uint64_t test_stmt_size = stmt_size(test_stmt);

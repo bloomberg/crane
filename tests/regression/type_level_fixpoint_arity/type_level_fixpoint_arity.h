@@ -14,6 +14,6 @@ struct TypeLevelFixpointArity {
   static uint64_t apply1(nfun f, uint64_t x);
   static uint64_t apply2(nfun f, uint64_t x, uint64_t y);
   static inline const uint64_t total =
-      crane::any_cast<uint64_t>(constN(0, 7)) + apply1(constN(1, 8), 0) +
+      7 + apply1(crane_erase_fn([](uint64_t) { return UINT64_C(8); }), 0) +
       apply2(constN(2, 9), 0, 0);
 };

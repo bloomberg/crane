@@ -5,54 +5,21 @@ LoopifySharedVariantMovedRead::g(const List<uint64_t> &l) {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
   static const auto k =
-      crane::immortal(List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()));
-  static const auto k_1 =
-      crane::immortal(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()));
-  // Loop replaces the recursion; _pending counts the calls still to finish.
-  std::size_t _pending = 0;
+      crane::immortal(tree::node(tree::leaf(), 1, tree::leaf()));
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (crane::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      LoopifySharedVariantMovedRead::tree _result = tree::leaf();
-      while (_pending != 0) {
-        _result = k.template fold_left<LoopifySharedVariantMovedRead::tree>(
-            [](LoopifySharedVariantMovedRead::tree acc, uint64_t) {
-              return acc;
-            },
-            std::move(_result));
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[_, r] = crane::get<List<uint64_t>::Cons>(cur_l->v());
-      const List<uint64_t> &r_value = *r;
-      if (crane::holds_alternative<List<uint64_t>::Nil>(r_value.v())) {
-        LoopifySharedVariantMovedRead::tree _result =
-            k.template fold_left<LoopifySharedVariantMovedRead::tree>(
-                [](LoopifySharedVariantMovedRead::tree acc, uint64_t) {
-                  return acc;
-                },
-                k_1);
-        while (_pending != 0) {
-          _result = k.template fold_left<LoopifySharedVariantMovedRead::tree>(
-              [](LoopifySharedVariantMovedRead::tree acc, uint64_t) {
-                return acc;
-              },
-              std::move(_result));
-          --_pending;
-        }
-        return _result;
-      } else {
-        ++_pending;
-        cur_l = &r_value;
-      }
+  while (const auto *c = crane::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[_, r] = *c;
+    if (crane::holds_alternative<List<uint64_t>::Nil>(r->v())) {
+      return k;
     }
+    cur_l = r.get();
   }
+  return tree::leaf();
 }
 
 uint64_t LoopifySharedVariantMovedRead::size(
     const LoopifySharedVariantMovedRead::tree &t) {
-  // Explicit stack for the non-tail recursion of size.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifySharedVariantMovedRead::tree *t;
   };
@@ -72,9 +39,9 @@ uint64_t LoopifySharedVariantMovedRead::size(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(crane::get<_call>(_popped));
+      const LoopifySharedVariantMovedRead::tree &t =
+          *crane::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifySharedVariantMovedRead::tree &t = *t_ptr;
       if (crane::holds_alternative<LoopifySharedVariantMovedRead::tree::Leaf>(
               t.v())) {
         _result = 0;
@@ -85,9 +52,9 @@ uint64_t LoopifySharedVariantMovedRead::size(
         _stack.emplace_back(_call{a.get()});
       }
     } else if (crane::holds_alternative<_after_first_size>(_popped)) {
-      auto [b_ptr] = std::move(crane::get<_after_first_size>(_popped));
+      const LoopifySharedVariantMovedRead::tree &b =
+          *crane::get<_after_first_size>(_popped).b;
       _stack.pop_back();
-      const LoopifySharedVariantMovedRead::tree &b = *b_ptr;
       _stack.emplace_back(_after_second_size{_result});
       _stack.emplace_back(_call{&b});
     } else {

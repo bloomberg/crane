@@ -22,7 +22,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -82,24 +82,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -107,30 +97,29 @@ struct TyargFamilyBinderShift {
   template <typename B> static B after_family(B d, const List<B> &l) {
     if (std::holds_alternative<typename List<B>::Nil>(l.v())) {
       return d;
-    } else {
-      const auto &[x, _] = std::get<typename List<B>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<B>::Cons>(l.v());
+    return x;
   }
 
-  static inline const uint64_t picked = after_family<uint64_t>(
-      UINT64_C(7), List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()));
+  static inline const uint64_t picked =
+      after_family<uint64_t>(7, List<uint64_t>::cons(3, List<uint64_t>::nil()));
 
   template <typename A, typename B> static List<B> nil_after_family(const A &) {
     return List<B>::nil();
   }
 
   static inline const uint64_t empty_len =
-      nil_after_family<uint64_t, bool>(UINT64_C(3)).length();
+      nil_after_family<uint64_t, bool>(3).length();
 
-  template <typename A, typename B, typename F1>
-    requires std::is_invocable_r_v<B, F1 &, const A &>
-  static B proof_then_type(const A &a, F1 &&f) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static B proof_then_type(const A &a, F &&f) {
     return f(a);
   }
 
-  static inline const uint64_t applied = proof_then_type<uint64_t, uint64_t>(
-      UINT64_C(4), [](uint64_t x) { return x + 1; });
+  static inline const uint64_t applied =
+      proof_then_type<uint64_t, uint64_t>(4, [](uint64_t x) { return x + 1; });
   static uint64_t count_down(uint64_t x);
-  static inline const uint64_t counted = count_down(5);
+  static constexpr uint64_t counted = 5;
 };

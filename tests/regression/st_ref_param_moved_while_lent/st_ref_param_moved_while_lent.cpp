@@ -3,7 +3,6 @@
 uint64_t STRefParamMovedWhileLent::g1(const std::shared_ptr<uint64_t> &p) {
   auto h2 = [](uint64_t k, std::shared_ptr<uint64_t> p5,
                std::shared_ptr<uint64_t> p6) -> uint64_t {
-    // Tail recursion as a loop.
     std::shared_ptr<uint64_t> cur_p6 = std::move(p6);
     std::shared_ptr<uint64_t> cur_p5 = std::move(p5);
     while (k != 0) {

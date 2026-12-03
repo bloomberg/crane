@@ -19,9 +19,9 @@ concept Monoid = requires {
 
 struct InstanceAlias {
   struct MNat {
-    constexpr static uint64_t zero() { return 0; }
+    static constexpr uint64_t zero() { return 0; }
 
-    constexpr static uint64_t op(uint64_t a0, uint64_t a1) { return a0 + a1; }
+    static constexpr uint64_t op(uint64_t n, uint64_t m) { return n + m; }
   };
 
   static_assert(Monoid<MNat, uint64_t>);

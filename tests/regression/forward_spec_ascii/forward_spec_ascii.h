@@ -42,10 +42,10 @@ struct ForwardSpecAscii {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P node_rect(F0 &&f, F1 &&f0, const node &n) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &>
+  static P node_rect(F &&f, G &&f0, const node &n) {
     if (std::holds_alternative<node::ANode>(n.v())) {
       const auto &[n0] = std::get<node::ANode>(n.v());
       return f(n0);
@@ -55,12 +55,12 @@ struct ForwardSpecAscii {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P node_rec(F0 &&f, F1 &&f0, const node &n) {
+  template <typename P, typename F, typename G>
+  static P node_rec(F &&f, G &&f0, const node &n) {
     return node_rect<P>(f, f0, n);
   }
 
   static uint64_t helper_nat(uint64_t n);
   static uint64_t bump_node(const node &x);
-  static inline const uint64_t t = bump_node(node::anode(UINT64_C(2)));
+  static inline const uint64_t t = bump_node(node::anode(2));
 };

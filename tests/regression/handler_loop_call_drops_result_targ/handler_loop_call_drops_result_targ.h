@@ -10,7 +10,7 @@
 /// type, and asks the variant for an alternative it does not have:
 ///
 /// error: static assertion failed due to requirement 'value != __not_found':
-/// type not found in type list
+/// type not found in type list.
 ///
 /// Writing `X` out at the call would not help: the argument is the erased
 /// event, and would not convert. The existential has to be spelled erased where
@@ -51,9 +51,9 @@ concept Params = requires {
   -> std::convertible_to<typename I::ptr>;
 });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -110,7 +110,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -135,15 +135,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -151,10 +149,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -198,14 +195,13 @@ struct Denot {
 
     explicit dvalue(DU _v) : v_(_v) {}
 
-    template <typename CraneU>
-    dvalue(const dvalue<CraneU> &_other)
+    template <typename U>
+    dvalue(const dvalue<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename dvalue<CraneU>::DP>(_other.v())) {
-              const auto &[a0] =
-                  std::get<typename dvalue<CraneU>::DP>(_other.v());
+            if (std::holds_alternative<typename dvalue<U>::DP>(_other.v())) {
+              const auto &[a0] = std::get<typename dvalue<U>::DP>(_other.v());
               return DP{[&]() -> ptr {
-                if constexpr (crane_convertible<ptr, const CraneU &>) {
+                if constexpr (crane_convertible<ptr, const U &>) {
                   return crane_convert<ptr>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -237,7 +233,7 @@ struct Denot {
     // ACCESSORS
     FailE<ptr> clone() const { return {a0}; }
 
-    template <typename CraneU> operator FailE<CraneU>() const { return {a0}; }
+    template <typename U> operator FailE<U>() const { return {a0}; }
 
     // CREATORS
     static FailE<ptr> fail(dvalue<ptr> a0) { return {std::move(a0)}; }

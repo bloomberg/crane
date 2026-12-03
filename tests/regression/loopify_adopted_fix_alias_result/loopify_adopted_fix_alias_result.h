@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -70,22 +70,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -112,9 +107,9 @@ struct LoopifyAdoptedFixAliasResult {
     return l;
   }
 
-  template <typename A, typename B, typename C, typename F0>
-  static t<C> map2_l(F0 &&f, const List<std::pair<uint64_t, A>> &m) {
-    // Explicit stack for the non-tail recursion of map2_l.
+  template <typename A, typename B, typename C, typename F>
+  static t<C> map2_l(F &&f, const List<std::pair<uint64_t, A>> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<std::pair<uint64_t, A>> *m;
     };
@@ -131,9 +126,8 @@ struct LoopifyAdoptedFixAliasResult {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const List<std::pair<uint64_t, A>> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const List<std::pair<uint64_t, A>> &m = *m_ptr;
         if (std::holds_alternative<typename List<std::pair<uint64_t, A>>::Nil>(
                 m.v())) {
           _result = List<std::pair<uint64_t, C>>::nil();
@@ -155,9 +149,9 @@ struct LoopifyAdoptedFixAliasResult {
     return _result;
   }
 
-  template <typename A, typename B, typename C, typename F0>
-  static t<C> map2_r(F0 &&f, const List<std::pair<uint64_t, B>> &m) {
-    // Explicit stack for the non-tail recursion of map2_r.
+  template <typename A, typename B, typename C, typename F>
+  static t<C> map2_r(F &&f, const List<std::pair<uint64_t, B>> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<std::pair<uint64_t, B>> *m;
     };
@@ -174,9 +168,8 @@ struct LoopifyAdoptedFixAliasResult {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const List<std::pair<uint64_t, B>> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const List<std::pair<uint64_t, B>> &m = *m_ptr;
         if (std::holds_alternative<typename List<std::pair<uint64_t, B>>::Nil>(
                 m.v())) {
           _result = List<std::pair<uint64_t, C>>::nil();
@@ -198,9 +191,9 @@ struct LoopifyAdoptedFixAliasResult {
     return _result;
   }
 
-  template <typename A, typename B, typename C, typename F0>
-  static t<C> map2(F0 &&f, List<std::pair<uint64_t, A>> m, const t<B> &x) {
-    // Explicit stack for the non-tail recursion of map2.
+  template <typename A, typename B, typename C, typename F>
+  static t<C> map2(F &&f, List<std::pair<uint64_t, A>> m, const t<B> &x) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const t<B> *x;
       List<std::pair<uint64_t, A>> m;
@@ -209,26 +202,26 @@ struct LoopifyAdoptedFixAliasResult {
     struct _call_map2_aux {
       const List<std::pair<uint64_t, B>> *m_;
       A e;
-      std::decay_t<F0> f;
+      std::decay_t<F> f;
       uint64_t k;
       std::shared_ptr<List<std::pair<uint64_t, A>>> l;
       List<std::pair<uint64_t, A>> m;
     };
 
     struct _after_map2 {
-      std::decay_t<F0> f;
+      std::decay_t<F> f;
       uint64_t k;
       A e;
     };
 
     struct _after_map2_aux {
-      std::decay_t<F0> f;
+      std::decay_t<F> f;
       uint64_t k_;
       B e_;
     };
 
     struct _after_map2_in_false {
-      std::decay_t<F0> f;
+      std::decay_t<F> f;
       uint64_t k;
       A e;
       B e_;
@@ -242,23 +235,23 @@ struct LoopifyAdoptedFixAliasResult {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [x_ptr, m] = std::move(std::get<_call>(_popped));
+        const t<B> &x = *std::get<_call>(_popped).x;
+        auto [_, m] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const t<B> &x = *x_ptr;
         if (std::holds_alternative<typename List<std::pair<uint64_t, A>>::Nil>(
-                m.v_mut())) {
+                m.v())) {
           _result = map2_r<A, B, C>(f, x);
         } else {
-          auto &[p, l] =
-              std::get<typename List<std::pair<uint64_t, A>>::Cons>(m.v_mut());
+          const auto &[p, l] =
+              std::get<typename List<std::pair<uint64_t, A>>::Cons>(m.v());
           const auto &[k, e] = p;
           _stack.emplace_back(_call_map2_aux{&x, e, f, k, l, m});
         }
       } else if (std::holds_alternative<_call_map2_aux>(_popped)) {
-        auto [m_ptr_, e, f, k, l, m] =
-            std::move(std::get<_call_map2_aux>(_popped));
+        const List<std::pair<uint64_t, B>> &m_ =
+            *std::get<_call_map2_aux>(_popped).m_;
+        auto [_, e, f, k, l, m] = std::move(std::get<_call_map2_aux>(_popped));
         _stack.pop_back();
-        const List<std::pair<uint64_t, B>> &m_ = *m_ptr_;
         if (std::holds_alternative<typename List<std::pair<uint64_t, B>>::Nil>(
                 m_.v())) {
           _result = map2_l<A, B, C>(f, m);

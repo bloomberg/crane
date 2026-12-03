@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test Rocq sections
+/// Test Rocq sections.
 
 #include <cstdint>
 
@@ -21,7 +21,6 @@ struct Sections {
   static inline const uint64_t test_add = add_five(2);
   static inline const uint64_t test_mul = mul_three(4);
   static inline const uint64_t test_nested = final_use;
-  static inline const uint64_t test_id = identity<uint64_t>(UINT64_C(7));
-  static inline const uint64_t test_const =
-      const_<uint64_t>(UINT64_C(3), UINT64_C(9));
+  static inline const uint64_t test_id = identity<uint64_t>(7);
+  static inline const uint64_t test_const = const_<uint64_t>(3, 9);
 };

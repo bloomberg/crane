@@ -9,15 +9,15 @@
 #include <variant>
 
 /// Regression test (now fixed). This mirrors `theories/Parser/Defs.v`'s
-/// concat_tuple/rev_tuple family verbatim (same tactic-built
+/// `concat_tuple`/`rev_tuple` family verbatim (same tactic-built
 /// dependent-case-split style, same
-/// `symbols_semty gamma := tuple (map symbol_semty gamma)` domain), with sym
-/// standing in for `symbol`. rev_tuple_cons_case calls
+/// `symbols_semty gamma := tuple (map symbol_semty gamma)` domain), with `sym`
+/// standing in for `symbol`. `rev_tuple_cons_case` calls
 /// `concat_tuple (rev xs') [x] (f xs' vs) (v, tt)` -- where `[x] : list sym` is
 /// a concrete singleton grammar-symbol list built in the SAME function that
 /// also builds the erased singleton value tuple `(v, tt) : syms_semty [x]`.
-/// check forces rev_tuple on a two-element list so Crane must extract
-/// rev_tuple_cons_case for real.
+/// `check` forces `rev_tuple` on a two-element list so Crane must extract
+/// `rev_tuple_cons_case` for real.
 ///
 /// Three bugs were fixed in `src/translation.ml`'s `gen_expr_custom_cons` (the
 /// custom-cons codegen for `prod`/`list`) and `gen_custom_cpp_case`:
@@ -26,16 +26,16 @@
 /// whenever the ENCLOSING function's return type resolved to `std::any`, even
 /// when the argument being built was an unrelated CONCRETE value (e.g. the
 /// singleton list `[x] : list sym` built inside a function that separately
-/// returns an erased syms_semty). This produced `std::any(x)` passed to the
+/// returns an erased `syms_semty`). This produced `std::any(x)` passed to the
 /// list's `push_front`, which only accepts a concrete `Sym` -- "no matching
 /// member function for call to 'push_front'". Fixed by excluding list-cons
 /// constructors from `flows_into_erased_slot` (the boxing is only meaningful
 /// for pair/tuple constructors).
 ///
-/// 2. Even after (1), matching on rev_tuple's result in check crashed at
-/// runtime with `std::bad_any_cast`. rev_tuple's Rocq-level type
+/// 2. Even after (1), matching on `rev_tuple`'s result in `check` crashed at
+/// runtime with `std::bad_any_cast`. `rev_tuple`'s Rocq-level type
 /// (`forall xs, syms_semty xs -> syms_semty (rev xs)`) is a single generic C++
-/// function whose return type is the value-dependent-erased syms_semty
+/// function whose return type is the value-dependent-erased `syms_semty`
 /// (`std::any`) -- but Rocq's type-checker concretely reduces the call-site
 /// type ANNOTATION for a literal list argument (e.g. `A; B`), making
 /// `gen_custom_cpp_case` believe the match scrutinee was concretely typed and
@@ -49,12 +49,12 @@
 ///
 /// 3. Once (1) and (2) compiled cleanly, a further `std::bad_any_cast` surfaced
 /// at runtime: the literal pair value `(n, (n, tt))` passed as an argument to
-/// rev_tuple (whose parameter type is the erased syms_semty) was boxed as a
+/// `rev_tuple` (whose parameter type is the erased `syms_semty`) was boxed as a
 /// single `std::any` holding the full CONCRETE nested pair, instead of being
 /// erased component-by-component to match what generic consumers (e.g.
-/// rev_tuple_cons_case's `any_cast<pair<any,any>>`) expect at every nesting
+/// `rev_tuple_cons_case`'s `any_cast<pair<any,any>>`) expect at every nesting
 /// level -- and the same issue affected pair literals built INSIDE a
-/// custom-cons's own fields (e.g. `(v, tt)` in rev_tuple_cons_case, where `v`
+/// custom-cons's own fields (e.g. `(v, tt)` in `rev_tuple_cons_case`, where `v`
 /// is itself already read out of an erased slot via `any_cast`). Fixed by (a)
 /// propagating the erased-return-slot context into nested prod-cons fields
 /// instead of resetting it, so a nested pair also self-boxes its own
@@ -71,11 +71,11 @@ syms_semty concat_tuple_nil_case(const std::deque<Sym> &_x,
                                  const std::deque<Sym> &_x0, syms_semty _x1,
                                  syms_semty vs_);
 
-template <typename F6>
+template <typename F>
 syms_semty
 concat_tuple_rec_case(Sym, const std::deque<Sym> &xs_, const std::deque<Sym> &,
                       const std::deque<Sym> &ys, syms_semty vs, syms_semty vs_,
-                      F6 &&f) {
+                      F &&f) {
   auto [s, t] =
       crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(vs));
   return std::make_pair(
@@ -87,10 +87,10 @@ syms_semty concat_tuple(const std::deque<Sym> &xs, const std::deque<Sym> &ys,
                         syms_semty vs, syms_semty vs_);
 syms_semty rev_tuple_nil_case(const std::deque<Sym> &_x, syms_semty vs);
 
-template <typename F4>
+template <typename F>
 syms_semty rev_tuple_cons_case(const std::deque<Sym> &, Sym x,
                                const std::deque<Sym> &xs_, syms_semty vs,
-                               F4 &&f) {
+                               F &&f) {
   auto [s, t] =
       crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(vs));
   return concat_tuple(

@@ -13,8 +13,8 @@ struct FixChainBuild {
   ///
   /// BUG: Each `step` fixpoint uses `&` capture, binding @p n (the current
   /// stack frame's parameter), `prev` (a local variable), and `step` itself.
-  /// When FixChainBuild::build_chain returns, the stack frame is destroyed, and
-  /// the returned closure holds dangling references.
+  /// When `FixChainBuild::build_chain` returns, the stack frame is destroyed,
+  /// and the returned closure holds dangling references.
   static std::pair<uint64_t, crane::fn<uint64_t(uint64_t)>>
   build_chain(uint64_t n);
   /// test1: build_chain(1) = (1, step1). step1(0) = 1. step1(2) =

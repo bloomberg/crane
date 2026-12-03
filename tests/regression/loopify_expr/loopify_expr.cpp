@@ -1,7 +1,7 @@
 #include "loopify_expr.h"
 
 uint64_t LoopifyExpr::sum_shapes(const List<LoopifyExpr::shape> &l) {
-  // Explicit stack for the non-tail recursion of sum_shapes.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyExpr::shape> *l;
   };
@@ -17,9 +17,8 @@ uint64_t LoopifyExpr::sum_shapes(const List<LoopifyExpr::shape> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<LoopifyExpr::shape> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<LoopifyExpr::shape> &l = *l_ptr;
       if (std::holds_alternative<List<LoopifyExpr::shape>::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -50,7 +49,7 @@ uint64_t LoopifyExpr::sum_shapes(const List<LoopifyExpr::shape> &l) {
 
 std::pair<std::pair<uint64_t, uint64_t>, uint64_t>
 LoopifyExpr::count_by_shape(const List<LoopifyExpr::shape> &l) {
-  // Explicit stack for the non-tail recursion of count_by_shape.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyExpr::shape> *l;
   };
@@ -66,9 +65,8 @@ LoopifyExpr::count_by_shape(const List<LoopifyExpr::shape> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<LoopifyExpr::shape> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<LoopifyExpr::shape> &l = *l_ptr;
       if (std::holds_alternative<List<LoopifyExpr::shape>::Nil>(l.v())) {
         _result = std::make_pair(std::make_pair(UINT64_C(0), UINT64_C(0)),
                                  UINT64_C(0));
@@ -82,9 +80,9 @@ LoopifyExpr::count_by_shape(const List<LoopifyExpr::shape> &l) {
       _stack.pop_back();
       auto [p, t] = std::move(_result);
       const auto &[c, sq] = p;
-      if (std::holds_alternative<LoopifyExpr::shape::Circle>(s.v_mut())) {
+      if (std::holds_alternative<LoopifyExpr::shape::Circle>(s.v())) {
         _result = std::make_pair(std::make_pair(c + 1, sq), t);
-      } else if (std::holds_alternative<LoopifyExpr::shape::Square>(s.v_mut())) {
+      } else if (std::holds_alternative<LoopifyExpr::shape::Square>(s.v())) {
         _result = std::make_pair(std::make_pair(c, sq + 1), t);
       } else {
         _result = std::make_pair(std::make_pair(c, sq), t + 1);

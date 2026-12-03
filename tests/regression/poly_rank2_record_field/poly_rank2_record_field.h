@@ -17,12 +17,12 @@
 #include <utility>
 #include <variant>
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -79,32 +79,25 @@ public:
   const variant_t &v() const { return v_; }
 
   Bool_ eqb(const Nat &m0) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m0 = &m0;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m0->v())) {
-          return Bool_::TRUE_;
-        } else {
-          return Bool_::FALSE_;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m0->v())) {
-          return Bool_::FALSE_;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m0->v());
-          cur = n_.get();
-          cur_m0 = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m0->v())) {
+        return Bool_::FALSE_;
       }
+      const auto &[m_] = std::get<S>(cur_m0->v());
+      cur = n_.get();
+      cur_m0 = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m0->v())) {
+      return Bool_::TRUE_;
+    }
+    return Bool_::FALSE_;
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -128,17 +121,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -185,32 +177,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -222,18 +208,17 @@ struct PolyRank2RecordField {
                          List<crane::obj>)> run;
   };
 
-  template <typename A, typename B, typename F1>
-  static List<B> run(const mapper &m0, F1 &&x, const List<A> &x0) {
+  template <typename A, typename B, typename F>
+  static List<B> run(const mapper &m0, F &&x, const List<A> &x0) {
     return m0.run(crane_erase_fn<crane::obj>(x), x0);
   }
 
-  [[gnu::used]] static inline const mapper m =
-      mapper{[]<typename CraneT1>(auto &&a0,
-                                  const List<CraneT1> &a1)
-                 -> List<std::invoke_result_t<decltype(a0)&, CraneT1 &>> {
-        return a1.template map<std::invoke_result_t<decltype(a0)&, CraneT1 &>>(
-            std::forward<decltype(a0)>(a0));
-      }};
+  [[gnu::used]] static inline const mapper m = mapper{[]<typename T1>(
+      auto &&a0,
+      const List<T1> &a1) -> List<std::invoke_result_t<decltype(a0)&, T1 &>> {
+    return a1.template map<std::invoke_result_t<decltype(a0)&, T1 &>>(
+        std::forward<decltype(a0)>(a0));
+  }};
   static List<Bool_> test1(const List<Nat> &l);
   static List<Nat> test2(const List<Bool_> &l);
 };

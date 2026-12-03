@@ -152,17 +152,15 @@ Comparison BinNat::compare(const N &n, const N &m) {
   if (std::holds_alternative<N::N0>(n.v())) {
     if (std::holds_alternative<N::N0>(m.v())) {
       return Comparison::EQ;
-    } else {
-      return Comparison::LT;
     }
+    return Comparison::LT;
   } else {
     const auto &[n_] = std::get<N::Npos>(n.v());
     if (std::holds_alternative<N::N0>(m.v())) {
       return Comparison::GT;
-    } else {
-      const auto &[m_] = std::get<N::Npos>(m.v());
-      return Pos::compare(n_, m_);
     }
+    const auto &[m_] = std::get<N::Npos>(m.v());
+    return Pos::compare(n_, m_);
   }
 }
 
@@ -181,17 +179,15 @@ bool BinNat::eqb(const N &n, const N &m) {
   if (std::holds_alternative<N::N0>(n.v())) {
     if (std::holds_alternative<N::N0>(m.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   } else {
     const auto &[p] = std::get<N::Npos>(n.v());
     if (std::holds_alternative<N::N0>(m.v())) {
       return false;
-    } else {
-      const auto &[q] = std::get<N::Npos>(m.v());
-      return Pos::eqb(p, q);
     }
+    const auto &[q] = std::get<N::Npos>(m.v());
+    return Pos::eqb(p, q);
   }
 }
 
@@ -313,10 +309,9 @@ bool SelfComparisonWerror::pos_lt_self(const Positive &) { return false; }
 bool SelfComparisonWerror::rec_arg(const List<uint64_t> &l, uint64_t, bool b) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return b;
-  } else {
-    const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
-    return rec_arg(*r, 0, true);
   }
+  const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
+  return rec_arg(*r, 0, true);
 }
 
 bool SelfComparisonWerror::proj_le_self(const SelfComparisonWerror::pt &) {

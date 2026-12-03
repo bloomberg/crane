@@ -4,7 +4,9 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -12,7 +14,7 @@ struct Nat {
   static bool even(uint64_t n);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -40,6 +42,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -81,31 +91,10 @@ struct FixStateThreading {
   static std::pair<uint64_t, uint64_t> sum_with_acc(const List<uint64_t> &l,
                                                     uint64_t acc);
   static inline const std::pair<List<uint64_t>, uint64_t> test_rev =
-      reverse_count(
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(
-                  UINT64_C(2),
-                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
-          List<uint64_t>::nil());
+      reverse_count(List<uint64_t>::of({1, 2, 3}), List<uint64_t>::nil());
   static inline const std::pair<List<uint64_t>, List<uint64_t>> test_ce =
-      collect_odds_evens(
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(
-                  UINT64_C(2),
-                  List<uint64_t>::cons(
-                      UINT64_C(3),
-                      List<uint64_t>::cons(
-                          UINT64_C(4), List<uint64_t>::cons(
-                                           UINT64_C(5),
-                                           List<uint64_t>::nil()))))),
-          List<uint64_t>::nil(), List<uint64_t>::nil());
-  static inline const std::pair<uint64_t, uint64_t> test_sum = sum_with_acc(
-      List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(UINT64_C(30), List<uint64_t>::nil()))),
-      0);
+      collect_odds_evens(List<uint64_t>::of({1, 2, 3, 4, 5}),
+                         List<uint64_t>::nil(), List<uint64_t>::nil());
+  static inline const std::pair<uint64_t, uint64_t> test_sum =
+      sum_with_acc(List<uint64_t>::of({10, 20, 30}), 0);
 };

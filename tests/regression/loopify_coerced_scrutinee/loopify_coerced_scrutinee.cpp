@@ -2,7 +2,7 @@
 
 crane::obj
 LoopifyCoercedScrutinee::eval(const LoopifyCoercedScrutinee::expr &e) {
-  // Explicit stack for the non-tail recursion of eval.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyCoercedScrutinee::expr *e;
   };
@@ -21,9 +21,8 @@ LoopifyCoercedScrutinee::eval(const LoopifyCoercedScrutinee::expr &e) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [e_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyCoercedScrutinee::expr &e = *std::get<_call>(_popped).e;
       _stack.pop_back();
-      const LoopifyCoercedScrutinee::expr &e = *e_ptr;
       if (std::holds_alternative<LoopifyCoercedScrutinee::expr::Lit>(e.v())) {
         const auto &[n] = std::get<LoopifyCoercedScrutinee::expr::Lit>(e.v());
         _result = std::move(n);
@@ -44,10 +43,11 @@ LoopifyCoercedScrutinee::eval(const LoopifyCoercedScrutinee::expr &e) {
         _stack.emplace_back(_call{n.get()});
       }
     } else if (std::holds_alternative<_after_first_eval>(_popped)) {
-      auto [t_ptr, f_ptr] = std::move(std::get<_after_first_eval>(_popped));
+      const LoopifyCoercedScrutinee::expr &t =
+          *std::get<_after_first_eval>(_popped).t;
+      const LoopifyCoercedScrutinee::expr &f =
+          *std::get<_after_first_eval>(_popped).f;
       _stack.pop_back();
-      const LoopifyCoercedScrutinee::expr &t = *t_ptr;
-      const LoopifyCoercedScrutinee::expr &f = *f_ptr;
       if (crane::any_cast<bool>(std::move(_result))) {
         _stack.emplace_back(_call{&t});
       } else {
@@ -67,10 +67,10 @@ LoopifyCoercedScrutinee::expr LoopifyCoercedScrutinee::nest(uint64_t n) {
   std::optional<LoopifyCoercedScrutinee::expr> _root{};
   std::shared_ptr<LoopifyCoercedScrutinee::expr> *_write = nullptr;
   while (n != 0) {
-    uint64_t m = n - 1;
+    --n;
     auto _cell = LoopifyCoercedScrutinee::expr::Ite(
         std::make_shared<LoopifyCoercedScrutinee::expr>(
-            expr::iszero(expr::lit(m + 1))),
+            expr::iszero(expr::lit(n + 1))),
         std::make_shared<LoopifyCoercedScrutinee::expr>(expr::lit(UINT64_C(1))),
         nullptr);
     LoopifyCoercedScrutinee::expr &_node =
@@ -78,8 +78,6 @@ LoopifyCoercedScrutinee::expr LoopifyCoercedScrutinee::nest(uint64_t n) {
                        std::move(_cell)))
                : _root.emplace(std::move(_cell));
     _write = &std::get<LoopifyCoercedScrutinee::expr::Ite>(_node.v_mut()).a2;
-    n = m;
-    continue;
   }
   auto _value = expr::lit(UINT64_C(7));
   (_write ? *(*_write = std::make_shared<LoopifyCoercedScrutinee::expr>(

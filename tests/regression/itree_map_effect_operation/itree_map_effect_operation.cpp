@@ -1,13 +1,13 @@
 #include "itree_map_effect_operation.h"
 
 uint64_t ITreeMapEffectOperation::is_set(const std::string &name) {
-  auto _once1 = [](const std::optional<std::string> &o) -> uint64_t {
+  auto f = [](const std::optional<std::string> &o) -> uint64_t {
     if (o.has_value()) {
       return 1;
     }
     return 0;
   };
-  return std::move(_once1)([&]() -> std::optional<std::string> {
+  return std::move(f)([&]() -> std::optional<std::string> {
     auto *v = std::getenv(name.c_str());
     return v ? std::optional<std::string>(v) : std::optional<std::string>();
   }());

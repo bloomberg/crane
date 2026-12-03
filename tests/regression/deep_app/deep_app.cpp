@@ -2,7 +2,6 @@
 
 DeepApp::mylist<uint64_t> DeepApp::build(uint64_t n,
                                          DeepApp::mylist<uint64_t> acc) {
-  // Tail recursion as a loop.
   DeepApp::mylist<uint64_t> cur_acc = std::move(acc);
   while (n != 0) {
     uint64_t n_ = n - 1;
@@ -25,8 +24,7 @@ DeepApp::append_lists(const DeepApp::mylist<uint64_t> &l1,
 uint64_t DeepApp::head_or_zero(const DeepApp::mylist<uint64_t> &l) {
   if (std::holds_alternative<DeepApp::mylist<uint64_t>::Mynil>(l.v())) {
     return 0;
-  } else {
-    const auto &[x, _] = std::get<DeepApp::mylist<uint64_t>::Mycons>(l.v());
-    return x;
   }
+  const auto &[x, _] = std::get<DeepApp::mylist<uint64_t>::Mycons>(l.v());
+  return x;
 }

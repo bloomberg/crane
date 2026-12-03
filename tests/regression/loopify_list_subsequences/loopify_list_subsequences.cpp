@@ -8,26 +8,22 @@ LoopifyListSubsequences::map_cons_helper(uint64_t x,
   std::optional<List<List<uint64_t>>> _root{};
   std::shared_ptr<List<List<uint64_t>>> *_write = nullptr;
   const List<List<uint64_t>> *cur_ll = &ll;
-  while (true) {
-    if (std::holds_alternative<List<List<uint64_t>>::Nil>(cur_ll->v())) {
-      auto _value = List<List<uint64_t>>::nil();
-      (_write ? *(*_write =
-                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[t, ts] = std::get<List<List<uint64_t>>::Cons>(cur_ll->v());
-      auto _cell =
-          List<List<uint64_t>>::Cons(List<uint64_t>::cons(x, t), nullptr);
-      List<List<uint64_t>> &_node =
-          _write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-      cur_ll = ts.get();
-      continue;
-    }
+  while (const auto *c =
+             std::get_if<List<List<uint64_t>>::Cons>(&cur_ll->v())) {
+    const auto &[t, ts] = *c;
+    auto _cell =
+        List<List<uint64_t>>::Cons(List<uint64_t>::cons(x, t), nullptr);
+    List<List<uint64_t>> &_node =
+        _write ? *(*_write =
+                       std::make_shared<List<List<uint64_t>>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_ll = ts.get();
   }
+  auto _value = List<List<uint64_t>>::nil();
+  (_write ? *(*_write =
+                  std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
@@ -37,32 +33,27 @@ List<List<uint64_t>> LoopifyListSubsequences::tails(const List<uint64_t> &l) {
   std::optional<List<List<uint64_t>>> _root{};
   std::shared_ptr<List<List<uint64_t>>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<List<uint64_t>>::cons(List<uint64_t>::nil(),
-                                               List<List<uint64_t>>::nil());
-      (_write ? *(*_write =
-                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[_, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto _cell = List<List<uint64_t>>::Cons(*cur_l, nullptr);
-      List<List<uint64_t>> &_node =
-          _write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-      cur_l = xs.get();
-      continue;
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[_, xs] = *c;
+    auto _cell = List<List<uint64_t>>::Cons(*cur_l, nullptr);
+    List<List<uint64_t>> &_node =
+        _write ? *(*_write =
+                       std::make_shared<List<List<uint64_t>>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_l = xs.get();
   }
+  auto _value = List<List<uint64_t>>::cons(List<uint64_t>::nil(),
+                                           List<List<uint64_t>>::nil());
+  (_write ? *(*_write =
+                  std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 List<List<uint64_t>>
 LoopifyListSubsequences::inits_fuel(uint64_t fuel, const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of inits_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
     uint64_t fuel;
@@ -79,9 +70,9 @@ LoopifyListSubsequences::inits_fuel(uint64_t fuel, const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr, fuel] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
+      auto [_, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (fuel == 0) {
         _result = List<List<uint64_t>>::cons(List<uint64_t>::nil(),
                                              List<List<uint64_t>>::nil());
@@ -123,26 +114,20 @@ List<uint64_t> LoopifyListSubsequences::init_list(const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv = *xs;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
-        auto _value = List<uint64_t>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        auto _cell = List<uint64_t>::Cons(x, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        continue;
-      }
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
+      auto _value = List<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    auto _cell = List<uint64_t>::Cons(x, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = xs.get();
   }
   return std::move(*_root);
 }
@@ -154,66 +139,50 @@ List<uint64_t> LoopifyListSubsequences::snoc(const List<uint64_t> &l,
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<uint64_t>::cons(x, List<uint64_t>::nil());
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[h, t] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto _cell = List<uint64_t>::Cons(h, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = t.get();
-      continue;
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[h, t] = *c;
+    auto _cell = List<uint64_t>::Cons(h, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = t.get();
   }
+  auto _value = List<uint64_t>::cons(x, List<uint64_t>::nil());
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t LoopifyListSubsequences::last_elem(const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return 0;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv = *xs;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
-        return x;
-      } else {
-        cur_l = xs.get();
-      }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
+      return x;
     }
+    cur_l = xs.get();
   }
+  return 0;
 }
 
 uint64_t LoopifyListSubsequences::nth_elem(uint64_t n,
                                            const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return 0;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (n == 0) {
-        return x;
-      }
-      cur_l = xs.get();
-      n = std::sub_sat(n, UINT64_C(1));
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (n == 0) {
+      return x;
     }
+    cur_l = xs.get();
+    n = std::sub_sat(n, UINT64_C(1));
   }
+  return 0;
 }
 
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifyListSubsequences::split_at(uint64_t n, const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of split_at.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
     uint64_t n;
@@ -230,9 +199,9 @@ LoopifyListSubsequences::split_at(uint64_t n, const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr, n] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
+      auto [_, n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (n == 0) {
         _result = std::make_pair(List<uint64_t>::nil(), l);
       } else {

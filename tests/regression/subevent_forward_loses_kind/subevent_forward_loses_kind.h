@@ -10,12 +10,12 @@
 #include <utility>
 #include <variant>
 
-/// unit is a singleton datatype with sole inhabitant `tt`
+/// `unit` is a singleton datatype with sole inhabitant `tt`.
 enum class Unit { TT };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -72,7 +72,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,17 +96,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -159,24 +158,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = Nat::o();
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        cur = l_.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      auto _cell = typename Nat::S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
+      cur = l_.get();
     }
+    auto _value = Nat::o();
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -188,7 +180,7 @@ template <typename A> struct UBE {
   // ACCESSORS
   UBE<A> clone() const { return {a0}; }
 
-  template <typename CraneU> operator UBE<CraneU>() const { return {a0}; }
+  template <typename U> operator UBE<U>() const { return {a0}; }
 
   // CREATORS
   static UBE<A> throwub(Unit a0) { return {a0}; }
@@ -209,8 +201,7 @@ typename SubI::template G<X> inj(typename SubI::template F<X> x) {
   return SubI::template inj<X>(std::move(x));
 }
 
-template <typename E = void, typename B, typename CraneP0>
-List<B> trigger_cast(CraneP0) {
+template <typename E = void, typename B, typename P0> List<B> trigger_cast(P0) {
   return List<B>::nil();
 }
 
@@ -221,12 +212,10 @@ struct SubeventForwardLosesKind {
   }
 
   struct sub_refl {
-    template <typename CraneA0> using F = UBE<CraneA0>;
-    template <typename CraneA0> using G = UBE<CraneA0>;
+    template <typename A0> using F = UBE<A0>;
+    template <typename A0> using G = UBE<A0>;
 
-    template <typename CraneA0> static UBE<CraneA0> inj(UBE<CraneA0> e) {
-      return e;
-    }
+    template <typename A0> static UBE<A0> inj(UBE<A0> e) { return e; }
   };
 
   static_assert(Sub<sub_refl>);

@@ -19,14 +19,14 @@ struct TwiceCurriedSlotFlatArgs {
     return y;
   }
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A> &&
-             std::is_invocable_r_v<A, F0 &, const A &>
-  static A twice(F0 &&f, const A &x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A twice(F &&f, const A &x) {
     return f(f(x));
   }
 
-  template <typename F0> static uint64_t h(F0 &&, uint64_t) { return 4; }
+  template <typename F> static uint64_t h(F &&, uint64_t) { return 4; }
 
   static inline const uint64_t d = []() {
     return twice<crane::fn<uint64_t(uint64_t)>>(

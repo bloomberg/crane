@@ -71,9 +71,9 @@ struct LoopifyPairs {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P list_rect(P f, F1 &&f0, const list<A> &l) {
-    // Explicit stack for the non-tail recursion of list_rect.
+  template <typename A, typename P, typename F>
+  static P list_rect(P f, F &&f0, const list<A> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
     };
@@ -90,9 +90,8 @@ struct LoopifyPairs {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<A> &l = *l_ptr;
         if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
           _result = f;
         } else {
@@ -109,15 +108,15 @@ struct LoopifyPairs {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P list_rec(P f, F1 &&f0, const list<A> &l) {
+  template <typename A, typename P, typename F>
+  static P list_rec(P f, F &&f0, const list<A> &l) {
     return list_rect<A, P>(std::move(f), f0, l);
   }
 
   /// `partition p l` splits into (satisfies p, doesn't satisfy p).
-  template <typename A, typename F0>
-  static std::pair<list<A>, list<A>> partition(F0 &&p, const list<A> &l) {
-    // Explicit stack for the non-tail recursion of partition.
+  template <typename A, typename F>
+  static std::pair<list<A>, list<A>> partition(F &&p, const list<A> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
     };
@@ -133,9 +132,8 @@ struct LoopifyPairs {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<A> &l = *l_ptr;
         if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
           _result = std::make_pair(list<A>::nil(), list<A>::nil());
         } else {
@@ -163,7 +161,7 @@ struct LoopifyPairs {
   static std::pair<list<uint64_t>, list<uint64_t>>
   unzip(const list<std::pair<uint64_t, uint64_t>> &l);
 
-  /// LoopifyPairs::zip combines two lists into pairs.
+  /// `LoopifyPairs::zip` combines two lists into pairs.
   template <typename A, typename B>
   static list<std::pair<A, B>> zip(const list<A> &l1, const list<B> &l2) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -179,34 +177,30 @@ struct LoopifyPairs {
                         std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l1->v());
-        if (std::holds_alternative<typename list<B>::Nil>(cur_l2->v())) {
-          auto _value = list<std::pair<A, B>>::nil();
-          (_write ? *(*_write = std::make_shared<list<std::pair<A, B>>>(
-                          std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[y, ys] = std::get<typename list<B>::Cons>(cur_l2->v());
-          auto _cell = typename list<std::pair<A, B>>::Cons(
-              std::make_pair(x, y), nullptr);
-          list<std::pair<A, B>> &_node = _write
-              ? *(*_write =
-                      std::make_shared<list<std::pair<A, B>>>(std::move(_cell)))
-              : _root.emplace(std::move(_cell));
-          _write =
-              &std::get<typename list<std::pair<A, B>>::Cons>(_node.v_mut()).l;
-          cur_l2 = ys.get();
-          cur_l1 = xs.get();
-          continue;
-        }
       }
+      const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l1->v());
+      if (std::holds_alternative<typename list<B>::Nil>(cur_l2->v())) {
+        auto _value = list<std::pair<A, B>>::nil();
+        (_write ? *(*_write = std::make_shared<list<std::pair<A, B>>>(
+                        std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      }
+      const auto &[y, ys] = std::get<typename list<B>::Cons>(cur_l2->v());
+      auto _cell =
+          typename list<std::pair<A, B>>::Cons(std::make_pair(x, y), nullptr);
+      list<std::pair<A, B>> &_node =
+          _write ? *(*_write = std::make_shared<list<std::pair<A, B>>>(
+                         std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename list<std::pair<A, B>>::Cons>(_node.v_mut()).l;
+      cur_l2 = ys.get();
+      cur_l1 = xs.get();
     }
     return std::move(*_root);
   }
 
-  /// LoopifyPairs::zip3 combines three lists.
+  /// `LoopifyPairs::zip3` combines three lists.
   template <typename A, typename B, typename C>
   static list<std::pair<A, std::pair<B, C>>>
   zip3(const list<A> &l1, const list<B> &l2, const list<C> &l3) {
@@ -225,44 +219,39 @@ struct LoopifyPairs {
                             std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l1->v());
-        if (std::holds_alternative<typename list<B>::Nil>(cur_l2->v())) {
-          auto _value = list<std::pair<A, std::pair<B, C>>>::nil();
-          (_write ? *(*_write =
-                          std::make_shared<list<std::pair<A, std::pair<B, C>>>>(
-                              std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[y, ys] = std::get<typename list<B>::Cons>(cur_l2->v());
-          if (std::holds_alternative<typename list<C>::Nil>(cur_l3->v())) {
-            auto _value = list<std::pair<A, std::pair<B, C>>>::nil();
-            (_write ? *(*_write = std::make_shared<
-                            list<std::pair<A, std::pair<B, C>>>>(
-                            std::move(_value)))
-                    : _root.emplace(std::move(_value)));
-            break;
-          } else {
-            const auto &[z, zs] = std::get<typename list<C>::Cons>(cur_l3->v());
-            auto _cell = typename list<std::pair<A, std::pair<B, C>>>::Cons(
-                std::make_pair(x, std::make_pair(y, z)), nullptr);
-            list<std::pair<A, std::pair<B, C>>> &_node = _write
-                ? *(*_write =
-                        std::make_shared<list<std::pair<A, std::pair<B, C>>>>(
-                            std::move(_cell)))
-                : _root.emplace(std::move(_cell));
-            _write =
-                &std::get<typename list<std::pair<A, std::pair<B, C>>>::Cons>(
-                    _node.v_mut())
-                    .l;
-            cur_l3 = zs.get();
-            cur_l2 = ys.get();
-            cur_l1 = xs.get();
-            continue;
-          }
-        }
       }
+      const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l1->v());
+      if (std::holds_alternative<typename list<B>::Nil>(cur_l2->v())) {
+        auto _value = list<std::pair<A, std::pair<B, C>>>::nil();
+        (_write ? *(*_write =
+                        std::make_shared<list<std::pair<A, std::pair<B, C>>>>(
+                            std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      }
+      const auto &[y, ys] = std::get<typename list<B>::Cons>(cur_l2->v());
+      if (std::holds_alternative<typename list<C>::Nil>(cur_l3->v())) {
+        auto _value = list<std::pair<A, std::pair<B, C>>>::nil();
+        (_write ? *(*_write =
+                        std::make_shared<list<std::pair<A, std::pair<B, C>>>>(
+                            std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      }
+      const auto &[z, zs] = std::get<typename list<C>::Cons>(cur_l3->v());
+      auto _cell = typename list<std::pair<A, std::pair<B, C>>>::Cons(
+          std::make_pair(x, std::make_pair(y, z)), nullptr);
+      list<std::pair<A, std::pair<B, C>>> &_node = _write
+          ? *(*_write = std::make_shared<list<std::pair<A, std::pair<B, C>>>>(
+                  std::move(_cell)))
+          : _root.emplace(std::move(_cell));
+      _write =
+          &std::get<typename list<std::pair<A, std::pair<B, C>>>::Cons>(
+              _node.v_mut())
+              .l;
+      cur_l3 = zs.get();
+      cur_l2 = ys.get();
+      cur_l1 = xs.get();
     }
     return std::move(*_root);
   }
@@ -270,7 +259,7 @@ struct LoopifyPairs {
   /// `split_at n l` splits at position n.
   template <typename A>
   static std::pair<list<A>, list<A>> split_at(uint64_t n, const list<A> &l) {
-    // Explicit stack for the non-tail recursion of split_at.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
       uint64_t n;
@@ -287,9 +276,9 @@ struct LoopifyPairs {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr, n] = std::move(std::get<_call>(_popped));
+        const list<A> &l = *std::get<_call>(_popped).l;
+        auto [_, n] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const list<A> &l = *l_ptr;
         if (n == 0) {
           _result = std::make_pair(list<A>::nil(), l);
         } else {
@@ -313,10 +302,10 @@ struct LoopifyPairs {
     return _result;
   }
 
-  /// LoopifyPairs::swizzle separates into even/odd positions.
+  /// `LoopifyPairs::swizzle` separates into even/odd positions.
   template <typename A>
   static std::pair<list<A>, list<A>> swizzle(const list<A> &l) {
-    // Explicit stack for the non-tail recursion of swizzle.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
     };
@@ -333,19 +322,17 @@ struct LoopifyPairs {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<A> &l = *l_ptr;
         if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
           _result = std::make_pair(list<A>::nil(), list<A>::nil());
         } else {
           const auto &[x, l0] = std::get<typename list<A>::Cons>(l.v());
-          auto &&_sv0 = *l0;
-          if (std::holds_alternative<typename list<A>::Nil>(_sv0.v())) {
+          if (std::holds_alternative<typename list<A>::Nil>(l0->v())) {
             _result = std::make_pair(list<A>::cons(x, list<A>::nil()),
                                      list<A>::nil());
           } else {
-            const auto &[y, rest] = std::get<typename list<A>::Cons>(_sv0.v());
+            const auto &[y, rest] = std::get<typename list<A>::Cons>(l0->v());
             _stack.emplace_back(_after_swizzle{x, y});
             _stack.emplace_back(_call{rest.get()});
           }
@@ -362,9 +349,9 @@ struct LoopifyPairs {
   }
 
   /// `span p l` splits at first element not satisfying p.
-  template <typename A, typename F0>
-  static std::pair<list<A>, list<A>> span(F0 &&p, const list<A> &l) {
-    // Explicit stack for the non-tail recursion of span.
+  template <typename A, typename F>
+  static std::pair<list<A>, list<A>> span(F &&p, const list<A> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
     };
@@ -380,9 +367,8 @@ struct LoopifyPairs {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<A> &l = *l_ptr;
         if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
           _result = std::make_pair(list<A>::nil(), list<A>::nil());
         } else {
@@ -411,17 +397,17 @@ struct LoopifyPairs {
   partition3(uint64_t pivot, const list<uint64_t> &l);
   /// `min_max l` finds both min and max in one pass.
   static std::pair<uint64_t, uint64_t> min_max(const list<uint64_t> &l);
-  /// LoopifyPairs::sum_and_count computes both in one pass.
+  /// `LoopifyPairs::sum_and_count` computes both in one pass.
   static std::pair<uint64_t, uint64_t> sum_and_count(const list<uint64_t> &l);
-  /// LoopifyPairs::sum_prod_count triple accumulator.
+  /// `LoopifyPairs::sum_prod_count` triple accumulator.
   static std::pair<uint64_t, std::pair<uint64_t, uint64_t>>
   sum_prod_count(const list<uint64_t> &l);
 
   /// `mapAccumL f acc l` map with accumulator threading.
-  template <typename F0>
+  template <typename F>
   static std::pair<uint64_t, list<uint64_t>>
-  mapAccumL(F0 &&f, uint64_t acc, const list<uint64_t> &l) {
-    // Explicit stack for the non-tail recursion of mapAccumL.
+  mapAccumL(F &&f, uint64_t acc, const list<uint64_t> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<uint64_t> *l;
       uint64_t acc;
@@ -438,9 +424,9 @@ struct LoopifyPairs {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr, acc] = std::move(std::get<_call>(_popped));
+        const list<uint64_t> &l = *std::get<_call>(_popped).l;
+        auto [_, acc] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const list<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<list<uint64_t>::Nil>(l.v())) {
           _result = std::make_pair(acc, list<uint64_t>::nil());
         } else {

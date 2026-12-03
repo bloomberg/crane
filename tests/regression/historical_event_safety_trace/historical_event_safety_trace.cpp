@@ -13,15 +13,14 @@ uint64_t HistoricalEventSafetyTraceCase::event_to_inflow(
   if (std::holds_alternative<
           List<HistoricalEventSafetyTraceCase::InflowRecord>::Nil>(event.v())) {
     return default_inflow;
-  } else {
-    const auto &[rec, rest] =
-        std::get<List<HistoricalEventSafetyTraceCase::InflowRecord>::Cons>(
-            event.v());
-    if (t == rec.ir_timestep) {
-      return rec.ir_inflow_cm;
-    }
-    return event_to_inflow(*rest, default_inflow, t);
   }
+  const auto &[rec, rest] =
+      std::get<List<HistoricalEventSafetyTraceCase::InflowRecord>::Cons>(
+          event.v());
+  if (t == rec.ir_timestep) {
+    return rec.ir_inflow_cm;
+  }
+  return event_to_inflow(*rest, default_inflow, t);
 }
 
 bool HistoricalEventSafetyTraceCase::test_passes(
@@ -34,12 +33,11 @@ bool HistoricalEventSafetyTraceCase::all_tests_pass(
   if (std::holds_alternative<
           List<HistoricalEventSafetyTraceCase::TestResult>::Nil>(results.v())) {
     return true;
-  } else {
-    const auto &[r, rest] =
-        std::get<List<HistoricalEventSafetyTraceCase::TestResult>::Cons>(
-            results.v());
-    return test_passes(r) && all_tests_pass(*rest);
   }
+  const auto &[r, rest] =
+      std::get<List<HistoricalEventSafetyTraceCase::TestResult>::Cons>(
+          results.v());
+  return test_passes(r) && all_tests_pass(*rest);
 }
 
 uint64_t HistoricalEventSafetyTraceCase::stage_from_table(
@@ -47,16 +45,15 @@ uint64_t HistoricalEventSafetyTraceCase::stage_from_table(
     uint64_t out) {
   if (std::holds_alternative<List<std::pair<uint64_t, uint64_t>>::Nil>(tbl.v())) {
     return base_stage;
-  } else {
-    const auto &[p, rest] =
-        std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(tbl.v());
-    const auto &[q, s] = p;
-    uint64_t tail = stage_from_table(*rest, base_stage, out);
-    if (out <= q) {
-      return s;
-    }
-    return std::max(s, tail);
   }
+  const auto &[p, rest] =
+      std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(tbl.v());
+  const auto &[q, s] = p;
+  uint64_t tail = stage_from_table(*rest, base_stage, out);
+  if (out <= q) {
+    return s;
+  }
+  return std::max(s, tail);
 }
 
 uint64_t HistoricalEventSafetyTraceCase::hist_witness_stage(uint64_t out) {
@@ -65,7 +62,7 @@ uint64_t HistoricalEventSafetyTraceCase::hist_witness_stage(uint64_t out) {
 
 uint64_t HistoricalEventSafetyTraceCase::hist_witness_ctrl(
     const HistoricalEventSafetyTraceCase::State &s, uint64_t) {
-  if (UINT64_C(90) <= s.reservoir_level_cm) {
+  if (90 <= s.reservoir_level_cm) {
     return 100;
   }
   return 50;
@@ -73,16 +70,16 @@ uint64_t HistoricalEventSafetyTraceCase::hist_witness_ctrl(
 
 uint64_t HistoricalEventSafetyTraceCase::hoover_controller(
     const HistoricalEventSafetyTraceCase::State &s, uint64_t) {
-  if (UINT64_C(2000) <= s.reservoir_level_cm) {
+  if (2000 <= s.reservoir_level_cm) {
     return 100;
   }
-  if (UINT64_C(1900) <= s.reservoir_level_cm) {
+  if (1900 <= s.reservoir_level_cm) {
     return 75;
   }
-  if (UINT64_C(1800) <= s.reservoir_level_cm) {
+  if (1800 <= s.reservoir_level_cm) {
     return 50;
   }
-  if (UINT64_C(1700) <= s.reservoir_level_cm) {
+  if (1700 <= s.reservoir_level_cm) {
     return 25;
   }
   return 0;
@@ -105,7 +102,7 @@ bool HistoricalEventSafetyTraceCase::witness_test_initial_safe_at(uint64_t h) {
   return run_historical_test(hist_witness_plant, flood_1983_inflows, 0,
                              hist_witness_ctrl, hist_witness_stage,
                              hist_witness_initial, h, 1983)
-             .tr_initial_safe;
+      .tr_initial_safe;
 }
 
 uint64_t
@@ -113,12 +110,12 @@ HistoricalEventSafetyTraceCase::witness_test_peak_level_at(uint64_t h) {
   return run_historical_test(hist_witness_plant, flood_2011_inflows, 0,
                              hist_witness_ctrl, hist_witness_stage,
                              hist_witness_initial, h, 2011)
-             .tr_max_level;
+      .tr_max_level;
 }
 
 uint64_t
 HistoricalEventSafetyTraceCase::hoover_controller_sample(uint64_t level) {
-  return hoover_controller(State{level, UINT64_C(20), UINT64_C(0)}, 0);
+  return hoover_controller(State{level, 20, 0}, 0);
 }
 
 uint64_t HistoricalEventSafetyTraceCase::hoover_stage_sample(uint64_t out) {

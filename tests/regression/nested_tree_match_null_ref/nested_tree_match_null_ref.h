@@ -1,17 +1,15 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
 #include "crane_variant.h"
 #include "lazy.h"
 #include "shared_variant.h"
 #include "small_vector.h"
 #include <concepts>
 #include <cstdint>
-#include <stdexcept>
 #include <utility>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -34,28 +32,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (crane::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                crane::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? crane::shared_box<List<A>>::make(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -144,7 +120,7 @@ struct NestedTreeMatchNullRef {
     uint64_t tree_obs() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_obs.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -169,11 +145,10 @@ struct NestedTreeMatchNullRef {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = 1;
           } else {
-            const auto &[l, v, r] = crane::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_obs{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -188,21 +163,21 @@ struct NestedTreeMatchNullRef {
           auto [v, tree_obs_result] =
               std::move(crane::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          auto _once1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
-          _result = _once1 % UINT64_C(10007);
+          auto add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
+          _result = add1 % UINT64_C(10007);
         }
       }
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -230,11 +205,10 @@ struct NestedTreeMatchNullRef {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = crane::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -247,10 +221,10 @@ struct NestedTreeMatchNullRef {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *crane::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(crane::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -260,7 +234,7 @@ struct NestedTreeMatchNullRef {
   };
 
   struct sz_tree {
-    static uint64_t sz(tree a0) { return a0.tree_obs(); }
+    static uint64_t sz(tree t) { return t.tree_obs(); }
   };
 
   static_assert(Sz<sz_tree, tree>);
@@ -289,34 +263,6 @@ struct NestedTreeMatchNullRef {
 
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    ptree(const ptree<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (crane::holds_alternative<typename ptree<CraneU>::PLeaf>(
-                    _other.v())) {
-              return PLeaf{};
-            } else {
-              const auto &[a0, a1, a2] =
-                  crane::get<typename ptree<CraneU>::PNode>(_other.v());
-              return PNode{
-                  a0 ? crane::shared_box<ptree<A>>::make(
-                           crane_convert<ptree<A>>(*a0))
-                     : nullptr,
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a1);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  a2 ? crane::shared_box<ptree<A>>::make(
-                           crane_convert<ptree<A>>(*a2))
-                     : nullptr};
-            }
-          }()) {}
-
     static ptree<A> pleaf() { return ptree<A>(PLeaf{}); }
 
     static ptree<A> pnode(ptree<A> a0, A a1, ptree<A> a2) {
@@ -342,14 +288,14 @@ struct NestedTreeMatchNullRef {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 ptree_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rec(T1 f, F &&f0) const {
       return this->template ptree_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ptree_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rect(T1 f, F &&f0) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of ptree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -377,12 +323,10 @@ struct NestedTreeMatchNullRef {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (crane::holds_alternative<PLeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[p0, y, p1] =
-                crane::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[p0, y, p1] = crane::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_rect{p0, y, p1.get()});
             _stack.emplace_back(_call{p0.get()});
           }
@@ -395,10 +339,11 @@ struct NestedTreeMatchNullRef {
               std::move(p0), std::move(y), &p1, std::move(_result)});
           _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto [p0, y, p1_ptr, ptree_rect_result] =
+          const ptree<A> &p1 =
+              *crane::get<_after_second_ptree_rect>(_popped).p1;
+          auto [p0, y, _, ptree_rect_result] =
               std::move(crane::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          const ptree<A> &p1 = *p1_ptr;
           _result =
               f0(*p0, std::move(ptree_rect_result), y, p1, std::move(_result));
         }
@@ -409,9 +354,9 @@ struct NestedTreeMatchNullRef {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -460,17 +405,15 @@ struct NestedTreeMatchNullRef {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
     static const auto k =
-        crane::immortal(tree::node(tree::leaf(), UINT64_C(0), tree::leaf()));
+        crane::immortal(tree::node(tree::leaf(), 0, tree::leaf()));
     auto _cs = []() {
-      r3 rr23 = r3{UINT64_C(0), List<uint64_t>::nil(), true};
+      r3 rr23 = r3{0, List<uint64_t>::nil(), true};
       return r3{rr23.ra, List<uint64_t>::nil(), !rr23.rc};
     }();
     uint64_t ma25 = std::move(_cs).ra;
-    crane::obj _x = std::move(_cs).rb;
-    crane::obj _x0 = std::move(_cs).rc;
     tree tr30 = tree::node(tree::leaf(), ma25, tree::leaf());
     return tree::node(
-        crane::holds_alternative<tree::Leaf>(tr30.v()) ? tree::leaf() : k,
-        UINT64_C(0), tr30);
+        crane::holds_alternative<tree::Leaf>(tr30.v()) ? tree::leaf() : k, 0,
+        tr30);
   }());
 };

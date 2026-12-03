@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -107,12 +107,12 @@ struct SumDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0> static P t_rect(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rect(F &&f, const t &t0) {
     const auto &[s] = std::get<t::N>(t0.v());
     return f(*s);
   }
 
-  template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
     return t_rect<P>(f, t0);
   }
 

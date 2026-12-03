@@ -1,7 +1,7 @@
 #include "loopify_numeric_misc.h"
 
 uint64_t LoopifyNumericMisc::sum_abs(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of sum_abs.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -17,9 +17,8 @@ uint64_t LoopifyNumericMisc::sum_abs(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -37,7 +36,7 @@ uint64_t LoopifyNumericMisc::sum_abs(const List<uint64_t> &l) {
 }
 
 uint64_t LoopifyNumericMisc::alternating_ops(uint64_t n) {
-  // Explicit stack for the non-tail recursion of alternating_ops.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -85,51 +84,33 @@ uint64_t LoopifyNumericMisc::alternating_ops(uint64_t n) {
 }
 
 uint64_t LoopifyNumericMisc::count_even(const List<uint64_t> &l) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x % 2 == 0) {
-        ++_pending;
-      }
-      cur_l = xs.get();
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (x % 2 == 0) {
+      ++_pending;
     }
+    cur_l = xs.get();
   }
+  return _pending;
 }
 
 uint64_t LoopifyNumericMisc::count_odd(const List<uint64_t> &l) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x % 2 == 1) {
-        ++_pending;
-      }
-      cur_l = xs.get();
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (x % 2 == 1) {
+      ++_pending;
     }
+    cur_l = xs.get();
   }
+  return _pending;
 }
 
 uint64_t LoopifyNumericMisc::product(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of product.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -145,9 +126,8 @@ uint64_t LoopifyNumericMisc::product(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 1;
       } else {
@@ -165,7 +145,7 @@ uint64_t LoopifyNumericMisc::product(const List<uint64_t> &l) {
 }
 
 uint64_t LoopifyNumericMisc::sum_of_squares(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of sum_of_squares.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -181,9 +161,8 @@ uint64_t LoopifyNumericMisc::sum_of_squares(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -208,7 +187,7 @@ uint64_t LoopifyNumericMisc::max_two(uint64_t a, uint64_t b) {
 }
 
 uint64_t LoopifyNumericMisc::list_max(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of list_max.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -224,15 +203,13 @@ uint64_t LoopifyNumericMisc::list_max(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
         const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
-        auto &&_sv = *xs;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
           _result = std::move(x);
         } else {
           _stack.emplace_back(_after_list_max{x});
@@ -249,7 +226,7 @@ uint64_t LoopifyNumericMisc::list_max(const List<uint64_t> &l) {
 }
 
 uint64_t LoopifyNumericMisc::list_min(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of list_min.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -265,15 +242,13 @@ uint64_t LoopifyNumericMisc::list_min(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
         const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
-        auto &&_sv = *xs;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
           _result = std::move(x);
         } else {
           _stack.emplace_back(_after_list_min{x});

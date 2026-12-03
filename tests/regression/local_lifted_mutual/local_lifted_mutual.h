@@ -5,11 +5,13 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -69,24 +79,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -98,8 +98,8 @@ public:
 /// reaches itself. A partner passed a closure that flows back is
 /// `local_lifted_mutual_closure_back`.
 struct LocalLiftedMutual {
-  template <typename T1, typename F0>
-  static uint64_t run_crane_f(F0 &&h, const T1 y, const uint64_t n0,
+  template <typename T1, typename F>
+  static uint64_t run_crane_f(F &&h, const T1 y, const uint64_t n0,
                               const uint64_t k) {
     if (n0 == 0) {
       return h(y);
@@ -108,8 +108,8 @@ struct LocalLiftedMutual {
     return run_crane_g<T1>(h, y, m, k) + 1;
   }
 
-  template <typename T1, typename F0>
-  static uint64_t run_crane_g(F0 &&h, const T1 x, const uint64_t n0,
+  template <typename T1, typename F>
+  static uint64_t run_crane_g(F &&h, const T1 x, const uint64_t n0,
                               const uint64_t k) {
     if (n0 == 0) {
       return h(x) + k;

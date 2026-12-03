@@ -5,39 +5,34 @@ SharedVariantBasic::insert(uint64_t k, uint64_t v,
                            const SharedVariantBasic::tree &t) {
   if (crane::holds_alternative<SharedVariantBasic::tree::Leaf>(t.v())) {
     return tree::node(tree::leaf(), k, v, tree::leaf());
-  } else {
-    const auto &[l, k_, v_, r] =
-        crane::get<SharedVariantBasic::tree::Node>(t.v());
-    if (k < k_) {
-      return tree::node(insert(k, v, *l), k_, v_, *r);
-    }
-    return k_ < k ? tree::node(*l, k_, v_, insert(k, v, *r))
-                  : tree::node(*l, k, v, *r);
   }
+  const auto &[l, k_, v_, r] =
+      crane::get<SharedVariantBasic::tree::Node>(t.v());
+  if (k < k_) {
+    return tree::node(insert(k, v, *l), k_, v_, *r);
+  }
+  return k_ < k ? tree::node(*l, k_, v_, insert(k, v, *r))
+                : tree::node(*l, k, v, *r);
 }
 
 std::optional<uint64_t>
 SharedVariantBasic::find(uint64_t k, const SharedVariantBasic::tree &t) {
   if (crane::holds_alternative<SharedVariantBasic::tree::Leaf>(t.v())) {
     return std::optional<uint64_t>();
-  } else {
-    const auto &[l, k_, v, r] =
-        crane::get<SharedVariantBasic::tree::Node>(t.v());
-    if (k < k_) {
-      return find(k, *l);
-    }
-    return k_ < k ? find(k, *r) : std::make_optional<uint64_t>(v);
   }
+  const auto &[l, k_, v, r] = crane::get<SharedVariantBasic::tree::Node>(t.v());
+  if (k < k_) {
+    return find(k, *l);
+  }
+  return k_ < k ? find(k, *r) : std::make_optional<uint64_t>(v);
 }
 
 uint64_t SharedVariantBasic::size(const SharedVariantBasic::tree &t) {
   if (crane::holds_alternative<SharedVariantBasic::tree::Leaf>(t.v())) {
     return 0;
-  } else {
-    const auto &[l, _, _, r] =
-        crane::get<SharedVariantBasic::tree::Node>(t.v());
-    return 1 + size(*l) + size(*r);
   }
+  const auto &[l, _, _, r] = crane::get<SharedVariantBasic::tree::Node>(t.v());
+  return 1 + size(*l) + size(*r);
 }
 
 List<uint64_t> SharedVariantBasic::bump(const List<uint64_t> &l) {
@@ -62,7 +57,6 @@ List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
     _write = &crane::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     --len;
     ++start;
-    continue;
   }
   auto _value = List<uint64_t>::nil();
   (_write ? *(*_write =

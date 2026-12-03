@@ -14,7 +14,7 @@
 #include <variant>
 
 /// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
-/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`.
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -33,9 +33,9 @@ template <typename A, typename B> struct Prod {
 };
 
 struct Nat {
-  /// nat is the datatype of natural numbers built from `O` and successor `S`;
-  /// note that the constructor name is the letter O. Numbers in nat can be
-  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+  /// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+  /// note that the constructor name is the letter O. Numbers in `nat` can be
+  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
   struct nat {
     // TYPES
     struct O {};
@@ -94,40 +94,33 @@ struct Nat {
     const variant_t &v() const { return v_; }
 
     Nat::nat modulo(const Nat::nat &y) const {
-      if (std::holds_alternative<Nat::nat::O>(y.v())) {
+      if (std::holds_alternative<O>(y.v())) {
         return *this;
-      } else {
-        const auto &[y_] = std::get<Nat::nat::S>(y.v());
-        return y_->sub(Nat::divmod(*this, *y_, Nat::nat::o(), *y_).snd());
       }
+      const auto &[y_] = std::get<S>(y.v());
+      return y_->sub(Nat::divmod(*this, *y_, Nat::nat::o(), *y_).snd());
     }
 
-    /// Truncated subtraction: `n-m` is `0` if `n<=m`
+    /// Truncated subtraction: `n-m` is `0` if `n<=m`.
     Nat::nat sub(const Nat::nat &m) const {
-      // Tail recursion as a loop.
       const Nat::nat *cur = this;
       const Nat::nat *cur_m = &m;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<Nat::nat::O>(_sv.v())) {
+      while (const auto *s = std::get_if<S>(&cur->v())) {
+        const auto &[k] = *s;
+        if (std::holds_alternative<O>(cur_m->v())) {
           return *cur;
-        } else {
-          const auto &[k] = std::get<Nat::nat::S>(_sv.v());
-          if (std::holds_alternative<Nat::nat::O>(cur_m->v())) {
-            return *cur;
-          } else {
-            const auto &[l] = std::get<Nat::nat::S>(cur_m->v());
-            cur = k.get();
-            cur_m = l.get();
-          }
         }
+        const auto &[l] = std::get<S>(cur_m->v());
+        cur = k.get();
+        cur_m = l.get();
       }
+      return *cur;
     }
   };
 
-  /// This division is linear and tail-recursive. In divmod, @p y is the
+  /// This division is linear and tail-recursive. In `divmod`, @p y is the
   /// predecessor of the actual divisor, and @p u is @p y minus the real
-  /// remainder
+  /// remainder.
   static Prod<Nat::nat, Nat::nat> divmod(const Nat::nat &x, const Nat::nat &y,
                                          const Nat::nat &q, const Nat::nat &u);
 };
@@ -548,7 +541,7 @@ struct DeepLiteralSingleUse {
     return mm<Nat::nat>(
         [](const Nat::nat &s) { return Prod<Nat::nat, Nat::nat>::pair(s, s); })(
         Nat::nat::s(Nat::nat::s(std::move(_lit99))))
-               .snd();
+        .snd();
   }();
   static inline const Nat::nat t_2 = []() {
     auto _lit0 =

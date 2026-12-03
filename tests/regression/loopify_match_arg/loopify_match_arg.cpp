@@ -1,7 +1,7 @@
 #include "loopify_match_arg.h"
 
 uint64_t LoopifyMatchArg::count_dots(const List<LoopifyMatchArg::Cell> &xs) {
-  // Explicit stack for the non-tail recursion of count_dots.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyMatchArg::Cell> *xs;
   };
@@ -15,9 +15,8 @@ uint64_t LoopifyMatchArg::count_dots(const List<LoopifyMatchArg::Cell> &xs) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [xs_ptr] = std::move(std::get<_call>(_popped));
+      const List<LoopifyMatchArg::Cell> &xs = *std::get<_call>(_popped).xs;
       _stack.pop_back();
-      const List<LoopifyMatchArg::Cell> &xs = *xs_ptr;
       if (std::holds_alternative<List<LoopifyMatchArg::Cell>::Nil>(xs.v())) {
         _result = 0;
       } else {
@@ -43,22 +42,13 @@ uint64_t LoopifyMatchArg::count_dots(const List<LoopifyMatchArg::Cell> &xs) {
 }
 
 uint64_t LoopifyMatchArg::my_length(const List<LoopifyMatchArg::Cell> &xs) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const List<LoopifyMatchArg::Cell> *cur_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<List<LoopifyMatchArg::Cell>::Nil>(cur_xs->v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[_, rest] =
-          std::get<List<LoopifyMatchArg::Cell>::Cons>(cur_xs->v());
-      ++_pending;
-      cur_xs = rest.get();
-    }
+  while (const auto *c =
+             std::get_if<List<LoopifyMatchArg::Cell>::Cons>(&cur_xs->v())) {
+    const auto &[_, rest] = *c;
+    ++_pending;
+    cur_xs = rest.get();
   }
+  return _pending;
 }

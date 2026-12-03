@@ -3,12 +3,12 @@
 /// One Rocq type, two spellings in one declaration: named and correct in the
 /// return type, expanded and {e wrong} in the parameter list.
 ///
-/// fused is an alias for a product whose first component is state, a record
+/// `fused` is an alias for a product whose first component is `state`, a record
 /// parameterised by three fields of a class instance. A parameter Rocq infers
 /// rather than reads off an annotation arrives at translation as the {e
 /// unfolded} product, and converting that expansion picks a different field of
-/// the same class for the first component -- prov where state belongs -- while
-/// the return type, which still names the alias, is right.
+/// the same class for the first component -- `prov` where `state` belongs --
+/// while the return type, which still names the alias, is right.
 ///
 /// Scope cannot be the difference: the two spellings are in one signature.
 ///
@@ -89,7 +89,7 @@ concept ParamsV = requires {
   typename I::PTR;
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -113,17 +113,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -192,8 +191,8 @@ typename ParamsVI::PTR::ptr top(const std::pair<
   return p.first.st_ptr;
 }
 
-/// @p s is unannotated: Rocq infers it from top's domain. The return type still
-/// names fused.
+/// @p s is unannotated: Rocq infers it from `top`'s domain. The return type
+/// still names `fused`.
 template <ParamsV ParamsVI>
 fused<typename ParamsVI::PROV::provenance,
       typename ParamsVI::PROV::allocationId, typename ParamsVI::PTR::ptr> step(

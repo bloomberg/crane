@@ -13,7 +13,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,12 +72,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -95,11 +95,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -120,8 +119,7 @@ struct InstanceAsValue {
   };
 
   [[gnu::used]] static inline const Monoid<uint64_t> MNat = Monoid<uint64_t>{
-      UINT64_C(0),
-      [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; }};
+      0, [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; }};
   static inline const Monoid<uint64_t> dict = MNat;
   static Monoid<uint64_t> mkDict(uint64_t base);
 
@@ -131,12 +129,11 @@ struct InstanceAsValue {
 
   static uint64_t method(uint64_t x, uint64_t x0);
   static inline const uint64_t run =
-      mconcat<uint64_t>(
-          dict, List<uint64_t>::cons(
-                    UINT64_C(1),
-                    List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()))) +
-      mconcat<uint64_t>(
-          mkDict(10),
-          List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil())) +
+      mconcat<uint64_t>(dict,
+                        List<uint64_t>::cons(
+                            1,
+                            List<uint64_t>::cons(2, List<uint64_t>::nil()))) +
+      mconcat<uint64_t>(mkDict(10),
+                        List<uint64_t>::cons(1, List<uint64_t>::nil())) +
       method(3, 4);
 };

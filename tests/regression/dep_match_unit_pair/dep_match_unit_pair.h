@@ -42,24 +42,22 @@ struct DepMatchUnitPair {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &, const uint64_t &>
-  static P tg_rect(F0 &&f, P f0, bool, const tg &t) {
-    if (std::holds_alternative<tg::TP>(t.v())) {
-      const auto &[n, n0] = std::get<tg::TP>(t.v());
-      return f(n, n0);
-    } else {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
+  static P tg_rect(F &&f, P f0, bool, const tg &t) {
+    if (std::holds_alternative<tg::TU>(t.v())) {
       return f0;
     }
+    const auto &[n, n0] = std::get<tg::TP>(t.v());
+    return f(n, n0);
   }
 
-  template <typename P, typename F0>
-  static P tg_rec(F0 &&f, P f0, bool _x, const tg &t) {
+  template <typename P, typename F>
+  static P tg_rec(F &&f, P f0, bool _x, const tg &t) {
     return tg_rect<P>(f, std::move(f0), _x, t);
   }
 
   static std::pair<uint64_t, uint64_t> get(const tg &t);
   static inline const uint64_t go =
-      get(tg::tp(UINT64_C(1), UINT64_C(2))).first +
-      get(tg::tp(UINT64_C(1), UINT64_C(2))).second;
+      get(tg::tp(1, 2)).first + get(tg::tp(1, 2)).second;
 };

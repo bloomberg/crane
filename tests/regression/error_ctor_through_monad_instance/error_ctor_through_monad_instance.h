@@ -21,12 +21,12 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -86,9 +86,9 @@ public:
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 struct PeanoNat {
@@ -119,13 +119,13 @@ public:
 
   explicit EOU(Err _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  EOU(const EOU<CraneU> &_other)
+  template <typename U>
+  EOU(const EOU<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<CraneU>::Ok>(_other.v())) {
-            const auto &[a0] = std::get<typename EOU<CraneU>::Ok>(_other.v());
+          if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
+            const auto &[a0] = std::get<typename EOU<U>::Ok>(_other.v());
             return Ok{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU &>) {
+              if constexpr (crane_convertible<A, const U &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -133,7 +133,7 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] = std::get<typename EOU<CraneU>::Err>(_other.v());
+            const auto &[a0] = std::get<typename EOU<U>::Err>(_other.v());
             return Err{a0};
           }
         }()) {}
@@ -150,20 +150,20 @@ public:
 };
 
 struct EOU_monad {
-  template <typename CraneA0> using m = EOU<CraneA0>;
+  template <typename A0> using m = EOU<A0>;
 
-  template <typename CraneA0> static EOU<CraneA0> ret(CraneA0 a) {
-    return EOU<CraneA0>::ok(std::move(a));
+  template <typename A0> static EOU<A0> ret(A0 a) {
+    return EOU<A0>::ok(std::move(a));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
-    if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-      auto &[a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+  template <typename A0, typename A1>
+  static EOU<A1> bind(EOU<A0> m, crane::fn<EOU<A1>(A0)> k) {
+    if (std::holds_alternative<typename EOU<A0>::Ok>(m.v_mut())) {
+      auto &[a] = std::get<typename EOU<A0>::Ok>(m.v_mut());
       return k(std::move(a));
     } else {
-      auto &[c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-      return EOU<CraneA1>::err(std::move(c));
+      auto &[c] = std::get<typename EOU<A0>::Err>(m.v_mut());
+      return EOU<A1>::err(std::move(c));
     }
   }
 };
@@ -209,9 +209,13 @@ struct ErrorCtorThroughMonadInstance {
   static EOU<Dv> eval_icmp(const Nat &x, const Nat &y);
   static inline const Nat run = []() {
     auto &&_sv = eval_icmp(Nat::s(Nat::o()), Nat::s(Nat::o()));
-    if (std::holds_alternative<EOU<Dv>::Ok>(_sv.v())) {
+    if (std::holds_alternative<EOU<Dv>::Err>(_sv.v())) {
+      return Nat::o();
+    } else {
       const auto &[d] = std::get<EOU<Dv>::Ok>(_sv.v());
-      if (std::holds_alternative<Dv::DvBool>(d.v())) {
+      if (std::holds_alternative<Dv::DvNat>(d.v())) {
+        return Nat::o();
+      } else {
         const auto &[b] = std::get<Dv::DvBool>(d.v());
         switch (b) {
         case Bool_::TRUE_: {
@@ -223,11 +227,7 @@ struct ErrorCtorThroughMonadInstance {
         default:
           std::unreachable();
         }
-      } else {
-        return Nat::o();
       }
-    } else {
-      return Nat::o();
     }
   }();
 };
@@ -237,8 +237,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

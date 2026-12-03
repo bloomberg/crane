@@ -3,7 +3,7 @@
 std::pair<uint64_t, uint64_t>
 LoopifyConditionalRecursion::cached_sum(std::optional<uint64_t> cache,
                                         const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of cached_sum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
     std::optional<uint64_t> cache;
@@ -20,9 +20,9 @@ LoopifyConditionalRecursion::cached_sum(std::optional<uint64_t> cache,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr, cache] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
+      auto [_, cache] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
@@ -50,7 +50,7 @@ LoopifyConditionalRecursion::cached_sum(std::optional<uint64_t> cache,
 std::pair<uint64_t, List<uint64_t>>
 LoopifyConditionalRecursion::find_or_recurse(uint64_t target,
                                              const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of find_or_recurse.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -64,9 +64,8 @@ LoopifyConditionalRecursion::find_or_recurse(uint64_t target,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(UINT64_C(0), List<uint64_t>::nil());
       } else {
@@ -93,7 +92,7 @@ LoopifyConditionalRecursion::find_or_recurse(uint64_t target,
 uint64_t
 LoopifyConditionalRecursion::nested_cond(uint64_t threshold, uint64_t lo,
                                          uint64_t hi, const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of nested_cond.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -107,9 +106,8 @@ LoopifyConditionalRecursion::nested_cond(uint64_t threshold, uint64_t lo,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -144,7 +142,7 @@ std::pair<uint64_t, std::optional<std::pair<uint64_t, uint64_t>>>
 LoopifyConditionalRecursion::multi_return(
     std::optional<std::pair<uint64_t, uint64_t>> memo,
     const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of multi_return.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
     std::optional<std::pair<uint64_t, uint64_t>> memo;
@@ -161,9 +159,9 @@ LoopifyConditionalRecursion::multi_return(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr, memo] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
+      auto [_, memo] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result =
             std::make_pair(UINT64_C(0),
@@ -222,7 +220,7 @@ LoopifyConditionalRecursion::multi_return(
 std::pair<uint64_t, uint64_t>
 LoopifyConditionalRecursion::accum_with_cache(uint64_t key,
                                               const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of accum_with_cache.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -238,9 +236,8 @@ LoopifyConditionalRecursion::accum_with_cache(uint64_t key,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {

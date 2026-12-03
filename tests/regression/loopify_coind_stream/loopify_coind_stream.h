@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -73,9 +73,9 @@ public:
 struct LoopifyCoindStream {
   template <typename A> struct stream {
     // TYPES
-    template <typename CraneS0 = stream<A>> struct Scons_ {
+    template <typename S0 = stream<A>> struct Scons_ {
       A a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using Scons = Scons_<>;
@@ -136,7 +136,6 @@ struct LoopifyCoindStream {
       _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
       cur_s = tl<A>(cur_s);
       --n;
-      continue;
     }
     auto _value = List<A>::nil();
     (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
@@ -183,7 +182,7 @@ struct LoopifyCoindStream {
   }
 
   static inline const stream<uint64_t> nats =
-      iterate<uint64_t>([](uint64_t x) { return x + 1; }, UINT64_C(0));
+      iterate<uint64_t>([](uint64_t x) { return x + 1; }, 0);
   static inline const stream<uint64_t> doubled =
       smap<uint64_t, uint64_t>([](uint64_t n) { return n * 2; }, nats);
   static inline const stream<uint64_t> sum_stream =

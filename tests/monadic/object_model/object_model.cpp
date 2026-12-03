@@ -22,7 +22,7 @@ testtoST2_ext() {
 
 std::pair<std::pair<std::pair<int64_t, int64_t>, bool>, int64_t>
 acc_test1_ext() {
-  std::shared_ptr<int64_t> bal_ref = std::make_shared<int64_t>(INT64_C(100));
+  std::shared_ptr<int64_t> bal_ref = std::make_shared<int64_t>(100);
   Account acc =
       Account{
           [=](std::monostate) { return *bal_ref; },
@@ -52,18 +52,14 @@ acc_test1_ext() {
   std::optional<int64_t> c = acc.withdraw(INT64_C(160));
   int64_t d = std::move(acc).getBalance(std::monostate{});
   return std::make_pair(
-      std::make_pair(std::make_pair(a, b), [&]() -> bool {
-        if (c.has_value()) {
-          return true;
-        }
-        return false;
-      }()),
+      std::make_pair(std::make_pair(a, b),
+                     [&]() -> bool { return c.has_value(); }()),
       d);
 }
 
 std::pair<std::pair<std::pair<int64_t, bool>, int64_t>, int64_t>
 acc_test2_ext() {
-  std::shared_ptr<int64_t> bal_ref = std::make_shared<int64_t>(INT64_C(100));
+  std::shared_ptr<int64_t> bal_ref = std::make_shared<int64_t>(100);
   Account acc1 =
       Account{
           [=](std::monostate) { return *bal_ref; },
@@ -88,7 +84,7 @@ acc_test2_ext() {
             return std::make_optional<int64_t>(static_cast<int64_t>(
                 static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
           }};
-  std::shared_ptr<int64_t> bal_ref0 = std::make_shared<int64_t>(INT64_C(150));
+  std::shared_ptr<int64_t> bal_ref0 = std::make_shared<int64_t>(150);
   Account acc2 =
       Account{
           [=](std::monostate) { return *bal_ref0; },
@@ -140,7 +136,7 @@ acc_test2_ext() {
 
 std::pair<std::pair<std::pair<int64_t, bool>, int64_t>, int64_t>
 bankacc_test1_ext() {
-  std::shared_ptr<int64_t> bal_ref = std::make_shared<int64_t>(INT64_C(100));
+  std::shared_ptr<int64_t> bal_ref = std::make_shared<int64_t>(100);
   Account checking_ =
       Account{
           [=](std::monostate) { return *bal_ref; },
@@ -165,7 +161,7 @@ bankacc_test1_ext() {
             return std::make_optional<int64_t>(static_cast<int64_t>(
                 static_cast<uint64_t>(bal) - static_cast<uint64_t>(amt)));
           }};
-  std::shared_ptr<int64_t> bal_ref0 = std::make_shared<int64_t>(INT64_C(150));
+  std::shared_ptr<int64_t> bal_ref0 = std::make_shared<int64_t>(150);
   Account saving_ =
       Account{
           [=](std::monostate) { return *bal_ref0; },

@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -79,13 +79,13 @@ struct UnitVoidEdge {
   }();
   static void count_down(uint64_t n);
 
-  template <typename F0>
-    requires std::is_invocable_r_v<void, F0 &, uint64_t &>
-  static void apply_unit_fn(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &, uint64_t &>
+  static void apply_unit_fn(F &&f, uint64_t x) {
     f(x);
   }
 
-  template <typename F0> static uint64_t map_to_unit(F0 &&, uint64_t) {
+  template <typename F> static uint64_t map_to_unit(F &&, uint64_t) {
     return 42;
   }
 
@@ -121,7 +121,7 @@ struct UnitVoidEdge {
                                 std::monostate{}, List<std::monostate>::nil()));
   static uint64_t double_match_unit();
 
-  template <typename F0> static void apply_and_discard(F0 &&f, uint64_t n) {
+  template <typename F> static void apply_and_discard(F &&f, uint64_t n) {
     apply_unit_fn(f, n);
   }
 
@@ -147,8 +147,8 @@ struct UnitVoidEdge {
     return std::monostate{};
   }();
 
-  template <typename F0, typename F1>
-  static void multi_void_callbacks(F0 &&, F1 &&, uint64_t, bool) {}
+  template <typename F, typename G>
+  static void multi_void_callbacks(F &&, G &&, uint64_t, bool) {}
 
   static void dummy_bool_void(bool _x);
   static inline const std::monostate test_multi_cb = []() {
@@ -156,10 +156,7 @@ struct UnitVoidEdge {
     return std::monostate{};
   }();
   static inline const uint64_t test_let_bind = let_bind_void_call;
-  static inline const std::monostate test_count_down = []() {
-    count_down(10);
-    return std::monostate{};
-  }();
+  static constexpr std::monostate test_count_down = std::monostate{};
   static inline const std::monostate test_apply = []() {
     apply_unit_fn(return_unit, 5);
     return std::monostate{};

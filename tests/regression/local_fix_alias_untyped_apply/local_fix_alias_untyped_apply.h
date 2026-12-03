@@ -25,7 +25,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -92,23 +92,23 @@ struct LocalFixAliasUntypedApply {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 
-  static inline const st<uint64_t> f = [](uint64_t eta0_) {
-    return []() {
-      auto go = [](const List<bool> &l, const st<uint64_t> &) -> st<uint64_t> {
-        // Tail recursion as a loop.
-        const List<bool> *cur_l = &l;
-        while (true) {
-          if (std::holds_alternative<List<bool>::Nil>(cur_l->v())) {
-            return sret<uint64_t>(UINT64_C(7));
-          } else {
-            const auto &[_, r] = std::get<List<bool>::Cons>(cur_l->v());
-            cur_l = r.get();
-          }
-        }
-      };
-      return go(List<bool>::nil(), sret<uint64_t>(UINT64_C(9)));
-    }()(eta0_);
-  };
+  static inline const st<uint64_t> f = []() {
+    return [=](uint64_t eta0_) {
+      return [&]() {
+        auto go =
+            [&](const List<bool> &l, const st<uint64_t> &) -> st<uint64_t> {
+              const List<bool> *cur_l = &l;
+              while (const auto *c =
+                         std::get_if<List<bool>::Cons>(&cur_l->v())) {
+                const auto &[_, r] = *c;
+                cur_l = r.get();
+              }
+              return sret<uint64_t>(7);
+            };
+        return go(List<bool>::nil(), sret<uint64_t>(9));
+      }()(eta0_);
+    };
+  }();
   static inline const uint64_t result = []() -> uint64_t {
     auto [a, s] = f(UINT64_C(3));
     return a * 100 + s;

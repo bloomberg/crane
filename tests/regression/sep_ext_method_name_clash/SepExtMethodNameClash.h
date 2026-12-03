@@ -1,10 +1,10 @@
 #pragma once
 /// @file
 /// A function emitted as a method of its inductive's struct keeps clear of the
-/// members that struct generates: clone, and the factory leaf of constructor
-/// `Leaf`. Under separate extraction the method registry is built once for the
-/// whole program, before the units, and each unit must still be told which
-/// constants are methods.
+/// members that struct generates: `clone`, and the factory `leaf` of
+/// constructor `Leaf`. Under separate extraction the method registry is built
+/// once for the whole program, before the units, and each unit must still be
+/// told which constants are methods.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -94,7 +94,7 @@ public:
   uint64_t clone0() const {
     const Tree *_self = this;
 
-    // Explicit stack for the non-tail recursion of clone0.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const Tree *_self;
     };
@@ -119,11 +119,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<Tree::Leaf>(_sv.v())) {
+        if (std::holds_alternative<Leaf>(_self->v())) {
           _result = 0;
         } else {
-          const auto &[l, n, r] = std::get<Tree::Node>(_sv.v());
+          const auto &[l, n, r] = std::get<Node>(_self->v());
           _stack.emplace_back(_after_first_clone0{n, r.get()});
           _stack.emplace_back(_call{l.get()});
         }
@@ -144,16 +143,15 @@ public:
   }
 
   uint64_t leaf0() const {
-    if (std::holds_alternative<Tree::Leaf>(this->v())) {
+    if (std::holds_alternative<Leaf>(this->v())) {
       return 1;
-    } else {
-      return 0;
     }
+    return 0;
   }
 };
 
 [[gnu::used]] inline const Tree sample =
-    Tree::node(Tree::node(Tree::leaf(), UINT64_C(1), Tree::leaf()), UINT64_C(2),
-               Tree::node(Tree::leaf(), UINT64_C(3), Tree::leaf()));
+    Tree::node(Tree::node(Tree::leaf(), 1, Tree::leaf()), 2,
+               Tree::node(Tree::leaf(), 3, Tree::leaf()));
 const uint64_t total = sample.clone0() + sample.leaf0() + Tree::leaf().leaf0();
 } // namespace SepExtMethodNameClash

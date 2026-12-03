@@ -2,7 +2,6 @@
 
 uint64_t AnonFixpoint::sum_to(uint64_t n) {
   uint64_t acc = 0;
-  // Tail recursion as a loop.
   uint64_t cur_acc = acc;
   while (n != 0) {
     uint64_t p = n - 1;
@@ -38,16 +37,14 @@ uint64_t AnonFixpoint::double_sum(uint64_t m) {
 
 uint64_t AnonFixpoint::gcd(uint64_t a, uint64_t b) {
   uint64_t fuel = a + b;
-  // Tail recursion as a loop.
   uint64_t cur_fuel = fuel;
   while (cur_fuel != 0) {
-    uint64_t f = cur_fuel - 1;
     if (b == 0) {
       return a;
     }
     uint64_t _next_y = b != 0 ? a % b : a;
     uint64_t _next_x = b;
-    cur_fuel = f;
+    --cur_fuel;
     b = _next_y;
     a = _next_x;
   }

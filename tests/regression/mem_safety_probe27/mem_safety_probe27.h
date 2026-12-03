@@ -100,9 +100,9 @@ struct MemSafetyProbe27 {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -128,9 +128,8 @@ struct MemSafetyProbe27 {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -139,18 +138,17 @@ struct MemSafetyProbe27 {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, n, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, n, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, n, t1_ptr, tree_rect_result] =
+        const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, n, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
@@ -158,8 +156,8 @@ struct MemSafetyProbe27 {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -172,9 +170,8 @@ struct MemSafetyProbe27 {
   pair_with_fn(tree t);
   static inline const uint64_t test_pair_with_fn = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p =
-        pair_with_fn(tree::node(
-            tree::node(tree::leaf(), UINT64_C(3), tree::leaf()), UINT64_C(7),
-            tree::node(tree::leaf(), UINT64_C(11), tree::leaf())));
+        pair_with_fn(tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                                tree::node(tree::leaf(), 11, tree::leaf())));
     return p.first(UINT64_C(100)) + p.second;
   }();
   /// TEST 2: if/else returning different closures in a pair. After IIFE
@@ -183,16 +180,14 @@ struct MemSafetyProbe27 {
   static std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
   cond_pair_fn(tree t, bool b);
   static inline const uint64_t test_cond_pair_fn = []() {
-    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p1 = cond_pair_fn(
-        tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                   UINT64_C(7),
-                   tree::node(tree::leaf(), UINT64_C(11), tree::leaf())),
-        true);
-    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p2 = cond_pair_fn(
-        tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                   UINT64_C(7),
-                   tree::node(tree::leaf(), UINT64_C(11), tree::leaf())),
-        false);
+    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p1 =
+        cond_pair_fn(tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                                tree::node(tree::leaf(), 11, tree::leaf())),
+                     true);
+    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p2 =
+        cond_pair_fn(tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                                tree::node(tree::leaf(), 11, tree::leaf())),
+                     false);
     return p1.first(UINT64_C(100)) + p1.second + p2.first(UINT64_C(200)) +
            p2.second;
   }();
@@ -201,16 +196,15 @@ struct MemSafetyProbe27 {
   pair_two_trees(tree t1, tree t2);
   static inline const uint64_t test_pair_two_trees = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p =
-        pair_two_trees(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()),
-                       tree::node(tree::leaf(), UINT64_C(10), tree::leaf()));
+        pair_two_trees(tree::node(tree::leaf(), 5, tree::leaf()),
+                       tree::node(tree::leaf(), 10, tree::leaf()));
     return p.first(UINT64_C(100)) + p.second;
   }();
   /// TEST 4: Closure stored in option (no match on tree).
   static std::optional<crane::fn<uint64_t(uint64_t)>> opt_tree_fn(tree t,
                                                                   bool b);
   static inline const uint64_t test_opt_tree_fn = []() -> uint64_t {
-    auto _cs =
-        opt_tree_fn(tree::node(tree::leaf(), UINT64_C(15), tree::leaf()), true);
+    auto _cs = opt_tree_fn(tree::node(tree::leaf(), 15, tree::leaf()), true);
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(100));
@@ -223,8 +217,8 @@ struct MemSafetyProbe27 {
   static std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t>
   nested_closure_pair(tree t);
   static inline const uint64_t test_nested_closure_pair = []() {
-    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p = nested_closure_pair(
-        tree::node(tree::leaf(), UINT64_C(5), tree::leaf()));
+    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p =
+        nested_closure_pair(tree::node(tree::leaf(), 5, tree::leaf()));
     return p.first(UINT64_C(100)) + p.second;
   }();
   /// TEST 6: Three closures stored in a triple, each using tree differently.
@@ -234,9 +228,9 @@ struct MemSafetyProbe27 {
   static inline const uint64_t test_triple_fns = []() {
     std::pair<
         std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>,
-        uint64_t> tr = triple_fns(tree::node(
-        tree::node(tree::leaf(), UINT64_C(1), tree::leaf()), UINT64_C(2),
-        tree::node(tree::leaf(), UINT64_C(3), tree::leaf())));
+        uint64_t> tr =
+        triple_fns(tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                              tree::node(tree::leaf(), 3, tree::leaf())));
     return tr.first.first(UINT64_C(100)) + tr.first.second(UINT64_C(200)) +
            tr.second;
   }();
@@ -245,7 +239,7 @@ struct MemSafetyProbe27 {
   static std::pair<crane::fn<uint64_t(uint64_t)>, tree> fn_and_tree(tree t);
   static inline const uint64_t test_fn_and_tree = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, tree> p =
-        fn_and_tree(tree::node(tree::leaf(), UINT64_C(7), tree::leaf()));
+        fn_and_tree(tree::node(tree::leaf(), 7, tree::leaf()));
     return p.first(UINT64_C(100)) + tree_sum(p.second);
   }();
   /// TEST 8: Closure captures tree, stored in option inside a pair. Multiple
@@ -254,11 +248,9 @@ struct MemSafetyProbe27 {
   wrapped_fn(tree t, bool b);
   static inline const uint64_t test_wrapped_fn = []() {
     std::pair<std::optional<crane::fn<uint64_t(uint64_t)>>, uint64_t> p =
-        wrapped_fn(
-            tree::node(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()),
-                       UINT64_C(4),
-                       tree::node(tree::leaf(), UINT64_C(6), tree::leaf())),
-            true);
+        wrapped_fn(tree::node(tree::node(tree::leaf(), 2, tree::leaf()), 4,
+                              tree::node(tree::leaf(), 6, tree::leaf())),
+                   true);
     auto _cs = std::move(p.first);
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;

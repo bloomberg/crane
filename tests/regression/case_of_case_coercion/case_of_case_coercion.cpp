@@ -5,9 +5,8 @@ std::string CaseOfCaseCoercion::k1(const List<uint64_t> &l) {
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       std::optional<std::string> h = std::optional<std::string>();
       return h;
-    } else {
-      return std::optional<std::string>();
     }
+    return std::optional<std::string>();
   }();
   if (_cs.has_value()) {
     return "yes";

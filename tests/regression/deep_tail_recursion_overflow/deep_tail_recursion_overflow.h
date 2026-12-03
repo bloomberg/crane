@@ -76,10 +76,10 @@ struct DeepTailRecursionOverflow {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P chain_rect(F0 &&f, F1 &&f0, const chain &c) {
-    // Explicit stack for the non-tail recursion of chain_rect.
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P chain_rect(F &&f, G &&f0, const chain &c) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const chain *c;
     };
@@ -96,9 +96,8 @@ struct DeepTailRecursionOverflow {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [c_ptr] = std::move(std::get<_call>(_popped));
+        const chain &c = *std::get<_call>(_popped).c;
         _stack.pop_back();
-        const chain &c = *c_ptr;
         if (std::holds_alternative<chain::End_>(c.v())) {
           const auto &[n] = std::get<chain::End_>(c.v());
           _result = f(n);
@@ -116,13 +115,12 @@ struct DeepTailRecursionOverflow {
     return _result;
   }
 
-  template <typename P, typename F0, typename F1>
-  static P chain_rec(F0 &&f, F1 &&f0, const chain &c) {
+  template <typename P, typename F, typename G>
+  static P chain_rec(F &&f, G &&f0, const chain &c) {
     return chain_rect<P>(f, f0, c);
   }
 
   static chain build(uint64_t n, chain acc);
   static uint64_t total_of(const chain &c);
-  static inline const uint64_t deep =
-      total_of(build(3000000, chain::end_(UINT64_C(0))));
+  static inline const uint64_t deep = total_of(build(3000000, chain::end_(0)));
 };

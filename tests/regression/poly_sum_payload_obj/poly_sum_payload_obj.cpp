@@ -3,10 +3,9 @@
 unsigned int Ascii0::N_of_digits(const List<bool> &l) {
   if (std::holds_alternative<List<bool>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[b, l_] = std::get<List<bool>::Cons>(l.v());
-    return (b ? 1u : 0u) + 2 * N_of_digits(*l_);
   }
+  const auto &[b, l_] = std::get<List<bool>::Cons>(l.v());
+  return (b ? 1u : 0u) + 2 * N_of_digits(*l_);
 }
 
 unsigned int Ascii0::N_of_ascii(const Ascii &a) {

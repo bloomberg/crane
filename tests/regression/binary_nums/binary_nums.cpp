@@ -100,7 +100,7 @@ uint64_t Coq_Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 Positive Pos::succ(const Positive &x) {
@@ -358,26 +358,24 @@ uint64_t Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 N BinNat::sub(const N &n, const N &m) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return N::n0();
+  }
+  const auto &[n_] = std::get<N::Npos>(n.v());
+  if (std::holds_alternative<N::N0>(m.v())) {
+    return n;
+  }
+  const auto &[m_] = std::get<N::Npos>(m.v());
+  auto &&_sv1 = Pos::sub_mask(n_, m_);
+  if (std::holds_alternative<Pos::mask::IsPos>(_sv1.v())) {
+    const auto &[p] = std::get<Pos::mask::IsPos>(_sv1.v());
+    return N::npos(p);
   } else {
-    const auto &[n_] = std::get<N::Npos>(n.v());
-    if (std::holds_alternative<N::N0>(m.v())) {
-      return n;
-    } else {
-      const auto &[m_] = std::get<N::Npos>(m.v());
-      auto &&_sv1 = Pos::sub_mask(n_, m_);
-      if (std::holds_alternative<Pos::mask::IsPos>(_sv1.v())) {
-        const auto &[p] = std::get<Pos::mask::IsPos>(_sv1.v());
-        return N::npos(p);
-      } else {
-        return N::n0();
-      }
-    }
+    return N::n0();
   }
 }
 
@@ -385,64 +383,56 @@ Comparison BinNat::compare(const N &n, const N &m) {
   if (std::holds_alternative<N::N0>(n.v())) {
     if (std::holds_alternative<N::N0>(m.v())) {
       return Comparison::EQ;
-    } else {
-      return Comparison::LT;
     }
+    return Comparison::LT;
   } else {
     const auto &[n_] = std::get<N::Npos>(n.v());
     if (std::holds_alternative<N::N0>(m.v())) {
       return Comparison::GT;
-    } else {
-      const auto &[m_] = std::get<N::Npos>(m.v());
-      return Pos::compare(n_, m_);
     }
+    const auto &[m_] = std::get<N::Npos>(m.v());
+    return Pos::compare(n_, m_);
   }
 }
 
 N BinNat::pred(const N &n) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return N::n0();
-  } else {
-    const auto &[p] = std::get<N::Npos>(n.v());
-    return Pos::pred_N(p);
   }
+  const auto &[p] = std::get<N::Npos>(n.v());
+  return Pos::pred_N(p);
 }
 
 N BinNat::add(const N &n, const N &m) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return m;
-  } else {
-    const auto &[p] = std::get<N::Npos>(n.v());
-    if (std::holds_alternative<N::N0>(m.v())) {
-      return n;
-    } else {
-      const auto &[q] = std::get<N::Npos>(m.v());
-      return N::npos(Coq_Pos::add(p, q));
-    }
   }
+  const auto &[p] = std::get<N::Npos>(n.v());
+  if (std::holds_alternative<N::N0>(m.v())) {
+    return n;
+  }
+  const auto &[q] = std::get<N::Npos>(m.v());
+  return N::npos(Coq_Pos::add(p, q));
 }
 
 N BinNat::mul(const N &n, const N &m) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return N::n0();
-  } else {
-    const auto &[p] = std::get<N::Npos>(n.v());
-    if (std::holds_alternative<N::N0>(m.v())) {
-      return N::n0();
-    } else {
-      const auto &[q] = std::get<N::Npos>(m.v());
-      return N::npos(Coq_Pos::mul(p, q));
-    }
   }
+  const auto &[p] = std::get<N::Npos>(n.v());
+  if (std::holds_alternative<N::N0>(m.v())) {
+    return N::n0();
+  }
+  const auto &[q] = std::get<N::Npos>(m.v());
+  return N::npos(Coq_Pos::mul(p, q));
 }
 
 uint64_t BinNat::to_nat(const N &a) {
   if (std::holds_alternative<N::N0>(a.v())) {
     return 0;
-  } else {
-    const auto &[p] = std::get<N::Npos>(a.v());
-    return Pos::to_nat(p);
   }
+  const auto &[p] = std::get<N::Npos>(a.v());
+  return Pos::to_nat(p);
 }
 
 Z BinInt::double_(const Z &x) {

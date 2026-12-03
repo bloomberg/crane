@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test mutually recursive functions
+/// Test mutually recursive functions.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -42,14 +42,13 @@ struct MutualRecursion {
 
     explicit tree(Node _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    tree(const tree<CraneU> &_other)
+    template <typename U>
+    tree(const tree<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename tree<CraneU>::Leaf>(_other.v())) {
-              const auto &[a0] =
-                  std::get<typename tree<CraneU>::Leaf>(_other.v());
+            if (std::holds_alternative<typename tree<U>::Leaf>(_other.v())) {
+              const auto &[a0] = std::get<typename tree<U>::Leaf>(_other.v());
               return Leaf{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU &>) {
+                if constexpr (crane_convertible<A, const U &>) {
                   return crane_convert<A>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -57,8 +56,7 @@ struct MutualRecursion {
                 }
               }()};
             } else {
-              const auto &[a0] =
-                  std::get<typename tree<CraneU>::Node>(_other.v());
+              const auto &[a0] = std::get<typename tree<U>::Node>(_other.v());
               return Node{a0 ? std::make_shared<forest<A>>(
                                    crane_convert<forest<A>>(*a0))
                              : nullptr};
@@ -144,15 +142,14 @@ struct MutualRecursion {
 
     explicit forest(Trees _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    forest(const forest<CraneU> &_other)
+    template <typename U>
+    forest(const forest<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename forest<CraneU>::Empty>(
-                    _other.v())) {
+            if (std::holds_alternative<typename forest<U>::Empty>(_other.v())) {
               return Empty{};
             } else {
               const auto &[a0, a1] =
-                  std::get<typename forest<CraneU>::Trees>(_other.v());
+                  std::get<typename forest<U>::Trees>(_other.v());
               return Trees{
                   a0 ? std::make_shared<tree<A>>(crane_convert<tree<A>>(*a0))
                      : nullptr,
@@ -219,9 +216,9 @@ struct MutualRecursion {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const A &>
-  static P tree_rect(F0 &&f, F1 &&f0, const tree<A> &t) {
+  template <typename A, typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const A &>
+  static P tree_rect(F &&f, G &&f0, const tree<A> &t) {
     if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
       const auto &[a] = std::get<typename tree<A>::Leaf>(t.v());
       return f(a);
@@ -231,42 +228,39 @@ struct MutualRecursion {
     }
   }
 
-  template <typename A, typename P, typename F0, typename F1>
-  static P tree_rec(F0 &&f, F1 &&f0, const tree<A> &t) {
+  template <typename A, typename P, typename F, typename G>
+  static P tree_rec(F &&f, G &&f0, const tree<A> &t) {
     return tree_rect<A, P>(f, f0, t);
   }
 
-  template <typename A, typename P, typename F1>
-  static P forest_rect(P f, F1 &&f0, const forest<A> &f1) {
+  template <typename A, typename P, typename F>
+  static P forest_rect(P f, F &&f0, const forest<A> &f1) {
     if (std::holds_alternative<typename forest<A>::Empty>(f1.v())) {
       return f;
-    } else {
-      const auto &[t, f2] = std::get<typename forest<A>::Trees>(f1.v());
-      return f0(*t, *f2, forest_rect<A, P>(std::move(f), f0, *f2));
     }
+    const auto &[t, f2] = std::get<typename forest<A>::Trees>(f1.v());
+    return f0(*t, *f2, forest_rect<A, P>(std::move(f), f0, *f2));
   }
 
-  template <typename A, typename P, typename F1>
-  static P forest_rec(P f, F1 &&f0, const forest<A> &f1) {
+  template <typename A, typename P, typename F>
+  static P forest_rec(P f, F &&f0, const forest<A> &f1) {
     return forest_rect<A, P>(std::move(f), f0, f1);
   }
 
   template <typename A> static uint64_t tree_size(const tree<A> &t) {
     if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
       return 1;
-    } else {
-      const auto &[f] = std::get<typename tree<A>::Node>(t.v());
-      return forest_size<A>(*f);
     }
+    const auto &[f] = std::get<typename tree<A>::Node>(t.v());
+    return forest_size<A>(*f);
   }
 
   template <typename A> static uint64_t forest_size(const forest<A> &f) {
     if (std::holds_alternative<typename forest<A>::Empty>(f.v())) {
       return 0;
-    } else {
-      const auto &[t, rest] = std::get<typename forest<A>::Trees>(f.v());
-      return tree_size<A>(*t) + forest_size<A>(*rest);
     }
+    const auto &[t, rest] = std::get<typename forest<A>::Trees>(f.v());
+    return tree_size<A>(*t) + forest_size<A>(*rest);
   }
 
   static uint64_t tree_sum(const tree<uint64_t> &t);
@@ -277,14 +271,14 @@ struct MutualRecursion {
   static inline const bool test_odd_4 = is_odd(4);
   static inline const tree<uint64_t> simple_tree =
       tree<uint64_t>::node(forest<uint64_t>::trees(
-          tree<uint64_t>::leaf(UINT64_C(1)),
-          forest<uint64_t>::trees(tree<uint64_t>::leaf(UINT64_C(2)),
+          tree<uint64_t>::leaf(1),
+          forest<uint64_t>::trees(tree<uint64_t>::leaf(2),
                                   forest<uint64_t>::empty())));
   static inline const tree<uint64_t> nested_tree =
       tree<uint64_t>::node(forest<uint64_t>::trees(
           tree<uint64_t>::node(forest<uint64_t>::trees(
-              tree<uint64_t>::leaf(UINT64_C(3)), forest<uint64_t>::empty())),
-          forest<uint64_t>::trees(tree<uint64_t>::leaf(UINT64_C(4)),
+              tree<uint64_t>::leaf(3), forest<uint64_t>::empty())),
+          forest<uint64_t>::trees(tree<uint64_t>::leaf(4),
                                   forest<uint64_t>::empty())));
   static inline const uint64_t test_size_simple =
       tree_size<uint64_t>(simple_tree);

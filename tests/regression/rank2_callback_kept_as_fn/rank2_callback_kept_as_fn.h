@@ -17,12 +17,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -46,17 +48,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -72,6 +73,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -113,10 +122,9 @@ struct Rank2CallbackKeptAsFn {
     auto f0_impl = [&](auto &_self_f0, const List<A> &m) -> P {
       if (std::holds_alternative<typename List<A>::Nil>(m.v())) {
         return f;
-      } else {
-        const auto &[x, t] = std::get<typename List<A>::Cons>(m.v());
-        return crane_any_cast<P>(g(x, *t, _self_f0(_self_f0, *t)));
       }
+      const auto &[x, t] = std::get<typename List<A>::Cons>(m.v());
+      return crane_any_cast<P>(g(x, *t, _self_f0(_self_f0, *t)));
     };
     auto f0 = [&](const List<A> &m) -> P { return f0_impl(f0_impl, m); };
     return std::make_pair(f0(l), f0(l));
@@ -131,10 +139,9 @@ struct Rank2CallbackKeptAsFn {
         []() { return UINT64_C(0); }(),
         erased_fn,
         l)
-               .first;
+        .first;
   }
 
-  static inline const uint64_t result = len<bool>(List<bool>::cons(
-      true,
-      List<bool>::cons(false, List<bool>::cons(true, List<bool>::nil()))));
+  static inline const uint64_t result =
+      len<bool>(List<bool>::of({true, false, true}));
 };

@@ -1,7 +1,7 @@
 #include "loopify_gap_if_condition.h"
 
 uint64_t LoopifyGapIfCondition::parity(uint64_t n) {
-  // Explicit stack for the non-tail recursion of parity.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

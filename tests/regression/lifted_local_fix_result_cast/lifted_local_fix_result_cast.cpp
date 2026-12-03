@@ -3,7 +3,7 @@
 bool LiftedLocalFixResultCast::f(uint64_t) {
   return f_crane_go(
       List<LiftedLocalFixResultCast::pt>::cons(
-          pt{UINT64_C(1), true}, List<LiftedLocalFixResultCast::pt>::nil()),
-      pt{UINT64_C(0), false})
-             .py;
+          pt{1, true}, List<LiftedLocalFixResultCast::pt>::nil()),
+      pt{0, false})
+      .py;
 }

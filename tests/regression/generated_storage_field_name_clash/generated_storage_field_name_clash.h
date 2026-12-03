@@ -7,11 +7,12 @@
 
 struct GeneratedStorageFieldNameClash {
   /// Generated ADT classes store their backing variant in a private field named
-  /// GeneratedStorageFieldNameClash::d_v_. If the Rocq inductive itself is
-  /// named GeneratedStorageFieldNameClash::d_v_, Crane generates a C++ class
-  /// GeneratedStorageFieldNameClash::d_v_ with a data member also named
-  /// GeneratedStorageFieldNameClash::d_v_. C++ rejects a non-static data member
-  /// with the same name as its class, so the generated code does not compile.
+  /// `GeneratedStorageFieldNameClash::d_v_`. If the Rocq inductive itself is
+  /// named `GeneratedStorageFieldNameClash::d_v_`, Crane generates a C++ class
+  /// `GeneratedStorageFieldNameClash::d_v_` with a data member also named
+  /// `GeneratedStorageFieldNameClash::d_v_`. C++ rejects a non-static data
+  /// member with the same name as its class, so the generated code does not
+  /// compile.
   struct d_v_ {
     // TYPES
     struct Empty {};
@@ -45,19 +46,18 @@ struct GeneratedStorageFieldNameClash {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, const bool &>
-  static P d_v_prect(P f, F1 &&f0, const d_v_ &d) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const bool &>
+  static P d_v_prect(P f, F &&f0, const d_v_ &d) {
     if (std::holds_alternative<d_v_::Empty>(d.v())) {
       return f;
-    } else {
-      const auto &[b] = std::get<d_v_::Flag>(d.v());
-      return f0(b);
     }
+    const auto &[b] = std::get<d_v_::Flag>(d.v());
+    return f0(b);
   }
 
-  template <typename P, typename F1>
-  static P d_v_prec(P f, F1 &&f0, const d_v_ &d) {
+  template <typename P, typename F>
+  static P d_v_prec(P f, F &&f0, const d_v_ &d) {
     return d_v_prect<P>(std::move(f), f0, d);
   }
 

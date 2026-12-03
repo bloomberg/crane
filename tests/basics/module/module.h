@@ -148,45 +148,43 @@ template <OrderedType K, BaseType V> struct MakeMap {
     if (std::holds_alternative<typename tree::Empty>(m.v())) {
       return tree::node(tree::empty(), std::move(k), std::move(v),
                         tree::empty());
-    } else {
-      const auto &[l, k_, v_, r] = std::get<typename tree::Node>(m.v());
-      switch (K::compare(k, k_)) {
-      case Comparison::EQ: {
-        return tree::node(crane::shared_child(l), std::move(k), std::move(v),
-                          crane::shared_child(r));
-      }
-      case Comparison::LT: {
-        return tree::node(add(std::move(k), std::move(v), *l), k_, v_,
-                          crane::shared_child(r));
-      }
-      case Comparison::GT: {
-        return tree::node(crane::shared_child(l), k_, v_,
-                          add(std::move(k), std::move(v), *r));
-      }
-      default:
-        std::unreachable();
-      }
+    }
+    const auto &[l, k_, v_, r] = std::get<typename tree::Node>(m.v());
+    switch (K::compare(k, k_)) {
+    case Comparison::EQ: {
+      return tree::node(crane::shared_child(l), std::move(k), std::move(v),
+                        crane::shared_child(r));
+    }
+    case Comparison::LT: {
+      return tree::node(add(std::move(k), std::move(v), *l), k_, v_,
+                        crane::shared_child(r));
+    }
+    case Comparison::GT: {
+      return tree::node(crane::shared_child(l), k_, v_,
+                        add(std::move(k), std::move(v), *r));
+    }
+    default:
+      std::unreachable();
     }
   }
 
   static std::optional<value> find(typename K::t k, const tree &m) {
     if (std::holds_alternative<typename tree::Empty>(m.v())) {
       return std::optional<value>();
-    } else {
-      const auto &[l, k_, v_, r] = std::get<typename tree::Node>(m.v());
-      switch (K::compare(k, k_)) {
-      case Comparison::EQ: {
-        return std::make_optional<value>(v_);
-      }
-      case Comparison::LT: {
-        return find(std::move(k), *l);
-      }
-      case Comparison::GT: {
-        return find(std::move(k), *r);
-      }
-      default:
-        std::unreachable();
-      }
+    }
+    const auto &[l, k_, v_, r] = std::get<typename tree::Node>(m.v());
+    switch (K::compare(k, k_)) {
+    case Comparison::EQ: {
+      return std::make_optional<value>(v_);
+    }
+    case Comparison::LT: {
+      return find(std::move(k), *l);
+    }
+    case Comparison::GT: {
+      return find(std::move(k), *r);
+    }
+    default:
+      std::unreachable();
     }
   }
 };

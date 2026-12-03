@@ -40,7 +40,7 @@ struct ModuleAliasShadowsGlobal {
 
   /// A functor's struct, naming the file-scope definitions its members hide.
   template <HasX X> struct F {
-    constexpr static uint64_t dbl(uint64_t n) { return ::dbl(n); }
+    static constexpr uint64_t dbl(uint64_t n) { return ::dbl(n); }
 
     static const uint64_t &seven() {
       static const uint64_t v = ::seven;

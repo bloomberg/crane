@@ -23,9 +23,8 @@ template <OrderedType X> struct FMapList {
     if (std::holds_alternative<typename Datatypes::template List<
             std::pair<typename X::t, T1>>::Nil>(l.v())) {
       return false;
-    } else {
-      return true;
     }
+    return true;
   }
 };
 } // namespace SepExtCloneCtorQual

@@ -3,17 +3,17 @@
 /// Crane bug: a top-level typeclass instance is qualified with the extraction
 /// module's name at its use sites.
 ///
-/// EOU_monad is defined at top level and emitted there, correctly:
+/// `EOU_monad` is defined at top level and emitted there, correctly:
 ///
 /// struct EOU_monad { ... }; static_assert(Monad\<EOU_monad\>);
 ///
 /// but every use inside the extracted module names it as a member of that
 /// module:
 ///
-/// Monad::template bind\<MonadInstanceMissing::EOU_monad, Nat, Nat\>(...)
+/// Monad::template bind\<MonadInstanceMissing::EOU_monad, Nat, Nat\>(...).
 ///
 /// Expected: `Monad::template bind<EOU_monad, Nat, Nat>(...)`. Actual: error:
-/// no member named 'EOU_monad' in 'MonadInstanceMissing' (x2)
+/// no member named 'EOU_monad' in 'MonadInstanceMissing' (x2).
 ///
 /// Seen in Vellvm as "use of undeclared identifier 'EOU_monad'", 26 times.
 ///
@@ -49,9 +49,9 @@ struct MonadInstanceMissing {
   static EOU<Nat> use(Nat n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -113,24 +113,17 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -138,9 +131,9 @@ public:
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 template <typename X> struct EOU {
@@ -167,19 +160,17 @@ public:
 
   explicit EOU(Raise_ret _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  EOU(const EOU<CraneU> &_other)
+  template <typename U>
+  EOU(const EOU<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<CraneU>::Raise_error>(
-                  _other.v())) {
+          if (std::holds_alternative<typename EOU<U>::Raise_error>(_other.v())) {
             const auto &[s] =
-                std::get<typename EOU<CraneU>::Raise_error>(_other.v());
+                std::get<typename EOU<U>::Raise_error>(_other.v());
             return Raise_error{s};
           } else {
-            const auto &[x] =
-                std::get<typename EOU<CraneU>::Raise_ret>(_other.v());
+            const auto &[x] = std::get<typename EOU<U>::Raise_ret>(_other.v());
             return Raise_ret{[&]() -> X {
-              if constexpr (crane_convertible<X, const CraneU &>) {
+              if constexpr (crane_convertible<X, const U &>) {
                 return crane_convert<X>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -201,19 +192,19 @@ public:
 };
 
 struct EOU_monad {
-  template <typename CraneA0> using m = EOU<CraneA0>;
+  template <typename A0> using m = EOU<A0>;
 
-  template <typename CraneA0> static EOU<CraneA0> ret(CraneA0 x) {
-    return EOU<CraneA0>::raise_ret(std::move(x));
+  template <typename A0> static EOU<A0> ret(A0 x) {
+    return EOU<A0>::raise_ret(std::move(x));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static EOU<CraneA1> bind(EOU<CraneA0> c, crane::fn<EOU<CraneA1>(CraneA0)> k) {
-    if (std::holds_alternative<typename EOU<CraneA0>::Raise_error>(c.v_mut())) {
-      auto &[s] = std::get<typename EOU<CraneA0>::Raise_error>(c.v_mut());
-      return EOU<CraneA1>::raise_error(std::move(s));
+  template <typename A0, typename A1>
+  static EOU<A1> bind(EOU<A0> c, crane::fn<EOU<A1>(A0)> k) {
+    if (std::holds_alternative<typename EOU<A0>::Raise_error>(c.v_mut())) {
+      auto &[s] = std::get<typename EOU<A0>::Raise_error>(c.v_mut());
+      return EOU<A1>::raise_error(std::move(s));
     } else {
-      auto &[x] = std::get<typename EOU<CraneA0>::Raise_ret>(c.v_mut());
+      auto &[x] = std::get<typename EOU<A0>::Raise_ret>(c.v_mut());
       return k(std::move(x));
     }
   }
@@ -227,8 +218,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

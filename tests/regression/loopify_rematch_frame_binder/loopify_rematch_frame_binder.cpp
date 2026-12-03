@@ -1,7 +1,7 @@
 #include "loopify_rematch_frame_binder.h"
 
 List<bool> LoopifyRematchFrameBinder::h(uint64_t n) {
-  // Explicit stack for the non-tail recursion of h.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

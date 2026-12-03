@@ -38,7 +38,7 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};
@@ -104,9 +104,9 @@ struct BdeLoopAccFnStdString {
   last_fn(bool b, const List<unsigned int> &l,
           bsl::optional<crane::fn<bsl::string(unsigned int)>> z);
   static inline const unsigned int result = []() -> unsigned int {
-    auto _cs =
-        last_fn(true, List<unsigned int>::cons(1u, List<unsigned int>::nil()),
-                bsl::optional<crane::fn<bsl::string(unsigned int)>>());
+    auto _cs = bsl::make_optional<crane::fn<bsl::string(unsigned int)>>(
+        crane::fn<bsl::string(unsigned int)>(
+            [](unsigned int) { return bsl::string("a"); }));
     if (_cs.has_value()) {
       return 1u;
     } else {

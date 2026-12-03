@@ -10,12 +10,11 @@ ProgFix::interleave_func(const SigT<List<uint64_t>, List<uint64_t>> &x) {
             SigT<List<uint64_t>, List<uint64_t>>::existt(l3, l4);
         return interleave_func(y);
       };
-  if (std::holds_alternative<List<uint64_t>::Nil>(l1.v_mut())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
     return l2;
-  } else {
-    auto &[x0, xs] = std::get<List<uint64_t>::Cons>(l1.v_mut());
-    return List<uint64_t>::cons(std::move(x0), interleave0(std::move(l2), *xs));
   }
+  const auto &[x0, xs] = std::get<List<uint64_t>::Cons>(l1.v());
+  return List<uint64_t>::cons(std::move(x0), interleave0(std::move(l2), *xs));
 }
 
 List<uint64_t> ProgFix::interleave(const List<uint64_t> &l1,

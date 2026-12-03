@@ -92,22 +92,21 @@ struct NoloopifyMethod {
     const variant_t &v() const { return v_; }
 
     uint64_t size() const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return 1;
-      } else {
-        const auto &[l, r] = std::get<tree::Node>(this->v());
-        return l->size() + r->size();
       }
+      const auto &[l, r] = std::get<Node>(this->v());
+      return l->size() + r->size();
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -133,11 +132,10 @@ struct NoloopifyMethod {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -150,10 +148,10 @@ struct NoloopifyMethod {
               _after_second_tree_rect{std::move(t0), &t1, std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), t1, std::move(_result));
         }
@@ -179,14 +177,14 @@ struct NoloopifyMethod {
       return f(x);
     }
 
-    template <typename P, typename F0> P reader_rec(F0 &&f) const {
+    template <typename P, typename F> P reader_rec(F &&f) const {
       return this->template reader_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P reader_rect(F0 &&f) const {
+    P reader_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
@@ -197,5 +195,5 @@ struct NoloopifyMethod {
       read_with(
           tree::node(tree::node(tree::leaf(), tree::leaf()),
                      tree::leaf()))
-          .read(UINT64_C(0));
+          .read(0);
 };

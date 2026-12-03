@@ -12,21 +12,21 @@ struct Rank1PolymorphicDefinition {
   using church =
       crane::fn<crane::obj(crane::fn<crane::obj(crane::obj)>, crane::obj)>;
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A> &&
-             std::is_invocable_r_v<A, F0 &, const A &>
-  static A three(F0 &&f, const A &x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A three(F &&f, const A &x) {
     return f(f(f(x)));
   }
 
-  template <typename F0> static uint64_t to_nat(F0 &&c) {
+  template <typename F> static uint64_t to_nat(F &&c) {
     return c(
         std::type_identity<uint64_t>{},
         [](uint64_t x) { return x + 1; },
         UINT64_C(0));
   }
 
-  template <typename F0> static bool to_bool(F0 &&c) {
+  template <typename F> static bool to_bool(F &&c) {
     return c(
         std::type_identity<bool>{},
         [](bool _x0) -> bool { return !_x0; },

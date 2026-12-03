@@ -15,17 +15,17 @@ ReusePerFunctionOff::incr_reused(ReusePerFunctionOff::lst l) {
           std::move(std::get<ReusePerFunctionOff::lst::Cons>(l.v_mut()).a1),
           x + 1, incr_reused(std::move(xs)));
     }
-    if (std::holds_alternative<ReusePerFunctionOff::lst::Nil>(l.v_mut())) {
+    if (std::holds_alternative<ReusePerFunctionOff::lst::Nil>(l.v())) {
       return lst::nil();
     } else {
-      auto &[x, xs] = std::get<ReusePerFunctionOff::lst::Cons>(l.v_mut());
+      const auto &[x, xs] = std::get<ReusePerFunctionOff::lst::Cons>(l.v());
       return lst::cons(std::move(x) + 1, incr_reused(*xs));
     }
   } else {
-    if (std::holds_alternative<ReusePerFunctionOff::lst::Nil>(l.v_mut())) {
+    if (std::holds_alternative<ReusePerFunctionOff::lst::Nil>(l.v())) {
       return lst::nil();
     } else {
-      auto &[x, xs] = std::get<ReusePerFunctionOff::lst::Cons>(l.v_mut());
+      const auto &[x, xs] = std::get<ReusePerFunctionOff::lst::Cons>(l.v());
       return lst::cons(std::move(x) + 1, incr_reused(*xs));
     }
   }
@@ -35,10 +35,9 @@ ReusePerFunctionOff::lst
 ReusePerFunctionOff::incr_fresh(const ReusePerFunctionOff::lst &l) {
   if (std::holds_alternative<ReusePerFunctionOff::lst::Nil>(l.v())) {
     return lst::nil();
-  } else {
-    const auto &[x, xs] = std::get<ReusePerFunctionOff::lst::Cons>(l.v());
-    return lst::cons(x + 1 + 1, incr_fresh(*xs));
   }
+  const auto &[x, xs] = std::get<ReusePerFunctionOff::lst::Cons>(l.v());
+  return lst::cons(x + 1 + 1, incr_fresh(*xs));
 }
 
 ReusePerFunctionOff::lst ReusePerFunctionOff::upto(uint64_t n) {
@@ -52,8 +51,7 @@ ReusePerFunctionOff::lst ReusePerFunctionOff::upto(uint64_t n) {
 uint64_t ReusePerFunctionOff::sum(const ReusePerFunctionOff::lst &l) {
   if (std::holds_alternative<ReusePerFunctionOff::lst::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[x, xs] = std::get<ReusePerFunctionOff::lst::Cons>(l.v());
-    return x + sum(*xs);
   }
+  const auto &[x, xs] = std::get<ReusePerFunctionOff::lst::Cons>(l.v());
+  return x + sum(*xs);
 }

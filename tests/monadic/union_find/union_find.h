@@ -8,17 +8,17 @@
 /// (path compression); `union` links the root of smaller rank under the root of
 /// larger rank, bumping the rank on a tie (union by rank).
 ///
-/// - find_ST, union_ST, same_ST work in place on an ST array of
+/// - `find_ST`, `union_ST`, `same_ST` work in place on an ST array of
 /// `(parent, rank)` nodes, extracted to a `std::vector`; each is a C++ function
 /// of its own taking the array. A read or write is O(1), so a sequence of `m`
 /// operations on `n` elements costs O(m α(n)), α the inverse Ackermann
-/// function, plus O(n) for make_ST.
-/// - find_fun, union_fun, same_fun are the same algorithm on a persistent AVL
-/// map (`FMapAVL`) from elements to nodes, where a missing element is a root of
-/// rank 0, so empty_uf is the initial partition. A lookup or update costs O(log
-/// n), so operations cost O(α(n) log n) amortized when the structure is used
-/// linearly, and O(log² n) each in the worst case (union by rank alone bounds
-/// paths by log n).
+/// function, plus O(n) for `make_ST`.
+/// - `find_fun`, `union_fun`, `same_fun` are the same algorithm on a persistent
+/// AVL map (`FMapAVL`) from elements to nodes, where a missing element is a
+/// root of rank 0, so `empty_uf` is the initial partition. A lookup or update
+/// costs O(log n), so operations cost O(α(n) log n) amortized when the
+/// structure is used linearly, and O(log² n) each in the worst case (union by
+/// rank alone bounds paths by log n).
 ///
 /// `find` recurses on a fuel argument, which is always the element count `n`.
 /// Fuel never runs out: parent links are acyclic and stay within
@@ -26,13 +26,12 @@
 /// (`find_fun_root` in `UnionFindProofs`). The fuel is decremented once per
 /// step, so it does not change the complexity.
 ///
-/// `UnionFindProofs` shows that union_find_ST computes union_find_fun.
+/// `UnionFindProofs` shows that `union_find_ST` computes `union_find_fun`.
 
 #include "crane_fn.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -68,7 +67,7 @@ struct Pos {
   static bool eqb(const Positive &p, const Positive &q);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -127,12 +126,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -150,11 +149,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -167,31 +165,25 @@ public:
     return _result;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -205,11 +197,11 @@ concept EqLtLe = requires {
   typename M::t;
 };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -284,11 +276,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way. An integer is
-/// either zero or a strictly positive number (coded as a positive) or a
-/// strictly negative number (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
-/// will abbreviate `Zneg (xO (xI xH))`
+/// `Z` is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a `positive`) or a
+/// strictly negative number (whose opposite is stored as a `positive` value).
+/// Numbers in `Z` will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`.
 struct Z {
   // TYPES
   struct Z0 {};
@@ -390,7 +382,7 @@ template <OrderedType O> struct OrderedTypeFacts {
 
   using OrderTac = MakeOrderTac<TO, IsTO>;
 
-  /// For compatibility reasons
+  /// For compatibility reasons.
   static bool eq_dec(typename O::t x, typename O::t x0) {
     return O::eq_dec(std::move(x), std::move(x0));
   }
@@ -405,10 +397,7 @@ template <OrderedType O> struct OrderedTypeFacts {
   }
 
   static bool eqb(typename O::t x, typename O::t y) {
-    if (eq_dec(std::move(x), std::move(y))) {
-      return true;
-    }
-    return false;
+    return eq_dec(std::move(x), std::move(y));
   }
 };
 
@@ -426,7 +415,7 @@ struct BinInt {
   static Z sub(const Z &m, const Z &n);
   static Z mul(const Z &x, const Z &y);
   static Comparison compare(const Z &x, const Z &y);
-  /// Boolean equality and comparisons
+  /// Boolean equality and comparisons.
   static bool leb(const Z &x, const Z &y);
   static bool ltb(const Z &x, const Z &y);
   static bool eqb(const Z &x, const Z &y);
@@ -450,63 +439,52 @@ template <OrderedType X> struct Coq_Raw {
     if (std::holds_alternative<typename List<std::pair<typename X::t,
                                                        T1>>::Nil>(l.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 
   template <typename T1>
   static bool mem(typename X::t k,
                   const List<std::pair<typename X::t, T1>> &s) {
-    // Tail recursion as a loop.
     const List<std::pair<typename X::t, T1>> *cur_s = &s;
-    while (true) {
-      if (std::holds_alternative<
-              typename List<std::pair<typename X::t, T1>>::Nil>(cur_s->v())) {
+    while (const auto *c =
+               std::get_if<typename List<std::pair<typename X::t, T1>>::Cons>(
+                   &cur_s->v())) {
+      const auto &[p, l] = *c;
+      const auto &[k_, _] = p;
+      auto &&_sv = X::compare(k, k_);
+      if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
         return false;
+      } else if (
+          std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
+        return true;
       } else {
-        const auto &[p, l] =
-            std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                cur_s->v());
-        const auto &[k_, _] = p;
-        auto &&_sv = X::compare(k, k_);
-        if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-          return false;
-        } else if (std::holds_alternative<typename Compare<typename X::t>::EQ>(
-                       _sv.v())) {
-          return true;
-        } else {
-          cur_s = l.get();
-        }
+        cur_s = l.get();
       }
     }
+    return false;
   }
 
   template <typename T1>
   static std::optional<T1> find(typename X::t k,
                                 const List<std::pair<typename X::t, T1>> &s) {
-    // Tail recursion as a loop.
     const List<std::pair<typename X::t, T1>> *cur_s = &s;
-    while (true) {
-      if (std::holds_alternative<
-              typename List<std::pair<typename X::t, T1>>::Nil>(cur_s->v())) {
+    while (const auto *c =
+               std::get_if<typename List<std::pair<typename X::t, T1>>::Cons>(
+                   &cur_s->v())) {
+      const auto &[p, s_] = *c;
+      const auto &[k_, x] = p;
+      auto &&_sv = X::compare(k, k_);
+      if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
         return std::optional<T1>();
+      } else if (
+          std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
+        return std::make_optional<T1>(x);
       } else {
-        const auto &[p, s_] =
-            std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                cur_s->v());
-        const auto &[k_, x] = p;
-        auto &&_sv = X::compare(k, k_);
-        if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-          return std::optional<T1>();
-        } else if (std::holds_alternative<typename Compare<typename X::t>::EQ>(
-                       _sv.v())) {
-          return std::make_optional<T1>(x);
-        } else {
-          cur_s = s_.get();
-        }
+        cur_s = s_.get();
       }
     }
+    return std::optional<T1>();
   }
 
   template <typename T1>
@@ -526,38 +504,37 @@ template <OrderedType X> struct Coq_Raw {
         (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
+      }
+      const auto &[p, l] =
+          std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
+              cur_s->v());
+      const auto &[k_, y] = p;
+      auto &&_sv = X::compare(k, k_);
+      if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
+        auto _value = List<std::pair<typename X::t, T1>>::cons(
+            std::make_pair(std::move(k), x), crane::shared_child(cur_s));
+        (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      } else if (
+          std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
+        auto _value = List<std::pair<typename X::t, T1>>::cons(
+            std::make_pair(std::move(k), x), crane::shared_child(l));
+        (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
       } else {
-        const auto &[p, l] =
-            std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                cur_s->v());
-        const auto &[k_, y] = p;
-        auto &&_sv = X::compare(k, k_);
-        if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-          auto _value = List<std::pair<typename X::t, T1>>::cons(
-              std::make_pair(std::move(k), x), crane::shared_child(cur_s));
-          (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else if (std::holds_alternative<typename Compare<typename X::t>::EQ>(
-                       _sv.v())) {
-          auto _value = List<std::pair<typename X::t, T1>>::cons(
-              std::make_pair(std::move(k), x), crane::shared_child(l));
-          (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          auto _cell = typename List<std::pair<typename X::t, T1>>::Cons(
-              std::make_pair(k_, y), nullptr);
-          t<T1> &_node =
-              _write ? *(*_write = std::make_shared<t<T1>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write =
-              &std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                  _node.v_mut())
-                  .l;
-          cur_s = l.get();
-          continue;
-        }
+        auto _cell = typename List<std::pair<typename X::t, T1>>::Cons(
+            std::make_pair(k_, y), nullptr);
+        t<T1> &_node =
+            _write ? *(*_write = std::make_shared<t<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write =
+            &std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
+                _node.v_mut())
+                .l;
+        cur_s = l.get();
+        continue;
       }
     }
     return std::move(*_root);
@@ -578,36 +555,35 @@ template <OrderedType X> struct Coq_Raw {
         (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
+      }
+      const auto &[p, l] =
+          std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
+              cur_s->v());
+      const auto &[k_, x] = p;
+      auto &&_sv = X::compare(k, k_);
+      if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
+        auto _value = *cur_s;
+        (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      } else if (
+          std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
+        auto _value = *l;
+        (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
       } else {
-        const auto &[p, l] =
-            std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                cur_s->v());
-        const auto &[k_, x] = p;
-        auto &&_sv = X::compare(k, k_);
-        if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-          auto _value = *cur_s;
-          (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else if (std::holds_alternative<typename Compare<typename X::t>::EQ>(
-                       _sv.v())) {
-          auto _value = *l;
-          (_write ? *(*_write = std::make_shared<t<T1>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          auto _cell = typename List<std::pair<typename X::t, T1>>::Cons(
-              std::make_pair(k_, x), nullptr);
-          t<T1> &_node =
-              _write ? *(*_write = std::make_shared<t<T1>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write =
-              &std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                  _node.v_mut())
-                  .l;
-          cur_s = l.get();
-          continue;
-        }
+        auto _cell = typename List<std::pair<typename X::t, T1>>::Cons(
+            std::make_pair(k_, x), nullptr);
+        t<T1> &_node =
+            _write ? *(*_write = std::make_shared<t<T1>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write =
+            &std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
+                _node.v_mut())
+                .l;
+        cur_s = l.get();
+        continue;
       }
     }
     return std::move(*_root);
@@ -618,31 +594,26 @@ template <OrderedType X> struct Coq_Raw {
     return m;
   }
 
-  template <typename T1, typename T2, typename F0>
-  static T2 fold(F0 &&f, const List<std::pair<typename X::t, T1>> &m, T2 acc) {
-    // Tail recursion as a loop.
+  template <typename T1, typename T2, typename F>
+  static T2 fold(F &&f, const List<std::pair<typename X::t, T1>> &m, T2 acc) {
     T2 cur_acc = std::move(acc);
     const List<std::pair<typename X::t, T1>> *cur_m = &m;
-    while (true) {
-      if (std::holds_alternative<
-              typename List<std::pair<typename X::t, T1>>::Nil>(cur_m->v())) {
-        return cur_acc;
-      } else {
-        const auto &[p, m_] =
-            std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                cur_m->v());
-        const auto &[k, e] = p;
-        cur_acc = f(k, e, std::move(cur_acc));
-        cur_m = m_.get();
-      }
+    while (const auto *c =
+               std::get_if<typename List<std::pair<typename X::t, T1>>::Cons>(
+                   &cur_m->v())) {
+      const auto &[p, m_] = *c;
+      const auto &[k, e] = p;
+      cur_acc = f(k, e, std::move(cur_acc));
+      cur_m = m_.get();
     }
+    return cur_acc;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<bool, F0 &, T1 &, T1 &>
-  static bool equal(F0 &&cmp, const List<std::pair<typename X::t, T1>> &m,
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<bool, F &, T1 &, T1 &>
+  static bool equal(F &&cmp, const List<std::pair<typename X::t, T1>> &m,
                     const List<std::pair<typename X::t, T1>> &m_) {
-    // Explicit stack for the non-tail recursion of equal.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<std::pair<typename X::t, T1>> *m_;
       const List<std::pair<typename X::t, T1>> *m;
@@ -660,10 +631,11 @@ template <OrderedType X> struct Coq_Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr_, m_ptr] = std::move(std::get<_call>(_popped));
+        const List<std::pair<typename X::t, T1>> &m_ =
+            *std::get<_call>(_popped).m_;
+        const List<std::pair<typename X::t, T1>> &m =
+            *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const List<std::pair<typename X::t, T1>> &m_ = *m_ptr_;
-        const List<std::pair<typename X::t, T1>> &m = *m_ptr;
         if (std::holds_alternative<
                 typename List<std::pair<typename X::t, T1>>::Nil>(m.v())) {
           if (std::holds_alternative<
@@ -703,73 +675,63 @@ template <OrderedType X> struct Coq_Raw {
     return _result;
   }
 
-  template <typename T1, typename T2, typename F0>
-  static t<T2> map(F0 &&f, const List<std::pair<typename X::t, T1>> &m) {
+  template <typename T1, typename T2, typename F>
+  static t<T2> map(F &&f, const List<std::pair<typename X::t, T1>> &m) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<t<T2>> _root{};
     std::shared_ptr<t<T2>> *_write = nullptr;
     const List<std::pair<typename X::t, T1>> *cur_m = &m;
-    while (true) {
-      if (std::holds_alternative<
-              typename List<std::pair<typename X::t, T1>>::Nil>(cur_m->v())) {
-        auto _value = List<std::pair<typename X::t, T2>>::nil();
-        (_write ? *(*_write = std::make_shared<t<T2>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p, m_] =
-            std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                cur_m->v());
-        const auto &[k, e] = p;
-        auto _cell = typename List<std::pair<typename X::t, T2>>::Cons(
-            std::make_pair(k, f(e)), nullptr);
-        t<T2> &_node =
-            _write ? *(*_write = std::make_shared<t<T2>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write =
-            &std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
-                _node.v_mut())
-                .l;
-        cur_m = m_.get();
-        continue;
-      }
+    while (const auto *c =
+               std::get_if<typename List<std::pair<typename X::t, T1>>::Cons>(
+                   &cur_m->v())) {
+      const auto &[p, m_] = *c;
+      const auto &[k, e] = p;
+      auto _cell = typename List<std::pair<typename X::t, T2>>::Cons(
+          std::make_pair(k, f(e)), nullptr);
+      t<T2> &_node =
+          _write ? *(*_write = std::make_shared<t<T2>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write =
+          &std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
+              _node.v_mut())
+              .l;
+      cur_m = m_.get();
+      continue;
     }
+    auto _value = List<std::pair<typename X::t, T2>>::nil();
+    (_write ? *(*_write = std::make_shared<t<T2>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
-  template <typename T1, typename T2, typename F0>
-  static t<T2> mapi(F0 &&f, const List<std::pair<typename X::t, T1>> &m) {
+  template <typename T1, typename T2, typename F>
+  static t<T2> mapi(F &&f, const List<std::pair<typename X::t, T1>> &m) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<t<T2>> _root{};
     std::shared_ptr<t<T2>> *_write = nullptr;
     const List<std::pair<typename X::t, T1>> *cur_m = &m;
-    while (true) {
-      if (std::holds_alternative<
-              typename List<std::pair<typename X::t, T1>>::Nil>(cur_m->v())) {
-        auto _value = List<std::pair<typename X::t, T2>>::nil();
-        (_write ? *(*_write = std::make_shared<t<T2>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p, m_] =
-            std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                cur_m->v());
-        const auto &[k, e] = p;
-        auto _cell = typename List<std::pair<typename X::t, T2>>::Cons(
-            std::make_pair(k, f(k, e)), nullptr);
-        t<T2> &_node =
-            _write ? *(*_write = std::make_shared<t<T2>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write =
-            &std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
-                _node.v_mut())
-                .l;
-        cur_m = m_.get();
-        continue;
-      }
+    while (const auto *c =
+               std::get_if<typename List<std::pair<typename X::t, T1>>::Cons>(
+                   &cur_m->v())) {
+      const auto &[p, m_] = *c;
+      const auto &[k, e] = p;
+      auto _cell = typename List<std::pair<typename X::t, T2>>::Cons(
+          std::make_pair(k, f(k, e)), nullptr);
+      t<T2> &_node =
+          _write ? *(*_write = std::make_shared<t<T2>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write =
+          &std::get<typename List<std::pair<typename X::t, T2>>::Cons>(
+              _node.v_mut())
+              .l;
+      cur_m = m_.get();
+      continue;
     }
+    auto _value = List<std::pair<typename X::t, T2>>::nil();
+    (_write ? *(*_write = std::make_shared<t<T2>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
@@ -785,9 +747,9 @@ template <OrderedType X> struct Coq_Raw {
     return l;
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static t<T3> map2_l(F0 &&f, const List<std::pair<typename X::t, T1>> &m) {
-    // Explicit stack for the non-tail recursion of map2_l.
+  template <typename T1, typename T2, typename T3, typename F>
+  static t<T3> map2_l(F &&f, const List<std::pair<typename X::t, T1>> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<std::pair<typename X::t, T1>> *m;
     };
@@ -804,9 +766,9 @@ template <OrderedType X> struct Coq_Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const List<std::pair<typename X::t, T1>> &m =
+            *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const List<std::pair<typename X::t, T1>> &m = *m_ptr;
         if (std::holds_alternative<
                 typename List<std::pair<typename X::t, T1>>::Nil>(m.v())) {
           _result = List<std::pair<typename X::t, T3>>::nil();
@@ -828,9 +790,9 @@ template <OrderedType X> struct Coq_Raw {
     return _result;
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static t<T3> map2_r(F0 &&f, const List<std::pair<typename X::t, T2>> &m_) {
-    // Explicit stack for the non-tail recursion of map2_r.
+  template <typename T1, typename T2, typename T3, typename F>
+  static t<T3> map2_r(F &&f, const List<std::pair<typename X::t, T2>> &m_) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<std::pair<typename X::t, T2>> *m_;
     };
@@ -847,9 +809,9 @@ template <OrderedType X> struct Coq_Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr_] = std::move(std::get<_call>(_popped));
+        const List<std::pair<typename X::t, T2>> &m_ =
+            *std::get<_call>(_popped).m_;
         _stack.pop_back();
-        const List<std::pair<typename X::t, T2>> &m_ = *m_ptr_;
         if (std::holds_alternative<
                 typename List<std::pair<typename X::t, T2>>::Nil>(m_.v())) {
           _result = List<std::pair<typename X::t, T3>>::nil();
@@ -872,10 +834,10 @@ template <OrderedType X> struct Coq_Raw {
     return _result;
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static t<T3> map2(F0 &&f, List<std::pair<typename X::t, T1>> m,
+  template <typename T1, typename T2, typename T3, typename F>
+  static t<T3> map2(F &&f, List<std::pair<typename X::t, T1>> m,
                     const t<T2> &x) {
-    // Explicit stack for the non-tail recursion of map2.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const t<T2> *x;
       List<std::pair<typename X::t, T1>> m;
@@ -884,27 +846,27 @@ template <OrderedType X> struct Coq_Raw {
     struct _call_map2_aux {
       const List<std::pair<typename X::t, T2>> *m_;
       T1 e;
-      std::decay_t<F0> f;
+      std::decay_t<F> f;
       typename X::t k;
       std::shared_ptr<List<std::pair<typename X::t, T1>>> l;
       List<std::pair<typename X::t, T1>> m;
     };
 
     struct _after_map2 {
-      std::decay_t<F0> f;
+      std::decay_t<F> f;
       T1 e;
       typename X::t k;
     };
 
     struct _after_map2_in_EQ {
-      std::decay_t<F0> f;
+      std::decay_t<F> f;
       T1 e;
       T2 e_;
       typename X::t k;
     };
 
     struct _after_map2_aux {
-      std::decay_t<F0> f;
+      std::decay_t<F> f;
       typename X::t k_;
       T2 e_;
     };
@@ -917,24 +879,23 @@ template <OrderedType X> struct Coq_Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [x_ptr, m] = std::move(std::get<_call>(_popped));
+        const t<T2> &x = *std::get<_call>(_popped).x;
+        auto [_, m] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const t<T2> &x = *x_ptr;
         if (std::holds_alternative<
-                typename List<std::pair<typename X::t, T1>>::Nil>(m.v_mut())) {
+                typename List<std::pair<typename X::t, T1>>::Nil>(m.v())) {
           _result = map2_r<T1, T2, T3>(f, x);
         } else {
-          auto &[p, l] =
-              std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                  m.v_mut());
+          const auto &[p, l] = std::get<
+              typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
           const auto &[k, e] = p;
           _stack.emplace_back(_call_map2_aux{&x, e, f, k, l, m});
         }
       } else if (std::holds_alternative<_call_map2_aux>(_popped)) {
-        auto [m_ptr_, e, f, k, l, m] =
-            std::move(std::get<_call_map2_aux>(_popped));
+        const List<std::pair<typename X::t, T2>> &m_ =
+            *std::get<_call_map2_aux>(_popped).m_;
+        auto [_, e, f, k, l, m] = std::move(std::get<_call_map2_aux>(_popped));
         _stack.pop_back();
-        const List<std::pair<typename X::t, T2>> &m_ = *m_ptr_;
         if (std::holds_alternative<
                 typename List<std::pair<typename X::t, T2>>::Nil>(m_.v())) {
           _result = map2_l<T1, T2, T3>(f, m);
@@ -987,7 +948,7 @@ template <OrderedType X> struct Coq_Raw {
   template <typename T1, typename T2>
   static t<std::pair<std::optional<T1>, std::optional<T2>>>
   combine(List<std::pair<typename X::t, T1>> m, const t<T2> &x) {
-    // Explicit stack for the non-tail recursion of combine.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const t<T2> *x;
       List<std::pair<typename X::t, T1>> m;
@@ -997,7 +958,7 @@ template <OrderedType X> struct Coq_Raw {
       const List<std::pair<typename X::t, T2>> *m_;
       T1 e;
       typename X::t k;
-      List<std::pair<typename X::t, T1>> l_value;
+      std::shared_ptr<List<std::pair<typename X::t, T1>>> l;
       List<std::pair<typename X::t, T1>> m;
     };
 
@@ -1025,11 +986,11 @@ template <OrderedType X> struct Coq_Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [x_ptr, m] = std::move(std::get<_call>(_popped));
+        const t<T2> &x = *std::get<_call>(_popped).x;
+        auto [_, m] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const t<T2> &x = *x_ptr;
         if (std::holds_alternative<
-                typename List<std::pair<typename X::t, T1>>::Nil>(m.v_mut())) {
+                typename List<std::pair<typename X::t, T1>>::Nil>(m.v())) {
           _result = map<T2, std::pair<std::optional<T1>, std::optional<T2>>>(
               [](const T2 &e_) {
                 return std::make_pair(std::optional<T1>(),
@@ -1037,18 +998,16 @@ template <OrderedType X> struct Coq_Raw {
               },
               x);
         } else {
-          auto &[p, l] =
-              std::get<typename List<std::pair<typename X::t, T1>>::Cons>(
-                  m.v_mut());
-          const List<std::pair<typename X::t, T1>> &l_value = *l;
+          const auto &[p, l] = std::get<
+              typename List<std::pair<typename X::t, T1>>::Cons>(m.v());
           const auto &[k, e] = p;
-          _stack.emplace_back(_call_combine_aux{&x, e, k, l_value, m});
+          _stack.emplace_back(_call_combine_aux{&x, e, k, l, m});
         }
       } else if (std::holds_alternative<_call_combine_aux>(_popped)) {
-        auto [m_ptr_, e, k, l_value, m] =
-            std::move(std::get<_call_combine_aux>(_popped));
+        const List<std::pair<typename X::t, T2>> &m_ =
+            *std::get<_call_combine_aux>(_popped).m_;
+        auto [_, e, k, l, m] = std::move(std::get<_call_combine_aux>(_popped));
         _stack.pop_back();
-        const List<std::pair<typename X::t, T2>> &m_ = *m_ptr_;
         if (std::holds_alternative<
                 typename List<std::pair<typename X::t, T2>>::Nil>(m_.v())) {
           _result = map<T1, std::pair<std::optional<T1>, std::optional<T2>>>(
@@ -1066,18 +1025,18 @@ template <OrderedType X> struct Coq_Raw {
           if (std::holds_alternative<typename Compare<typename X::t>::LT>(
                   _sv.v())) {
             _stack.emplace_back(_after_combine{std::move(e), std::move(k)});
-            _stack.emplace_back(_call{&m_, std::move(l_value)});
+            _stack.emplace_back(_call{&m_, *l});
           } else if (
               std::holds_alternative<typename Compare<typename X::t>::EQ>(
                   _sv.v())) {
             _stack.emplace_back(
                 _after_combine_in_EQ{std::move(e), e_, std::move(k)});
-            _stack.emplace_back(_call{l_.get(), std::move(l_value)});
+            _stack.emplace_back(_call{l_.get(), *l});
           } else {
             _stack.emplace_back(_after_combine_aux{k_, e_});
             _stack.emplace_back(
                 _call_combine_aux{l_.get(), std::move(e), std::move(k),
-                                  std::move(l_value), std::move(m)});
+                                  std::move(l), std::move(m)});
           }
         }
       } else if (std::holds_alternative<_after_combine>(_popped)) {
@@ -1161,9 +1120,9 @@ template <OrderedType X> struct Coq_Raw {
     return std::optional<std::pair<std::optional<T1>, std::optional<T2>>>();
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
+  template <typename T1, typename T2, typename T3, typename F>
   static std::optional<T3>
-  at_least_one_then_f(F0 &&f, const std::optional<T1> &o,
+  at_least_one_then_f(F &&f, const std::optional<T1> &o,
                       const std::optional<T2> &o_) {
     if (o.has_value()) {
       return f(o, o_);
@@ -1263,7 +1222,7 @@ concept Int = requires {
   } -> std::same_as<bool>;
 };
 
-/// It's always nice to know that our `Int` interface is realizable :-)
+/// It's always nice to know that our `Int` interface is realizable :-).
 struct Z_as_Int {
   using t = Z;
   static inline const Z _0 = Z::z0();
@@ -1368,9 +1327,9 @@ template <Int I, OrderedType X> struct Raw {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 tree_rect(T2 f, F1 &&f0, const tree<T1> &t0) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename T1, typename T2, typename F>
+  static T2 tree_rect(T2 f, F &&f0, const tree<T1> &t0) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *t0;
     };
@@ -1400,9 +1359,8 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t0_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &t0 = *std::get<_call>(_popped).t0;
         _stack.pop_back();
-        const tree<T1> &t0 = *t0_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(t0.v())) {
           _result = f;
         } else {
@@ -1412,19 +1370,19 @@ template <Int I, OrderedType X> struct Raw {
           _stack.emplace_back(_call{t1.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t1, k, y, t2_ptr, t3] =
+        const tree<T1> &t2 = *std::get<_after_first_tree_rect>(_popped).t2;
+        auto [t1, k, y, _, t3] =
             std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree<T1> &t2 = *t2_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(t1), std::move(k), std::move(y),
                                     &t2, std::move(t3), std::move(_result)});
         _stack.emplace_back(_call{&t2});
       } else {
-        auto [t1, k, y, t2_ptr, t3, tree_rect_result] =
+        const tree<T1> &t2 = *std::get<_after_second_tree_rect>(_popped).t2;
+        auto [t1, k, y, _, t3, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree<T1> &t2 = *t2_ptr;
         _result = f0(*t1, std::move(tree_rect_result), k, y, t2,
                      std::move(_result), t3);
       }
@@ -1432,22 +1390,21 @@ template <Int I, OrderedType X> struct Raw {
     return _result;
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 tree_rec(T2 f, F1 &&f0, const tree<T1> &t0) {
+  template <typename T1, typename T2, typename F>
+  static T2 tree_rec(T2 f, F &&f0, const tree<T1> &t0) {
     return tree_rect<T1, T2>(std::move(f), f0, t0);
   }
 
   template <typename T1> static typename I::t height(const tree<T1> &m) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return I::_0;
-    } else {
-      const auto &[_, _, _, _, h] = std::get<typename tree<T1>::Node>(m.v());
-      return h;
     }
+    const auto &[_, _, _, _, h] = std::get<typename tree<T1>::Node>(m.v());
+    return h;
   }
 
   template <typename T1> static uint64_t cardinal(const tree<T1> &m) {
-    // Explicit stack for the non-tail recursion of cardinal.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *m;
     };
@@ -1468,9 +1425,8 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const tree<T1> &m = *m_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
           _result = 0;
         } else {
@@ -1480,9 +1436,8 @@ template <Int I, OrderedType X> struct Raw {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (std::holds_alternative<_after_first_cardinal>(_popped)) {
-        auto [r_ptr] = std::move(std::get<_after_first_cardinal>(_popped));
+        const tree<T1> &r = *std::get<_after_first_cardinal>(_popped).r;
         _stack.pop_back();
-        const tree<T1> &r = *r_ptr;
         _stack.emplace_back(_after_second_cardinal{_result});
         _stack.emplace_back(_call{&r});
       } else {
@@ -1503,56 +1458,45 @@ template <Int I, OrderedType X> struct Raw {
   template <typename T1> static bool is_empty(const tree<T1> &m) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 
   /// The `mem` function is deciding membership. It exploits the `bst` property
   /// to achieve logarithmic complexity.
   template <typename T1> static bool mem(typename X::t x, const tree<T1> &m) {
-    // Tail recursion as a loop.
     const tree<T1> *cur_m = &m;
-    while (true) {
-      if (std::holds_alternative<typename tree<T1>::Leaf>(cur_m->v())) {
-        return false;
+    while (const auto *n = std::get_if<typename tree<T1>::Node>(&cur_m->v())) {
+      const auto &[l, y, _, r, _] = *n;
+      auto &&_sv = X::compare(x, y);
+      if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
+        cur_m = l.get();
+      } else if (
+          std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
+        return true;
       } else {
-        const auto &[l, y, _, r, _] =
-            std::get<typename tree<T1>::Node>(cur_m->v());
-        auto &&_sv = X::compare(x, y);
-        if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-          cur_m = l.get();
-        } else if (std::holds_alternative<typename Compare<typename X::t>::EQ>(
-                       _sv.v())) {
-          return true;
-        } else {
-          cur_m = r.get();
-        }
+        cur_m = r.get();
       }
     }
+    return false;
   }
 
   template <typename T1>
   static std::optional<T1> find(typename X::t x, const tree<T1> &m) {
-    // Tail recursion as a loop.
     const tree<T1> *cur_m = &m;
-    while (true) {
-      if (std::holds_alternative<typename tree<T1>::Leaf>(cur_m->v())) {
-        return std::optional<T1>();
+    while (const auto *n = std::get_if<typename tree<T1>::Node>(&cur_m->v())) {
+      const auto &[l, y, d, r, _] = *n;
+      auto &&_sv = X::compare(x, y);
+      if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
+        cur_m = l.get();
+      } else if (
+          std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
+        return std::make_optional<T1>(d);
       } else {
-        const auto &[l, y, d, r, _] =
-            std::get<typename tree<T1>::Node>(cur_m->v());
-        auto &&_sv = X::compare(x, y);
-        if (std::holds_alternative<typename Compare<typename X::t>::LT>(_sv.v())) {
-          cur_m = l.get();
-        } else if (std::holds_alternative<typename Compare<typename X::t>::EQ>(
-                       _sv.v())) {
-          return std::make_optional<T1>(d);
-        } else {
-          cur_m = r.get();
-        }
+        cur_m = r.get();
       }
     }
+    return std::optional<T1>();
   }
 
   /// `create l x r` creates a node, assuming @p l and @p r to be balanced and
@@ -1580,21 +1524,19 @@ template <Int I, OrderedType X> struct Raw {
     if (I::gt_le_dec(hl, I::add(hr, I::_2))) {
       if (std::holds_alternative<typename tree<T1>::Leaf>(l.v())) {
         return assert_false<T1>(l, std::move(x), d, r);
+      }
+      const auto &[ll, lx, ld, lr, _] =
+          std::get<typename tree<T1>::Node>(l.v());
+      if (I::ge_lt_dec(height<T1>(*ll), height<T1>(*lr))) {
+        return create<T1>(*ll, lx, ld, create<T1>(*lr, std::move(x), d, r));
+      }
+      if (std::holds_alternative<typename tree<T1>::Leaf>(lr->v())) {
+        return assert_false<T1>(l, std::move(x), d, r);
       } else {
-        const auto &[ll, lx, ld, lr, _] =
-            std::get<typename tree<T1>::Node>(l.v());
-        if (I::ge_lt_dec(height<T1>(*ll), height<T1>(*lr))) {
-          return create<T1>(*ll, lx, ld, create<T1>(*lr, std::move(x), d, r));
-        }
-        auto &&_sv0 = *lr;
-        if (std::holds_alternative<typename tree<T1>::Leaf>(_sv0.v())) {
-          return assert_false<T1>(l, std::move(x), d, r);
-        } else {
-          const auto &[lrl, lrx, lrd, lrr, _] =
-              std::get<typename tree<T1>::Node>(_sv0.v());
-          return create<T1>(create<T1>(*ll, lx, ld, *lrl), lrx, lrd,
-                            create<T1>(*lrr, std::move(x), d, r));
-        }
+        const auto &[lrl, lrx, lrd, lrr, _] =
+            std::get<typename tree<T1>::Node>(lr->v());
+        return create<T1>(create<T1>(*ll, lx, ld, *lrl), lrx, lrd,
+                          create<T1>(*lrr, std::move(x), d, r));
       }
     } else if (I::gt_le_dec(std::move(hr), I::add(std::move(hl), I::_2))) {
       if (std::holds_alternative<typename tree<T1>::Leaf>(r.v())) {
@@ -1605,15 +1547,13 @@ template <Int I, OrderedType X> struct Raw {
         if (I::ge_lt_dec(height<T1>(*rr), height<T1>(*rl))) {
           return create<T1>(create<T1>(l, std::move(x), d, *rl), rx, rd, *rr);
         }
-        auto &&_sv1 = *rl;
-        if (std::holds_alternative<typename tree<T1>::Leaf>(_sv1.v())) {
+        if (std::holds_alternative<typename tree<T1>::Leaf>(rl->v())) {
           return assert_false<T1>(l, std::move(x), d, r);
-        } else {
-          const auto &[rll, rlx, rld, rlr, _] =
-              std::get<typename tree<T1>::Node>(_sv1.v());
-          return create<T1>(create<T1>(l, std::move(x), d, *rll), rlx, rld,
-                            create<T1>(*rlr, rx, rd, *rr));
         }
+        const auto &[rll, rlx, rld, rlr, _] =
+            std::get<typename tree<T1>::Node>(rl->v());
+        return create<T1>(create<T1>(l, std::move(x), d, *rll), rlx, rld,
+                          create<T1>(*rlr, rx, rd, *rr));
       }
     } else {
       return create<T1>(l, std::move(x), d, r);
@@ -1622,7 +1562,7 @@ template <Int I, OrderedType X> struct Raw {
 
   template <typename T1>
   static tree<T1> add(typename X::t x, const T1 &d, const tree<T1> &m) {
-    // Explicit stack for the non-tail recursion of add.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *m;
     };
@@ -1646,9 +1586,8 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const tree<T1> &m = *m_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
           _result =
               tree<T1>::node(tree<T1>::leaf(), x, d, tree<T1>::leaf(), I::_1);
@@ -1687,7 +1626,7 @@ template <Int I, OrderedType X> struct Raw {
   static std::pair<tree<T1>, std::pair<key, T1>>
   remove_min(const tree<T1> &l, typename X::t x, const T1 &d,
              const tree<T1> &r) {
-    // Explicit stack for the non-tail recursion of remove_min.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *r;
       T1 d;
@@ -1708,10 +1647,10 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [r_ptr, d, x, l_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &r = *std::get<_call>(_popped).r;
+        const tree<T1> &l = *std::get<_call>(_popped).l;
+        auto [_, d, x, _] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T1> &r = *r_ptr;
-        const tree<T1> &l = *l_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(l.v())) {
           _result =
               std::make_pair(r, std::make_pair(std::move(x), std::move(d)));
@@ -1735,22 +1674,19 @@ template <Int I, OrderedType X> struct Raw {
   static tree<T1> merge(const tree<T1> &s1, const tree<T1> &s2) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(s1.v())) {
       return s2;
-    } else {
-      if (std::holds_alternative<typename tree<T1>::Leaf>(s2.v())) {
-        return s1;
-      } else {
-        const auto &[l2, x2, d2, r2, _] =
-            std::get<typename tree<T1>::Node>(s2.v());
-        auto [s2_, p] = remove_min<T1>(*l2, x2, d2, *r2);
-        auto [x, d] = std::move(p);
-        return bal<T1>(s1, std::move(x), d, s2_);
-      }
     }
+    if (std::holds_alternative<typename tree<T1>::Leaf>(s2.v())) {
+      return s1;
+    }
+    const auto &[l2, x2, d2, r2, _] = std::get<typename tree<T1>::Node>(s2.v());
+    auto [s2_, p] = remove_min<T1>(*l2, x2, d2, *r2);
+    auto [x, d] = std::move(p);
+    return bal<T1>(s1, std::move(x), d, s2_);
   }
 
   template <typename T1>
   static tree<T1> remove(typename X::t x, const tree<T1> &m) {
-    // Explicit stack for the non-tail recursion of remove.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *m;
     };
@@ -1774,9 +1710,8 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const tree<T1> &m = *m_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
           _result = tree<T1>::leaf();
         } else {
@@ -1811,7 +1746,7 @@ template <Int I, OrderedType X> struct Raw {
 
   template <typename T1>
   static tree<T1> join(tree<T1> l, key x, T1 x0, const tree<T1> &x1) {
-    // Explicit stack for the non-tail recursion of join.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *x1;
       tree<T1> l;
@@ -1849,22 +1784,22 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [x1_ptr, l] = std::move(std::get<_call>(_popped));
+        const tree<T1> &x1 = *std::get<_call>(_popped).x1;
+        auto [_, l] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T1> &x1 = *x1_ptr;
-        if (std::holds_alternative<typename tree<T1>::Leaf>(l.v_mut())) {
+        if (std::holds_alternative<typename tree<T1>::Leaf>(l.v())) {
           _result = add<T1>(x, x0, x1);
         } else {
-          auto &[ll, lx, ld, lr, lh] =
-              std::get<typename tree<T1>::Node>(l.v_mut());
+          const auto &[ll, lx, ld, lr, lh] =
+              std::get<typename tree<T1>::Node>(l.v());
           _stack.emplace_back(_call_join_aux{&x1, l, ld, lh, ll, lr, lx, x,
                                              x0});
         }
       } else if (std::holds_alternative<_call_join_aux>(_popped)) {
-        auto [r_ptr, l, ld, lh, ll, lr, lx, x, x0] =
+        const tree<T1> &r = *std::get<_call_join_aux>(_popped).r;
+        auto [_, l, ld, lh, ll, lr, lx, x, x0] =
             std::move(std::get<_call_join_aux>(_popped));
         _stack.pop_back();
-        const tree<T1> &r = *r_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(r.v())) {
           _result = add<T1>(x, x0, l);
         } else {
@@ -1904,7 +1839,7 @@ template <Int I, OrderedType X> struct Raw {
 
   template <typename T1>
   static triple<T1> split(typename X::t x, const tree<T1> &m) {
-    // Explicit stack for the non-tail recursion of split.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *m;
     };
@@ -1928,9 +1863,8 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const tree<T1> &m = *m_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
           _result = triple<T1>{tree<T1>::leaf(), std::optional<T1>(),
                                tree<T1>::leaf()};
@@ -1979,24 +1913,21 @@ template <Int I, OrderedType X> struct Raw {
   static tree<T1> concat(tree<T1> m1, const tree<T1> &m2) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m1.v())) {
       return m2;
-    } else {
-      if (std::holds_alternative<typename tree<T1>::Leaf>(m2.v())) {
-        return m1;
-      } else {
-        const auto &[l2, x2, d2, r2, _] =
-            std::get<typename tree<T1>::Node>(m2.v());
-        auto [m2_, xd] = remove_min<T1>(*l2, x2, d2, *r2);
-        return join<T1>(m1, std::move(xd.first), std::move(xd.second), m2_);
-      }
     }
+    if (std::holds_alternative<typename tree<T1>::Leaf>(m2.v())) {
+      return m1;
+    }
+    const auto &[l2, x2, d2, r2, _] = std::get<typename tree<T1>::Node>(m2.v());
+    auto [m2_, xd] = remove_min<T1>(*l2, x2, d2, *r2);
+    return join<T1>(m1, std::move(xd.first), std::move(xd.second), m2_);
   }
 
   /// `elements_tree_aux acc t` catenates the elements of `t` in infix order to
-  /// the list @p acc
+  /// the list @p acc.
   template <typename T1>
   static List<std::pair<key, T1>>
   elements_aux(List<std::pair<typename X::t, T1>> acc, const tree<T1> &m) {
-    // Explicit stack for the non-tail recursion of elements_aux.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *m;
       List<std::pair<typename X::t, T1>> acc;
@@ -2015,9 +1946,9 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr, acc] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m = *std::get<_call>(_popped).m;
+        auto [_, acc] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T1> &m = *m_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
           _result = std::move(acc);
         } else {
@@ -2027,10 +1958,10 @@ template <Int I, OrderedType X> struct Raw {
           _stack.emplace_back(_call{r.get(), std::move(acc)});
         }
       } else {
-        auto [l_ptr, x, d] =
+        const tree<T1> &l = *std::get<_after_first_elements_aux>(_popped).l;
+        auto [_, x, d] =
             std::move(std::get<_after_first_elements_aux>(_popped));
         _stack.pop_back();
-        const tree<T1> &l = *l_ptr;
         _stack.emplace_back(
             _call{&l, List<std::pair<typename X::t, T1>>::cons(
                           std::make_pair(std::move(x), std::move(d)),
@@ -2040,16 +1971,16 @@ template <Int I, OrderedType X> struct Raw {
     return _result;
   }
 
-  /// then `elements` is an instantiation with an empty `acc`
+  /// then `elements` is an instantiation with an empty `acc`.
   template <typename T1>
   static List<std::pair<key, T1>> elements(const tree<T1> &m) {
     return elements_aux<T1>(List<std::pair<key, T1>>::nil(), m);
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, typename X::t &, T1 &, T2 &&>
-  static T2 fold(F0 &&f, const tree<T1> &m, T2 a) {
-    // Explicit stack for the non-tail recursion of fold.
+  template <typename T1, typename T2, typename F>
+    requires std::is_invocable_r_v<T2, F &, typename X::t &, T1 &, T2 &&>
+  static T2 fold(F &&f, const tree<T1> &m, T2 a) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       T2 a;
       const tree<T1> *m;
@@ -2068,9 +1999,9 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [a, m_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m = *std::get<_call>(_popped).m;
+        auto [a, _] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T1> &m = *m_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
           _result = std::move(a);
         } else {
@@ -2080,9 +2011,9 @@ template <Int I, OrderedType X> struct Raw {
           _stack.emplace_back(_call{std::move(a), l.get()});
         }
       } else {
-        auto [x, d, r_ptr] = std::move(std::get<_after_first_fold>(_popped));
+        const tree<T1> &r = *std::get<_after_first_fold>(_popped).r;
+        auto [x, d, _] = std::move(std::get<_after_first_fold>(_popped));
         _stack.pop_back();
-        const tree<T1> &r = *r_ptr;
         _stack.emplace_back(_call{f(x, d, std::move(_result)), &r});
       }
     }
@@ -2153,9 +2084,9 @@ template <Int I, OrderedType X> struct Raw {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 enumeration_rect(T2 f, F1 &&f0, const enumeration<T1> &e) {
-    // Explicit stack for the non-tail recursion of enumeration_rect.
+  template <typename T1, typename T2, typename F>
+  static T2 enumeration_rect(T2 f, F &&f0, const enumeration<T1> &e) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const enumeration<T1> *e;
     };
@@ -2174,9 +2105,8 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [e_ptr] = std::move(std::get<_call>(_popped));
+        const enumeration<T1> &e = *std::get<_call>(_popped).e;
         _stack.pop_back();
-        const enumeration<T1> &e = *e_ptr;
         if (std::holds_alternative<typename enumeration<T1>::End>(e.v())) {
           _result = f;
         } else {
@@ -2195,104 +2125,91 @@ template <Int I, OrderedType X> struct Raw {
     return _result;
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 enumeration_rec(T2 f, F1 &&f0, const enumeration<T1> &e) {
+  template <typename T1, typename T2, typename F>
+  static T2 enumeration_rec(T2 f, F &&f0, const enumeration<T1> &e) {
     return enumeration_rect<T1, T2>(std::move(f), f0, e);
   }
 
   /// `cons m e` adds the elements of tree @p m on the head of enumeration @p e.
   template <typename T1>
   static enumeration<T1> cons(const tree<T1> &m, enumeration<T1> e) {
-    // Tail recursion as a loop.
     enumeration<T1> cur_e = std::move(e);
     const tree<T1> *cur_m = &m;
-    while (true) {
-      if (std::holds_alternative<typename tree<T1>::Leaf>(cur_m->v())) {
-        return cur_e;
-      } else {
-        const auto &[l, x, d, r, _] =
-            std::get<typename tree<T1>::Node>(cur_m->v());
-        cur_e = enumeration<T1>::more(x, d, *r, std::move(cur_e));
-        cur_m = l.get();
-      }
+    while (const auto *n = std::get_if<typename tree<T1>::Node>(&cur_m->v())) {
+      const auto &[l, x, d, r, _] = *n;
+      cur_e = enumeration<T1>::more(x, d, *r, std::move(cur_e));
+      cur_m = l.get();
     }
+    return cur_e;
   }
 
-  /// One step of comparison of elements
-  template <typename T1, typename F0, typename F3>
-  static bool equal_more(F0 &&cmp, typename X::t x1, const T1 &d1, F3 &&cont,
+  /// One step of comparison of elements.
+  template <typename T1, typename F, typename G>
+  static bool equal_more(F &&cmp, typename X::t x1, const T1 &d1, G &&cont,
                          const enumeration<T1> &e2) {
     if (std::holds_alternative<typename enumeration<T1>::End>(e2.v())) {
       return false;
-    } else {
-      const auto &[x2, d2, r2, e3] =
-          std::get<typename enumeration<T1>::More>(e2.v());
-      auto &&_sv = X::compare(std::move(x1), x2);
-      if (std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
-        if (cmp(d1, d2)) {
-          return cont(cons<T1>(r2, *e3));
-        }
-        return false;
-      } else {
-        return false;
-      }
     }
-  }
-
-  /// Comparison of left tree, middle element, then right tree
-  template <typename T1, typename F0>
-  static bool
-  equal_cont(F0 &&cmp, const tree<T1> &m1,
-             const std::type_identity_t<crane::fn<bool(enumeration<T1>)>> &cont,
-             const enumeration<T1> &e2) {
-    // Tail recursion as a loop.
-    std::type_identity_t<crane::fn<bool(enumeration<T1>)>> cur_cont = cont;
-    const tree<T1> *cur_m1 = &m1;
-    while (true) {
-      if (std::holds_alternative<typename tree<T1>::Leaf>(cur_m1->v())) {
-        return cur_cont(e2);
-      } else {
-        const auto &[l1, x1, d1, r1, _] =
-            std::get<typename tree<T1>::Node>(cur_m1->v());
-        const tree<T1> &l1_value = *l1;
-        const tree<T1> &r1_value = *r1;
-        cur_cont = [=, d1 = d1, r1_value = r1_value, x1 = x1](
-            enumeration<T1> _x0) -> bool {
-          return equal_more<T1>(
-              cmp,
-              x1,
-              d1,
-              [=, cmp = cmp, cur_cont = cur_cont, r1_value = r1_value](
-                  enumeration<T1> _x0) -> bool {
-                return equal_cont<T1>(cmp, r1_value, cur_cont, _x0);
-              },
-              _x0);
-        };
-        cur_m1 = &l1_value;
+    const auto &[x2, d2, r2, e3] =
+        std::get<typename enumeration<T1>::More>(e2.v());
+    auto &&_sv = X::compare(std::move(x1), x2);
+    if (std::holds_alternative<typename Compare<typename X::t>::EQ>(_sv.v())) {
+      if (cmp(d1, d2)) {
+        return cont(cons<T1>(r2, *e3));
       }
-    }
-  }
-
-  /// Initial continuation
-  template <typename T1> static bool equal_end(const enumeration<T1> &e2) {
-    if (std::holds_alternative<typename enumeration<T1>::End>(e2.v())) {
-      return true;
+      return false;
     } else {
       return false;
     }
   }
 
-  /// The complete comparison
-  template <typename T1, typename F0>
-  static bool equal(F0 &&cmp, const tree<T1> &m1, const tree<T1> &m2) {
+  /// Comparison of left tree, middle element, then right tree.
+  template <typename T1, typename F>
+  static bool
+  equal_cont(F &&cmp, const tree<T1> &m1,
+             const std::type_identity_t<crane::fn<bool(enumeration<T1>)>> &cont,
+             const enumeration<T1> &e2) {
+    std::type_identity_t<crane::fn<bool(enumeration<T1>)>> cur_cont = cont;
+    const tree<T1> *cur_m1 = &m1;
+    while (const auto *n = std::get_if<typename tree<T1>::Node>(&cur_m1->v())) {
+      const auto &[l1, x1, d1, r1, _] = *n;
+      const tree<T1> &r1_value = *r1;
+      cur_cont = [=, d1 = d1, r1_value = r1_value, x1 = x1](enumeration<T1> _x0)
+          -> bool {
+        return equal_more<T1>(
+            cmp,
+            x1,
+            d1,
+            [=, cmp = cmp, cur_cont = cur_cont, r1_value = r1_value](
+                enumeration<T1> _x0) -> bool {
+              return equal_cont<T1>(cmp, r1_value, cur_cont, _x0);
+            },
+            _x0);
+      };
+      cur_m1 = l1.get();
+    }
+    return cur_cont(e2);
+  }
+
+  /// Initial continuation.
+  template <typename T1> static bool equal_end(const enumeration<T1> &e2) {
+    if (std::holds_alternative<typename enumeration<T1>::End>(e2.v())) {
+      return true;
+    }
+    return false;
+  }
+
+  /// The complete comparison.
+  template <typename T1, typename F>
+  static bool equal(F &&cmp, const tree<T1> &m1, const tree<T1> &m2) {
     return equal_cont<T1>(cmp, m1, equal_end<T1>,
                           cons<T1>(m2, enumeration<T1>::end()));
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, T1 &>
-  static tree<T2> map(F0 &&f, const tree<T1> &m) {
-    // Explicit stack for the non-tail recursion of map.
+  template <typename T1, typename T2, typename F>
+    requires std::is_invocable_r_v<T2, F &, T1 &>
+  static tree<T2> map(F &&f, const tree<T1> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *m;
     };
@@ -2318,9 +2235,8 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const tree<T1> &m = *m_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
           _result = tree<T2>::leaf();
         } else {
@@ -2330,9 +2246,9 @@ template <Int I, OrderedType X> struct Raw {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (std::holds_alternative<_after_first_map>(_popped)) {
-        auto [x, d, r_ptr, h] = std::move(std::get<_after_first_map>(_popped));
+        const tree<T1> &r = *std::get<_after_first_map>(_popped).r;
+        auto [x, d, _, h] = std::move(std::get<_after_first_map>(_popped));
         _stack.pop_back();
-        const tree<T1> &r = *r_ptr;
         _stack.emplace_back(_after_second_map{std::move(x), std::move(d),
                                               std::move(h),
                                               std::move(_result)});
@@ -2348,10 +2264,10 @@ template <Int I, OrderedType X> struct Raw {
     return _result;
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<T2, F0 &, typename X::t &, T1 &>
-  static tree<T2> mapi(F0 &&f, const tree<T1> &m) {
-    // Explicit stack for the non-tail recursion of mapi.
+  template <typename T1, typename T2, typename F>
+    requires std::is_invocable_r_v<T2, F &, typename X::t &, T1 &>
+  static tree<T2> mapi(F &&f, const tree<T1> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *m;
     };
@@ -2377,9 +2293,8 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const tree<T1> &m = *m_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
           _result = tree<T2>::leaf();
         } else {
@@ -2389,9 +2304,9 @@ template <Int I, OrderedType X> struct Raw {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (std::holds_alternative<_after_first_mapi>(_popped)) {
-        auto [x, d, r_ptr, h] = std::move(std::get<_after_first_mapi>(_popped));
+        const tree<T1> &r = *std::get<_after_first_mapi>(_popped).r;
+        auto [x, d, _, h] = std::move(std::get<_after_first_mapi>(_popped));
         _stack.pop_back();
-        const tree<T1> &r = *r_ptr;
         _stack.emplace_back(
             _after_second_mapi{std::move(x), std::move(d), std::move(h),
                                std::move(_result)});
@@ -2407,11 +2322,11 @@ template <Int I, OrderedType X> struct Raw {
     return _result;
   }
 
-  template <typename T1, typename T2, typename F0>
-    requires std::is_invocable_r_v<std::optional<T2>, F0 &,
+  template <typename T1, typename T2, typename F>
+    requires std::is_invocable_r_v<std::optional<T2>, F &,
                                    const typename X::t &, const T1 &>
-  static tree<T2> map_option(F0 &&f, const tree<T1> &m) {
-    // Explicit stack for the non-tail recursion of map_option.
+  static tree<T2> map_option(F &&f, const tree<T1> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *m;
     };
@@ -2445,9 +2360,8 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const tree<T1> &m = *m_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m.v())) {
           _result = tree<T2>::leaf();
         } else {
@@ -2463,10 +2377,9 @@ template <Int I, OrderedType X> struct Raw {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (std::holds_alternative<_after_first_map_option>(_popped)) {
-        auto [x, r_ptr, d_] =
-            std::move(std::get<_after_first_map_option>(_popped));
+        const tree<T1> &r = *std::get<_after_first_map_option>(_popped).r;
+        auto [x, _, d_] = std::move(std::get<_after_first_map_option>(_popped));
         _stack.pop_back();
-        const tree<T1> &r = *r_ptr;
         _stack.emplace_back(_after_second_map_option{
             std::move(x), std::move(d_), std::move(_result)});
         _stack.emplace_back(_call{&r});
@@ -2478,10 +2391,9 @@ template <Int I, OrderedType X> struct Raw {
                            std::move(d_), _result);
       } else if (std::holds_alternative<_after_first_map_option_in_None>(
                      _popped)) {
-        auto [r_ptr] =
-            std::move(std::get<_after_first_map_option_in_None>(_popped));
+        const tree<T1> &r =
+            *std::get<_after_first_map_option_in_None>(_popped).r;
         _stack.pop_back();
-        const tree<T1> &r = *r_ptr;
         _stack.emplace_back(
             _after_second_map_option_in_None{std::move(_result)});
         _stack.emplace_back(_call{&r});
@@ -2495,16 +2407,16 @@ template <Int I, OrderedType X> struct Raw {
     return _result;
   }
 
-  template <typename T1, typename T2, typename T3, typename F0, typename F1,
-            typename F2>
-    requires std::is_invocable_r_v<std::optional<T3>, F0 &,
+  template <typename T1, typename T2, typename T3, typename F, typename G,
+            typename H>
+    requires std::is_invocable_r_v<std::optional<T3>, F &,
                                    const typename X::t &, const T1 &,
                                    std::optional<T2> &&> &&
-             std::is_invocable_r_v<tree<T3>, F1 &, const tree<T1> &> &&
-             std::is_invocable_r_v<tree<T3>, F2 &, tree<T2> &&>
-  static tree<T3> map2_opt(F0 &&f, F1 &&mapl, F2 &&mapr, const tree<T1> &m1,
+             std::is_invocable_r_v<tree<T3>, G &, const tree<T1> &> &&
+             std::is_invocable_r_v<tree<T3>, H &, tree<T2> &&>
+  static tree<T3> map2_opt(F &&f, G &&mapl, H &&mapr, const tree<T1> &m1,
                            const tree<T2> &m2) {
-    // Explicit stack for the non-tail recursion of map2_opt.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       tree<T2> m2;
       const tree<T1> *m1;
@@ -2541,9 +2453,9 @@ template <Int I, OrderedType X> struct Raw {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m2, m1_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &m1 = *std::get<_call>(_popped).m1;
+        auto [m2, _] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const tree<T1> &m1 = *m1_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(m1.v())) {
           _result = mapr(std::move(m2));
         } else {
@@ -2569,10 +2481,10 @@ template <Int I, OrderedType X> struct Raw {
           }
         }
       } else if (std::holds_alternative<_after_first_map2_opt>(_popped)) {
-        auto [x1, r1_ptr, r2_, e] =
+        const tree<T1> &r1 = *std::get<_after_first_map2_opt>(_popped).r1;
+        auto [x1, _, r2_, e] =
             std::move(std::get<_after_first_map2_opt>(_popped));
         _stack.pop_back();
-        const tree<T1> &r1 = *r1_ptr;
         _stack.emplace_back(_after_second_map2_opt{std::move(x1), std::move(e),
                                                    std::move(_result)});
         _stack.emplace_back(_call{std::move(r2_), &r1});
@@ -2583,10 +2495,11 @@ template <Int I, OrderedType X> struct Raw {
         _result = join<T3>(std::move(map2_opt_result), std::move(x1),
                            std::move(e), _result);
       } else if (std::holds_alternative<_after_first_map2_opt_in_None>(_popped)) {
-        auto [r1_ptr, r2_] =
+        const tree<T1> &r1 =
+            *std::get<_after_first_map2_opt_in_None>(_popped).r1;
+        auto [_, r2_] =
             std::move(std::get<_after_first_map2_opt_in_None>(_popped));
         _stack.pop_back();
-        const tree<T1> &r1 = *r1_ptr;
         _stack.emplace_back(_after_second_map2_opt_in_None{std::move(_result)});
         _stack.emplace_back(_call{std::move(r2_), &r1});
       } else {
@@ -2601,21 +2514,22 @@ template <Int I, OrderedType X> struct Raw {
 
   template <typename T1, typename T2, typename T3>
   static tree<T3> map2(
-      std::type_identity_t<
-          crane::fn<std::optional<T3>(std::optional<T1>, std::optional<T2>)>> f,
+      const std::type_identity_t<
+          crane::fn<std::optional<T3>(std::optional<T1>,
+                                      std::optional<T2>)>> &f,
       const tree<T1> &x, const tree<T2> &x0) {
     return map2_opt<T1, T2, T3>(
-        [=](key, const T1 &d, const std::optional<T2> &o) {
+        [=, f = f](key, const T1 &d, const std::optional<T2> &o) {
           return f(std::make_optional<T1>(d), o);
         },
-        [=](tree<T1> _x0) -> tree<T3> {
+        [=, f = f](tree<T1> _x0) -> tree<T3> {
           return map_option<T1, T3>(
               [=, f = f](key, const T1 &d) {
                 return f(std::make_optional<T1>(d), std::optional<T2>());
               },
               _x0);
         },
-        [=](tree<T2> _x0) -> tree<T3> {
+        [=, f = f](tree<T2> _x0) -> tree<T3> {
           return map_option<T2, T3>(
               [=, f = f](key, const T2 &d_) {
                 return f(std::optional<T1>(), std::make_optional<T2>(d_));
@@ -2631,16 +2545,16 @@ template <Int I, OrderedType X> struct Raw {
     using PX = KeyOrderedType<X>;
     using L = Coq_Raw<X>;
 
-    template <typename T1, typename T2, typename F0>
-    static T2 fold_(F0 &&f, const tree<T1> &s, const T2 &x) {
+    template <typename T1, typename T2, typename F>
+    static T2 fold_(F &&f, const tree<T1> &s, const T2 &x) {
       return L::template fold<T1, T2>(f, elements<T1>(s), x);
     }
 
     /// `flatten_e e` returns the list of elements of the enumeration @p e i.e.
-    /// the list of elements actually compared
+    /// the list of elements actually compared.
     template <typename T1>
     static List<std::pair<key, T1>> flatten_e(const enumeration<T1> &e) {
-      // Explicit stack for the non-tail recursion of flatten_e.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const enumeration<T1> *e;
       };
@@ -2658,9 +2572,8 @@ template <Int I, OrderedType X> struct Raw {
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto [e_ptr] = std::move(std::get<_call>(_popped));
+          const enumeration<T1> &e = *std::get<_call>(_popped).e;
           _stack.pop_back();
-          const enumeration<T1> &e = *e_ptr;
           if (std::holds_alternative<typename enumeration<T1>::End>(e.v())) {
             _result = List<std::pair<typename X::t, T1>>::nil();
           } else {
@@ -2721,18 +2634,18 @@ template <Int I, OrderedType X> struct IntMake {
     return Raw::template find<T1>(std::move(x), m.this_);
   }
 
-  template <typename T1, typename T2, typename F0>
-  static t<T2> map(F0 &&f, const bst<T1> &m) {
+  template <typename T1, typename T2, typename F>
+  static t<T2> map(F &&f, const bst<T1> &m) {
     return bst<T2>{Raw::template map<T1, T2>(f, m.this_)};
   }
 
-  template <typename T1, typename T2, typename F0>
-  static t<T2> mapi(F0 &&f, const bst<T1> &m) {
+  template <typename T1, typename T2, typename F>
+  static t<T2> mapi(F &&f, const bst<T1> &m) {
     return bst<T2>{Raw::template mapi<T1, T2>(f, m.this_)};
   }
 
-  template <typename T1, typename T2, typename T3, typename F0>
-  static t<T3> map2(F0 &&f, const bst<T1> &m, const bst<T2> &m_) {
+  template <typename T1, typename T2, typename T3, typename F>
+  static t<T3> map2(F &&f, const bst<T1> &m, const bst<T2> &m_) {
     return bst<T3>{Raw::template map2<T1, T2, T3>(f, m.this_, m_.this_)};
   }
 
@@ -2745,13 +2658,13 @@ template <Int I, OrderedType X> struct IntMake {
     return Raw::template cardinal<T1>(m.this_);
   }
 
-  template <typename T1, typename T2, typename F0>
-  static T2 fold(F0 &&f, const bst<T1> &m, const T2 &i) {
+  template <typename T1, typename T2, typename F>
+  static T2 fold(F &&f, const bst<T1> &m, const T2 &i) {
     return Raw::template fold<T1, T2>(f, m.this_, i);
   }
 
-  template <typename T1, typename F0>
-  static bool equal(F0 &&cmp, const bst<T1> &m, const bst<T1> &m_) {
+  template <typename T1, typename F>
+  static bool equal(F &&cmp, const bst<T1> &m, const bst<T1> &m_) {
     return Raw::template equal<T1>(cmp, m.this_, m_.this_);
   }
 };
@@ -2806,7 +2719,7 @@ public:
 void init_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t n,
              uint64_t i);
 /// `Acc_intro_generator` puts `2^10` layers of `Acc_intro` in front of `lt_wf`,
-/// so that make_ST also computes in Rocq.
+/// so that `make_ST` also computes in Rocq.
 std::shared_ptr<std::vector<node>> make_ST(uint64_t n);
 uint64_t find_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t fuel,
                  uint64_t x);
@@ -2835,9 +2748,10 @@ List<bool> run_fun(uint64_t n,
                    const List<Op> &ops);
 
 struct UnionFind {
-  /// The ST side is extracted one function per operation: find_ST, union_ST,
-  /// same_ST and run_ST take the array, a `std::shared_ptr<std::vector<node>>`,
-  /// by const reference, and write its elements through it.
+  /// The ST side is extracted one function per operation: `find_ST`,
+  /// `union_ST`, `same_ST` and `run_ST` take the array, a
+  /// `std::shared_ptr<std::vector<node>>`, by const reference, and write its
+  /// elements through it.
   static List<bool> union_find_ST(uint64_t n, const List<Op> &ops);
   static List<bool> union_find_fun(uint64_t n, const List<Op> &ops);
 };

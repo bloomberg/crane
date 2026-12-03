@@ -2,7 +2,7 @@
 
 uint64_t
 MemSafetyProbe17::sum_list(const MemSafetyProbe17::mylist<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of sum_list.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe17::mylist<uint64_t> *l;
   };
@@ -18,9 +18,8 @@ MemSafetyProbe17::sum_list(const MemSafetyProbe17::mylist<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe17::mylist<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe17::mylist<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<MemSafetyProbe17::mylist<uint64_t>::Mynil>(
               l.v())) {
         _result = 0;
@@ -41,7 +40,7 @@ MemSafetyProbe17::sum_list(const MemSafetyProbe17::mylist<uint64_t> &l) {
 
 MemSafetyProbe17::mylist<uint64_t>
 MemSafetyProbe17::qtree_flatten(const MemSafetyProbe17::qtree &t) {
-  // Explicit stack for the non-tail recursion of qtree_flatten.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe17::qtree *t;
   };
@@ -83,9 +82,8 @@ MemSafetyProbe17::qtree_flatten(const MemSafetyProbe17::qtree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe17::qtree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const MemSafetyProbe17::qtree &t = *t_ptr;
       if (std::holds_alternative<MemSafetyProbe17::qtree::QLeaf>(t.v())) {
         _result = mylist<uint64_t>::mynil();
       } else {
@@ -96,29 +94,35 @@ MemSafetyProbe17::qtree_flatten(const MemSafetyProbe17::qtree &t) {
         _stack.emplace_back(_call{a.get()});
       }
     } else if (std::holds_alternative<_after_first_qtree_flatten>(_popped)) {
-      auto [b_ptr, v, c_ptr, d_ptr] =
+      const MemSafetyProbe17::qtree &b =
+          *std::get<_after_first_qtree_flatten>(_popped).b;
+      const MemSafetyProbe17::qtree &c =
+          *std::get<_after_first_qtree_flatten>(_popped).c;
+      const MemSafetyProbe17::qtree &d =
+          *std::get<_after_first_qtree_flatten>(_popped).d;
+      auto [_, v, _, _] =
           std::move(std::get<_after_first_qtree_flatten>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe17::qtree &b = *b_ptr;
-      const MemSafetyProbe17::qtree &c = *c_ptr;
-      const MemSafetyProbe17::qtree &d = *d_ptr;
       _stack.emplace_back(
           _after_second_qtree_flatten{v, &c, &d, std::move(_result)});
       _stack.emplace_back(_call{&b});
     } else if (std::holds_alternative<_after_second_qtree_flatten>(_popped)) {
-      auto [v, c_ptr, d_ptr, qtree_flatten_a] =
+      const MemSafetyProbe17::qtree &c =
+          *std::get<_after_second_qtree_flatten>(_popped).c;
+      const MemSafetyProbe17::qtree &d =
+          *std::get<_after_second_qtree_flatten>(_popped).d;
+      auto [v, _, _, qtree_flatten_a] =
           std::move(std::get<_after_second_qtree_flatten>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe17::qtree &c = *c_ptr;
-      const MemSafetyProbe17::qtree &d = *d_ptr;
       _stack.emplace_back(_after_third_qtree_flatten{
           v, &d, std::move(qtree_flatten_a), std::move(_result)});
       _stack.emplace_back(_call{&c});
     } else if (std::holds_alternative<_after_third_qtree_flatten>(_popped)) {
-      auto [v, d_ptr, qtree_flatten_a, qtree_flatten_b] =
+      const MemSafetyProbe17::qtree &d =
+          *std::get<_after_third_qtree_flatten>(_popped).d;
+      auto [v, _, qtree_flatten_a, qtree_flatten_b] =
           std::move(std::get<_after_third_qtree_flatten>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe17::qtree &d = *d_ptr;
       _stack.emplace_back(_after_fourth_qtree_flatten{
           v, std::move(qtree_flatten_a), std::move(qtree_flatten_b),
           std::move(_result)});
@@ -136,7 +140,7 @@ MemSafetyProbe17::qtree_flatten(const MemSafetyProbe17::qtree &t) {
 }
 
 MemSafetyProbe17::qtree MemSafetyProbe17::make_qtree(uint64_t n) {
-  // Explicit stack for the non-tail recursion of make_qtree.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

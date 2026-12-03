@@ -18,7 +18,7 @@
 /// direct self-assignment:
 ///
 /// const auto \&`a0, a1` = std::get\<Cons\>(_loop_l.v()); _loop_s = _loop_s +
-/// a0; _loop_l = *a1; // source is owned by _loop_l itself
+/// a0; _loop_l = *a1; // source is owned by _loop_l itself.
 ///
 /// `_loop_l` is the sole owner of the cell `a1` points at, so the assignment
 /// destroys its own source. When the source cell uses a *different* constructor
@@ -102,10 +102,10 @@ struct LoopifyVariantSelfAssign {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1, typename F2>
-    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P lst_rect(P f, F1 &&f0, F2 &&f1, const lst &l) {
-    // Explicit stack for the non-tail recursion of lst_rect.
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P lst_rect(P f, F &&f0, G &&f1, const lst &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const lst *l;
     };
@@ -122,9 +122,8 @@ struct LoopifyVariantSelfAssign {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const lst &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const lst &l = *l_ptr;
         if (std::holds_alternative<lst::Nil>(l.v())) {
           _result = f;
         } else if (std::holds_alternative<lst::One>(l.v())) {
@@ -144,8 +143,8 @@ struct LoopifyVariantSelfAssign {
     return _result;
   }
 
-  template <typename P, typename F1, typename F2>
-  static P lst_rec(P f, F1 &&f0, F2 &&f1, const lst &l) {
+  template <typename P, typename F, typename G>
+  static P lst_rec(P f, F &&f0, G &&f1, const lst &l) {
     return lst_rect<P>(std::move(f), f0, f1, l);
   }
 

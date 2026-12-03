@@ -14,24 +14,21 @@ List<std::shared_future<uint64_t>>
 ParFutureReadTwice::spawn_all(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<std::shared_future<uint64_t>>::nil();
-  } else {
-    const auto &[x, t] = std::get<List<uint64_t>::Cons>(l.v());
-    std::shared_future<uint64_t> f =
-        std::async(std::launch::async, sq, x).share();
-    return List<std::shared_future<uint64_t>>::cons(std::move(f),
-                                                    spawn_all(*t));
   }
+  const auto &[x, t] = std::get<List<uint64_t>::Cons>(l.v());
+  std::shared_future<uint64_t> f =
+      std::async(std::launch::async, sq, x).share();
+  return List<std::shared_future<uint64_t>>::cons(std::move(f), spawn_all(*t));
 }
 
 uint64_t
 ParFutureReadTwice::join_all(const List<std::shared_future<uint64_t>> &l) {
   if (std::holds_alternative<List<std::shared_future<uint64_t>>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[f, t] =
-        std::get<List<std::shared_future<uint64_t>>::Cons>(l.v());
-    uint64_t a = f.get();
-    uint64_t b = join_all(*t);
-    return a + b;
   }
+  const auto &[f, t] =
+      std::get<List<std::shared_future<uint64_t>>::Cons>(l.v());
+  uint64_t a = f.get();
+  uint64_t b = join_all(*t);
+  return a + b;
 }

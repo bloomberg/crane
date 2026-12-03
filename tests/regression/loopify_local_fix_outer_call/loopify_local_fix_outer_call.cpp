@@ -1,7 +1,7 @@
 #include "loopify_local_fix_outer_call.h"
 
 List<uint64_t> LoopifyLocalFixOuterCall::g(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of g.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -25,9 +25,8 @@ List<uint64_t> LoopifyLocalFixOuterCall::g(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::move(l);
       } else {
@@ -35,9 +34,9 @@ List<uint64_t> LoopifyLocalFixOuterCall::g(const List<uint64_t> &l) {
         _stack.emplace_back(_call_go{List<uint64_t>::nil(), &l, r});
       }
     } else if (std::holds_alternative<_call_go>(_popped)) {
-      auto [acc, m_ptr, r] = std::move(std::get<_call_go>(_popped));
+      const List<uint64_t> &m = *std::get<_call_go>(_popped).m;
+      auto [acc, _, r] = std::move(std::get<_call_go>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &m = *m_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(m.v())) {
         _result = std::move(acc);
       } else {
@@ -46,9 +45,9 @@ List<uint64_t> LoopifyLocalFixOuterCall::g(const List<uint64_t> &l) {
         _stack.emplace_back(_call{crane_raw(r)});
       }
     } else {
-      auto [r, e, rest_ptr] = std::move(std::get<_after_first_g>(_popped));
+      const List<uint64_t> &rest = *std::get<_after_first_g>(_popped).rest;
+      auto [r, e, _] = std::move(std::get<_after_first_g>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &rest = *rest_ptr;
       _stack.emplace_back(_call_go{List<uint64_t>::cons(e, std::move(_result)),
                                    &rest, std::move(r)});
     }

@@ -5,10 +5,9 @@ std::shared_ptr<ITree<Nat>> IterCalleeHasNoName::countdown(const Nat &n) {
       [](const Nat &k) -> std::shared_ptr<ITree<Sum<Nat, Nat>>> {
         if (std::holds_alternative<Nat::O>(k.v())) {
           return itree_ret(Sum<Nat, Nat>::inr(Nat::o()));
-        } else {
-          const auto &[k_] = std::get<Nat::S>(k.v());
-          return itree_ret(Sum<Nat, Nat>::inl(*k_));
         }
+        const auto &[k_] = std::get<Nat::S>(k.v());
+        return itree_ret(Sum<Nat, Nat>::inl(*k_));
       },
       n);
 }

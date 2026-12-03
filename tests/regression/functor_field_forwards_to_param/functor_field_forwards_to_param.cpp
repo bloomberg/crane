@@ -2,27 +2,13 @@
 
 bool FunctorFieldForwardsToParam::BoolDec::eq_dec(bool x, bool y) {
   if (x) {
-    if (y) {
-      return true;
-    }
-    return false;
+    return y;
   }
-  if (y) {
-    return false;
-  }
-  return true;
+  return !y;
 }
 
-bool FunctorFieldForwardsToParam::go(bool x, bool y) {
-  if (B::eq_dec(x, y)) {
-    return true;
-  }
-  return false;
-}
+bool FunctorFieldForwardsToParam::go(bool x, bool y) { return B::eq_dec(x, y); }
 
 bool FunctorFieldForwardsToParam::go2(bool x, bool y) {
-  if (B::eq_dec2(x, y)) {
-    return true;
-  }
-  return false;
+  return B::eq_dec2(x, y);
 }

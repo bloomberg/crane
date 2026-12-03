@@ -14,12 +14,11 @@ std::optional<std::string> EffectDirPath::first_file(const std::string &path) {
     }
     return result;
   }();
-  if (std::holds_alternative<List<std::string>::Nil>(files.v_mut())) {
+  if (std::holds_alternative<List<std::string>::Nil>(files.v())) {
     return std::optional<std::string>();
-  } else {
-    auto &[x, _] = std::get<List<std::string>::Cons>(files.v_mut());
-    return std::make_optional<std::string>(std::move(x));
   }
+  auto &[x, _] = std::get<List<std::string>::Cons>(files.v_mut());
+  return std::make_optional<std::string>(std::move(x));
 }
 
 void EffectDirPath::save_cwd() {
@@ -77,10 +76,10 @@ std::string EffectDirPath::create_and_report(const std::string &path) {
     return !_ec;
   }();
   if (ok) {
-    std::cout << std::string("Created") << '\n';
+    std::cout << "Created" << '\n';
     return "created";
   }
-  std::cout << std::string("Already exists") << '\n';
+  std::cout << "Already exists" << '\n';
   return "exists";
 }
 
@@ -88,24 +87,23 @@ uint64_t EffectDirPath::count_entries(const List<std::string> &dirs,
                                       uint64_t acc) {
   if (std::holds_alternative<List<std::string>::Nil>(dirs.v())) {
     return acc;
-  } else {
-    const auto &[d, rest] = std::get<List<std::string>::Cons>(dirs.v());
-    List<std::string> files = [&]() -> List<std::string> {
-      auto result = List<std::string>::nil();
-      std::error_code _ec;
-      std::size_t _count = 0;
-      std::filesystem::directory_iterator _it(std::filesystem::path(d), _ec),
-      _end;
-      for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec),
-           ++_count) {
-        result = List<std::string>::cons(_it->path().filename().string(),
-                                         std::move(result));
-      }
-      return result;
-    }();
-    uint64_t n = files.length();
-    return count_entries(*rest, acc + n);
   }
+  const auto &[d, rest] = std::get<List<std::string>::Cons>(dirs.v());
+  List<std::string> files = [&]() -> List<std::string> {
+    auto result = List<std::string>::nil();
+    std::error_code _ec;
+    std::size_t _count = 0;
+    std::filesystem::directory_iterator _it(std::filesystem::path(d), _ec),
+    _end;
+    for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec),
+         ++_count) {
+      result = List<std::string>::cons(_it->path().filename().string(),
+                                       std::move(result));
+    }
+    return result;
+  }();
+  uint64_t n = files.length();
+  return count_entries(*rest, acc + n);
 }
 
 void EffectDirPath::cleanup(const std::string &path) {
@@ -114,5 +112,5 @@ void EffectDirPath::cleanup(const std::string &path) {
     std::filesystem::remove_all(std::filesystem::path(path), _ec);
     return !_ec;
   }();
-  std::cout << std::string("cleaned up") << '\n';
+  std::cout << "cleaned up" << '\n';
 }

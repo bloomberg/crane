@@ -40,24 +40,22 @@ void STMUniverse::stm_enqueue(const stm::TVar<List<uint64_t>> &q, uint64_t x) {
 
 uint64_t STMUniverse::stm_dequeue(const stm::TVar<List<uint64_t>> &q) {
   List<uint64_t> xs = stm::readTVar(q);
-  if (std::holds_alternative<List<uint64_t>::Nil>(xs.v_mut())) {
+  if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
     return stm::retry<uint64_t>();
-  } else {
-    auto &[y, ys] = std::get<List<uint64_t>::Cons>(xs.v_mut());
-    stm::writeTVar(q, *ys);
-    return std::move(y);
   }
+  const auto &[y, ys] = std::get<List<uint64_t>::Cons>(xs.v());
+  stm::writeTVar(q, *ys);
+  return std::move(y);
 }
 
 std::optional<uint64_t>
 STMUniverse::stm_try_dequeue(const stm::TVar<List<uint64_t>> &q) {
-  auto _once1 = [&]() {
+  auto f = [&]() {
     uint64_t v = stm_dequeue(q);
     return std::make_optional<uint64_t>(v);
   }();
-  auto _once2 = std::optional<uint64_t>();
-  return stm::orElse<std::optional<uint64_t>>(std::move(_once1),
-                                              std::move(_once2));
+  auto None1 = std::optional<uint64_t>();
+  return stm::orElse<std::optional<uint64_t>>(std::move(f), std::move(None1));
 }
 
 uint64_t STMUniverse::io_queue_roundtrip(uint64_t x, uint64_t y) {
@@ -74,7 +72,7 @@ uint64_t STMUniverse::io_queue_roundtrip(uint64_t x, uint64_t y) {
 }
 
 uint64_t STMUniverse::stm_or_else_retry_example() {
-  stm::TVar<List<uint64_t>> q =
-      stm::newTVar<List<uint64_t>>(List<uint64_t>::nil());
-  return stm::orElse<uint64_t>(stm_dequeue(q), UINT64_C(42));
+  return stm::orElse<uint64_t>(
+      stm_dequeue(stm::newTVar<List<uint64_t>>(List<uint64_t>::nil())),
+      UINT64_C(42));
 }

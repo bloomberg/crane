@@ -2,7 +2,7 @@
 
 uint64_t
 LoopifyPartnerSelfInClosure::sum_e(const LoopifyPartnerSelfInClosure::e &x) {
-  // Explicit stack for the non-tail recursion of sum_e.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyPartnerSelfInClosure::e *x;
   };
@@ -16,34 +16,31 @@ LoopifyPartnerSelfInClosure::sum_e(const LoopifyPartnerSelfInClosure::e &x) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [x_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyPartnerSelfInClosure::e &x = *std::get<_call>(_popped).x;
       _stack.pop_back();
-      const LoopifyPartnerSelfInClosure::e &x = *x_ptr;
       if (std::holds_alternative<LoopifyPartnerSelfInClosure::e::Leaf>(x.v())) {
         const auto &[n] = std::get<LoopifyPartnerSelfInClosure::e::Leaf>(x.v());
         _result = std::move(n);
       } else {
         const auto &[m] = std::get<LoopifyPartnerSelfInClosure::e::Meta>(x.v());
-        const LoopifyPartnerSelfInClosure::md &m_value = *m;
         if (std::holds_alternative<LoopifyPartnerSelfInClosure::md::MNil>(
-                m_value.v())) {
+                m->v())) {
           _result = 1;
         } else if (
             std::holds_alternative<LoopifyPartnerSelfInClosure::md::MNode>(
-                m_value.v())) {
+                m->v())) {
           const auto &[l] =
-              std::get<LoopifyPartnerSelfInClosure::md::MNode>(m_value.v());
-          const List<LoopifyPartnerSelfInClosure::md> &l_value = *l;
+              std::get<LoopifyPartnerSelfInClosure::md::MNode>(m->v());
           _result =
               UINT64_C(1) +
-              l_value.template fold_left<uint64_t>(
+              l->template fold_left<uint64_t>(
                   [](uint64_t acc, const LoopifyPartnerSelfInClosure::md &m0) {
                     return acc + sum_md(m0);
                   },
                   UINT64_C(0));
         } else {
           const auto &[x0] =
-              std::get<LoopifyPartnerSelfInClosure::md::MConst>(m_value.v());
+              std::get<LoopifyPartnerSelfInClosure::md::MConst>(m->v());
           _stack.emplace_back(_after_sum_e{});
           _stack.emplace_back(_call{x0.get()});
         }
@@ -58,7 +55,7 @@ LoopifyPartnerSelfInClosure::sum_e(const LoopifyPartnerSelfInClosure::e &x) {
 
 uint64_t
 LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
-  // Explicit stack for the non-tail recursion of sum_md.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyPartnerSelfInClosure::md *m;
   };
@@ -72,17 +69,15 @@ LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [m_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyPartnerSelfInClosure::md &m = *std::get<_call>(_popped).m;
       _stack.pop_back();
-      const LoopifyPartnerSelfInClosure::md &m = *m_ptr;
       if (std::holds_alternative<LoopifyPartnerSelfInClosure::md::MNil>(m.v())) {
         _result = 0;
       } else if (
           std::holds_alternative<LoopifyPartnerSelfInClosure::md::MNode>(m.v())) {
         const auto &[l] =
             std::get<LoopifyPartnerSelfInClosure::md::MNode>(m.v());
-        const List<LoopifyPartnerSelfInClosure::md> &l_value = *l;
-        _result = l_value.template fold_left<uint64_t>(
+        _result = l->template fold_left<uint64_t>(
             [](uint64_t acc, const LoopifyPartnerSelfInClosure::md &m0) {
               return acc + sum_md(m0);
             },
@@ -90,15 +85,13 @@ LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
       } else {
         const auto &[x] =
             std::get<LoopifyPartnerSelfInClosure::md::MConst>(m.v());
-        auto &&_sv0 = *x;
-        if (std::holds_alternative<LoopifyPartnerSelfInClosure::e::Leaf>(
-                _sv0.v())) {
+        if (std::holds_alternative<LoopifyPartnerSelfInClosure::e::Leaf>(x->v())) {
           const auto &[n] =
-              std::get<LoopifyPartnerSelfInClosure::e::Leaf>(_sv0.v());
+              std::get<LoopifyPartnerSelfInClosure::e::Leaf>(x->v());
           _result = std::move(n);
         } else {
           const auto &[m0] =
-              std::get<LoopifyPartnerSelfInClosure::e::Meta>(_sv0.v());
+              std::get<LoopifyPartnerSelfInClosure::e::Meta>(x->v());
           _stack.emplace_back(_after_sum_md{});
           _stack.emplace_back(_call{m0.get()});
         }
@@ -112,11 +105,8 @@ LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
 }
 
 bool LoopifyPartnerSelfInClosure::check() {
-  return sum_e(e::meta(md::mnode(List<LoopifyPartnerSelfInClosure::md>::cons(
-      md::mconst(e::leaf(UINT64_C(2))),
-      List<LoopifyPartnerSelfInClosure::md>::cons(
-          md::mconst(e::meta(md::mconst(e::leaf(UINT64_C(3))))),
-          List<LoopifyPartnerSelfInClosure::md>::cons(
-              md::mnil(), List<LoopifyPartnerSelfInClosure::md>::nil())))))) ==
+  return sum_e(e::meta(md::mnode(List<LoopifyPartnerSelfInClosure::md>::of(
+      {md::mconst(e::leaf(2)), md::mconst(e::meta(md::mconst(e::leaf(3)))),
+       md::mnil()})))) ==
          7;
 }

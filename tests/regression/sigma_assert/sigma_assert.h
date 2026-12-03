@@ -1,12 +1,12 @@
 #pragma once
 /// @file
-/// Test sigma type precondition extraction
+/// Test sigma type precondition extraction.
 
 #include <cassert>
 #include <cstdint>
 #include <numeric>
 
-/// Implementation of `NAxiomsSig` by `nat`
+/// Implementation of `NAxiomsSig` by `nat`.
 struct Nat {
   /// We provide here some bitwise operations for unary numbers. Some might be
   /// really naive, they are just there for fulfilling the same interface as

@@ -33,18 +33,18 @@ struct DictCtorField {
     }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const Sz<uint64_t> &,
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const Sz<uint64_t> &,
                                    const uint64_t &>
-  static P box_rect(F0 &&f, const box &b) {
+  static P box_rect(F &&f, const box &b) {
     const auto &[s, n] = b;
     return f(s, n);
   }
 
-  template <typename P, typename F0> static P box_rec(F0 &&f, const box &b) {
+  template <typename P, typename F> static P box_rec(F &&f, const box &b) {
     return box_rect<P>(f, b);
   }
 
   static uint64_t run(const box &b);
-  static inline const uint64_t test = run(box::box0(SzNat, UINT64_C(7)));
+  static inline const uint64_t test = run(box::box0(SzNat, 7));
 };

@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,9 +72,9 @@ public:
 struct CoindGuard {
   template <typename A> struct Stream {
     // TYPES
-    template <typename CraneS0 = Stream<A>> struct Cons_ {
+    template <typename S0 = Stream<A>> struct Cons_ {
       A a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using Cons = Cons_<>;
@@ -168,7 +168,7 @@ struct CoindGuard {
   }
 
   static inline const Stream<uint64_t> nats =
-      iterate<uint64_t>([](uint64_t x) { return x + 1; }, UINT64_C(0));
+      iterate<uint64_t>([](uint64_t x) { return x + 1; }, 0);
   static inline const Stream<uint64_t> evens =
       smap<uint64_t, uint64_t>([](uint64_t n) { return n * 2; }, nats);
   static inline const Stream<uint64_t> fibs =

@@ -6,8 +6,6 @@
 /// have an effect, and a branch left empty inside another is an early exit.
 
 #include <iostream>
-#include <string>
-#include <string_view>
 
 struct IfBothBranchesReturn {
   static void both_nothing(bool b);

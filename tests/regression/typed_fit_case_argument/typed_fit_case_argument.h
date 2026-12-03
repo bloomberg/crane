@@ -35,7 +35,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -95,24 +95,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -199,28 +189,26 @@ struct TypedFitCaseArgument {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[l, v, r] = std::get<tree::Node>(t.v());
-      return f0(*l, tree_rect<P>(f, f0, *l), v, *r, tree_rect<P>(f, f0, *r));
     }
+    const auto &[l, v, r] = std::get<tree::Node>(t.v());
+    return f0(*l, tree_rect<P>(f, f0, *l), v, *r, tree_rect<P>(f, f0, *r));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
   struct sz_tree {
     static uint64_t sz(tree t) {
-      if (std::holds_alternative<tree::Leaf>(t.v_mut())) {
+      if (std::holds_alternative<tree::Leaf>(t.v())) {
         return 1;
-      } else {
-        return 2;
       }
+      return 2;
     }
   };
 

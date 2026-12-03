@@ -2,7 +2,7 @@
 
 List<uint64_t> WellFoundedRec::countdown_acc(uint64_t n) {
   if (n == 0) {
-    return List<uint64_t>::cons(UINT64_C(0), List<uint64_t>::nil());
+    return List<uint64_t>::cons(0, List<uint64_t>::nil());
   }
   uint64_t m = n - 1;
   return List<uint64_t>::cons(n, countdown_acc(m));
@@ -29,7 +29,7 @@ uint64_t WellFoundedRec::gcd_wf(uint64_t x, uint64_t b) {
     return b;
   }
   uint64_t a_ = x - 1;
-  auto _once1 = a_ + 1;
-  uint64_t y = _once1 != 0 ? b % _once1 : b;
+  auto S1 = a_ + 1;
+  uint64_t y = S1 != 0 ? b % S1 : b;
   return gcd_wf(y, a_ + 1);
 }

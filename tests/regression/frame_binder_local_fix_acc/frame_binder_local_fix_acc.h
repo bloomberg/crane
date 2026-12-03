@@ -13,7 +13,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,22 +72,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -188,7 +183,7 @@ struct FrameBinderLocalFixAcc {
     int64_t g1(bool _x, int64_t a2) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of g1.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
         bool _x;
@@ -222,16 +217,15 @@ struct FrameBinderLocalFixAcc {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self, _x, a2] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[tl4, _, _] = std::get<tree::Node>(_sv.v());
+            const auto &[tl4, _, _] = std::get<Node>(_self->v());
             List<uint64_t> l28 = List<uint64_t>::nil();
             int64_t acc29;
             if (a2 == 0) {
               acc29 = 0;
-              if (std::holds_alternative<List<uint64_t>::Nil>(l28.v_mut())) {
+              if (std::holds_alternative<List<uint64_t>::Nil>(l28.v())) {
                 _stack.emplace_back(_after_g1{acc29});
                 _stack.emplace_back(_call{tl4.get(), true, INT64_C(0)});
               } else {
@@ -239,7 +233,7 @@ struct FrameBinderLocalFixAcc {
               }
             } else if (a2 > 0) {
               acc29 = 0;
-              if (std::holds_alternative<List<uint64_t>::Nil>(l28.v_mut())) {
+              if (std::holds_alternative<List<uint64_t>::Nil>(l28.v())) {
                 _stack.emplace_back(_after_g1_in_Nil{acc29});
                 _stack.emplace_back(_call{tl4.get(), true, INT64_C(0)});
               } else {
@@ -263,7 +257,7 @@ struct FrameBinderLocalFixAcc {
           _stack.pop_back();
           const tree &tl4 = *tl4_ptr;
           auto acc29 = _result;
-          if (std::holds_alternative<List<uint64_t>::Nil>(l28.v_mut())) {
+          if (std::holds_alternative<List<uint64_t>::Nil>(l28.v())) {
             _stack.emplace_back(_after_second_g1{acc29});
             _stack.emplace_back(_call{tl4_ptr, true, INT64_C(0)});
           } else {
@@ -281,7 +275,7 @@ struct FrameBinderLocalFixAcc {
     tree tins(uint64_t n) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tins.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -305,11 +299,10 @@ struct FrameBinderLocalFixAcc {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = tree::node(tree::leaf(), n, tree::leaf());
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             if (n < v) {
               _stack.emplace_back(_after_tins{v, r});
               _stack.emplace_back(_call{l.get()});
@@ -334,7 +327,7 @@ struct FrameBinderLocalFixAcc {
     uint64_t tree_obs() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_obs.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -359,11 +352,10 @@ struct FrameBinderLocalFixAcc {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 1;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_obs{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -377,21 +369,21 @@ struct FrameBinderLocalFixAcc {
           auto [v, tree_obs_result] =
               std::move(std::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          auto _once1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
-          _result = _once1 % UINT64_C(10007);
+          auto add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
+          _result = add1 % UINT64_C(10007);
         }
       }
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -419,11 +411,10 @@ struct FrameBinderLocalFixAcc {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -436,10 +427,10 @@ struct FrameBinderLocalFixAcc {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -454,13 +445,13 @@ struct FrameBinderLocalFixAcc {
   };
 
   struct sz_nat {
-    constexpr static uint64_t sz(uint64_t n) { return n; }
+    static constexpr uint64_t sz(uint64_t n) { return n; }
   };
 
   static_assert(Sz<sz_nat, uint64_t>);
 
   struct sz_bool {
-    constexpr static uint64_t sz(bool b) {
+    static constexpr uint64_t sz(bool b) {
       if (b) {
         return 1;
       }
@@ -471,7 +462,7 @@ struct FrameBinderLocalFixAcc {
   static_assert(Sz<sz_bool, bool>);
 
   struct sz_tree {
-    static uint64_t sz(tree a0) { return a0.tree_obs(); }
+    static uint64_t sz(tree t) { return t.tree_obs(); }
   };
 
   static_assert(Sz<sz_tree, tree>);
@@ -482,8 +473,8 @@ struct FrameBinderLocalFixAcc {
     static uint64_t sz(List<T1> l) {
       return l.template fold_left<uint64_t>(
           [=](uint64_t a, const T1 &x) {
-            auto _once1 = a + SzI::sz(x);
-            return _once1 % UINT64_C(10007);
+            auto add1 = a + SzI::sz(x);
+            return add1 % UINT64_C(10007);
           },
           UINT64_C(0));
     }
@@ -493,9 +484,9 @@ struct FrameBinderLocalFixAcc {
     requires Sz<SzI, T1> && Sz<SzI0, T2>
   struct sz_pair {
     static uint64_t sz(std::pair<T1, T2> p) {
-      auto _once1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
-                    SzI0::sz(std::move(p.second));
-      return _once1 % UINT64_C(10007);
+      auto add1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
+                  SzI0::sz(std::move(p.second));
+      return add1 % UINT64_C(10007);
     }
   };
 
@@ -578,7 +569,7 @@ struct FrameBinderLocalFixAcc {
     uint64_t psize() const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of psize.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -601,11 +592,10 @@ struct FrameBinderLocalFixAcc {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, _, r] = std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[l, _, r] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_psize{r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -625,12 +615,12 @@ struct FrameBinderLocalFixAcc {
       return _result;
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, T1 &&, A &>
-    T1 pfold(F0 &&f, T1 acc) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, T1 &&, A &>
+    T1 pfold(F &&f, T1 acc) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of pfold.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
         T1 acc;
@@ -650,11 +640,10 @@ struct FrameBinderLocalFixAcc {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self, acc] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = std::move(acc);
           } else {
-            const auto &[l, x, r] = std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[l, x, r] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_pfold{x, r.get()});
             _stack.emplace_back(_call{l.get(), std::move(acc)});
           }
@@ -668,12 +657,12 @@ struct FrameBinderLocalFixAcc {
       return _result;
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, A &>
-    ptree<T1> pmap(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, A &>
+    ptree<T1> pmap(F &&f) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of pmap.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -697,11 +686,10 @@ struct FrameBinderLocalFixAcc {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = ptree<T1>::pleaf();
           } else {
-            const auto &[l, x, r] = std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[l, x, r] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_pmap{x, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -723,14 +711,14 @@ struct FrameBinderLocalFixAcc {
       return _result;
     }
 
-    template <typename T1, typename F1> T1 ptree_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rec(T1 f, F &&f0) const {
       return this->template ptree_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ptree_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rect(T1 f, F &&f0) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of ptree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -758,12 +746,10 @@ struct FrameBinderLocalFixAcc {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[p0, y, p1] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[p0, y, p1] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_rect{p0, y, p1.get()});
             _stack.emplace_back(_call{p0.get()});
           }
@@ -776,10 +762,10 @@ struct FrameBinderLocalFixAcc {
               std::move(p0), std::move(y), &p1, std::move(_result)});
           _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto [p0, y, p1_ptr, ptree_rect_result] =
+          const ptree<A> &p1 = *std::get<_after_second_ptree_rect>(_popped).p1;
+          auto [p0, y, _, ptree_rect_result] =
               std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          const ptree<A> &p1 = *p1_ptr;
           _result =
               f0(*p0, std::move(ptree_rect_result), y, p1, std::move(_result));
         }
@@ -790,9 +776,9 @@ struct FrameBinderLocalFixAcc {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;

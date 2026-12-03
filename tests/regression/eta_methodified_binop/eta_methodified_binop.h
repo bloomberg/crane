@@ -14,12 +14,12 @@
 #include <utility>
 #include <variant>
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -74,34 +74,9 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  Bool_ eqb(const Nat &m) const {
-    // Tail recursion as a loop.
-    const Nat *cur = this;
-    const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return Bool_::TRUE_;
-        } else {
-          return Bool_::FALSE_;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return Bool_::FALSE_;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
-      }
-    }
-  }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -162,28 +137,24 @@ public:
 };
 
 struct EtaMethodifiedBinop {
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<Bool_, F0 &, const A &, const A &>
-  static Nat count(F0 &&eqb0, const A &x, const List<A> &l) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<Bool_, F &, const A &, const A &>
+  static Nat count(F &&eqb, const A &x, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return Nat::o();
-    } else {
-      const auto &[y, r] = std::get<typename List<A>::Cons>(l.v());
-      switch (eqb0(x, y)) {
-      case Bool_::TRUE_: {
-        return Nat::s(count<A>(eqb0, x, *r));
-      }
-      case Bool_::FALSE_: {
-        return count<A>(eqb0, x, *r);
-      }
-      default:
-        std::unreachable();
-      }
+    }
+    const auto &[y, r] = std::get<typename List<A>::Cons>(l.v());
+    switch (eqb(x, y)) {
+    case Bool_::TRUE_: {
+      return Nat::s(count<A>(eqb, x, *r));
+    }
+    case Bool_::FALSE_: {
+      return count<A>(eqb, x, *r);
+    }
+    default:
+      std::unreachable();
     }
   }
 
-  static inline const Nat test = count<Nat>(
-      [](const Nat &_x0, const Nat &_x1) { return _x0.eqb(_x1); },
-      Nat::s(Nat::o()),
-      List<Nat>::cons(Nat::s(Nat::o()), List<Nat>::nil()));
+  static inline const Nat test = Nat::s(Nat::o());
 };

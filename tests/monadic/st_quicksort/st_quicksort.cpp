@@ -2,7 +2,6 @@
 
 uint64_t lomuto_scan(std::span<uint64_t> arr, uint64_t pv, uint64_t,
                      uint64_t hi, uint64_t i, uint64_t s) {
-  // Tail recursion as a loop.
   while (i < hi) {
     uint64_t v = arr[i];
     if (v <= pv) {
@@ -32,7 +31,7 @@ void quicksort_ST(std::span<uint64_t> arr, uint64_t lo, uint64_t hi) {
 }
 
 List<uint64_t> STQuicksort::quicksort_fun(const List<uint64_t> &x) {
-  // Explicit stack for the non-tail recursion of quicksort_fun.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> x;
   };
@@ -57,29 +56,26 @@ List<uint64_t> STQuicksort::quicksort_fun(const List<uint64_t> &x) {
     if (std::holds_alternative<_call>(_popped)) {
       auto [x] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      if (std::holds_alternative<List<uint64_t>::Nil>(x.v_mut())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(x.v())) {
         _result = List<uint64_t>::nil();
       } else {
-        auto &[n, l] = std::get<List<uint64_t>::Cons>(x.v_mut());
-        const List<uint64_t> &l_value = *l;
+        const auto &[n, l] = std::get<List<uint64_t>::Cons>(x.v());
         _stack.emplace_back(_after_first_quicksort_fun{n, l});
         _stack.emplace_back(
-            _call{l_value.filter([=](uint64_t x0) { return x0 < n; })});
+            _call{l->filter([=](uint64_t x0) { return x0 < n; })});
       }
     } else if (std::holds_alternative<_after_first_quicksort_fun>(_popped)) {
       auto [n, l] = std::move(std::get<_after_first_quicksort_fun>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l_value = *l;
       _stack.emplace_back(_after_second_quicksort_fun{n, std::move(_result)});
       _stack.emplace_back(
-          _call{l_value.filter([=](uint64_t x0) { return n <= x0; })});
+          _call{l->filter([=](uint64_t x0) { return n <= x0; })});
     } else {
       auto [n, quicksort_fun_result] =
           std::move(std::get<_after_second_quicksort_fun>(_popped));
       _stack.pop_back();
-      _result = quicksort_fun_result.app(List<uint64_t>::cons(
-          n, List<uint64_t>::nil())
-                                             .app(std::move(_result)));
+      _result =
+          quicksort_fun_result.app(List<uint64_t>::cons(n, std::move(_result)));
     }
   }
   return _result;
@@ -88,38 +84,32 @@ List<uint64_t> STQuicksort::quicksort_fun(const List<uint64_t> &x) {
 List<uint64_t> STQuicksort::quicksort_ST_mine(const List<uint64_t> &xs) {
   if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
     return List<uint64_t>::nil();
-  } else {
-    std::shared_ptr<std::vector<uint64_t>> arr =
-        ST::array_of_list<uint64_t>(xs);
-    quicksort_ST(*arr, 0, std::sub_sat<uint64_t>(xs.length(), UINT64_C(1)));
-    return ST::array_to_list<uint64_t>(*arr);
   }
+  std::shared_ptr<std::vector<uint64_t>> arr = ST::array_of_list<uint64_t>(xs);
+  quicksort_ST(*arr, 0, std::sub_sat<uint64_t>(xs.length(), 1));
+  return ST::array_to_list<uint64_t>(*arr);
 }
 
 uint64_t STQuicksort::nth(uint64_t n, const List<uint64_t> &l,
                           uint64_t default_) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
   while (n != 0) {
-    uint64_t m = n - 1;
     if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      cur_l = l_.get();
-      n = m;
     }
+    const auto &[_, l_] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    cur_l = l_.get();
+    --n;
   }
   if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
     return default_;
-  } else {
-    const auto &[x, _] = std::get<List<uint64_t>::Cons>(cur_l->v());
-    return x;
   }
+  const auto &[x, _] = std::get<List<uint64_t>::Cons>(cur_l->v());
+  return x;
 }
 
 std::string STQuicksort::list_to_string_helper(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of list_to_string_helper.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -135,9 +125,8 @@ std::string STQuicksort::list_to_string_helper(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = "";
       } else {
@@ -150,7 +139,7 @@ std::string STQuicksort::list_to_string_helper(const List<uint64_t> &l) {
       _stack.pop_back();
       _result =
           (std::to_string(x) +
-           (std::string(", ") + std::move(_result)).substr(0, 16777211))
+           (", " + std::move(_result)).substr(0, 16777211))
               .substr(0, 16777211);
     }
   }
@@ -158,10 +147,8 @@ std::string STQuicksort::list_to_string_helper(const List<uint64_t> &l) {
 }
 
 std::string STQuicksort::list_to_string(const List<uint64_t> &l) {
-  return (std::string("[ ") +
-          (list_to_string_helper(l) + std::string(" ]")).substr(0,
-                                                                16777211))
-             .substr(0, 16777211);
+  return ("[ " + (list_to_string_helper(l) + " ]").substr(0, 16777211))
+      .substr(0, 16777211);
 }
 
 std::string STQuicksort::test_quicksort_ST() {

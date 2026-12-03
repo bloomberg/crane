@@ -22,14 +22,13 @@ concept Mapper = requires {
 };
 
 struct ClassPolyMethodErasedFn {
-  template <Mapper MapperI, typename A, typename F0>
-  static A mapf(F0 &&x, const A &x0) {
+  template <Mapper MapperI, typename A, typename F>
+  static A mapf(F &&x, const A &x0) {
     return MapperI::template mapf<A>(x, x0);
   }
 
   struct Twice {
-    template <typename CraneA0>
-    static CraneA0 mapf(crane::fn<CraneA0(CraneA0)> f, CraneA0 x) {
+    template <typename A0> static A0 mapf(crane::fn<A0(A0)> f, A0 x) {
       return f(f(std::move(x)));
     }
   };

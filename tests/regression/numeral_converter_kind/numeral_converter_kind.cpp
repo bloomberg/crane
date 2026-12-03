@@ -123,21 +123,21 @@ uint64_t Nat::of_hex_uint(const Uint0 &d) { return of_hex_uint_acc(d, 0); }
 
 std::optional<uint64_t> Nat::of_int(const Signed_int &d) {
   auto &&_sv = d.norm();
-  if (std::holds_alternative<Signed_int::Pos>(_sv.v())) {
+  if (std::holds_alternative<Signed_int::Neg>(_sv.v())) {
+    return std::optional<uint64_t>();
+  } else {
     const auto &[u] = std::get<Signed_int::Pos>(_sv.v());
     return std::make_optional<uint64_t>(of_uint(u));
-  } else {
-    return std::optional<uint64_t>();
   }
 }
 
 std::optional<uint64_t> Nat::of_hex_int(const Signed_int0 &d) {
   auto &&_sv = d.norm0();
-  if (std::holds_alternative<Signed_int0::Pos0>(_sv.v())) {
+  if (std::holds_alternative<Signed_int0::Neg0>(_sv.v())) {
+    return std::optional<uint64_t>();
+  } else {
     const auto &[u] = std::get<Signed_int0::Pos0>(_sv.v());
     return std::make_optional<uint64_t>(of_hex_uint(u));
-  } else {
-    return std::optional<uint64_t>();
   }
 }
 

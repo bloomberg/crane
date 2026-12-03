@@ -87,19 +87,17 @@ struct DoubleInvokeMove {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
-                tree_rect<P>(f, f0, *t1));
     }
+    const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -121,12 +119,11 @@ struct DoubleInvokeMove {
   /// left_value w1: match w1 → Node l v r where l=t, v=0, r=Leaf match l=t →
   /// Node l2 v2 r2 where l2=Node(Leaf,10,Leaf), v2=20, r2=... → v2 = 20 w2 =
   /// Node(t, 1, Leaf) `if t is still valid` left_value w2: same as w1 → 20
-  /// Total: 40
+  /// Total: 40.
   static inline const uint64_t bug_double_invoke = []() {
     return []() {
-      tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                          UINT64_C(20),
-                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                          tree::node(tree::leaf(), 30, tree::leaf()));
       crane::fn<tree(uint64_t)> f =
           [=, t = std::move(t)](uint64_t _x0) -> tree {
             return wrap_with(t, _x0);

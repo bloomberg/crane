@@ -87,19 +87,17 @@ struct ReuseScrutinee {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
-                tree_rect<P>(f, f0, *t1));
     }
+    const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -117,9 +115,8 @@ struct ReuseScrutinee {
   /// 2. New values are computed: subtree_sum(t) accesses t's subtrees → t's
   /// d_a0 is null → left_val dereferences null → CRASH
   static inline const uint64_t reuse_bug = []() {
-    tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                        UINT64_C(20),
-                        tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return UINT64_C(0);
     } else {
@@ -129,9 +126,8 @@ struct ReuseScrutinee {
   /// Direct version: the result directly uses the scrutinee in a tail
   /// constructor that could trigger reuse.
   static inline const tree reuse_direct = []() {
-    tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                        UINT64_C(20),
-                        tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return tree::leaf();
     } else {
@@ -140,8 +136,8 @@ struct ReuseScrutinee {
     }
   }();
   /// Expected: subtree_sum on Node(Node(Leaf,10,Leaf), 20, Node(Leaf,30,Leaf))
-  /// = left_val + right_val = 10 + 30 = 40
-  static inline const uint64_t expected_sum = subtree_sum(tree::node(
-      tree::node(tree::leaf(), UINT64_C(10), tree::leaf()), UINT64_C(20),
-      tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
+  /// = left_val + right_val = 10 + 30 = 40.
+  static inline const uint64_t expected_sum =
+      subtree_sum(tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                             tree::node(tree::leaf(), 30, tree::leaf())));
 };

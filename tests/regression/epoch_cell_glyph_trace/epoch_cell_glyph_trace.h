@@ -4,7 +4,9 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -20,7 +22,7 @@ struct QArith_base {
   static bool Qle_bool(const Q &x, const Q &y);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -48,6 +50,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -82,11 +92,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -161,11 +171,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way. An integer is
-/// either zero or a strictly positive number (coded as a positive) or a
-/// strictly negative number (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
-/// will abbreviate `Zneg (xO (xI xH))`
+/// `Z` is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a `positive`) or a
+/// strictly negative number (whose opposite is stored as a `positive` value).
+/// Numbers in `Z` will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`.
 struct Z {
   // TYPES
   struct Z0 {};
@@ -218,10 +228,10 @@ struct Pos {
   static Comparison compare(const Positive &x, const Positive &y);
   static bool eqb(const Positive &p, const Positive &q);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
-             std::is_invocable_r_v<A, F0 &, A &, A &>
-  static A iter_op(F0 &&op, const Positive &p, A a) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A> &&
+             std::is_invocable_r_v<A, F &, A &, A &>
+  static A iter_op(F &&op, const Positive &p, A a) {
     if (std::holds_alternative<Positive::XI>(p.v())) {
       const auto &[p0] = std::get<Positive::XI>(p.v());
       return op(a, iter_op<A>(op, *p0, op(a, a)));
@@ -246,16 +256,16 @@ struct BinInt {
   static Z sub(const Z &m, const Z &n);
   static Z mul(const Z &x, const Z &y);
   static Comparison compare(const Z &x, const Z &y);
-  /// Boolean equality and comparisons
+  /// Boolean equality and comparisons.
   static bool leb(const Z &x, const Z &y);
   static bool ltb(const Z &x, const Z &y);
   static bool eqb(const Z &x, const Z &y);
-  /// From `Z` to `nat` by rounding negative numbers to 0
+  /// From `Z` to `nat` by rounding negative numbers to 0.
   static uint64_t to_nat(const Z &z);
   /// First, a division for positive numbers. Even if the second argument is a
   /// Z, the answer is arbitrary if it isn't a Zpos.
   static std::pair<Z, Z> pos_div_eucl(const Positive &a, const Z &b);
-  /// Then the general euclidean division
+  /// Then the general euclidean division.
   static std::pair<Z, Z> div_eucl(const Z &a, const Z &b);
   static Z div(const Z &a, const Z &b);
   static Z modulo(const Z &a, const Z &b);
@@ -591,19 +601,9 @@ struct EpochCellGlyphTraceCase {
             Positive::xo(Positive::xo(Positive::xi(Positive::xh()))))))},
       true};
   static inline const List<HistoricalEclipse> eclipse_database =
-      List<HistoricalEclipse>::cons(
-          eclipse_may_205_bc,
-          List<HistoricalEclipse>::cons(
-              eclipse_nov_205_bc,
-              List<HistoricalEclipse>::cons(
-                  eclipse_may_204_bc,
-                  List<HistoricalEclipse>::cons(
-                      eclipse_oct_204_bc,
-                      List<HistoricalEclipse>::cons(
-                          eclipse_mar_187_bc,
-                          List<HistoricalEclipse>::cons(
-                              eclipse_jun_178_bc,
-                              List<HistoricalEclipse>::nil()))))));
+      List<HistoricalEclipse>::of(
+          {eclipse_may_205_bc, eclipse_nov_205_bc, eclipse_may_204_bc,
+           eclipse_oct_204_bc, eclipse_mar_187_bc, eclipse_jun_178_bc});
   static uint64_t count_total_lunar(const List<HistoricalEclipse> &es);
   static uint64_t count_visible_total_lunar(const List<HistoricalEclipse> &es);
   static uint64_t visible_series_checksum(const List<HistoricalEclipse> &es);

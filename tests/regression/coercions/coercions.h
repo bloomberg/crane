@@ -15,8 +15,7 @@ struct Coercions {
   };
 
   static uint64_t double_wrapped(const Wrapper &w);
-  static inline const uint64_t test_double_wrapped =
-      double_wrapped(Wrapper{UINT64_C(7)});
+  static inline const uint64_t test_double_wrapped = double_wrapped(Wrapper{7});
 
   struct BoolBox {
     bool unbox;

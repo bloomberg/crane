@@ -18,19 +18,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -302,7 +301,7 @@ struct DoubleOppositeWitnessesCase {
           toy_prestable::base_category>(backward_package.projT1(),
                                         toy_duality_involution.projT1())
                                     .object_of(UINT64_C(11))),
-      UINT64_C(11), identity_witnesses.first(UINT64_C(11)));
+      11, identity_witnesses.first(UINT64_C(11)));
   static inline const uint64_t right_identity_code_13 = path_code<uint64_t>(
       crane::any_cast<uint64_t>(compose_functor<
           opposite_prestable_category<
@@ -312,7 +311,7 @@ struct DoubleOppositeWitnessesCase {
               opposite_prestable_category<toy_prestable>>::base_category>(
           toy_duality_involution.projT1(), backward_package.projT1())
                                     .object_of(UINT64_C(13))),
-      UINT64_C(13), identity_witnesses.second(UINT64_C(13)));
+      13, identity_witnesses.second(UINT64_C(13)));
   static inline const uint64_t suspended_zero = crane::any_cast<uint64_t>(
       toy_prestable::suspension(toy_prestable::zero_object()));
 };

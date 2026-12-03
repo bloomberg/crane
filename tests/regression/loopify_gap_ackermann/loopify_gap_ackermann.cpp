@@ -1,7 +1,7 @@
 #include "loopify_gap_ackermann.h"
 
 uint64_t LoopifyGapAckermann::ack(uint64_t m, uint64_t x) {
-  // Explicit stack for the non-tail recursion of ack.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t x;
     uint64_t m;

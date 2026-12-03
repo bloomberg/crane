@@ -161,12 +161,10 @@ struct EvenOdd {
 
   static uint64_t even_length(const even_list &e);
   static uint64_t odd_length(const odd_list &o);
-  static inline const even_list two = even_list::econs(
-      UINT64_C(2), odd_list::ocons(UINT64_C(1), even_list::enil()));
+  static inline const even_list two =
+      even_list::econs(2, odd_list::ocons(1, even_list::enil()));
   static inline const odd_list three = odd_list::ocons(
-      UINT64_C(3),
-      even_list::econs(UINT64_C(2),
-                       odd_list::ocons(UINT64_C(1), even_list::enil())));
+      3, even_list::econs(2, odd_list::ocons(1, even_list::enil())));
 };
 
 const uint64_t test_even_len = EvenOdd::even_length(EvenOdd::two);

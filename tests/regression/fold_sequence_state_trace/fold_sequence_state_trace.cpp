@@ -78,11 +78,10 @@ FoldSequenceStateTraceCase::execute_sequence(
   if (std::holds_alternative<List<FoldSequenceStateTraceCase::FoldStep>::Nil>(
           seq.v())) {
     return st;
-  } else {
-    const auto &[step, rest] =
-        std::get<List<FoldSequenceStateTraceCase::FoldStep>::Cons>(seq.v());
-    return execute_sequence(add_fold_to_state(st, step), *rest);
   }
+  const auto &[step, rest] =
+      std::get<List<FoldSequenceStateTraceCase::FoldStep>::Cons>(seq.v());
+  return execute_sequence(add_fold_to_state(st, step), *rest);
 }
 
 uint64_t FoldSequenceStateTraceCase::line_count_after_sample_sequence(

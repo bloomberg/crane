@@ -13,9 +13,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -133,18 +133,17 @@ struct ShadowRuntimeNat {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P Nat_rect(P f, F1 &&f0, const Nat &n) {
+  template <typename P, typename F>
+  static P Nat_rect(P f, F &&f0, const Nat &n) {
     if (std::holds_alternative<Nat::O2>(n.v())) {
       return f;
-    } else {
-      const auto &[n0] = std::get<Nat::S2>(n.v());
-      return f0(*n0, Nat_rect<P>(std::move(f), f0, *n0));
     }
+    const auto &[n0] = std::get<Nat::S2>(n.v());
+    return f0(*n0, Nat_rect<P>(std::move(f), f0, *n0));
   }
 
-  template <typename P, typename F1>
-  static P Nat_rec(P f, F1 &&f0, const Nat &n) {
+  template <typename P, typename F>
+  static P Nat_rec(P f, F &&f0, const Nat &n) {
     return Nat_rect<P>(std::move(f), f0, n);
   }
 

@@ -41,9 +41,5 @@ uint64_t LocalMutualPolymorphicRecursion::run(uint64_t n) {
   return f(
       crane_erase_fn<uint64_t>(
           [](const List<uint64_t> &_x) { return _x.length(); }),
-      List<crane::obj>::cons(
-          UINT64_C(1),
-          List<crane::obj>::cons(
-              UINT64_C(2),
-              List<crane::obj>::cons(UINT64_C(3), List<crane::obj>::nil()))));
+      List<crane::obj>::of({UINT64_C(1), UINT64_C(2), UINT64_C(3)}));
 }

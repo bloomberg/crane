@@ -173,9 +173,9 @@ struct MutualLoopifyAcc {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P tree_rect(F0 &&f, F1 &&f0, const tree &t) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P tree_rect(F &&f, G &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       const auto &[n] = std::get<tree::Leaf>(t.v());
       return f(n);
@@ -185,14 +185,14 @@ struct MutualLoopifyAcc {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P tree_rec(F0 &&f, F1 &&f0, const tree &t) {
+  template <typename P, typename F, typename G>
+  static P tree_rec(F &&f, G &&f0, const tree &t) {
     return tree_rect<P>(f, f0, t);
   }
 
-  template <typename P, typename F1>
-  static P forest_rect(P f, F1 &&f0, const forest &f1) {
-    // Explicit stack for the non-tail recursion of forest_rect.
+  template <typename P, typename F>
+  static P forest_rect(P f, F &&f0, const forest &f1) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const forest *f1;
     };
@@ -209,9 +209,8 @@ struct MutualLoopifyAcc {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [f1_ptr] = std::move(std::get<_call>(_popped));
+        const forest &f1 = *std::get<_call>(_popped).f1;
         _stack.pop_back();
-        const forest &f1 = *f1_ptr;
         if (std::holds_alternative<forest::Fnil>(f1.v())) {
           _result = f;
         } else {
@@ -228,8 +227,8 @@ struct MutualLoopifyAcc {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P forest_rec(P f, F1 &&f0, const forest &f1) {
+  template <typename P, typename F>
+  static P forest_rec(P f, F &&f0, const forest &f1) {
     return forest_rect<P>(std::move(f), f0, f1);
   }
 

@@ -10,7 +10,7 @@ struct Datatypes {
   static Bool_ negb(Bool_ b);
 };
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
 struct RecordFunctionFieldStdlibProbe {

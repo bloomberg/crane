@@ -60,19 +60,18 @@ template <Elem E> struct Container {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-    requires std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 maybe_rect(T1 f, F1 &&f0, const maybe &m) {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const uint64_t &>
+  static T1 maybe_rect(T1 f, F &&f0, const maybe &m) {
     if (std::holds_alternative<typename maybe::Nothing>(m.v())) {
       return f;
-    } else {
-      const auto &[n] = std::get<typename maybe::Just>(m.v());
-      return f0(n);
     }
+    const auto &[n] = std::get<typename maybe::Just>(m.v());
+    return f0(n);
   }
 
-  template <typename T1, typename F1>
-  static T1 maybe_rec(T1 f, F1 &&f0, const maybe &m) {
+  template <typename T1, typename F>
+  static T1 maybe_rec(T1 f, F &&f0, const maybe &m) {
     return maybe_rect<T1>(std::move(f), f0, m);
   }
 
@@ -135,18 +134,17 @@ template <Elem E> struct Container {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F1>
-  static T1 mlist_rect(T1 f, F1 &&f0, const mlist &m) {
+  template <typename T1, typename F>
+  static T1 mlist_rect(T1 f, F &&f0, const mlist &m) {
     if (std::holds_alternative<typename mlist::MNil>(m.v())) {
       return f;
-    } else {
-      const auto &[m0, m1] = std::get<typename mlist::MCons>(m.v());
-      return f0(m0, *m1, mlist_rect<T1>(std::move(f), f0, *m1));
     }
+    const auto &[m0, m1] = std::get<typename mlist::MCons>(m.v());
+    return f0(m0, *m1, mlist_rect<T1>(std::move(f), f0, *m1));
   }
 
-  template <typename T1, typename F1>
-  static T1 mlist_rec(T1 f, F1 &&f0, const mlist &m) {
+  template <typename T1, typename F>
+  static T1 mlist_rec(T1 f, F &&f0, const mlist &m) {
     return mlist_rect<T1>(std::move(f), f0, m);
   }
 
@@ -185,10 +183,10 @@ template <Elem E> struct Container {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const maybe &> &&
-             std::is_invocable_r_v<T1, F1 &, const mlist &>
-  static T1 mtree_rect(F0 &&f, F1 &&f0, const mtree &m) {
+  template <typename T1, typename F, typename G>
+    requires std::is_invocable_r_v<T1, F &, const maybe &> &&
+             std::is_invocable_r_v<T1, G &, const mlist &>
+  static T1 mtree_rect(F &&f, G &&f0, const mtree &m) {
     if (std::holds_alternative<typename mtree::Leaf>(m.v())) {
       const auto &[m0] = std::get<typename mtree::Leaf>(m.v());
       return f(m0);
@@ -198,26 +196,24 @@ template <Elem E> struct Container {
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 mtree_rec(F0 &&f, F1 &&f0, const mtree &m) {
+  template <typename T1, typename F, typename G>
+  static T1 mtree_rec(F &&f, G &&f0, const mtree &m) {
     return mtree_rect<T1>(f, f0, m);
   }
 
   static bool is_nothing(const maybe &m) {
     if (std::holds_alternative<typename maybe::Nothing>(m.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 
   static uint64_t mlist_length(const mlist &l) {
     if (std::holds_alternative<typename mlist::MNil>(l.v())) {
       return 0;
-    } else {
-      const auto &[_, rest] = std::get<typename mlist::MCons>(l.v());
-      return mlist_length(*rest) + 1;
     }
+    const auto &[_, rest] = std::get<typename mlist::MCons>(l.v());
+    return mlist_length(*rest) + 1;
   }
 
   static uint64_t tree_size(const mtree &t0) {
@@ -239,14 +235,13 @@ template <Elem E> struct Container {
   }
 
   static const maybe &some_val() {
-    static const maybe v = maybe::just(UINT64_C(42));
+    static const maybe v = maybe::just(42);
     return v;
   }
 
   static const mlist &sample_list() {
-    static const mlist v =
-        mlist::mcons(maybe::just(UINT64_C(42)),
-                     mlist::mcons(maybe::nothing(), mlist::mnil()));
+    static const mlist v = mlist::mcons(
+        maybe::just(42), mlist::mcons(maybe::nothing(), mlist::mnil()));
     return v;
   }
 

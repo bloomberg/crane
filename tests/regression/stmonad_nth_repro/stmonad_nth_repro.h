@@ -7,9 +7,9 @@
 #include <utility>
 #include <variant>
 
-template <typename CraneInst, typename I>
+template <typename Inst, typename I>
 concept RefClass = requires {
-  { CraneInst::refToIx(std::declval<crane::obj>()) } -> std::convertible_to<I>;
+  { Inst::refToIx(std::declval<crane::obj>()) } -> std::convertible_to<I>;
 };
 
 struct RefNat {
@@ -29,9 +29,9 @@ struct RefNat {
 };
 
 struct nat_ref {
-  static uint64_t refToIx(crane::obj _p_a0) {
-    RefNat a0 = crane::any_cast<RefNat>(_p_a0);
-    return a0.refToIxNat();
+  static uint64_t refToIx(crane::obj _p_r) {
+    RefNat r = crane::any_cast<RefNat>(_p_r);
+    return r.refToIxNat();
   }
 };
 
@@ -44,7 +44,7 @@ template <typename I> struct MyEvent {
   // ACCESSORS
   MyEvent<I> clone() const { return {v_0}; }
 
-  template <typename CraneU> operator MyEvent<CraneU>() const { return {v_0}; }
+  template <typename U> operator MyEvent<U>() const { return {v_0}; }
 
   // CREATORS
   static MyEvent<I> newref(uint64_t v_0) { return {v_0}; }

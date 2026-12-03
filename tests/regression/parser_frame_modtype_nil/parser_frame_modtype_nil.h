@@ -12,7 +12,7 @@
 /// core that appeared after the grammar_pairlist_nil_cons_mismatch fix landed:
 ///
 /// Parser.h: no viable conversion from 'pair\<Parser_frame, deque\<any\>\>' to
-/// 'pair\<Parser_frame, deque\<Parser_frame\>\>'
+/// 'pair\<Parser_frame, deque\<Parser_frame\>\>'.
 ///
 /// The real code (theories/Parser) is layered across TWO functors joined by an
 /// ABSTRACT MODULE TYPE:
@@ -74,17 +74,17 @@ template <SymbolTypes Ty> struct DefsFn {
     }
   };
 
-  template <typename T1, typename F0>
+  template <typename T1, typename F>
     requires std::is_invocable_r_v<
-      T1, F0 &, const std::deque<typename Ty::symbol> &, const symbols_semty &,
+      T1, F &, const std::deque<typename Ty::symbol> &, const symbols_semty &,
       const std::deque<typename Ty::symbol> &>
-  static T1 frame_rect(F0 &&f, const frame &f0) {
+  static T1 frame_rect(F &&f, const frame &f0) {
     const auto &[pre, sem, suf] = f0;
     return f(pre, sem, suf);
   }
 
-  template <typename T1, typename F0>
-  static T1 frame_rec(F0 &&f, const frame &f0) {
+  template <typename T1, typename F>
+  static T1 frame_rec(F &&f, const frame &f0) {
     return frame_rect<T1>(f, f0);
   }
 

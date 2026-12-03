@@ -5,13 +5,15 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -35,17 +37,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -61,6 +62,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -92,43 +101,28 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -149,43 +143,35 @@ struct ExistentialCtorErasedFn {
     }
   };
 
-  template <typename P, typename F0>
-  static P dynamic_rect(F0 &&f, const dynamic &d) {
+  template <typename P, typename F>
+  static P dynamic_rect(F &&f, const dynamic &d) {
     const auto &[a, n] = d;
     return crane_any_cast<P>(f(a, n));
   }
 
-  template <typename P, typename F0>
-  static P dynamic_rec(F0 &&f, const dynamic &d) {
+  template <typename P, typename F>
+  static P dynamic_rec(F &&f, const dynamic &d) {
     return dynamic_rect<P>(f, d);
   }
 
   static uint64_t read(const dynamic &d);
-  static inline const List<dynamic> items = List<dynamic>::cons(
+  static inline const List<dynamic> items = List<dynamic>::of({
       dynamic::dyn(UINT64_C(7), crane::fn<uint64_t(crane::obj)>(
                                     [](const crane::obj &n) -> uint64_t {
                                       return crane::any_cast<uint64_t>(n);
                                     })),
-      List<dynamic>::cons(
-          dynamic::dyn(true, crane::fn<uint64_t(crane::obj)>(
-                                 [](const crane::obj &b) -> uint64_t {
-                                   if (crane::any_cast<bool>(b)) {
-                                     return 1;
-                                   } else {
-                                     return 0;
-                                   }
-                                 })),
-          List<dynamic>::cons(
-              dynamic::dyn(
-                  List<crane::obj>::cons(
-                      UINT64_C(1),
-                      List<crane::obj>::cons(
-                          UINT64_C(2),
-                          List<crane::obj>::cons(UINT64_C(3),
-                                                 List<crane::obj>::nil()))),
-                  crane_erase_fn<uint64_t>(
-                      [](const List<crane::obj> &_x) { return _x.length(); })),
-              List<dynamic>::nil())));
+      dynamic::dyn(true, crane::fn<uint64_t(crane::obj)>([](const crane::obj &b)
+                                                             -> uint64_t {
+                           if (crane::any_cast<bool>(b)) {
+                             return 1;
+                           } else {
+                             return 0;
+                           }
+                         })),
+      dynamic::dyn(
+          List<crane::obj>::of({UINT64_C(1), UINT64_C(2), UINT64_C(3)}),
+          crane_erase_fn<uint64_t>(
+              [](const List<crane::obj> &_x) { return _x.length(); }))});
   static inline const uint64_t total = items.template fold_left<uint64_t>(
       [](uint64_t acc, const dynamic &d) { return acc + read(d); },
       UINT64_C(0));

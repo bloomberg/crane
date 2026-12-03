@@ -15,7 +15,7 @@
 #include <utility>
 
 enum class Comparison { EQ, LT, GT };
-/// For having clean interfaces after extraction, CompareSpec is declared in
+/// For having clean interfaces after extraction, `CompareSpec` is declared in
 /// Prop. For some situations, it is nonetheless useful to have a version in
 /// Type. Interestingly, these two versions are equivalent.
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
@@ -27,12 +27,12 @@ struct Datatypes {
   static CompSpecT<A> CompSpec2Type(const A &_x, const A &_x0, Comparison x);
 };
 
-/// Implementation of `NAxiomsSig` by `nat`
+/// Implementation of `NAxiomsSig` by `nat`.
 struct Nat {
   struct Private_Dec {
-    template <typename P, typename F2>
-      requires std::is_invocable_r_v<P, F2 &, uint64_t &, uint64_t, const P &>
-    static P max_case_strong(uint64_t n, uint64_t m, F2 &&compat, const P &hl,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, uint64_t &, uint64_t, const P &>
+    static P max_case_strong(uint64_t n, uint64_t m, F &&compat, const P &hl,
                              const P &hr) {
       CompareSpecT c = Datatypes::CompSpec2Type<uint64_t>(
           n, m,
@@ -47,9 +47,8 @@ struct Nat {
       }
     }
 
-    template <typename P, typename F2>
-    static P max_case(uint64_t n, uint64_t m, F2 &&x, const P &x0,
-                      const P &x1) {
+    template <typename P, typename F>
+    static P max_case(uint64_t n, uint64_t m, F &&x, const P &x0, const P &x1) {
       return max_case_strong<P>(
           n,
           m,
@@ -65,8 +64,8 @@ struct Nat {
 };
 
 struct TypeFamilyConstantMotive {
-  template <typename P, typename F2>
-  static P pick(uint64_t n, uint64_t m, F2 &&compat, const P &hl, const P &hr) {
+  template <typename P, typename F>
+  static P pick(uint64_t n, uint64_t m, F &&compat, const P &hl, const P &hr) {
     return m <= n ? compat(n, std::max(n, m), hl)
                   : compat(m, std::max(n, m), hr);
   }

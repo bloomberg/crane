@@ -32,7 +32,7 @@ struct LetMatchType2 {
   static uint64_t let_match_bindings(uint64_t n);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};

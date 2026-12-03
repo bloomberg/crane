@@ -4,7 +4,7 @@
 /// the instance -- and every other parameter's name -- from its signature,
 /// while the body and the call sites still pass it.
 ///
-/// cast takes the `E -< X` instance and the event. Crane emits it with no
+/// `cast` takes the `E -< X` instance and the event. Crane emits it with no
 /// parameter names at all, and with the instance gone:
 ///
 /// template \<template \<typename\> class T1, typename T2 = void, typename T3\>
@@ -16,12 +16,12 @@
 /// have:
 ///
 /// cast\<FailE, T1, Empty_set\>(h, FailE::fail(std::move(n))); ^^ one argument
-/// too many, and undeclared
+/// too many, and undeclared.
 ///
 /// Expected: the instance to be a parameter (or to be erased consistently at
 /// the call sites), and the event parameter to keep its name. Actual: error:
 /// use of undeclared identifier 'h' error: expected expression error: 'T2' does
-/// not refer to a value
+/// not refer to a value.
 ///
 /// Seen in Vellvm 128 times -- `h` 50, `h0` 31, `h1` 28, `h3` 13, `h2` 6 -- the
 /// largest cluster in the extracted interpreter. Every `LLVMEvents` raiser goes
@@ -41,14 +41,14 @@ struct SubeventInstanceDropped {
   static std::shared_ptr<ITree<Nat>> use(const Nat &n);
 };
 
-/// Empty_set is a datatype with no inhabitant
+/// `Empty_set` is a datatype with no inhabitant.
 struct Empty_set {
   Empty_set() = delete;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -116,14 +116,15 @@ struct FailE {
   static FailE fail(Nat a0) { return {std::move(a0)}; }
 };
 
-template <typename E = void, typename Y, typename CraneP0>
-std::shared_ptr<ITree<Y>> cast(CraneP0 e) {
+template <typename E = void, typename Y, typename P0>
+std::shared_ptr<ITree<Y>> cast(P0 e) {
   return itree_trigger(e);
 }
 
 template <typename A> std::shared_ptr<ITree<A>> boom(const Nat &n) {
-  return itree_bind(cast<void, Empty_set>(FailE::fail(n)), [](Empty_set)
-                        -> std::shared_ptr<ITree<A>> {
-                          throw std::logic_error("absurd case");
-                        });
+  return itree_bind(
+      cast<void, Empty_set>(FailE::fail(n)), [](Empty_set)
+          -> std::shared_ptr<ITree<A>> {
+            throw std::logic_error("absurd case");
+          });
 }

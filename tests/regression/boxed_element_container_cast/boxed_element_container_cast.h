@@ -25,19 +25,18 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename CraneU0, typename CraneU1>
-  operator SigT<CraneU0, CraneU1>() const {
-    return {[&]() -> CraneU0 {
-              if constexpr (crane_convertible<CraneU0, const A &>) {
-                return crane_convert<CraneU0>(x);
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
+    return {[&]() -> U0 {
+              if constexpr (crane_convertible<U0, const A &>) {
+                return crane_convert<U0>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }(),
-            [&]() -> CraneU1 {
-              if constexpr (crane_convertible<CraneU1, const P &>) {
-                return crane_convert<CraneU1>(a1);
+            [&]() -> U1 {
+              if constexpr (crane_convertible<U1, const P &>) {
+                return crane_convert<U1>(a1);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
@@ -50,8 +49,8 @@ template <typename A, typename P> struct SigT {
 };
 
 struct ListDef {
-  template <typename A, typename B, typename F0>
-  static crane::list<B> map(F0 &&f, const crane::list<A> &l);
+  template <typename A, typename B, typename F>
+  static crane::list<B> map(F &&f, const crane::list<A> &l);
 };
 
 /// A container cast into a callee generic over the element, over a list mapped
@@ -121,29 +120,28 @@ struct BoxedElementContainerCast {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F0, typename F1, typename F3>
-    P val_rec(F0 &&f, F1 &&f0, P f1, F3 &&f2) const {
+    template <typename P, typename F, typename G, typename H>
+    P val_rec(F &&f, G &&f0, P f1, H &&f2) const {
       return this->template val_rect<P>(f, f0, std::move(f1), f2);
     }
 
-    template <typename P, typename F0, typename F1, typename F3>
+    template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<
-        P, F0 &,
-        const crane::list<crane::box<std::pair<std::string, val>>> &> &&
-               std::is_invocable_r_v<P, F1 &,
+        P, F &, const crane::list<crane::box<std::pair<std::string, val>>> &> &&
+               std::is_invocable_r_v<P, G &,
                                      const crane::list<crane::box<val>> &> &&
-               std::is_invocable_r_v<P, F3 &, const std::string &>
-    P val_rect(F0 &&f, F1 &&f0, P f1, F3 &&f2) const {
-      if (std::holds_alternative<val::VAssoc>(this->v())) {
-        const auto &[l] = std::get<val::VAssoc>(this->v());
+               std::is_invocable_r_v<P, H &, const std::string &>
+    P val_rect(F &&f, G &&f0, P f1, H &&f2) const {
+      if (std::holds_alternative<VAssoc>(this->v())) {
+        const auto &[l] = std::get<VAssoc>(this->v());
         return f(l);
-      } else if (std::holds_alternative<val::VList>(this->v())) {
-        const auto &[l] = std::get<val::VList>(this->v());
+      } else if (std::holds_alternative<VList>(this->v())) {
+        const auto &[l] = std::get<VList>(this->v());
         return f0(l);
-      } else if (std::holds_alternative<val::VNull>(this->v())) {
+      } else if (std::holds_alternative<VNull>(this->v())) {
         return f1;
       } else {
-        const auto &[s] = std::get<val::VStr>(this->v());
+        const auto &[s] = std::get<VStr>(this->v());
         return f2(s);
       }
     }
@@ -151,10 +149,7 @@ struct BoxedElementContainerCast {
 
   template <typename A>
   static bool nodupKeys(const crane::list<std::pair<std::string, A>> &prs) {
-    if (prs.empty()) {
-      return true;
-    }
-    return false;
+    return prs.empty();
   }
 
   template <typename P> static P terminal_rect(P f) { return f; }
@@ -217,19 +212,18 @@ struct BoxedElementContainerCast {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F1> P symbol_rec(const P &f, F1 &&f0) const {
+    template <typename P, typename F> P symbol_rec(const P &f, F &&f0) const {
       return this->template symbol_rect<P>(f, f0);
     }
 
-    template <typename P, typename F1>
-      requires std::is_invocable_r_v<P, F1 &, const Nonterminal &>
-    P symbol_rect(const P &f, F1 &&f0) const {
-      if (std::holds_alternative<symbol::T>(this->v())) {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const Nonterminal &>
+    P symbol_rect(const P &f, F &&f0) const {
+      if (std::holds_alternative<T>(this->v())) {
         return f;
-      } else {
-        const auto &[n] = std::get<symbol::NT>(this->v());
-        return f0(n);
       }
+      const auto &[n] = std::get<NT>(this->v());
+      return f0(n);
     }
   };
 
@@ -306,8 +300,8 @@ template <typename A> uint64_t Datatypes::length(const crane::list<A> &l) {
   return length<A>(l_) + 1;
 }
 
-template <typename A, typename B, typename F0>
-crane::list<B> ListDef::map(F0 &&f, const crane::list<A> &l) {
+template <typename A, typename B, typename F>
+crane::list<B> ListDef::map(F &&f, const crane::list<A> &l) {
   if (l.empty()) {
     return crane::list<B>{};
   }

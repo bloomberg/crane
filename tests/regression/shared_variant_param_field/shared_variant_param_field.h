@@ -8,11 +8,13 @@
 #include "crane_variant.h"
 #include "shared_variant.h"
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -43,87 +45,75 @@ public:
         Cons{std::move(a), crane::shared_box<List<A>>::make(std::move(l))});
   }
 
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
+  }
+
   // MANIPULATORS
   inline variant_t &v_mut() { return v_; }
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     crane::shared_box<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write =
-                        crane::shared_box<List<T1>>::make(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write =
-                           crane::shared_box<List<T1>>::make(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &crane::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node = _write ? *(*_write = crane::shared_box<List<T1>>::make(
+                                       std::move(_cell)))
+                               : _root.emplace(std::move(_cell));
+      _write = &crane::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = crane::shared_box<List<T1>>::make(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     crane::shared_box<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write =
-                        crane::shared_box<List<A>>::make(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node = _write ? *(*_write = crane::shared_box<List<A>>::make(
-                                        std::move(_cell)))
-                                : _root.emplace(std::move(_cell));
-        _write = &crane::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node = _write ? *(*_write = crane::shared_box<List<A>>::make(
+                                      std::move(_cell)))
+                              : _root.emplace(std::move(_cell));
+      _write = &crane::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = crane::shared_box<List<A>>::make(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -175,12 +165,12 @@ struct SharedVariantParamField {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename B, typename P, typename F0, typename F1,
-            typename F2>
-    requires std::is_invocable_r_v<P, F0 &, const A &> &&
-             std::is_invocable_r_v<P, F1 &, const B &> &&
-             std::is_invocable_r_v<P, F2 &, const A &, const B &>
-  static P step_rect(F0 &&f, F1 &&f0, F2 &&f1, const step<A, B> &s) {
+  template <typename A, typename B, typename P, typename F, typename G,
+            typename H>
+    requires std::is_invocable_r_v<P, F &, const A &> &&
+             std::is_invocable_r_v<P, G &, const B &> &&
+             std::is_invocable_r_v<P, H &, const A &, const B &>
+  static P step_rect(F &&f, G &&f0, H &&f1, const step<A, B> &s) {
     if (crane::holds_alternative<typename step<A, B>::Done>(s.v())) {
       const auto &[a] = crane::get<typename step<A, B>::Done>(s.v());
       return f(a);
@@ -193,16 +183,16 @@ struct SharedVariantParamField {
     }
   }
 
-  template <typename A, typename B, typename P, typename F0, typename F1,
-            typename F2>
-  static P step_rec(F0 &&f, F1 &&f0, F2 &&f1, const step<A, B> &s) {
+  template <typename A, typename B, typename P, typename F, typename G,
+            typename H>
+  static P step_rec(F &&f, G &&f0, H &&f1, const step<A, B> &s) {
     return step_rect<A, B, P>(f, f0, f1, s);
   }
 
-  template <typename A, typename B, typename F0, typename F1>
-    requires std::is_invocable_r_v<uint64_t, F0 &, const A &> &&
-             std::is_invocable_r_v<uint64_t, F1 &, const B &>
-  static uint64_t weight(F0 &&fa, F1 &&fb, const step<A, B> &s) {
+  template <typename A, typename B, typename F, typename G>
+    requires std::is_invocable_r_v<uint64_t, F &, const A &> &&
+             std::is_invocable_r_v<uint64_t, G &, const B &>
+  static uint64_t weight(F &&fa, G &&fb, const step<A, B> &s) {
     if (crane::holds_alternative<typename step<A, B>::Done>(s.v())) {
       const auto &[a] = crane::get<typename step<A, B>::Done>(s.v());
       return fa(a);
@@ -218,21 +208,15 @@ struct SharedVariantParamField {
   static uint64_t pair_sum(std::pair<uint64_t, uint64_t> p);
   static inline const List<step<std::pair<uint64_t, uint64_t>,
                                 List<uint64_t>>> steps = crane::immortal(
-      List<step<std::pair<uint64_t, uint64_t>, List<uint64_t>>>::cons(
-          step<std::pair<uint64_t, uint64_t>, List<uint64_t>>::done(
+      List<step<std::pair<uint64_t, uint64_t>, List<uint64_t>>>::of(
+          {step<std::pair<uint64_t, uint64_t>, List<uint64_t>>::done(
               std::make_pair(UINT64_C(1), UINT64_C(2))),
-          List<step<std::pair<uint64_t, uint64_t>, List<uint64_t>>>::cons(
-              step<std::pair<uint64_t, uint64_t>, List<uint64_t>>::more(
-                  List<uint64_t>::cons(
-                      UINT64_C(3),
-                      List<uint64_t>::cons(UINT64_C(4),
-                                           List<uint64_t>::nil()))),
-              List<step<std::pair<uint64_t, uint64_t>, List<uint64_t>>>::cons(
-                  step<std::pair<uint64_t, uint64_t>, List<uint64_t>>::both(
-                      std::make_pair(UINT64_C(5), UINT64_C(6)),
-                      List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil())),
-                  List<step<std::pair<uint64_t, uint64_t>,
-                            List<uint64_t>>>::nil()))));
+           step<std::pair<uint64_t, uint64_t>, List<uint64_t>>::more(
+               List<uint64_t>::cons(
+                   3, List<uint64_t>::cons(4, List<uint64_t>::nil()))),
+           step<std::pair<uint64_t, uint64_t>, List<uint64_t>>::both(
+               std::make_pair(UINT64_C(5), UINT64_C(6)),
+               List<uint64_t>::cons(7, List<uint64_t>::nil()))}));
   static inline const uint64_t result =
       steps.app(steps).template map<uint64_t>([](
           step<std::pair<uint64_t, uint64_t>, List<uint64_t>> _x0) -> uint64_t {
@@ -248,6 +232,6 @@ struct SharedVariantParamField {
             _x0);
       })
           .template fold_left<uint64_t>(
-          [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-          UINT64_C(0));
+              [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+              UINT64_C(0));
 };

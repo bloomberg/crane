@@ -10,18 +10,18 @@
 #include <utility>
 
 struct List {
-  template <typename A, typename B, typename F0>
-  static A fold_left(F0 &&f, const crane::list<B> &l, A a0);
+  template <typename A, typename B, typename F>
+  static A fold_left(F &&f, const crane::list<B> &l, A a0);
 };
 
 struct ListDef {
-  template <typename A, typename B, typename F0>
-  static crane::list<B> map(F0 &&f, const crane::list<A> &l);
+  template <typename A, typename B, typename F>
+  static crane::list<B> map(F &&f, const crane::list<A> &l);
 };
 
 struct SharedArrayVec {
-  template <typename X, typename P, typename F1>
-  static P vec_rect(P f, F1 &&f0, const crane::shared_array<X> &v) {
+  template <typename X, typename P, typename F>
+  static P vec_rect(P f, F &&f0, const crane::shared_array<X> &v) {
     if (v.empty()) {
       return f;
     }
@@ -30,8 +30,8 @@ struct SharedArrayVec {
     return f0(y, v0, vec_rect<X, P>(std::move(f), f0, v0));
   }
 
-  template <typename X, typename P, typename F1>
-  static P vec_rec(P f, F1 &&f0, const crane::shared_array<X> &v) {
+  template <typename X, typename P, typename F>
+  static P vec_rec(P f, F &&f0, const crane::shared_array<X> &v) {
     return vec_rect<X, P>(std::move(f), f0, v);
   }
 
@@ -86,11 +86,11 @@ struct SharedArrayVec {
       vec_nth<uint64_t>(
           vec_nth<crane::shared_array<uint64_t>>(
               table, 1, crane::shared_array<uint64_t>{}),
-          1, UINT64_C(0)) +
+          1, 0) +
       vec_nth<uint64_t>(
           vec_nth<crane::shared_array<uint64_t>>(
               table, 2, crane::shared_array<uint64_t>{}),
-          0, UINT64_C(100)) +
+          0, 100) +
       vec_sum(vec_nth<crane::shared_array<uint64_t>>(
           table, 0, crane::shared_array<uint64_t>{})) +
       List::fold_left<uint64_t,
@@ -101,11 +101,11 @@ struct SharedArrayVec {
                              t, 0, crane::shared_array<uint64_t>{}));
           },
           copies,
-          UINT64_C(0));
+          0);
 };
 
-template <typename A, typename B, typename F0>
-A List::fold_left(F0 &&f, const crane::list<B> &l, A a0) {
+template <typename A, typename B, typename F>
+A List::fold_left(F &&f, const crane::list<B> &l, A a0) {
   if (l.empty()) {
     return a0;
   }
@@ -114,8 +114,8 @@ A List::fold_left(F0 &&f, const crane::list<B> &l, A a0) {
   return fold_left<A, B>(f, l0, f(std::move(a0), b));
 }
 
-template <typename A, typename B, typename F0>
-crane::list<B> ListDef::map(F0 &&f, const crane::list<A> &l) {
+template <typename A, typename B, typename F>
+crane::list<B> ListDef::map(F &&f, const crane::list<A> &l) {
   if (l.empty()) {
     return crane::list<B>{};
   }

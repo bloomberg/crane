@@ -14,7 +14,7 @@ std::string BlockTemplateStress::conditional_read(bool do_read) {
   if (do_read) {
     std::string s;
     std::getline(std::cin, s);
-    return (s + std::string("!")).substr(0, 16777211);
+    return (s + "!").substr(0, 16777211);
   }
   return "skipped";
 }
@@ -29,17 +29,17 @@ std::string BlockTemplateStress::branch_read(uint64_t choice) {
   if (choice == 0) {
     std::string a;
     std::getline(std::cin, a);
-    return (std::string("zero: ") + a).substr(0, 16777211);
+    return ("zero: " + a).substr(0, 16777211);
   }
   uint64_t n = choice - 1;
   if (n == 0) {
     std::string b;
     std::getline(std::cin, b);
-    return (std::string("one: ") + b).substr(0, 16777211);
+    return ("one: " + b).substr(0, 16777211);
   }
   std::string c;
   std::getline(std::cin, c);
-  return (std::string("other: ") + c).substr(0, 16777211);
+  return ("other: " + c).substr(0, 16777211);
 }
 
 uint64_t BlockTemplateStress::read_two_nats() {
@@ -55,33 +55,31 @@ void BlockTemplateStress::block_result_as_arg() {
   std::cin >> _x;
   std::string s;
   std::getline(std::cin, s);
-  std::cout << (s + std::string(" read")).substr(0, 16777211) << '\n';
+  std::cout << (s + " read").substr(0, 16777211) << '\n';
 }
 
 List<std::string>
 BlockTemplateStress::read_files(const List<std::string> &paths) {
   if (std::holds_alternative<List<std::string>::Nil>(paths.v())) {
     return List<std::string>::nil();
-  } else {
-    const auto &[p, ps] = std::get<List<std::string>::Cons>(paths.v());
-    std::string content;
-    {
-      std::ifstream _f(p);
-      if (_f.good()) std::getline(_f, content);
-      else content = p;
-    };
-    return List<std::string>::cons(std::move(content), read_files(*ps));
   }
+  const auto &[p, ps] = std::get<List<std::string>::Cons>(paths.v());
+  std::string content;
+  {
+    std::ifstream _f(p);
+    if (_f.good()) std::getline(_f, content);
+    else content = p;
+  };
+  return List<std::string>::cons(std::move(content), read_files(*ps));
 }
 
 std::string BlockTemplateStress::interleaved_void() {
-  std::cout << std::string("Enter name:") << '\n';
+  std::cout << "Enter name:" << '\n';
   std::string name;
   std::getline(std::cin, name);
-  std::cout << (std::string("Hello, ") + name).substr(0, 16777211) << '\n';
-  std::cout << std::string("Enter age:") << '\n';
+  std::cout << ("Hello, " + name).substr(0, 16777211) << '\n';
+  std::cout << "Enter age:" << '\n';
   std::string age;
   std::getline(std::cin, age);
-  return (name + (std::string(" is ") + age).substr(0, 16777211)).substr(
-                                            0, 16777211);
+  return (name + (" is " + age).substr(0, 16777211)).substr(0, 16777211);
 }

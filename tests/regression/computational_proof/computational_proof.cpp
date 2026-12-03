@@ -2,27 +2,18 @@
 
 bool ComputationalProof::nat_eq_dec(uint64_t n, uint64_t x) {
   if (n == 0) {
-    if (x == 0) {
-      return true;
-    }
-    return false;
+    return x == 0;
   }
   uint64_t n0 = n - 1;
   if (x == 0) {
     return false;
   }
   uint64_t n1 = x - 1;
-  if (nat_eq_dec(n0, n1)) {
-    return true;
-  }
-  return false;
+  return nat_eq_dec(n0, n1);
 }
 
 bool ComputationalProof::nat_eqb_dec(uint64_t n, uint64_t m) {
-  if (nat_eq_dec(n, m)) {
-    return true;
-  }
-  return false;
+  return nat_eq_dec(n, m);
 }
 
 bool ComputationalProof::le_dec(uint64_t n, uint64_t m) {
@@ -35,17 +26,11 @@ bool ComputationalProof::le_dec(uint64_t n, uint64_t m) {
   }
   uint64_t n1 = m - 1;
   bool s = le_dec(n0, n1);
-  if (s) {
-    return true;
-  }
-  return false;
+  return s;
 }
 
 bool ComputationalProof::nat_leb_dec(uint64_t n, uint64_t m) {
-  if (le_dec(n, m)) {
-    return true;
-  }
-  return false;
+  return le_dec(n, m);
 }
 
 uint64_t ComputationalProof::min_dec(uint64_t n, uint64_t m) {
@@ -66,21 +51,18 @@ List<uint64_t> ComputationalProof::insert_dec(uint64_t x,
                                               const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::cons(x, List<uint64_t>::nil());
-  } else {
-    const auto &[y, rest] = std::get<List<uint64_t>::Cons>(l.v());
-    return le_dec(x, y) ? List<uint64_t>::cons(
-                              x,
-                              List<uint64_t>::cons(y,
-                                                   crane::shared_child(rest)))
-                        : List<uint64_t>::cons(y, insert_dec(x, *rest));
   }
+  const auto &[y, rest] = std::get<List<uint64_t>::Cons>(l.v());
+  return le_dec(x, y) ? List<uint64_t>::cons(
+                            x,
+                            List<uint64_t>::cons(y, crane::shared_child(rest)))
+                      : List<uint64_t>::cons(y, insert_dec(x, *rest));
 }
 
 List<uint64_t> ComputationalProof::isort_dec(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::nil();
-  } else {
-    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
-    return insert_dec(x, isort_dec(*rest));
   }
+  const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
+  return insert_dec(x, isort_dec(*rest));
 }

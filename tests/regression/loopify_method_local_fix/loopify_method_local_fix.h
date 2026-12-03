@@ -75,10 +75,10 @@ struct LoopifyMethodLocalFix {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+      template <typename P, typename F> P tree_rect(P f, F &&f0) const {
         const tree *_self = this;
 
-        // Explicit stack for the non-tail recursion of tree_rect.
+        // _stack holds the calls still to run and the work left after each.
         struct _call {
           const tree *_self;
         };
@@ -97,11 +97,10 @@ struct LoopifyMethodLocalFix {
           if (std::holds_alternative<_call>(_popped)) {
             auto [_self] = std::move(std::get<_call>(_popped));
             _stack.pop_back();
-            auto &&_sv = *_self;
-            if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+            if (std::holds_alternative<Leaf>(_self->v())) {
               _result = f;
             } else {
-              const auto &[t0, n] = std::get<tree::Node>(_sv.v());
+              const auto &[t0, n] = std::get<Node>(_self->v());
               _stack.emplace_back(_after_tree_rect{t0, n});
               _stack.emplace_back(_call{t0.get()});
             }
@@ -114,31 +113,25 @@ struct LoopifyMethodLocalFix {
         return _result;
       }
 
-      template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+      template <typename P, typename F> P tree_rec(P f, F &&f0) const {
         return this->template tree_rect<P>(std::move(f), f0);
       }
 
       uint64_t drain(uint64_t n) const {
-        // Tail recursion as a loop.
         const tree *cur = this;
-        while (true) {
-          auto &&_sv = *cur;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
-            uint64_t acc = 0;
-            // Tail recursion as a loop.
-            uint64_t cur_acc = acc;
-            uint64_t cur_k = n;
-            while (cur_k != 0) {
-              ++cur_acc;
-              --cur_k;
-            }
-            return cur_acc;
-          } else {
-            const auto &[l, m] = std::get<tree::Node>(_sv.v());
-            cur = l.get();
-            n = n + m;
-          }
+        while (const auto *n0 = std::get_if<Node>(&cur->v())) {
+          const auto &[l, m] = *n0;
+          cur = l.get();
+          n = n + m;
         }
+        uint64_t acc = 0;
+        uint64_t cur_acc = acc;
+        uint64_t cur_k = n;
+        while (cur_k != 0) {
+          ++cur_acc;
+          --cur_k;
+        }
+        return cur_acc;
       }
     };
   };

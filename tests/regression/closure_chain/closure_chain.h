@@ -87,19 +87,17 @@ struct ClosureChain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
-                tree_rect<P>(f, f0, *t1));
     }
+    const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -109,25 +107,25 @@ struct ClosureChain {
   ///
   /// make_chain 0 t = fun x =\> tree_sum t + x make_chain 1 t = fun x =\> (fun
   /// x =\> tree_sum t + x) (x + 1) make_chain n t = fun x =\> (make_chain (n-1)
-  /// t) (x + 1)
+  /// t) (x + 1).
   ///
   /// BUG HYPOTHESIS: make_chain (S n') t creates a local binding f :=
   /// make_chain n' t, then returns fun x =\> f (x + 1). If f is captured by
   /// `&`, it dies when make_chain returns.
   static uint64_t make_chain(uint64_t n, const tree &t, uint64_t x);
-  /// Test: make_chain 0 t 5 = tree_sum(t) + 5 = 10 + 5 = 15
+  /// Test: make_chain 0 t 5 = tree_sum(t) + 5 = 10 + 5 = 15.
   static inline const uint64_t chain_0 = []() {
-    tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
+    tree t = tree::node(tree::leaf(), 10, tree::leaf());
     return make_chain(0, t, 5);
   }();
-  /// Test: make_chain 1 t 5 = (make_chain 0 t) (5 + 1) = 10 + 6 = 16
+  /// Test: make_chain 1 t 5 = (make_chain 0 t) (5 + 1) = 10 + 6 = 16.
   static inline const uint64_t chain_1 = []() {
-    tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
+    tree t = tree::node(tree::leaf(), 10, tree::leaf());
     return make_chain(1, t, 5);
   }();
-  /// Test: make_chain 3 t 0 = (make_chain 0 t) 3 = 10 + 3 = 13
+  /// Test: make_chain 3 t 0 = (make_chain 0 t) 3 = 10 + 3 = 13.
   static inline const uint64_t chain_3 = []() {
-    tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
+    tree t = tree::node(tree::leaf(), 10, tree::leaf());
     return make_chain(3, t, 0);
   }();
   /// Store the chain result and call it twice. If make_chain returns a chain
@@ -135,7 +133,7 @@ struct ClosureChain {
   /// give wrong result.
   static inline const uint64_t chain_double_call = []() {
     return []() {
-      tree t = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
+      tree t = tree::node(tree::leaf(), 10, tree::leaf());
       crane::fn<uint64_t(uint64_t)> f =
           [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
             return make_chain(2, t, _x0);

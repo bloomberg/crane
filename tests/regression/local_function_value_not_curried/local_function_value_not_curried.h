@@ -18,7 +18,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -77,50 +77,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -128,11 +117,11 @@ public:
 struct LocalFunctionValueNotCurried {
   static List<crane::fn<uint64_t(uint64_t)>> from_fix(const List<uint64_t> &l);
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, const F0 &, const uint64_t &,
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, const F &, const uint64_t &,
                                    uint64_t &>
   static List<crane::fn<uint64_t(uint64_t)>>
-  from_param(F0 &&f, const List<uint64_t> &l) {
+  from_param(F &&f, const List<uint64_t> &l) {
     return l.template map<crane::fn<uint64_t(uint64_t)>>([=](uint64_t _ec0) {
       return [=, f = f](uint64_t _ec1) { return f(_ec0, _ec1); };
     });
@@ -140,23 +129,21 @@ struct LocalFunctionValueNotCurried {
 
   static inline const uint64_t result =
       from_fix(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2),
-                               List<uint64_t>::nil())))
+          1,
+          List<uint64_t>::cons(2, List<uint64_t>::nil())))
           .template fold_left<uint64_t>(
-          [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &h) {
-            return h(a);
-          },
-          UINT64_C(0)) +
+              [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &h) {
+                return h(a);
+              },
+              UINT64_C(0)) +
       from_param(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(UINT64_C(2),
-                                   List<uint64_t>::nil())))
+          List<uint64_t>::cons(1,
+                               List<uint64_t>::cons(2,
+                                                    List<uint64_t>::nil())))
           .template fold_left<uint64_t>(
-          [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &h) {
-            return h(a);
-          },
-          UINT64_C(0));
+              [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &h) {
+                return h(a);
+              },
+              UINT64_C(0));
 };

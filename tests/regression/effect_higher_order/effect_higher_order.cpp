@@ -3,8 +3,7 @@
 void EffectHigherOrder::greet_all(const List<std::string> &names) {
   for_each_str(
       [](const std::string &name) {
-        std::cout << (std::string("Hello, ") + name).substr(0, 16777211) <<
-        '\n';
+        std::cout << ("Hello, " + name).substr(0, 16777211) << '\n';
         return std::monostate{};
       },
       names);
@@ -19,10 +18,8 @@ std::string EffectHigherOrder::lookup_or_ask(const std::string &name) {
     const std::string &v = *mv;
     return v;
   }
-  std::cout << (std::string("Enter ") +
-                (name + std::string(":")).substr(0, 16777211))
-                   .substr(0, 16777211) <<
-  '\n';
+  std::cout <<
+  ("Enter " + (name + ":").substr(0, 16777211)).substr(0, 16777211) << '\n';
   std::string line;
   std::getline(std::cin, line);
   setenv(name.c_str(), line.c_str(), 1);
@@ -33,18 +30,15 @@ List<std::string>
 EffectHigherOrder::lookup_all(const List<std::string> &names) {
   if (std::holds_alternative<List<std::string>::Nil>(names.v())) {
     return List<std::string>::nil();
-  } else {
-    const auto &[name, rest] = std::get<List<std::string>::Cons>(names.v());
-    std::string v = lookup_or_ask(name);
-    return List<std::string>::cons(std::move(v), lookup_all(*rest));
   }
+  const auto &[name, rest] = std::get<List<std::string>::Cons>(names.v());
+  std::string v = lookup_or_ask(name);
+  return List<std::string>::cons(std::move(v), lookup_all(*rest));
 }
 
 std::string EffectHigherOrder::process_input() {
   crane::fn<std::string(std::string)> format = [](const std::string &s) {
-    return (std::string("[") +
-            (s + std::string("]")).substr(0, 16777211))
-               .substr(0, 16777211);
+    return ("[" + (s + "]").substr(0, 16777211)).substr(0, 16777211);
   };
   std::string line;
   std::getline(std::cin, line);

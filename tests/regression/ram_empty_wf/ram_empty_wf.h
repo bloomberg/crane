@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -94,17 +94,15 @@ struct RamEmptyWf {
     uint64_t sel_char;
   };
 
-  static inline const ram_reg empty_reg =
-      ram_reg{ListDef::repeat<uint64_t>(UINT64_C(0), 16),
-              ListDef::repeat<uint64_t>(UINT64_C(0), 4)};
+  static inline const ram_reg empty_reg = ram_reg{
+      ListDef::repeat<uint64_t>(0, 16), ListDef::repeat<uint64_t>(0, 4)};
   static inline const ram_chip empty_chip =
-      ram_chip{ListDef::repeat<ram_reg>(empty_reg, 4), UINT64_C(0)};
+      ram_chip{ListDef::repeat<ram_reg>(empty_reg, 4), 0};
   static inline const ram_bank empty_bank =
       ram_bank{ListDef::repeat<ram_chip>(empty_chip, 4)};
   static inline const List<ram_bank> empty_ram =
       ListDef::repeat<ram_bank>(empty_bank, 4);
-  static inline const ram_sel default_sel =
-      ram_sel{UINT64_C(0), UINT64_C(0), UINT64_C(0), UINT64_C(0)};
+  static inline const ram_sel default_sel = ram_sel{0, 0, 0, 0};
   static inline const uint64_t default_bank_idx = default_sel.sel_bank;
 };
 

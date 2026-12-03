@@ -18,7 +18,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -102,16 +102,15 @@ struct FitClosureAutoResult {
   template <typename A> static A hd_or(A d, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return d;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   }
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A> &&
-             std::is_invocable_r_v<A, F0 &, const A &>
-  static A twice(F0 &&f, const A &x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A twice(F &&f, const A &x) {
     return f(f(x));
   }
 
@@ -134,7 +133,7 @@ struct FitClosureAutoResult {
   static inline const uint64_t via_nth_or =
       Datatypes::id<crane::fn<pt(uint64_t)>>(nth_or<crane::fn<pt(uint64_t)>>(
           List<crane::fn<pt(uint64_t)>>::nil(), 0,
-          [](uint64_t) { return pt{UINT64_C(5), true}; }))(UINT64_C(0)).px;
+          [](uint64_t) { return pt{5, true}; }))(UINT64_C(0)).px;
   static inline const bool via_pick =
       Datatypes::id<crane::fn<bool(uint64_t)>>(pick<crane::fn<bool(uint64_t)>>(
           true,
@@ -148,17 +147,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

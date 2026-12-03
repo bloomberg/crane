@@ -8,7 +8,6 @@ List<uint64_t> LoopifyLocalCofix::take(uint64_t n,
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   LoopifyLocalCofix::stream cur_s = s;
   while (n != 0) {
-    uint64_t m = n - 1;
     const auto &[x, t] = std::get<LoopifyLocalCofix::stream::Cons>(cur_s.v());
     auto _cell = List<uint64_t>::Cons(x, nullptr);
     List<uint64_t> &_node =
@@ -16,8 +15,7 @@ List<uint64_t> LoopifyLocalCofix::take(uint64_t n,
                : _root.emplace(std::move(_cell));
     _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     cur_s = t;
-    n = m;
-    continue;
+    --n;
   }
   auto _value = List<uint64_t>::nil();
   (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))

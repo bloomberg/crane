@@ -13,9 +13,9 @@ struct crane_ {
   /// global name.
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct Cons_ {
+    template <typename S0 = stream> struct Cons_ {
       bool a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using Cons = Cons_<>;

@@ -5,11 +5,13 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -69,24 +79,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -150,13 +150,11 @@ struct prog {
 /// identifier 'final_instr'"): it placed a whole Kahn layer of inductives per
 /// round, which moved `instr` behind `prog`, and it did not follow `prog`'s
 /// dependency on `instr` through the alias.
-const prog sample = prog{
-    List<Instr<uint64_t>>::cons(
-        Instr<uint64_t>::igo(UINT64_C(3)),
-        List<Instr<uint64_t>>::cons(
-            Instr<uint64_t>::icmp(Cop::CEQ),
-            List<Instr<uint64_t>>::cons(Instr<uint64_t>::istop(),
-                                        List<Instr<uint64_t>>::nil()))),
-    UINT64_C(2)};
+const prog sample =
+    prog{
+        List<Instr<uint64_t>>::of(
+            {Instr<uint64_t>::igo(3), Instr<uint64_t>::icmp(Cop::CEQ),
+             Instr<uint64_t>::istop()}),
+        2};
 const uint64_t sample_size = sample.code.length();
 const uint64_t sample_regs = sample.nregs;

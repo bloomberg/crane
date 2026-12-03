@@ -72,14 +72,12 @@ struct OptionDeepDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P chain_rect(F0 &&f, const chain &c) {
+  template <typename P, typename F> static P chain_rect(F &&f, const chain &c) {
     const auto &[n, o] = std::get<chain::Link>(c.v());
     return f(n, *o);
   }
 
-  template <typename P, typename F0>
-  static P chain_rec(F0 &&f, const chain &c) {
+  template <typename P, typename F> static P chain_rec(F &&f, const chain &c) {
     return chain_rect<P>(f, c);
   }
 

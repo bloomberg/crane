@@ -74,27 +74,26 @@ struct ReuseTokenInClosure {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P lst_rect(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rect(P f, F &&f0, const lst &l) {
     if (std::holds_alternative<lst::Nil>(l.v())) {
       return f;
-    } else {
-      const auto &[n, l0] = std::get<lst::Cons>(l.v());
-      return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
     }
+    const auto &[n, l0] = std::get<lst::Cons>(l.v());
+    return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
   }
 
-  template <typename P, typename F1>
-  static P lst_rec(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rec(P f, F &&f0, const lst &l) {
     return lst_rect<P>(std::move(f), f0, l);
   }
 
   static uint64_t suml(const lst &l);
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&
-             std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t twice(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t> &&
+             std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+  static uint64_t twice(F &&f, uint64_t x) {
     return f(f(x));
   }
 

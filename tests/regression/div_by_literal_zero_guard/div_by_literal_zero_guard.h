@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -82,6 +82,6 @@ struct DivByLiteralZeroGuard {
   /// polymorphic.
   static uint64_t ev(const List<uint64_t> &l);
   static uint64_t od(const List<uint64_t> &l);
-  static inline const uint64_t t2 = ev(List<uint64_t>::cons(
-      UINT64_C(1), List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())));
+  static inline const uint64_t t2 = ev(
+      List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())));
 };

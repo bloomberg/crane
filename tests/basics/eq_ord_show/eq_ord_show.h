@@ -27,21 +27,21 @@ concept Show = requires {
 };
 
 struct NatEq {
-  constexpr static bool eqb(uint64_t a0, uint64_t a1) { return a0 == a1; }
+  static constexpr bool eqb(uint64_t n, uint64_t m) { return n == m; }
 
-  constexpr static bool neqb(uint64_t x, uint64_t y) { return !(x == y); }
+  static constexpr bool neqb(uint64_t x, uint64_t y) { return !(x == y); }
 };
 
 static_assert(Eq<NatEq, uint64_t>);
 
 struct NatOrd {
-  constexpr static bool lt(uint64_t a0, uint64_t a1) { return a0 < a1; }
+  static constexpr bool lt(uint64_t n, uint64_t m) { return n < m; }
 
-  constexpr static bool le(uint64_t a0, uint64_t a1) { return a0 <= a1; }
+  static constexpr bool le(uint64_t n, uint64_t m) { return n <= m; }
 
-  constexpr static bool gt(uint64_t x, uint64_t y) { return y < x; }
+  static constexpr bool gt(uint64_t x, uint64_t y) { return y < x; }
 
-  constexpr static bool ge(uint64_t x, uint64_t y) { return y <= x; }
+  static constexpr bool ge(uint64_t x, uint64_t y) { return y <= x; }
 };
 
 static_assert(Ord<NatOrd, uint64_t>);
@@ -109,35 +109,26 @@ template <typename ShowI, typename OrdI, typename EqI, typename A>
   requires Show<ShowI, A> && Ord<OrdI, A> && Eq<EqI, A>
 std::string show_comparison(const A &x, const A &y) {
   if (OrdI::lt(x, y)) {
-    return ((ShowI::show(x) + std::string(" < ")).substr(0, 16777211) +
+    return ((ShowI::show(x) + " < ").substr(0, 16777211) +
             ShowI::show(y))
-               .substr(0, 16777211);
+        .substr(0, 16777211);
   }
   if (EqI::eqb(x, y)) {
-    return ((ShowI::show(x) + std::string(" = ")).substr(0, 16777211) +
+    return ((ShowI::show(x) + " = ").substr(0, 16777211) +
             ShowI::show(y))
-               .substr(0, 16777211);
+        .substr(0, 16777211);
   }
-  return ((ShowI::show(x) + std::string(" > ")).substr(0, 16777211) +
-          ShowI::show(y))
-             .substr(0, 16777211);
+  return ((ShowI::show(x) + " > ").substr(0, 16777211) + ShowI::show(y))
+      .substr(0, 16777211);
 }
 
-const bool test_eq_true = is_equal<NatEq, uint64_t>(UINT64_C(42), UINT64_C(42));
-const bool test_eq_false =
-    is_equal<NatEq, uint64_t>(UINT64_C(42), UINT64_C(43));
-const bool test_neq_true =
-    is_different<NatEq, uint64_t>(UINT64_C(42), UINT64_C(43));
-const bool test_neq_false =
-    is_different<NatEq, uint64_t>(UINT64_C(42), UINT64_C(42));
-const bool test_lt_true =
-    is_less_than<NatOrd, NatEq, uint64_t>(UINT64_C(10), UINT64_C(20));
-const bool test_lt_false =
-    is_less_than<NatOrd, NatEq, uint64_t>(UINT64_C(20), UINT64_C(10));
-const Ordering test_compare_lt =
-    compare<NatOrd, NatEq, uint64_t>(UINT64_C(10), UINT64_C(20));
-const Ordering test_compare_eq =
-    compare<NatOrd, NatEq, uint64_t>(UINT64_C(15), UINT64_C(15));
-const Ordering test_compare_gt =
-    compare<NatOrd, NatEq, uint64_t>(UINT64_C(20), UINT64_C(10));
-const std::string test_show = to_string<NatShow, uint64_t>(UINT64_C(42));
+const bool test_eq_true = is_equal<NatEq, uint64_t>(42, 42);
+const bool test_eq_false = is_equal<NatEq, uint64_t>(42, 43);
+const bool test_neq_true = is_different<NatEq, uint64_t>(42, 43);
+const bool test_neq_false = is_different<NatEq, uint64_t>(42, 42);
+const bool test_lt_true = is_less_than<NatOrd, NatEq, uint64_t>(10, 20);
+const bool test_lt_false = is_less_than<NatOrd, NatEq, uint64_t>(20, 10);
+const Ordering test_compare_lt = compare<NatOrd, NatEq, uint64_t>(10, 20);
+const Ordering test_compare_eq = compare<NatOrd, NatEq, uint64_t>(15, 15);
+const Ordering test_compare_gt = compare<NatOrd, NatEq, uint64_t>(20, 10);
+const std::string test_show = to_string<NatShow, uint64_t>(42);

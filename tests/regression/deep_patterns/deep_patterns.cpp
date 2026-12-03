@@ -28,47 +28,39 @@ uint64_t DeepPatterns::deep_pair(
 uint64_t DeepPatterns::list_shape(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[x, l0] = std::get<List<uint64_t>::Cons>(l.v());
-    auto &&_sv0 = *l0;
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-      return x;
-    } else {
-      const auto &[y, l1] = std::get<List<uint64_t>::Cons>(_sv0.v());
-      auto &&_sv1 = *l1;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv1.v())) {
-        return x + y;
-      } else {
-        const auto &[z, l2] = std::get<List<uint64_t>::Cons>(_sv1.v());
-        auto &&_sv2 = *l2;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv2.v())) {
-          return x + y + z;
-        } else {
-          const auto &[_, rest] = std::get<List<uint64_t>::Cons>(_sv2.v());
-          return x + y + z + rest->length();
-        }
-      }
-    }
   }
+  const auto &[x, l0] = std::get<List<uint64_t>::Cons>(l.v());
+  if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
+    return x;
+  }
+  const auto &[y, l1] = std::get<List<uint64_t>::Cons>(l0->v());
+  if (std::holds_alternative<List<uint64_t>::Nil>(l1->v())) {
+    return x + y;
+  }
+  const auto &[z, l2] = std::get<List<uint64_t>::Cons>(l1->v());
+  if (std::holds_alternative<List<uint64_t>::Nil>(l2->v())) {
+    return x + y + z;
+  }
+  const auto &[_, rest] = std::get<List<uint64_t>::Cons>(l2->v());
+  return x + y + z + rest->length();
 }
 
 uint64_t DeepPatterns::deep_sum(const DeepPatterns::outer &o) {
-  if (std::holds_alternative<DeepPatterns::outer::OLeft>(o.v())) {
+  if (std::holds_alternative<DeepPatterns::outer::ORight>(o.v())) {
+    const auto &[n] = std::get<DeepPatterns::outer::ORight>(o.v());
+    return n + 100;
+  } else {
     const auto &[i] = std::get<DeepPatterns::outer::OLeft>(o.v());
-    auto &&_sv0 = *i;
-    if (std::holds_alternative<DeepPatterns::inner::ILeft>(_sv0.v())) {
-      const auto &[n] = std::get<DeepPatterns::inner::ILeft>(_sv0.v());
+    if (std::holds_alternative<DeepPatterns::inner::ILeft>(i->v())) {
+      const auto &[n] = std::get<DeepPatterns::inner::ILeft>(i->v());
       return n;
     } else {
-      const auto &[b] = std::get<DeepPatterns::inner::IRight>(_sv0.v());
+      const auto &[b] = std::get<DeepPatterns::inner::IRight>(i->v());
       if (b) {
         return 1;
       }
       return 0;
     }
-  } else {
-    const auto &[n] = std::get<DeepPatterns::outer::ORight>(o.v());
-    return n + 100;
   }
 }
 
@@ -79,16 +71,13 @@ uint64_t DeepPatterns::complex_match(
     const auto &[n, l] = p;
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return n;
-    } else {
-      const auto &[m, l0] = std::get<List<uint64_t>::Cons>(l.v());
-      auto &&_sv0 = *l0;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-        return n + m;
-      } else {
-        const auto &[_, rest] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        return n + m + rest->length();
-      }
     }
+    const auto &[m, l0] = std::get<List<uint64_t>::Cons>(l.v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
+      return n + m;
+    }
+    const auto &[_, rest] = std::get<List<uint64_t>::Cons>(l0->v());
+    return n + m + rest->length();
   } else {
     return 0;
   }
@@ -108,22 +97,21 @@ uint64_t DeepPatterns::match_pair_list(
           DeepPatterns::mylist<DeepPatterns::pair<uint64_t, uint64_t>>::Nil>(
           l.v())) {
     return 0;
-  } else {
-    const auto &[p, _] = std::get<
-        DeepPatterns::mylist<DeepPatterns::pair<uint64_t, uint64_t>>::Cons>(
-        l.v());
-    const auto &[x, _] = p;
-    return x;
   }
+  const auto &[p, _] =
+      std::get<
+          DeepPatterns::mylist<DeepPatterns::pair<uint64_t, uint64_t>>::Cons>(
+          l.v());
+  const auto &[x, _] = p;
+  return x;
 }
 
 uint64_t DeepPatterns::match_two(const DeepPatterns::mylist<uint64_t> &l) {
   if (std::holds_alternative<DeepPatterns::mylist<uint64_t>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[x, _] = std::get<DeepPatterns::mylist<uint64_t>::Cons>(l.v());
-    return x;
   }
+  const auto &[x, _] = std::get<DeepPatterns::mylist<uint64_t>::Cons>(l.v());
+  return x;
 }
 
 uint64_t DeepPatterns::match_triple(const DeepPatterns::mylist<
@@ -131,25 +119,21 @@ uint64_t DeepPatterns::match_triple(const DeepPatterns::mylist<
   if (std::holds_alternative<DeepPatterns::mylist<
           DeepPatterns::mylist<DeepPatterns::mylist<uint64_t>>>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[m, _] = std::get<DeepPatterns::mylist<
-        DeepPatterns::mylist<DeepPatterns::mylist<uint64_t>>>::Cons>(l.v());
-    if (std::holds_alternative<
-            DeepPatterns::mylist<DeepPatterns::mylist<uint64_t>>::Nil>(m.v())) {
-      return 1;
-    } else {
-      const auto &[m1, _] =
-          std::get<DeepPatterns::mylist<DeepPatterns::mylist<uint64_t>>::Cons>(
-              m.v());
-      if (std::holds_alternative<DeepPatterns::mylist<uint64_t>::Nil>(m1.v())) {
-        return 2;
-      } else {
-        const auto &[n, _] =
-            std::get<DeepPatterns::mylist<uint64_t>::Cons>(m1.v());
-        return n;
-      }
-    }
   }
+  const auto &[m, _] = std::get<DeepPatterns::mylist<
+      DeepPatterns::mylist<DeepPatterns::mylist<uint64_t>>>::Cons>(l.v());
+  if (std::holds_alternative<
+          DeepPatterns::mylist<DeepPatterns::mylist<uint64_t>>::Nil>(m.v())) {
+    return 1;
+  }
+  const auto &[m1, _] =
+      std::get<DeepPatterns::mylist<DeepPatterns::mylist<uint64_t>>::Cons>(
+          m.v());
+  if (std::holds_alternative<DeepPatterns::mylist<uint64_t>::Nil>(m1.v())) {
+    return 2;
+  }
+  const auto &[n, _] = std::get<DeepPatterns::mylist<uint64_t>::Cons>(m1.v());
+  return n;
 }
 
 uint64_t DeepPatterns::deep_wildcard(

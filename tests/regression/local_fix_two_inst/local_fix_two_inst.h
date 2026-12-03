@@ -6,14 +6,16 @@
 
 #include "crane_fn.h"
 #include <atomic>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -75,29 +77,22 @@ public:
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
     const Nat *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[p] = std::get<Nat::S>(_sv.v());
-        auto _cell = Nat::S(nullptr);
-        Nat &_node =
-            _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::S>(_node.v_mut()).a0;
-        cur = p.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -125,6 +120,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -161,19 +164,17 @@ struct LocalFixTwoInst {
   template <typename T1> static Nat run_crane_len(const List<T1> l) {
     if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
       return Nat::o();
-    } else {
-      const auto &[_, r] = std::get<typename List<T1>::Cons>(l.v());
-      return Nat::s(run_crane_len<T1>(*r));
     }
+    const auto &[_, r] = std::get<typename List<T1>::Cons>(l.v());
+    return Nat::s(run_crane_len<T1>(*r));
   }
 
   static inline const Nat run = []() {
-    return run_crane_len(List<Nat>::cons(
-        Nat::s(Nat::o()), List<Nat>::cons(
-                              Nat::s(Nat::s(Nat::o())),
-                              List<Nat>::cons(Nat::s(Nat::s(Nat::s(Nat::o()))),
-                                              List<Nat>::nil()))))
-               .add(run_crane_len(
-        List<bool>::cons(true, List<bool>::cons(false, List<bool>::nil()))));
+    return run_crane_len(
+        List<Nat>::of({Nat::s(Nat::o()), Nat::s(Nat::s(Nat::o())),
+                       Nat::s(Nat::s(Nat::s(Nat::o())))}))
+        .add(run_crane_len(
+            List<bool>::cons(true,
+                             List<bool>::cons(false, List<bool>::nil()))));
   }();
 };

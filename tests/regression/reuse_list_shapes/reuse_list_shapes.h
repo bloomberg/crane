@@ -13,8 +13,9 @@
 /// not.
 
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
-#include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -24,7 +25,7 @@
 #include "field.h"
 #include "rc.h"
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -48,17 +49,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (crane::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (crane::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                crane::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = crane::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(crane::unbox(a));
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -80,6 +80,14 @@ public:
     return List<A>(
         Cons{crane::field<A>(std::move(a)),
              crane::make_rc_reusing<List<A>>(std::move(_tok), std::move(l))});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -110,112 +118,27 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// combine is the opposite of split. Lists given to combine are meant to be
-  /// of same length. If not, combine stops on the shorter list
-  template <typename T1> List<std::pair<A, T1>> combine(List<T1> l_) const {
-    // Builds the result front to back: _write points at the empty tail the next
-    // cell fills.
-    std::optional<List<std::pair<A, T1>>> _root{};
-    crane::rc<List<std::pair<A, T1>>> *_write = nullptr;
-    const List<A> *cur = this;
-    const List<T1> *cur_l_ = &l_;
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<std::pair<A, T1>>::nil();
-        (_write ? *(*_write = crane::make_rc<List<std::pair<A, T1>>>(
-                        std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, tl] = crane::get<typename List<A>::Cons>(_sv.v());
-        if (crane::holds_alternative<typename List<T1>::Nil>(cur_l_->v())) {
-          auto _value = List<std::pair<A, T1>>::nil();
-          (_write ? *(*_write = crane::make_rc<List<std::pair<A, T1>>>(
-                          std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[y, tl_] =
-              crane::get<typename List<T1>::Cons>(cur_l_->v());
-          auto _cell = typename List<std::pair<A, T1>>::Cons(
-              std::make_pair(crane::unbox(x), crane::unbox(y)), nullptr);
-          List<std::pair<A, T1>> &_node = _write
-              ? *(*_write =
-                      crane::make_rc<List<std::pair<A, T1>>>(std::move(_cell)))
-              : _root.emplace(std::move(_cell));
-          _write =
-              &crane::get<typename List<std::pair<A, T1>>::Cons>(_node.v_mut()).l;
-          cur = tl.get();
-          cur_l_ = tl_.get();
-          continue;
-        }
-      }
-    }
-    return std::move(*_root);
-  }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, A>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, A>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), crane::unbox(b));
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), crane::unbox(b));
     }
-  }
-
-  List<A> firstn(uint64_t n) const {
-    // Builds the result front to back: _write points at the empty tail the next
-    // cell fills.
-    std::optional<List<A>> _root{};
-    crane::rc<List<A>> *_write = nullptr;
-    const List<A> *cur = this;
-    while (true) {
-      if (n == 0) {
-        auto _value = List<A>::nil();
-        (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
-      uint64_t n0 = n - 1;
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<A>::nil();
-        (_write ? *(*_write = crane::make_rc<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(crane::unbox(a), nullptr);
-        List<A> &_node =
-            _write ? *(*_write = crane::make_rc<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &crane::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        n = n0;
-        continue;
-      }
-    }
-    return std::move(*_root);
+    return cur_a0;
   }
 };
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -298,9 +221,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way, by extending
-/// the positive datatype with a zero. Numbers in N will also be denoted using a
-/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// `N` is a datatype representing natural numbers in a binary way, by extending
+/// the `positive` datatype with a zero. Numbers in `N` will also be denoted
+/// using a decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`.
 struct N {
   // TYPES
   struct N0 {};
@@ -389,10 +312,10 @@ struct Pos {
                                  const Positive &y);
   static Comparison compare(const Positive &x, const Positive &y);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
-             std::is_invocable_r_v<A, F0 &, A &, A &>
-  static A iter_op(F0 &&op, const Positive &p, A a) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A> &&
+             std::is_invocable_r_v<A, F &, A &, A &>
+  static A iter_op(F &&op, const Positive &p, A a) {
     if (crane::holds_alternative<Positive::XI>(p.v())) {
       const auto &[p0] = crane::get<Positive::XI>(p.v());
       return op(a, iter_op<A>(op, *p0, op(a, a)));
@@ -410,15 +333,15 @@ struct Pos {
 struct BinNat {
   static N succ_double(N x);
   static N double_(N n);
-  /// Subtraction
+  /// Subtraction.
   static N sub(N n, N m);
-  /// Order
+  /// Order.
   static Comparison compare(const N &n, const N &m);
-  /// Boolean equality and comparison
+  /// Boolean equality and comparison.
   static bool leb(const N &x, const N &y);
-  /// Euclidean division
+  /// Euclidean division.
   static std::pair<N, N> pos_div_eucl(const Positive &a, N b);
-  /// Euclidean division
+  /// Euclidean division.
   static std::pair<N, N> div_eucl(const N &a, N b);
   static N div(const N &a, N b);
   /// Translation from `N` to `nat` and back.
@@ -427,26 +350,12 @@ struct BinNat {
 
 struct ReuseListShapes {
   static inline const List<std::pair<uint64_t, uint64_t>> zipped =
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3),
-                                   List<uint64_t>::nil())))
-          .template combine<uint64_t>(List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(
-                  UINT64_C(30),
-                  List<uint64_t>::cons(UINT64_C(40), List<uint64_t>::nil())))));
+      List<std::pair<uint64_t, uint64_t>>::of(
+          {std::make_pair(UINT64_C(1), UINT64_C(10)),
+           std::make_pair(UINT64_C(2), UINT64_C(20)),
+           std::make_pair(UINT64_C(3), UINT64_C(30))});
   static inline const List<uint64_t> firsts =
-      List<uint64_t>::cons(
-          UINT64_C(5),
-          List<uint64_t>::cons(
-              UINT64_C(6),
-              List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil())))
-          .firstn(UINT64_C(2));
+      List<uint64_t>::cons(5, List<uint64_t>::cons(6, List<uint64_t>::nil()));
   static List<uint64_t> bump(List<uint64_t> l);
   static List<uint64_t> take(uint64_t n, List<uint64_t> l);
   static List<uint64_t> ins(uint64_t k, List<uint64_t> s);
@@ -521,8 +430,8 @@ struct ReuseListShapes {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-  static P frames_rect(F0 &&f, F1 &&f0, const frames &f1) {
+  template <typename P, typename F, typename G>
+  static P frames_rect(F &&f, G &&f0, const frames &f1) {
     if (crane::holds_alternative<frames::Single>(f1.v())) {
       const auto &[l] = crane::get<frames::Single>(f1.v());
       return f(*l);
@@ -532,8 +441,8 @@ struct ReuseListShapes {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P frames_rec(F0 &&f, F1 &&f0, const frames &f1) {
+  template <typename P, typename F, typename G>
+  static P frames_rec(F &&f, G &&f0, const frames &f1) {
     return frames_rect<P>(f, f0, f1);
   }
 
@@ -554,67 +463,54 @@ struct ReuseListShapes {
       firsts.template fold_left<uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
           UINT64_C(0)) +
-      bump(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2),
-                               List<uint64_t>::nil())))
+      bump(List<uint64_t>::cons(1,
+                                List<uint64_t>::cons(2,
+                                                     List<uint64_t>::nil())))
           .template fold_left<uint64_t>(
-          [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-          UINT64_C(0)) +
+              [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+              UINT64_C(0)) +
       []() {
         auto &&_sv = add_to_frame(
             mem{frames::push(
-                List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()),
-                frames::single(
-                    List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()))),
-                UINT64_C(0)},
+                List<uint64_t>::cons(1, List<uint64_t>::nil()),
+                frames::single(List<uint64_t>::cons(2, List<uint64_t>::nil()))),
+                0},
             7);
         if (crane::holds_alternative<frames::Single>(_sv.v())) {
           return UINT64_C(0);
         } else {
           const auto &[f, _] = crane::get<frames::Push>(_sv.v());
-          const List<uint64_t> &f_value = *f;
-          return f_value.template fold_left<uint64_t>(
+          return f->template fold_left<uint64_t>(
               [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
               UINT64_C(0));
         }
-      }() + take(2,
-                 List<uint64_t>::cons(
-                     UINT64_C(4),
-                     List<uint64_t>::cons(
-                         UINT64_C(5), List<uint64_t>::cons(
-                                          UINT64_C(6),
-                                          List<uint64_t>::nil()))))
-                .template fold_left<uint64_t>(
-                [](uint64_t _x0, uint64_t _x1) -> uint64_t {
-                  return _x0 + _x1;
-                },
-                UINT64_C(0)) +
-       []() {
-         auto &&_sv0 = add_to_frame_(
-             mem{frames::single(
-                 List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())),
-                 UINT64_C(0)},
-             9);
-         if (crane::holds_alternative<frames::Single>(_sv0.v())) {
-           const auto &[f] = crane::get<frames::Single>(_sv0.v());
-           const List<uint64_t> &f_value = *f;
-           return f_value.template fold_left<uint64_t>(
+      }() + (UINT64_C(4) + UINT64_C(5)) + []() {
+        auto &&_sv0 = add_to_frame_(
+            mem{frames::single(List<uint64_t>::cons(3, List<uint64_t>::nil())),
+                0},
+            9);
+        if (crane::holds_alternative<frames::Push>(_sv0.v())) {
+          return UINT64_C(0);
+        } else {
+          const auto &[f] = crane::get<frames::Single>(_sv0.v());
+          return f->template fold_left<uint64_t>(
+              [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+              UINT64_C(0));
+        }
+      }() +
+       BinNat::to_nat(
+           BinNat::div(
+               N::npos(Positive::xo(
+                   Positive::xo(Positive::xo(
+                       Positive::xi(Positive::xo(Positive::xi(Positive::xi(
+                           Positive::xi(Positive::xi(Positive::xh())))))))))),
+               N::npos(Positive::xi(Positive::xi(Positive::xh()))))) +
+       ins(1,
+           ins(4,
+               ins(2,
+                   List<uint64_t>::cons(3,
+                                        List<uint64_t>::nil()))))
+           .template fold_left<uint64_t>(
                [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
                UINT64_C(0));
-         } else {
-           return UINT64_C(0);
-         }
-       }() +
-        BinNat::to_nat(BinNat::div(
-            N::npos(Positive::xo(
-                Positive::xo(Positive::xo(
-                    Positive::xi(Positive::xo(Positive::xi(Positive::xi(
-                        Positive::xi(Positive::xi(Positive::xh())))))))))),
-            N::npos(Positive::xi(Positive::xi(Positive::xh()))))) +
-        ins(1,
-            ins(4, ins(2, ins(3, List<uint64_t>::nil()))))
-            .template fold_left<uint64_t>(
-            [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-            UINT64_C(0));
 };

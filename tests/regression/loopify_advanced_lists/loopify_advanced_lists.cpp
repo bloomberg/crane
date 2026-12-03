@@ -1,7 +1,7 @@
 #include "loopify_advanced_lists.h"
 
 uint64_t LoopifyAdvancedLists::product(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of product.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -17,9 +17,8 @@ uint64_t LoopifyAdvancedLists::product(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 1;
       } else {
@@ -48,31 +47,24 @@ List<uint64_t> LoopifyAdvancedLists::compress(const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv0 = *xs;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-        auto _value = List<uint64_t>::cons(x, List<uint64_t>::nil());
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[y, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        if (x == y) {
-          cur_l = xs.get();
-          continue;
-        }
-        auto _cell = List<uint64_t>::Cons(x, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        continue;
-      }
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
+      auto _value = List<uint64_t>::cons(x, List<uint64_t>::nil());
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, _] = std::get<List<uint64_t>::Cons>(xs->v());
+    if (!(x == y)) {
+      auto _cell = List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    }
+    cur_l = xs.get();
   }
   return std::move(*_root);
 }
@@ -89,27 +81,21 @@ List<uint64_t> LoopifyAdvancedLists::pairwise_sum(const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv0 = *xs;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-        auto _value = List<uint64_t>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[y, rest] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        auto _cell = List<uint64_t>::Cons(x + y, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = rest.get();
-        continue;
-      }
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
+      auto _value = List<uint64_t>::nil();
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, rest] = std::get<List<uint64_t>::Cons>(xs->v());
+    auto _cell = List<uint64_t>::Cons(x + y, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = rest.get();
   }
   return std::move(*_root);
 }
@@ -129,30 +115,26 @@ LoopifyAdvancedLists::group_pairs(const List<uint64_t> &l) {
                           std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv0 = *xs;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-        auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                            std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[y, rest] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(
-            std::make_pair(x, y), nullptr);
-        List<std::pair<uint64_t, uint64_t>> &_node = _write
-            ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                    std::move(_cell)))
-            : _root.emplace(std::move(_cell));
-        _write =
-            &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
-        cur_l = rest.get();
-        continue;
-      }
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
+      auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
+      (_write ? *(*_write =
+                      std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                          std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, rest] = std::get<List<uint64_t>::Cons>(xs->v());
+    auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(std::make_pair(x, y),
+                                                           nullptr);
+    List<std::pair<uint64_t, uint64_t>> &_node = _write
+        ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                std::move(_cell)))
+        : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_l = rest.get();
   }
   return std::move(*_root);
 }
@@ -171,39 +153,33 @@ List<uint64_t> LoopifyAdvancedLists::interleave(const List<uint64_t> &l1,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
-        auto _value = *cur_l1;
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
-        auto _cell =
-            List<uint64_t>::Cons(x, std::make_shared<List<uint64_t>>(
-                                        List<uint64_t>::Cons(y, nullptr)));
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write =
-            &std::get<List<uint64_t>::Cons>(
-                std::get<List<uint64_t>::Cons>(_node.v_mut()).l->v_mut())
-                .l;
-        cur_l2 = ys.get();
-        cur_l1 = xs.get();
-        continue;
-      }
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
+      auto _value = *cur_l1;
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
+    auto _cell = List<uint64_t>::Cons(
+        x, std::make_shared<List<uint64_t>>(List<uint64_t>::Cons(y, nullptr)));
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<List<uint64_t>::Cons>(
+            std::get<List<uint64_t>::Cons>(_node.v_mut()).l->v_mut())
+            .l;
+    cur_l2 = ys.get();
+    cur_l1 = xs.get();
   }
   return std::move(*_root);
 }
 
 List<uint64_t>
 LoopifyAdvancedLists::concat_lists(const List<List<uint64_t>> &ll) {
-  // Explicit stack for the non-tail recursion of concat_lists.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<List<uint64_t>> *ll;
   };
@@ -219,9 +195,8 @@ LoopifyAdvancedLists::concat_lists(const List<List<uint64_t>> &ll) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [ll_ptr] = std::move(std::get<_call>(_popped));
+      const List<List<uint64_t>> &ll = *std::get<_call>(_popped).ll;
       _stack.pop_back();
-      const List<List<uint64_t>> &ll = *ll_ptr;
       if (std::holds_alternative<List<List<uint64_t>>::Nil>(ll.v())) {
         _result = List<uint64_t>::nil();
       } else {

@@ -28,9 +28,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -150,29 +150,27 @@ public:
 
   explicit Exp0(ENEG _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Exp0(const Exp0<CraneU> &_other)
+  template <typename U>
+  Exp0(const Exp0<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Exp0<CraneU>::EV>(_other.v())) {
-            const auto &[a0] = std::get<typename Exp0<CraneU>::EV>(_other.v());
+          if (std::holds_alternative<typename Exp0<U>::EV>(_other.v())) {
+            const auto &[a0] = std::get<typename Exp0<U>::EV>(_other.v());
             return EV{[&]() -> T {
-              if constexpr (crane_convertible<T, const CraneU &>) {
+              if constexpr (crane_convertible<T, const U &>) {
                 return crane_convert<T>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }()};
-          } else if (std::holds_alternative<typename Exp0<CraneU>::ESELF>(
-                         _other.v())) {
-            const auto &[a0] =
-                std::get<typename Exp0<CraneU>::ESELF>(_other.v());
+          } else if (
+                  std::holds_alternative<typename Exp0<U>::ESELF>(_other.v())) {
+            const auto &[a0] = std::get<typename Exp0<U>::ESELF>(_other.v());
             return ESELF{
                 a0 ? std::make_shared<Exp0<T>>(crane_convert<Exp0<T>>(*a0))
                    : nullptr};
           } else {
-            const auto &[a0] =
-                std::get<typename Exp0<CraneU>::ENEG>(_other.v());
+            const auto &[a0] = std::get<typename Exp0<U>::ENEG>(_other.v());
             return ENEG{a0 ? std::make_shared<std::pair<T, Exp0<T>>>(
                                  crane_convert<std::pair<T, Exp0<T>>>(*a0))
                            : nullptr};
@@ -239,9 +237,9 @@ public:
   const variant_t &v() const { return v_; }
 
   Nat depth() const {
-    if (std::holds_alternative<typename Exp0<T>::EV>(this->v())) {
+    if (std::holds_alternative<EV>(this->v())) {
       return Nat::s(Nat::o());
-    } else if (std::holds_alternative<typename Exp0<T>::ESELF>(this->v())) {
+    } else if (std::holds_alternative<ESELF>(this->v())) {
       return Nat::s(Nat::s(Nat::o()));
     } else {
       return Nat::s(Nat::s(Nat::s(Nat::o())));
@@ -252,6 +250,6 @@ public:
 };
 
 /// An expression over a type chosen by a value: its type erases, so the unit
-/// converts between instantiations of exp and keeps the converting constructor
-/// the driver instantiates at `crane::obj`.
+/// converts between instantiations of `exp` and keeps the converting
+/// constructor the driver instantiates at `crane::obj`.
 Exp0<crane::obj> pick(bool b);

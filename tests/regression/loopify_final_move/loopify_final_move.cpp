@@ -2,7 +2,7 @@
 
 std::pair<final_move_support::buffer, uint64_t>
 LoopifyFinalMove::thread_end(final_move_support::buffer b, uint64_t k) {
-  // Explicit stack for the non-tail recursion of thread_end.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t k;
   };
@@ -40,7 +40,7 @@ LoopifyFinalMove::thread_end(final_move_support::buffer b, uint64_t k) {
 
 std::pair<final_move_support::buffer, uint64_t>
 LoopifyFinalMove::thread_both(final_move_support::buffer b, uint64_t k) {
-  // Explicit stack for the non-tail recursion of thread_both.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t k;
   };
@@ -79,7 +79,7 @@ LoopifyFinalMove::thread_both(final_move_support::buffer b, uint64_t k) {
 
 List<final_move_support::buffer>
 LoopifyFinalMove::thread_tree(final_move_support::buffer b, const Tree &t) {
-  // Explicit stack for the non-tail recursion of thread_tree.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Tree *t;
   };
@@ -100,9 +100,8 @@ LoopifyFinalMove::thread_tree(final_move_support::buffer b, const Tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const Tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const Tree &t = *t_ptr;
       if (std::holds_alternative<Tree::Leaf>(t.v())) {
         const auto &[x] = std::get<Tree::Leaf>(t.v());
         _result = List<final_move_support::buffer>::cons(
@@ -114,9 +113,8 @@ LoopifyFinalMove::thread_tree(final_move_support::buffer b, const Tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_thread_tree>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_thread_tree>(_popped));
+      const Tree &r = *std::get<_after_first_thread_tree>(_popped).r;
       _stack.pop_back();
-      const Tree &r = *r_ptr;
       _stack.emplace_back(_after_second_thread_tree{std::move(_result)});
       _stack.emplace_back(_call{&r});
     } else {

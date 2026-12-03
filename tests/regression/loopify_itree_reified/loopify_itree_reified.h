@@ -35,14 +35,17 @@ struct LoopifyItreeReified {
       auto e = crane_event_as<crane::obj>(
           std::get_if<typename ITree<R>::Vis>(&ot)->effect);
       auto k = std::get_if<typename ITree<R>::Vis>(&ot)->cont;
-      return itree_vis(std::move(e), [=, rec = rec, k = std::move(k)](
-                                         const auto &x) { return rec(k(x)); });
+      return itree_vis(
+          std::move(e),
+          [=, rec = rec, k = std::move(k)](const auto &x) {
+            return rec(k(x));
+          });
     }
   }
 
   /// HOF-pattern cofixpoint: identity traversal that passes through all ITree
   /// nodes unchanged. In reified mode, the cofixpoint passes itself as a
-  /// function value to LoopifyItreeReified::pass_body, not as a direct
+  /// function value to `LoopifyItreeReified::pass_body`, not as a direct
   /// recursive call. Loopify classifies this as No_recursion (correct —
   /// ITree::run() handles iteration). Since itree is custom-extracted,
   /// `cofix_wrap` does not fire. The polymorphic type parameter `{R}` is needed

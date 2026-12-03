@@ -20,7 +20,6 @@ List<uint64_t> FastVariant::take(uint64_t n, const FastVariant::stream &s) {
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   FastVariant::stream cur_s = s;
   while (n != 0) {
-    uint64_t k = n - 1;
     const auto &[x, s_] = crane::get<FastVariant::stream::Cons>(cur_s.v());
     auto _cell = List<uint64_t>::Cons(x, nullptr);
     List<uint64_t> &_node =
@@ -28,8 +27,7 @@ List<uint64_t> FastVariant::take(uint64_t n, const FastVariant::stream &s) {
                : _root.emplace(std::move(_cell));
     _write = &crane::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     cur_s = s_;
-    n = k;
-    continue;
+    --n;
   }
   auto _value = List<uint64_t>::nil();
   (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))

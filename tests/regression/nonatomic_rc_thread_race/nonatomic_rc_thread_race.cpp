@@ -11,14 +11,13 @@ NonatomicRcThreadRace::lst NonatomicRcThreadRace::build(uint64_t n) {
 uint64_t NonatomicRcThreadRace::len(const NonatomicRcThreadRace::lst &l) {
   if (std::holds_alternative<NonatomicRcThreadRace::lst::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[_, r] = std::get<NonatomicRcThreadRace::lst::Cons>(l.v());
-    return len(*r) + 1;
   }
+  const auto &[_, r] = std::get<NonatomicRcThreadRace::lst::Cons>(l.v());
+  return len(*r) + 1;
 }
 
 uint64_t NonatomicRcThreadRace::step(const NonatomicRcThreadRace::lst &l) {
-  return len(lst::cons(UINT64_C(0), l));
+  return len(l) + 1;
 }
 
 uint64_t NonatomicRcThreadRace::churn(uint64_t n,
@@ -37,7 +36,7 @@ void NonatomicRcThreadRace::worker(uint64_t n) {
   uint64_t k = n - 1;
   {
     if (churn(2000, shared) == 0) {
-      std::cout << std::string("unreachable") << '\n';
+      std::cout << "unreachable" << '\n';
     }
   }
   worker(k);

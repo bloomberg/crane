@@ -4,17 +4,15 @@ bool WpmOps::nat_list_eqb(const List<uint64_t> &xs, const List<uint64_t> &ys) {
   if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
     if (std::holds_alternative<List<uint64_t>::Nil>(ys.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   } else {
     const auto &[x, xs_] = std::get<List<uint64_t>::Cons>(xs.v());
     if (std::holds_alternative<List<uint64_t>::Nil>(ys.v())) {
       return false;
-    } else {
-      const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(ys.v());
-      return x == y && nat_list_eqb(*xs_, *ys_);
     }
+    const auto &[y, ys_] = std::get<List<uint64_t>::Cons>(ys.v());
+    return x == y && nat_list_eqb(*xs_, *ys_);
   }
 }
 

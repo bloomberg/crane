@@ -97,7 +97,7 @@ struct MemSafetyProbe20 {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -122,11 +122,10 @@ struct MemSafetyProbe20 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -146,14 +145,14 @@ struct MemSafetyProbe20 {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -181,11 +180,10 @@ struct MemSafetyProbe20 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -198,10 +196,10 @@ struct MemSafetyProbe20 {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -229,14 +227,14 @@ struct MemSafetyProbe20 {
       return f(x);
     }
 
-    template <typename P, typename F0> P wrapped_rec(F0 &&f) const {
+    template <typename P, typename F> P wrapped_rec(F &&f) const {
       return this->template wrapped_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P wrapped_rect(F0 &&f) const {
+    P wrapped_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
@@ -247,9 +245,8 @@ struct MemSafetyProbe20 {
   /// `&`.
   static wrapped wrap_if(tree t, bool b);
   static inline const uint64_t test_wrap_if = []() {
-    wrapped w =
-        wrap_if(tree::node(tree::leaf(), UINT64_C(42), tree::leaf()), true);
-    return w.unwrap(UINT64_C(0));
+    wrapped w = wrap_if(tree::node(tree::leaf(), 42, tree::leaf()), true);
+    return w.unwrap(0);
   }();
   /// TEST 2: Return wrapped closure from match on custom type.
   enum class Choice { CLEFT, CRIGHT };
@@ -274,17 +271,16 @@ struct MemSafetyProbe20 {
   static wrapped wrap_match(tree t, Choice c);
   static inline const uint64_t test_wrap_match = []() {
     wrapped w = wrap_match(
-        tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                   UINT64_C(7), tree::leaf()),
+        tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7, tree::leaf()),
         Choice::CLEFT);
-    return w.unwrap(UINT64_C(0));
+    return w.unwrap(0);
   }();
   /// TEST 3: Pair of closure and value, returned from if. Uses prod to wrap the
   /// closure.
   static std::pair<wrapped, uint64_t> pair_from_if(tree t, bool b);
   static inline const uint64_t test_pair_if = []() {
-    std::pair<wrapped, uint64_t> p = pair_from_if(
-        tree::node(tree::leaf(), UINT64_C(15), tree::leaf()), true);
+    std::pair<wrapped, uint64_t> p =
+        pair_from_if(tree::node(tree::leaf(), 15, tree::leaf()), true);
     wrapped w = std::move(p.first);
     uint64_t v = std::move(p.second);
     return w.unwrap(v);
@@ -294,20 +290,19 @@ struct MemSafetyProbe20 {
   static wrapped wrap_local(uint64_t n, bool b);
   static inline const uint64_t test_wrap_local = []() {
     wrapped w = wrap_local(20, true);
-    return w.unwrap(UINT64_C(5));
+    return w.unwrap(5);
   }();
   /// TEST 5: Double use of unwrapped closure.
   static inline const uint64_t test_double_unwrap = []() {
-    wrapped w =
-        wrap_if(tree::node(tree::leaf(), UINT64_C(7), tree::leaf()), true);
-    return w.unwrap(UINT64_C(1)) + w.unwrap(UINT64_C(2));
+    wrapped w = wrap_if(tree::node(tree::leaf(), 7, tree::leaf()), true);
+    return w.unwrap(1) + w.unwrap(2);
   }();
   /// TEST 6: Nested wrapped closure: wrapped inside a pair inside if.
   static wrapped nested_wrap(tree t, bool b1, bool b2);
   static inline const uint64_t test_nested_wrap = []() {
-    wrapped w = nested_wrap(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()),
-                            true, false);
-    return w.unwrap(UINT64_C(0));
+    wrapped w =
+        nested_wrap(tree::node(tree::leaf(), 5, tree::leaf()), true, false);
+    return w.unwrap(0);
   }();
 
   /// TEST 7: List of wrapped closures from if branches.
@@ -369,14 +364,14 @@ struct MemSafetyProbe20 {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -395,11 +390,10 @@ struct MemSafetyProbe20 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            const auto &[y, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -417,7 +411,7 @@ struct MemSafetyProbe20 {
   static uint64_t sum_wrapped(const mylist<wrapped> &l, uint64_t x);
   static inline const uint64_t test_wrap_list = []() {
     mylist<wrapped> l =
-        wrap_list(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()), true);
+        wrap_list(tree::node(tree::leaf(), 3, tree::leaf()), true);
     return sum_wrapped(l, 0);
   }();
 };

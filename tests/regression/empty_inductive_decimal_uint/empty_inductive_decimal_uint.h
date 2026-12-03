@@ -16,29 +16,29 @@
 struct Uint;
 
 struct Little {
-  /// Successor of little-endian numbers
+  /// Successor of little-endian numbers.
   static Uint succ(const Uint &d);
 };
 
 struct String;
 
-/// Decimal/String conversion where `Nil` is `""`
+/// Decimal/String conversion where `Nil` is `""`.
 struct NilEmpty {
   static String string_of_uint(const Uint &d);
 };
 
-/// Decimal/String conversions where `Nil` is `"0"`
+/// Decimal/String conversions where `Nil` is `"0"`.
 struct NilZero {
   static String string_of_uint(const Uint &d);
 };
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
 struct Nat {
-  /// nat is the datatype of natural numbers built from `O` and successor `S`;
-  /// note that the constructor name is the letter O. Numbers in nat can be
-  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+  /// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+  /// note that the constructor name is the letter O. Numbers in `nat` can be
+  /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
   struct nat {
     // TYPES
     struct O {};
@@ -102,7 +102,7 @@ struct Nat {
 };
 
 /// Unsigned integers are just lists of digits. For instance, ten is (D1 (D0
-/// Nil))
+/// Nil)).
 struct Uint {
   // TYPES
   struct Nil {};
@@ -307,51 +307,49 @@ public:
   /// For conversions with binary numbers, it is easier to operate on
   /// little-endian numbers.
   Uint revapp(Uint d_) const {
-    // Tail recursion as a loop.
     const Uint *cur = this;
     Uint cur_d_ = std::move(d_);
     while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint::Nil>(_sv.v())) {
+      if (std::holds_alternative<Nil>(cur->v())) {
         return cur_d_;
-      } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D0>(_sv.v());
+      } else if (std::holds_alternative<D0>(cur->v())) {
+        const auto &[d0] = std::get<D0>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d0(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D1>(_sv.v());
+      } else if (std::holds_alternative<D1>(cur->v())) {
+        const auto &[d0] = std::get<D1>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d1(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D2>(_sv.v());
+      } else if (std::holds_alternative<D2>(cur->v())) {
+        const auto &[d0] = std::get<D2>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d2(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D3>(_sv.v());
+      } else if (std::holds_alternative<D3>(cur->v())) {
+        const auto &[d0] = std::get<D3>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d3(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D4>(_sv.v());
+      } else if (std::holds_alternative<D4>(cur->v())) {
+        const auto &[d0] = std::get<D4>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d4(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D5>(_sv.v());
+      } else if (std::holds_alternative<D5>(cur->v())) {
+        const auto &[d0] = std::get<D5>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d5(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D6>(_sv.v());
+      } else if (std::holds_alternative<D6>(cur->v())) {
+        const auto &[d0] = std::get<D6>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d6(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D7>(_sv.v());
+      } else if (std::holds_alternative<D7>(cur->v())) {
+        const auto &[d0] = std::get<D7>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d7(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D8>(_sv.v());
+      } else if (std::holds_alternative<D8>(cur->v())) {
+        const auto &[d0] = std::get<D8>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d8(std::move(cur_d_));
       } else {
-        const auto &[d0] = std::get<Uint::D9>(_sv.v());
+        const auto &[d0] = std::get<D9>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d9(std::move(cur_d_));
       }
@@ -361,7 +359,7 @@ public:
   Uint rev() const { return this->revapp(Uint::nil()); }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   Bool_ a0;
@@ -383,7 +381,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -442,31 +440,25 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Length
+  /// Length.
   Nat::nat length() const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<Nat::nat> _root{};
     std::shared_ptr<Nat::nat> *_write = nullptr;
     const String *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
-        auto _value = Nat::nat::o();
-        (_write ? *(*_write = std::make_shared<Nat::nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[_, s_] = std::get<String::String0>(_sv.v());
-        auto _cell = Nat::nat::S(nullptr);
-        Nat::nat &_node =
-            _write ? *(*_write = std::make_shared<Nat::nat>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<Nat::nat::S>(_node.v_mut()).a0;
-        cur = s_.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<String0>(&cur->v())) {
+      const auto &[_, s_] = *s;
+      auto _cell = Nat::nat::S(nullptr);
+      Nat::nat &_node =
+          _write ? *(*_write = std::make_shared<Nat::nat>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Nat::nat::S>(_node.v_mut()).a0;
+      cur = s_.get();
     }
+    auto _value = Nat::nat::o();
+    (_write ? *(*_write = std::make_shared<Nat::nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -474,5 +466,6 @@ public:
 struct EmptyInductiveDecimalUint {
   static String s(const Nat::nat &n);
   static inline const Nat::nat test =
-      s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::o()))))))))))))))))))))))))))))))))))))))))))).length();
+      s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::s(Nat::nat::o())))))))))))))))))))))))))))))))))))))))))))
+          .length();
 };

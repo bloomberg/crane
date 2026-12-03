@@ -36,8 +36,7 @@ struct AbstractProjectionOverapplied {
       uint64_t base;
     };
 
-    static inline const alg a =
-        alg{[](uint64_t x) { return x + 1; }, UINT64_C(3)};
+    static inline const alg a = alg{[](uint64_t x) { return x + 1; }, 3};
   };
 
   template <T X> struct Use {

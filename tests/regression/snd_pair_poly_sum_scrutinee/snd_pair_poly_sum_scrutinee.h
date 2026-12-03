@@ -17,7 +17,7 @@
 #include <utility>
 #include <variant>
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -61,13 +61,12 @@ struct SndPairPolySumScrutinee {
 
   template <typename A> static uint64_t f(const A &) {
     std::pair<uint64_t, Sum<A, pt>> pp =
-        std::make_pair(UINT64_C(0), Sum<A, pt>::inr(pt{UINT64_C(0), true}));
+        std::make_pair(UINT64_C(0), Sum<A, pt>::inr(pt{0, true}));
     Sum<A, pt> sb = std::move(pp.second);
-    if (std::holds_alternative<typename Sum<A, pt>::Inl>(sb.v_mut())) {
+    if (std::holds_alternative<typename Sum<A, pt>::Inl>(sb.v())) {
       return 1;
-    } else {
-      return 2;
     }
+    return 2;
   }
 
   static inline const uint64_t result = f<bool>(true);

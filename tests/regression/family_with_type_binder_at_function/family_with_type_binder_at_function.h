@@ -21,7 +21,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -45,17 +45,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -103,31 +102,21 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
 struct FamilyWithTypeBinderAtFunction {
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, uint64_t &>
-  static P app2(F0 &&f, uint64_t n) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, uint64_t &>
+  static P app2(F &&f, uint64_t n) {
     return crane_any_cast<P>(f(n));
   }
 
@@ -139,22 +128,19 @@ struct FamilyWithTypeBinderAtFunction {
       3);
   static uint64_t use2(uint64_t n);
 
-  template <typename P, typename A, typename F1>
-  static P grect(const P &f, F1 &&f0, const List<A> &l) {
+  template <typename P, typename A, typename F>
+  static P grect(const P &f, F &&f0, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return f;
-    } else {
-      const auto &[x, t] = std::get<typename List<A>::Cons>(l.v());
-      return crane_any_cast<P>(f0(x, *t, grect<P, A>(f, f0, *t)));
     }
+    const auto &[x, t] = std::get<typename List<A>::Cons>(l.v());
+    return crane_any_cast<P>(f0(x, *t, grect<P, A>(f, f0, *t)));
   }
 
   static uint64_t clos(const List<uint64_t> &l, uint64_t l0);
   static inline const uint64_t result =
       use1.length() + use2(1) +
-      clos(
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-          1);
+      clos(List<uint64_t>::cons(1,
+                                List<uint64_t>::cons(2, List<uint64_t>::nil())),
+           1);
 };

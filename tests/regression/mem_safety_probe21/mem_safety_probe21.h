@@ -96,9 +96,9 @@ struct MemSafetyProbe21 {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -124,9 +124,8 @@ struct MemSafetyProbe21 {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -135,18 +134,17 @@ struct MemSafetyProbe21 {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, n, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, n, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, n, t1_ptr, tree_rect_result] =
+        const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, n, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
@@ -154,8 +152,8 @@ struct MemSafetyProbe21 {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -170,12 +168,12 @@ struct MemSafetyProbe21 {
   /// call creates a new tree AND uses the original.
   static uint64_t double_grow(const tree &t, uint64_t n);
   static inline const uint64_t test_double_grow =
-      double_grow(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()), 2);
+      double_grow(tree::node(tree::leaf(), 5, tree::leaf()), 2);
   /// TEST 3: Two recursive calls, one with original tree, one with constructed
   /// tree.
   static uint64_t branch_grow(const tree &t, uint64_t n);
   static inline const uint64_t test_branch_grow =
-      branch_grow(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()), 2);
+      branch_grow(tree::node(tree::leaf(), 10, tree::leaf()), 2);
   /// TEST 4: Recursive call where the tree argument is built from MULTIPLE
   /// constructor calls with the original tree embedded.
   static uint64_t embed_grow(const tree &t, uint64_t n);
@@ -187,19 +185,18 @@ struct MemSafetyProbe21 {
   /// TEST 6: CPS-like pattern where the continuation builds a tree.
   static uint64_t cps_sum(const tree &t,
                           const crane::fn<uint64_t(uint64_t)> &k);
-  static inline const uint64_t test_cps_sum =
-      cps_sum(tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                         UINT64_C(2),
-                         tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-              [](uint64_t n) { return n; });
+  static inline const uint64_t test_cps_sum = cps_sum(
+      tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                 tree::node(tree::leaf(), 3, tree::leaf())),
+      [](uint64_t n) { return n; });
   /// TEST 7: Mutually-referencing recursive call with tree construction at each
   /// level.
   static uint64_t weave(const tree &t1, const tree &t2, uint64_t n);
   static inline const uint64_t test_weave =
-      weave(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-            tree::node(tree::leaf(), UINT64_C(2), tree::leaf()), 2);
+      weave(tree::node(tree::leaf(), 1, tree::leaf()),
+            tree::node(tree::leaf(), 2, tree::leaf()), 2);
   /// TEST 8: Deep nesting with tree_sum at each level before recursion.
   static uint64_t sum_and_grow(const tree &t, uint64_t n);
   static inline const uint64_t test_sum_and_grow =
-      sum_and_grow(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()), 3);
+      sum_and_grow(tree::node(tree::leaf(), 1, tree::leaf()), 3);
 };

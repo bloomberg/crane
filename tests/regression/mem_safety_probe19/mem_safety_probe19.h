@@ -119,7 +119,7 @@ struct MemSafetyProbe19 {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -144,11 +144,10 @@ struct MemSafetyProbe19 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -168,14 +167,14 @@ struct MemSafetyProbe19 {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -203,11 +202,10 @@ struct MemSafetyProbe19 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -220,10 +218,10 @@ struct MemSafetyProbe19 {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -233,8 +231,7 @@ struct MemSafetyProbe19 {
   };
 
   static inline const uint64_t test_choose =
-      tree::node(tree::leaf(), UINT64_C(42), tree::leaf()).choose_fn(
-          true, UINT64_C(0));
+      tree::node(tree::leaf(), 42, tree::leaf()).choose_fn(true, 0);
 
   /// TEST 2: Return closure from match on option. The match becomes a top-level
   /// Smatch.
@@ -270,27 +267,26 @@ struct MemSafetyProbe19 {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 myopt_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 myopt_rec(T1 f, F &&f0) const {
       return this->template myopt_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1>
-      requires std::is_invocable_r_v<T1, F1 &, const A &>
-    T1 myopt_rect(T1 f, F1 &&f0) const {
-      if (std::holds_alternative<typename myopt<A>::Mynone>(this->v())) {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    T1 myopt_rect(T1 f, F &&f0) const {
+      if (std::holds_alternative<Mynone>(this->v())) {
         return f;
-      } else {
-        const auto &[a] = std::get<typename myopt<A>::Mysome>(this->v());
-        return f0(a);
       }
+      const auto &[a] = std::get<Mysome>(this->v());
+      return f0(a);
     }
   };
 
   static uint64_t option_fn(const tree &t, const myopt<uint64_t> &o,
                             uint64_t n);
   static inline const uint64_t test_option_fn =
-      option_fn(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                myopt<uint64_t>::mysome(UINT64_C(5)), 3);
+      option_fn(tree::node(tree::leaf(), 10, tree::leaf()),
+                myopt<uint64_t>::mysome(5), 3);
   /// TEST 3: Return closure from match on custom 3-constructor type.
   enum class Choice { CLEFT, CRIGHT, CBOTH };
 
@@ -315,13 +311,12 @@ struct MemSafetyProbe19 {
   }
 
   static uint64_t choice_fn(const tree &t, Choice c, uint64_t n);
-  static inline const uint64_t test_choice_left =
-      choice_fn(tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                           UINT64_C(7), tree::leaf()),
-                Choice::CLEFT, 0);
-  /// tree_sum = 3 + 7 = 10. f(0) = 10
-  static inline const uint64_t test_choice_both = choice_fn(
-      tree::node(tree::leaf(), UINT64_C(5), tree::leaf()), Choice::CBOTH, 1);
+  static inline const uint64_t test_choice_left = choice_fn(
+      tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7, tree::leaf()),
+      Choice::CLEFT, 0);
+  /// tree_sum = 3 + 7 = 10. f(0) = 10.
+  static inline const uint64_t test_choice_both =
+      choice_fn(tree::node(tree::leaf(), 5, tree::leaf()), Choice::CBOTH, 1);
   /// TEST 4: Closure returned from if, capturing a locally-built tree. The
   /// let-bound tree is on the stack. If the returned lambda captures by `&`, it
   /// holds a reference to the dead stack frame.
@@ -332,7 +327,7 @@ struct MemSafetyProbe19 {
   static inline const uint64_t test_double_use = []() {
     return []() {
       crane::fn<uint64_t(uint64_t)> f = []() {
-        auto _pa0 = tree::node(tree::leaf(), UINT64_C(7), tree::leaf());
+        auto _pa0 = tree::node(tree::leaf(), 7, tree::leaf());
         return [=](uint64_t _x0) -> uint64_t {
           return _pa0.choose_fn(true, _x0);
         };
@@ -342,18 +337,16 @@ struct MemSafetyProbe19 {
   }();
 
   /// TEST 6: Pass returned closure to a higher-order function.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t apply_to(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+  static uint64_t apply_to(F &&f, uint64_t x) {
     return f(x);
   }
 
   static inline const uint64_t test_pass_closure = []() {
     return []() {
       crane::fn<uint64_t(uint64_t)> f = []() {
-        auto _pa0 = tree::node(tree::leaf(), UINT64_C(15), tree::leaf());
+        auto _pa0 = tree::node(tree::leaf(), 15, tree::leaf());
         return [=](uint64_t _x0) -> uint64_t {
           return _pa0.choose_fn(true, _x0);
         };
@@ -362,21 +355,17 @@ struct MemSafetyProbe19 {
     }();
   }();
   static inline const uint64_t test_nested_match =
-      tree::node(tree::leaf(), UINT64_C(4), tree::leaf()).nested_match_fn(
-          true, true, UINT64_C(0));
-  /// f(0) = 4
+      tree::node(tree::leaf(), 4, tree::leaf()).nested_match_fn(true, true, 0);
+  /// f(0) = 4.
   static inline const uint64_t test_nested_match2 =
-      tree::node(tree::leaf(), UINT64_C(4), tree::leaf()).nested_match_fn(
-          true, false, UINT64_C(0));
+      tree::node(tree::leaf(), 4, tree::leaf()).nested_match_fn(true, false, 0);
   /// TEST 8: Closure from match, used across let-bindings. Maximum distance
   /// between closure creation and use.
   static inline const uint64_t test_delayed_use = []() {
     crane::fn<uint64_t(uint64_t)> f = [](uint64_t _x0) -> uint64_t {
-      return choice_fn(
-          tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                     UINT64_C(2),
-                     tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-          Choice::CLEFT, _x0);
+      return choice_fn(tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                                  tree::node(tree::leaf(), 3, tree::leaf())),
+                       Choice::CLEFT, _x0);
     };
     uint64_t a = 100;
     uint64_t b = a + 200;

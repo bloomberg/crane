@@ -26,7 +26,7 @@ struct UnusedLetLocalFixWerror {
   static uint64_t h(uint64_t s);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};

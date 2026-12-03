@@ -2,7 +2,7 @@
 
 uint64_t LoopifyPartnerBackUnderFixpoint::tree_size(
     const LoopifyPartnerBackUnderFixpoint::tree &t) {
-  // Explicit stack for the non-tail recursion of tree_size.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyPartnerBackUnderFixpoint::tree *t;
   };
@@ -31,20 +31,19 @@ uint64_t LoopifyPartnerBackUnderFixpoint::tree_size(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyPartnerBackUnderFixpoint::tree &t =
+          *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyPartnerBackUnderFixpoint::tree &t = *t_ptr;
       const auto &[n, kids] =
           std::get<LoopifyPartnerBackUnderFixpoint::tree::Node>(t.v());
-      auto &&_sv0 = *kids;
       const auto &[ts] =
-          std::get<LoopifyPartnerBackUnderFixpoint::forest::Forest0>(_sv0.v());
+          std::get<LoopifyPartnerBackUnderFixpoint::forest::Forest0>(kids->v());
       _stack.emplace_back(_after_sizes{n});
       _stack.emplace_back(_call_sizes{ts.get()});
     } else if (std::holds_alternative<_call_sizes>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call_sizes>(_popped));
+      const List<LoopifyPartnerBackUnderFixpoint::tree> &l =
+          *std::get<_call_sizes>(_popped).l;
       _stack.pop_back();
-      const List<LoopifyPartnerBackUnderFixpoint::tree> &l = *l_ptr;
       if (std::holds_alternative<
               List<LoopifyPartnerBackUnderFixpoint::tree>::Nil>(l.v())) {
         _result = 0;
@@ -59,9 +58,9 @@ uint64_t LoopifyPartnerBackUnderFixpoint::tree_size(
       _stack.pop_back();
       _result = n + _result;
     } else if (std::holds_alternative<_after_first_tree_size>(_popped)) {
-      auto [rest_ptr] = std::move(std::get<_after_first_tree_size>(_popped));
+      const List<LoopifyPartnerBackUnderFixpoint::tree> &rest =
+          *std::get<_after_first_tree_size>(_popped).rest;
       _stack.pop_back();
-      const List<LoopifyPartnerBackUnderFixpoint::tree> &rest = *rest_ptr;
       _stack.emplace_back(_after_second_sizes{_result});
       _stack.emplace_back(_call_sizes{&rest});
     } else {
@@ -79,7 +78,7 @@ uint64_t LoopifyPartnerBackUnderFixpoint::forest_size(
       std::get<LoopifyPartnerBackUnderFixpoint::forest::Forest0>(f.v());
   const List<LoopifyPartnerBackUnderFixpoint::tree> &l = *ts;
 
-  // Explicit stack for the non-tail recursion of sizes.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyPartnerBackUnderFixpoint::tree> *l;
   };
@@ -95,9 +94,9 @@ uint64_t LoopifyPartnerBackUnderFixpoint::forest_size(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<LoopifyPartnerBackUnderFixpoint::tree> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<LoopifyPartnerBackUnderFixpoint::tree> &l = *l_ptr;
       if (std::holds_alternative<
               List<LoopifyPartnerBackUnderFixpoint::tree>::Nil>(l.v())) {
         _result = 0;
@@ -118,18 +117,16 @@ uint64_t LoopifyPartnerBackUnderFixpoint::forest_size(
 
 LoopifyPartnerBackUnderFixpoint::tree LoopifyPartnerBackUnderFixpoint::chain(
     uint64_t k, LoopifyPartnerBackUnderFixpoint::tree t) {
-  // Tail recursion as a loop.
   LoopifyPartnerBackUnderFixpoint::tree cur_t = std::move(t);
   while (k != 0) {
     cur_t = tree::node(
-        UINT64_C(1),
+        1,
         forest::forest0(List<LoopifyPartnerBackUnderFixpoint::tree>::cons(
             std::move(cur_t),
             List<LoopifyPartnerBackUnderFixpoint::tree>::cons(
                 tree::node(
-                    UINT64_C(1),
-                    forest::forest0(
-                        List<LoopifyPartnerBackUnderFixpoint::tree>::nil())),
+                    1, forest::forest0(
+                           List<LoopifyPartnerBackUnderFixpoint::tree>::nil())),
                 List<LoopifyPartnerBackUnderFixpoint::tree>::nil()))));
     --k;
   }

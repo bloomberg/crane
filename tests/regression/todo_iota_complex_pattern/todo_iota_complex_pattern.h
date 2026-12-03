@@ -22,15 +22,15 @@ struct TodoIotaComplexPattern {
     }
   };
 
-  template <typename A, typename B, typename C, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const A &, const B &, const C &>
-  static P Triple_rect(F0 &&f, const Triple<A, B, C> &t) {
+  template <typename A, typename B, typename C, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &, const B &, const C &>
+  static P Triple_rect(F &&f, const Triple<A, B, C> &t) {
     const auto &[a, b, c] = t;
     return f(a, b, c);
   }
 
-  template <typename A, typename B, typename C, typename P, typename F0>
-  static P Triple_rec(F0 &&f, const Triple<A, B, C> &t) {
+  template <typename A, typename B, typename C, typename P, typename F>
+  static P Triple_rec(F &&f, const Triple<A, B, C> &t) {
     return Triple_rect<A, B, C, P>(f, t);
   }
 
@@ -43,10 +43,8 @@ struct TodoIotaComplexPattern {
   }
 
   static inline const uint64_t test1 =
-      sum_triple(Triple<uint64_t, uint64_t, uint64_t>::mktriple(
-          UINT64_C(1), UINT64_C(2), UINT64_C(3)));
+      sum_triple(Triple<uint64_t, uint64_t, uint64_t>::mktriple(1, 2, 3));
   static inline const Triple<bool, uint64_t, uint64_t> test2 =
       rotate_triple<uint64_t, bool, uint64_t>(
-          Triple<uint64_t, bool, uint64_t>::mktriple(UINT64_C(10), true,
-                                                     UINT64_C(20)));
+          Triple<uint64_t, bool, uint64_t>::mktriple(10, true, 20));
 };

@@ -18,7 +18,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -77,27 +77,22 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
 struct LiftedLetLambdaPolymorphic {
-  template <typename A, typename F0> static List<crane::fn<A(A)>> all(F0 &&op) {
+  template <typename A, typename F> static List<crane::fn<A(A)>> all(F &&op) {
     crane::fn<A(crane::fn<A(A)>, crane::fn<A(A)>, A)> compose =
         [](const crane::fn<A(A)> &f, const crane::fn<A(A)> &g, const A &x) {
           return f(g(x));
@@ -114,10 +109,10 @@ struct LiftedLetLambdaPolymorphic {
         return 2 * _x0;
       })
           .template fold_left<uint64_t>(
-          [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &f) {
-            return f(a);
-          },
-          UINT64_C(1));
+              [](uint64_t a, const crane::fn<uint64_t(uint64_t)> &f) {
+                return f(a);
+              },
+              UINT64_C(1));
 
   template <typename B>
   static B quad(std::type_identity_t<crane::fn<B(B, B)>> op, const B &x) {
@@ -128,5 +123,5 @@ struct LiftedLetLambdaPolymorphic {
 
   static inline const uint64_t from_section = quad<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-      UINT64_C(1));
+      1);
 };

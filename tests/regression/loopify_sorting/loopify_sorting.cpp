@@ -12,30 +12,26 @@ List<uint64_t> LoopifySorting::insert(uint64_t x, const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[h, t] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x <= h) {
-        auto _value = List<uint64_t>::cons(x, crane::shared_child(cur_l));
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
-      auto _cell = List<uint64_t>::Cons(h, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = t.get();
-      continue;
     }
+    const auto &[h, t] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (x <= h) {
+      auto _value = List<uint64_t>::cons(x, crane::shared_child(cur_l));
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    auto _cell = List<uint64_t>::Cons(h, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = t.get();
   }
   return std::move(*_root);
 }
 
 List<uint64_t> LoopifySorting::insertion_sort(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of insertion_sort.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -51,9 +47,8 @@ List<uint64_t> LoopifySorting::insertion_sort(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = List<uint64_t>::nil();
       } else {
@@ -92,41 +87,35 @@ LoopifySorting::merge_fuel(uint64_t fuel, const List<uint64_t> &l1,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
-        auto _value = *cur_l1;
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
-        if (x <= y) {
-          auto _cell = List<uint64_t>::Cons(x, nullptr);
-          List<uint64_t> &_node =
-              _write ? *(*_write =
-                             std::make_shared<List<uint64_t>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-          cur_l2 = &*cur_l2;
-          cur_l1 = xs.get();
-          fuel = f;
-          continue;
-        } else {
-          auto _cell = List<uint64_t>::Cons(y, nullptr);
-          List<uint64_t> &_node =
-              _write ? *(*_write =
-                             std::make_shared<List<uint64_t>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-          cur_l2 = ys.get();
-          cur_l1 = &*cur_l1;
-          fuel = f;
-          continue;
-        }
-      }
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2->v())) {
+      auto _value = *cur_l1;
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2->v());
+    if (x <= y) {
+      auto _cell = List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l2 = &*cur_l2;
+      cur_l1 = xs.get();
+    } else {
+      auto _cell = List<uint64_t>::Cons(y, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l2 = ys.get();
+      cur_l1 = &*cur_l1;
+    }
+    fuel = f;
   }
   return std::move(*_root);
 }
@@ -138,7 +127,7 @@ List<uint64_t> LoopifySorting::merge(const List<uint64_t> &l1,
 
 List<uint64_t> LoopifySorting::merge_sort_fuel(uint64_t fuel,
                                                const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of merge_sort_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> l;
     uint64_t fuel;
@@ -171,8 +160,7 @@ List<uint64_t> LoopifySorting::merge_sort_fuel(uint64_t fuel,
           _result = List<uint64_t>::nil();
         } else {
           const auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v());
-          auto &&_sv = *l0;
-          if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+          if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
             _result = std::move(l);
           } else {
             auto [l1, l2] = split<uint64_t>(l);
@@ -202,7 +190,7 @@ List<uint64_t> LoopifySorting::merge_sort(const List<uint64_t> &l) {
 
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifySorting::partition(uint64_t pivot, const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of partition.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -218,9 +206,8 @@ LoopifySorting::partition(uint64_t pivot, const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(List<uint64_t>::nil(), List<uint64_t>::nil());
       } else {
@@ -246,7 +233,7 @@ LoopifySorting::partition(uint64_t pivot, const List<uint64_t> &l) {
 
 List<uint64_t> LoopifySorting::quicksort_fuel(uint64_t fuel,
                                               const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of quicksort_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> l;
     uint64_t fuel;
@@ -277,10 +264,10 @@ List<uint64_t> LoopifySorting::quicksort_fuel(uint64_t fuel,
         _result = std::move(l);
       } else {
         uint64_t f = fuel - 1;
-        if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = List<uint64_t>::nil();
         } else {
-          auto &[pivot, rest] = std::get<List<uint64_t>::Cons>(l.v_mut());
+          const auto &[pivot, rest] = std::get<List<uint64_t>::Cons>(l.v());
           auto [lo, hi] = partition(pivot, *rest);
           _stack.emplace_back(
               _after_first_quicksort_fuel{f, pivot, std::move(hi)});
@@ -310,30 +297,25 @@ List<uint64_t> LoopifySorting::quicksort(const List<uint64_t> &l) {
 }
 
 bool LoopifySorting::is_sorted_aux(uint64_t prev, const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return true;
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (prev <= x) {
+      cur_l = xs.get();
+      prev = x;
     } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (prev <= x) {
-        cur_l = xs.get();
-        prev = x;
-      } else {
-        return false;
-      }
+      return false;
     }
   }
+  return true;
 }
 
 bool LoopifySorting::is_sorted(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return true;
-  } else {
-    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
-    return is_sorted_aux(x, *xs);
   }
+  const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+  return is_sorted_aux(x, *xs);
 }
 
 List<uint64_t> LoopifySorting::remove_duplicates(const List<uint64_t> &l) {
@@ -348,31 +330,24 @@ List<uint64_t> LoopifySorting::remove_duplicates(const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv0 = *rest;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-        auto _value = List<uint64_t>::cons(x, List<uint64_t>::nil());
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[y, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        if (x == y) {
-          cur_l = rest.get();
-          continue;
-        }
-        auto _cell = List<uint64_t>::Cons(x, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = rest.get();
-        continue;
-      }
     }
+    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(rest->v())) {
+      auto _value = List<uint64_t>::cons(x, List<uint64_t>::nil());
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, _] = std::get<List<uint64_t>::Cons>(rest->v());
+    if (!(x == y)) {
+      auto _cell = List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    }
+    cur_l = rest.get();
   }
   return std::move(*_root);
 }
@@ -384,46 +359,32 @@ List<uint64_t> LoopifySorting::uniq_sorted_aux(uint64_t prev, bool seen,
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (seen) {
-        if (prev == x) {
-          cur_l = xs.get();
-          seen = true;
-          prev = x;
-          continue;
-        } else {
-          auto _cell = List<uint64_t>::Cons(x, nullptr);
-          List<uint64_t> &_node =
-              _write ? *(*_write =
-                             std::make_shared<List<uint64_t>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-          cur_l = xs.get();
-          seen = true;
-          prev = x;
-          continue;
-        }
-      } else {
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (seen) {
+      if (!(prev == x)) {
         auto _cell = List<uint64_t>::Cons(x, nullptr);
         List<uint64_t> &_node =
             _write ? *(*_write =
                            std::make_shared<List<uint64_t>>(std::move(_cell)))
                    : _root.emplace(std::move(_cell));
         _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        seen = true;
-        prev = x;
-        continue;
       }
+    } else {
+      auto _cell = List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     }
+    cur_l = xs.get();
+    seen = true;
+    prev = x;
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 

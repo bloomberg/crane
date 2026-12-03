@@ -8,9 +8,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -67,7 +67,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -129,9 +129,9 @@ public:
 
 template <typename A> struct Stream {
   // TYPES
-  template <typename CraneS0 = Stream<A>> struct Scons_ {
+  template <typename S0 = Stream<A>> struct Scons_ {
     A x;
-    CraneS0 xs;
+    S0 xs;
   };
 
   using Scons = Scons_<>;
@@ -178,11 +178,10 @@ public:
   static List<T1> take(const Nat &n, const Stream<T1> &s) {
     if (std::holds_alternative<typename Nat::O>(n.v())) {
       return List<T1>::nil();
-    } else {
-      const auto &[n_] = std::get<typename Nat::S>(n.v());
-      const auto &[x, xs] = std::get<typename Stream<T1>::Scons>(s.v());
-      return List<T1>::cons(x, take<T1>(*n_, xs));
     }
+    const auto &[n_] = std::get<typename Nat::S>(n.v());
+    const auto &[x, xs] = std::get<typename Stream<T1>::Scons>(s.v());
+    return List<T1>::cons(x, take<T1>(*n_, xs));
   }
 
   template <typename T1> static Stream<T1> repeat(const T1 &x) {
@@ -217,11 +216,10 @@ public:
   }
 
   static const List<Nat> &interleaved() {
-    static const List<Nat> v =
-        take<Nat>(
-            Nat::s(Nat::s(
-                Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))),
-            nats_from(Nat::o()).interleave(repeat<Nat>(Nat::s(
+    static const List<Nat> v = take<Nat>(
+        Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))),
+        nats_from(Nat::o())
+            .interleave(repeat<Nat>(Nat::s(
                 Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))))));
     return v;
   }

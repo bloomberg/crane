@@ -5,15 +5,17 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -41,6 +43,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -72,109 +82,72 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// filter
-  template <typename F0> List<A> filter(F0 &&f) const {
+  /// `filter`.
+  template <typename F> List<A> filter(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<A>::nil();
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        if (f(x)) {
-          auto _cell = typename List<A>::Cons(x, nullptr);
-          List<A> &_node =
-              _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-          cur = l0.get();
-          continue;
-        }
-        cur = l0.get();
-        continue;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[x, l0] = *c;
+      if (f(x)) {
+        auto _cell = Cons(x, nullptr);
+        List<A> &_node =
+            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<Cons>(_node.v_mut()).l;
       }
+      cur = l0.get();
     }
+    auto _value = List<A>::nil();
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
 struct QuicksortFun {
-  template <typename F1>
-    requires std::is_invocable_r_v<List<uint64_t>, F1 &, List<uint64_t>>
+  template <typename F>
+    requires std::is_invocable_r_v<List<uint64_t>, F &, List<uint64_t>>
   static List<uint64_t> quicksort_fun_functional(const List<uint64_t> &l,
-                                                 F1 &&quicksort_fun0) {
+                                                 F &&quicksort_fun0) {
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return List<uint64_t>::nil();
-    } else {
-      const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
-      const List<uint64_t> &l0_value = *l0;
-      return quicksort_fun0(l0_value.filter([=](uint64_t x) {
-        return x < n;
-      }))
-                 .app(List<uint64_t>::cons(n, List<uint64_t>::nil()).app(
-          quicksort_fun0(l0_value.filter([=](uint64_t x) { return n <= x; }))));
     }
+    const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
+    return quicksort_fun0(l0->filter([=](uint64_t x) { return x < n; })).app(
+        List<uint64_t>::cons(
+            n, quicksort_fun0(l0->filter([=](uint64_t x) { return n <= x; }))));
   }
 
   static List<uint64_t> quicksort_fun(const List<uint64_t> &x);
   static std::string list_to_string_helper(const List<uint64_t> &l);
   static std::string list_to_string(const List<uint64_t> &l);
   [[gnu::used]] static inline const List<uint64_t> input_lst1 =
-      List<uint64_t>::cons(
-          UINT64_C(212498),
-          List<uint64_t>::cons(
-              UINT64_C(127),
-              List<uint64_t>::cons(
-                  UINT64_C(5981),
-                  List<uint64_t>::cons(
-                      UINT64_C(2749812),
-                      List<uint64_t>::cons(
-                          UINT64_C(74879),
-                          List<uint64_t>::cons(
-                              UINT64_C(126),
-                              List<uint64_t>::cons(
-                                  UINT64_C(4),
-                                  List<uint64_t>::cons(
-                                      UINT64_C(51),
-                                      List<uint64_t>::cons(
-                                          UINT64_C(2412),
-                                          List<uint64_t>::cons(
-                                              UINT64_C(10645),
-                                              List<uint64_t>::nil()))))))))));
+      List<uint64_t>::of(
+          {212498, 127, 5981, 2749812, 74879, 126, 4, 51, 2412, 10645});
   static std::string test_quicksort_fun();
 };

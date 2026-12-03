@@ -94,7 +94,7 @@ struct MethodPartialApp {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -119,11 +119,10 @@ struct MethodPartialApp {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -143,14 +142,14 @@ struct MethodPartialApp {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -178,11 +177,10 @@ struct MethodPartialApp {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -195,10 +193,10 @@ struct MethodPartialApp {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -210,9 +208,8 @@ struct MethodPartialApp {
   /// Direct partial app stored in let, called twice.
   static inline const uint64_t method_partial_bug = []() {
     return []() {
-      tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                          UINT64_C(20),
-                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                          tree::node(tree::leaf(), 30, tree::leaf()));
       crane::fn<uint64_t(uint64_t)> f =
           [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
             return t.add_to_sum(_x0);
@@ -234,14 +231,14 @@ struct MethodPartialApp {
       return {std::move(a0)};
     }
 
-    template <typename P, typename F0> P box_rec(F0 &&f) const {
+    template <typename P, typename F> P box_rec(F &&f) const {
       return this->template box_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P box_rect(F0 &&f) const {
+    P box_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
@@ -249,21 +246,20 @@ struct MethodPartialApp {
 
   static inline const uint64_t method_partial_box = []() {
     return []() {
-      tree t = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                          UINT64_C(20),
-                          tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                          tree::node(tree::leaf(), 30, tree::leaf()));
       box b = box::box0([=, t = std::move(t)](uint64_t _x0) -> uint64_t {
         return t.add_to_sum(_x0);
       });
-      auto &[f] = b;
+      const auto &[f] = b;
       return f(UINT64_C(5)) + f(UINT64_C(10));
     }();
   }();
   /// Two partial apps from different trees.
   static inline const uint64_t method_partial_two = []() {
     return []() {
-      tree t1 = tree::node(tree::leaf(), UINT64_C(10), tree::leaf());
-      tree t2 = tree::node(tree::leaf(), UINT64_C(20), tree::leaf());
+      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+      tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
       crane::fn<uint64_t(uint64_t)> f1 =
           [&](uint64_t _x0) -> uint64_t { return t1.add_to_sum(_x0); };
       crane::fn<uint64_t(uint64_t)> f2 =

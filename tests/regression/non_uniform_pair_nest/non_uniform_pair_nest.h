@@ -70,9 +70,9 @@ struct NonUniformPairNest {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
-  static P nest_rect(F0 &&f, F1 &&f0, const nest &n) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const crane::obj &>
+  static P nest_rect(F &&f, G &&f0, const nest &n) {
     if (std::holds_alternative<nest::NZ>(n.v())) {
       const auto &[y] = std::get<nest::NZ>(n.v());
       return crane_any_cast<P>(f(y));
@@ -82,9 +82,9 @@ struct NonUniformPairNest {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const crane::obj &>
-  static P nest_rec(F0 &&f, F1 &&f0, const nest &n) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const crane::obj &>
+  static P nest_rec(F &&f, G &&f0, const nest &n) {
     if (std::holds_alternative<nest::NZ>(n.v())) {
       const auto &[y] = std::get<nest::NZ>(n.v());
       return crane_any_cast<P>(f(y));

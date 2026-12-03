@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Ephyra round 40: `twice` whose `f` is the text operation mapping mb_get
+/// Ephyra round 40: `twice` whose `f` is the text operation mapping `mb_get`
 /// applied to a curried `Just` payload and a default, both of type
 /// `(nat -> nat) -> nat -> nat`. The default is built at the grouping the call
 /// writes the payload at, curried, so the mapping's
@@ -15,10 +15,10 @@
 #include <utility>
 
 struct MappedOperationFlatLambdaArgument {
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A> &&
-             std::is_invocable_r_v<A, F0 &, const A &>
-  static A twice(F0 &&f, const A &x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A twice(F &&f, const A &x) {
     return f(f(x));
   }
 

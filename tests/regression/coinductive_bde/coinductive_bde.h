@@ -37,7 +37,7 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};
@@ -97,31 +97,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 
-  template <typename A, typename F0>
-    requires bsl::is_invocable_r_v<A, F0 &, A &&, const t_A &>
-  A fold_left(F0 &&f, A a0) const {
-    // Tail recursion as a loop.
+  template <typename A, typename F>
+    requires bsl::is_invocable_r_v<A, F &, A &&, const t_A &>
+  A fold_left(F &&f, A a0) const {
     const List<t_A> *cur = this;
     A cur_a0 = bsl::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (bsl::holds_alternative<typename List<t_A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = bsl::get<typename List<t_A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(bsl::move(cur_a0), b);
-      }
+    while (const auto *c = bsl::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(bsl::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
 struct CoinductiveBde {
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       unsigned int d_a0;
-      CraneS0 d_a1;
+      S0 d_a1;
     };
 
     using SCons = SCons_<>;

@@ -86,7 +86,7 @@ std::string EffectBindAction::let_match_then_effect(uint64_t n) {
 uint64_t EffectBindAction::discard_conditional(bool flag) {
   {
     if (flag) {
-      std::cout << std::string("flagged") << '\n';
+      std::cout << "flagged" << '\n';
     }
   }
   return 42;

@@ -18,7 +18,7 @@ concept Def = requires {
 
 struct InstanceParamInstanceConstraint {
   struct DNat {
-    constexpr static uint64_t dflt() { return 9; }
+    static constexpr uint64_t dflt() { return 9; }
   };
 
   static_assert(Def<DNat, uint64_t>);

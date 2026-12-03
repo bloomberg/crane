@@ -8,9 +8,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -83,18 +83,16 @@ concept Fn = requires {
 };
 
 struct HktPartialAppInstance {
-  template <Fn FnI, typename A, typename B, typename F0>
-  static typename FnI::template F<B> fm(F0 &&x,
-                                        typename FnI::template F<A> x0) {
+  template <Fn FnI, typename A, typename B, typename F>
+  static typename FnI::template F<B> fm(F &&x, typename FnI::template F<A> x0) {
     return FnI::template fm<A, B>(x, std::move(x0));
   }
 
   template <typename T1> struct pf {
-    template <typename CraneA0> using F = std::pair<T1, CraneA0>;
+    template <typename A0> using F = std::pair<T1, A0>;
 
-    template <typename CraneA0, typename CraneA1>
-    static std::pair<T1, CraneA1> fm(crane::fn<CraneA1(CraneA0)> f,
-                                     std::pair<T1, CraneA0> p) {
+    template <typename A0, typename A1>
+    static std::pair<T1, A1> fm(crane::fn<A1(A0)> f, std::pair<T1, A0> p) {
       return std::make_pair(std::move(p.first), f(std::move(p.second)));
     }
   };

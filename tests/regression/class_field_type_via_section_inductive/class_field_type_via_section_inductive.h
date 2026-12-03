@@ -2,20 +2,21 @@
 /// @file
 /// A class whose dependence on another class is carried by a {e third} type.
 ///
-/// ToDvalueBase in Vellvm takes one parameter, `I`, and declares one field
-/// whose type is dvalue_base. dvalue_base is a `Variant` declared in the same
-/// `Section` as a `Context {Pa : Params}`, so discharge turns it into
-/// `Dvalue_base<ptr, iptr>` --- and those two names are fields of Params, which
-/// ToDvalueBase never mentions. The dependence is real, it is present in the
-/// discharged C++ type, and it appears nowhere in the class's own signature.
+/// `ToDvalueBase` in Vellvm takes one parameter, `I`, and declares one field
+/// whose type is `dvalue_base`. `dvalue_base` is a `Variant` declared in the
+/// same `Section` as a `Context {Pa : Params}`, so discharge turns it into
+/// `Dvalue_base<ptr, iptr>` --- and those two names are fields of `Params`,
+/// which `ToDvalueBase` never mentions. The dependence is real, it is present
+/// in the discharged C++ type, and it appears nowhere in the class's own
+/// signature.
 ///
 /// {b Why `Gen_decls.promoted_resolutions` loses it, stated before the fix.}
 /// That function has two sources. `class_promoted_vars class_ref` gives the
-/// class's own promoted variables, and ToDvalueBase has none --- `I` is an
+/// class's own promoted variables, and `ToDvalueBase` has none --- `I` is an
 /// ordinary parameter. The nested branch fires only on a field whose type is
-/// `Tglob (r, _, _)` with `Table.is_typeclass r`, and dvalue_base is an
+/// `Tglob (r, _, _)` with `Table.is_typeclass r`, and `dvalue_base` is an
 /// inductive. So both sources come up empty, every name in the field's type is
-/// unresolved, and ptr and iptr fall through to the file-scope
+/// unresolved, and `ptr` and `iptr` fall through to the file-scope
 /// `using ptr = std::any;`.
 ///
 /// That is a {e third} way to lose a resolution, and neither docstring at the
@@ -31,7 +32,7 @@
 /// dependence is not reproducing it; the `Variant` in the section is the
 /// load-bearing part.
 ///
-/// Reduced from the Vellvm-side session's ToDvalueBase source (h:12843).
+/// Reduced from the Vellvm-side session's `ToDvalueBase` source (h:12843).
 
 #include "crane_fn.h"
 #include <atomic>
@@ -71,17 +72,17 @@ concept Params = requires {
     -> std::convertible_to<typename I::iptr>;
   });
 /// Takes only `I`. Its field's type is the section inductive, so its dependence
-/// on Params is never written down.
-template <typename CraneInst, typename I, typename ptr, typename iptr>
+/// on `Params` is never written down.
+template <typename Inst, typename I, typename ptr, typename iptr>
 concept ToDvalueBase = requires {
   {
-    CraneInst::tdb(std::declval<I>())
+    Inst::tdb(std::declval<I>())
   } -> std::convertible_to<Dvalue_base<ptr, iptr>>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -138,8 +139,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Declared in the section, so discharge parameterises it by ptr and iptr. This
-/// is what carries Params into the class below.
+/// Declared in the section, so discharge parameterises it by `ptr` and `iptr`.
+/// This is what carries `Params` into the class below.
 template <typename ptr, typename iptr> struct Dvalue_base {
   // TYPES
   struct DVALUE_Pointer {
@@ -164,17 +165,16 @@ public:
 
   explicit Dvalue_base(DVALUE_Iptr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Dvalue_base(const Dvalue_base<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Dvalue_base(const Dvalue_base<U0, U1> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<
-                  typename Dvalue_base<CraneU0, CraneU1>::DVALUE_Pointer>(
-                  _other.v())) {
-            const auto &[a0] = std::get<
-                typename Dvalue_base<CraneU0, CraneU1>::DVALUE_Pointer>(
-                _other.v());
+                  typename Dvalue_base<U0, U1>::DVALUE_Pointer>(_other.v())) {
+            const auto &[a0] =
+                std::get<typename Dvalue_base<U0, U1>::DVALUE_Pointer>(
+                    _other.v());
             return DVALUE_Pointer{[&]() -> ptr {
-              if constexpr (crane_convertible<ptr, const CraneU0 &>) {
+              if constexpr (crane_convertible<ptr, const U0 &>) {
                 return crane_convert<ptr>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -183,10 +183,9 @@ public:
             }()};
           } else {
             const auto &[a0] =
-                std::get<typename Dvalue_base<CraneU0, CraneU1>::DVALUE_Iptr>(
-                    _other.v());
+                std::get<typename Dvalue_base<U0, U1>::DVALUE_Iptr>(_other.v());
             return DVALUE_Iptr{[&]() -> iptr {
-              if constexpr (crane_convertible<iptr, const CraneU1 &>) {
+              if constexpr (crane_convertible<iptr, const U1 &>) {
                 return crane_convert<iptr>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "

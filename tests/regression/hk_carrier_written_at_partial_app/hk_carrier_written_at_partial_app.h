@@ -19,9 +19,9 @@ struct HkCarrierWrittenAtPartialApp {
   static Phi<Nat> on_phi(const Phi<Nat> &p);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -78,7 +78,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -102,17 +102,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -159,32 +158,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -199,8 +192,8 @@ concept TFunctor = requires {
   } -> std::convertible_to<typename I::template T<crane::obj>>;
 };
 
-template <TFunctor TFunctorI, typename U, typename V, typename F0>
-typename TFunctorI::template T<V> tfmap(F0 &&x,
+template <TFunctor TFunctorI, typename U, typename V, typename F>
+typename TFunctorI::template T<V> tfmap(F &&x,
                                         typename TFunctorI::template T<U> x0) {
   return TFunctorI::template tfmap<U, V>(x, std::move(x0));
 }
@@ -229,13 +222,13 @@ public:
 
   explicit Exp0(Lit _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Exp0(const Exp0<CraneU> &_other)
+  template <typename U>
+  Exp0(const Exp0<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Exp0<CraneU>::Var>(_other.v())) {
-            const auto &[t] = std::get<typename Exp0<CraneU>::Var>(_other.v());
+          if (std::holds_alternative<typename Exp0<U>::Var>(_other.v())) {
+            const auto &[t] = std::get<typename Exp0<U>::Var>(_other.v());
             return Var{[&]() -> T {
-              if constexpr (crane_convertible<T, const CraneU &>) {
+              if constexpr (crane_convertible<T, const U &>) {
                 return crane_convert<T>(t);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -243,7 +236,7 @@ public:
               }
             }()};
           } else {
-            const auto &[n] = std::get<typename Exp0<CraneU>::Lit>(_other.v());
+            const auto &[n] = std::get<typename Exp0<U>::Lit>(_other.v());
             return Lit{n};
           }
         }()) {}
@@ -260,16 +253,16 @@ public:
 };
 
 struct TFunctor_exp {
-  template <typename CraneA0> using T = Exp0<CraneA0>;
+  template <typename A0> using T = Exp0<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static Exp0<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, Exp0<CraneA0> e) {
-    if (std::holds_alternative<typename Exp0<CraneA0>::Var>(e.v_mut())) {
-      auto &[t] = std::get<typename Exp0<CraneA0>::Var>(e.v_mut());
-      return Exp0<CraneA1>::var(f(std::move(t)));
+  template <typename A0, typename A1>
+  static Exp0<A1> tfmap(crane::fn<A1(A0)> f, Exp0<A0> e) {
+    if (std::holds_alternative<typename Exp0<A0>::Var>(e.v_mut())) {
+      auto &[t] = std::get<typename Exp0<A0>::Var>(e.v_mut());
+      return Exp0<A1>::var(f(std::move(t)));
     } else {
-      auto &[n] = std::get<typename Exp0<CraneA0>::Lit>(e.v_mut());
-      return Exp0<CraneA1>::lit(std::move(n));
+      auto &[n] = std::get<typename Exp0<A0>::Lit>(e.v_mut());
+      return Exp0<A1>::lit(std::move(n));
     }
   }
 };
@@ -283,8 +276,8 @@ template <typename T> struct Phi {
   // ACCESSORS
   Phi<T> clone() const { return {es}; }
 
-  template <typename CraneU> operator Phi<CraneU>() const {
-    return {crane_convert<List<Exp0<CraneU>>>(es)};
+  template <typename U> operator Phi<U>() const {
+    return {crane_convert<List<Exp0<U>>>(es)};
   }
 
   // CREATORS
@@ -292,14 +285,14 @@ template <typename T> struct Phi {
 };
 
 template <TFunctor TFunctorI> struct TFunctor_phi {
-  template <typename CraneA0> using T = Phi<CraneA0>;
+  template <typename A0> using T = Phi<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static Phi<CraneA1> tfmap(crane::fn<CraneA1(CraneA0)> f, Phi<CraneA0> p) {
-    auto &[es] = p;
-    return Phi<CraneA1>::phi0(es.template map<Exp0<CraneA1>>(
-        [=, f = std::move(f)](const Exp0<CraneA0> &a0) {
-          return TFunctorI::template tfmap<CraneA0, CraneA1>(f, a0);
+  template <typename A0, typename A1>
+  static Phi<A1> tfmap(crane::fn<A1(A0)> f, Phi<A0> p) {
+    const auto &[es] = p;
+    return Phi<A1>::phi0(
+        es.template map<Exp0<A1>>([=, f = std::move(f)](const Exp0<A0> &a0) {
+          return TFunctorI::template tfmap<A0, A1>(f, a0);
         }));
   }
 };

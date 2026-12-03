@@ -41,9 +41,9 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -100,32 +100,25 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -150,15 +143,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -166,10 +157,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -223,16 +213,15 @@ public:
 
   explicit Sum1(Inr1 _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  Sum1(const Sum1<CraneU0, CraneU1, CraneU2> &_other)
+  template <typename U0, typename U1, typename U2>
+  Sum1(const Sum1<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename Sum1<CraneU0, CraneU1, CraneU2>::Inl1>(_other.v())) {
+          if (std::holds_alternative<typename Sum1<U0, U1, U2>::Inl1>(
+                  _other.v())) {
             const auto &[a0] =
-                std::get<typename Sum1<CraneU0, CraneU1, CraneU2>::Inl1>(
-                    _other.v());
+                std::get<typename Sum1<U0, U1, U2>::Inl1>(_other.v());
             return Inl1{[&]() -> E1 {
-              if constexpr (crane_convertible<E1, const CraneU0 &>) {
+              if constexpr (crane_convertible<E1, const U0 &>) {
                 return crane_convert<E1>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -241,10 +230,9 @@ public:
             }()};
           } else {
             const auto &[a0] =
-                std::get<typename Sum1<CraneU0, CraneU1, CraneU2>::Inr1>(
-                    _other.v());
+                std::get<typename Sum1<U0, U1, U2>::Inr1>(_other.v());
             return Inr1{[&]() -> E2 {
-              if constexpr (crane_convertible<E2, const CraneU1 &>) {
+              if constexpr (crane_convertible<E2, const U1 &>) {
                 return crane_convert<E2>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -269,8 +257,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The type itree is defined as the final coalgebra ("greatest fixed point") of
-/// the functor itreeF.
+/// The type `itree` is defined as the final coalgebra ("greatest fixed point")
+/// of the functor `itreeF`.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -303,30 +291,27 @@ public:
 
   explicit ItreeF(VisF _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  ItreeF(const ItreeF<CraneU0, CraneU1, CraneU2> &_other)
+  template <typename U0, typename U1, typename U2>
+  ItreeF(const ItreeF<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename ItreeF<CraneU0, CraneU1, CraneU2>::RetF>(_other.v())) {
+          if (std::holds_alternative<typename ItreeF<U0, U1, U2>::RetF>(
+                  _other.v())) {
             const auto &[r] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::RetF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::RetF>(_other.v());
             return RetF{[&]() -> R {
-              if constexpr (crane_convertible<R, const CraneU1 &>) {
+              if constexpr (crane_convertible<R, const U1 &>) {
                 return crane_convert<R>(r);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }()};
-          } else if (
-              std::holds_alternative<
-                  typename ItreeF<CraneU0, CraneU1, CraneU2>::TauF>(_other.v())) {
+          } else if (std::holds_alternative<typename ItreeF<U0, U1, U2>::TauF>(
+                         _other.v())) {
             const auto &[t] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::TauF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::TauF>(_other.v());
             return TauF{[&]() -> itree {
-              if constexpr (crane_convertible<itree, const CraneU2 &>) {
+              if constexpr (crane_convertible<itree, const U2 &>) {
                 return crane_convert<itree>(t);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -335,11 +320,10 @@ public:
             }()};
           } else {
             const auto &[x, e] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::VisF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::VisF>(_other.v());
             return VisF{
                 [&]() -> E {
-                  if constexpr (crane_convertible<E, const CraneU0 &>) {
+                  if constexpr (crane_convertible<E, const U0 &>) {
                     return crane_convert<E>(x);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -369,13 +353,13 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant` command.
+/// We define non-recursive types such as `itreeF` using the `Variant` command.
 /// The main practical difference from `Inductive` is that `Variant` does not
 /// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
-  template <typename CraneS0 = Itree<E, R>> struct Go_ {
-    ItreeF<E, R, CraneS0> _observe;
+  template <typename S0 = Itree<E, R>> struct Go_ {
+    ItreeF<E, R, S0> _observe;
   };
 
   using Go = Go_<>;
@@ -393,12 +377,12 @@ public:
   explicit Itree(Go _v)
       : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Itree(const Itree<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Itree(const Itree<U0, U1> &_other)
       : lazy_v_(crane::lazy<variant_t>::converted_from(
       _other.lazy_cell(), [=]() -> variant_t {
         const auto &[_observe] =
-            std::get<typename Itree<CraneU0, CraneU1>::Go>(_other.v());
+            std::get<typename Itree<U0, U1>::Go>(_other.v());
         return Go{crane_convert<ItreeF<E, R, Itree<E, R>>>(_observe)};
       })) {}
 
@@ -421,24 +405,24 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function observe.
+  /// We wrap the primitive projection `observe_` in a function `observe`.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    const auto &[observe_] = std::get<Go>(this->v());
     return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function observe.
+  /// We wrap the primitive projection `observe_` in a function `observe`.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    const auto &[observe_] = std::get<Go>(this->v());
     return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
-/// to avoid ambiguity with identifiers of the same name (some of which are
-/// overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., `ITree::bind`,
+/// `ITree::trigger`, to avoid ambiguity with identifiers of the same name (some
+/// of which are overloaded generalizations of these).
 struct ITree {
-  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// `ITree::bind`: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
   template <typename E, typename T, typename U>
@@ -498,11 +482,10 @@ struct ITree {
 };
 
 template <typename T1> struct Monad_itree {
-  template <typename CraneA0> using m = Itree<T1, CraneA0>;
+  template <typename A0> using m = Itree<T1, A0>;
 
-  template <typename CraneA0> static Itree<T1, CraneA0> ret(CraneA0 x) {
-    return Itree<T1, CraneA0>::go(
-        ItreeF<T1, CraneA0, Itree<T1, CraneA0>>::retf(std::move(x)));
+  template <typename A0> static Itree<T1, A0> ret(A0 x) {
+    return Itree<T1, A0>::go(ItreeF<T1, A0, Itree<T1, A0>>::retf(std::move(x)));
   }
 
   static Itree<T1, crane::obj>
@@ -520,10 +503,10 @@ struct RetInIterLambda {
     // ACCESSORS
     aE<P> clone() const { return {a0}; }
 
-    template <typename CraneU> operator aE<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const P &>) {
-          return crane_convert<CraneU>(a0);
+    template <typename U> operator aE<U>() const {
+      return {[&]() -> U {
+        if constexpr (crane_convertible<U, const P &>) {
+          return crane_convert<U>(a0);
         } else {
           throw std::logic_error("unreachable: inactive constructor field at "
                                  "this instantiation");

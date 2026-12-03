@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -68,22 +68,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -95,14 +90,12 @@ struct CurriedValueInContainer {
   }
 
   static inline const uint64_t use =
-      constK<uint64_t, bool>(UINT64_C(5), true) +
+      constK<uint64_t, bool>(5, true) +
       constK<uint64_t, List<uint64_t>>(
-          UINT64_C(6),
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()))) +
+          6, List<uint64_t>::cons(
+                 1, List<uint64_t>::cons(2, List<uint64_t>::nil()))) +
       constK<uint64_t, crane::fn<uint64_t(uint64_t)>>(
-          UINT64_C(7), [](uint64_t n) { return n; });
+          7, [](uint64_t n) { return n; });
   /// Stored in a list and reapplied.
   static inline const List<crane::fn<uint64_t(uint64_t, uint64_t)>> stored =
       List<crane::fn<uint64_t(uint64_t, uint64_t)>>::cons(

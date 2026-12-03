@@ -2,7 +2,6 @@
 
 uint64_t written_only() {
   uint64_t k = 3;
-  // Tail recursion as a loop.
   uint64_t cur_k = k;
   while (cur_k != 0) {
     --cur_k;
@@ -12,7 +11,6 @@ uint64_t written_only() {
 
 uint64_t read_by_dead_store() {
   uint64_t k = 4;
-  // Tail recursion as a loop.
   uint64_t cur_k = k;
   while (cur_k != 0) {
     --cur_k;

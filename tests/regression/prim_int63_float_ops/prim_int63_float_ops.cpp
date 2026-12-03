@@ -115,8 +115,7 @@ bool PrimInt63FloatOps::fcmp_is(Float_comparison c, Float_comparison d) {
 uint64_t PrimInt63FloatOps::count_true(const List<bool> &l) {
   if (std::holds_alternative<List<bool>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[b, r] = std::get<List<bool>::Cons>(l.v());
-    return (b ? UINT64_C(1) : UINT64_C(0)) + count_true(*r);
   }
+  const auto &[b, r] = std::get<List<bool>::Cons>(l.v());
+  return (b ? UINT64_C(1) : UINT64_C(0)) + count_true(*r);
 }

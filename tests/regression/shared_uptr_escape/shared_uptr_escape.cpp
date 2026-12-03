@@ -1,9 +1,9 @@
 #include "shared_uptr_escape.h"
 
 uint64_t SharedUptrEscape::conditional_share(uint64_t flag) {
-  SharedUptrEscape::tree t = tree::node(
-      tree::node(tree::leaf(), UINT64_C(10), tree::leaf()), UINT64_C(20),
-      tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+  SharedUptrEscape::tree t =
+      tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                 tree::node(tree::leaf(), 30, tree::leaf()));
   if (flag == 0) {
     return t.identity().tree_sum();
   }

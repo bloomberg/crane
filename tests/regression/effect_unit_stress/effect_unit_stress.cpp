@@ -4,9 +4,7 @@ void EffectUnitStress::ret_tt_simple() {}
 
 void EffectUnitStress::ret_tt_after_bind() {}
 
-void EffectUnitStress::ret_tt_after_effect() {
-  std::cout << std::string("x") << '\n';
-}
+void EffectUnitStress::ret_tt_after_effect() { std::cout << "x" << '\n'; }
 
 std::string EffectUnitStress::bind_identity() {
   return []() -> std::string {
@@ -26,7 +24,7 @@ void EffectUnitStress::conditional_tt(bool) {}
 
 void EffectUnitStress::conditional_mixed(bool b) {
   if (b) {
-    std::cout << std::string("yes") << '\n';
+    std::cout << "yes" << '\n';
   }
 }
 
@@ -53,9 +51,8 @@ int64_t EffectUnitStress::let_pure_in_monadic() {
   std::string s;
   std::getline(std::cin, s);
   int64_t n = static_cast<int64_t>(std::string_view{s}.size());
-  int64_t m = static_cast<int64_t>((static_cast<uint64_t>(n) + 1) &
-                                   UINT64_C(9223372036854775807));
-  return m;
+  return static_cast<int64_t>((static_cast<uint64_t>(n) + 1) &
+                              UINT64_C(9223372036854775807));
 }
 
 std::string EffectUnitStress::nested_if_monadic(bool b1, bool b2) {
@@ -73,10 +70,9 @@ std::string EffectUnitStress::nested_if_monadic(bool b1, bool b2) {
 
 std::optional<uint64_t> EffectUnitStress::safe_head(const List<uint64_t> &xs) {
   if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
-    std::cout << std::string("empty!") << '\n';
+    std::cout << "empty!" << '\n';
     return std::optional<uint64_t>();
-  } else {
-    const auto &[x, _] = std::get<List<uint64_t>::Cons>(xs.v());
-    return std::make_optional<uint64_t>(x);
   }
+  const auto &[x, _] = std::get<List<uint64_t>::Cons>(xs.v());
+  return std::make_optional<uint64_t>(x);
 }

@@ -7,9 +7,11 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -18,7 +20,7 @@ struct Bool {
   static bool bool_dec(bool b1, bool b2);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -46,6 +48,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -79,14 +89,12 @@ public:
 
   /// find whether a boolean function can be satisfied by an elements of the
   /// list.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<bool, F0 &, A &>
-  bool existsb(F0 &&f) const {
+  template <typename F>
+    requires std::is_invocable_r_v<bool, F &, A &>
+  bool existsb(F &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of existsb.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -104,11 +112,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = false;
         } else {
-          const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[a, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_existsb{a});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -121,33 +128,26 @@ public:
     return _result;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  /// flat_map
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<List<T1>, F0 &, A &>
-  List<T1> flat_map(F0 &&f) const {
+  /// `flat_map`.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<List<T1>, F &, A &>
+  List<T1> flat_map(F &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of flat_map.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -165,11 +165,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = List<T1>::nil();
         } else {
-          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[x, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_flat_map{x});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -183,51 +182,35 @@ public:
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -278,13 +261,13 @@ struct ValidatedVirtualCrossmatchTraceCase {
   static bool epitope_eq_dec(const HLAEpitope &x, const HLAEpitope &y);
   static bool epitope_eqb(const HLAEpitope &x, const HLAEpitope &y);
   [[gnu::used]] static inline const HLAEpitope eplet_62GE =
-      HLAEpitope{UINT64_C(62), HLALocus::LOCUS_A, true};
+      HLAEpitope{62, HLALocus::LOCUS_A, true};
   [[gnu::used]] static inline const HLAEpitope eplet_65QIA =
-      HLAEpitope{UINT64_C(65), HLALocus::LOCUS_A, true};
+      HLAEpitope{65, HLALocus::LOCUS_A, true};
   [[gnu::used]] static inline const HLAEpitope eplet_142T =
-      HLAEpitope{UINT64_C(142), HLALocus::LOCUS_B, true};
+      HLAEpitope{142, HLALocus::LOCUS_B, true};
   [[gnu::used]] static inline const HLAEpitope eplet_77N =
-      HLAEpitope{UINT64_C(77), HLALocus::LOCUS_DR, true};
+      HLAEpitope{77, HLALocus::LOCUS_DR, true};
   static List<HLAEpitope> allele_epitopes(const HLAAllele &a);
   static List<HLAEpitope> typing_epitopes(const HLATyping &t);
   static List<HLAEpitope> epitope_dedup(const List<HLAEpitope> &l);
@@ -313,8 +296,7 @@ struct ValidatedVirtualCrossmatchTraceCase {
 
   static bool mfi_config_valid(const MFIThresholdConfig &cfg);
   static inline const MFIThresholdConfig example_luminex_thresholds =
-      MFIThresholdConfig{UINT64_C(1000), UINT64_C(3000), UINT64_C(8000),
-                         UINT64_C(12000), UINT64_C(1), true};
+      MFIThresholdConfig{1000, 3000, 8000, 12000, 1, true};
 
   struct ValidatedMFIConfig {
     MFIThresholdConfig vmc_config;
@@ -534,33 +516,26 @@ struct ValidatedVirtualCrossmatchTraceCase {
       uint64_t recipient_id, uint64_t product_id, bool compat_result,
       const CrossmatchWithUncertainty &xm, uint64_t sample_time,
       uint64_t current_time, uint64_t authorizer, bool is_emergency);
-  static inline const HLATyping donor_hla = HLATyping{List<HLAAllele>::cons(
-      HLAAllele{HLALocus::LOCUS_A, UINT64_C(2)},
-      List<HLAAllele>::cons(
-          HLAAllele{HLALocus::LOCUS_A, UINT64_C(3)},
-          List<HLAAllele>::cons(
-              HLAAllele{HLALocus::LOCUS_B, UINT64_C(7)},
-              List<HLAAllele>::cons(HLAAllele{HLALocus::LOCUS_DR, UINT64_C(4)},
-                                    List<HLAAllele>::nil()))))};
+  static inline const HLATyping donor_hla = HLATyping{List<HLAAllele>::of(
+      {HLAAllele{HLALocus::LOCUS_A, 2}, HLAAllele{HLALocus::LOCUS_A, 3},
+       HLAAllele{HLALocus::LOCUS_B, 7}, HLAAllele{HLALocus::LOCUS_DR, 4}})};
   static inline const VirtualXMProfile weak_profile = VirtualXMProfile{
       List<EpitopeAntibody>::cons(
-          EpitopeAntibody{eplet_65QIA, UINT64_C(2500), false},
-          List<EpitopeAntibody>::cons(
-              EpitopeAntibody{eplet_77N, UINT64_C(800), false},
-              List<EpitopeAntibody>::nil())),
-      UINT64_C(32), UINT64_C(40), UINT64_C(2)};
+          EpitopeAntibody{eplet_65QIA, 2500, false},
+          List<EpitopeAntibody>::cons(EpitopeAntibody{eplet_77N, 800, false},
+                                      List<EpitopeAntibody>::nil())),
+      32, 40, 2};
   static inline const VirtualXMProfile strong_profile = VirtualXMProfile{
       List<EpitopeAntibody>::cons(
-          EpitopeAntibody{eplet_65QIA, UINT64_C(9000), true},
-          List<EpitopeAntibody>::cons(
-              EpitopeAntibody{eplet_142T, UINT64_C(6000), false},
-              List<EpitopeAntibody>::nil())),
-      UINT64_C(95), UINT64_C(98), UINT64_C(5)};
+          EpitopeAntibody{eplet_65QIA, 9000, true},
+          List<EpitopeAntibody>::cons(EpitopeAntibody{eplet_142T, 6000, false},
+                                      List<EpitopeAntibody>::nil())),
+      95, 98, 5};
   static inline const CrossmatchWithUncertainty good_crossmatch =
-      CrossmatchWithUncertainty{CrossmatchResult::XM_COMPATIBLE, UINT64_C(1),
+      CrossmatchWithUncertainty{CrossmatchResult::XM_COMPATIBLE, 1,
                                 TestConfidence::CONFIDENCE_HIGH};
   static inline const CrossmatchWithUncertainty bad_crossmatch =
-      CrossmatchWithUncertainty{CrossmatchResult::XM_INCOMPATIBLE, UINT64_C(1),
+      CrossmatchWithUncertainty{CrossmatchResult::XM_INCOMPATIBLE, 1,
                                 TestConfidence::CONFIDENCE_HIGH};
   static bool risk_acceptable(TransplantAcceptability a);
   static inline const bool sample_virtual_zero_negative = []() {
@@ -608,22 +583,14 @@ struct ValidatedVirtualCrossmatchTraceCase {
         100, 200, risk_acceptable(full_virtual_crossmatch_safe(
                       validated_luminex, weak_profile, donor_hla)),
         good_crossmatch, 0, 1000, 77, false);
-    if (_cs.has_value()) {
-      return true;
-    } else {
-      return false;
-    }
+    return _cs.has_value();
   }();
   static inline const bool sample_order_blocked = []() -> bool {
     auto _cs = create_safe_transfusion_order(
         100, 201, risk_acceptable(full_virtual_crossmatch_safe(
                       validated_luminex, strong_profile, donor_hla)),
         bad_crossmatch, 0, 1000, 77, false);
-    if (_cs.has_value()) {
-      return false;
-    } else {
-      return true;
-    }
+    return !_cs.has_value();
   }();
   static inline const bool sample_authorized_order_stays_authorized =
       []() -> bool {

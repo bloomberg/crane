@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -82,8 +82,8 @@ struct IszOps {
 
   static uint64_t get_reg(const state &s, uint64_t r);
   static uint64_t cycles_isz(const state &s, uint64_t r);
-  static inline const uint64_t test_cycle_branch = cycles_isz(
-      state{List<uint64_t>::cons(UINT64_C(15), List<uint64_t>::nil())}, 0);
+  static inline const uint64_t test_cycle_branch =
+      cycles_isz(state{List<uint64_t>::cons(15, List<uint64_t>::nil())}, 0);
   static uint64_t isz_iterations(uint64_t v);
   static inline const uint64_t test_iterations_remaining =
       isz_iterations(0) + isz_iterations(12);
@@ -91,8 +91,7 @@ struct IszOps {
   static bool isz_terminates(const state &s, uint64_t r);
   static inline const uint64_t test_loop_flags = []() {
     state s = state{List<uint64_t>::cons(
-        UINT64_C(15),
-        List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))};
+        15, List<uint64_t>::cons(3, List<uint64_t>::nil()))};
     return (isz_loops(s, 0) ? UINT64_C(1) : UINT64_C(0)) +
            (isz_terminates(s, 0) ? UINT64_C(1) : UINT64_C(0));
   }();
@@ -106,17 +105,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

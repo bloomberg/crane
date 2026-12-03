@@ -27,7 +27,7 @@ struct ModtypeLocalTypeRef {
 
   static inline const uint64_t run =
       S::lookup(std::make_pair(UINT64_C(1), UINT64_C(42)), 1) +
-      T::shift(point{UINT64_C(1), UINT64_C(2)}, 3).px;
+      T::shift(point{1, 2}, 3).px;
 };
 
 template <typename M>

@@ -69,9 +69,9 @@ struct DeepDestruct {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
-    // Explicit stack for the non-tail recursion of mylist_rect.
+  template <typename A, typename P, typename F>
+  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mylist<A> *m;
     };
@@ -88,9 +88,8 @@ struct DeepDestruct {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const mylist<A> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const mylist<A> &m = *m_ptr;
         if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
           _result = f;
         } else {
@@ -107,8 +106,8 @@ struct DeepDestruct {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
     return mylist_rect<A, P>(std::move(f), f0, m);
   }
 

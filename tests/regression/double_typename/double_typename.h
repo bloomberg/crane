@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -90,16 +90,15 @@ struct DoubleTypename {
       }
     };
 
-    template <typename T1, typename T2, typename F0>
-      requires std::is_invocable_r_v<T2, F0 &, const typename X::t &,
-                                     const T1 &>
-    static T2 entry_rect(F0 &&f, const entry<T1> &e) {
+    template <typename T1, typename T2, typename F>
+      requires std::is_invocable_r_v<T2, F &, const typename X::t &, const T1 &>
+    static T2 entry_rect(F &&f, const entry<T1> &e) {
       const auto &[t0, a] = e;
       return f(t0, a);
     }
 
-    template <typename T1, typename T2, typename F0>
-    static T2 entry_rec(F0 &&f, const entry<T1> &e) {
+    template <typename T1, typename T2, typename F>
+    static T2 entry_rec(F &&f, const entry<T1> &e) {
       return entry_rect<T1, T2>(f, e);
     }
 
@@ -107,11 +106,10 @@ struct DoubleTypename {
     static List<typename X::t> keys(const List<entry<T1>> &l) {
       if (std::holds_alternative<typename List<entry<T1>>::Nil>(l.v())) {
         return List<typename X::t>::nil();
-      } else {
-        const auto &[e, _] = std::get<typename List<entry<T1>>::Cons>(l.v());
-        const auto &[k, _] = e;
-        return List<typename X::t>::cons(k, List<typename X::t>::nil());
       }
+      const auto &[e, _] = std::get<typename List<entry<T1>>::Cons>(l.v());
+      const auto &[k, _] = e;
+      return List<typename X::t>::cons(k, List<typename X::t>::nil());
     }
   };
 
@@ -122,6 +120,6 @@ struct DoubleTypename {
   using NatMap = MakeMap<NatOrd>;
   static inline const List<uint64_t> test =
       NatMap::keys<uint64_t>(List<NatMap::entry<uint64_t>>::cons(
-          NatMap::entry<uint64_t>::entry0(UINT64_C(1), UINT64_C(2)),
+          NatMap::entry<uint64_t>::entry0(UINT64_C(1), 2),
           List<NatMap::entry<uint64_t>>::nil()));
 };

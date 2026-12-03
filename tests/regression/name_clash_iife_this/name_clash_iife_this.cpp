@@ -5,10 +5,10 @@ uint64_t NameClashIifeThis::match_of_match(NameClashIifeThis::Color c,
   auto &&_sv = [&]() {
     switch (c) {
     case Color::RED: {
-      return shape::circle(UINT64_C(5));
+      return shape::circle(5);
     }
     case Color::GREEN: {
-      return shape::square(UINT64_C(3), UINT64_C(4));
+      return shape::square(3, 4);
     }
     case Color::BLUE: {
       return s;

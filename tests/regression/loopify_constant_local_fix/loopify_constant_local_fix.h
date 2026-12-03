@@ -26,7 +26,7 @@ struct Nat {
   static uint64_t pow(uint64_t n, uint64_t m);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -86,24 +86,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -116,7 +106,7 @@ struct LoopifyConstantLocalFix {
   static inline const uint64_t million = []() {
     return [&]() {
       auto go = [&](const List<uint64_t> &l) -> List<uint64_t> {
-        // Explicit stack for the non-tail recursion of go.
+        // _stack holds the calls still to run and the work left after each.
         struct _call {
           const List<uint64_t> *l;
         };
@@ -132,9 +122,8 @@ struct LoopifyConstantLocalFix {
         while (!_stack.empty()) {
           _frame &_popped = _stack.back();
           if (std::holds_alternative<_call>(_popped)) {
-            auto [l_ptr] = std::move(std::get<_call>(_popped));
+            const List<uint64_t> &l = *std::get<_call>(_popped).l;
             _stack.pop_back();
-            const List<uint64_t> &l = *l_ptr;
             if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
               _result = List<uint64_t>::nil();
             } else {
@@ -150,7 +139,7 @@ struct LoopifyConstantLocalFix {
         }
         return _result;
       };
-      return go(ListDef::repeat<uint64_t>(UINT64_C(1), Nat::pow(10, 6)));
+      return go(ListDef::repeat<uint64_t>(1, Nat::pow(10, 6)));
     }().length();
   }();
 };
@@ -167,7 +156,6 @@ template <typename A> List<A> ListDef::repeat(const A &x, uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
     --n;
-    continue;
   }
   auto _value = List<A>::nil();
   (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))

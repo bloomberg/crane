@@ -5,12 +5,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -38,6 +40,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -96,11 +106,7 @@ struct NumeralEdge {
   static uint64_t take_nat(uint64_t n);
   static inline const uint64_t test_arg = take_nat(42);
   /// 7. Numeral in list
-  static inline const List<uint64_t> nat_list = List<uint64_t>::cons(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())));
+  static inline const List<uint64_t> nat_list = List<uint64_t>::of({1, 2, 3});
   /// 8. Numeral in option
   static inline const std::optional<uint64_t> some_nat =
       std::make_optional<uint64_t>(UINT64_C(99));

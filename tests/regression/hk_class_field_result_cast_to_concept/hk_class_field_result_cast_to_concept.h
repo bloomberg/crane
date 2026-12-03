@@ -14,9 +14,9 @@
 /// no arguments, used as a type. Probed at the printer, so that is what the AST
 /// says and not an inference from the text.
 ///
-/// Both casts sit where the expected type is an application of memM, the
+/// Both casts sit where the expected type is an application of `memM`, the
 /// class's `Type -> Type` field: `memM state` at the first, and the domain of a
-/// mret instantiated at `memM provenance` at the second. Every {e other}
+/// `mret` instantiated at `memM provenance` at the second. Every {e other}
 /// position in the same function resolves correctly ---
 /// `typename _tcI0::PROV::provenance`, `typename _tcI0::mm_state::state` --- so
 /// the resolution machinery is working and this is not a missing resolution.
@@ -109,9 +109,9 @@ concept MMP = requires {
   } -> std::convertible_to<typename I::PTR::ptr>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -175,10 +175,10 @@ memM<A> mret(const A &x) {
   return MMPI::mret(x);
 }
 
-template <typename MMPI, typename A = void, typename B = void, typename F1>
+template <typename MMPI, typename A = void, typename B = void, typename F>
   requires MMP<MMPI, typename MMPI::PTR::ptr, typename MMPI::PROV::provenance,
                typename MMPI::mm_state::state>
-memM<B> mbind(memM<crane::obj> x, F1 &&x0) {
+memM<B> mbind(memM<crane::obj> x, F &&x0) {
   return MMPI::mbind(std::move(x), crane_erase_fn<crane::obj>(x0));
 }
 

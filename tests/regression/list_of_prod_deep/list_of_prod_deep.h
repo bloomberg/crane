@@ -68,14 +68,14 @@ struct ListOfProdDeep {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 lst_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 lst_rec(T1 f, F &&f0) const {
       return this->template lst_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 lst_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 lst_rect(T1 f, F &&f0) const {
       const lst<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of lst_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const lst<A> *_self;
       };
@@ -94,11 +94,10 @@ struct ListOfProdDeep {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename lst<A>::Lnil>(_sv.v())) {
+          if (std::holds_alternative<Lnil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, l0] = std::get<typename lst<A>::Lcons>(_sv.v());
+            const auto &[y, l0] = std::get<Lcons>(_self->v());
             _stack.emplace_back(_after_lst_rect{y, l0});
             _stack.emplace_back(_call{l0.get()});
           }
@@ -195,12 +194,12 @@ struct ListOfProdDeep {
           std::make_pair(*this, k), lst<std::pair<t, uint64_t>>::lnil()));
     }
 
-    template <typename P, typename F0> P t_rec(F0 &&f) const {
+    template <typename P, typename F> P t_rec(F &&f) const {
       return this->template t_rect<P>(f);
     }
 
-    template <typename P, typename F0> P t_rect(F0 &&f) const {
-      const auto &[l] = std::get<t::Node>(this->v());
+    template <typename P, typename F> P t_rect(F &&f) const {
+      const auto &[l] = std::get<Node>(this->v());
       return f(*l);
     }
   };

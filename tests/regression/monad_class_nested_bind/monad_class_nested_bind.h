@@ -14,7 +14,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -38,17 +38,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -95,15 +94,13 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// flat_map
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<List<T1>, F0 &, A &>
-  List<T1> flat_map(F0 &&f) const {
+  /// `flat_map`.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<List<T1>, F &, A &>
+  List<T1> flat_map(F &&f) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of flat_map.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -121,11 +118,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = List<T1>::nil();
         } else {
-          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[x, l0] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_flat_map{x});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -139,56 +135,40 @@ public:
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// A monad class whose MonadClassNestedBind::bind is polymorphic in both type
+/// A monad class whose `MonadClassNestedBind::bind` is polymorphic in both type
 /// arguments boxes and unboxes inconsistently across nested binds.
 template <typename I>
 concept Monad = requires {
@@ -209,44 +189,42 @@ struct MonadClassNestedBind {
     return MonadI::template ret<A>(x);
   }
 
-  template <Monad MonadI, typename A, typename B, typename F1>
+  template <Monad MonadI, typename A, typename B, typename F>
   static typename MonadI::template M<B> bind(typename MonadI::template M<A> x,
-                                             F1 &&x0) {
+                                             F &&x0) {
     return MonadI::template bind<A, B>(std::move(x), x0);
   }
 
   struct MOption {
-    template <typename CraneA0> using M = std::optional<CraneA0>;
+    template <typename A0> using M = std::optional<A0>;
 
-    template <typename CraneA0> static std::optional<CraneA0> ret(CraneA0 x) {
-      return std::make_optional<CraneA0>(std::move(x));
+    template <typename A0> static std::optional<A0> ret(A0 x) {
+      return std::make_optional<A0>(std::move(x));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static std::optional<CraneA1>
-    bind(std::optional<CraneA0> m,
-         crane::fn<std::optional<CraneA1>(CraneA0)> f) {
+    template <typename A0, typename A1>
+    static std::optional<A1> bind(std::optional<A0> m,
+                                  crane::fn<std::optional<A1>(A0)> f) {
       if (m.has_value()) {
-        const CraneA0 &x = *m;
+        const A0 &x = *m;
         return f(x);
       }
-      return std::optional<CraneA1>();
+      return std::optional<A1>();
     }
   };
 
   static_assert(Monad<MOption>);
 
   struct MList {
-    template <typename CraneA0> using M = List<CraneA0>;
+    template <typename A0> using M = List<A0>;
 
-    template <typename CraneA0> static List<CraneA0> ret(CraneA0 x) {
-      return List<CraneA0>::cons(std::move(x), List<CraneA0>::nil());
+    template <typename A0> static List<A0> ret(A0 x) {
+      return List<A0>::cons(std::move(x), List<A0>::nil());
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static List<CraneA1> bind(List<CraneA0> m,
-                              crane::fn<List<CraneA1>(CraneA0)> f) {
-      return m.template flat_map<CraneA1>(std::move(f));
+    template <typename A0, typename A1>
+    static List<A1> bind(List<A0> m, crane::fn<List<A1>(A0)> f) {
+      return m.template flat_map<A1>(std::move(f));
     }
   };
 

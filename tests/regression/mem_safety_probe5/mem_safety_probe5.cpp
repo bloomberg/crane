@@ -2,7 +2,7 @@
 
 uint64_t MemSafetyProbe5::sum_left_vals(
     const MemSafetyProbe5::mylist<MemSafetyProbe5::tree> &l) {
-  // Explicit stack for the non-tail recursion of sum_left_vals.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe5::mylist<MemSafetyProbe5::tree> *l;
   };
@@ -18,9 +18,9 @@ uint64_t MemSafetyProbe5::sum_left_vals(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe5::mylist<MemSafetyProbe5::tree> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe5::mylist<MemSafetyProbe5::tree> &l = *l_ptr;
       if (std::holds_alternative<
               MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mynil>(l.v())) {
         _result = 0;
@@ -49,47 +49,38 @@ MemSafetyProbe5::build_getters(
   std::shared_ptr<MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>> *_write =
       nullptr;
   const MemSafetyProbe5::mylist<MemSafetyProbe5::tree> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<
-            MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mynil>(cur_l->v())) {
-      auto _value = mylist<crane::fn<uint64_t(uint64_t)>>::mynil();
-      (_write ? *(*_write = std::make_shared<
-                      MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[t, xs] =
-          std::get<MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mycons>(
-              cur_l->v());
-      const MemSafetyProbe5::mylist<MemSafetyProbe5::tree> &xs_value = *xs;
-      auto _cell =
-          MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons(
-              [=, t = t](uint64_t _x0) -> uint64_t {
-                return t.get_left_val(_x0);
-              },
-              nullptr);
-      MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> &_node = _write
-          ? *(*_write = std::make_shared<
-                  MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>>(
-                  std::move(_cell)))
-          : _root.emplace(std::move(_cell));
-      _write =
-          &std::get<
-              MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
-              _node.v_mut())
-              .a1;
-      cur_l = &xs_value;
-      continue;
-    }
+  while (
+      const auto *m =
+          std::get_if<MemSafetyProbe5::mylist<MemSafetyProbe5::tree>::Mycons>(
+              &cur_l->v())) {
+    const auto &[t, xs] = *m;
+    auto _cell = MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons(
+        [=, t = t](uint64_t _x0) -> uint64_t { return t.get_left_val(_x0); },
+        nullptr);
+    MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> &_node =
+        _write ? *(*_write = std::make_shared<
+                       MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<
+            MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+            _node.v_mut())
+            .a1;
+    cur_l = xs.get();
   }
+  auto _value = mylist<crane::fn<uint64_t(uint64_t)>>::mynil();
+  (_write ? *(*_write = std::make_shared<
+                  MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t MemSafetyProbe5::apply_all(
     const MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> &l,
     uint64_t x) {
-  // Explicit stack for the non-tail recursion of apply_all.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> *l;
   };
@@ -105,9 +96,9 @@ uint64_t MemSafetyProbe5::apply_all(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> &l = *l_ptr;
       if (std::holds_alternative<
               MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
               l.v())) {
@@ -132,7 +123,7 @@ MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>
 MemSafetyProbe5::collect_left_vals(
     MemSafetyProbe5::tree t,
     MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> acc) {
-  // Explicit stack for the non-tail recursion of collect_left_vals.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> acc;
     MemSafetyProbe5::tree t;
@@ -151,24 +142,21 @@ MemSafetyProbe5::collect_left_vals(
     if (std::holds_alternative<_call>(_popped)) {
       auto [acc, t] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      if (std::holds_alternative<MemSafetyProbe5::tree::Leaf>(t.v_mut())) {
+      if (std::holds_alternative<MemSafetyProbe5::tree::Leaf>(t.v())) {
         _result = std::move(acc);
       } else {
-        auto &[l, _, r] = std::get<MemSafetyProbe5::tree::Node>(t.v_mut());
-        const MemSafetyProbe5::tree &l_value = *l;
-        const MemSafetyProbe5::tree &r_value = *r;
+        const auto &[l, _, r] = std::get<MemSafetyProbe5::tree::Node>(t.v());
         _stack.emplace_back(_after_first_collect_left_vals{l});
         _stack.emplace_back(_call{
             mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
                 [=](uint64_t _x0) -> uint64_t { return t.get_left_val(_x0); },
                 std::move(acc)),
-            r_value});
+            *r});
       }
     } else {
       auto [l] = std::move(std::get<_after_first_collect_left_vals>(_popped));
       _stack.pop_back();
-      const MemSafetyProbe5::tree &l_value = *l;
-      _stack.emplace_back(_call{std::move(_result), std::move(l_value)});
+      _stack.emplace_back(_call{std::move(_result), *l});
     }
   }
   return _result;
@@ -196,7 +184,6 @@ MemSafetyProbe5::make_tree_list(uint64_t n) {
             _node.v_mut())
             .a1;
     --n;
-    continue;
   }
   auto _value = mylist<MemSafetyProbe5::tree>::mynil();
   (_write ? *(*_write = std::make_shared<
@@ -209,7 +196,7 @@ MemSafetyProbe5::make_tree_list(uint64_t n) {
 uint64_t MemSafetyProbe5::sum_getters(
     const MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> &l,
     uint64_t x) {
-  // Explicit stack for the non-tail recursion of sum_getters.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> *l;
   };
@@ -225,9 +212,9 @@ uint64_t MemSafetyProbe5::sum_getters(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>> &l = *l_ptr;
       if (std::holds_alternative<
               MemSafetyProbe5::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
               l.v())) {

@@ -1,11 +1,6 @@
 #include "bool_ops.h"
 
-bool BoolOps::my_negb(bool b) {
-  if (b) {
-    return false;
-  }
-  return true;
-}
+bool BoolOps::my_negb(bool b) { return !b; }
 
 bool BoolOps::my_andb(bool a, bool b) {
   if (a) {
@@ -23,15 +18,9 @@ bool BoolOps::my_orb(bool a, bool b) {
 
 bool BoolOps::my_xorb(bool a, bool b) {
   if (a) {
-    if (b) {
-      return false;
-    }
-    return true;
+    return !b;
   }
-  if (b) {
-    return true;
-  }
-  return false;
+  return b;
 }
 
 uint64_t BoolOps::if_nat(bool b, uint64_t t, uint64_t f) {

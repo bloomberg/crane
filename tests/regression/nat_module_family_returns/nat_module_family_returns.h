@@ -26,14 +26,14 @@ enum class Reflect;
 struct Uint;
 
 struct Little {
-  /// Successor of little-endian numbers
+  /// Successor of little-endian numbers.
   static Uint succ(const Uint &d);
 };
 
 struct Uint0;
 
 struct Coq_Little {
-  /// Successor of little-endian numbers
+  /// Successor of little-endian numbers.
   static Uint0 succ(const Uint0 &d);
 };
 
@@ -43,7 +43,7 @@ struct Bool {
 
 enum class Reflect { REFLECTT, REFLECTF };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -68,15 +68,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -84,10 +82,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -109,7 +106,7 @@ public:
 };
 
 enum class Comparison { EQ, LT, GT };
-/// For having clean interfaces after extraction, CompareSpec is declared in
+/// For having clean interfaces after extraction, `CompareSpec` is declared in
 /// Prop. For some situations, it is nonetheless useful to have a version in
 /// Type. Interestingly, these two versions are equivalent.
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
@@ -123,7 +120,7 @@ struct Datatypes {
 };
 
 /// Unsigned integers are just lists of digits. For instance, ten is (D1 (D0
-/// Nil))
+/// Nil)).
 struct Uint {
   // TYPES
   struct Nil {};
@@ -325,14 +322,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// nzhead removes all head zero digits
+  /// `nzhead` removes all head zero digits.
   Uint nzhead() const {
-    // Tail recursion as a loop.
     const Uint *cur = this;
     while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint::D0>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D0>(_sv.v());
+      if (std::holds_alternative<D0>(cur->v())) {
+        const auto &[d0] = std::get<D0>(cur->v());
         cur = d0.get();
       } else {
         return *cur;
@@ -340,40 +335,40 @@ public:
     }
   }
 
-  /// unorm : normalization of unsigned integers
+  /// `unorm` : normalization of unsigned integers.
   Uint unorm() const {
     auto &&_sv = this->nzhead();
-    if (std::holds_alternative<Uint::Nil>(_sv.v())) {
+    if (std::holds_alternative<Nil>(_sv.v())) {
       return Uint::d0(Uint::nil());
-    } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D0>(_sv.v());
+    } else if (std::holds_alternative<D0>(_sv.v())) {
+      const auto &[u] = std::get<D0>(_sv.v());
       return Uint::d0(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D1>(_sv.v());
+    } else if (std::holds_alternative<D1>(_sv.v())) {
+      const auto &[u] = std::get<D1>(_sv.v());
       return Uint::d1(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D2>(_sv.v());
+    } else if (std::holds_alternative<D2>(_sv.v())) {
+      const auto &[u] = std::get<D2>(_sv.v());
       return Uint::d2(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D3>(_sv.v());
+    } else if (std::holds_alternative<D3>(_sv.v())) {
+      const auto &[u] = std::get<D3>(_sv.v());
       return Uint::d3(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D4>(_sv.v());
+    } else if (std::holds_alternative<D4>(_sv.v())) {
+      const auto &[u] = std::get<D4>(_sv.v());
       return Uint::d4(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D5>(_sv.v());
+    } else if (std::holds_alternative<D5>(_sv.v())) {
+      const auto &[u] = std::get<D5>(_sv.v());
       return Uint::d5(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D6>(_sv.v());
+    } else if (std::holds_alternative<D6>(_sv.v())) {
+      const auto &[u] = std::get<D6>(_sv.v());
       return Uint::d6(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D7>(_sv.v());
+    } else if (std::holds_alternative<D7>(_sv.v())) {
+      const auto &[u] = std::get<D7>(_sv.v());
       return Uint::d7(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D8>(_sv.v());
+    } else if (std::holds_alternative<D8>(_sv.v())) {
+      const auto &[u] = std::get<D8>(_sv.v());
       return Uint::d8(crane::shared_child(u));
     } else {
-      const auto &[u] = std::get<Uint::D9>(_sv.v());
+      const auto &[u] = std::get<D9>(_sv.v());
       return Uint::d9(crane::shared_child(u));
     }
   }
@@ -381,51 +376,49 @@ public:
   /// For conversions with binary numbers, it is easier to operate on
   /// little-endian numbers.
   Uint revapp(Uint d_) const {
-    // Tail recursion as a loop.
     const Uint *cur = this;
     Uint cur_d_ = std::move(d_);
     while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint::Nil>(_sv.v())) {
+      if (std::holds_alternative<Nil>(cur->v())) {
         return cur_d_;
-      } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D0>(_sv.v());
+      } else if (std::holds_alternative<D0>(cur->v())) {
+        const auto &[d0] = std::get<D0>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d0(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D1>(_sv.v());
+      } else if (std::holds_alternative<D1>(cur->v())) {
+        const auto &[d0] = std::get<D1>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d1(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D2>(_sv.v());
+      } else if (std::holds_alternative<D2>(cur->v())) {
+        const auto &[d0] = std::get<D2>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d2(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D3>(_sv.v());
+      } else if (std::holds_alternative<D3>(cur->v())) {
+        const auto &[d0] = std::get<D3>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d3(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D4>(_sv.v());
+      } else if (std::holds_alternative<D4>(cur->v())) {
+        const auto &[d0] = std::get<D4>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d4(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D5>(_sv.v());
+      } else if (std::holds_alternative<D5>(cur->v())) {
+        const auto &[d0] = std::get<D5>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d5(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D6>(_sv.v());
+      } else if (std::holds_alternative<D6>(cur->v())) {
+        const auto &[d0] = std::get<D6>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d6(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D7>(_sv.v());
+      } else if (std::holds_alternative<D7>(cur->v())) {
+        const auto &[d0] = std::get<D7>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d7(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D8>(_sv.v());
+      } else if (std::holds_alternative<D8>(cur->v())) {
+        const auto &[d0] = std::get<D8>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d8(std::move(cur_d_));
       } else {
-        const auto &[d0] = std::get<Uint::D9>(_sv.v());
+        const auto &[d0] = std::get<D9>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d9(std::move(cur_d_));
       }
@@ -470,13 +463,13 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// norm : normalization of signed integers
+  /// `norm` : normalization of signed integers.
   Signed_int norm() const {
-    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
-      const auto &[d0] = std::get<Signed_int::Pos>(this->v());
+    if (std::holds_alternative<Pos>(this->v())) {
+      const auto &[d0] = std::get<Pos>(this->v());
       return Signed_int::pos(d0.unorm());
     } else {
-      const auto &[d0] = std::get<Signed_int::Neg>(this->v());
+      const auto &[d0] = std::get<Neg>(this->v());
       auto &&_sv0 = d0.nzhead();
       if (std::holds_alternative<Uint::Nil>(_sv0.v())) {
         return Signed_int::pos(Uint::d0(Uint::nil()));
@@ -516,7 +509,7 @@ public:
 };
 
 /// Unsigned integers are just lists of digits. For instance, sixteen is (D1 (D0
-/// Nil))
+/// Nil)).
 struct Uint0 {
   // TYPES
   struct Nil0 {};
@@ -815,14 +808,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// nzhead removes all head zero digits
+  /// `nzhead` removes all head zero digits.
   Uint0 nzhead0() const {
-    // Tail recursion as a loop.
     const Uint0 *cur = this;
     while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint0::D10>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D10>(_sv.v());
+      if (std::holds_alternative<D10>(cur->v())) {
+        const auto &[d0] = std::get<D10>(cur->v());
         cur = d0.get();
       } else {
         return *cur;
@@ -830,58 +821,58 @@ public:
     }
   }
 
-  /// unorm : normalization of unsigned integers
+  /// `unorm` : normalization of unsigned integers.
   Uint0 unorm0() const {
     auto &&_sv = this->nzhead0();
-    if (std::holds_alternative<Uint0::Nil0>(_sv.v())) {
+    if (std::holds_alternative<Nil0>(_sv.v())) {
       return Uint0::d10(Uint0::nil0());
-    } else if (std::holds_alternative<Uint0::D10>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D10>(_sv.v());
+    } else if (std::holds_alternative<D10>(_sv.v())) {
+      const auto &[u] = std::get<D10>(_sv.v());
       return Uint0::d10(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::D11>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D11>(_sv.v());
+    } else if (std::holds_alternative<D11>(_sv.v())) {
+      const auto &[u] = std::get<D11>(_sv.v());
       return Uint0::d11(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::D12>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D12>(_sv.v());
+    } else if (std::holds_alternative<D12>(_sv.v())) {
+      const auto &[u] = std::get<D12>(_sv.v());
       return Uint0::d12(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::D13>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D13>(_sv.v());
+    } else if (std::holds_alternative<D13>(_sv.v())) {
+      const auto &[u] = std::get<D13>(_sv.v());
       return Uint0::d13(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::D14>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D14>(_sv.v());
+    } else if (std::holds_alternative<D14>(_sv.v())) {
+      const auto &[u] = std::get<D14>(_sv.v());
       return Uint0::d14(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::D15>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D15>(_sv.v());
+    } else if (std::holds_alternative<D15>(_sv.v())) {
+      const auto &[u] = std::get<D15>(_sv.v());
       return Uint0::d15(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::D16>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D16>(_sv.v());
+    } else if (std::holds_alternative<D16>(_sv.v())) {
+      const auto &[u] = std::get<D16>(_sv.v());
       return Uint0::d16(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::D17>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D17>(_sv.v());
+    } else if (std::holds_alternative<D17>(_sv.v())) {
+      const auto &[u] = std::get<D17>(_sv.v());
       return Uint0::d17(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::D18>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D18>(_sv.v());
+    } else if (std::holds_alternative<D18>(_sv.v())) {
+      const auto &[u] = std::get<D18>(_sv.v());
       return Uint0::d18(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::D19>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::D19>(_sv.v());
+    } else if (std::holds_alternative<D19>(_sv.v())) {
+      const auto &[u] = std::get<D19>(_sv.v());
       return Uint0::d19(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::Da>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::Da>(_sv.v());
+    } else if (std::holds_alternative<Da>(_sv.v())) {
+      const auto &[u] = std::get<Da>(_sv.v());
       return Uint0::da(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::Db>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::Db>(_sv.v());
+    } else if (std::holds_alternative<Db>(_sv.v())) {
+      const auto &[u] = std::get<Db>(_sv.v());
       return Uint0::db(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::Dc>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::Dc>(_sv.v());
+    } else if (std::holds_alternative<Dc>(_sv.v())) {
+      const auto &[u] = std::get<Dc>(_sv.v());
       return Uint0::dc(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::Dd>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::Dd>(_sv.v());
+    } else if (std::holds_alternative<Dd>(_sv.v())) {
+      const auto &[u] = std::get<Dd>(_sv.v());
       return Uint0::dd(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint0::De>(_sv.v())) {
-      const auto &[u] = std::get<Uint0::De>(_sv.v());
+    } else if (std::holds_alternative<De>(_sv.v())) {
+      const auto &[u] = std::get<De>(_sv.v());
       return Uint0::de(crane::shared_child(u));
     } else {
-      const auto &[u] = std::get<Uint0::Df>(_sv.v());
+      const auto &[u] = std::get<Df>(_sv.v());
       return Uint0::df(crane::shared_child(u));
     }
   }
@@ -889,75 +880,73 @@ public:
   /// For conversions with binary numbers, it is easier to operate on
   /// little-endian numbers.
   Uint0 revapp0(Uint0 d_) const {
-    // Tail recursion as a loop.
     const Uint0 *cur = this;
     Uint0 cur_d_ = std::move(d_);
     while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint0::Nil0>(_sv.v())) {
+      if (std::holds_alternative<Nil0>(cur->v())) {
         return cur_d_;
-      } else if (std::holds_alternative<Uint0::D10>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D10>(_sv.v());
+      } else if (std::holds_alternative<D10>(cur->v())) {
+        const auto &[d0] = std::get<D10>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d10(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::D11>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D11>(_sv.v());
+      } else if (std::holds_alternative<D11>(cur->v())) {
+        const auto &[d0] = std::get<D11>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d11(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::D12>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D12>(_sv.v());
+      } else if (std::holds_alternative<D12>(cur->v())) {
+        const auto &[d0] = std::get<D12>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d12(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::D13>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D13>(_sv.v());
+      } else if (std::holds_alternative<D13>(cur->v())) {
+        const auto &[d0] = std::get<D13>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d13(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::D14>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D14>(_sv.v());
+      } else if (std::holds_alternative<D14>(cur->v())) {
+        const auto &[d0] = std::get<D14>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d14(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::D15>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D15>(_sv.v());
+      } else if (std::holds_alternative<D15>(cur->v())) {
+        const auto &[d0] = std::get<D15>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d15(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::D16>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D16>(_sv.v());
+      } else if (std::holds_alternative<D16>(cur->v())) {
+        const auto &[d0] = std::get<D16>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d16(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::D17>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D17>(_sv.v());
+      } else if (std::holds_alternative<D17>(cur->v())) {
+        const auto &[d0] = std::get<D17>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d17(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::D18>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D18>(_sv.v());
+      } else if (std::holds_alternative<D18>(cur->v())) {
+        const auto &[d0] = std::get<D18>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d18(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::D19>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::D19>(_sv.v());
+      } else if (std::holds_alternative<D19>(cur->v())) {
+        const auto &[d0] = std::get<D19>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::d19(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::Da>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::Da>(_sv.v());
+      } else if (std::holds_alternative<Da>(cur->v())) {
+        const auto &[d0] = std::get<Da>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::da(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::Db>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::Db>(_sv.v());
+      } else if (std::holds_alternative<Db>(cur->v())) {
+        const auto &[d0] = std::get<Db>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::db(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::Dc>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::Dc>(_sv.v());
+      } else if (std::holds_alternative<Dc>(cur->v())) {
+        const auto &[d0] = std::get<Dc>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::dc(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::Dd>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::Dd>(_sv.v());
+      } else if (std::holds_alternative<Dd>(cur->v())) {
+        const auto &[d0] = std::get<Dd>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::dd(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint0::De>(_sv.v())) {
-        const auto &[d0] = std::get<Uint0::De>(_sv.v());
+      } else if (std::holds_alternative<De>(cur->v())) {
+        const auto &[d0] = std::get<De>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::de(std::move(cur_d_));
       } else {
-        const auto &[d0] = std::get<Uint0::Df>(_sv.v());
+        const auto &[d0] = std::get<Df>(cur->v());
         cur = d0.get();
         cur_d_ = Uint0::df(std::move(cur_d_));
       }
@@ -1002,13 +991,13 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// norm : normalization of signed integers
+  /// `norm` : normalization of signed integers.
   Signed_int0 norm0() const {
-    if (std::holds_alternative<Signed_int0::Pos0>(this->v())) {
-      const auto &[d0] = std::get<Signed_int0::Pos0>(this->v());
+    if (std::holds_alternative<Pos0>(this->v())) {
+      const auto &[d0] = std::get<Pos0>(this->v());
       return Signed_int0::pos0(d0.unorm0());
     } else {
-      const auto &[d0] = std::get<Signed_int0::Neg0>(this->v());
+      const auto &[d0] = std::get<Neg0>(this->v());
       auto &&_sv0 = d0.nzhead0();
       if (std::holds_alternative<Uint0::Nil0>(_sv0.v())) {
         return Signed_int0::pos0(Uint0::d10(Uint0::nil0()));
@@ -1146,13 +1135,13 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Implementation of `NAxiomsSig` by `nat`
+/// Implementation of `NAxiomsSig` by `nat`.
 template <typename M>
 concept PrivateBitwiseSpec = true;
 
 struct Nat {
   /// This file is meant to be used as a whole module, without importing it,
-  /// leading to qualified definitions (e.g. Nat.pred)
+  /// leading to qualified definitions (e.g. Nat.pred).
   using t = uint64_t;
   static constexpr uint64_t zero = 0;
   static constexpr uint64_t one = 1;
@@ -1182,14 +1171,14 @@ struct Nat {
   static Signed_int to_int(uint64_t n);
   static Signed_int0 to_hex_int(uint64_t n);
   static Signed_int1 to_num_int(uint64_t n);
-  /// This division is linear and tail-recursive. In Nat::divmod, @p y is the
+  /// This division is linear and tail-recursive. In `Nat::divmod`, @p y is the
   /// predecessor of the actual divisor, and @p u is @p y minus the real
-  /// remainder
+  /// remainder.
   static std::pair<uint64_t, uint64_t> divmod(uint64_t x, uint64_t y,
                                               uint64_t q, uint64_t u);
   /// We use Euclid algorithm, which is normally not structural, but Rocq is now
   /// clever enough to accept this (behind modulo there is a subtraction, which
-  /// now preserves being a subterm)
+  /// now preserves being a subterm).
   static uint64_t gcd(uint64_t a, uint64_t b);
   static uint64_t square(uint64_t n);
   /// The following square root function is linear (and tail-recursive). With
@@ -1206,7 +1195,7 @@ struct Nat {
   static uint64_t sqrt(uint64_t n);
   /// This base-2 logarithm is linear and tail-recursive.
   ///
-  /// In Nat::log2_iter, we maintain the logarithm @p p of the counter @p q,
+  /// In `Nat::log2_iter`, we maintain the logarithm @p p of the counter @p q,
   /// while @p r is the distance between @p q and the next power of 2, more
   /// precisely `q + S r = 2^(S p)` and `r<2^p`. At each recursive call, @p q
   /// goes up while @p r goes down. When @p r is 0, we know that @p q has almost
@@ -1244,8 +1233,8 @@ struct Nat {
   static uint64_t shiftl(uint64_t a, uint64_t n);
   static uint64_t shiftr(uint64_t a, uint64_t n);
 
-  template <typename F0>
-  static uint64_t bitwise(F0 &&op, uint64_t n, uint64_t a, uint64_t b) {
+  template <typename F>
+  static uint64_t bitwise(F &&op, uint64_t n, uint64_t a, uint64_t b) {
     if (n == 0) {
       return 0;
     }
@@ -1259,9 +1248,9 @@ struct Nat {
   static uint64_t ldiff(uint64_t a, uint64_t b);
   static uint64_t lxor(uint64_t a, uint64_t b);
 
-  /// Recursion function
-  template <typename A, typename F1>
-  static A recursion(A x, F1 &&f0, uint64_t n) {
+  /// Recursion function.
+  template <typename A, typename F>
+  static A recursion(A x, F &&f0, uint64_t n) {
     if (n == 0) {
       return x;
     }
@@ -1274,11 +1263,11 @@ struct Nat {
   static Reflect leb_spec0(uint64_t x, uint64_t y);
   static Reflect ltb_spec0(uint64_t x, uint64_t y);
 
-  template <typename X, typename A, typename F2>
-    requires std::is_invocable_r_v<A, const F2 &, X &&, crane::fn<A(X)>>
+  template <typename X, typename A, typename F>
+    requires std::is_invocable_r_v<A, const F &, X &&, crane::fn<A(X)>>
   static A
   measure_right_induction(std::type_identity_t<crane::fn<uint64_t(X)>> f,
-                          uint64_t, F2 &&iH, const X &x) {
+                          uint64_t, F &&iH, const X &x) {
     uint64_t t0 = f(x);
     auto f0_impl = [=, f = std::move(f)](auto &_self_f0, uint64_t, X y) -> A {
       return iH(std::move(y), [=, f = f](const X &y_) {
@@ -1290,30 +1279,28 @@ struct Nat {
     return f0_impl(f0_impl, t0, std::move(y1));
   }
 
-  template <typename X, typename A, typename F0, typename F2>
-  static A measure_left_induction(F0 &&f, uint64_t _x, F2 &&iH, const X &x) {
+  template <typename X, typename A, typename F, typename G>
+  static A measure_left_induction(F &&f, uint64_t _x, G &&iH, const X &x) {
     return measure_right_induction<X, A>(f, _x, iH, x);
   }
 
-  template <typename X, typename A, typename F0>
-  static A
-  measure_induction(F0 &&f,
-                    std::type_identity_t<crane::fn<A(X, crane::fn<A(X)>)>> iH,
-                    const X &x) {
+  template <typename X, typename A, typename F>
+  static A measure_induction(
+      F &&f, const std::type_identity_t<crane::fn<A(X, crane::fn<A(X)>)>> &iH,
+      const X &x) {
     return measure_right_induction<X, A>(
         f,
         0,
-        [=, iH = std::move(iH)](const X &y, crane::fn<A(X)> iH_) {
-          return iH(y,
-                    [=, iH_ = std::move(iH_)](const X &y0) { return iH_(y0); });
+        [=, iH = iH](const X &y, const crane::fn<A(X)> &iH_) {
+          return iH(y, [=, iH_ = iH_](const X &y0) { return iH_(y0); });
         },
         x);
   }
 
   struct Private_Dec {
-    template <typename P, typename F2>
-      requires std::is_invocable_r_v<P, F2 &, uint64_t &, uint64_t, const P &>
-    static P max_case_strong(uint64_t n, uint64_t m, F2 &&compat, const P &hl,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, uint64_t &, uint64_t, const P &>
+    static P max_case_strong(uint64_t n, uint64_t m, F &&compat, const P &hl,
                              const P &hr) {
       CompareSpecT c = Datatypes::CompSpec2Type<uint64_t>(
           n, m,
@@ -1328,9 +1315,8 @@ struct Nat {
       }
     }
 
-    template <typename P, typename F2>
-    static P max_case(uint64_t n, uint64_t m, F2 &&x, const P &x0,
-                      const P &x1) {
+    template <typename P, typename F>
+    static P max_case(uint64_t n, uint64_t m, F &&x, const P &x0, const P &x1) {
       return max_case_strong<P>(
           n,
           m,
@@ -1341,9 +1327,9 @@ struct Nat {
 
     static bool max_dec(uint64_t n, uint64_t m);
 
-    template <typename P, typename F2>
-      requires std::is_invocable_r_v<P, F2 &, uint64_t &, uint64_t, const P &>
-    static P min_case_strong(uint64_t n, uint64_t m, F2 &&compat, const P &hl,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, uint64_t &, uint64_t, const P &>
+    static P min_case_strong(uint64_t n, uint64_t m, F &&compat, const P &hl,
                              const P &hr) {
       CompareSpecT c = Datatypes::CompSpec2Type<uint64_t>(
           n, m,
@@ -1358,9 +1344,8 @@ struct Nat {
       }
     }
 
-    template <typename P, typename F2>
-    static P min_case(uint64_t n, uint64_t m, F2 &&x, const P &x0,
-                      const P &x1) {
+    template <typename P, typename F>
+    static P min_case(uint64_t n, uint64_t m, F &&x, const P &x0, const P &x1) {
       return min_case_strong<P>(
           n,
           m,
@@ -1414,8 +1399,8 @@ struct Nat {
 
   static bool min_dec(uint64_t n, uint64_t m);
 
-  template <typename A, typename P, typename F0, typename F3>
-  static P iter_rect(F0 &&f, A a, P h0, F3 &&hS, uint64_t n) {
+  template <typename A, typename P, typename F, typename G>
+  static P iter_rect(F &&f, A a, P h0, G &&hS, uint64_t n) {
     if (n == 0) {
       return h0;
     }
@@ -1451,7 +1436,7 @@ struct Nat {
     static inline const crane::obj lor_spec = crane::obj();
     static inline const crane::obj lxor_spec = crane::obj();
     static inline const crane::obj div2_spec = crane::obj();
-    /// Aliases with extra dummy hypothesis, to fulfil the interface
+    /// Aliases with extra dummy hypothesis, to fulfil the interface.
     static inline const crane::obj testbit_odd_succ = crane::obj();
     static inline const crane::obj testbit_even_succ = crane::obj();
     static inline const crane::obj testbit_neg_r = crane::obj();
@@ -1474,10 +1459,10 @@ struct Nat {
   static uint64_t clearbit(uint64_t a, uint64_t n);
   static uint64_t ones(uint64_t n);
   static uint64_t lnot(uint64_t a, uint64_t n);
-  /// Additional results about Nat::Even and Nat::Odd
+  /// Additional results about `Nat::Even` and `Nat::Odd`.
   static bool Even_Odd_dec(uint64_t n);
   /// additional versions of parity predicates in `Type` useful for eliminating
-  /// into `Type`, but still with opaque proofs
+  /// into `Type`, but still with opaque proofs.
   using EvenT = uint64_t;
   using OddT = uint64_t;
   [[gnu::used]] static inline const EvenT EvenT_0 = UINT64_C(0);
@@ -1492,8 +1477,8 @@ struct Nat {
   static OddT Odd_OddT(uint64_t x);
   static Sum<EvenT, OddT> EvenT_OddT_dec(uint64_t n);
 
-  template <typename P, typename Q, typename F0, typename F2>
-  static P OddT_EvenT_rect(F0 &&hQP, const Q &hQ0, F2 &&hPQ, uint64_t n0,
+  template <typename P, typename Q, typename F, typename G>
+  static P OddT_EvenT_rect(F &&hQP, const Q &hQ0, G &&hPQ, uint64_t n0,
                            uint64_t h) {
     // Precondition: n == (2 * m + 1)
     if (n0 == 0) {
@@ -1514,9 +1499,8 @@ struct Nat {
                hPQ(n1, hO, OddT_EvenT_rect<P, Q>(hQP, hQ0, hPQ, n1, hO)));
   }
 
-  template <typename P, typename Q, typename F0, typename F2>
-  static Q EvenT_OddT_rect(F0 &&hQP, Q hQ0, F2 &&hPQ, uint64_t n0,
-                           uint64_t hES) {
+  template <typename P, typename Q, typename F, typename G>
+  static Q EvenT_OddT_rect(F &&hQP, Q hQ0, G &&hPQ, uint64_t n0, uint64_t hES) {
     // Precondition: n == (2 * m)
     if (n0 == 0) {
       return hQ0;

@@ -7,12 +7,12 @@
 #include <utility>
 #include <variant>
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -69,7 +69,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `option A` is the extension of `A` with an extra element `None`
+/// `option A` is the extension of `A` with an extra element `None`.
 template <typename A> struct Option {
   // TYPES
   struct Some {
@@ -109,7 +109,7 @@ public:
 ///
 /// Each rank-2 argument is extracted as a polymorphic function object -- a
 /// lambda with its own `template <typename>` -- because no single instantiation
-/// would do: useTwice applies the same handler at `nat` and at `bool`.
+/// would do: `useTwice` applies the same handler at `nat` and at `bool`.
 template <typename X> struct ReqA {
   // DATA
   X a0;
@@ -123,13 +123,17 @@ template <typename X> struct ReqA {
 
 /// Rank 2: applies its handler at two types, so a monomorphic argument could
 /// not stand in for it.
-template <typename F0> Option<Nat> useTwice(F0 &&f) {
+template <typename F> Option<Nat> useTwice(F &&f) {
   auto &&_sv = f(ReqA<Nat>::mka(
       Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o())))))))));
-  if (std::holds_alternative<Option<Nat>::Some>(_sv.v())) {
+  if (std::holds_alternative<Option<Nat>::None>(_sv.v())) {
+    return Option<Nat>::none();
+  } else {
     const auto &[n] = std::get<Option<Nat>::Some>(_sv.v());
     auto &&_sv0 = f(ReqA<Bool_>::mka(Bool_::TRUE_));
-    if (std::holds_alternative<Option<Bool_>::Some>(_sv0.v())) {
+    if (std::holds_alternative<Option<Bool_>::None>(_sv0.v())) {
+      return Option<Nat>::none();
+    } else {
       const auto &[b] = std::get<Option<Bool_>::Some>(_sv0.v());
       switch (b) {
       case Bool_::TRUE_: {
@@ -141,29 +145,25 @@ template <typename F0> Option<Nat> useTwice(F0 &&f) {
       default:
         std::unreachable();
       }
-    } else {
-      return Option<Nat>::none();
     }
-  } else {
-    return Option<Nat>::none();
   }
 }
 
 /// Rank 3: its own argument takes a handler.
-template <typename F0> Option<Nat> runWith(F0 &&k) {
-  return k([]<typename CraneX>(const ReqA<CraneX> &a) {
+template <typename F> Option<Nat> runWith(F &&k) {
+  return k([]<typename X>(const ReqA<X> &a) {
     const auto &[x] = a;
-    return Option<CraneX>::some(x);
+    return Option<X>::some(x);
   });
 }
 
-/// The same rank-3 shape at another result type: the handler runWith2 supplies
-/// is the same polymorphic function object, and only the consumer's result
-/// differs.
-template <typename F0> Option<Bool_> runWith2(F0 &&k) {
-  return k([]<typename CraneX>(const ReqA<CraneX> &a) {
+/// The same rank-3 shape at another result type: the handler `runWith2`
+/// supplies is the same polymorphic function object, and only the consumer's
+/// result differs.
+template <typename F> Option<Bool_> runWith2(F &&k) {
+  return k([]<typename X>(const ReqA<X> &a) {
     const auto &[x] = a;
-    return Option<CraneX>::some(x);
+    return Option<X>::some(x);
   });
 }
 

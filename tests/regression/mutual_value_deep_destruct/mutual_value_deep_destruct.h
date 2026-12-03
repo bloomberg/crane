@@ -14,7 +14,7 @@ struct MutualValueDeepDestruct {
 
   /// Same mutual-recursive ownership shape as the copy test, but this test does
   /// not copy the value. It isolates destruction: dropping a deep alternating
-  /// MutualValueDeepDestruct::a/MutualValueDeepDestruct::b value currently
+  /// `MutualValueDeepDestruct::a`/`MutualValueDeepDestruct::b` value currently
   /// recurses through the default `unique_ptr` destructor chain. The generated
   /// classes do not get an iterative mutual destructor, so leaving scope after
   /// building a deep value overflows the C++ stack.
@@ -163,26 +163,24 @@ struct MutualValueDeepDestruct {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P a_rect(P f, F1 &&f0, const a &a0) {
+  template <typename P, typename F> static P a_rect(P f, F &&f0, const a &a0) {
     if (std::holds_alternative<a::AEnd>(a0.v())) {
       return f;
-    } else {
-      const auto &[b0, b1] = std::get<a::ANode>(a0.v());
-      return f0(b0, *b1);
     }
+    const auto &[b0, b1] = std::get<a::ANode>(a0.v());
+    return f0(b0, *b1);
   }
 
-  template <typename P, typename F1> static P a_rec(P f, F1 &&f0, const a &a0) {
+  template <typename P, typename F> static P a_rec(P f, F &&f0, const a &a0) {
     return a_rect<P>(std::move(f), f0, a0);
   }
 
-  template <typename P, typename F0> static P b_rect(F0 &&f, const b &b0) {
+  template <typename P, typename F> static P b_rect(F &&f, const b &b0) {
     const auto &[a0] = std::get<b::BNode>(b0.v());
     return f(*a0);
   }
 
-  template <typename P, typename F0> static P b_rec(F0 &&f, const b &b0) {
+  template <typename P, typename F> static P b_rec(F &&f, const b &b0) {
     return b_rect<P>(f, b0);
   }
 

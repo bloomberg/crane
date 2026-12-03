@@ -5,7 +5,9 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -36,18 +38,17 @@ struct TailrecReorderProbe {
 
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
+    template <typename U>
+    mylist(const mylist<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Mynil>(
-                    _other.v())) {
+            if (std::holds_alternative<typename mylist<U>::Mynil>(_other.v())) {
               return Mynil{};
             } else {
               const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Mycons>(_other.v());
+                  std::get<typename mylist<U>::Mycons>(_other.v());
               return Mycons{
                   [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
+                    if constexpr (crane_convertible<A, const U &>) {
                       return crane_convert<A>(a0);
                     } else {
                       throw std::logic_error("unreachable: inactive "
@@ -65,6 +66,14 @@ struct TailrecReorderProbe {
 
     static mylist<A> mycons(A a0, crane::shared_child_slot<mylist<A>> a1) {
       return mylist<A>(Mycons{std::move(a0), a1.take()});
+    }
+
+    static mylist<A> of(std::initializer_list<A> xs) {
+      mylist<A> l = mylist<A>::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist<A>::mycons(x, std::move(l));
+      }
+      return l;
     }
 
     // MANIPULATORS
@@ -97,9 +106,9 @@ struct TailrecReorderProbe {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
-    // Explicit stack for the non-tail recursion of mylist_rect.
+  template <typename A, typename P, typename F>
+  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mylist<A> *m;
     };
@@ -116,9 +125,8 @@ struct TailrecReorderProbe {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [m_ptr] = std::move(std::get<_call>(_popped));
+        const mylist<A> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const mylist<A> &m = *m_ptr;
         if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
           _result = f;
         } else {
@@ -135,8 +143,8 @@ struct TailrecReorderProbe {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
     return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
@@ -152,18 +160,15 @@ struct TailrecReorderProbe {
   /// pass.
   template <typename A>
   static mylist<A> my_rev_append(const mylist<A> &l, mylist<A> acc) {
-    // Tail recursion as a loop.
     mylist<A> cur_acc = std::move(acc);
     const mylist<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename mylist<A>::Mynil>(cur_l->v())) {
-        return cur_acc;
-      } else {
-        const auto &[h, t] = std::get<typename mylist<A>::Mycons>(cur_l->v());
-        cur_acc = mylist<A>::mycons(h, std::move(cur_acc));
-        cur_l = t.get();
-      }
+    while (const auto *m =
+               std::get_if<typename mylist<A>::Mycons>(&cur_l->v())) {
+      const auto &[h, t] = *m;
+      cur_acc = mylist<A>::mycons(h, std::move(cur_acc));
+      cur_l = t.get();
     }
+    return cur_acc;
   }
 
   template <typename A> static mylist<A> my_reverse(const mylist<A> &l) {
@@ -177,10 +182,10 @@ struct TailrecReorderProbe {
   dual_accum(const mylist<uint64_t> &l, const mylist<uint64_t> &acc1,
              const mylist<uint64_t> &acc2);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, A &>
-  static uint64_t mylist_sum(F0 &&f, const mylist<A> &l) {
-    // Explicit stack for the non-tail recursion of mylist_sum.
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, A &>
+  static uint64_t mylist_sum(F &&f, const mylist<A> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mylist<A> *l;
     };
@@ -196,9 +201,8 @@ struct TailrecReorderProbe {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const mylist<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const mylist<A> &l = *l_ptr;
         if (std::holds_alternative<typename mylist<A>::Mynil>(l.v())) {
           _result = 0;
         } else {
@@ -215,22 +219,13 @@ struct TailrecReorderProbe {
     return _result;
   }
 
-  static inline const uint64_t test_rev =
-      mylist_sum<uint64_t>(
-          [](uint64_t x) { return x; },
-          my_reverse<uint64_t>(mylist<uint64_t>::mycons(
-              UINT64_C(1),
-              mylist<uint64_t>::mycons(
-                  UINT64_C(2), mylist<uint64_t>::mycons(
-                                   UINT64_C(3), mylist<uint64_t>::mynil())))));
+  static inline const uint64_t test_rev = mylist_sum<uint64_t>(
+      [](uint64_t x) { return x; },
+      my_reverse<uint64_t>(mylist<uint64_t>::of({1, 2, 3})));
   static inline const uint64_t test_dual = []() -> uint64_t {
-    auto [a, b] = dual_accum(
-        mylist<uint64_t>::mycons(
-            UINT64_C(10),
-            mylist<uint64_t>::mycons(
-                UINT64_C(20), mylist<uint64_t>::mycons(
-                                  UINT64_C(30), mylist<uint64_t>::mynil()))),
-        mylist<uint64_t>::mynil(), mylist<uint64_t>::mynil());
+    auto [a, b] =
+        dual_accum(mylist<uint64_t>::of({10, 20, 30}),
+                   mylist<uint64_t>::mynil(), mylist<uint64_t>::mynil());
     return mylist_sum<uint64_t>([](uint64_t x) { return x; }, a) +
            mylist_sum<uint64_t>([](uint64_t x) { return x; }, b);
   }();
@@ -240,12 +235,5 @@ struct TailrecReorderProbe {
                                 const mylist<uint64_t> &acc);
   static inline const uint64_t test_weave = mylist_sum<uint64_t>(
       [](uint64_t x) { return x; },
-      weave(
-          mylist<uint64_t>::mycons(
-              UINT64_C(1),
-              mylist<uint64_t>::mycons(UINT64_C(3), mylist<uint64_t>::mynil())),
-          mylist<uint64_t>::mycons(
-              UINT64_C(2),
-              mylist<uint64_t>::mycons(UINT64_C(4), mylist<uint64_t>::mynil())),
-          mylist<uint64_t>::mynil()));
+      mylist<uint64_t>::of({1, 2, 3, 4}));
 };

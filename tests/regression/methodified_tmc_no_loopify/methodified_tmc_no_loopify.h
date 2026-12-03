@@ -71,14 +71,14 @@ struct MethodifiedTmcNoLoopify {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F1> P lst_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P lst_rec(P f, F &&f0) const {
       return this->template lst_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P lst_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P lst_rect(P f, F &&f0) const {
       const lst *_self = this;
 
-      // Explicit stack for the non-tail recursion of lst_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const lst *_self;
       };
@@ -97,11 +97,10 @@ struct MethodifiedTmcNoLoopify {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<lst::Nil>(_sv.v())) {
+          if (std::holds_alternative<Nil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[n, l0] = std::get<lst::Cons>(_sv.v());
+            const auto &[n, l0] = std::get<Cons>(_self->v());
             _stack.emplace_back(_after_lst_rect{n, l0});
             _stack.emplace_back(_call{l0.get()});
           }
@@ -175,24 +174,14 @@ struct MethodifiedTmcNoLoopify {
     const variant_t &v() const { return v_; }
 
     uint64_t wdepth() const {
-      // Loop replaces the recursion; _pending counts the calls still to finish.
       std::size_t _pending = 0;
       const wrap *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<wrap::W>(_sv.v())) {
-          uint64_t _result = 0;
-          while (_pending != 0) {
-            ++_result;
-            --_pending;
-          }
-          return _result;
-        } else {
-          const auto &[x] = std::get<wrap::WW>(_sv.v());
-          ++_pending;
-          cur = x.get();
-        }
+      while (const auto *w = std::get_if<WW>(&cur->v())) {
+        const auto &[x] = *w;
+        ++_pending;
+        cur = x.get();
       }
+      return _pending;
     }
 
     wrap wraps(uint64_t n) const {
@@ -202,13 +191,12 @@ struct MethodifiedTmcNoLoopify {
       std::optional<wrap> _root{};
       std::shared_ptr<wrap> *_write = nullptr;
       while (n != 0) {
-        auto _cell = wrap::WW(nullptr);
+        auto _cell = WW(nullptr);
         wrap &_node =
             _write ? *(*_write = std::make_shared<wrap>(std::move(_cell)))
                    : _root.emplace(std::move(_cell));
-        _write = &std::get<wrap::WW>(_node.v_mut()).a0;
+        _write = &std::get<WW>(_node.v_mut()).a0;
         --n;
-        continue;
       }
       auto _value = *_self;
       (_write ? *(*_write = std::make_shared<wrap>(std::move(_value)))
@@ -216,17 +204,17 @@ struct MethodifiedTmcNoLoopify {
       return std::move(*_root);
     }
 
-    template <typename P, typename F0, typename F1>
-    P wrap_rec(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+    P wrap_rec(F &&f, G &&f0) const {
       return this->template wrap_rect<P>(f, f0);
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const lst &>
-    P wrap_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const lst &>
+    P wrap_rect(F &&f, G &&f0) const {
       const wrap *_self = this;
 
-      // Explicit stack for the non-tail recursion of wrap_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const wrap *_self;
       };
@@ -244,12 +232,11 @@ struct MethodifiedTmcNoLoopify {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<wrap::W>(_sv.v())) {
-            const auto &[l] = std::get<wrap::W>(_sv.v());
+          if (std::holds_alternative<W>(_self->v())) {
+            const auto &[l] = std::get<W>(_self->v());
             _result = f(l);
           } else {
-            const auto &[w0] = std::get<wrap::WW>(_sv.v());
+            const auto &[w0] = std::get<WW>(_self->v());
             _stack.emplace_back(_after_wrap_rect{w0});
             _stack.emplace_back(_call{w0.get()});
           }
@@ -264,5 +251,5 @@ struct MethodifiedTmcNoLoopify {
   };
 
   static inline const uint64_t deep =
-      wrap::w(lst::nil()).wraps(UINT64_C(100000)).wdepth();
+      wrap::w(lst::nil()).wraps(100000).wdepth();
 };

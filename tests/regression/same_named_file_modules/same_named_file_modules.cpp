@@ -483,42 +483,36 @@ bool Coq_Pos::leb(const Positive &x, const Positive &y) {
 std::pair<Positive, Coq_Pos::mask> Coq_Pos::sqrtrem(const Positive &p) {
   if (std::holds_alternative<Positive::XI>(p.v())) {
     const auto &[p0] = std::get<Positive::XI>(p.v());
-    const Positive &p0_value = *p0;
-    if (std::holds_alternative<Positive::XI>(p0_value.v())) {
-      const auto &[p1] = std::get<Positive::XI>(p0_value.v());
-      const Positive &p1_value = *p1;
+    if (std::holds_alternative<Positive::XI>(p0->v())) {
+      const auto &[p1] = std::get<Positive::XI>(p0->v());
       return sqrtrem_step(
           [](const Positive &x) { return Positive::xi(x); },
           [](const Positive &x) { return Positive::xi(x); },
-          sqrtrem(p1_value));
-    } else if (std::holds_alternative<Positive::XO>(p0_value.v())) {
-      const auto &[p1] = std::get<Positive::XO>(p0_value.v());
-      const Positive &p1_value = *p1;
+          sqrtrem(*p1));
+    } else if (std::holds_alternative<Positive::XO>(p0->v())) {
+      const auto &[p1] = std::get<Positive::XO>(p0->v());
       return sqrtrem_step(
           [](const Positive &x) { return Positive::xo(x); },
           [](const Positive &x) { return Positive::xi(x); },
-          sqrtrem(p1_value));
+          sqrtrem(*p1));
     } else {
       return std::make_pair(Positive::xh(),
                             mask::ispos(Positive::xo(Positive::xh())));
     }
   } else if (std::holds_alternative<Positive::XO>(p.v())) {
     const auto &[p0] = std::get<Positive::XO>(p.v());
-    const Positive &p0_value = *p0;
-    if (std::holds_alternative<Positive::XI>(p0_value.v())) {
-      const auto &[p1] = std::get<Positive::XI>(p0_value.v());
-      const Positive &p1_value = *p1;
+    if (std::holds_alternative<Positive::XI>(p0->v())) {
+      const auto &[p1] = std::get<Positive::XI>(p0->v());
       return sqrtrem_step(
           [](const Positive &x) { return Positive::xi(x); },
           [](const Positive &x) { return Positive::xo(x); },
-          sqrtrem(p1_value));
-    } else if (std::holds_alternative<Positive::XO>(p0_value.v())) {
-      const auto &[p1] = std::get<Positive::XO>(p0_value.v());
-      const Positive &p1_value = *p1;
+          sqrtrem(*p1));
+    } else if (std::holds_alternative<Positive::XO>(p0->v())) {
+      const auto &[p1] = std::get<Positive::XO>(p0->v());
       return sqrtrem_step(
           [](const Positive &x) { return Positive::xo(x); },
           [](const Positive &x) { return Positive::xo(x); },
-          sqrtrem(p1_value));
+          sqrtrem(*p1));
     } else {
       return std::make_pair(Positive::xh(), mask::ispos(Positive::xh()));
     }
@@ -532,19 +526,17 @@ Positive Coq_Pos::sqrt(const Positive &p) { return sqrtrem(p).first; }
 N Coq_Pos::Nsucc_double(const N &x) {
   if (std::holds_alternative<N::N0>(x.v())) {
     return N::npos(Positive::xh());
-  } else {
-    const auto &[p] = std::get<N::Npos>(x.v());
-    return N::npos(Positive::xi(p));
   }
+  const auto &[p] = std::get<N::Npos>(x.v());
+  return N::npos(Positive::xi(p));
 }
 
 N Coq_Pos::Ndouble(const N &n) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return N::n0();
-  } else {
-    const auto &[p] = std::get<N::Npos>(n.v());
-    return N::npos(Positive::xo(p));
   }
+  const auto &[p] = std::get<N::Npos>(n.v());
+  return N::npos(Positive::xo(p));
 }
 
 Positive Coq_Pos::lor(const Positive &p, const Positive &q) {
@@ -684,7 +676,7 @@ uint64_t Coq_Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 Positive Coq_Pos::of_succ_nat(uint64_t n) {
@@ -918,22 +910,20 @@ Positive Coq_Pos::shiftr_nat(Positive p, uint64_t n) {
 Positive Coq_Pos::shiftl(Positive p, const N &n) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return p;
-  } else {
-    const auto &[n0] = std::get<N::Npos>(n.v());
-    return iter<Positive>(
-        [](const Positive &x) { return Positive::xo(x); },
-        p,
-        n0);
   }
+  const auto &[n0] = std::get<N::Npos>(n.v());
+  return iter<Positive>(
+      [](const Positive &x) { return Positive::xo(x); },
+      p,
+      n0);
 }
 
 Positive Coq_Pos::shiftr(Positive p, const N &n) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return p;
-  } else {
-    const auto &[n0] = std::get<N::Npos>(n.v());
-    return iter<Positive>(div2, p, n0);
   }
+  const auto &[n0] = std::get<N::Npos>(n.v());
+  return iter<Positive>(div2, p, n0);
 }
 
 bool Coq_Pos::testbit_nat(const Positive &p, uint64_t n) {
@@ -954,10 +944,7 @@ bool Coq_Pos::testbit_nat(const Positive &p, uint64_t n) {
       return testbit_nat(*p0, n_);
     }
   } else {
-    if (n == 0) {
-      return true;
-    }
-    return false;
+    return n == 0;
   }
 }
 
@@ -981,9 +968,8 @@ bool Coq_Pos::testbit(const Positive &p, const N &n) {
   } else {
     if (std::holds_alternative<N::N0>(n.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 }
 
@@ -1103,107 +1089,94 @@ Positive Coq_Pos::of_hex_uint_acc(const Uint0 &d, Positive acc) {
     return acc;
   } else if (std::holds_alternative<Uint0::D10>(d.v())) {
     const auto &[l] = std::get<Uint0::D10>(d.v());
-    return of_hex_uint_acc(*l, mul(Positive::xo(Positive::xo(
-                                   Positive::xo(Positive::xo(Positive::xh())))),
-                                   std::move(acc)));
+    return of_hex_uint_acc(*l, Positive::xo(Positive::xo(
+                                   Positive::xo(Positive::xo(std::move(acc))))));
   } else if (std::holds_alternative<Uint0::D11>(d.v())) {
     const auto &[l] = std::get<Uint0::D11>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xh(),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xh(),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::D12>(d.v())) {
     const auto &[l] = std::get<Uint0::D12>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xo(Positive::xh()),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xo(Positive::xh()),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::D13>(d.v())) {
     const auto &[l] = std::get<Uint0::D13>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xi(Positive::xh()),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xi(Positive::xh()),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::D14>(d.v())) {
     const auto &[l] = std::get<Uint0::D14>(d.v());
     return of_hex_uint_acc(*l, add(Positive::xo(Positive::xo(Positive::xh())),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+                                   Positive::xo(Positive::xo(Positive::xo(
+                                       Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::D15>(d.v())) {
     const auto &[l] = std::get<Uint0::D15>(d.v());
     return of_hex_uint_acc(*l, add(Positive::xi(Positive::xo(Positive::xh())),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+                                   Positive::xo(Positive::xo(Positive::xo(
+                                       Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::D16>(d.v())) {
     const auto &[l] = std::get<Uint0::D16>(d.v());
     return of_hex_uint_acc(*l, add(Positive::xo(Positive::xi(Positive::xh())),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+                                   Positive::xo(Positive::xo(Positive::xo(
+                                       Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::D17>(d.v())) {
     const auto &[l] = std::get<Uint0::D17>(d.v());
     return of_hex_uint_acc(*l, add(Positive::xi(Positive::xi(Positive::xh())),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+                                   Positive::xo(Positive::xo(Positive::xo(
+                                       Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::D18>(d.v())) {
     const auto &[l] = std::get<Uint0::D18>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xo(
-                                   Positive::xo(Positive::xo(Positive::xh()))),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xo(Positive::xo(Positive::xo(Positive::xh()))),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::D19>(d.v())) {
     const auto &[l] = std::get<Uint0::D19>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xi(
-                                   Positive::xo(Positive::xo(Positive::xh()))),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xi(Positive::xo(Positive::xo(Positive::xh()))),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::Da>(d.v())) {
     const auto &[l] = std::get<Uint0::Da>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xo(
-                                   Positive::xi(Positive::xo(Positive::xh()))),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xo(Positive::xi(Positive::xo(Positive::xh()))),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::Db>(d.v())) {
     const auto &[l] = std::get<Uint0::Db>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xi(
-                                   Positive::xi(Positive::xo(Positive::xh()))),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xi(Positive::xi(Positive::xo(Positive::xh()))),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::Dc>(d.v())) {
     const auto &[l] = std::get<Uint0::Dc>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xo(
-                                   Positive::xo(Positive::xi(Positive::xh()))),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xo(Positive::xo(Positive::xi(Positive::xh()))),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::Dd>(d.v())) {
     const auto &[l] = std::get<Uint0::Dd>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xi(
-                                   Positive::xo(Positive::xi(Positive::xh()))),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xi(Positive::xo(Positive::xi(Positive::xh()))),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else if (std::holds_alternative<Uint0::De>(d.v())) {
     const auto &[l] = std::get<Uint0::De>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xo(
-                                   Positive::xi(Positive::xi(Positive::xh()))),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xo(Positive::xi(Positive::xi(Positive::xh()))),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   } else {
     const auto &[l] = std::get<Uint0::Df>(d.v());
-    return of_hex_uint_acc(*l, add(Positive::xi(
-                                   Positive::xi(Positive::xi(Positive::xh()))),
-                                   mul(Positive::xo(Positive::xo(Positive::xo(
-                                       Positive::xo(Positive::xh())))),
-                                       std::move(acc))));
+    return of_hex_uint_acc(
+        *l, add(Positive::xi(Positive::xi(Positive::xi(Positive::xh()))),
+                Positive::xo(
+                    Positive::xo(Positive::xo(Positive::xo(std::move(acc)))))));
   }
 }
 
@@ -1284,32 +1257,30 @@ N Coq_Pos::of_num_uint(const Uint1 &d) {
 }
 
 std::optional<Positive> Coq_Pos::of_int(const Signed_int &d) {
-  if (std::holds_alternative<Signed_int::Pos>(d.v())) {
-    const auto &[d0] = std::get<Signed_int::Pos>(d.v());
-    auto &&_sv0 = of_uint(d0);
-    if (std::holds_alternative<N::N0>(_sv0.v())) {
-      return std::optional<Positive>();
-    } else {
-      const auto &[p] = std::get<N::Npos>(_sv0.v());
-      return std::make_optional<Positive>(p);
-    }
-  } else {
+  if (std::holds_alternative<Signed_int::Neg>(d.v())) {
     return std::optional<Positive>();
+  }
+  const auto &[d0] = std::get<Signed_int::Pos>(d.v());
+  auto &&_sv0 = of_uint(d0);
+  if (std::holds_alternative<N::N0>(_sv0.v())) {
+    return std::optional<Positive>();
+  } else {
+    const auto &[p] = std::get<N::Npos>(_sv0.v());
+    return std::make_optional<Positive>(p);
   }
 }
 
 std::optional<Positive> Coq_Pos::of_hex_int(const Signed_int0 &d) {
-  if (std::holds_alternative<Signed_int0::Pos0>(d.v())) {
-    const auto &[d0] = std::get<Signed_int0::Pos0>(d.v());
-    auto &&_sv0 = of_hex_uint(d0);
-    if (std::holds_alternative<N::N0>(_sv0.v())) {
-      return std::optional<Positive>();
-    } else {
-      const auto &[p] = std::get<N::Npos>(_sv0.v());
-      return std::make_optional<Positive>(p);
-    }
-  } else {
+  if (std::holds_alternative<Signed_int0::Neg0>(d.v())) {
     return std::optional<Positive>();
+  }
+  const auto &[d0] = std::get<Signed_int0::Pos0>(d.v());
+  auto &&_sv0 = of_hex_uint(d0);
+  if (std::holds_alternative<N::N0>(_sv0.v())) {
+    return std::optional<Positive>();
+  } else {
+    const auto &[p] = std::get<N::Npos>(_sv0.v());
+    return std::make_optional<Positive>(p);
   }
 }
 
@@ -1382,10 +1353,7 @@ bool Coq_Pos::eq_dec(const Positive &p, const Positive &x0) {
     const auto &[p0] = std::get<Positive::XI>(p.v());
     if (std::holds_alternative<Positive::XI>(x0.v())) {
       const auto &[p1] = std::get<Positive::XI>(x0.v());
-      if (eq_dec(*p0, *p1)) {
-        return true;
-      }
-      return false;
+      return eq_dec(*p0, *p1);
     } else {
       return false;
     }
@@ -1393,10 +1361,7 @@ bool Coq_Pos::eq_dec(const Positive &p, const Positive &x0) {
     const auto &[p0] = std::get<Positive::XO>(p.v());
     if (std::holds_alternative<Positive::XO>(x0.v())) {
       const auto &[p1] = std::get<Positive::XO>(x0.v());
-      if (eq_dec(*p0, *p1)) {
-        return true;
-      }
-      return false;
+      return eq_dec(*p0, *p1);
     } else {
       return false;
     }
@@ -1453,12 +1418,7 @@ bool Coq_Pos::Private_Dec::max_dec(Positive n, Positive m0) {
   return max_case<bool>(
       std::move(n),
       std::move(m0),
-      [](Positive, Positive, bool h0) -> bool {
-        if (h0) {
-          return true;
-        }
-        return false;
-      },
+      [](Positive, Positive, bool h0) -> bool { return h0; },
       true,
       false);
 }
@@ -1467,12 +1427,7 @@ bool Coq_Pos::Private_Dec::min_dec(Positive n, Positive m0) {
   return min_case<bool>(
       std::move(n),
       std::move(m0),
-      [](Positive, Positive, bool h0) -> bool {
-        if (h0) {
-          return true;
-        }
-        return false;
-      },
+      [](Positive, Positive, bool h0) -> bool { return h0; },
       true,
       false);
 }

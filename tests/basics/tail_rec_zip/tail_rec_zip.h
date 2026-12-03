@@ -10,7 +10,7 @@
 #include <variant>
 
 /// `prod A B`, written `A * B`, is the product of `A` and `B`; the pair
-/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`
+/// `pair A B a b` of `a` and `b` is abbreviated `(a,b)`.
 template <typename A, typename B> struct Prod {
   // DATA
   A a0;
@@ -23,7 +23,7 @@ template <typename A, typename B> struct Prod {
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -85,7 +85,7 @@ public:
   List<A> rev() const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of rev.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -103,11 +103,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = List<A>::nil();
         } else {
-          const auto &[x, l_] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[x, l_] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_rev{x});
           _stack.emplace_back(_call{l_.get()});
         }
@@ -120,31 +119,25 @@ public:
     return _result;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -152,24 +145,19 @@ public:
 template <typename A, typename B>
 List<Prod<A, B>> better_zip(const List<A> &la, const List<B> &lb) {
   const List<Prod<A, B>> &acc = List<Prod<A, B>>::nil();
-  // Tail recursion as a loop.
   List<Prod<A, B>> cur_acc = acc;
   const List<B> *cur_lb0 = &lb;
   const List<A> *cur_la0 = &la;
-  while (true) {
-    if (std::holds_alternative<typename List<A>::Nil>(cur_la0->v())) {
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_la0->v())) {
+    const auto &[x, xs] = *c;
+    if (std::holds_alternative<typename List<B>::Nil>(cur_lb0->v())) {
       return cur_acc.rev();
-    } else {
-      const auto &[x, xs] = std::get<typename List<A>::Cons>(cur_la0->v());
-      if (std::holds_alternative<typename List<B>::Nil>(cur_lb0->v())) {
-        return cur_acc.rev();
-      } else {
-        const auto &[y, ys] = std::get<typename List<B>::Cons>(cur_lb0->v());
-        cur_acc =
-            List<Prod<A, B>>::cons(Prod<A, B>::pair(x, y), std::move(cur_acc));
-        cur_lb0 = ys.get();
-        cur_la0 = xs.get();
-      }
     }
+    const auto &[y, ys] = std::get<typename List<B>::Cons>(cur_lb0->v());
+    cur_acc =
+        List<Prod<A, B>>::cons(Prod<A, B>::pair(x, y), std::move(cur_acc));
+    cur_lb0 = ys.get();
+    cur_la0 = xs.get();
   }
+  return cur_acc.rev();
 }

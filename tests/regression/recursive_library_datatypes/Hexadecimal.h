@@ -17,15 +17,15 @@ namespace Hexadecimal {
 struct Uint;
 
 struct Little {
-  /// Successor of little-endian numbers
+  /// Successor of little-endian numbers.
   static Uint succ(const Uint &d);
-  /// Doubling little-endian numbers
+  /// Doubling little-endian numbers.
   static Uint double_(const Uint &d);
   static Uint succ_double(const Uint &d);
 };
 
 /// Unsigned integers are just lists of digits. For instance, sixteen is (D1 (D0
-/// Nil))
+/// Nil)).
 struct Uint {
   // TYPES
   struct Nil {};
@@ -324,16 +324,16 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename P, typename F1, typename F2, typename F3, typename F4,
-            typename F5, typename F6, typename F7, typename F8, typename F9,
-            typename F10, typename F11, typename F12, typename F13,
-            typename F14, typename F15, typename F16>
-  P uint_rect(P f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5,
-              F7 &&f6, F8 &&f7, F9 &&f8, F10 &&f9, F11 &&f10, F12 &&f11,
-              F13 &&f12, F14 &&f13, F15 &&f14, F16 &&f15) const {
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J, typename K, typename L, typename M, typename N,
+            typename O, typename Q, typename R, typename S, typename T,
+            typename U, typename V>
+  P uint_rect(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4, K &&f5, L &&f6,
+              M &&f7, N &&f8, O &&f9, Q &&f10, R &&f11, S &&f12, T &&f13,
+              U &&f14, V &&f15) const {
     const Uint *_self = this;
 
-    // Explicit stack for the non-tail recursion of uint_rect.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const Uint *_self;
     };
@@ -417,71 +417,70 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<Uint::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = f;
-        } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D0>(_sv.v());
+        } else if (std::holds_alternative<D0>(_self->v())) {
+          const auto &[u0] = std::get<D0>(_self->v());
           _stack.emplace_back(_after_uint_rect{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D1>(_sv.v());
+        } else if (std::holds_alternative<D1>(_self->v())) {
+          const auto &[u0] = std::get<D1>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_D1{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D2>(_sv.v());
+        } else if (std::holds_alternative<D2>(_self->v())) {
+          const auto &[u0] = std::get<D2>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_D2{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D3>(_sv.v());
+        } else if (std::holds_alternative<D3>(_self->v())) {
+          const auto &[u0] = std::get<D3>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_D3{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D4>(_sv.v());
+        } else if (std::holds_alternative<D4>(_self->v())) {
+          const auto &[u0] = std::get<D4>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_D4{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D5>(_sv.v());
+        } else if (std::holds_alternative<D5>(_self->v())) {
+          const auto &[u0] = std::get<D5>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_D5{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D6>(_sv.v());
+        } else if (std::holds_alternative<D6>(_self->v())) {
+          const auto &[u0] = std::get<D6>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_D6{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D7>(_sv.v());
+        } else if (std::holds_alternative<D7>(_self->v())) {
+          const auto &[u0] = std::get<D7>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_D7{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D8>(_sv.v());
+        } else if (std::holds_alternative<D8>(_self->v())) {
+          const auto &[u0] = std::get<D8>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_D8{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::D9>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::D9>(_sv.v());
+        } else if (std::holds_alternative<D9>(_self->v())) {
+          const auto &[u0] = std::get<D9>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_D9{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::Da>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::Da>(_sv.v());
+        } else if (std::holds_alternative<Da>(_self->v())) {
+          const auto &[u0] = std::get<Da>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_Da{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::Db>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::Db>(_sv.v());
+        } else if (std::holds_alternative<Db>(_self->v())) {
+          const auto &[u0] = std::get<Db>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_Db{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::Dc>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::Dc>(_sv.v());
+        } else if (std::holds_alternative<Dc>(_self->v())) {
+          const auto &[u0] = std::get<Dc>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_Dc{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::Dd>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::Dd>(_sv.v());
+        } else if (std::holds_alternative<Dd>(_self->v())) {
+          const auto &[u0] = std::get<Dd>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_Dd{u0});
           _stack.emplace_back(_call{u0.get()});
-        } else if (std::holds_alternative<Uint::De>(_sv.v())) {
-          const auto &[u0] = std::get<Uint::De>(_sv.v());
+        } else if (std::holds_alternative<De>(_self->v())) {
+          const auto &[u0] = std::get<De>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_De{u0});
           _stack.emplace_back(_call{u0.get()});
         } else {
-          const auto &[u0] = std::get<Uint::Df>(_sv.v());
+          const auto &[u0] = std::get<Df>(_self->v());
           _stack.emplace_back(_after_uint_rect_in_Df{u0});
           _stack.emplace_back(_call{u0.get()});
         }
@@ -554,169 +553,167 @@ public:
     return _result;
   }
 
-  template <typename P, typename F1, typename F2, typename F3, typename F4,
-            typename F5, typename F6, typename F7, typename F8, typename F9,
-            typename F10, typename F11, typename F12, typename F13,
-            typename F14, typename F15, typename F16>
-  P uint_rec(P f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3, F5 &&f4, F6 &&f5, F7 &&f6,
-             F8 &&f7, F9 &&f8, F10 &&f9, F11 &&f10, F12 &&f11, F13 &&f12,
-             F14 &&f13, F15 &&f14, F16 &&f15) const {
+  template <typename P, typename F, typename G, typename H, typename I,
+            typename J, typename K, typename L, typename M, typename N,
+            typename O, typename Q, typename R, typename S, typename T,
+            typename U, typename V>
+  P uint_rec(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4, K &&f5, L &&f6,
+             M &&f7, N &&f8, O &&f9, Q &&f10, R &&f11, S &&f12, T &&f13,
+             U &&f14, V &&f15) const {
     return this->template uint_rect<P>(std::move(f), f0, f1, f2, f3, f4, f5, f6,
                                        f7, f8, f9, f10, f11, f12, f13, f14,
                                        f15);
   }
 
   bool uint_beq(const Uint &y) const {
-    // Tail recursion as a loop.
     const Uint *cur = this;
     const Uint *cur_y = &y;
     while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint::Nil>(_sv.v())) {
-        if (std::holds_alternative<Uint::Nil>(cur_y->v())) {
+      if (std::holds_alternative<Nil>(cur->v())) {
+        if (std::holds_alternative<Nil>(cur_y->v())) {
           return true;
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D0>(_sv.v());
-        if (std::holds_alternative<Uint::D0>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D0>(cur_y->v());
+      } else if (std::holds_alternative<D0>(cur->v())) {
+        const auto &[x0] = std::get<D0>(cur->v());
+        if (std::holds_alternative<D0>(cur_y->v())) {
+          const auto &[x1] = std::get<D0>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D1>(_sv.v());
-        if (std::holds_alternative<Uint::D1>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D1>(cur_y->v());
+      } else if (std::holds_alternative<D1>(cur->v())) {
+        const auto &[x0] = std::get<D1>(cur->v());
+        if (std::holds_alternative<D1>(cur_y->v())) {
+          const auto &[x1] = std::get<D1>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D2>(_sv.v());
-        if (std::holds_alternative<Uint::D2>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D2>(cur_y->v());
+      } else if (std::holds_alternative<D2>(cur->v())) {
+        const auto &[x0] = std::get<D2>(cur->v());
+        if (std::holds_alternative<D2>(cur_y->v())) {
+          const auto &[x1] = std::get<D2>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D3>(_sv.v());
-        if (std::holds_alternative<Uint::D3>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D3>(cur_y->v());
+      } else if (std::holds_alternative<D3>(cur->v())) {
+        const auto &[x0] = std::get<D3>(cur->v());
+        if (std::holds_alternative<D3>(cur_y->v())) {
+          const auto &[x1] = std::get<D3>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D4>(_sv.v());
-        if (std::holds_alternative<Uint::D4>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D4>(cur_y->v());
+      } else if (std::holds_alternative<D4>(cur->v())) {
+        const auto &[x0] = std::get<D4>(cur->v());
+        if (std::holds_alternative<D4>(cur_y->v())) {
+          const auto &[x1] = std::get<D4>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D5>(_sv.v());
-        if (std::holds_alternative<Uint::D5>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D5>(cur_y->v());
+      } else if (std::holds_alternative<D5>(cur->v())) {
+        const auto &[x0] = std::get<D5>(cur->v());
+        if (std::holds_alternative<D5>(cur_y->v())) {
+          const auto &[x1] = std::get<D5>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D6>(_sv.v());
-        if (std::holds_alternative<Uint::D6>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D6>(cur_y->v());
+      } else if (std::holds_alternative<D6>(cur->v())) {
+        const auto &[x0] = std::get<D6>(cur->v());
+        if (std::holds_alternative<D6>(cur_y->v())) {
+          const auto &[x1] = std::get<D6>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D7>(_sv.v());
-        if (std::holds_alternative<Uint::D7>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D7>(cur_y->v());
+      } else if (std::holds_alternative<D7>(cur->v())) {
+        const auto &[x0] = std::get<D7>(cur->v());
+        if (std::holds_alternative<D7>(cur_y->v())) {
+          const auto &[x1] = std::get<D7>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D8>(_sv.v());
-        if (std::holds_alternative<Uint::D8>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D8>(cur_y->v());
+      } else if (std::holds_alternative<D8>(cur->v())) {
+        const auto &[x0] = std::get<D8>(cur->v());
+        if (std::holds_alternative<D8>(cur_y->v())) {
+          const auto &[x1] = std::get<D8>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::D9>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::D9>(_sv.v());
-        if (std::holds_alternative<Uint::D9>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::D9>(cur_y->v());
+      } else if (std::holds_alternative<D9>(cur->v())) {
+        const auto &[x0] = std::get<D9>(cur->v());
+        if (std::holds_alternative<D9>(cur_y->v())) {
+          const auto &[x1] = std::get<D9>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::Da>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::Da>(_sv.v());
-        if (std::holds_alternative<Uint::Da>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::Da>(cur_y->v());
+      } else if (std::holds_alternative<Da>(cur->v())) {
+        const auto &[x0] = std::get<Da>(cur->v());
+        if (std::holds_alternative<Da>(cur_y->v())) {
+          const auto &[x1] = std::get<Da>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::Db>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::Db>(_sv.v());
-        if (std::holds_alternative<Uint::Db>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::Db>(cur_y->v());
+      } else if (std::holds_alternative<Db>(cur->v())) {
+        const auto &[x0] = std::get<Db>(cur->v());
+        if (std::holds_alternative<Db>(cur_y->v())) {
+          const auto &[x1] = std::get<Db>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::Dc>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::Dc>(_sv.v());
-        if (std::holds_alternative<Uint::Dc>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::Dc>(cur_y->v());
+      } else if (std::holds_alternative<Dc>(cur->v())) {
+        const auto &[x0] = std::get<Dc>(cur->v());
+        if (std::holds_alternative<Dc>(cur_y->v())) {
+          const auto &[x1] = std::get<Dc>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::Dd>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::Dd>(_sv.v());
-        if (std::holds_alternative<Uint::Dd>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::Dd>(cur_y->v());
+      } else if (std::holds_alternative<Dd>(cur->v())) {
+        const auto &[x0] = std::get<Dd>(cur->v());
+        if (std::holds_alternative<Dd>(cur_y->v())) {
+          const auto &[x1] = std::get<Dd>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
-      } else if (std::holds_alternative<Uint::De>(_sv.v())) {
-        const auto &[x0] = std::get<Uint::De>(_sv.v());
-        if (std::holds_alternative<Uint::De>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::De>(cur_y->v());
+      } else if (std::holds_alternative<De>(cur->v())) {
+        const auto &[x0] = std::get<De>(cur->v());
+        if (std::holds_alternative<De>(cur_y->v())) {
+          const auto &[x1] = std::get<De>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
           return false;
         }
       } else {
-        const auto &[x0] = std::get<Uint::Df>(_sv.v());
-        if (std::holds_alternative<Uint::Df>(cur_y->v())) {
-          const auto &[x1] = std::get<Uint::Df>(cur_y->v());
+        const auto &[x0] = std::get<Df>(cur->v());
+        if (std::holds_alternative<Df>(cur_y->v())) {
+          const auto &[x1] = std::get<Df>(cur_y->v());
           cur = x0.get();
           cur_y = x1.get();
         } else {
@@ -734,101 +731,89 @@ public:
     } else {
       h = false;
     }
-    if (h) {
-      return true;
-    }
-    return false;
+    return h;
   }
 
   uint64_t nb_digits() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const Uint *cur = this;
     while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D0>(_sv.v());
+      if (std::holds_alternative<Nil>(cur->v())) {
+        return _pending;
+      } else if (std::holds_alternative<D0>(cur->v())) {
+        const auto &[d0] = std::get<D0>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D1>(_sv.v());
+      } else if (std::holds_alternative<D1>(cur->v())) {
+        const auto &[d0] = std::get<D1>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D2>(_sv.v());
+      } else if (std::holds_alternative<D2>(cur->v())) {
+        const auto &[d0] = std::get<D2>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D3>(_sv.v());
+      } else if (std::holds_alternative<D3>(cur->v())) {
+        const auto &[d0] = std::get<D3>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D4>(_sv.v());
+      } else if (std::holds_alternative<D4>(cur->v())) {
+        const auto &[d0] = std::get<D4>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D5>(_sv.v());
+      } else if (std::holds_alternative<D5>(cur->v())) {
+        const auto &[d0] = std::get<D5>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D6>(_sv.v());
+      } else if (std::holds_alternative<D6>(cur->v())) {
+        const auto &[d0] = std::get<D6>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D7>(_sv.v());
+      } else if (std::holds_alternative<D7>(cur->v())) {
+        const auto &[d0] = std::get<D7>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D8>(_sv.v());
+      } else if (std::holds_alternative<D8>(cur->v())) {
+        const auto &[d0] = std::get<D8>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::D9>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D9>(_sv.v());
+      } else if (std::holds_alternative<D9>(cur->v())) {
+        const auto &[d0] = std::get<D9>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::Da>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Da>(_sv.v());
+      } else if (std::holds_alternative<Da>(cur->v())) {
+        const auto &[d0] = std::get<Da>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::Db>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Db>(_sv.v());
+      } else if (std::holds_alternative<Db>(cur->v())) {
+        const auto &[d0] = std::get<Db>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::Dc>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Dc>(_sv.v());
+      } else if (std::holds_alternative<Dc>(cur->v())) {
+        const auto &[d0] = std::get<Dc>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::Dd>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Dd>(_sv.v());
+      } else if (std::holds_alternative<Dd>(cur->v())) {
+        const auto &[d0] = std::get<Dd>(cur->v());
         ++_pending;
         cur = d0.get();
-      } else if (std::holds_alternative<Uint::De>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::De>(_sv.v());
+      } else if (std::holds_alternative<De>(cur->v())) {
+        const auto &[d0] = std::get<De>(cur->v());
         ++_pending;
         cur = d0.get();
       } else {
-        const auto &[d0] = std::get<Uint::Df>(_sv.v());
+        const auto &[d0] = std::get<Df>(cur->v());
         ++_pending;
         cur = d0.get();
       }
     }
   }
 
-  /// nzhead removes all head zero digits
+  /// `nzhead` removes all head zero digits.
   Uint nzhead() const {
-    // Tail recursion as a loop.
     const Uint *cur = this;
     while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint::D0>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D0>(_sv.v());
+      if (std::holds_alternative<D0>(cur->v())) {
+        const auto &[d0] = std::get<D0>(cur->v());
         cur = d0.get();
       } else {
         return *cur;
@@ -836,58 +821,58 @@ public:
     }
   }
 
-  /// unorm : normalization of unsigned integers
+  /// `unorm` : normalization of unsigned integers.
   Uint unorm() const {
     auto &&_sv = this->nzhead();
-    if (std::holds_alternative<Uint::Nil>(_sv.v())) {
+    if (std::holds_alternative<Nil>(_sv.v())) {
       return Uint::d0(Uint::nil());
-    } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D0>(_sv.v());
+    } else if (std::holds_alternative<D0>(_sv.v())) {
+      const auto &[u] = std::get<D0>(_sv.v());
       return Uint::d0(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D1>(_sv.v());
+    } else if (std::holds_alternative<D1>(_sv.v())) {
+      const auto &[u] = std::get<D1>(_sv.v());
       return Uint::d1(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D2>(_sv.v());
+    } else if (std::holds_alternative<D2>(_sv.v())) {
+      const auto &[u] = std::get<D2>(_sv.v());
       return Uint::d2(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D3>(_sv.v());
+    } else if (std::holds_alternative<D3>(_sv.v())) {
+      const auto &[u] = std::get<D3>(_sv.v());
       return Uint::d3(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D4>(_sv.v());
+    } else if (std::holds_alternative<D4>(_sv.v())) {
+      const auto &[u] = std::get<D4>(_sv.v());
       return Uint::d4(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D5>(_sv.v());
+    } else if (std::holds_alternative<D5>(_sv.v())) {
+      const auto &[u] = std::get<D5>(_sv.v());
       return Uint::d5(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D6>(_sv.v());
+    } else if (std::holds_alternative<D6>(_sv.v())) {
+      const auto &[u] = std::get<D6>(_sv.v());
       return Uint::d6(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D7>(_sv.v());
+    } else if (std::holds_alternative<D7>(_sv.v())) {
+      const auto &[u] = std::get<D7>(_sv.v());
       return Uint::d7(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D8>(_sv.v());
+    } else if (std::holds_alternative<D8>(_sv.v())) {
+      const auto &[u] = std::get<D8>(_sv.v());
       return Uint::d8(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::D9>(_sv.v())) {
-      const auto &[u] = std::get<Uint::D9>(_sv.v());
+    } else if (std::holds_alternative<D9>(_sv.v())) {
+      const auto &[u] = std::get<D9>(_sv.v());
       return Uint::d9(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::Da>(_sv.v())) {
-      const auto &[u] = std::get<Uint::Da>(_sv.v());
+    } else if (std::holds_alternative<Da>(_sv.v())) {
+      const auto &[u] = std::get<Da>(_sv.v());
       return Uint::da(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::Db>(_sv.v())) {
-      const auto &[u] = std::get<Uint::Db>(_sv.v());
+    } else if (std::holds_alternative<Db>(_sv.v())) {
+      const auto &[u] = std::get<Db>(_sv.v());
       return Uint::db(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::Dc>(_sv.v())) {
-      const auto &[u] = std::get<Uint::Dc>(_sv.v());
+    } else if (std::holds_alternative<Dc>(_sv.v())) {
+      const auto &[u] = std::get<Dc>(_sv.v());
       return Uint::dc(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::Dd>(_sv.v())) {
-      const auto &[u] = std::get<Uint::Dd>(_sv.v());
+    } else if (std::holds_alternative<Dd>(_sv.v())) {
+      const auto &[u] = std::get<Dd>(_sv.v());
       return Uint::dd(crane::shared_child(u));
-    } else if (std::holds_alternative<Uint::De>(_sv.v())) {
-      const auto &[u] = std::get<Uint::De>(_sv.v());
+    } else if (std::holds_alternative<De>(_sv.v())) {
+      const auto &[u] = std::get<De>(_sv.v());
       return Uint::de(crane::shared_child(u));
     } else {
-      const auto &[u] = std::get<Uint::Df>(_sv.v());
+      const auto &[u] = std::get<Df>(_sv.v());
       return Uint::df(crane::shared_child(u));
     }
   }
@@ -895,75 +880,73 @@ public:
   /// For conversions with binary numbers, it is easier to operate on
   /// little-endian numbers.
   Uint revapp(Uint d_) const {
-    // Tail recursion as a loop.
     const Uint *cur = this;
     Uint cur_d_ = std::move(d_);
     while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint::Nil>(_sv.v())) {
+      if (std::holds_alternative<Nil>(cur->v())) {
         return cur_d_;
-      } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D0>(_sv.v());
+      } else if (std::holds_alternative<D0>(cur->v())) {
+        const auto &[d0] = std::get<D0>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d0(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D1>(_sv.v());
+      } else if (std::holds_alternative<D1>(cur->v())) {
+        const auto &[d0] = std::get<D1>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d1(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D2>(_sv.v());
+      } else if (std::holds_alternative<D2>(cur->v())) {
+        const auto &[d0] = std::get<D2>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d2(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D3>(_sv.v());
+      } else if (std::holds_alternative<D3>(cur->v())) {
+        const auto &[d0] = std::get<D3>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d3(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D4>(_sv.v());
+      } else if (std::holds_alternative<D4>(cur->v())) {
+        const auto &[d0] = std::get<D4>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d4(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D5>(_sv.v());
+      } else if (std::holds_alternative<D5>(cur->v())) {
+        const auto &[d0] = std::get<D5>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d5(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D6>(_sv.v());
+      } else if (std::holds_alternative<D6>(cur->v())) {
+        const auto &[d0] = std::get<D6>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d6(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D7>(_sv.v());
+      } else if (std::holds_alternative<D7>(cur->v())) {
+        const auto &[d0] = std::get<D7>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d7(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D8>(_sv.v());
+      } else if (std::holds_alternative<D8>(cur->v())) {
+        const auto &[d0] = std::get<D8>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d8(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::D9>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D9>(_sv.v());
+      } else if (std::holds_alternative<D9>(cur->v())) {
+        const auto &[d0] = std::get<D9>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::d9(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::Da>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Da>(_sv.v());
+      } else if (std::holds_alternative<Da>(cur->v())) {
+        const auto &[d0] = std::get<Da>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::da(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::Db>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Db>(_sv.v());
+      } else if (std::holds_alternative<Db>(cur->v())) {
+        const auto &[d0] = std::get<Db>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::db(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::Dc>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Dc>(_sv.v());
+      } else if (std::holds_alternative<Dc>(cur->v())) {
+        const auto &[d0] = std::get<Dc>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::dc(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::Dd>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Dd>(_sv.v());
+      } else if (std::holds_alternative<Dd>(cur->v())) {
+        const auto &[d0] = std::get<Dd>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::dd(std::move(cur_d_));
-      } else if (std::holds_alternative<Uint::De>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::De>(_sv.v());
+      } else if (std::holds_alternative<De>(cur->v())) {
+        const auto &[d0] = std::get<De>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::de(std::move(cur_d_));
       } else {
-        const auto &[d0] = std::get<Uint::Df>(_sv.v());
+        const auto &[d0] = std::get<Df>(cur->v());
         cur = d0.get();
         cur_d_ = Uint::df(std::move(cur_d_));
       }
@@ -974,13 +957,13 @@ public:
 
   Uint app(Uint d_) const { return this->rev().revapp(std::move(d_)); }
 
-  /// nztail removes all trailing zero digits and return both the result and the
-  /// number of removed digits.
+  /// `nztail` removes all trailing zero digits and return both the result and
+  /// the number of removed digits.
   std::pair<Uint, uint64_t> nztail() const {
     auto aux_impl =
         [](auto &_self_aux, const Uint &d_rev) -> std::pair<Uint, uint64_t> {
-          if (std::holds_alternative<Uint::D0>(d_rev.v())) {
-            const auto &[d_rev0] = std::get<Uint::D0>(d_rev.v());
+          if (std::holds_alternative<D0>(d_rev.v())) {
+            const auto &[d_rev0] = std::get<D0>(d_rev.v());
             auto [r, n] = _self_aux(_self_aux, *d_rev0);
             return std::make_pair(std::move(r), n + 1);
           } else {
@@ -997,75 +980,73 @@ public:
   /// `del_head n d` removes @p n digits at beginning of `d` or returns `zero`
   /// if `d` has less than @p n digits.
   Uint del_head(uint64_t n) const {
-    // Tail recursion as a loop.
     const Uint *cur = this;
     while (n != 0) {
       uint64_t n0 = n - 1;
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Uint::Nil>(_sv.v())) {
+      if (std::holds_alternative<Nil>(cur->v())) {
         return Uint::d0(Uint::nil());
-      } else if (std::holds_alternative<Uint::D0>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D0>(_sv.v());
+      } else if (std::holds_alternative<D0>(cur->v())) {
+        const auto &[d0] = std::get<D0>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::D1>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D1>(_sv.v());
+      } else if (std::holds_alternative<D1>(cur->v())) {
+        const auto &[d0] = std::get<D1>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::D2>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D2>(_sv.v());
+      } else if (std::holds_alternative<D2>(cur->v())) {
+        const auto &[d0] = std::get<D2>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::D3>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D3>(_sv.v());
+      } else if (std::holds_alternative<D3>(cur->v())) {
+        const auto &[d0] = std::get<D3>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::D4>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D4>(_sv.v());
+      } else if (std::holds_alternative<D4>(cur->v())) {
+        const auto &[d0] = std::get<D4>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::D5>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D5>(_sv.v());
+      } else if (std::holds_alternative<D5>(cur->v())) {
+        const auto &[d0] = std::get<D5>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::D6>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D6>(_sv.v());
+      } else if (std::holds_alternative<D6>(cur->v())) {
+        const auto &[d0] = std::get<D6>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::D7>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D7>(_sv.v());
+      } else if (std::holds_alternative<D7>(cur->v())) {
+        const auto &[d0] = std::get<D7>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::D8>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D8>(_sv.v());
+      } else if (std::holds_alternative<D8>(cur->v())) {
+        const auto &[d0] = std::get<D8>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::D9>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::D9>(_sv.v());
+      } else if (std::holds_alternative<D9>(cur->v())) {
+        const auto &[d0] = std::get<D9>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::Da>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Da>(_sv.v());
+      } else if (std::holds_alternative<Da>(cur->v())) {
+        const auto &[d0] = std::get<Da>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::Db>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Db>(_sv.v());
+      } else if (std::holds_alternative<Db>(cur->v())) {
+        const auto &[d0] = std::get<Db>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::Dc>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Dc>(_sv.v());
+      } else if (std::holds_alternative<Dc>(cur->v())) {
+        const auto &[d0] = std::get<Dc>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::Dd>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::Dd>(_sv.v());
+      } else if (std::holds_alternative<Dd>(cur->v())) {
+        const auto &[d0] = std::get<Dd>(cur->v());
         cur = d0.get();
         n = n0;
-      } else if (std::holds_alternative<Uint::De>(_sv.v())) {
-        const auto &[d0] = std::get<Uint::De>(_sv.v());
+      } else if (std::holds_alternative<De>(cur->v())) {
+        const auto &[d0] = std::get<De>(cur->v());
         cur = d0.get();
         n = n0;
       } else {
-        const auto &[d0] = std::get<Uint::Df>(_sv.v());
+        const auto &[d0] = std::get<Df>(cur->v());
         cur = d0.get();
         n = n0;
       }
@@ -1114,20 +1095,20 @@ public:
   const variant_t &v() const { return v_; }
 
   bool signed_int_beq(const Signed_int &y) const {
-    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
-      const auto &[d] = std::get<Signed_int::Pos>(this->v());
-      if (std::holds_alternative<Signed_int::Pos>(y.v())) {
-        const auto &[d0] = std::get<Signed_int::Pos>(y.v());
-        return d.uint_beq(d0);
-      } else {
+    if (std::holds_alternative<Pos>(this->v())) {
+      const auto &[d] = std::get<Pos>(this->v());
+      if (std::holds_alternative<Neg>(y.v())) {
         return false;
+      } else {
+        const auto &[d0] = std::get<Pos>(y.v());
+        return d.uint_beq(d0);
       }
     } else {
-      const auto &[d] = std::get<Signed_int::Neg>(this->v());
-      if (std::holds_alternative<Signed_int::Pos>(y.v())) {
+      const auto &[d] = std::get<Neg>(this->v());
+      if (std::holds_alternative<Pos>(y.v())) {
         return false;
       } else {
-        const auto &[d0] = std::get<Signed_int::Neg>(y.v());
+        const auto &[d0] = std::get<Neg>(y.v());
         return d.uint_beq(d0);
       }
     }
@@ -1141,19 +1122,16 @@ public:
     } else {
       h = false;
     }
-    if (h) {
-      return true;
-    }
-    return false;
+    return h;
   }
 
-  /// norm : normalization of signed integers
+  /// `norm` : normalization of signed integers.
   Signed_int norm() const {
-    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
-      const auto &[d0] = std::get<Signed_int::Pos>(this->v());
+    if (std::holds_alternative<Pos>(this->v())) {
+      const auto &[d0] = std::get<Pos>(this->v());
       return Signed_int::pos(d0.unorm());
     } else {
-      const auto &[d0] = std::get<Signed_int::Neg>(this->v());
+      const auto &[d0] = std::get<Neg>(this->v());
       auto &&_sv0 = d0.nzhead();
       if (std::holds_alternative<Uint::Nil>(_sv0.v())) {
         return Signed_int::pos(Uint::d0(Uint::nil()));
@@ -1212,63 +1190,63 @@ public:
   /// A few easy operations. For more advanced computations, use the conversions
   /// with other Rocq numeral datatypes (e.g. Z) and the operations on them.
   Signed_int opp() const {
-    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
-      const auto &[d0] = std::get<Signed_int::Pos>(this->v());
+    if (std::holds_alternative<Pos>(this->v())) {
+      const auto &[d0] = std::get<Pos>(this->v());
       return Signed_int::neg(d0);
     } else {
-      const auto &[d0] = std::get<Signed_int::Neg>(this->v());
+      const auto &[d0] = std::get<Neg>(this->v());
       return Signed_int::pos(d0);
     }
   }
 
   Uint abs() const {
-    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
-      const auto &[d0] = std::get<Signed_int::Pos>(this->v());
+    if (std::holds_alternative<Pos>(this->v())) {
+      const auto &[d0] = std::get<Pos>(this->v());
       return d0;
     } else {
-      const auto &[d0] = std::get<Signed_int::Neg>(this->v());
+      const auto &[d0] = std::get<Neg>(this->v());
       return d0;
     }
   }
 
   Signed_int app_int(Uint d2) const {
-    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
-      const auto &[d3] = std::get<Signed_int::Pos>(this->v());
+    if (std::holds_alternative<Pos>(this->v())) {
+      const auto &[d3] = std::get<Pos>(this->v());
       return Signed_int::pos(d3.app(std::move(d2)));
     } else {
-      const auto &[d3] = std::get<Signed_int::Neg>(this->v());
+      const auto &[d3] = std::get<Neg>(this->v());
       return Signed_int::neg(d3.app(std::move(d2)));
     }
   }
 
   std::pair<Signed_int, uint64_t> nztail_int() const {
-    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
-      const auto &[d0] = std::get<Signed_int::Pos>(this->v());
+    if (std::holds_alternative<Pos>(this->v())) {
+      const auto &[d0] = std::get<Pos>(this->v());
       auto [r, n] = d0.nztail();
       return std::make_pair(Signed_int::pos(std::move(r)), n);
     } else {
-      const auto &[d0] = std::get<Signed_int::Neg>(this->v());
+      const auto &[d0] = std::get<Neg>(this->v());
       auto [r, n] = d0.nztail();
       return std::make_pair(Signed_int::neg(std::move(r)), n);
     }
   }
 
   Uint del_head_int(uint64_t n) const {
-    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
-      const auto &[d0] = std::get<Signed_int::Pos>(this->v());
+    if (std::holds_alternative<Pos>(this->v())) {
+      const auto &[d0] = std::get<Pos>(this->v());
       return d0.del_head(n);
     } else {
-      const auto &[d0] = std::get<Signed_int::Neg>(this->v());
+      const auto &[d0] = std::get<Neg>(this->v());
       return d0.del_head(n);
     }
   }
 
   Signed_int del_tail_int(uint64_t n) const {
-    if (std::holds_alternative<Signed_int::Pos>(this->v())) {
-      const auto &[d0] = std::get<Signed_int::Pos>(this->v());
+    if (std::holds_alternative<Pos>(this->v())) {
+      const auto &[d0] = std::get<Pos>(this->v());
       return Signed_int::pos(d0.del_tail(n));
     } else {
-      const auto &[d0] = std::get<Signed_int::Neg>(this->v());
+      const auto &[d0] = std::get<Neg>(this->v());
       return Signed_int::neg(d0.del_tail(n));
     }
   }
@@ -1322,20 +1300,20 @@ public:
   const variant_t &v() const { return v_; }
 
   bool hexadecimal_beq(const Hexadecimal &y) const {
-    if (std::holds_alternative<Hexadecimal::Hexadecimal0>(this->v())) {
-      const auto &[i, f] = std::get<Hexadecimal::Hexadecimal0>(this->v());
-      if (std::holds_alternative<Hexadecimal::Hexadecimal0>(y.v())) {
-        const auto &[i0, f0] = std::get<Hexadecimal::Hexadecimal0>(y.v());
-        return i.signed_int_beq(i0) && f.uint_beq(f0);
-      } else {
+    if (std::holds_alternative<Hexadecimal0>(this->v())) {
+      const auto &[i, f] = std::get<Hexadecimal0>(this->v());
+      if (std::holds_alternative<HexadecimalExp>(y.v())) {
         return false;
+      } else {
+        const auto &[i0, f0] = std::get<Hexadecimal0>(y.v());
+        return i.signed_int_beq(i0) && f.uint_beq(f0);
       }
     } else {
-      const auto &[i, f, e] = std::get<Hexadecimal::HexadecimalExp>(this->v());
-      if (std::holds_alternative<Hexadecimal::Hexadecimal0>(y.v())) {
+      const auto &[i, f, e] = std::get<HexadecimalExp>(this->v());
+      if (std::holds_alternative<Hexadecimal0>(y.v())) {
         return false;
       } else {
-        const auto &[i0, f0, e0] = std::get<Hexadecimal::HexadecimalExp>(y.v());
+        const auto &[i0, f0, e0] = std::get<HexadecimalExp>(y.v());
         return i.signed_int_beq(i0) && f.uint_beq(f0) && e.signed_int_beq(e0);
       }
     }
@@ -1349,10 +1327,7 @@ public:
     } else {
       h = false;
     }
-    if (h) {
-      return true;
-    }
-    return false;
+    return h;
   }
 };
 } // namespace Hexadecimal

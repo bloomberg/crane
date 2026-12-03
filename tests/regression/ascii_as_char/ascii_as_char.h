@@ -5,7 +5,9 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -45,7 +47,7 @@ struct AsciiAsChar {
   static bool check();
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -107,11 +109,11 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -186,9 +188,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way, by extending
-/// the positive datatype with a zero. Numbers in N will also be denoted using a
-/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// `N` is a datatype representing natural numbers in a binary way, by extending
+/// the `positive` datatype with a zero. Numbers in `N` will also be denoted
+/// using a decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`.
 struct N {
   // TYPES
   struct N0 {};
@@ -223,10 +225,10 @@ public:
 };
 
 struct Pos {
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
-             std::is_invocable_r_v<A, F0 &, A &, A &>
-  static A iter_op(F0 &&op, const Positive &p, A a) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A> &&
+             std::is_invocable_r_v<A, F &, A &, A &>
+  static A iter_op(F &&op, const Positive &p, A a) {
     if (std::holds_alternative<Positive::XI>(p.v())) {
       const auto &[p0] = std::get<Positive::XI>(p.v());
       return op(a, iter_op<A>(op, *p0, op(a, a)));
@@ -243,13 +245,13 @@ struct Pos {
 
 struct BinNat {
   static N add(const N &n, const N &m);
-  /// Multiplication
+  /// Multiplication.
   static N mul(const N &n, const N &m);
   /// Translation from `N` to `nat` and back.
   static uint64_t to_nat(const N &a);
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -277,6 +279,14 @@ public:
 
   static String string0(char a0, crane::shared_child_slot<String> a1) {
     return String(String0{a0, a1.take()});
+  }
+
+  static String of(std::initializer_list<char> xs) {
+    String l = String::emptystring();
+    for (auto &x : std::views::reverse(xs)) {
+      l = String::string0(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS

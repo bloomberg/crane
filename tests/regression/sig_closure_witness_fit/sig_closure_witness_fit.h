@@ -20,11 +20,13 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -52,6 +54,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -84,24 +94,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -111,34 +111,30 @@ struct ListDef {
 
 struct SigClosureWitnessFit {
   static uint64_t use(const crane::fn<List<uint64_t>(bool)> &w);
-  static inline const uint64_t result =
-      use([](bool b) -> List<uint64_t> {
-        return b ? List<uint64_t>::cons(
-                       UINT64_C(1),
-                       List<uint64_t>::cons(
-                           UINT64_C(2), List<uint64_t>::cons(
-                                            UINT64_C(3),
-                                            List<uint64_t>::nil())))
-                 : List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil());
-      });
+  static inline const uint64_t result = use([](bool b) -> List<uint64_t> {
+    if (b) {
+      return List<uint64_t>::of({1, 2, 3});
+    } else {
+      return List<uint64_t>::cons(4, List<uint64_t>::nil());
+    }
+  });
 
   /// The same as a function's result: a lambda returning a `sig` of a function,
-  /// the default of SigClosureWitnessFit::hd_or (argument, unrelated, fn \<-
+  /// the default of `SigClosureWitnessFit::hd_or` (argument, unrelated, fn \<-
   /// closure).
   template <typename A> static A hd_or(A d, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return d;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   }
 
   static inline const uint64_t result2 = []() {
     return hd_or<crane::fn<crane::fn<List<uint64_t>(uint64_t)>(uint64_t)>>(
         [](uint64_t k) {
           return [=](uint64_t n) {
-            return ListDef::repeat<uint64_t>(UINT64_C(0), n + k);
+            return ListDef::repeat<uint64_t>(0, n + k);
           };
         },
         List<crane::fn<crane::fn<List<uint64_t>(uint64_t)>(uint64_t)>>::nil())(

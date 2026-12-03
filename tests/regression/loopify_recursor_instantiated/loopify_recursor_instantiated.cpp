@@ -2,7 +2,7 @@
 
 uint64_t
 LoopifyRecursorInstantiated::size(const LoopifyRecursorInstantiated::expr &e) {
-  // Explicit stack for the non-tail recursion of size.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyRecursorInstantiated::expr *e;
   };
@@ -44,9 +44,8 @@ LoopifyRecursorInstantiated::size(const LoopifyRecursorInstantiated::expr &e) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [e_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyRecursorInstantiated::expr &e = *std::get<_call>(_popped).e;
       _stack.pop_back();
-      const LoopifyRecursorInstantiated::expr &e = *e_ptr;
       if (std::holds_alternative<LoopifyRecursorInstantiated::expr::SuccE>(
               e.v())) {
         const auto &[e0] =
@@ -79,16 +78,18 @@ LoopifyRecursorInstantiated::size(const LoopifyRecursorInstantiated::expr &e) {
       _stack.pop_back();
       ++_result;
     } else if (std::holds_alternative<_after_first_size>(_popped)) {
-      auto [e1_ptr, e2_ptr] = std::move(std::get<_after_first_size>(_popped));
+      const LoopifyRecursorInstantiated::expr &e1 =
+          *std::get<_after_first_size>(_popped).e1;
+      const LoopifyRecursorInstantiated::expr &e2 =
+          *std::get<_after_first_size>(_popped).e2;
       _stack.pop_back();
-      const LoopifyRecursorInstantiated::expr &e1 = *e1_ptr;
-      const LoopifyRecursorInstantiated::expr &e2 = *e2_ptr;
       _stack.emplace_back(_after_second_size{&e2, _result});
       _stack.emplace_back(_call{&e1});
     } else if (std::holds_alternative<_after_second_size>(_popped)) {
-      auto [e2_ptr, size_e0] = std::move(std::get<_after_second_size>(_popped));
+      const LoopifyRecursorInstantiated::expr &e2 =
+          *std::get<_after_second_size>(_popped).e2;
+      auto [_, size_e0] = std::move(std::get<_after_second_size>(_popped));
       _stack.pop_back();
-      const LoopifyRecursorInstantiated::expr &e2 = *e2_ptr;
       _stack.emplace_back(_after_third_size{size_e0, _result});
       _stack.emplace_back(_call{&e2});
     } else if (std::holds_alternative<_after_third_size>(_popped)) {
@@ -96,9 +97,9 @@ LoopifyRecursorInstantiated::size(const LoopifyRecursorInstantiated::expr &e) {
       _stack.pop_back();
       _result = size_e0 + size_e1 + _result + 1;
     } else if (std::holds_alternative<_after_first_size_in_PairE>(_popped)) {
-      auto [e1_ptr] = std::move(std::get<_after_first_size_in_PairE>(_popped));
+      const LoopifyRecursorInstantiated::expr &e1 =
+          *std::get<_after_first_size_in_PairE>(_popped).e1;
       _stack.pop_back();
-      const LoopifyRecursorInstantiated::expr &e1 = *e1_ptr;
       _stack.emplace_back(_after_second_size_in_PairE{_result});
       _stack.emplace_back(_call{&e1});
     } else if (std::holds_alternative<_after_second_size_in_PairE>(_popped)) {

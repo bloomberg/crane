@@ -11,7 +11,7 @@
 #include <variant>
 
 struct NestedMatchClosure {
-  /// NESTED MATCH WITH CLOSURES
+  /// NESTED MATCH WITH CLOSURES.
   ///
   /// BUG HYPOTHESIS: When two levels of pattern matching create structured
   /// bindings, and a closure in the inner match captures variables from BOTH
@@ -101,19 +101,17 @@ struct NestedMatchClosure {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1,
-                tree_rect<P>(f, f0, *t1));
     }
+    const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
+    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -124,11 +122,10 @@ struct NestedMatchClosure {
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_combiner(const tree &t);
   /// test1: Node (Node Leaf 10 Leaf) 20 Leaf outer_val = 20, l = Node Leaf 10
-  /// Leaf inner_val = 10, combined = 30 go(5) = 30 + 5 = 35
+  /// Leaf inner_val = 10, combined = 30 go(5) = 30 + 5 = 35.
   static inline const uint64_t test1 = []() -> uint64_t {
-    auto _cs = make_combiner(
-        tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                   UINT64_C(20), tree::leaf()));
+    auto _cs = make_combiner(tree::node(
+        tree::node(tree::leaf(), 10, tree::leaf()), 20, tree::leaf()));
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(5));
@@ -136,16 +133,16 @@ struct NestedMatchClosure {
       return 999;
     }
   }();
-  /// Pattern 2: Triple nesting
+  /// Pattern 2: Triple nesting.
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_deep_combiner(const tree &t);
   /// test2: Node (Node (Node Leaf 100 Leaf) 200 Leaf) 300 Leaf v1=300, v2=200,
-  /// v3=100, total=600 go(0) = 600
+  /// v3=100, total=600 go(0) = 600.
   static inline const uint64_t test2 = []() -> uint64_t {
-    auto _cs = make_deep_combiner(tree::node(
-        tree::node(tree::node(tree::leaf(), UINT64_C(100), tree::leaf()),
-                   UINT64_C(200), tree::leaf()),
-        UINT64_C(300), tree::leaf()));
+    auto _cs = make_deep_combiner(
+        tree::node(tree::node(tree::node(tree::leaf(), 100, tree::leaf()), 200,
+                              tree::leaf()),
+                   300, tree::leaf()));
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
       return f(UINT64_C(0));
@@ -160,12 +157,11 @@ struct NestedMatchClosure {
   static std::optional<crane::fn<uint64_t(uint64_t)>>
   make_param_combiner(const tree &t, uint64_t base);
   /// test3: Node (Node Leaf 5 Leaf) 10 (Node Leaf 15 Leaf), base=1000 go(0) =
-  /// 1000 + 10 + 5 + 15 = 1030 go(3) = 1030 + 3 = 1033
+  /// 1000 + 10 + 5 + 15 = 1030 go(3) = 1030 + 3 = 1033.
   static inline const uint64_t test3 = []() -> uint64_t {
     auto _cs = make_param_combiner(
-        tree::node(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()),
-                   UINT64_C(10),
-                   tree::node(tree::leaf(), UINT64_C(15), tree::leaf())),
+        tree::node(tree::node(tree::leaf(), 5, tree::leaf()), 10,
+                   tree::node(tree::leaf(), 15, tree::leaf())),
         1000);
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;
@@ -174,11 +170,11 @@ struct NestedMatchClosure {
       return 999;
     }
   }();
-  /// Pattern 4: Store closure, THEN clobber stack with heavy computation
+  /// Pattern 4: Store closure, THEN clobber stack with heavy computation.
   static inline const uint64_t test4 = []() {
     std::optional<crane::fn<uint64_t(uint64_t)>> f = make_param_combiner(
-        tree::node(tree::node(tree::leaf(), UINT64_C(42), tree::leaf()),
-                   UINT64_C(100), tree::leaf()),
+        tree::node(tree::node(tree::leaf(), 42, tree::leaf()), 100,
+                   tree::leaf()),
         500);
     if (f.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &g = *f;

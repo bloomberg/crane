@@ -98,7 +98,7 @@ struct LoopifyMethodVaryingFnArg {
     uint64_t go(const crane::fn<uint64_t(uint64_t)> &f) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of go.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
         crane::fn<uint64_t(uint64_t)> f;
@@ -122,24 +122,20 @@ struct LoopifyMethodVaryingFnArg {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self, f] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f(UINT64_C(0));
           } else {
-            const auto &[l, x, r] = std::get<tree::Node>(_sv.v());
-            const tree &l_value = *l;
-            const tree &r_value = *r;
+            const auto &[l, x, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_go{f, r.get()});
             _stack.emplace_back(
-                _call{&l_value, [=](uint64_t y) { return f(y + x); }});
+                _call{l.get(), [=](uint64_t y) { return f(y + x); }});
           }
         } else if (std::holds_alternative<_after_first_go>(_popped)) {
           auto [f, r_ptr] = std::move(std::get<_after_first_go>(_popped));
           _stack.pop_back();
           const tree &r = *r_ptr;
-          const tree &r_value = r;
           _stack.emplace_back(_after_second_go{_result});
-          _stack.emplace_back(_call{&r_value, f});
+          _stack.emplace_back(_call{r_ptr, f});
         } else {
           auto [go_result] = std::move(std::get<_after_second_go>(_popped));
           _stack.pop_back();
@@ -149,14 +145,14 @@ struct LoopifyMethodVaryingFnArg {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -184,11 +180,10 @@ struct LoopifyMethodVaryingFnArg {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -201,10 +196,10 @@ struct LoopifyMethodVaryingFnArg {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -223,21 +218,19 @@ struct LoopifyMethodVaryingFnArg {
     // CREATORS
     static tagged<A> tag(A x) { return {std::move(x)}; }
 
-    template <typename T1, typename F0>
-    T1 tagged_rec(F0 &&f, const A &_x) const {
+    template <typename T1, typename F> T1 tagged_rec(F &&f, const A &_x) const {
       return this->template tagged_rect<T1>(f, _x);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &>
-    T1 tagged_rect(F0 &&f, const A &) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    T1 tagged_rect(F &&f, const A &) const {
       const auto &[x] = *this;
       return f(x);
     }
   };
 
   static inline const uint64_t result =
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(2), tree::leaf())
-          .go([](uint64_t x) { return x + 1; });
+      tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2, tree::leaf()).go(
+          [](uint64_t x) { return x + 1; });
 };

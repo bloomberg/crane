@@ -17,11 +17,11 @@ struct Datatypes {
 
 enum class Comparison { EQ, LT, GT };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -96,9 +96,9 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// N is a datatype representing natural numbers in a binary way, by extending
-/// the positive datatype with a zero. Numbers in N will also be denoted using a
-/// decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`
+/// `N` is a datatype representing natural numbers in a binary way, by extending
+/// the `positive` datatype with a zero. Numbers in `N` will also be denoted
+/// using a decimal notation; e.g. `6%N` will abbreviate `Npos (xO (xI xH))`.
 struct N {
   // TYPES
   struct N0 {};
@@ -132,11 +132,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way. An integer is
-/// either zero or a strictly positive number (coded as a positive) or a
-/// strictly negative number (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation; e.g. `(-6)%Z`
-/// will abbreviate `Zneg (xO (xI xH))`
+/// `Z` is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a `positive`) or a
+/// strictly negative number (whose opposite is stored as a `positive` value).
+/// Numbers in `Z` will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`.
 struct Z {
   // TYPES
   struct Z0 {};
@@ -186,10 +186,10 @@ struct Coq_Pos {
   static Positive add_carry(const Positive &x, const Positive &y);
   static Positive mul(const Positive &x, Positive y);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
-             std::is_invocable_r_v<A, F0 &, A &, A &>
-  static A iter_op(F0 &&op, const Positive &p, A a) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A> &&
+             std::is_invocable_r_v<A, F &, A &, A &>
+  static A iter_op(F &&op, const Positive &p, A a) {
     if (std::holds_alternative<Positive::XI>(p.v())) {
       const auto &[p0] = std::get<Positive::XI>(p.v());
       return op(a, iter_op<A>(op, *p0, op(a, a)));
@@ -260,10 +260,10 @@ struct Pos {
                                  const Positive &y);
   static Comparison compare(const Positive &x, const Positive &y);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &, A> &&
-             std::is_invocable_r_v<A, F0 &, A &, A &>
-  static A iter_op(F0 &&op, const Positive &p, A a) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A> &&
+             std::is_invocable_r_v<A, F &, A &, A &>
+  static A iter_op(F &&op, const Positive &p, A a) {
     if (std::holds_alternative<Positive::XI>(p.v())) {
       const auto &[p0] = std::get<Positive::XI>(p.v());
       return op(a, iter_op<A>(op, *p0, op(a, a)));
@@ -279,13 +279,13 @@ struct Pos {
 };
 
 struct BinNat {
-  /// Subtraction
+  /// Subtraction.
   static N sub(const N &n, const N &m);
-  /// Order
+  /// Order.
   static Comparison compare(const N &n, const N &m);
   static N pred(const N &n);
   static N add(const N &n, const N &m);
-  /// Multiplication
+  /// Multiplication.
   static N mul(const N &n, const N &m);
   /// Translation from `N` to `nat` and back.
   static uint64_t to_nat(const N &a);
@@ -301,7 +301,7 @@ struct BinInt {
   static Z sub(const Z &m, const Z &n);
   static Z mul(const Z &x, const Z &y);
   static Comparison compare(const Z &x, const Z &y);
-  /// From `Z` to `nat` by rounding negative numbers to 0
+  /// From `Z` to `nat` by rounding negative numbers to 0.
   static uint64_t to_nat(const Z &z);
   static Z abs(const Z &z);
 };
@@ -313,10 +313,9 @@ struct BinaryNums {
   static inline const Positive pos_add_result = Coq_Pos::add(
       Positive::xi(Positive::xh()), Positive::xi(Positive::xi(Positive::xh())));
   static inline const Positive pos_mul_result =
-      Coq_Pos::mul(Positive::xo(Positive::xo(Positive::xh())),
-                   Positive::xi(Positive::xo(Positive::xh())));
+      Positive::xo(Positive::xo(Positive::xi(Positive::xo(Positive::xh()))));
   static inline const Positive pos_succ_result =
-      Coq_Pos::succ(Positive::xi(Positive::xo(Positive::xo(Positive::xh()))));
+      Positive::xo(Positive::xi(Positive::xo(Positive::xh())));
   static inline const N n_zero = N::n0();
   static inline const N n_five =
       N::npos(Positive::xi(Positive::xo(Positive::xh())));

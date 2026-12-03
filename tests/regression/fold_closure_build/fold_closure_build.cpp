@@ -32,12 +32,11 @@ uint64_t FoldClosureBuild::apply_all(
           FoldClosureBuild::mylist<crane::fn<uint64_t(uint64_t)>>::Mynil>(
           fns.v())) {
     return 0;
-  } else {
-    const auto &[f, rest] = std::get<
-        FoldClosureBuild::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
-        fns.v());
-    return f(x) + apply_all(*rest, x);
   }
+  const auto &[f, rest] =
+      std::get<FoldClosureBuild::mylist<crane::fn<uint64_t(uint64_t)>>::Mycons>(
+          fns.v());
+  return f(x) + apply_all(*rest, x);
 }
 
 uint64_t

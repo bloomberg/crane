@@ -87,34 +87,29 @@ struct ListClosureEscape {
     const variant_t &v() const { return v_; }
 
     uint64_t sum_values(uint64_t x) const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return x;
-      } else {
-        const auto &[l, v, r] = std::get<tree::Node>(this->v());
-        auto &&_sv0 = *l;
-        if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-          return v + x;
-        } else {
-          const auto &[_, lv, _] = std::get<tree::Node>(_sv0.v());
-          auto &&_sv1 = *r;
-          if (std::holds_alternative<tree::Leaf>(_sv1.v())) {
-            return lv + x;
-          } else {
-            const auto &[_, rv, _] = std::get<tree::Node>(_sv1.v());
-            return lv + rv + v + x;
-          }
-        }
       }
+      const auto &[l, v, r] = std::get<Node>(this->v());
+      if (std::holds_alternative<Leaf>(l->v())) {
+        return v + x;
+      }
+      const auto &[_, lv, _] = std::get<Node>(l->v());
+      if (std::holds_alternative<Leaf>(r->v())) {
+        return lv + x;
+      }
+      const auto &[_, rv, _] = std::get<Node>(r->v());
+      return lv + rv + v + x;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -142,11 +137,10 @@ struct ListClosureEscape {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -159,10 +153,10 @@ struct ListClosureEscape {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -232,22 +226,21 @@ struct ListClosureEscape {
     const variant_t &v() const { return v_; }
 
     uint64_t apply_first(uint64_t x) const {
-      if (std::holds_alternative<fn_list::FNil>(this->v())) {
+      if (std::holds_alternative<FNil>(this->v())) {
         return x;
-      } else {
-        const auto &[f, _] = std::get<fn_list::FCons>(this->v());
-        return f(x);
       }
+      const auto &[f, _] = std::get<FCons>(this->v());
+      return f(x);
     }
 
-    template <typename P, typename F1> P fn_list_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P fn_list_rec(P f, F &&f0) const {
       return this->template fn_list_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P fn_list_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P fn_list_rect(P f, F &&f0) const {
       const fn_list *_self = this;
 
-      // Explicit stack for the non-tail recursion of fn_list_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const fn_list *_self;
       };
@@ -266,11 +259,10 @@ struct ListClosureEscape {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<fn_list::FNil>(_sv.v())) {
+          if (std::holds_alternative<FNil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[n, f2] = std::get<fn_list::FCons>(_sv.v());
+            const auto &[n, f2] = std::get<FCons>(_self->v());
             _stack.emplace_back(_after_fn_list_rect{n, f2});
             _stack.emplace_back(_call{f2.get()});
           }
@@ -289,13 +281,11 @@ struct ListClosureEscape {
   /// t2 are destroyed.
   static fn_list build_fns(tree t1, tree t2);
   static inline const uint64_t bug_list_clobber = []() {
-    tree t1 = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                         UINT64_C(20),
-                         tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
-    tree t2 = tree::node(tree::node(tree::leaf(), UINT64_C(77), tree::leaf()),
-                         UINT64_C(88),
-                         tree::node(tree::leaf(), UINT64_C(99), tree::leaf()));
+    tree t1 = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                         tree::node(tree::leaf(), 30, tree::leaf()));
+    tree t2 = tree::node(tree::node(tree::leaf(), 77, tree::leaf()), 88,
+                         tree::node(tree::leaf(), 99, tree::leaf()));
     fn_list fns = build_fns(std::move(t1), std::move(t2));
-    return fns.apply_first(UINT64_C(0));
+    return fns.apply_first(0);
   }();
 };

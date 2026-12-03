@@ -70,18 +70,17 @@ struct NameClashNestedDeep {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P mylist_rect(P f, F1 &&f0, const mylist &m) {
+  template <typename P, typename F>
+  static P mylist_rect(P f, F &&f0, const mylist &m) {
     if (std::holds_alternative<mylist::MyNil>(m.v())) {
       return f;
-    } else {
-      const auto &[n, m0] = std::get<mylist::MyCons>(m.v());
-      return f0(n, *m0, mylist_rect<P>(std::move(f), f0, *m0));
     }
+    const auto &[n, m0] = std::get<mylist::MyCons>(m.v());
+    return f0(n, *m0, mylist_rect<P>(std::move(f), f0, *m0));
   }
 
-  template <typename P, typename F1>
-  static P mylist_rec(P f, F1 &&f0, const mylist &m) {
+  template <typename P, typename F>
+  static P mylist_rec(P f, F &&f0, const mylist &m) {
     return mylist_rect<P>(std::move(f), f0, m);
   }
 

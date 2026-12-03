@@ -1,7 +1,7 @@
 #include "register_pair_ops.h"
 
 uint64_t RegisterPairOps::get_reg(const RegisterPairOps::state &s, uint64_t r) {
-  return ListDef::nth<uint64_t>(r, s.regs, UINT64_C(0));
+  return ListDef::nth<uint64_t>(r, s.regs, 0);
 }
 
 RegisterPairOps::state RegisterPairOps::set_reg(const RegisterPairOps::state &s,

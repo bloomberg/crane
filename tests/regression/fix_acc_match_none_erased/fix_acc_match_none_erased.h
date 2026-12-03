@@ -28,7 +28,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -93,5 +93,5 @@ struct FixAccMatchNoneErased {
   run(const List<uint64_t> &n);
   static inline const uint64_t result =
       run(List<uint64_t>::nil()).second +
-      run(List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil())).second;
+      run(List<uint64_t>::cons(5, List<uint64_t>::nil())).second;
 };

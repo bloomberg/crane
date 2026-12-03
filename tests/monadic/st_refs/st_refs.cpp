@@ -6,10 +6,7 @@ std::pair<uint64_t, uint64_t> new_and_read_both_nat() {
   return std::make_pair(r1, r2);
 }
 
-uint64_t tree_simp_nat() {
-  uint64_t v = 5;
-  return v;
-}
+uint64_t tree_simp_nat() { return 5; }
 
 uint64_t tree_simp_another_nat() {
   uint64_t v = 5;
@@ -37,7 +34,4 @@ std::pair<bool, bool> new_and_read_both_bool() {
   return std::make_pair(r1, r2);
 }
 
-bool tree_simp_bool() {
-  bool v = true;
-  return v;
-}
+bool tree_simp_bool() { return true; }

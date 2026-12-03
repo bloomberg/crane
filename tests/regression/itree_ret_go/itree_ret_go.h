@@ -17,7 +17,7 @@
 /// returning `std::shared_ptr<ITree<T>>`. Actual: error: no member named 'go'
 /// in 'std::shared_ptr\<ITree\<std::any\>\>' error: no viable conversion from
 /// returned value of type 'decltype(k(std::declval\<Nat\>()))' (aka 'void') to
-/// function return type 'std::shared_ptr\<ITree\<Nat\>\>'
+/// function return type 'std::shared_ptr\<ITree\<Nat\>\>'.
 ///
 /// Seen in Vellvm as 56 x "no member named 'X' in the global namespace" and a
 /// large share of the 743 errors in the extracted interpreter; every use of the
@@ -38,9 +38,9 @@ struct ItreeRetGo {
   static std::shared_ptr<ITree<Nat>> use(const Nat &n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};

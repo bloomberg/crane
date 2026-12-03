@@ -24,9 +24,9 @@ concept IPtr = requires {
   -> std::convertible_to<typename I::iptr>;
 });
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -90,7 +90,7 @@ template <typename iptr> struct Dval {
   // ACCESSORS
   Dval<iptr> clone() const { return {i}; }
 
-  template <typename CraneU> operator Dval<CraneU>() const { return {i}; }
+  template <typename U> operator Dval<U>() const { return {i}; }
 
   // CREATORS
   static Dval<iptr> diptr(iptr i) { return {std::move(i)}; }
@@ -103,7 +103,7 @@ template <typename iptr> struct TopE {
   // ACCESSORS
   TopE<iptr> clone() const { return {a0}; }
 
-  template <typename CraneU> operator TopE<CraneU>() const { return {a0}; }
+  template <typename U> operator TopE<U>() const { return {a0}; }
 
   // CREATORS
   static TopE<iptr> fail(Dval<iptr> a0) { return {std::move(a0)}; }

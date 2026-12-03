@@ -4,13 +4,15 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
 struct FoldClosureBuild {
-  /// FOLD-BASED CLOSURE BUILDING
+  /// FOLD-BASED CLOSURE BUILDING.
   ///
   /// BUG HYPOTHESIS: When a fold_left uses its accumulator function parameter
   /// to build closures, the closure for each iteration captures the fold's
@@ -54,6 +56,14 @@ struct FoldClosureBuild {
       return mylist<A>(Mycons{std::move(a0), a1.take()});
     }
 
+    static mylist<A> of(std::initializer_list<A> xs) {
+      mylist<A> l = mylist<A>::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist<A>::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -84,33 +94,29 @@ struct FoldClosureBuild {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
-    } else {
-      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
-      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
+    const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+    return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
     return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
   /// Simple fold_left.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<A, F0 &, A &&, const B &>
-  static A fold_left(F0 &&f, A acc, const mylist<B> &l) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<A, F &, A &&, const B &>
+  static A fold_left(F &&f, A acc, const mylist<B> &l) {
     if (std::holds_alternative<typename mylist<B>::Mynil>(l.v())) {
       return acc;
-    } else {
-      const auto &[h, t] = std::get<typename mylist<B>::Mycons>(l.v());
-      return fold_left<A, B>(f, f(std::move(acc), h), *t);
     }
+    const auto &[h, t] = std::get<typename mylist<B>::Mycons>(l.v());
+    return fold_left<A, B>(f, f(std::move(acc), h), *t);
   }
 
   /// Pattern 1: Build a COMPOSED function via fold. Each step wraps the
@@ -118,28 +124,21 @@ struct FoldClosureBuild {
   ///
   /// Equivalent to: compose_all `10, 20, 30` id = fold_left (fun acc h =\> fun
   /// x =\> acc(h + x)) id `10,20,30` = fun x =\> id(10 + (20 + (30 + x))) = fun
-  /// x =\> 60 + x
+  /// x =\> 60 + x.
   ///
   /// The inner closure `fun x => acc(h+x)` captures acc (std::function) and h
   /// (unsigned int). If these are captured by `=`, safe. By `&`, dangles.
   static uint64_t compose_adders(const mylist<uint64_t> &l, uint64_t l0);
-  /// test1: compose_adders `10,20,30` 7 = 67
+  /// test1: compose_adders `10,20,30` 7 = 67.
   static inline const uint64_t test1 =
-      compose_adders(
-          mylist<uint64_t>::mycons(
-              UINT64_C(10),
-              mylist<uint64_t>::mycons(
-                  UINT64_C(20), mylist<uint64_t>::mycons(
-                                    UINT64_C(30), mylist<uint64_t>::mynil()))),
-          7);
+      compose_adders(mylist<uint64_t>::of({10, 20, 30}), 7);
   /// Pattern 2: Store the composed function and call it TWICE. If the closure
   /// chain has dangling references, the second call might read clobbered stack
   /// memory.
   static inline const uint64_t test2 = []() {
     return []() {
       mylist<uint64_t> l = mylist<uint64_t>::mycons(
-          UINT64_C(5),
-          mylist<uint64_t>::mycons(UINT64_C(10), mylist<uint64_t>::mynil()));
+          5, mylist<uint64_t>::mycons(10, mylist<uint64_t>::mynil()));
       crane::fn<uint64_t(uint64_t)> f =
           fold_left<crane::fn<uint64_t(uint64_t)>, uint64_t>(
               [](crane::fn<uint64_t(uint64_t)> acc, uint64_t h) {
@@ -159,15 +158,9 @@ struct FoldClosureBuild {
   static uint64_t apply_all(const mylist<crane::fn<uint64_t(uint64_t)>> &fns,
                             uint64_t x);
   /// test3: collect_adders `10,20,30` = `(30+_), (20+_), (10+_)` (reversed by
-  /// fold_left) apply_all with x=5: (30+5) + (20+5) + (10+5) = 75
+  /// fold_left) apply_all with x=5: (30+5) + (20+5) + (10+5) = 75.
   static inline const uint64_t test3 =
-      apply_all(
-          collect_adders(mylist<uint64_t>::mycons(
-              UINT64_C(10),
-              mylist<uint64_t>::mycons(
-                  UINT64_C(20), mylist<uint64_t>::mycons(
-                                    UINT64_C(30), mylist<uint64_t>::mynil())))),
-          5);
+      apply_all(collect_adders(mylist<uint64_t>::of({10, 20, 30})), 5);
   /// Pattern 4: Fold with a FIXPOINT as accumulator. The fixpoint captures both
   /// acc and h from the fold callback.
   ///
@@ -178,15 +171,14 @@ struct FoldClosureBuild {
   /// accumulator) still references them.
   static uint64_t compose_with_fix(const mylist<uint64_t> &l, uint64_t l0);
   /// test4: compose_with_fix `10` first iteration: acc=id, h=10 go(x) = x +
-  /// acc(h) = x + id(10) = x + 10 test4 = go(5) = 5 + 10 = 15
+  /// acc(h) = x + id(10) = x + 10 test4 = go(5) = 5 + 10 = 15.
   static inline const uint64_t test4 = compose_with_fix(
-      mylist<uint64_t>::mycons(UINT64_C(10), mylist<uint64_t>::mynil()), 5);
+      mylist<uint64_t>::mycons(10, mylist<uint64_t>::mynil()), 5);
   /// test5: compose_with_fix `10, 20` first: acc=id, h=10, go1(x) = x + id(10)
   /// = x + 10 second: acc=go1, h=20, go2(x) = x + go1(20) = x + 30 test5 =
-  /// go2(7) = 7 + 30 = 37
+  /// go2(7) = 7 + 30 = 37.
   static inline const uint64_t test5 = compose_with_fix(
       mylist<uint64_t>::mycons(
-          UINT64_C(10),
-          mylist<uint64_t>::mycons(UINT64_C(20), mylist<uint64_t>::mynil())),
+          10, mylist<uint64_t>::mycons(20, mylist<uint64_t>::mynil())),
       7);
 };

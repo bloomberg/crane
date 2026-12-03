@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -70,22 +70,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -150,24 +145,20 @@ struct SigIsItsWitness {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P rt_rect(P f, F1 &&f0, const rt &r) {
+  template <typename P, typename F> static P rt_rect(P f, F &&f0, const rt &r) {
     if (std::holds_alternative<rt::Leaf>(r.v())) {
       return f;
-    } else {
-      const auto &[s, n] = std::get<rt::Node>(r.v());
-      return f0(*s, n);
     }
+    const auto &[s, n] = std::get<rt::Node>(r.v());
+    return f0(*s, n);
   }
 
-  template <typename P, typename F1>
-  static P rt_rec(P f, F1 &&f0, const rt &r) {
+  template <typename P, typename F> static P rt_rec(P f, F &&f0, const rt &r) {
     return rt_rect<P>(std::move(f), f0, r);
   }
 
   static uint64_t rt_sum(const rt &t);
-  static inline const rt rt_example =
-      rt::node(rt::node(rt::leaf(), UINT64_C(3)), UINT64_C(4));
+  static inline const rt rt_example = rt::node(rt::node(rt::leaf(), 3), 4);
   static inline const uint64_t rt_example_sum = rt_sum(rt_example);
   /// `sig2`.
   static uint64_t between(uint64_t n);

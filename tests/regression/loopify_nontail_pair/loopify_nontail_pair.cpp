@@ -5,17 +5,16 @@ LoopifyNontailPair::classify(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return std::make_pair(UINT64_C(0),
                           std::optional<std::pair<uint64_t, List<uint64_t>>>());
-  } else {
-    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
-    return std::make_pair(
-        x, std::make_optional<std::pair<uint64_t, List<uint64_t>>>(
-               std::make_pair(x, *xs)));
   }
+  const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
+  return std::make_pair(x,
+                        std::make_optional<std::pair<uint64_t, List<uint64_t>>>(
+                            std::make_pair(x, *xs)));
 }
 
 std::pair<std::pair<uint64_t, List<uint64_t>>, List<uint64_t>>
 LoopifyNontailPair::countdown(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of countdown.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> l;
   };

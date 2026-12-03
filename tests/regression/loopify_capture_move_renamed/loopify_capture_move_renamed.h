@@ -26,13 +26,13 @@ template <typename A> struct List;
 /// continuation it did read copied.
 struct LoopifyCaptureMoveRenamed {
   static uint64_t
-  partition_cps(crane::fn<bool(uint64_t)> p, const List<uint64_t> &l,
-                crane::fn<uint64_t(List<uint64_t>, List<uint64_t>)> k);
+  partition_cps(const crane::fn<bool(uint64_t)> &p, const List<uint64_t> &l,
+                const crane::fn<uint64_t(List<uint64_t>, List<uint64_t>)> &k);
   static uint64_t count_evens(const List<uint64_t> &l);
   static uint64_t count_odds(const List<uint64_t> &l);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -92,23 +92,13 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };

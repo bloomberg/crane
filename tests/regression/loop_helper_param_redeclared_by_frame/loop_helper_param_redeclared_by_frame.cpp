@@ -2,7 +2,7 @@
 
 uint64_t LoopHelperParamRedeclaredByFrame::g(uint64_t y) {
   auto h = [&](uint64_t k, uint64_t acc) -> uint64_t {
-    // Explicit stack for the non-tail recursion of h.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       uint64_t acc;
       uint64_t k;

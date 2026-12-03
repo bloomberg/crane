@@ -1,7 +1,7 @@
 #include "nested_fix_loopify.h"
 
 uint64_t NestedFixLoopify::outer(const NestedFixLoopify::lst &l) {
-  // Explicit stack for the non-tail recursion of outer.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const NestedFixLoopify::lst *l;
   };
@@ -18,9 +18,8 @@ uint64_t NestedFixLoopify::outer(const NestedFixLoopify::lst &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const NestedFixLoopify::lst &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const NestedFixLoopify::lst &l = *l_ptr;
       if (std::holds_alternative<NestedFixLoopify::lst::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -34,19 +33,14 @@ uint64_t NestedFixLoopify::outer(const NestedFixLoopify::lst &l) {
       _result = [&]() {
         auto inner =
             [&](const NestedFixLoopify::lst &m, uint64_t a) -> uint64_t {
-              // Tail recursion as a loop.
               const NestedFixLoopify::lst *cur_m = &m;
-              while (true) {
-                if (std::holds_alternative<NestedFixLoopify::lst::Nil>(
-                        cur_m->v())) {
-                  return a;
-                } else {
-                  const auto &[y, s] =
-                      std::get<NestedFixLoopify::lst::Cons>(cur_m->v());
-                  a = a + y * x;
-                  cur_m = s.get();
-                }
+              while (const auto *c =
+                         std::get_if<NestedFixLoopify::lst::Cons>(&cur_m->v())) {
+                const auto &[y, s] = *c;
+                a = a + y * x;
+                cur_m = s.get();
               }
+              return a;
             };
         return inner(*r, UINT64_C(0));
       }() + _result;
@@ -68,7 +62,6 @@ NestedFixLoopify::lst NestedFixLoopify::mk(uint64_t n) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<NestedFixLoopify::lst::Cons>(_node.v_mut()).a1;
     --n;
-    continue;
   }
   auto _value = lst::nil();
   (_write ? *(*_write =

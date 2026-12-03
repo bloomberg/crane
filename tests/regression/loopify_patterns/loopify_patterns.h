@@ -74,9 +74,9 @@ struct LoopifyPatterns {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P list_rect(P f, F1 &&f0, const list<A> &l) {
-    // Explicit stack for the non-tail recursion of list_rect.
+  template <typename A, typename P, typename F>
+  static P list_rect(P f, F &&f0, const list<A> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
     };
@@ -93,9 +93,8 @@ struct LoopifyPatterns {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<A> &l = *l_ptr;
         if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
           _result = f;
         } else {
@@ -112,8 +111,8 @@ struct LoopifyPatterns {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P list_rec(P f, F1 &&f0, const list<A> &l) {
+  template <typename A, typename P, typename F>
+  static P list_rec(P f, F &&f0, const list<A> &l) {
     return list_rect<A, P>(std::move(f), f0, l);
   }
 
@@ -153,13 +152,11 @@ struct LoopifyPatterns {
   static uint64_t alternating_ops(uint64_t n);
 
   /// `max_by f l` recursive max with function application.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t max_by(F0 &&f, const list<uint64_t> &l) {
-    // Explicit stack for the non-tail recursion of max_by.
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, const uint64_t &> &&
+             std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+  static uint64_t max_by(F &&f, const list<uint64_t> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<uint64_t> *l;
     };
@@ -175,15 +172,13 @@ struct LoopifyPatterns {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<uint64_t> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<list<uint64_t>::Nil>(l.v())) {
           _result = 0;
         } else {
           const auto &[x, xs] = std::get<list<uint64_t>::Cons>(l.v());
-          auto &&_sv = *xs;
-          if (std::holds_alternative<list<uint64_t>::Nil>(_sv.v())) {
+          if (std::holds_alternative<list<uint64_t>::Nil>(xs->v())) {
             _result = f(x);
           } else {
             _stack.emplace_back(_after_max_by{x});
@@ -217,7 +212,7 @@ struct LoopifyPatterns {
   /// `insert_everywhere x l` insert element at all possible positions.
   template <typename A>
   static list<list<A>> insert_everywhere(const A &x, const list<A> &l) {
-    // Explicit stack for the non-tail recursion of insert_everywhere.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
     };
@@ -235,17 +230,15 @@ struct LoopifyPatterns {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<A> &l = *l_ptr;
         if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
           _result = list<list<A>>::cons(list<A>::cons(x, list<A>::nil()),
                                         list<list<A>>::nil());
         } else {
           const auto &[h, t] = std::get<typename list<A>::Cons>(l.v());
-          const list<A> &t_value = *t;
           auto map_cons_h = [=, h = h](list<list<A>> lsts) -> list<list<A>> {
-            // Explicit stack for the non-tail recursion of map_cons_h.
+            // _stack holds the calls still to run and the work left after each.
             struct _call {
               list<list<A>> lsts;
             };
@@ -289,10 +282,9 @@ struct LoopifyPatterns {
         auto [h, t, map_cons_h] =
             std::move(std::get<_after_insert_everywhere>(_popped));
         _stack.pop_back();
-        const list<A> &t_value = *t;
-        _result =
-            list<list<A>>::cons(list<A>::cons(x, list<A>::cons(h, t_value)),
-                                map_cons_h(std::move(_result)));
+        _result = list<list<A>>::cons(
+            list<A>::cons(x, list<A>::cons(h, crane::shared_child(t))),
+            map_cons_h(std::move(_result)));
       }
     }
     return _result;
@@ -302,8 +294,8 @@ struct LoopifyPatterns {
   static uint64_t list_len(const list<uint64_t> &l);
 
   /// `merge_by cmp l1 l2` merge with custom comparator.
-  template <typename F1>
-  static list<uint64_t> merge_by_fuel(uint64_t fuel, F1 &&cmp,
+  template <typename F>
+  static list<uint64_t> merge_by_fuel(uint64_t fuel, F &&cmp,
                                       const list<uint64_t> &l1,
                                       const list<uint64_t> &l2) {
     // Builds the result front to back: _write points at the empty tail the next
@@ -327,47 +319,42 @@ struct LoopifyPatterns {
                         std::make_shared<list<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        const auto &[x, xs] = std::get<list<uint64_t>::Cons>(cur_l1->v());
-        if (std::holds_alternative<list<uint64_t>::Nil>(cur_l2->v())) {
-          auto _value = *cur_l1;
-          (_write ? *(*_write =
-                          std::make_shared<list<uint64_t>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        } else {
-          const auto &[y, ys] = std::get<list<uint64_t>::Cons>(cur_l2->v());
-          if (cmp(x, y) <= 0) {
-            auto _cell = list<uint64_t>::Cons(x, nullptr);
-            list<uint64_t> &_node =
-                _write ? *(*_write = std::make_shared<list<uint64_t>>(
-                               std::move(_cell)))
-                       : _root.emplace(std::move(_cell));
-            _write = &std::get<list<uint64_t>::Cons>(_node.v_mut()).l;
-            cur_l2 = &*cur_l2;
-            cur_l1 = xs.get();
-            fuel = f;
-            continue;
-          } else {
-            auto _cell = list<uint64_t>::Cons(y, nullptr);
-            list<uint64_t> &_node =
-                _write ? *(*_write = std::make_shared<list<uint64_t>>(
-                               std::move(_cell)))
-                       : _root.emplace(std::move(_cell));
-            _write = &std::get<list<uint64_t>::Cons>(_node.v_mut()).l;
-            cur_l2 = ys.get();
-            cur_l1 = &*cur_l1;
-            fuel = f;
-            continue;
-          }
-        }
       }
+      const auto &[x, xs] = std::get<list<uint64_t>::Cons>(cur_l1->v());
+      if (std::holds_alternative<list<uint64_t>::Nil>(cur_l2->v())) {
+        auto _value = *cur_l1;
+        (_write ? *(*_write =
+                        std::make_shared<list<uint64_t>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      }
+      const auto &[y, ys] = std::get<list<uint64_t>::Cons>(cur_l2->v());
+      if (cmp(x, y) <= 0) {
+        auto _cell = list<uint64_t>::Cons(x, nullptr);
+        list<uint64_t> &_node =
+            _write ? *(*_write =
+                           std::make_shared<list<uint64_t>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<list<uint64_t>::Cons>(_node.v_mut()).l;
+        cur_l2 = &*cur_l2;
+        cur_l1 = xs.get();
+      } else {
+        auto _cell = list<uint64_t>::Cons(y, nullptr);
+        list<uint64_t> &_node =
+            _write ? *(*_write =
+                           std::make_shared<list<uint64_t>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<list<uint64_t>::Cons>(_node.v_mut()).l;
+        cur_l2 = ys.get();
+        cur_l1 = &*cur_l1;
+      }
+      fuel = f;
     }
     return std::move(*_root);
   }
 
-  template <typename F0>
-  static list<uint64_t> merge_by(F0 &&cmp, const list<uint64_t> &l1,
+  template <typename F>
+  static list<uint64_t> merge_by(F &&cmp, const list<uint64_t> &l1,
                                  const list<uint64_t> &l2) {
     return merge_by_fuel(list_len(l1) + list_len(l2), cmp, l1, l2);
   }
@@ -397,8 +384,8 @@ struct LoopifyPatterns {
   static uint64_t sum_if_positive_else_double(const list<uint64_t> &l);
 
   /// `take_until p l` takes elements until predicate is true.
-  template <typename F0>
-  static list<uint64_t> take_until(F0 &&p, const list<uint64_t> &l) {
+  template <typename F>
+  static list<uint64_t> take_until(F &&p, const list<uint64_t> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<list<uint64_t>> _root{};
@@ -411,33 +398,31 @@ struct LoopifyPatterns {
                         std::make_shared<list<uint64_t>>(std::move(_value)))
                 : _root.emplace(std::move(_value)));
         break;
-      } else {
-        const auto &[x, xs] = std::get<list<uint64_t>::Cons>(cur_l->v());
-        if (p(x)) {
-          auto _value = list<uint64_t>::nil();
-          (_write ? *(*_write =
-                          std::make_shared<list<uint64_t>>(std::move(_value)))
-                  : _root.emplace(std::move(_value)));
-          break;
-        }
-        auto _cell = list<uint64_t>::Cons(x, nullptr);
-        list<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<list<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<list<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        continue;
       }
+      const auto &[x, xs] = std::get<list<uint64_t>::Cons>(cur_l->v());
+      if (p(x)) {
+        auto _value = list<uint64_t>::nil();
+        (_write ? *(*_write =
+                        std::make_shared<list<uint64_t>>(std::move(_value)))
+                : _root.emplace(std::move(_value)));
+        break;
+      }
+      auto _cell = list<uint64_t>::Cons(x, nullptr);
+      list<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<list<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<list<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l = xs.get();
     }
     return std::move(*_root);
   }
 
   /// `partition_by p q l` partitions into 3 categories based on two predicates.
-  template <typename F0, typename F1>
+  template <typename F, typename G>
   static std::pair<std::pair<list<uint64_t>, list<uint64_t>>, list<uint64_t>>
-  partition_by(F0 &&p, F1 &&q, const list<uint64_t> &l) {
-    // Explicit stack for the non-tail recursion of partition_by.
+  partition_by(F &&p, G &&q, const list<uint64_t> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<uint64_t> *l;
     };
@@ -454,9 +439,8 @@ struct LoopifyPatterns {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<uint64_t> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<list<uint64_t>::Nil>(l.v())) {
           _result = std::make_pair(
               std::make_pair(list<uint64_t>::nil(), list<uint64_t>::nil()),
@@ -496,45 +480,35 @@ struct LoopifyPatterns {
                                           const list<uint64_t> &l2);
 
   /// `filter_map_indexed p f l` filters and maps with index.
-  template <typename F0, typename F1>
+  template <typename F, typename G>
   static list<uint64_t>
-  filter_map_indexed_aux(F0 &&p, F1 &&f, const list<uint64_t> &l,
-                         uint64_t idx) {
+  filter_map_indexed_aux(F &&p, G &&f, const list<uint64_t> &l, uint64_t idx) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<list<uint64_t>> _root{};
     std::shared_ptr<list<uint64_t>> *_write = nullptr;
     const list<uint64_t> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<list<uint64_t>::Nil>(cur_l->v())) {
-        auto _value = list<uint64_t>::nil();
-        (_write ? *(*_write =
-                        std::make_shared<list<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, xs] = std::get<list<uint64_t>::Cons>(cur_l->v());
-        if (p(idx, x)) {
-          auto _cell = list<uint64_t>::Cons(f(x), nullptr);
-          list<uint64_t> &_node =
-              _write ? *(*_write =
-                             std::make_shared<list<uint64_t>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<list<uint64_t>::Cons>(_node.v_mut()).l;
-          ++idx;
-          cur_l = xs.get();
-          continue;
-        }
-        ++idx;
-        cur_l = xs.get();
-        continue;
+    while (const auto *c = std::get_if<list<uint64_t>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (p(idx, x)) {
+        auto _cell = list<uint64_t>::Cons(f(x), nullptr);
+        list<uint64_t> &_node =
+            _write ? *(*_write =
+                           std::make_shared<list<uint64_t>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<list<uint64_t>::Cons>(_node.v_mut()).l;
       }
+      ++idx;
+      cur_l = xs.get();
     }
+    auto _value = list<uint64_t>::nil();
+    (_write ? *(*_write = std::make_shared<list<uint64_t>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
-  template <typename F0, typename F1>
-  static list<uint64_t> filter_map_indexed(F0 &&p, F1 &&f,
+  template <typename F, typename G>
+  static list<uint64_t> filter_map_indexed(F &&p, G &&f,
                                            const list<uint64_t> &l) {
     return filter_map_indexed_aux(p, f, l, 0);
   }

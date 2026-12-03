@@ -19,7 +19,7 @@ struct LoopifyNestedLocalFix {
   static uint64_t count(const List<uint64_t> &ns);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};

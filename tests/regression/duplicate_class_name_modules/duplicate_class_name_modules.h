@@ -16,7 +16,7 @@ concept M1_C = requires {
 
 struct M1 {
   struct i {
-    constexpr static uint64_t m(uint64_t x) { return x; }
+    static constexpr uint64_t m(uint64_t x) { return x; }
   };
 
   static_assert(M1_C<i, uint64_t>);
@@ -29,7 +29,7 @@ concept M2_C = requires {
 
 struct M2 {
   struct i {
-    constexpr static uint64_t m(bool b) {
+    static constexpr uint64_t m(bool b) {
       if (b) {
         return 1;
       }

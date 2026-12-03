@@ -3,17 +3,15 @@
 uint64_t DivByLiteralZeroGuard::ev(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return 12;
-  } else {
-    const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
-    return od(*r);
   }
+  const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
+  return od(*r);
 }
 
 uint64_t DivByLiteralZeroGuard::od(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
-    return ev(*r);
   }
+  const auto &[_, r] = std::get<List<uint64_t>::Cons>(l.v());
+  return ev(*r);
 }

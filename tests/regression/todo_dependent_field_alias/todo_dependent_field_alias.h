@@ -21,7 +21,7 @@ struct TodoDependentFieldAlias {
   struct nat_magma {
     using carrier = uint64_t;
 
-    constexpr static uint64_t op(uint64_t a0, uint64_t a1) { return a0 + a1; }
+    static constexpr uint64_t op(uint64_t n, uint64_t m) { return n + m; }
   };
 
   static_assert(Magma<nat_magma>);

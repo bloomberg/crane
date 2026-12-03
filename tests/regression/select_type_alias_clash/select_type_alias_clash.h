@@ -11,6 +11,6 @@
 /// "redefinition of 'select' as different kind of symbol".
 ///
 /// Crane already escapes `uint64_t`, `size_t` and similar library names
-/// (Cpp_state.keywords); POSIX functions such as select are not covered.
+/// (Cpp_state.keywords); POSIX functions such as `select` are not covered.
 using select0 = uint64_t;
 const select0 answer = UINT64_C(42);

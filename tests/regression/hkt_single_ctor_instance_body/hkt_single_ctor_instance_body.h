@@ -9,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -73,7 +73,7 @@ public:
 /// it is still emitted in variant style, against the erased carrier:
 ///
 /// error: use of undeclared identifier 'Mkbox' error: no member named 'v' in
-/// 'box\<std::any\>'
+/// 'box\<std::any\>'.
 template <typename I>
 concept Ftor = requires {
   typename I::template F<crane::obj>;
@@ -103,10 +103,10 @@ struct HktSingleCtorInstanceBody {
     // ACCESSORS
     box<A> clone() const { return {a0}; }
 
-    template <typename CraneU> operator box<CraneU>() const {
-      return {[&]() -> CraneU {
-        if constexpr (crane_convertible<CraneU, const A &>) {
-          return crane_convert<CraneU>(a0);
+    template <typename U> operator box<U>() const {
+      return {[&]() -> U {
+        if constexpr (crane_convertible<U, const A &>) {
+          return crane_convert<U>(a0);
         } else {
           throw std::logic_error("unreachable: inactive constructor field at "
                                  "this instantiation");
@@ -119,7 +119,7 @@ struct HktSingleCtorInstanceBody {
   };
 
   struct FB {
-    template <typename CraneA0> using F = box<CraneA0>;
+    template <typename A0> using F = box<A0>;
 
     static box<crane::obj> fmap(crane::fn<crane::obj(crane::obj)> f,
                                 box<crane::obj> b) {
@@ -131,10 +131,10 @@ struct HktSingleCtorInstanceBody {
   static_assert(Ftor<FB>);
 
   struct PB {
-    template <typename CraneA0> using F = box<CraneA0>;
+    template <typename A0> using F = box<A0>;
 
-    template <typename CraneA0> static box<CraneA0> pnt(CraneA0 x) {
-      return box<CraneA0>::mkbox(std::move(x));
+    template <typename A0> static box<A0> pnt(A0 x) {
+      return box<A0>::mkbox(std::move(x));
     }
   };
 

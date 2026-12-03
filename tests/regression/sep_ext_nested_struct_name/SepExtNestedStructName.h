@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// A file-scope inductive tree, spelled `Tree`, in a separate extraction whose
-/// other file `NestedLib` nests a struct `Tree` inside `Sub`. That nested
+/// A file-scope inductive `tree`, spelled `Tree`, in a separate extraction
+/// whose other file `NestedLib` nests a struct `Tree` inside `Sub`. That nested
 /// struct shadows nothing in this file, so this file's `Tree` is written as it
 /// is, not qualified for global scope.
 
@@ -9,11 +9,10 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <utility>
 #include <variant>
-
-#include "NestedLib.h"
 
 namespace SepExtNestedStructName {
 struct Tree {
@@ -43,6 +42,14 @@ public:
 
   static Tree node(crane::shared_child_slot<Tree> a0, uint64_t a1) {
     return Tree(Node{a0.take(), a1});
+  }
+
+  static Tree of(std::initializer_list<uint64_t> xs) {
+    Tree l = Tree::leaf();
+    for (auto &x : xs) {
+      l = Tree::node(std::move(l), x);
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -75,31 +82,18 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t depth() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const Tree *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Tree::Leaf>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[t_, _] = std::get<Tree::Node>(_sv.v());
-        ++_pending;
-        cur = t_.get();
-      }
+    while (const auto *n = std::get_if<Node>(&cur->v())) {
+      const auto &[t_, _] = *n;
+      ++_pending;
+      cur = t_.get();
     }
+    return _pending;
   }
 };
 
 [[gnu::used]] inline const Tree sample =
-    Tree::node(Tree::node(Tree::leaf(), UINT64_C(1)), UINT64_C(2));
-const uint64_t total =
-    sample.depth() + NestedLib::Sub::size(NestedLib::Sub::Tree::node(
-                         NestedLib::Sub::Tree::leaf(), UINT64_C(0),
-                         NestedLib::Sub::Tree::leaf()));
+    Tree::node(Tree::node(Tree::leaf(), 1), 2);
+const uint64_t total = sample.depth() + (UINT64_C(0) + 1);
 } // namespace SepExtNestedStructName

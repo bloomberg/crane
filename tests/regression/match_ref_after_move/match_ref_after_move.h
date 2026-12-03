@@ -6,7 +6,9 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -44,6 +46,14 @@ struct MatchRefAfterMove {
       return mylist<A>(Mycons{std::move(a0), a1.take()});
     }
 
+    static mylist<A> of(std::initializer_list<A> xs) {
+      mylist<A> l = mylist<A>::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist<A>::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -77,34 +87,24 @@ struct MatchRefAfterMove {
     /// that also takes the head as argument. The generated code must ensure `h`
     /// survives until both uses.
     uint64_t mylist_length() const {
-      // Loop replaces the recursion; _pending counts the calls still to finish.
       std::size_t _pending = 0;
       const mylist<A> *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
-          uint64_t _result = 0;
-          while (_pending != 0) {
-            ++_result;
-            --_pending;
-          }
-          return _result;
-        } else {
-          const auto &[_, t] = std::get<typename mylist<A>::Mycons>(_sv.v());
-          ++_pending;
-          cur = t.get();
-        }
+      while (const auto *m = std::get_if<Mycons>(&cur->v())) {
+        const auto &[_, t] = *m;
+        ++_pending;
+        cur = t.get();
       }
+      return _pending;
     }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -123,11 +123,10 @@ struct MatchRefAfterMove {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            const auto &[y, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -154,13 +153,13 @@ struct MatchRefAfterMove {
       return {std::move(a0), std::move(a1)};
     }
 
-    template <typename T1, typename F0> T1 mypair_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 mypair_rec(F &&f) const {
       return this->template mypair_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &, const B &>
-    T1 mypair_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &, const B &>
+    T1 mypair_rect(F &&f) const {
       const auto &[a, b] = *this;
       return f(a, b);
     }
@@ -187,63 +186,43 @@ struct MatchRefAfterMove {
   static mypair<uint64_t, mylist<uint64_t>>
   double_match(const mylist<uint64_t> &l);
   static uint64_t mylist_sum(const mylist<uint64_t> &l);
-  /// test1: head_and_tail_length `10,20,30` = (10, 2)
+  /// test1: head_and_tail_length `10,20,30` = (10, 2).
   static inline const uint64_t test1 = []() {
-    const auto &_sv =
-        head_and_tail_length(mylist<uint64_t>::mycons(
-            UINT64_C(10),
-            mylist<uint64_t>::mycons(
-                UINT64_C(20), mylist<uint64_t>::mycons(
-                                  UINT64_C(30), mylist<uint64_t>::mynil()))));
+    const auto &_sv = head_and_tail_length(mylist<uint64_t>::of({10, 20, 30}));
     const auto &[h, len] = _sv;
     return h + len;
   }();
-  /// test2: nested_match_probe `10,20,30` = 10+20+1 = 31
+  /// test2: nested_match_probe `10,20,30` = 10+20+1 = 31.
   static inline const uint64_t test2 =
-      nested_match_probe(
-          mylist<uint64_t>::mycons(
-              UINT64_C(10),
-              mylist<uint64_t>::mycons(
-                  UINT64_C(20), mylist<uint64_t>::mycons(
-                                    UINT64_C(30), mylist<uint64_t>::mynil()))));
-  /// test3: match_into_pair `5,10` = (5, `6,10`)
+      nested_match_probe(mylist<uint64_t>::of({10, 20, 30}));
+  /// test3: match_into_pair `5,10` = (5, `6,10`).
   static inline const uint64_t test3 = []() {
     const auto &_sv = match_into_pair(mylist<uint64_t>::mycons(
-        UINT64_C(5),
-        mylist<uint64_t>::mycons(UINT64_C(10), mylist<uint64_t>::mynil())));
+        5, mylist<uint64_t>::mycons(10, mylist<uint64_t>::mynil())));
     const auto &[h, l] = _sv;
     return h + mylist_sum(l);
   }();
-  /// test4: double_match `7,8,9` = (7, `8,9`)
+  /// test4: double_match `7,8,9` = (7, `8,9`).
   static inline const uint64_t test4 = []() {
-    const auto &_sv = double_match(mylist<uint64_t>::mycons(
-        UINT64_C(7),
-        mylist<uint64_t>::mycons(
-            UINT64_C(8),
-            mylist<uint64_t>::mycons(UINT64_C(9), mylist<uint64_t>::mynil()))));
+    const auto &_sv = double_match(mylist<uint64_t>::of({7, 8, 9}));
     const auto &[h, t] = _sv;
     return h + mylist_sum(t);
   }();
 
   /// Pattern 5: CPS with explicit continuation that captures from match. The
   /// continuation is a SIMPLE lambda, not a fixpoint.
-  template <typename F1>
-  static uint64_t match_with_cont(const mylist<uint64_t> &l, F1 &&k) {
+  template <typename F>
+  static uint64_t match_with_cont(const mylist<uint64_t> &l, F &&k) {
     if (std::holds_alternative<mylist<uint64_t>::Mynil>(l.v())) {
       return k(UINT64_C(0), UINT64_C(0));
-    } else {
-      const auto &[h, t] = std::get<mylist<uint64_t>::Mycons>(l.v());
-      return k(h, t->mylist_length());
     }
+    const auto &[h, t] = std::get<mylist<uint64_t>::Mycons>(l.v());
+    return k(h, t->mylist_length());
   }
 
-  /// test5: match_with_cont `100, 200, 300` (+) = 100 + 2 = 102
+  /// test5: match_with_cont `100, 200, 300` (+) = 100 + 2 = 102.
   static inline const uint64_t test5 = match_with_cont(
-      mylist<uint64_t>::mycons(
-          UINT64_C(100), mylist<uint64_t>::mycons(
-                             UINT64_C(200), mylist<uint64_t>::mycons(
-                                                UINT64_C(300),
-                                                mylist<uint64_t>::mynil()))),
+      mylist<uint64_t>::of({100, 200, 300}),
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; });
 
   /// Pattern 6: Deep nesting of matches with multiple constructors.
@@ -283,20 +262,20 @@ struct MatchRefAfterMove {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F0, typename F1>
-    T1 either_rec(F0 &&f, F1 &&f0) const {
+    template <typename T1, typename F, typename G>
+    T1 either_rec(F &&f, G &&f0) const {
       return this->template either_rect<T1>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const A &> &&
-               std::is_invocable_r_v<T1, F1 &, const B &>
-    T1 either_rect(F0 &&f, F1 &&f0) const {
-      if (std::holds_alternative<typename either<A, B>::Left>(this->v())) {
-        const auto &[a] = std::get<typename either<A, B>::Left>(this->v());
+    template <typename T1, typename F, typename G>
+      requires std::is_invocable_r_v<T1, F &, const A &> &&
+               std::is_invocable_r_v<T1, G &, const B &>
+    T1 either_rect(F &&f, G &&f0) const {
+      if (std::holds_alternative<Left>(this->v())) {
+        const auto &[a] = std::get<Left>(this->v());
         return f(a);
       } else {
-        const auto &[b] = std::get<typename either<A, B>::Right>(this->v());
+        const auto &[b] = std::get<Right>(this->v());
         return f0(b);
       }
     }
@@ -304,11 +283,9 @@ struct MatchRefAfterMove {
 
   static uint64_t
   complex_match(const either<mylist<uint64_t>, mylist<uint64_t>> &e);
-  /// test6: complex_match (Right `50, 60`) = 50 + 1 = 51
+  /// test6: complex_match (Right `50, 60`) = 50 + 1 = 51.
   static inline const uint64_t test6 =
-      complex_match(
-          either<mylist<uint64_t>, mylist<uint64_t>>::right(
-              mylist<uint64_t>::mycons(
-                  UINT64_C(50), mylist<uint64_t>::mycons(
-                                    UINT64_C(60), mylist<uint64_t>::mynil()))));
+      complex_match(either<mylist<uint64_t>, mylist<uint64_t>>::right(
+          mylist<uint64_t>::mycons(
+              50, mylist<uint64_t>::mycons(60, mylist<uint64_t>::mynil()))));
 };

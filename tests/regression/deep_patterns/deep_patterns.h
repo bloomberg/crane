@@ -6,15 +6,17 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -38,17 +40,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -64,6 +65,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -96,24 +105,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -234,9 +233,9 @@ struct DeepPatterns {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P outer_rect(F0 &&f, F1 &&f0, const outer &o) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, G &, const uint64_t &>
+  static P outer_rect(F &&f, G &&f0, const outer &o) {
     if (std::holds_alternative<outer::OLeft>(o.v())) {
       const auto &[i] = std::get<outer::OLeft>(o.v());
       return f(*i);
@@ -246,15 +245,15 @@ struct DeepPatterns {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P outer_rec(F0 &&f, F1 &&f0, const outer &o) {
+  template <typename P, typename F, typename G>
+  static P outer_rec(F &&f, G &&f0, const outer &o) {
     return outer_rect<P>(f, f0, o);
   }
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const bool &>
-  static P inner_rect(F0 &&f, F1 &&f0, const inner &i) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const bool &>
+  static P inner_rect(F &&f, G &&f0, const inner &i) {
     if (std::holds_alternative<inner::ILeft>(i.v())) {
       const auto &[n] = std::get<inner::ILeft>(i.v());
       return f(n);
@@ -264,8 +263,8 @@ struct DeepPatterns {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P inner_rec(F0 &&f, F1 &&f0, const inner &i) {
+  template <typename P, typename F, typename G>
+  static P inner_rec(F &&f, G &&f0, const inner &i) {
     return inner_rect<P>(f, f0, i);
   }
 
@@ -282,19 +281,18 @@ struct DeepPatterns {
     // ACCESSORS
     pair<A, B> clone() const { return {a0, a1}; }
 
-    template <typename CraneU0, typename CraneU1>
-    operator pair<CraneU0, CraneU1>() const {
-      return {[&]() -> CraneU0 {
-                if constexpr (crane_convertible<CraneU0, const A &>) {
-                  return crane_convert<CraneU0>(a0);
+    template <typename U0, typename U1> operator pair<U0, U1>() const {
+      return {[&]() -> U0 {
+                if constexpr (crane_convertible<U0, const A &>) {
+                  return crane_convert<U0>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }(),
-              [&]() -> CraneU1 {
-                if constexpr (crane_convertible<CraneU1, const B &>) {
-                  return crane_convert<CraneU1>(a1);
+              [&]() -> U1 {
+                if constexpr (crane_convertible<U1, const B &>) {
+                  return crane_convert<U1>(a1);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
@@ -307,13 +305,13 @@ struct DeepPatterns {
       return {std::move(a0), std::move(a1)};
     }
 
-    template <typename T1, typename F0> T1 pair_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 pair_rec(F &&f) const {
       return this->template pair_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &, const B &>
-    T1 pair_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &, const B &>
+    T1 pair_rect(F &&f) const {
       const auto &[a, b] = *this;
       return f(a, b);
     }
@@ -342,17 +340,17 @@ struct DeepPatterns {
 
     explicit mylist(Cons _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    mylist(const mylist<CraneU> &_other)
+    template <typename U>
+    mylist(const mylist<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<CraneU>::Nil>(_other.v())) {
+            if (std::holds_alternative<typename mylist<U>::Nil>(_other.v())) {
               return Nil{};
             } else {
               const auto &[a0, a1] =
-                  std::get<typename mylist<CraneU>::Cons>(_other.v());
+                  std::get<typename mylist<U>::Cons>(_other.v());
               return Cons{
                   [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
+                    if constexpr (crane_convertible<A, const U &>) {
                       return crane_convert<A>(a0);
                     } else {
                       throw std::logic_error("unreachable: inactive "
@@ -401,14 +399,14 @@ struct DeepPatterns {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -427,11 +425,10 @@ struct DeepPatterns {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Nil>(_sv.v())) {
+          if (std::holds_alternative<Nil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Cons>(_sv.v());
+            const auto &[y, m0] = std::get<Cons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -462,56 +459,35 @@ struct DeepPatterns {
   static inline const uint64_t test_deep_pair =
       deep_pair(std::make_pair(std::make_pair(UINT64_C(1), UINT64_C(2)),
                                std::make_pair(UINT64_C(3), UINT64_C(4))));
-  static inline const uint64_t test_shape_3 = list_shape(List<uint64_t>::cons(
-      UINT64_C(10), List<uint64_t>::cons(
-                        UINT64_C(20), List<uint64_t>::cons(
-                                          UINT64_C(30),
-                                          List<uint64_t>::nil()))));
+  static inline const uint64_t test_shape_3 =
+      list_shape(List<uint64_t>::of({10, 20, 30}));
   static inline const uint64_t test_shape_long =
-      list_shape(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(
-                      UINT64_C(4),
-                      List<uint64_t>::cons(
-                          UINT64_C(5), List<uint64_t>::cons(
-                                           UINT64_C(6),
-                                           List<uint64_t>::nil())))))));
+      list_shape(List<uint64_t>::of({1, 2, 3, 4, 5, 6}));
   static inline const uint64_t test_deep_sum =
-      deep_sum(outer::oleft(inner::ileft(UINT64_C(77))));
-  static inline const uint64_t test_complex = complex_match(
-      std::make_optional<std::pair<uint64_t, List<uint64_t>>>(std::make_pair(
-          UINT64_C(5),
-          List<uint64_t>::cons(
-              UINT64_C(10),
-              List<uint64_t>::cons(
-                  UINT64_C(20),
-                  List<uint64_t>::cons(UINT64_C(30),
-                                       List<uint64_t>::nil()))))));
+      deep_sum(outer::oleft(inner::ileft(77)));
+  static inline const uint64_t test_complex =
+      complex_match(std::make_optional<std::pair<uint64_t, List<uint64_t>>>(
+          std::make_pair(UINT64_C(5), List<uint64_t>::of({10, 20, 30}))));
   static inline const uint64_t test_guarded =
       guarded_match(std::make_pair(UINT64_C(3), UINT64_C(7)));
   static inline const uint64_t test_pair_list =
       match_pair_list(mylist<pair<uint64_t, uint64_t>>::cons(
-          pair<uint64_t, uint64_t>::pair0(UINT64_C(5), UINT64_C(3)),
+          pair<uint64_t, uint64_t>::pair0(5, 3),
           mylist<pair<uint64_t, uint64_t>>::nil()));
   static inline const uint64_t test_two_one =
-      match_two(mylist<uint64_t>::cons(UINT64_C(7), mylist<uint64_t>::nil()));
+      match_two(mylist<uint64_t>::cons(7, mylist<uint64_t>::nil()));
   static inline const uint64_t test_two_many = match_two(mylist<uint64_t>::cons(
-      UINT64_C(7),
-      mylist<uint64_t>::cons(UINT64_C(8), mylist<uint64_t>::nil())));
+      7, mylist<uint64_t>::cons(8, mylist<uint64_t>::nil())));
   static inline const uint64_t test_triple =
       match_triple(mylist<mylist<mylist<uint64_t>>>::cons(
           mylist<mylist<uint64_t>>::cons(
-              mylist<uint64_t>::cons(UINT64_C(9), mylist<uint64_t>::nil()),
+              mylist<uint64_t>::cons(9, mylist<uint64_t>::nil()),
               mylist<mylist<uint64_t>>::nil()),
           mylist<mylist<mylist<uint64_t>>>::nil()));
   static inline const uint64_t test_wildcard = deep_wildcard(
       pair<pair<uint64_t, uint64_t>, pair<uint64_t, uint64_t>>::pair0(
-          pair<uint64_t, uint64_t>::pair0(UINT64_C(1), UINT64_C(2)),
-          pair<uint64_t, uint64_t>::pair0(UINT64_C(3), UINT64_C(4))));
+          pair<uint64_t, uint64_t>::pair0(1, 2),
+          pair<uint64_t, uint64_t>::pair0(3, 4)));
   static inline const uint64_t t =
       test_deep_some + test_deep_none + test_deep_pair + test_shape_3 +
       test_shape_long + test_deep_sum + test_complex + test_guarded +

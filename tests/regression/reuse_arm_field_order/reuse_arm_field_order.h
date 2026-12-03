@@ -8,7 +8,9 @@
 /// could recycle and declined reuse.
 
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 #define CRANE_NON_ATOMIC_RC 1
@@ -50,6 +52,14 @@ struct ReuseArmFieldOrder {
                crane::make_rc_reusing<lst>(std::move(_tok), std::move(a1))});
     }
 
+    static lst of(std::initializer_list<uint64_t> xs) {
+      lst l = lst::nil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = lst::cons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~lst() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -79,18 +89,17 @@ struct ReuseArmFieldOrder {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P lst_rect(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rect(P f, F &&f0, const lst &l) {
     if (std::holds_alternative<lst::Nil>(l.v())) {
       return f;
-    } else {
-      const auto &[n, l0] = std::get<lst::Cons>(l.v());
-      return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
     }
+    const auto &[n, l0] = std::get<lst::Cons>(l.v());
+    return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
   }
 
-  template <typename P, typename F1>
-  static P lst_rec(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rec(P f, F &&f0, const lst &l) {
     return lst_rect<P>(std::move(f), f0, l);
   }
 
@@ -98,8 +107,7 @@ struct ReuseArmFieldOrder {
   static lst keep_head(lst l);
   static uint64_t sum(const lst &l);
   static uint64_t len(const lst &l);
-  static inline const lst l3 = lst::cons(
-      UINT64_C(5), lst::cons(UINT64_C(6), lst::cons(UINT64_C(7), lst::nil())));
+  static inline const lst l3 = lst::of({5, 6, 7});
   static inline const uint64_t zeroed_len = len(zero_heads(l3));
   static inline const uint64_t zeroed_sum = sum(zero_heads(l3));
   static inline const uint64_t kept_sum = sum(keep_head(l3));

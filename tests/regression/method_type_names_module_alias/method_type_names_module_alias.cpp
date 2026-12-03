@@ -10,9 +10,8 @@ MethodTypeNamesModuleAlias::Tree::size MethodTypeNamesModuleAlias::Tree::count(
   if (std::holds_alternative<MethodTypeNamesModuleAlias::Tree::tree::Leaf>(
           t.v())) {
     return Nat::s(Nat::o());
-  } else {
-    const auto &[l, r] =
-        std::get<MethodTypeNamesModuleAlias::Tree::tree::Node>(t.v());
-    return count(*l).add(count(*r));
   }
+  const auto &[l, r] =
+      std::get<MethodTypeNamesModuleAlias::Tree::tree::Node>(t.v());
+  return count(*l).add(count(*r));
 }

@@ -88,25 +88,24 @@ struct FactoryNameCollision {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    /// Methodified onto FactoryNameCollision::lst: its C++ name must stay clear
-    /// of `Nil`'s factory.
+    /// Methodified onto `FactoryNameCollision::lst`: its C++ name must stay
+    /// clear of `Nil`'s factory.
     uint64_t nil0() const {
-      if (std::holds_alternative<lst::Nil>(this->v())) {
+      if (std::holds_alternative<Nil>(this->v())) {
         return 0;
-      } else {
-        const auto &[x, _] = std::get<lst::Cons>(this->v());
-        return x;
       }
+      const auto &[x, _] = std::get<Cons>(this->v());
+      return x;
     }
 
-    template <typename P, typename F1> P lst_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P lst_rec(P f, F &&f0) const {
       return this->template lst_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P lst_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P lst_rect(P f, F &&f0) const {
       const lst *_self = this;
 
-      // Explicit stack for the non-tail recursion of lst_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const lst *_self;
       };
@@ -125,11 +124,10 @@ struct FactoryNameCollision {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<lst::Nil>(_sv.v())) {
+          if (std::holds_alternative<Nil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[n, l0] = std::get<lst::Cons>(_sv.v());
+            const auto &[n, l0] = std::get<Cons>(_self->v());
             _stack.emplace_back(_after_lst_rect{n, l0});
             _stack.emplace_back(_call{l0.get()});
           }
@@ -178,35 +176,35 @@ struct FactoryNameCollision {
     const variant_t &v() const { return v_; }
 
     uint64_t uncase() const {
-      if (std::holds_alternative<cased::Mk>(this->v())) {
-        const auto &[n] = std::get<cased::Mk>(this->v());
+      if (std::holds_alternative<Mk>(this->v())) {
+        const auto &[n] = std::get<Mk>(this->v());
         return n;
       } else {
-        const auto &[n] = std::get<cased::MK0>(this->v());
+        const auto &[n] = std::get<MK0>(this->v());
         return n + 1;
       }
     }
 
-    template <typename P, typename F0, typename F1>
-    P cased_rec(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+    P cased_rec(F &&f, G &&f0) const {
       return this->template cased_rect<P>(f, f0);
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<P, F1 &, const uint64_t &>
-    P cased_rect(F0 &&f, F1 &&f0) const {
-      if (std::holds_alternative<cased::Mk>(this->v())) {
-        const auto &[n] = std::get<cased::Mk>(this->v());
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+               std::is_invocable_r_v<P, G &, const uint64_t &>
+    P cased_rect(F &&f, G &&f0) const {
+      if (std::holds_alternative<Mk>(this->v())) {
+        const auto &[n] = std::get<Mk>(this->v());
         return f(n);
       } else {
-        const auto &[n] = std::get<cased::MK0>(this->v());
+        const auto &[n] = std::get<MK0>(this->v());
         return f0(n);
       }
     }
   };
 
-  static inline const uint64_t head = lst::cons(UINT64_C(7), lst::nil()).nil0();
+  static inline const uint64_t head = lst::cons(7, lst::nil()).nil0();
   static inline const uint64_t cased_sum =
-      cased::mk(UINT64_C(1)).uncase() + cased::mk0(UINT64_C(1)).uncase();
+      cased::mk(1).uncase() + cased::mk0(1).uncase();
 };

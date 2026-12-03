@@ -11,7 +11,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -70,31 +70,25 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -109,10 +103,10 @@ struct LoopifyAdvancedLists {
                                    const List<uint64_t> &l2);
   static List<uint64_t> concat_lists(const List<List<uint64_t>> &ll);
 
-  template <typename F0>
-    requires std::is_invocable_r_v<List<uint64_t>, F0 &, uint64_t &>
-  static List<uint64_t> flat_map(F0 &&f, const List<uint64_t> &l) {
-    // Explicit stack for the non-tail recursion of flat_map.
+  template <typename F>
+    requires std::is_invocable_r_v<List<uint64_t>, F &, uint64_t &>
+  static List<uint64_t> flat_map(F &&f, const List<uint64_t> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<uint64_t> *l;
     };
@@ -128,9 +122,8 @@ struct LoopifyAdvancedLists {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const List<uint64_t> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const List<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = List<uint64_t>::nil();
         } else {
@@ -147,10 +140,10 @@ struct LoopifyAdvancedLists {
     return _result;
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<bool, F0 &, uint64_t &>
-  static bool all_satisfy(F0 &&p, const List<uint64_t> &l) {
-    // Explicit stack for the non-tail recursion of all_satisfy.
+  template <typename F>
+    requires std::is_invocable_r_v<bool, F &, uint64_t &>
+  static bool all_satisfy(F &&p, const List<uint64_t> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<uint64_t> *l;
     };
@@ -166,9 +159,8 @@ struct LoopifyAdvancedLists {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const List<uint64_t> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const List<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = true;
         } else {
@@ -185,10 +177,10 @@ struct LoopifyAdvancedLists {
     return _result;
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<bool, F0 &, uint64_t &>
-  static bool any_satisfy(F0 &&p, const List<uint64_t> &l) {
-    // Explicit stack for the non-tail recursion of any_satisfy.
+  template <typename F>
+    requires std::is_invocable_r_v<bool, F &, uint64_t &>
+  static bool any_satisfy(F &&p, const List<uint64_t> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<uint64_t> *l;
     };
@@ -204,9 +196,8 @@ struct LoopifyAdvancedLists {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const List<uint64_t> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const List<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = false;
         } else {
@@ -223,20 +214,16 @@ struct LoopifyAdvancedLists {
     return _result;
   }
 
-  template <typename F0>
-  static std::optional<uint64_t> find_first(F0 &&p, const List<uint64_t> &l) {
-    // Tail recursion as a loop.
+  template <typename F>
+  static std::optional<uint64_t> find_first(F &&p, const List<uint64_t> &l) {
     const List<uint64_t> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-        return std::optional<uint64_t>();
-      } else {
-        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-        if (p(x)) {
-          return std::make_optional<uint64_t>(x);
-        }
-        cur_l = xs.get();
+    while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (p(x)) {
+        return std::make_optional<uint64_t>(x);
       }
+      cur_l = xs.get();
     }
+    return std::optional<uint64_t>();
   }
 };

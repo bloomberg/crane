@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -70,7 +70,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -92,7 +92,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -240,18 +240,17 @@ struct FunctionAliasSpelling {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[l, v, r] = std::get<tree::Node>(t.v());
-      return f0(*l, tree_rect<P>(f, f0, *l), v, *r, tree_rect<P>(f, f0, *r));
     }
+    const auto &[l, v, r] = std::get<tree::Node>(t.v());
+    return f0(*l, tree_rect<P>(f, f0, *l), v, *r, tree_rect<P>(f, f0, *r));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -264,53 +263,42 @@ struct FunctionAliasSpelling {
   static tree
   g2(const tree &t,
      const crane::fn<st<int64_t>(std::pair<uint64_t, uint64_t>)> &a);
-  /// FunctionAliasSpelling::g2 with its parameter observed at the leaf.
+  /// `FunctionAliasSpelling::g2` with its parameter observed at the leaf.
   static int64_t
   g2z(const tree &t,
       const crane::fn<st<int64_t>(std::pair<uint64_t, uint64_t>)> &a);
-  static inline const tree t1 = g2(
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(0), tree::leaf()),
-      [](std::pair<uint64_t, uint64_t>) { return sret<int64_t>(INT64_C(5)); });
+  static inline const tree t1 = tree::leaf();
   static inline const bool t1_leaf =
       (std::holds_alternative<tree::Leaf>(t1.v()) ? true : false);
-  static inline const int64_t z1 = g2z(
-      tree::node(tree::leaf(), UINT64_C(0), tree::leaf()),
-      [](std::pair<uint64_t, uint64_t>) { return sret<int64_t>(INT64_C(5)); });
-  static inline const int64_t z2 = g2z(
-      tree::node(tree::node(tree::leaf(), UINT64_C(0), tree::leaf()),
-                 UINT64_C(1), tree::leaf()),
-      [](std::pair<uint64_t, uint64_t>) { return sret<int64_t>(INT64_C(5)); });
+  static inline const int64_t z1 = sret<int64_t>(5)(UINT64_C(0)).first;
+  static inline const int64_t z2 = sret<int64_t>(0)(UINT64_C(0)).first;
   static st<bool> sf2(st<bool> a6, const List<uint64_t> &x);
   static inline const bool b2 =
       sf2(sret<bool>(true),
-          List<uint64_t>::cons(
-              UINT64_C(1),
-              List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())))(
+          List<uint64_t>::cons(1,
+                               List<uint64_t>::cons(2, List<uint64_t>::nil())))(
           UINT64_C(0))
           .first;
   static inline const uint64_t n2 =
       sf2(sret<bool>(false), List<uint64_t>::nil())(UINT64_C(4)).second;
   static inline const std::optional<bool> f3 = []() {
-    auto go = [](const List<st<bool>> &l,
-                 std::optional<bool> acc) -> std::optional<bool> {
-      // Tail recursion as a loop.
-      std::optional<bool> cur_acc = acc;
-      const List<st<bool>> *cur_l = &l;
-      while (true) {
-        if (std::holds_alternative<List<st<bool>>::Nil>(cur_l->v())) {
-          return cur_acc;
-        } else {
-          const auto &[x, r] = std::get<List<st<bool>>::Cons>(cur_l->v());
+    return [&]() {
+      auto go = [&](const List<st<bool>> &l,
+                    std::optional<bool> acc) -> std::optional<bool> {
+        std::optional<bool> cur_acc = acc;
+        const List<st<bool>> *cur_l = &l;
+        while (const auto *c = std::get_if<List<st<bool>>::Cons>(&cur_l->v())) {
+          const auto &[x, r] = *c;
           cur_acc = std::make_optional<bool>(x(UINT64_C(0)).first);
           cur_l = r.get();
         }
-      }
-    };
-    return go(
-        List<st<bool>>::cons(
-            sret<bool>(true),
-            List<st<bool>>::cons(sret<bool>(true), List<st<bool>>::nil())),
-        std::optional<bool>());
+        return cur_acc;
+      };
+      return go(
+          List<st<bool>>::cons(
+              sret<bool>(true),
+              List<st<bool>>::cons(sret<bool>(true), List<st<bool>>::nil())),
+          std::optional<bool>());
+    }();
   }();
 };

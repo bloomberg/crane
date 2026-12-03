@@ -10,9 +10,9 @@
 #include <variant>
 
 struct OptionNestedRecursionBadCpp {
-  /// OptionNestedRecursionBadCpp::chain's recursive occurrence is nested under
-  /// `option`, which "Mapping/Std.v" maps to `std::optional` with the custom
-  /// match template
+  /// `OptionNestedRecursionBadCpp::chain`'s recursive occurrence is nested
+  /// under `option`, which "Mapping/Std.v" maps to `std::optional` with the
+  /// custom match template.
   ///
   /// <tt>if (\%scrut\.has_value()) { const \%t0\& \%b0a0 = *\%scrut; \.\.\. }</tt>
   ///
@@ -22,7 +22,7 @@ struct OptionNestedRecursionBadCpp {
   /// member access used to bind to `a1` rather than to the pointee:
   ///
   /// if ( *a1.has_value() ) // error: no member named 'has_value' in //
-  /// 'std::shared_ptr\<std::optional\<...::chain\>\>'
+  /// 'std::shared_ptr\<std::optional\<...::chain\>\>'.
   ///
   /// Prefix-operator scrutinees are now parenthesized at the splice point, so
   /// this comes out as `( *a1 ).has_value()`. Nothing here is specific to
@@ -89,14 +89,12 @@ struct OptionNestedRecursionBadCpp {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P chain_rect(F0 &&f, const chain &c) {
+  template <typename P, typename F> static P chain_rect(F &&f, const chain &c) {
     const auto &[n, o] = std::get<chain::Link>(c.v());
     return f(n, *o);
   }
 
-  template <typename P, typename F0>
-  static P chain_rec(F0 &&f, const chain &c) {
+  template <typename P, typename F> static P chain_rec(F &&f, const chain &c) {
     return chain_rect<P>(f, c);
   }
 

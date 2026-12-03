@@ -106,49 +106,43 @@ Nat Pos::to_nat(const Positive &x) {
 N BinNat::add(const N &n, const N &m) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return m;
-  } else {
-    const auto &[p] = std::get<N::Npos>(n.v());
-    if (std::holds_alternative<N::N0>(m.v())) {
-      return n;
-    } else {
-      const auto &[q] = std::get<N::Npos>(m.v());
-      return N::npos(Coq_Pos::add(p, q));
-    }
   }
+  const auto &[p] = std::get<N::Npos>(n.v());
+  if (std::holds_alternative<N::N0>(m.v())) {
+    return n;
+  }
+  const auto &[q] = std::get<N::Npos>(m.v());
+  return N::npos(Coq_Pos::add(p, q));
 }
 
 N BinNat::mul(const N &n, const N &m) {
   if (std::holds_alternative<N::N0>(n.v())) {
     return N::n0();
-  } else {
-    const auto &[p] = std::get<N::Npos>(n.v());
-    if (std::holds_alternative<N::N0>(m.v())) {
-      return N::n0();
-    } else {
-      const auto &[q] = std::get<N::Npos>(m.v());
-      return N::npos(Coq_Pos::mul(p, q));
-    }
   }
+  const auto &[p] = std::get<N::Npos>(n.v());
+  if (std::holds_alternative<N::N0>(m.v())) {
+    return N::n0();
+  }
+  const auto &[q] = std::get<N::Npos>(m.v());
+  return N::npos(Coq_Pos::mul(p, q));
 }
 
 Nat BinNat::to_nat(const N &a) {
   if (std::holds_alternative<N::N0>(a.v())) {
     return Nat::o();
-  } else {
-    const auto &[p] = std::get<N::Npos>(a.v());
-    return Pos::to_nat(p);
   }
+  const auto &[p] = std::get<N::Npos>(a.v());
+  return Pos::to_nat(p);
 }
 
 N Ascii0::N_of_digits(const List<bool> &l) {
   if (std::holds_alternative<List<bool>::Nil>(l.v())) {
     return N::n0();
-  } else {
-    const auto &[b, l_] = std::get<List<bool>::Cons>(l.v());
-    return BinNat::add(
-        b ? N::npos(Positive::xh()) : N::n0(),
-        BinNat::mul(N::npos(Positive::xo(Positive::xh())), N_of_digits(*l_)));
   }
+  const auto &[b, l_] = std::get<List<bool>::Cons>(l.v());
+  return BinNat::add(
+      b ? N::npos(Positive::xh()) : N::n0(),
+      BinNat::mul(N::npos(Positive::xo(Positive::xh())), N_of_digits(*l_)));
 }
 
 N Ascii0::N_of_ascii(char a) {

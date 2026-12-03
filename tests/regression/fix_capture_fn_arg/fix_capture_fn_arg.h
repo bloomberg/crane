@@ -11,7 +11,7 @@ struct FixCaptureFnArg {
   ///
   /// BUG: `go` uses `&` capture. Both @p f (a std::function on the caller's
   /// stack) and @p base are captured by reference. The fixpoint escapes through
-  /// the pair — after FixCaptureFnArg::make_transform returns, @p f (the
+  /// the pair — after `FixCaptureFnArg::make_transform` returns, @p f (the
   /// std::function object), @p base, and the local `go` are all destroyed. The
   /// returned closure dereferences a destroyed std::function when it calls
   /// @p f.

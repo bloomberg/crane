@@ -38,11 +38,10 @@ uint64_t SigIsItsWitness::sum_positives(uint64_t k) {
 uint64_t SigIsItsWitness::rt_sum(const SigIsItsWitness::rt &t) {
   if (std::holds_alternative<SigIsItsWitness::rt::Leaf>(t.v())) {
     return 0;
-  } else {
-    const auto &[s, n] = std::get<SigIsItsWitness::rt::Node>(t.v());
-    const SigIsItsWitness::rt &r = *s;
-    return n + rt_sum(r);
   }
+  const auto &[s, n] = std::get<SigIsItsWitness::rt::Node>(t.v());
+  const SigIsItsWitness::rt &r = *s;
+  return n + rt_sum(r);
 }
 
 uint64_t SigIsItsWitness::between(uint64_t n) { return n; }

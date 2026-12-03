@@ -13,7 +13,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -81,19 +81,17 @@ struct MethodLiftedHelperSameName {
     template <typename T1> static uint64_t anon_crane_len(const List<T1> xs) {
       if (std::holds_alternative<typename List<T1>::Nil>(xs.v())) {
         return 0;
-      } else {
-        const auto &[_, r] = std::get<typename List<T1>::Cons>(xs.v());
-        return anon_crane_len<T1>(*r) + 1;
       }
+      const auto &[_, r] = std::get<typename List<T1>::Cons>(xs.v());
+      return anon_crane_len<T1>(*r) + 1;
     }
 
     template <typename T1> static uint64_t anon_crane_len_1(const List<T1> xs) {
       if (std::holds_alternative<typename List<T1>::Nil>(xs.v())) {
         return 0;
-      } else {
-        const auto &[_, r] = std::get<typename List<T1>::Cons>(xs.v());
-        return anon_crane_len_1<T1>(*r) + 1 + 1;
       }
+      const auto &[_, r] = std::get<typename List<T1>::Cons>(xs.v());
+      return anon_crane_len_1<T1>(*r) + 1 + 1;
     }
 
     uint64_t total() const {
@@ -105,11 +103,9 @@ struct MethodLiftedHelperSameName {
     }
   };
 
-  static inline const Bag sample =
-      Bag{List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-          List<bool>::cons(true, List<bool>::nil())};
+  static inline const Bag sample = Bag{
+      List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())),
+      List<bool>::cons(true, List<bool>::nil())};
   static inline const uint64_t t1 = sample.total();
   static inline const uint64_t t2 = sample.doubled();
 };

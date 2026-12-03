@@ -4,12 +4,14 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -37,6 +39,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -79,20 +89,15 @@ struct FetchOps {
   };
 
   static uint64_t fetch_byte(const state &s, uint64_t addr);
-  static inline const uint64_t fetch_default_test = fetch_byte(
-      state{List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()))},
-      5);
+  static inline const uint64_t fetch_default_test =
+      fetch_byte(
+          state{List<uint64_t>::cons(
+              1, List<uint64_t>::cons(2, List<uint64_t>::nil()))},
+          5);
   static uint64_t fetch_byte_direct(const List<uint64_t> &rom_data,
                                     uint64_t addr);
-  static inline const uint64_t fetch_in_range_test = fetch_byte_direct(
-      List<uint64_t>::cons(
-          UINT64_C(11),
-          List<uint64_t>::cons(
-              UINT64_C(22),
-              List<uint64_t>::cons(UINT64_C(33), List<uint64_t>::nil()))),
-      1);
+  static inline const uint64_t fetch_in_range_test =
+      fetch_byte_direct(List<uint64_t>::of({11, 22, 33}), 1);
 
   template <typename A> static List<A> drop(uint64_t n, const List<A> &l) {
     if (n == 0) {
@@ -101,34 +106,22 @@ struct FetchOps {
     uint64_t n_ = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return List<A>::nil();
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return drop<A>(n_, *l_);
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return drop<A>(n_, *l_);
   }
 
   static std::pair<uint64_t, uint64_t>
   fetch_pair(const List<uint64_t> &rom_data, uint64_t addr);
   static inline const uint64_t fetch_pair_test = []() {
-    std::pair<uint64_t, uint64_t> p = fetch_pair(
-        List<uint64_t>::cons(
-            UINT64_C(1),
-            List<uint64_t>::cons(
-                UINT64_C(2),
-                List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))),
-        0);
+    std::pair<uint64_t, uint64_t> p =
+        fetch_pair(List<uint64_t>::of({1, 2, 3}), 0);
     return p.first + p.second;
   }();
   static std::optional<std::pair<uint64_t, uint64_t>>
   fetch_window(const List<uint64_t> &rom_data, uint64_t addr);
   static inline const uint64_t fetch_window_test = []() -> uint64_t {
-    auto _cs = fetch_window(
-        List<uint64_t>::cons(
-            UINT64_C(9),
-            List<uint64_t>::cons(
-                UINT64_C(8),
-                List<uint64_t>::cons(UINT64_C(7), List<uint64_t>::nil()))),
-        0);
+    auto _cs = fetch_window(List<uint64_t>::of({9, 8, 7}), 0);
     if (_cs.has_value()) {
       const std::pair<uint64_t, uint64_t> &p = *_cs;
       const auto &[_, next] = p;
@@ -150,17 +143,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

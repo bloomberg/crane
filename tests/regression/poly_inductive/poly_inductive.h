@@ -26,13 +26,13 @@ struct PolyInductive {
       return x;
     }
 
-    template <typename T1, typename F0> T1 pbox_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 pbox_rec(F &&f) const {
       return this->template pbox_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &>
-    T1 pbox_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    T1 pbox_rect(F &&f) const {
       const auto &[a] = *this;
       return f(a);
     }
@@ -61,13 +61,13 @@ struct PolyInductive {
       return a;
     }
 
-    template <typename T1, typename F0> T1 ppair_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 ppair_rec(F &&f) const {
       return this->template ppair_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &, const B &>
-    T1 ppair_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &, const B &>
+    T1 ppair_rect(F &&f) const {
       const auto &[a, b] = *this;
       return f(a, b);
     }
@@ -106,38 +106,35 @@ struct PolyInductive {
     const variant_t &v() const { return v_; }
 
     A pmaybe_default(A d) const {
-      if (std::holds_alternative<typename pmaybe<A>::PNothing>(this->v())) {
+      if (std::holds_alternative<PNothing>(this->v())) {
         return d;
-      } else {
-        const auto &[x] = std::get<typename pmaybe<A>::PJust>(this->v());
-        return x;
       }
+      const auto &[x] = std::get<PJust>(this->v());
+      return x;
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &>
-    pmaybe<T1> pmaybe_map(F0 &&f) const {
-      if (std::holds_alternative<typename pmaybe<A>::PNothing>(this->v())) {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    pmaybe<T1> pmaybe_map(F &&f) const {
+      if (std::holds_alternative<PNothing>(this->v())) {
         return pmaybe<T1>::pnothing();
-      } else {
-        const auto &[x] = std::get<typename pmaybe<A>::PJust>(this->v());
-        return pmaybe<T1>::pjust(f(x));
       }
+      const auto &[x] = std::get<PJust>(this->v());
+      return pmaybe<T1>::pjust(f(x));
     }
 
-    template <typename T1, typename F1> T1 pmaybe_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 pmaybe_rec(T1 f, F &&f0) const {
       return this->template pmaybe_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1>
-      requires std::is_invocable_r_v<T1, F1 &, const A &>
-    T1 pmaybe_rect(T1 f, F1 &&f0) const {
-      if (std::holds_alternative<typename pmaybe<A>::PNothing>(this->v())) {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    T1 pmaybe_rect(T1 f, F &&f0) const {
+      if (std::holds_alternative<PNothing>(this->v())) {
         return f;
-      } else {
-        const auto &[a] = std::get<typename pmaybe<A>::PJust>(this->v());
-        return f0(a);
       }
+      const auto &[a] = std::get<PJust>(this->v());
+      return f0(a);
     }
   };
 
@@ -221,7 +218,7 @@ struct PolyInductive {
     uint64_t ptree_size() const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of ptree_size.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -244,11 +241,10 @@ struct PolyInductive {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = 1;
           } else {
-            const auto &[l, r] = std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[l, r] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_size{r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -268,17 +264,17 @@ struct PolyInductive {
       return _result;
     }
 
-    template <typename T1, typename F0, typename F1>
-    T1 ptree_rec(F0 &&f, F1 &&f0) const {
+    template <typename T1, typename F, typename G>
+    T1 ptree_rec(F &&f, G &&f0) const {
       return this->template ptree_rect<T1>(f, f0);
     }
 
-    template <typename T1, typename F0, typename F1>
-      requires std::is_invocable_r_v<T1, F0 &, const A &>
-    T1 ptree_rect(F0 &&f, F1 &&f0) const {
+    template <typename T1, typename F, typename G>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    T1 ptree_rect(F &&f, G &&f0) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of ptree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -304,12 +300,11 @@ struct PolyInductive {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
-            const auto &[y] = std::get<typename ptree<A>::PLeaf>(_sv.v());
+          if (std::holds_alternative<PLeaf>(_self->v())) {
+            const auto &[y] = std::get<PLeaf>(_self->v());
             _result = f(y);
           } else {
-            const auto &[p0, p1] = std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[p0, p1] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_rect{p0, p1.get()});
             _stack.emplace_back(_call{p0.get()});
           }
@@ -322,10 +317,10 @@ struct PolyInductive {
               _after_second_ptree_rect{std::move(p0), &p1, std::move(_result)});
           _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto [p0, p1_ptr, ptree_rect_result] =
+          const ptree<A> &p1 = *std::get<_after_second_ptree_rect>(_popped).p1;
+          auto [p0, _, ptree_rect_result] =
               std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          const ptree<A> &p1 = *p1_ptr;
           _result =
               f0(*p0, std::move(ptree_rect_result), p1, std::move(_result));
         }
@@ -334,24 +329,18 @@ struct PolyInductive {
     }
   };
 
-  static inline const uint64_t test_pbox =
-      pbox<uint64_t>::pbox0(UINT64_C(42)).punbox();
+  static inline const uint64_t test_pbox = pbox<uint64_t>::pbox0(42).punbox();
   static inline const uint64_t test_ppair_fst =
-      ppair<uint64_t, bool>::ppair0(UINT64_C(7), true).pfst();
+      ppair<uint64_t, bool>::ppair0(7, true).pfst();
   static inline const bool test_ppair_snd =
-      ppair<uint64_t, bool>::ppair0(UINT64_C(7), true).psnd();
+      ppair<uint64_t, bool>::ppair0(7, true).psnd();
   static inline const uint64_t test_pjust =
-      pmaybe<uint64_t>::pjust(UINT64_C(99)).pmaybe_default(UINT64_C(0));
+      pmaybe<uint64_t>::pjust(99).pmaybe_default(UINT64_C(0));
   static inline const uint64_t test_pnothing =
       pmaybe<uint64_t>::pnothing().pmaybe_default(UINT64_C(0));
   static inline const uint64_t test_pmap =
-      pmaybe<uint64_t>::pjust(UINT64_C(5)).template pmaybe_map<uint64_t>(
+      pmaybe<uint64_t>::pjust(5).template pmaybe_map<uint64_t>(
           [](uint64_t x) { return x + 1; })
           .pmaybe_default(UINT64_C(0));
-  static inline const uint64_t test_ptree =
-      ptree<uint64_t>::pnode(
-          ptree<uint64_t>::pleaf(UINT64_C(1)),
-          ptree<uint64_t>::pnode(ptree<uint64_t>::pleaf(UINT64_C(2)),
-                                 ptree<uint64_t>::pleaf(UINT64_C(3))))
-          .ptree_size();
+  static inline const uint64_t test_ptree = UINT64_C(1) + (UINT64_C(2) + 1) + 1;
 };

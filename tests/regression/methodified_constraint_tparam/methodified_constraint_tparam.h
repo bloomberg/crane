@@ -107,7 +107,7 @@ struct MethodifiedConstraintTparam {
     uint64_t tree_obs() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_obs.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -132,11 +132,10 @@ struct MethodifiedConstraintTparam {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 1;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_obs{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -150,21 +149,21 @@ struct MethodifiedConstraintTparam {
           auto [v, tree_obs_result] =
               std::move(std::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          auto _once1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
-          _result = _once1 % UINT64_C(10007);
+          auto add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
+          _result = add1 % UINT64_C(10007);
         }
       }
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -192,11 +191,10 @@ struct MethodifiedConstraintTparam {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t1, n, t2] = std::get<tree::Node>(_sv.v());
+            const auto &[t1, n, t2] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t1, n, t2.get()});
             _stack.emplace_back(_call{t1.get()});
           }
@@ -209,10 +207,10 @@ struct MethodifiedConstraintTparam {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t2_ptr});
         } else {
-          auto [t1, n, t2_ptr, tree_rect_result] =
+          const tree &t2 = *std::get<_after_second_tree_rect>(_popped).t2;
+          auto [t1, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t2 = *t2_ptr;
           _result =
               f0(*t1, std::move(tree_rect_result), n, t2, std::move(_result));
         }
@@ -222,7 +220,7 @@ struct MethodifiedConstraintTparam {
   };
 
   struct sz_nat {
-    constexpr static uint64_t sz(uint64_t n) { return n; }
+    static constexpr uint64_t sz(uint64_t n) { return n; }
   };
 
   static_assert(Sz<sz_nat, uint64_t>);
@@ -309,14 +307,14 @@ struct MethodifiedConstraintTparam {
       return std::make_optional<A>(a9);
     }
 
-    template <typename T1, typename F1> T1 ptree_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rec(T1 f, F &&f0) const {
       return this->template ptree_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ptree_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rect(T1 f, F &&f0) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of ptree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -344,12 +342,10 @@ struct MethodifiedConstraintTparam {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[p0, y, p1] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[p0, y, p1] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_rect{p0, y, p1.get()});
             _stack.emplace_back(_call{p0.get()});
           }
@@ -362,10 +358,10 @@ struct MethodifiedConstraintTparam {
               std::move(p0), std::move(y), &p1, std::move(_result)});
           _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto [p0, y, p1_ptr, ptree_rect_result] =
+          const ptree<A> &p1 = *std::get<_after_second_ptree_rect>(_popped).p1;
+          auto [p0, y, _, ptree_rect_result] =
               std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          const ptree<A> &p1 = *p1_ptr;
           _result =
               f0(*p0, std::move(ptree_rect_result), y, p1, std::move(_result));
         }
@@ -376,9 +372,9 @@ struct MethodifiedConstraintTparam {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;

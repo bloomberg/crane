@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -162,9 +162,9 @@ struct MemSafetyProbe28 {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -190,9 +190,8 @@ struct MemSafetyProbe28 {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (std::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -201,18 +200,17 @@ struct MemSafetyProbe28 {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, n, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, n, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(t0), n, &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, n, t1_ptr, tree_rect_result] =
+        const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, n, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
@@ -220,8 +218,8 @@ struct MemSafetyProbe28 {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -233,65 +231,57 @@ struct MemSafetyProbe28 {
   /// uses the whole tree. If the optimization moves *(l2), tree_sum t2 might
   /// see corrupted data.
   static uint64_t zip_trees(const tree &t1, const tree &t2);
-  static inline const uint64_t test_zip_trees = zip_trees(
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(2),
-                 tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-      tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                 UINT64_C(20),
-                 tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
+  static inline const uint64_t test_zip_trees =
+      zip_trees(tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                           tree::node(tree::leaf(), 3, tree::leaf())),
+                tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                           tree::node(tree::leaf(), 30, tree::leaf())));
   /// TEST 2: zip_depth - Similar but uses tree_depth on t2. Tests a different
   /// tree traversal on the non-pointer-safe param.
   static uint64_t zip_depth(const tree &t1, const tree &t2);
-  static inline const uint64_t test_zip_depth = zip_depth(
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(2),
-                 tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-      tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                 UINT64_C(20),
-                 tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
+  static inline const uint64_t test_zip_depth =
+      UINT64_C(0) + (UINT64_C(1) + std::max(UINT64_C(0), UINT64_C(0))) +
+      UINT64_C(0) +
+      (UINT64_C(1) + std::max(UINT64_C(1) + std::max(UINT64_C(0), UINT64_C(0)),
+                              UINT64_C(1) +
+                              std::max(UINT64_C(0), UINT64_C(0)))) +
+      (UINT64_C(0) + (UINT64_C(1) + std::max(UINT64_C(0), UINT64_C(0))) +
+       UINT64_C(0));
   /// TEST 3: zip_and_build - Recurse and also construct using t2's children.
   /// t2's left child is used for recursion AND returned as part of result.
   static uint64_t zip_and_sum(const tree &t1, const tree &t2);
   static inline const uint64_t test_zip_and_sum = zip_and_sum(
-      tree::node(tree::leaf(), UINT64_C(5), tree::leaf()),
-      tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                 UINT64_C(20),
-                 tree::node(tree::leaf(), UINT64_C(30), tree::leaf())));
+      tree::node(tree::leaf(), 5, tree::leaf()),
+      tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                 tree::node(tree::leaf(), 30, tree::leaf())));
   /// TEST 4: double_zip - Both t1 and t2 are trees, but t2 is used in a
   /// different way for each call. Makes t2 non-pointer-safe.
   static uint64_t double_zip(const tree &t1, const tree &t2);
-  static inline const uint64_t test_double_zip = double_zip(
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(2),
-                 tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-      tree::node(tree::leaf(), UINT64_C(10), tree::leaf()));
+  static inline const uint64_t test_double_zip =
+      double_zip(tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                            tree::node(tree::leaf(), 3, tree::leaf())),
+                 tree::node(tree::leaf(), 10, tree::leaf()));
   /// TEST 5: zip with list accumulator. t2 is tree, acc is list. t2
   /// non-pointer-safe due to Leaf in some calls.
   static List<uint64_t> zip_collect(const tree &t1, const tree &t2,
                                     List<uint64_t> acc);
   static uint64_t list_sum(const List<uint64_t> &l);
-  static inline const uint64_t test_zip_collect =
-      list_sum(zip_collect(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()),
-                           tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                           List<uint64_t>::nil()));
+  static inline const uint64_t test_zip_collect = list_sum(
+      List<uint64_t>::cons(5, List<uint64_t>::cons(10, List<uint64_t>::nil())));
   /// TEST 6: Three-way recursion with non-pointer-safe second tree.
   static tree merge_trees(const tree &t1, const tree &t2);
-  static inline const uint64_t test_merge_trees = tree_sum(
-      merge_trees(tree::node(tree::leaf(), UINT64_C(5), tree::leaf()),
-                  tree::node(tree::leaf(), UINT64_C(10), tree::leaf())));
+  static inline const uint64_t test_merge_trees =
+      tree_sum(tree::node(tree::leaf(), 15, tree::leaf()));
   /// TEST 7: Deep trees to stress the optimization.
   static tree build_balanced(uint64_t n);
   static inline const uint64_t test_deep_zip =
       zip_trees(build_balanced(5), build_balanced(5));
   /// TEST 8: Nested zip where result of one zip feeds into another.
   static inline const uint64_t test_nested_zip = []() {
-    tree t1 = tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                         UINT64_C(2),
-                         tree::node(tree::leaf(), UINT64_C(3), tree::leaf()));
-    tree t2 = tree::node(tree::node(tree::leaf(), UINT64_C(10), tree::leaf()),
-                         UINT64_C(20),
-                         tree::node(tree::leaf(), UINT64_C(30), tree::leaf()));
+    tree t1 = tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                         tree::node(tree::leaf(), 3, tree::leaf()));
+    tree t2 = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                         tree::node(tree::leaf(), 30, tree::leaf()));
     return zip_trees(t1, t2) + zip_depth(t1, t2);
   }();
 };

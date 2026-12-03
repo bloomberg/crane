@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -68,7 +68,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -90,7 +90,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -164,7 +164,7 @@ struct RocqStringTypeUndeclared {
 
   static inline const uint64_t t = []() {
     crane::fn<pt(List<String>)> w =
-        [](const List<String> &) { return pt{UINT64_C(7), true}; };
+        [](const List<String> &) { return pt{7, true}; };
     return w(List<String>::nil()).px;
   }();
 };

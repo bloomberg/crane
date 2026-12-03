@@ -94,9 +94,9 @@ struct DequeDeepTreeStackoverflow {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P rose_rect(F0 &&f, F1 &&f0, const rose &r) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P rose_rect(F &&f, G &&f0, const rose &r) {
     if (std::holds_alternative<rose::RLeaf>(r.v())) {
       const auto &[n] = std::get<rose::RLeaf>(r.v());
       return f(n);
@@ -106,8 +106,8 @@ struct DequeDeepTreeStackoverflow {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P rose_rec(F0 &&f, F1 &&f0, const rose &r) {
+  template <typename P, typename F, typename G>
+  static P rose_rec(F &&f, G &&f0, const rose &r) {
     return rose_rect<P>(f, f0, r);
   }
 

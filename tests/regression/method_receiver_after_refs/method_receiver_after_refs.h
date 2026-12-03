@@ -9,7 +9,6 @@
 #include "fn.h"
 #include <cstdint>
 #include <memory>
-#include <utility>
 
 struct MethodReceiverAfterRefs {
   template <typename K> struct Tab {
@@ -22,18 +21,17 @@ struct MethodReceiverAfterRefs {
     /// Add the number of @p k to the counter.
     void bump(const K &k) const {
       uint64_t v = *this->cell;
-      auto _once1 = this->cell;
-      auto _once2 = v + this->slot(k);
-      *_once1 = _once2;
+      auto value = this->cell;
+      auto add1 = v + this->slot(k);
+      *value = add1;
     }
 
     /// The counter.
     uint64_t count() const { return *this->cell; }
 
     /// A table numbering keys by @p f, its counter at `0`.
-    template <typename T1, typename F0> static Tab<T1> make(F0 &&f) {
-      std::shared_ptr<uint64_t> c = std::make_shared<uint64_t>(UINT64_C(0));
-      return Tab<T1>{f, std::move(c)};
+    template <typename T1, typename F> static Tab<T1> make(F &&f) {
+      return Tab<T1>{f, std::make_shared<uint64_t>(0)};
     }
   };
 };

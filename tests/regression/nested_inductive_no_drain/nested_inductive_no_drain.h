@@ -68,14 +68,14 @@ struct NestedInductiveNoDrain {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 lst_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 lst_rec(T1 f, F &&f0) const {
       return this->template lst_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 lst_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 lst_rect(T1 f, F &&f0) const {
       const lst<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of lst_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const lst<A> *_self;
       };
@@ -94,11 +94,10 @@ struct NestedInductiveNoDrain {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename lst<A>::Nil>(_sv.v())) {
+          if (std::holds_alternative<Nil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, l0] = std::get<typename lst<A>::Cons>(_sv.v());
+            const auto &[y, l0] = std::get<Cons>(_self->v());
             _stack.emplace_back(_after_lst_rect{y, l0});
             _stack.emplace_back(_call{l0.get()});
           }
@@ -181,15 +180,14 @@ struct NestedInductiveNoDrain {
     const variant_t &v() const { return v_; }
 
     uint64_t tsum() const {
-      const auto &[x, l] = std::get<tree::Node>(this->v());
+      const auto &[x, l] = std::get<Node>(this->v());
       uint64_t _tmp3;
       auto go0_impl = [](auto &_self_go0, const lst<tree> &m) -> uint64_t {
         if (std::holds_alternative<lst<tree>::Nil>(m.v())) {
           return 0;
-        } else {
-          const auto &[u, r] = std::get<lst<tree>::Cons>(m.v());
-          return u.tsum() + _self_go0(_self_go0, *r);
         }
+        const auto &[u, r] = std::get<lst<tree>::Cons>(m.v());
+        return u.tsum() + _self_go0(_self_go0, *r);
       };
       auto go0 =
           [&](const lst<tree> &m) -> uint64_t { return go0_impl(go0_impl, m); };
@@ -199,7 +197,6 @@ struct NestedInductiveNoDrain {
 
     tree spine(uint64_t n) const {
       tree _self_store;
-      // Tail recursion as a loop.
       const tree *cur = this;
       while (n != 0) {
         _self_store = tree::node(n, lst<tree>::cons(*cur, lst<tree>::nil()));
@@ -209,12 +206,12 @@ struct NestedInductiveNoDrain {
       return *cur;
     }
 
-    template <typename P, typename F0> P tree_rec(F0 &&f) const {
+    template <typename P, typename F> P tree_rec(F &&f) const {
       return this->template tree_rect<P>(f);
     }
 
-    template <typename P, typename F0> P tree_rect(F0 &&f) const {
-      const auto &[n, l] = std::get<tree::Node>(this->v());
+    template <typename P, typename F> P tree_rect(F &&f) const {
+      const auto &[n, l] = std::get<Node>(this->v());
       return f(n, *l);
     }
   };

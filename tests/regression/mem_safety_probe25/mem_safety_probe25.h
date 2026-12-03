@@ -104,12 +104,11 @@ struct MemSafetyProbe25 {
         return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
             crane::fn<uint64_t(uint64_t)>(
                 [=, _self_val = std::move(_self_val)](uint64_t x) -> uint64_t {
-                  if (std::holds_alternative<tree::Leaf>(_self_val.v())) {
+                  if (std::holds_alternative<Leaf>(_self_val.v())) {
                     return x;
-                  } else {
-                    const auto &[l, v, r] = std::get<tree::Node>(_self_val.v());
-                    return x + l->tree_sum() + v + r->tree_sum();
                   }
+                  const auto &[l, v, r] = std::get<Node>(_self_val.v());
+                  return x + l->tree_sum() + v + r->tree_sum();
                 }));
       }
       return std::optional<crane::fn<uint64_t(uint64_t)>>();
@@ -121,12 +120,11 @@ struct MemSafetyProbe25 {
       tree _self_val = *this;
       crane::fn<uint64_t(uint64_t)> f =
           [=, _self_val = std::move(_self_val)](uint64_t x) {
-            if (std::holds_alternative<tree::Leaf>(_self_val.v())) {
+            if (std::holds_alternative<Leaf>(_self_val.v())) {
               return x;
-            } else {
-              const auto &[l, v, _] = std::get<tree::Node>(_self_val.v());
-              return x + l->tree_sum() + v;
             }
+            const auto &[l, v, _] = std::get<Node>(_self_val.v());
+            return x + l->tree_sum() + v;
           };
       return std::make_pair(std::move(f), this->tree_sum());
     }
@@ -134,68 +132,61 @@ struct MemSafetyProbe25 {
     /// TEST 5: Deep match — closure captures grandchild of tree. ll is
     /// child-of-child, accessed via two levels of unique_ptr deref.
     uint64_t deep_match_closure(uint64_t x) const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return x;
-      } else {
-        const auto &[l, v, _] = std::get<tree::Node>(this->v());
-        auto &&_sv0 = *l;
-        if (std::holds_alternative<tree::Leaf>(_sv0.v())) {
-          return x + v;
-        } else {
-          const auto &[ll, lv, _] = std::get<tree::Node>(_sv0.v());
-          return x + ll->tree_sum() + lv + v;
-        }
       }
+      const auto &[l, v, _] = std::get<Node>(this->v());
+      if (std::holds_alternative<Leaf>(l->v())) {
+        return x + v;
+      }
+      const auto &[ll, lv, _] = std::get<Node>(l->v());
+      return x + ll->tree_sum() + lv + v;
     }
 
     /// TEST 4: Nested match returning closure. Both match levels contribute
     /// captured variables to the closure.
     uint64_t nested_match_closure(const tree &t2, uint64_t x) const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return x;
-      } else {
-        const auto &[l1, v1, _] = std::get<tree::Node>(this->v());
-        if (std::holds_alternative<tree::Leaf>(t2.v())) {
-          return x + v1;
-        } else {
-          const auto &[_, v2, r2] = std::get<tree::Node>(t2.v());
-          return x + l1->tree_sum() + v2 + r2->tree_sum();
-        }
       }
+      const auto &[l1, v1, _] = std::get<Node>(this->v());
+      if (std::holds_alternative<Leaf>(t2.v())) {
+        return x + v1;
+      }
+      const auto &[_, v2, r2] = std::get<Node>(t2.v());
+      return x + l1->tree_sum() + v2 + r2->tree_sum();
     }
 
     /// TEST 3: Return PAIR of closures from match. Each closure captures
     /// different match-bound children.
     std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>>
     pair_closures() const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return std::make_pair(
             crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }),
             crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }));
-      } else {
-        const auto &[l, _, r] = std::get<tree::Node>(this->v());
-        const tree &l_value = *l;
-        const tree &r_value = *r;
-        return std::make_pair(
-            crane::fn<uint64_t(uint64_t)>([=, l_value = l_value](uint64_t x) {
-              return x + l_value.tree_sum();
-            }),
-            crane::fn<uint64_t(uint64_t)>([=, r_value = r_value](uint64_t x) {
-              return x + r_value.tree_sum();
-            }));
       }
+      const auto &[l, _, r] = std::get<Node>(this->v());
+      const tree &l_value = *l;
+      const tree &r_value = *r;
+      return std::make_pair(
+          crane::fn<uint64_t(uint64_t)>([=, l_value = l_value](uint64_t x) {
+            return x + l_value.tree_sum();
+          }),
+          crane::fn<uint64_t(uint64_t)>([=, r_value = r_value](uint64_t x) {
+            return x + r_value.tree_sum();
+          }));
     }
 
     /// TEST 2: Return closure from match branch — captures children. After IIFE
     /// inlining, the Smatch is at the top level, and return_captures_by_value
     /// may not traverse into it.
     uint64_t match_closure(uint64_t x) const {
-      if (std::holds_alternative<tree::Leaf>(this->v())) {
+      if (std::holds_alternative<Leaf>(this->v())) {
         return x;
-      } else {
-        const auto &[l, v, r] = std::get<tree::Node>(this->v());
-        return x + l->tree_sum() + v + r->tree_sum();
       }
+      const auto &[l, v, r] = std::get<Node>(this->v());
+      return x + l->tree_sum() + v + r->tree_sum();
     }
 
     /// TEST 1: Return closure that captures the whole tree parameter. The
@@ -207,7 +198,7 @@ struct MemSafetyProbe25 {
     uint64_t tree_sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -232,11 +223,10 @@ struct MemSafetyProbe25 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, v, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, v, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_sum{v, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -256,14 +246,14 @@ struct MemSafetyProbe25 {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -291,11 +281,10 @@ struct MemSafetyProbe25 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = std::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -308,10 +297,10 @@ struct MemSafetyProbe25 {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -321,43 +310,33 @@ struct MemSafetyProbe25 {
   };
 
   static inline const uint64_t test_make_sum_fn =
-      tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                 UINT64_C(7),
-                 tree::node(tree::leaf(), UINT64_C(11),
-                            tree::leaf()))
-          .make_sum_fn(UINT64_C(100));
+      tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                 tree::node(tree::leaf(), 11, tree::leaf()))
+          .make_sum_fn(100);
   static inline const uint64_t test_match_closure =
-      tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                 UINT64_C(7),
-                 tree::node(tree::leaf(), UINT64_C(11),
-                            tree::leaf()))
-          .match_closure(UINT64_C(100));
+      tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                 tree::node(tree::leaf(), 11, tree::leaf()))
+          .match_closure(100);
   static inline const uint64_t test_pair_closures = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, crane::fn<uint64_t(uint64_t)>> p =
-        tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                   UINT64_C(7),
-                   tree::node(tree::leaf(), UINT64_C(11),
-                              tree::leaf()))
+        tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                   tree::node(tree::leaf(), 11, tree::leaf()))
             .pair_closures();
     return p.first(UINT64_C(100)) + p.second(UINT64_C(200));
   }();
   static inline const uint64_t test_nested_match_closure =
-      tree::node(tree::node(tree::leaf(), UINT64_C(3), tree::leaf()),
-                 UINT64_C(7),
-                 tree::node(tree::leaf(), UINT64_C(11),
+      tree::node(tree::node(tree::leaf(), 3, tree::leaf()), 7,
+                 tree::node(tree::leaf(), 11,
                             tree::leaf()))
           .nested_match_closure(
-          tree::node(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()),
-                     UINT64_C(5),
-                     tree::node(tree::leaf(), UINT64_C(8), tree::leaf())),
-          UINT64_C(100));
+              tree::node(tree::node(tree::leaf(), 2, tree::leaf()), 5,
+                         tree::node(tree::leaf(), 8, tree::leaf())),
+              100);
   static inline const uint64_t test_deep_match_closure =
-      tree::node(
-          tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                     UINT64_C(2),
-                     tree::node(tree::leaf(), UINT64_C(3), tree::leaf())),
-          UINT64_C(10), tree::leaf())
-          .deep_match_closure(UINT64_C(100));
+      tree::node(tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                            tree::node(tree::leaf(), 3, tree::leaf())),
+                 10, tree::leaf())
+          .deep_match_closure(100);
 
   /// TEST 6: Build a list of closures from recursive tree traversal. Each
   /// closure captures v from the current node. Tests whether closures stored in
@@ -420,14 +399,14 @@ struct MemSafetyProbe25 {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 mylist_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
       return this->template mylist_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 mylist_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
       const mylist<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of mylist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const mylist<A> *_self;
       };
@@ -446,11 +425,10 @@ struct MemSafetyProbe25 {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename mylist<A>::Mynil>(_sv.v())) {
+          if (std::holds_alternative<Mynil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(_sv.v());
+            const auto &[y, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{y, m0});
             _stack.emplace_back(_call{m0.get()});
           }
@@ -469,24 +447,20 @@ struct MemSafetyProbe25 {
                               uint64_t x);
   static inline const uint64_t test_build_adders = []() {
     mylist<crane::fn<uint64_t(uint64_t)>> adders =
-        build_adders(tree::node(tree::leaf(), UINT64_C(42), tree::leaf()));
+        build_adders(tree::node(tree::leaf(), 42, tree::leaf()));
     return apply_first(adders, 100);
   }();
   static inline const uint64_t test_match_then_pair = []() {
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p =
-        tree::node(tree::node(tree::leaf(), UINT64_C(4), tree::leaf()),
-                   UINT64_C(6),
-                   tree::node(tree::leaf(), UINT64_C(9),
-                              tree::leaf()))
+        tree::node(tree::node(tree::leaf(), 4, tree::leaf()), 6,
+                   tree::node(tree::leaf(), 9, tree::leaf()))
             .match_then_pair();
     return p.first(UINT64_C(100)) + p.second;
   }();
   static inline const uint64_t test_match_closure_opt = []() -> uint64_t {
     auto _cs =
-        tree::node(tree::node(tree::leaf(), UINT64_C(2), tree::leaf()),
-                   UINT64_C(5),
-                   tree::node(tree::leaf(), UINT64_C(8),
-                              tree::leaf()))
+        tree::node(tree::node(tree::leaf(), 2, tree::leaf()), 5,
+                   tree::node(tree::leaf(), 8, tree::leaf()))
             .match_closure_opt(true);
     if (_cs.has_value()) {
       const crane::fn<uint64_t(uint64_t)> &f = *_cs;

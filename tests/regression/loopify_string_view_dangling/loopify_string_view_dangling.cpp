@@ -15,7 +15,6 @@ Positive Pos::succ(const Positive &x) {
                  : _root.emplace(std::move(_cell));
       _write = &std::get<Positive::XO>(_node.v_mut()).a0;
       cur_x = p.get();
-      continue;
     } else if (std::holds_alternative<Positive::XO>(cur_x->v())) {
       const auto &[p] = std::get<Positive::XO>(cur_x->v());
       auto _value = Positive::xi(crane::shared_child(p));
@@ -53,7 +52,6 @@ Positive Pos::pred_double(const Positive &x) {
                  : _root.emplace(std::move(_cell));
       _write = &std::get<Positive::XI>(_node.v_mut()).a0;
       cur_x = p.get();
-      continue;
     } else {
       auto _value = Positive::xh();
       (_write ? *(*_write = std::make_shared<Positive>(std::move(_value)))
@@ -68,11 +66,10 @@ uint64_t Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 Positive Pos::of_succ_nat(uint64_t n) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   while (n != 0) {
     ++_pending;
@@ -137,34 +134,30 @@ int64_t LoopifyStringViewDangling::n2i(uint64_t n) {
 
 uint64_t LoopifyStringViewDangling::drop_each(const List<bool> &l,
                                               std::string_view s) {
-  // Tail recursion as a loop.
   std::string cur_s = std::string{s};
   const List<bool> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<bool>::Nil>(cur_l->v())) {
-      auto _once1 = n2i(0);
-      return i2n(static_cast<int64_t>(std::string_view{cur_s}.size())) * 1000 +
-             i2n(static_cast<int64_t>(static_cast<std::size_t>(_once1) <
-                                      std::string_view{cur_s}.size()
-                                          ? static_cast<unsigned char>(
-                                                std::string_view{cur_s}[
-                                                    static_cast<std::size_t>(
-                                                        _once1)])
-                                          : 0));
-    } else {
-      const auto &[_, r] = std::get<List<bool>::Cons>(cur_l->v());
-      auto _once2 = n2i(1);
-      cur_s = static_cast<std::size_t>(_once2) <=
-              std::string_view{cur_s}.size() ? std::string(std::string_view{
-                                                   cur_s}.substr(
-                                                   static_cast<std::size_t>(
-                                                       _once2),
-                                                   static_cast<std::size_t>(
-                                                       n2i(100))))
-                                             : std::string();
-      cur_l = r.get();
-    }
+  while (const auto *c = std::get_if<List<bool>::Cons>(&cur_l->v())) {
+    const auto &[_, r] = *c;
+    auto n2i2 = n2i(1);
+    cur_s =
+        static_cast<std::size_t>(n2i2) <=
+        std::string_view{cur_s}.size() ? std::string(
+                                             std::string_view{cur_s}.substr(
+                                                 static_cast<std::size_t>(n2i2),
+                                                 static_cast<std::size_t>(
+                                                     n2i(100))))
+                                       : std::string();
+    cur_l = r.get();
   }
+  auto n2i1 = n2i(0);
+  return i2n(static_cast<int64_t>(std::string_view{cur_s}.size())) * 1000 +
+         i2n(static_cast<int64_t>(
+             static_cast<std::size_t>(n2i1) <
+             std::string_view{cur_s}.size() ? static_cast<unsigned char>(
+                                                  std::string_view{cur_s}[
+                                                      static_cast<std::size_t>(
+                                                          n2i1)])
+                                            : 0));
 }
 
 bool Uint63Axioms::is_zero(int64_t i) { return i == INT64_C(0); }
@@ -172,7 +165,7 @@ bool Uint63Axioms::is_zero(int64_t i) { return i == INT64_C(0); }
 bool Uint63Axioms::is_even(int64_t i) { return is_zero(i & INT64_C(1)); }
 
 Z Uint63Axioms::to_Z_rec(uint64_t n, int64_t i) {
-  // Explicit stack for the non-tail recursion of to_Z_rec.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     int64_t i;
     uint64_t n;
@@ -217,7 +210,7 @@ Z Uint63Axioms::to_Z_rec(uint64_t n, int64_t i) {
 Z Uint63Axioms::to_Z(int64_t i) { return to_Z_rec(size, i); }
 
 int64_t Uint63Axioms::of_pos_rec(uint64_t n, const Positive &p) {
-  // Explicit stack for the non-tail recursion of of_pos_rec.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const Positive *p;
     uint64_t n;
@@ -235,9 +228,9 @@ int64_t Uint63Axioms::of_pos_rec(uint64_t n, const Positive &p) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [p_ptr, n] = std::move(std::get<_call>(_popped));
+      const Positive &p = *std::get<_call>(_popped).p;
+      auto [_, n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const Positive &p = *p_ptr;
       if (n == 0) {
         _result = INT64_C(0);
       } else {

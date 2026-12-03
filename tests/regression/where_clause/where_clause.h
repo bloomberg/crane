@@ -117,7 +117,7 @@ struct WhereClause {
     uint64_t expr_size() const {
       const Expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of expr_size.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const Expr *_self;
       };
@@ -149,15 +149,14 @@ struct WhereClause {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<Expr::Num>(_sv.v())) {
+          if (std::holds_alternative<Num>(_self->v())) {
             _result = 1;
-          } else if (std::holds_alternative<Expr::Plus>(_sv.v())) {
-            const auto &[a, b] = std::get<Expr::Plus>(_sv.v());
+          } else if (std::holds_alternative<Plus>(_self->v())) {
+            const auto &[a, b] = std::get<Plus>(_self->v());
             _stack.emplace_back(_after_first_expr_size{b.get()});
             _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a, b] = std::get<Expr::Times>(_sv.v());
+            const auto &[a, b] = std::get<Times>(_self->v());
             _stack.emplace_back(_after_first_expr_size_in_Times{b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -193,7 +192,7 @@ struct WhereClause {
     uint64_t eval() const {
       const Expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of eval.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const Expr *_self;
       };
@@ -225,16 +224,15 @@ struct WhereClause {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<Expr::Num>(_sv.v())) {
-            const auto &[n] = std::get<Expr::Num>(_sv.v());
+          if (std::holds_alternative<Num>(_self->v())) {
+            const auto &[n] = std::get<Num>(_self->v());
             _result = std::move(n);
-          } else if (std::holds_alternative<Expr::Plus>(_sv.v())) {
-            const auto &[a, b] = std::get<Expr::Plus>(_sv.v());
+          } else if (std::holds_alternative<Plus>(_self->v())) {
+            const auto &[a, b] = std::get<Plus>(_self->v());
             _stack.emplace_back(_after_first_eval{b.get()});
             _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a, b] = std::get<Expr::Times>(_sv.v());
+            const auto &[a, b] = std::get<Times>(_self->v());
             _stack.emplace_back(_after_first_eval_in_Times{b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -265,17 +263,17 @@ struct WhereClause {
       return _result;
     }
 
-    template <typename P, typename F0, typename F1, typename F2>
-    P Expr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F, typename G, typename H>
+    P Expr_rec(F &&f, G &&f0, H &&f1) const {
       return this->template Expr_rect<P>(f, f0, f1);
     }
 
-    template <typename P, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P Expr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F, typename G, typename H>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P Expr_rect(F &&f, G &&f0, H &&f1) const {
       const Expr *_self = this;
 
-      // Explicit stack for the non-tail recursion of Expr_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const Expr *_self;
       };
@@ -313,16 +311,15 @@ struct WhereClause {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<Expr::Num>(_sv.v())) {
-            const auto &[n] = std::get<Expr::Num>(_sv.v());
+          if (std::holds_alternative<Num>(_self->v())) {
+            const auto &[n] = std::get<Num>(_self->v());
             _result = f(n);
-          } else if (std::holds_alternative<Expr::Plus>(_sv.v())) {
-            const auto &[e0, e1] = std::get<Expr::Plus>(_sv.v());
+          } else if (std::holds_alternative<Plus>(_self->v())) {
+            const auto &[e0, e1] = std::get<Plus>(_self->v());
             _stack.emplace_back(_after_first_Expr_rect{e0, e1.get()});
             _stack.emplace_back(_call{e0.get()});
           } else {
-            const auto &[e0, e1] = std::get<Expr::Times>(_sv.v());
+            const auto &[e0, e1] = std::get<Times>(_self->v());
             _stack.emplace_back(_after_first_Expr_rect_in_Times{e0, e1.get()});
             _stack.emplace_back(_call{e0.get()});
           }
@@ -335,10 +332,10 @@ struct WhereClause {
               _after_second_Expr_rect{std::move(e0), &e1, std::move(_result)});
           _stack.emplace_back(_call{e1_ptr});
         } else if (std::holds_alternative<_after_second_Expr_rect>(_popped)) {
-          auto [e0, e1_ptr, Expr_rect_result] =
+          const Expr &e1 = *std::get<_after_second_Expr_rect>(_popped).e1;
+          auto [e0, _, Expr_rect_result] =
               std::move(std::get<_after_second_Expr_rect>(_popped));
           _stack.pop_back();
-          const Expr &e1 = *e1_ptr;
           _result =
               f0(*e0, std::move(Expr_rect_result), e1, std::move(_result));
         } else if (std::holds_alternative<_after_first_Expr_rect_in_Times>(
@@ -351,10 +348,11 @@ struct WhereClause {
               std::move(e0), &e1, std::move(_result)});
           _stack.emplace_back(_call{e1_ptr});
         } else {
-          auto [e0, e1_ptr, Expr_rect_result] =
+          const Expr &e1 =
+              *std::get<_after_second_Expr_rect_in_Times>(_popped).e1;
+          auto [e0, _, Expr_rect_result] =
               std::move(std::get<_after_second_Expr_rect_in_Times>(_popped));
           _stack.pop_back();
-          const Expr &e1 = *e1_ptr;
           _result =
               f1(*e0, std::move(Expr_rect_result), e1, std::move(_result));
         }
@@ -496,7 +494,7 @@ struct WhereClause {
     bool beval() const {
       const BExpr *_self = this;
 
-      // Explicit stack for the non-tail recursion of beval.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const BExpr *_self;
       };
@@ -530,21 +528,20 @@ struct WhereClause {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<BExpr::BTrue>(_sv.v())) {
+          if (std::holds_alternative<BTrue>(_self->v())) {
             _result = true;
-          } else if (std::holds_alternative<BExpr::BFalse>(_sv.v())) {
+          } else if (std::holds_alternative<BFalse>(_self->v())) {
             _result = false;
-          } else if (std::holds_alternative<BExpr::BAnd>(_sv.v())) {
-            const auto &[a, b] = std::get<BExpr::BAnd>(_sv.v());
+          } else if (std::holds_alternative<BAnd>(_self->v())) {
+            const auto &[a, b] = std::get<BAnd>(_self->v());
             _stack.emplace_back(_after_first_beval{b.get()});
             _stack.emplace_back(_call{a.get()});
-          } else if (std::holds_alternative<BExpr::BOr>(_sv.v())) {
-            const auto &[a, b] = std::get<BExpr::BOr>(_sv.v());
+          } else if (std::holds_alternative<BOr>(_self->v())) {
+            const auto &[a, b] = std::get<BOr>(_self->v());
             _stack.emplace_back(_after_first_beval_in_BOr{b.get()});
             _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[a] = std::get<BExpr::BNot>(_sv.v());
+            const auto &[a] = std::get<BNot>(_self->v());
             _stack.emplace_back(_after_beval{});
             _stack.emplace_back(_call{a.get()});
           }
@@ -579,17 +576,17 @@ struct WhereClause {
       return _result;
     }
 
-    template <typename P, typename F2, typename F3, typename F4>
-    P BExpr_rec(P f, P f0, F2 &&f1, F3 &&f2, F4 &&f3) const {
+    template <typename P, typename F, typename G, typename H>
+    P BExpr_rec(P f, P f0, F &&f1, G &&f2, H &&f3) const {
       return this->template BExpr_rect<P>(std::move(f), std::move(f0), f1, f2,
                                           f3);
     }
 
-    template <typename P, typename F2, typename F3, typename F4>
-    P BExpr_rect(P f, P f0, F2 &&f1, F3 &&f2, F4 &&f3) const {
+    template <typename P, typename F, typename G, typename H>
+    P BExpr_rect(P f, P f0, F &&f1, G &&f2, H &&f3) const {
       const BExpr *_self = this;
 
-      // Explicit stack for the non-tail recursion of BExpr_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const BExpr *_self;
       };
@@ -632,21 +629,20 @@ struct WhereClause {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<BExpr::BTrue>(_sv.v())) {
+          if (std::holds_alternative<BTrue>(_self->v())) {
             _result = f;
-          } else if (std::holds_alternative<BExpr::BFalse>(_sv.v())) {
+          } else if (std::holds_alternative<BFalse>(_self->v())) {
             _result = f0;
-          } else if (std::holds_alternative<BExpr::BAnd>(_sv.v())) {
-            const auto &[b0, b1] = std::get<BExpr::BAnd>(_sv.v());
+          } else if (std::holds_alternative<BAnd>(_self->v())) {
+            const auto &[b0, b1] = std::get<BAnd>(_self->v());
             _stack.emplace_back(_after_first_BExpr_rect{b0, b1.get()});
             _stack.emplace_back(_call{b0.get()});
-          } else if (std::holds_alternative<BExpr::BOr>(_sv.v())) {
-            const auto &[b0, b1] = std::get<BExpr::BOr>(_sv.v());
+          } else if (std::holds_alternative<BOr>(_self->v())) {
+            const auto &[b0, b1] = std::get<BOr>(_self->v());
             _stack.emplace_back(_after_first_BExpr_rect_in_BOr{b0, b1.get()});
             _stack.emplace_back(_call{b0.get()});
           } else {
-            const auto &[b0] = std::get<BExpr::BNot>(_sv.v());
+            const auto &[b0] = std::get<BNot>(_self->v());
             _stack.emplace_back(_after_BExpr_rect{b0});
             _stack.emplace_back(_call{b0.get()});
           }
@@ -659,10 +655,10 @@ struct WhereClause {
               _after_second_BExpr_rect{std::move(b0), &b1, std::move(_result)});
           _stack.emplace_back(_call{b1_ptr});
         } else if (std::holds_alternative<_after_second_BExpr_rect>(_popped)) {
-          auto [b0, b1_ptr, BExpr_rect_result] =
+          const BExpr &b1 = *std::get<_after_second_BExpr_rect>(_popped).b1;
+          auto [b0, _, BExpr_rect_result] =
               std::move(std::get<_after_second_BExpr_rect>(_popped));
           _stack.pop_back();
-          const BExpr &b1 = *b1_ptr;
           _result =
               f1(*b0, std::move(BExpr_rect_result), b1, std::move(_result));
         } else if (std::holds_alternative<_after_first_BExpr_rect_in_BOr>(
@@ -676,10 +672,11 @@ struct WhereClause {
           _stack.emplace_back(_call{b1_ptr});
         } else if (std::holds_alternative<_after_second_BExpr_rect_in_BOr>(
                        _popped)) {
-          auto [b0, b1_ptr, BExpr_rect_result] =
+          const BExpr &b1 =
+              *std::get<_after_second_BExpr_rect_in_BOr>(_popped).b1;
+          auto [b0, _, BExpr_rect_result] =
               std::move(std::get<_after_second_BExpr_rect_in_BOr>(_popped));
           _stack.pop_back();
-          const BExpr &b1 = *b1_ptr;
           _result =
               f2(*b0, std::move(BExpr_rect_result), b1, std::move(_result));
         } else {
@@ -799,7 +796,7 @@ struct WhereClause {
     uint64_t aeval() const {
       const AExpr *_self = this;
 
-      // Explicit stack for the non-tail recursion of aeval.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const AExpr *_self;
       };
@@ -822,16 +819,15 @@ struct WhereClause {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<AExpr::ANum>(_sv.v())) {
-            const auto &[n] = std::get<AExpr::ANum>(_sv.v());
+          if (std::holds_alternative<ANum>(_self->v())) {
+            const auto &[n] = std::get<ANum>(_self->v());
             _result = std::move(n);
-          } else if (std::holds_alternative<AExpr::APlus>(_sv.v())) {
-            const auto &[a, b] = std::get<AExpr::APlus>(_sv.v());
+          } else if (std::holds_alternative<APlus>(_self->v())) {
+            const auto &[a, b] = std::get<APlus>(_self->v());
             _stack.emplace_back(_after_first_aeval{b.get()});
             _stack.emplace_back(_call{a.get()});
           } else {
-            const auto &[c, t, f] = std::get<AExpr::AIf>(_sv.v());
+            const auto &[c, t, f] = std::get<AIf>(_self->v());
             if (c.beval()) {
               _stack.emplace_back(_call{t.get()});
             } else {
@@ -854,17 +850,17 @@ struct WhereClause {
       return _result;
     }
 
-    template <typename P, typename F0, typename F1, typename F2>
-    P AExpr_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F, typename G, typename H>
+    P AExpr_rec(F &&f, G &&f0, H &&f1) const {
       return this->template AExpr_rect<P>(f, f0, f1);
     }
 
-    template <typename P, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P AExpr_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F, typename G, typename H>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P AExpr_rect(F &&f, G &&f0, H &&f1) const {
       const AExpr *_self = this;
 
-      // Explicit stack for the non-tail recursion of AExpr_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const AExpr *_self;
       };
@@ -904,16 +900,15 @@ struct WhereClause {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<AExpr::ANum>(_sv.v())) {
-            const auto &[n] = std::get<AExpr::ANum>(_sv.v());
+          if (std::holds_alternative<ANum>(_self->v())) {
+            const auto &[n] = std::get<ANum>(_self->v());
             _result = f(n);
-          } else if (std::holds_alternative<AExpr::APlus>(_sv.v())) {
-            const auto &[a0, a1] = std::get<AExpr::APlus>(_sv.v());
+          } else if (std::holds_alternative<APlus>(_self->v())) {
+            const auto &[a0, a1] = std::get<APlus>(_self->v());
             _stack.emplace_back(_after_first_AExpr_rect{a0, a1.get()});
             _stack.emplace_back(_call{a0.get()});
           } else {
-            const auto &[b, a0, a1] = std::get<AExpr::AIf>(_sv.v());
+            const auto &[b, a0, a1] = std::get<AIf>(_self->v());
             _stack.emplace_back(_after_first_AExpr_rect_in_AIf{b, a0,
                                                                a1.get()});
             _stack.emplace_back(_call{a0.get()});
@@ -927,10 +922,10 @@ struct WhereClause {
               _after_second_AExpr_rect{std::move(a0), &a1, std::move(_result)});
           _stack.emplace_back(_call{a1_ptr});
         } else if (std::holds_alternative<_after_second_AExpr_rect>(_popped)) {
-          auto [a0, a1_ptr, AExpr_rect_result] =
+          const AExpr &a1 = *std::get<_after_second_AExpr_rect>(_popped).a1;
+          auto [a0, _, AExpr_rect_result] =
               std::move(std::get<_after_second_AExpr_rect>(_popped));
           _stack.pop_back();
-          const AExpr &a1 = *a1_ptr;
           _result =
               f0(*a0, std::move(AExpr_rect_result), a1, std::move(_result));
         } else if (std::holds_alternative<_after_first_AExpr_rect_in_AIf>(
@@ -943,10 +938,11 @@ struct WhereClause {
               std::move(b), std::move(a0), &a1, std::move(_result)});
           _stack.emplace_back(_call{a1_ptr});
         } else {
-          auto [b, a0, a1_ptr, AExpr_rect_result] =
+          const AExpr &a1 =
+              *std::get<_after_second_AExpr_rect_in_AIf>(_popped).a1;
+          auto [b, a0, _, AExpr_rect_result] =
               std::move(std::get<_after_second_AExpr_rect_in_AIf>(_popped));
           _stack.pop_back();
-          const AExpr &a1 = *a1_ptr;
           _result =
               f1(b, *a0, std::move(AExpr_rect_result), a1, std::move(_result));
         }
@@ -955,22 +951,17 @@ struct WhereClause {
     }
   };
 
-  static inline const uint64_t test_eval_plus =
-      Expr::plus(Expr::num(UINT64_C(3)), Expr::num(UINT64_C(4))).eval();
-  static inline const uint64_t test_eval_times =
-      Expr::times(Expr::num(UINT64_C(5)), Expr::num(UINT64_C(6))).eval();
-  static inline const uint64_t test_eval_nested =
-      Expr::plus(Expr::times(Expr::num(UINT64_C(2)), Expr::num(UINT64_C(3))),
-                 Expr::num(UINT64_C(1)))
-          .eval();
+  static inline const uint64_t test_eval_plus = 7;
+  static inline const uint64_t test_eval_times = 30;
+  static inline const uint64_t test_eval_nested = UINT64_C(6) + UINT64_C(1);
   static inline const uint64_t test_size =
-      Expr::plus(Expr::times(Expr::num(UINT64_C(2)), Expr::num(UINT64_C(3))),
-                 Expr::num(UINT64_C(1)))
+      Expr::plus(Expr::times(Expr::num(2), Expr::num(3)),
+                 Expr::num(1))
           .expr_size();
   static inline const bool test_beval =
       BExpr::band(BExpr::btrue(), BExpr::bnot(BExpr::bfalse())).beval();
   static inline const uint64_t test_aeval =
-      AExpr::aif(BExpr::band(BExpr::btrue(), BExpr::btrue()),
-                 AExpr::anum(UINT64_C(10)), AExpr::anum(UINT64_C(20)))
+      AExpr::aif(BExpr::band(BExpr::btrue(), BExpr::btrue()), AExpr::anum(10),
+                 AExpr::anum(20))
           .aeval();
 };

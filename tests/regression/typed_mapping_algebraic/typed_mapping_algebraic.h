@@ -4,7 +4,7 @@
 /// is the structured canonical type, a constructor is its build template, and a
 /// match is the constructor views' case tests and projections.
 ///
-/// - Suit: a three-constructor enumeration mapped to `std::uint8_t`.
+/// - `Suit`: a three-constructor enumeration mapped to `std::uint8_t`.
 /// - `Maybe A`: an option-like type mapped to
 /// `std::optional<%stored(element)>`, whose component `element` is the field of
 /// `Just`, so its stored type is the one Crane chooses for `A`.
@@ -18,7 +18,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -77,22 +77,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -109,8 +104,8 @@ struct TypedMappingAlgebraic {
     return x;
   }
 
-  template <typename A, typename B, typename F0>
-  static std::optional<B> maybe_map(F0 &&f, const std::optional<A> &m) {
+  template <typename A, typename B, typename F>
+  static std::optional<B> maybe_map(F &&f, const std::optional<A> &m) {
     if (!m.has_value()) {
       return std::optional<B>{};
     }

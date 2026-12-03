@@ -33,9 +33,9 @@ concept Params = requires {
   { I::width() } -> std::convertible_to<Nat>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -93,15 +93,14 @@ public:
 };
 
 struct LambdaBinderFromCallee {
-  template <Params ParamsI, typename A, typename F0>
-    requires std::is_invocable_r_v<A, F0 &,
-                                   typename ParamsI::PROV::allocationId>
-  static A with_aid(F0 &&f) {
+  template <Params ParamsI, typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, typename ParamsI::PROV::allocationId>
+  static A with_aid(F &&f) {
     return f(ParamsI::PROV::mk_aid(Nat::o()));
   }
 
-  /// LambdaBinderFromCallee::use's type is `nat`; allocationId occurs nowhere
-  /// in it.
+  /// `LambdaBinderFromCallee::use`'s type is `nat`; `allocationId` occurs
+  /// nowhere in it.
   template <Params ParamsI> static Nat use() {
     return with_aid<ParamsI, Nat>(
         [=](const typename ParamsI::PROV::allocationId &a) {

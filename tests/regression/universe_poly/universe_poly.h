@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,7 +72,7 @@ public:
 struct UniversePoly {
   template <typename A> static A poly_id(A x) { return x; }
 
-  static inline const uint64_t test_id_nat = poly_id<uint64_t>(UINT64_C(42));
+  static inline const uint64_t test_id_nat = poly_id<uint64_t>(42);
   static inline const bool test_id_bool = poly_id<bool>(true);
 
   template <typename A, typename B> struct ppair {
@@ -81,7 +81,7 @@ struct UniversePoly {
   };
 
   static inline const ppair<uint64_t, bool> test_pair =
-      ppair<uint64_t, bool>{UINT64_C(5), true};
+      ppair<uint64_t, bool>{5, true};
   static inline const uint64_t test_pfst = test_pair.pfst;
   static inline const bool test_psnd = test_pair.psnd;
 
@@ -118,70 +118,61 @@ struct UniversePoly {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-    requires std::is_invocable_r_v<P, F1 &, const A &>
-  static P poption_rect(P f, F1 &&f0, const poption<A> &p) {
+  template <typename A, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const A &>
+  static P poption_rect(P f, F &&f0, const poption<A> &p) {
     if (std::holds_alternative<typename poption<A>::Pnone>(p.v())) {
       return f;
-    } else {
-      const auto &[a] = std::get<typename poption<A>::Psome>(p.v());
-      return f0(a);
     }
+    const auto &[a] = std::get<typename poption<A>::Psome>(p.v());
+    return f0(a);
   }
 
-  template <typename A, typename P, typename F1>
-  static P poption_rec(P f, F1 &&f0, const poption<A> &p) {
+  template <typename A, typename P, typename F>
+  static P poption_rec(P f, F &&f0, const poption<A> &p) {
     return poption_rect<A, P>(std::move(f), f0, p);
   }
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, const A &>
-  static poption<B> poption_map(F0 &&f, const poption<A> &o) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static poption<B> poption_map(F &&f, const poption<A> &o) {
     if (std::holds_alternative<typename poption<A>::Pnone>(o.v())) {
       return poption<B>::pnone();
-    } else {
-      const auto &[x] = std::get<typename poption<A>::Psome>(o.v());
-      return poption<B>::psome(f(x));
     }
+    const auto &[x] = std::get<typename poption<A>::Psome>(o.v());
+    return poption<B>::psome(f(x));
   }
 
-  template <typename A, typename B, typename F1>
-    requires std::is_invocable_r_v<poption<B>, F1 &, const A &>
-  static poption<B> poption_bind(const poption<A> &o, F1 &&f) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<poption<B>, F &, const A &>
+  static poption<B> poption_bind(const poption<A> &o, F &&f) {
     if (std::holds_alternative<typename poption<A>::Pnone>(o.v())) {
       return poption<B>::pnone();
-    } else {
-      const auto &[x] = std::get<typename poption<A>::Psome>(o.v());
-      return f(x);
     }
+    const auto &[x] = std::get<typename poption<A>::Psome>(o.v());
+    return f(x);
   }
 
   static inline const poption<uint64_t> test_map_some =
       poption_map<uint64_t, uint64_t>(
           [](uint64_t n) { return n + 1; },
-          poption<uint64_t>::psome(UINT64_C(5)));
+          poption<uint64_t>::psome(5));
   static inline const poption<uint64_t> test_map_none =
       poption_map<uint64_t, uint64_t>(
           [](uint64_t n) { return n + 1; },
           poption<uint64_t>::pnone());
   static inline const poption<uint64_t> test_bind =
       poption_bind<uint64_t, uint64_t>(
-          poption<uint64_t>::psome(UINT64_C(3)),
+          poption<uint64_t>::psome(3),
           [](uint64_t n) { return poption<uint64_t>::psome(n + n); });
 
   template <typename A> static uint64_t poly_length(const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return 0;
-    } else {
-      const auto &[_, rest] = std::get<typename List<A>::Cons>(l.v());
-      return poly_length<A>(*rest) + 1;
     }
+    const auto &[_, rest] = std::get<typename List<A>::Cons>(l.v());
+    return poly_length<A>(*rest) + 1;
   }
 
-  static inline const uint64_t test_length =
-      poly_length<uint64_t>(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
+  static constexpr uint64_t test_length = 3;
 };

@@ -9,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -68,7 +68,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -92,17 +92,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -150,14 +149,14 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// HktNullaryMethodTyarg::emptyc takes no value argument, so its element type
+/// `HktNullaryMethodTyarg::emptyc` takes no value argument, so its element type
 /// is not deducible and must be passed explicitly. The generic body omits it:
 ///
 /// return sizec\<_tcI0\>(addc\<_tcI0\>(x, addc\<_tcI0\>(y,
 /// emptyc\<_tcI0\>())));
 ///
 /// error: no matching function for call to 'emptyc' (the wrapper is declared
-/// template \<Coll _tcI0, typename T2\>)
+/// template \<Coll _tcI0, typename T2\>).
 template <typename I>
 concept Coll = requires {
   typename I::template C<crane::obj>;
@@ -195,26 +194,22 @@ struct HktNullaryMethodTyarg {
   template <typename A> static Nat llen(const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return Nat::o();
-    } else {
-      const auto &[_, r] = std::get<typename List<A>::Cons>(l.v());
-      return Nat::s(llen<A>(*r));
     }
+    const auto &[_, r] = std::get<typename List<A>::Cons>(l.v());
+    return Nat::s(llen<A>(*r));
   }
 
   struct LC {
-    template <typename CraneA0> using C = List<CraneA0>;
+    template <typename A0> using C = List<A0>;
 
-    template <typename CraneA0> static List<CraneA0> emptyc() {
-      return List<CraneA0>::nil();
+    template <typename A0> static List<A0> emptyc() { return List<A0>::nil(); }
+
+    template <typename A0> static List<A0> addc(A0 x, List<A0> l) {
+      return List<A0>::cons(std::move(x), std::move(l));
     }
 
-    template <typename CraneA0>
-    static List<CraneA0> addc(CraneA0 x, List<CraneA0> l) {
-      return List<CraneA0>::cons(std::move(x), std::move(l));
-    }
-
-    template <typename CraneA0> static Nat sizec(List<CraneA0> a0) {
-      return llen<CraneA0>(a0);
+    template <typename A0> static Nat sizec(List<A0> a0) {
+      return llen<A0>(a0);
     }
   };
 

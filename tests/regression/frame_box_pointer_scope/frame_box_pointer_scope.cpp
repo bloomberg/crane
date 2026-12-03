@@ -2,7 +2,7 @@
 
 uint64_t FrameBoxPointerScope::z4(const List<Sum<bool, uint64_t>> &l,
                                   const List<std::pair<uint64_t, bool>> &m) {
-  // Explicit stack for the non-tail recursion of z4.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<std::pair<uint64_t, bool>> m;
     List<Sum<bool, uint64_t>> l;

@@ -51,9 +51,9 @@ struct GeneratedMethodNameClash {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F2>
-    requires std::is_invocable_r_v<P, F2 &, const bool &>
-  static P token_rect(P f, P f0, F2 &&f1, const token &t) {
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const bool &>
+  static P token_rect(P f, P f0, F &&f1, const token &t) {
     if (std::holds_alternative<token::Clone>(t.v())) {
       return f;
     } else if (std::holds_alternative<token::V>(t.v())) {
@@ -64,8 +64,8 @@ struct GeneratedMethodNameClash {
     }
   }
 
-  template <typename P, typename F2>
-  static P token_rec(P f, P f0, F2 &&f1, const token &t) {
+  template <typename P, typename F>
+  static P token_rec(P f, P f0, F &&f1, const token &t) {
     return token_rect<P>(std::move(f), std::move(f0), f1, t);
   }
 

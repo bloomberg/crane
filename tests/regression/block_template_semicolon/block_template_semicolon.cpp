@@ -17,7 +17,7 @@ std::string BlockTemplateSemicolon::read_semicolon_stmt() {
     std::ifstream _f(std::string("path;with;semicolons"));
     std::getline(_f, s);
   };
-  return (s + std::string(" done")).substr(0, 16777211);
+  return (s + " done").substr(0, 16777211);
 }
 
 std::string BlockTemplateSemicolon::read_normal() {
@@ -26,5 +26,5 @@ std::string BlockTemplateSemicolon::read_normal() {
     std::ifstream _f(std::string("normal_path.txt"));
     std::getline(_f, s);
   };
-  return (s + std::string(" ok")).substr(0, 16777211);
+  return (s + " ok").substr(0, 16777211);
 }

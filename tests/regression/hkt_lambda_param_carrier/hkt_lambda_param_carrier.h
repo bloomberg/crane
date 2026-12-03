@@ -9,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -75,7 +75,7 @@ public:
 /// return bind\<_tcI0\>(m, `=`(const T2 \&x) mutable { return
 /// bind\<_tcI0\>(f(x), [](M y) { return ret\<_tcI0\>(y); }); });
 ///
-/// error: unknown type name 'M'   (should be T2)
+/// error: unknown type name 'M'   (should be T2).
 template <typename I>
 concept Monad = requires {
   typename I::template M<crane::obj>;
@@ -95,28 +95,27 @@ struct HktLambdaParamCarrier {
     return MonadI::template ret<A>(x);
   }
 
-  template <Monad MonadI, typename A, typename B, typename F1>
+  template <Monad MonadI, typename A, typename B, typename F>
   static typename MonadI::template M<B> bind(typename MonadI::template M<A> x,
-                                             F1 &&x0) {
+                                             F &&x0) {
     return MonadI::template bind<A, B>(std::move(x), x0);
   }
 
   struct OptM {
-    template <typename CraneA0> using M = std::optional<CraneA0>;
+    template <typename A0> using M = std::optional<A0>;
 
-    template <typename CraneA0> static std::optional<CraneA0> ret(CraneA0 x) {
-      return std::make_optional<CraneA0>(std::move(x));
+    template <typename A0> static std::optional<A0> ret(A0 x) {
+      return std::make_optional<A0>(std::move(x));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static std::optional<CraneA1>
-    bind(std::optional<CraneA0> m,
-         crane::fn<std::optional<CraneA1>(CraneA0)> f) {
+    template <typename A0, typename A1>
+    static std::optional<A1> bind(std::optional<A0> m,
+                                  crane::fn<std::optional<A1>(A0)> f) {
       if (m.has_value()) {
-        const CraneA0 &x = *m;
+        const A0 &x = *m;
         return f(x);
       }
-      return std::optional<CraneA1>();
+      return std::optional<A1>();
     }
   };
 

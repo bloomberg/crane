@@ -12,14 +12,14 @@
 /// site. The match is compiled against the event inductive, so it reaches for
 /// the variant accessor, and a `crane_event` has none:
 ///
-/// error: no member named 'v' in 'crane_event'
+/// error: no member named 'v' in 'crane_event'.
 ///
 /// Seen 3 times in Vellvm, all on one binder in `Recursion.interp_mrec`. The
 /// sibling reduction `event_param_dropped` stays green precisely because it
 /// passes the event to `exc_of_event`, whose parameter supplies the type.
 ///
 /// Expected: extracted C++ compiles. Actual: error: no member named 'v' in
-/// 'crane_event'
+/// 'crane_event'.
 
 #include <atomic>
 #include <crane_itree.h>
@@ -27,9 +27,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};

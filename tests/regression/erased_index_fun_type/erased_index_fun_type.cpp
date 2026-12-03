@@ -3,10 +3,9 @@
 crane::obj ErasedIndexFunType::dflt(const ErasedIndexFunType::ty &t) {
   if (std::holds_alternative<ErasedIndexFunType::ty::TN>(t.v())) {
     return Nat::o();
-  } else {
-    const auto &[_, b] = std::get<ErasedIndexFunType::ty::TF>(t.v());
-    return crane_erase_fn([=, b = b](const auto &) { return dflt(*b); });
   }
+  const auto &[_, b] = std::get<ErasedIndexFunType::ty::TF>(t.v());
+  return crane_erase_fn([=, b = b](const auto &) { return dflt(*b); });
 }
 
 Nat ErasedIndexFunType::ex(const Nat &t) {

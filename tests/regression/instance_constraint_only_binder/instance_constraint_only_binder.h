@@ -23,13 +23,13 @@ concept Conv = requires {
 
 struct InstanceConstraintOnlyBinder {
   struct natBool {
-    constexpr static bool conv(uint64_t n) { return n == 0; }
+    static constexpr bool conv(uint64_t n) { return n == 0; }
   };
 
   static_assert(Conv<natBool, uint64_t, bool>);
 
   struct boolNat {
-    constexpr static uint64_t conv(bool b) {
+    static constexpr uint64_t conv(bool b) {
       if (b) {
         return 1;
       }

@@ -12,7 +12,7 @@ concept Numeric = requires {
 
 struct TodoTypeclassRequires {
   struct NatNumeric {
-    constexpr static uint64_t to_nat_val(uint64_t n) { return n; }
+    static constexpr uint64_t to_nat_val(uint64_t n) { return n; }
   };
 
   static_assert(Numeric<NatNumeric, uint64_t>);
@@ -24,5 +24,5 @@ struct TodoTypeclassRequires {
   }
 
   static inline const uint64_t test_result =
-      double_val<NatNumeric, uint64_t>(UINT64_C(7));
+      double_val<NatNumeric, uint64_t>(7);
 };

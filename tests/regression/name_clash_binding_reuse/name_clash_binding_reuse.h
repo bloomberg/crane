@@ -50,14 +50,13 @@ struct NameClashBindingReuse {
       return a1 + b1 + a2 + b2;
     }
 
-    template <typename P, typename F0> P pair_nat_rec(F0 &&f) const {
+    template <typename P, typename F> P pair_nat_rec(F &&f) const {
       return this->template pair_nat_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
-                                     const uint64_t &>
-    P pair_nat_rect(F0 &&f) const {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
+    P pair_nat_rect(F &&f) const {
       const auto &[n, n0] = *this;
       return f(n, n0);
     }
@@ -83,7 +82,7 @@ struct NameClashBindingReuse {
       return a + b;
     }
 
-    /// Match where the binding variable is used as scrutinee of another match
+    /// Match where the binding variable is used as scrutinee of another match.
     pair_nat cascade() const {
       const auto &[x, y, z] = *this;
       return pair_nat::mkpairnat(x + y, z);
@@ -97,14 +96,14 @@ struct NameClashBindingReuse {
       return x + y + z + a + b;
     }
 
-    template <typename P, typename F0> P triple_nat_rec(F0 &&f) const {
+    template <typename P, typename F> P triple_nat_rec(F &&f) const {
       return this->template triple_nat_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
-                                     const uint64_t &, const uint64_t &>
-    P triple_nat_rect(F0 &&f) const {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &,
+                                     const uint64_t &>
+    P triple_nat_rect(F &&f) const {
       const auto &[n, n0, n1] = *this;
       return f(n, n0, n1);
     }

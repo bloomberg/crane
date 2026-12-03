@@ -43,7 +43,7 @@ using ptr = crane::obj;struct Nat;template <typename I>concept IPtr = requires {
                                                                                                                                  { I::zero_addr() } -> std::convertible_to<typename I::ADDR>;
                                                                                                                                } || requires {
                                                                                                                                  { I::zero_addr } -> std::convertible_to<typename I::ADDR>;
-                                                                                                                               });/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+                                                                                                                               });/// `nat` is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in `nat` can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
 struct O {
@@ -96,24 +96,18 @@ Nat add(Nat m) const {
 std::optional<Nat> _root{};
 std::shared_ptr<Nat>* _write = nullptr;
 const Nat* cur = this;
-while (true) {
-auto&& _sv = *cur;
-if (std::holds_alternative<Nat::O>(_sv.v())) {
+while (const auto* s = std::get_if<S>(&cur->v())) {
+const auto& [p] = *s;
+auto _cell = S(nullptr);
+Nat& _node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell))) : _root.emplace(std::move(_cell));
+_write = &std::get<S>(_node.v_mut()).a0;
+cur = p.get();
+}
 auto _value = std::move(m);
 (_write ? *(*_write = std::make_shared<Nat>(std::move(_value))) : _root.emplace(std::move(_value)));
-break;
-} else {
-const auto& [p] = std::get<Nat::S>(_sv.v());
-auto _cell = Nat::S(nullptr);
-Nat& _node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell))) : _root.emplace(std::move(_cell));
-_write = &std::get<Nat::S>(_node.v_mut()).a0;
-cur = p.get();
-continue;
-}
-}
 return std::move(*_root);}
 };
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A>struct List {
   // TYPES
 struct Nil {
@@ -132,14 +126,14 @@ public:
 List() {}
 explicit List(Nil _v) : v_(_v) {}
 explicit List(Cons _v) : v_(std::move(_v)) {}
-template <typename CraneU>
-List(const List<CraneU>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+template <typename U>
+List(const List<U>& _other) : v_([&]() -> variant_t {
+if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
 return Nil{};
 } else {
-const auto& [a, l] = std::get<typename List<CraneU>::Cons>(_other.v());
+const auto& [a, l] = std::get<typename List<U>::Cons>(_other.v());
 return Cons{[&]() -> A {
-if constexpr (crane_convertible<A, const CraneU&>) {
+if constexpr (crane_convertible<A, const U&>) {
 return crane_convert<A>(a);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
@@ -194,21 +188,21 @@ public:
 Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
-template <typename CraneU0, typename CraneU1>
-Dval(const Dval<CraneU0, CraneU1>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<CraneU0, CraneU1>::DPtr>(_other.v())) {
-const auto& [p] = std::get<typename Dval<CraneU0, CraneU1>::DPtr>(_other.v());
+template <typename U0, typename U1>
+Dval(const Dval<U0, U1>& _other) : v_([&]() -> variant_t {
+if (std::holds_alternative<typename Dval<U0, U1>::DPtr>(_other.v())) {
+const auto& [p] = std::get<typename Dval<U0, U1>::DPtr>(_other.v());
 return DPtr{[&]() -> ptr {
-if constexpr (crane_convertible<ptr, const CraneU0&>) {
+if constexpr (crane_convertible<ptr, const U0&>) {
 return crane_convert<ptr>(p);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
 }
 }()};
 } else {
-const auto& [i] = std::get<typename Dval<CraneU0, CraneU1>::DIptr>(_other.v());
+const auto& [i] = std::get<typename Dval<U0, U1>::DIptr>(_other.v());
 return DIptr{[&]() -> iptr {
-if constexpr (crane_convertible<iptr, const CraneU1&>) {
+if constexpr (crane_convertible<iptr, const U1&>) {
 return crane_convert<iptr>(i);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
@@ -233,17 +227,15 @@ return std::make_optional<List<Dval<ptr, iptr>>>(List<Dval<ptr, iptr>>::cons(*th
 return List<Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>::cons(Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>::diptr(ParamsI::IPTR::zero_iptr()), List<Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>::nil());}template <Params ParamsI>Nat sum_list(const List<Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>& l){
 if (std::holds_alternative<typename List<Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>::Nil>(l.v())) {
 return Nat::o();
-} else {
+}
 const auto& [d, r] = std::get<typename List<Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>::Cons>(l.v());
 return [&]() {
 if (std::holds_alternative<typename Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>::DPtr>(d.v())) {
 return Nat::o();
-} else {
+}
 const auto& [i] = std::get<typename Dval<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>::DIptr>(d.v());
 return ParamsI::IPTR::to_Z(i);
-}
-}().add(sum_list<ParamsI>(*r));
-}}struct natIPtr {
+}().add(sum_list<ParamsI>(*r));}struct natIPtr {
 using iptr = Nat;
 static Nat zero_iptr() {
 return Nat::o();}
@@ -252,7 +244,7 @@ return n;}
 };
 static_assert(IPtr<natIPtr>);struct ProvenanceV {
 using prov = bool;
-constexpr static bool nil_prov() {
+static constexpr bool nil_prov() {
 return false;}
 };
 static_assert(Provenance<ProvenanceV>);struct PointerV {

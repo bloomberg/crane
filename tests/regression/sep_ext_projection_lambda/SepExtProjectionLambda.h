@@ -36,12 +36,11 @@ template <Sig S> struct Worker {
     if (std::holds_alternative<typename Datatypes::template List<item>::Nil>(
             xs.v())) {
       return std::optional<typename S::A>();
-    } else {
-      const auto &[x, rest] =
-          std::get<typename Datatypes::template List<item>::Cons>(xs.v());
-      return x.label == target ? std::make_optional<typename S::A>(x.payload)
-                               : find_label(target, *rest);
     }
+    const auto &[x, rest] =
+        std::get<typename Datatypes::template List<item>::Cons>(xs.v());
+    return x.label == target ? std::make_optional<typename S::A>(x.payload)
+                             : find_label(target, *rest);
   }
 };
 } // namespace SepExtProjectionLambda

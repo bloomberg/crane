@@ -27,7 +27,7 @@
 /// Root cause: the producer-side "box each component when the pair flows into a
 /// value-dependent erased slot" logic (`flows_into_erased_slot` in
 /// gen_expr_custom_cons) keys on
-/// `resolves_to_any_type tctx.current_cpp_return_type`. head1's return type
+/// `resolves_to_any_type tctx.current_cpp_return_type`. `head1`'s return type
 /// `syms_semty [A]` is a MULTI-LEVEL alias (`syms_semty -> tuple -> std::any`);
 /// `resolves_to_any_type` only followed one level (via `find_type_opt`, which
 /// has no entry for a type-level Definition), so it returned false and the
@@ -37,18 +37,18 @@
 /// `syms_semty -> tuple -> std::any` chain resolves and both components get
 /// boxed to `pair<any,any>`.
 ///
-/// Repro: cons_sem builds erased tuples correctly (generic over head symbol and
-/// tail list -\> make_pair(any(v), rest), a proper pair\<any,any\>). head1
-/// mirrors rev_tuple_cons_case's `(v, tt)`: a singleton erased tuple from an
-/// erased head. firstOf is a generic consumer destructuring an erased tuple as
-/// pair\<any,any\>. check feeds head1's output into firstOf. (cons_sem builds
-/// the input from a runtime `n` so we avoid an unrelated
-/// concrete-literal-to-erased coercion artifact at static-init time.)
+/// Repro: `cons_sem` builds erased tuples correctly (generic over head symbol
+/// and tail list -\> make_pair(any(v), rest), a proper pair\<any,any\>).
+/// `head1` mirrors rev_tuple_cons_case's `(v, tt)`: a singleton erased tuple
+/// from an erased head. `firstOf` is a generic consumer destructuring an erased
+/// tuple as pair\<any,any\>. `check` feeds head1's output into firstOf.
+/// (cons_sem builds the input from a runtime `n` so we avoid an unrelated
+/// concrete-literal-to-erased coercion artifact at static-init time.).
 using tuple = crane::obj;
 using sym_semty = crane::obj;
 using syms_semty = tuple;
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,17 +72,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "

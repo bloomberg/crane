@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test lambda expressions (anonymous functions)
+/// Test lambda expressions (anonymous functions).
 
 #include <cstdint>
 #include <type_traits>
@@ -15,9 +15,9 @@ struct Lambda {
     return x * 2;
   }();
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t apply_fn(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+  static uint64_t apply_fn(F &&f, uint64_t x) {
     return f(x);
   }
 

@@ -37,7 +37,7 @@
 #include <variant>
 #include <vector>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -98,39 +98,24 @@ public:
 
   /// @p n plus the length of `xs`.
   uint64_t length_onto(uint64_t n) const {
-    // Tail recursion as a loop.
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return n;
-      } else {
-        const auto &[_, xs_] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = xs_.get();
-        ++n;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, xs_] = *c;
+      cur = xs_.get();
+      ++n;
     }
+    return n;
   }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -159,7 +144,7 @@ struct STArrayHelpers {
   static void bump(std::span<uint64_t> arr, uint64_t i);
   /// A write two calls deep.
   static void middle(std::span<uint64_t> arr, uint64_t i);
-  /// Writes only through STArrayHelpers::middle, so still takes the writable
+  /// Writes only through `STArrayHelpers::middle`, so still takes the writable
   /// view.
   static void outer(std::span<uint64_t> arr);
   /// Swaps the first and last cells: `ST.swap_array` is called, not unfolded.
@@ -168,7 +153,7 @@ struct STArrayHelpers {
   static std::shared_ptr<std::vector<uint64_t>>
   pick(bool b, std::shared_ptr<std::vector<uint64_t>> arr1,
        std::shared_ptr<std::vector<uint64_t>> arr2);
-  /// Writes its first array and passes both to STArrayHelpers::pick, which
+  /// Writes its first array and passes both to `STArrayHelpers::pick`, which
   /// keeps them: by value too.
   static std::shared_ptr<std::vector<uint64_t>>
   write_then_pick(std::shared_ptr<std::vector<uint64_t>> arr1,
@@ -193,20 +178,22 @@ struct STArrayHelpers {
                                 uint64_t n);
   /// A `bool` array: reads one cell and writes its negation back.
   static void flip(std::span<bool> arr, uint64_t i);
-  /// Drives STArrayHelpers::bump, STArrayHelpers::outer and
-  /// STArrayHelpers::swap_ends over an array made from @p xs.
+  /// Drives `STArrayHelpers::bump`, `STArrayHelpers::outer` and
+  /// `STArrayHelpers::swap_ends` over an array made from @p xs.
   static List<uint64_t> helpers_list(const List<uint64_t> &xs);
-  /// Writes through the array STArrayHelpers::keep and
-  /// STArrayHelpers::write_then_pick return, then reads the originals.
+  /// Writes through the array `STArrayHelpers::keep` and
+  /// `STArrayHelpers::write_then_pick` return, then reads the originals.
   static std::pair<List<uint64_t>, List<uint64_t>> keep_list(uint64_t n);
-  /// Drives STArrayHelpers::write_and_refill, then reads the array back.
+  /// Drives `STArrayHelpers::write_and_refill`, then reads the array back.
   static std::pair<uint64_t, List<uint64_t>> refill_list(uint64_t n);
-  /// Drives the recursive helpers STArrayHelpers::zero_from and
-  /// STArrayHelpers::sum_from.
+  /// Drives the recursive helpers `STArrayHelpers::zero_from` and
+  /// `STArrayHelpers::sum_from`.
   static std::pair<uint64_t, List<uint64_t>> loops_list(uint64_t n);
-  /// Checks that the caller sees the array STArrayHelpers::regrow_then_write
+  /// Checks that the caller sees the array `STArrayHelpers::regrow_then_write`
   /// reseated.
   static List<uint64_t> regrow_list(uint64_t n);
+  static std::shared_ptr<std::valarray<bool>>
+  array_of_list_bool(const List<bool> &elems);
   /// Flips cells `0` and `2` of a `bool` array made from @p bs.
   static List<bool> flip_list(const List<bool> &bs);
   /// Flips cell `1` of a `bool` array filled with `false`.
@@ -215,12 +202,10 @@ struct STArrayHelpers {
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }
@@ -232,17 +217,12 @@ template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
 
 template <typename A>
 void ST::write_from(std::span<A> arr, uint64_t i, const List<A> &xs) {
-  // Tail recursion as a loop.
   const List<A> *cur_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-      return;
-    } else {
-      const auto &[x, xs_] = std::get<typename List<A>::Cons>(cur_xs->v());
-      arr[i] = x;
-      cur_xs = xs_.get();
-      ++i;
-    }
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+    const auto &[x, xs_] = *c;
+    arr[i] = x;
+    cur_xs = xs_.get();
+    ++i;
   }
 }
 
@@ -250,11 +230,10 @@ template <typename A>
 std::shared_ptr<std::vector<A>> ST::array_of_list(const List<A> &elems) {
   if (std::holds_alternative<typename List<A>::Nil>(elems.v())) {
     return std::make_shared<std::vector<A>>();
-  } else {
-    const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
-    std::shared_ptr<std::vector<A>> arr = std::make_shared<std::vector<A>>(
-        static_cast<std::size_t>(xs->length_onto(UINT64_C(1))), x);
-    write_from<A>(*arr, 1, *xs);
-    return arr;
   }
+  const auto &[x, xs] = std::get<typename List<A>::Cons>(elems.v());
+  std::shared_ptr<std::vector<A>> arr =
+      std::make_shared<std::vector<A>>(xs->length_onto(1), x);
+  write_from<A>(*arr, 1, *xs);
+  return arr;
 }

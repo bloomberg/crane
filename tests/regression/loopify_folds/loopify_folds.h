@@ -12,7 +12,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,48 +72,34 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
 struct LoopifyFolds {
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, const uint64_t &>
-  static uint64_t fold_left(F0 &&f, uint64_t acc, const List<uint64_t> &l) {
-    // Tail recursion as a loop.
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &, const uint64_t &>
+  static uint64_t fold_left(F &&f, uint64_t acc, const List<uint64_t> &l) {
     const List<uint64_t> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-        return acc;
-      } else {
-        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-        cur_l = xs.get();
-        acc = f(acc, x);
-      }
+    while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      cur_l = xs.get();
+      acc = f(acc, x);
     }
+    return acc;
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, uint64_t &>
-  static uint64_t fold_right(F0 &&f, const List<uint64_t> &l, uint64_t acc) {
-    // Explicit stack for the non-tail recursion of fold_right.
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &, uint64_t &>
+  static uint64_t fold_right(F &&f, const List<uint64_t> &l, uint64_t acc) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<uint64_t> *l;
     };
@@ -129,9 +115,8 @@ struct LoopifyFolds {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const List<uint64_t> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const List<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = acc;
         } else {
@@ -148,41 +133,35 @@ struct LoopifyFolds {
     return _result;
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, const uint64_t &>
-  static List<uint64_t> scanl(F0 &&f, uint64_t acc, const List<uint64_t> &l) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &, const uint64_t &>
+  static List<uint64_t> scanl(F &&f, uint64_t acc, const List<uint64_t> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<uint64_t>> _root{};
     std::shared_ptr<List<uint64_t>> *_write = nullptr;
     const List<uint64_t> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-        auto _value = List<uint64_t>::cons(acc, List<uint64_t>::nil());
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-        auto _cell = List<uint64_t>::Cons(acc, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = xs.get();
-        acc = f(acc, x);
-        continue;
-      }
+    while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      auto _cell = List<uint64_t>::Cons(acc, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l = xs.get();
+      acc = f(acc, x);
     }
+    auto _value = List<uint64_t>::cons(acc, List<uint64_t>::nil());
+    (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, uint64_t &&>
-  static List<uint64_t> scanr(F0 &&f, uint64_t acc, const List<uint64_t> &l) {
-    // Explicit stack for the non-tail recursion of scanr.
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &, uint64_t &&>
+  static List<uint64_t> scanr(F &&f, uint64_t acc, const List<uint64_t> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<uint64_t> *l;
     };
@@ -198,9 +177,8 @@ struct LoopifyFolds {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const List<uint64_t> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const List<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = List<uint64_t>::cons(acc, List<uint64_t>::nil());
         } else {
@@ -212,10 +190,10 @@ struct LoopifyFolds {
         auto [x] = std::move(std::get<_after_scanr>(_popped));
         _stack.pop_back();
         List<uint64_t> _tmp1 = std::move(_result);
-        if (std::holds_alternative<List<uint64_t>::Nil>(_tmp1.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(_tmp1.v())) {
           _result = List<uint64_t>::cons(acc, List<uint64_t>::nil());
         } else {
-          auto &[y, rest] = std::get<List<uint64_t>::Cons>(_tmp1.v_mut());
+          const auto &[y, rest] = std::get<List<uint64_t>::Cons>(_tmp1.v());
           _result = List<uint64_t>::cons(f(x, std::move(y)),
                                          crane::shared_child(rest));
         }
@@ -224,38 +202,32 @@ struct LoopifyFolds {
     return _result;
   }
 
-  template <typename F1>
-  static uint64_t foldl1_fuel(uint64_t fuel, F1 &&f, const List<uint64_t> &l) {
-    // Tail recursion as a loop.
+  template <typename F>
+  static uint64_t foldl1_fuel(uint64_t fuel, F &&f, const List<uint64_t> &l) {
     List<uint64_t> cur_l = l;
     while (fuel != 0) {
-      uint64_t fuel_ = fuel - 1;
       if (std::holds_alternative<List<uint64_t>::Nil>(cur_l.v())) {
         return 0;
-      } else {
-        const auto &[x, l0] = std::get<List<uint64_t>::Cons>(cur_l.v());
-        auto &&_sv0 = *l0;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-          return x;
-        } else {
-          const auto &[y, rest] = std::get<List<uint64_t>::Cons>(_sv0.v());
-          cur_l = List<uint64_t>::cons(f(x, y), crane::shared_child(rest));
-          fuel = fuel_;
-        }
       }
+      const auto &[x, l0] = std::get<List<uint64_t>::Cons>(cur_l.v());
+      if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
+        return x;
+      }
+      const auto &[y, rest] = std::get<List<uint64_t>::Cons>(l0->v());
+      cur_l = List<uint64_t>::cons(f(x, y), crane::shared_child(rest));
+      --fuel;
     }
     return 0;
   }
 
-  template <typename F0>
-  static uint64_t foldl1(F0 &&f, const List<uint64_t> &l) {
+  template <typename F> static uint64_t foldl1(F &&f, const List<uint64_t> &l) {
     return foldl1_fuel(l.length(), f, l);
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &, uint64_t &>
-  static uint64_t foldr1(F0 &&f, const List<uint64_t> &l) {
-    // Explicit stack for the non-tail recursion of foldr1.
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t &, uint64_t &>
+  static uint64_t foldr1(F &&f, const List<uint64_t> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<uint64_t> *l;
     };
@@ -271,15 +243,13 @@ struct LoopifyFolds {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const List<uint64_t> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const List<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = 0;
         } else {
           const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
-          auto &&_sv = *xs;
-          if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+          if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
             _result = std::move(x);
           } else {
             _stack.emplace_back(_after_foldr1{x});
@@ -295,10 +265,10 @@ struct LoopifyFolds {
     return _result;
   }
 
-  template <typename F0>
+  template <typename F>
   static std::pair<uint64_t, List<uint64_t>>
-  map_accum(F0 &&f, uint64_t acc, const List<uint64_t> &l) {
-    // Explicit stack for the non-tail recursion of map_accum.
+  map_accum(F &&f, uint64_t acc, const List<uint64_t> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<uint64_t> *l;
       uint64_t acc;
@@ -315,9 +285,9 @@ struct LoopifyFolds {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr, acc] = std::move(std::get<_call>(_popped));
+        const List<uint64_t> &l = *std::get<_call>(_popped).l;
+        auto [_, acc] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<uint64_t> &l = *l_ptr;
         if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = std::make_pair(acc, List<uint64_t>::nil());
         } else {
@@ -337,8 +307,8 @@ struct LoopifyFolds {
     return _result;
   }
 
-  template <typename F0>
-  static List<uint64_t> iterate_accum(F0 &&f, uint64_t n, uint64_t x) {
+  template <typename F>
+  static List<uint64_t> iterate_accum(F &&f, uint64_t n, uint64_t x) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<uint64_t>> _root{};
@@ -352,7 +322,6 @@ struct LoopifyFolds {
       _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
       x = f(x);
       --n;
-      continue;
     }
     auto _value = List<uint64_t>::nil();
     (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
@@ -360,8 +329,8 @@ struct LoopifyFolds {
     return std::move(*_root);
   }
 
-  template <typename F1>
-  static List<uint64_t> unfold_fuel(uint64_t fuel, F1 &&f, uint64_t seed) {
+  template <typename F>
+  static List<uint64_t> unfold_fuel(uint64_t fuel, F &&f, uint64_t seed) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<uint64_t>> _root{};
@@ -385,8 +354,8 @@ struct LoopifyFolds {
     return std::move(*_root);
   }
 
-  template <typename F1>
-  static List<uint64_t> unfold(uint64_t fuel, F1 &&f, uint64_t seed) {
+  template <typename F>
+  static List<uint64_t> unfold(uint64_t fuel, F &&f, uint64_t seed) {
     return unfold_fuel(fuel, f, seed);
   }
 };

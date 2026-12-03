@@ -36,8 +36,8 @@ uint64_t RoseSharedSuffixDrainSize::run(uint64_t n) {
                       rose::node(n,
                                  List<RoseSharedSuffixDrainSize::rose>::nil()),
                       List<RoseSharedSuffixDrainSize::rose>::nil()))));
-  uint64_t a = rsize(rose::node(UINT64_C(1), t));
-  uint64_t b = rsize(rose::node(UINT64_C(2), t));
-  uint64_t c = rsize(rose::node(UINT64_C(3), std::move(t)));
+  uint64_t a = rsize(rose::node(1, t));
+  uint64_t b = rsize(rose::node(2, t));
+  uint64_t c = rsize(rose::node(3, std::move(t)));
   return a + b + c;
 }

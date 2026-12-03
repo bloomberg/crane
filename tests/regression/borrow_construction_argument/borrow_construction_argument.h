@@ -43,11 +43,9 @@ struct BorrowConstructionArgument {
   template <typename A> using stateT = crane::fn<std::pair<big, A>(big)>;
 
   struct Monad_stateT {
-    template <typename CraneA0>
-    using m = crane::fn<std::pair<big, CraneA0>(big)>;
+    template <typename A0> using m = crane::fn<std::pair<big, A0>(big)>;
 
-    template <typename CraneA0>
-    static crane::fn<std::pair<big, CraneA0>(big)> ret(CraneA0 a) {
+    template <typename A0> static crane::fn<std::pair<big, A0>(big)> ret(A0 a) {
       return [=, a = std::move(a)](const big &s) {
         return std::make_pair(s, a);
       };

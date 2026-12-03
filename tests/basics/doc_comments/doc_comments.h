@@ -9,8 +9,8 @@
 #include <variant>
 
 struct DocComments {
-  /// DocComments::add computes the sum of two natural numbers @p n and @p m. It
-  /// works by structural recursion on @p n.
+  /// `DocComments::add` computes the sum of two natural numbers @p n and @p m.
+  /// It works by structural recursion on @p n.
   static uint64_t add(uint64_t n, uint64_t m);
 
   /// A simple pair holding two values of possibly different types.
@@ -21,7 +21,7 @@ struct DocComments {
     B snd;
   };
 
-  /// DocComments::mylist is a polymorphic list type.
+  /// `DocComments::mylist` is a polymorphic list type.
   template <typename A> struct mylist {
     // TYPES
     /// The empty list.
@@ -83,18 +83,17 @@ struct DocComments {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
-    } else {
-      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
-      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
+    const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+    return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
     return mylist_rect<A, P>(std::move(f), f0, m);
   }
 

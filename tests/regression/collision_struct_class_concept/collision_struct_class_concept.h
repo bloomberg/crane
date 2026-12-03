@@ -9,22 +9,22 @@
 #include <variant>
 
 struct Nat;
-/// Keyed is declared in a file whose child module `Ident` collides with
+/// `Keyed` is declared in a file whose child module `Ident` collides with
 /// `Cls.ident`, so everything the file declares is written inside the struct
 /// `AstLike`. A concept cannot be a member, and the class's declaration
 /// generates none inside a struct, the module frame around a class otherwise
 /// declaring it at file scope -- but this struct has no such frame. Its concept
 /// is generated and declared at the top of the file, as a nested module's are,
-/// where the instance's assertion and same's constraint inside the struct can
+/// where the instance's assertion and `same`'s constraint inside the struct can
 /// name it.
 template <typename I, typename A>
 concept Keyed = requires {
   { I::key_of(std::declval<A>()) } -> std::convertible_to<Nat>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};

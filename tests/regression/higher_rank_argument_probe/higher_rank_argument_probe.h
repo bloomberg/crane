@@ -1,11 +1,11 @@
 #pragma once
 /// @file
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
 struct HigherRankArgumentProbe {
-  template <typename F0> static Bool_ call_poly(F0 &&f) {
+  template <typename F> static Bool_ call_poly(F &&f) {
     return f(Bool_::TRUE_);
   }
 

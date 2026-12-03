@@ -7,8 +7,8 @@ SuperfluousMoves::tick(SuperfluousMoves::game_state gs) {
 
 SuperfluousMoves::game_state
 SuperfluousMoves::lose_one_life(const SuperfluousMoves::game_state &gs) {
-  return game_state{position{UINT64_C(9)}, gs.ghosts,
-                    std::sub_sat<uint64_t>(gs.lives, UINT64_C(1))};
+  return game_state{position{9}, gs.ghosts,
+                    std::sub_sat(gs.lives, UINT64_C(1))};
 }
 
 std::pair<bool, SuperfluousMoves::loop_state>
@@ -24,7 +24,7 @@ SuperfluousMoves::bad_branch(const SuperfluousMoves::loop_state &ls) {
   switch (forced_mode) {
   case Mode::CHASE: {
     SuperfluousMoves::game_state gs3 = lose_one_life(gs2);
-    return gs3.lives == UINT64_C(0)
+    return gs3.lives == 0
         ? std::make_pair(false, loop_state{gs3, gs3.pacpos, gs3.ghosts})
         : std::make_pair(false, loop_state{gs3, gs3.pacpos, gs3.ghosts});
   }

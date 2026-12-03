@@ -9,13 +9,13 @@
 #include <algorithm>
 #include <atomic>
 #include <concepts>
-#include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
 #include <optional>
+#include <ranges>
 #include <span>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -30,12 +30,12 @@ concept Hashable = requires {
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
   /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -59,32 +59,18 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -119,7 +105,7 @@ public:
   template <typename T1> List<T1> concat() const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of concat.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -137,12 +123,11 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<List<T1>>::Nil>(_sv.v())) {
+        if (std::holds_alternative<typename List<List<T1>>::Nil>(_self->v())) {
           _result = List<T1>::nil();
         } else {
           const auto &[x, l0] =
-              std::get<typename List<List<T1>>::Cons>(_sv.v());
+              std::get<typename List<List<T1>>::Cons>(_self->v());
           _stack.emplace_back(_after_concat{x});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -155,31 +140,25 @@ public:
     return _result;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -215,9 +194,9 @@ struct HashTableDefs {
 
 /// A natural number is its own hash.
 struct hashable_nat {
-  constexpr static uint64_t hash(uint64_t n) { return n; }
+  static constexpr uint64_t hash(uint64_t n) { return n; }
 
-  constexpr static bool eqb(uint64_t a0, uint64_t a1) { return a0 == a1; }
+  static constexpr bool eqb(uint64_t n, uint64_t m) { return n == m; }
 };
 
 static_assert(Hashable<hashable_nat, uint64_t>);
@@ -234,8 +213,8 @@ struct ST {
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename A, typename B, typename F2>
-  static B for_each_with(const List<A> &xs, const B &v, F2 &&f);
+  template <typename A, typename B, typename F>
+  static B for_each_with(const List<A> &xs, const B &v, F &&f);
 };
 
 /// A table's mutable part: its bucket array, the array's size, and the number
@@ -244,25 +223,12 @@ template <typename K, typename A> struct state {
   std::shared_ptr<std::vector<bucket<K, A>>> buckets;
   uint64_t capacity;
   uint64_t count;
-
-  // ACCESSORS
-  template <typename CraneU0, typename CraneU1>
-  operator state<CraneU0, CraneU1>() const {
-    return {std::shared_ptr<std::vector<bucket<CraneU0, CraneU1>>>(buckets),
-            capacity, count};
-  }
 };
 
 /// A table from `K` to `A`: a reference to its state, whose state is replaced
 /// when the table grows.
 template <typename K, typename A> struct t {
   std::shared_ptr<state<K, A>> cell;
-
-  // ACCESSORS
-  template <typename CraneU0, typename CraneU1>
-  operator t<CraneU0, CraneU1>() const {
-    return {std::shared_ptr<state<CraneU0, CraneU1>>(cell)};
-  }
 };
 
 struct STHashTable {
@@ -293,12 +259,10 @@ struct STHashTable {
   /// Rebind @p k by @p f: @p f sees the current value, if any, and returns the
   /// new one, `None` to unbind. One read and one write of @p k's bucket, then
   /// the count is fixed.
-  ///
-  /// @tparam F2 callable for parameter @p f
-  template <typename HashableI, typename K, typename A, typename F2>
+  template <typename HashableI, typename K, typename A, typename F>
     requires Hashable<HashableI, K> &&
-             std::is_invocable_r_v<std::optional<A>, F2 &, std::optional<A> &>
-  static void alter(const t<K, A> &tbl, const K &k, F2 &&f);
+             std::is_invocable_r_v<std::optional<A>, F &, std::optional<A> &>
+  static void alter(const t<K, A> &tbl, const K &k, F &&f);
   /// Bind @p k to @p v, replacing any earlier binding.
   template <typename HashableI, typename K, typename A>
     requires Hashable<HashableI, K>
@@ -309,8 +273,8 @@ struct STHashTable {
   static void delete_(const t<K, A> &tbl, const K &k);
   /// Fold a monadic step over the entries, in an unspecified order.
   template <typename K, typename A, typename B>
-  static B fold(std::type_identity_t<crane::fn<B(B, K, A)>> f, const B &z,
-                const t<K, A> &tbl);
+  static B fold(const std::type_identity_t<crane::fn<B(B, K, A)>> &f,
+                const B &z, const t<K, A> &tbl);
   /// Run @p f on every entry, in an unspecified order.
   template <typename K, typename A>
   static void iter(const std::type_identity_t<crane::fn<void(K, A)>> &f,
@@ -325,7 +289,7 @@ struct STHashTable {
 };
 
 /// Binds `k` to `k * k` for every `k` of @p ks.
-void insert_squares(t<uint64_t, uint64_t> tbl, const List<uint64_t> &ks);
+void insert_squares(const t<uint64_t, uint64_t> &tbl, const List<uint64_t> &ks);
 /// @p n squares in a table of two buckets, which grows past them: the size, two
 /// lookups and the entries.
 std::pair<std::pair<std::pair<uint64_t, std::optional<uint64_t>>,
@@ -349,20 +313,20 @@ std::pair<std::pair<uint64_t, uint64_t>, List<std::pair<uint64_t, uint64_t>>>
 fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs);
 
 struct STHashTableTest {
-  /// growth, run in C++.
+  /// `growth`, run in C++.
   static std::pair<std::pair<std::pair<uint64_t, std::optional<uint64_t>>,
                              std::optional<uint64_t>>,
                    List<std::pair<uint64_t, uint64_t>>> growth(uint64_t n);
-  /// delete_reinsert, run in C++.
+  /// `delete_reinsert`, run in C++.
   static inline const std::pair<
       std::pair<
           std::pair<std::pair<std::optional<uint64_t>, uint64_t>, uint64_t>,
           std::optional<uint64_t>>,
       uint64_t> delete_reinsert = ::delete_reinsert();
-  /// counts, run in C++.
+  /// `counts`, run in C++.
   static std::pair<uint64_t, List<std::pair<uint64_t, uint64_t>>>
   counts(const List<uint64_t> &xs);
-  /// fold_iter, run in C++.
+  /// `fold_iter`, run in C++.
   static std::pair<std::pair<uint64_t, uint64_t>,
                    List<std::pair<uint64_t, uint64_t>>>
   fold_iter(const List<std::pair<uint64_t, uint64_t>> &kvs);
@@ -371,8 +335,8 @@ struct STHashTableTest {
 template <typename HashableI, typename K>
   requires Hashable<HashableI, K>
 uint64_t HashTableDefs::index(const K &k, uint64_t n) {
-  auto _once1 = HashableI::hash(k);
-  return n != 0 ? _once1 % n : _once1;
+  auto hash = HashableI::hash(k);
+  return n != 0 ? hash % n : hash;
 }
 
 template <typename HashableI, typename K, typename A>
@@ -381,15 +345,13 @@ std::optional<A> HashTableDefs::bucket_find(const K &k,
                                             const List<std::pair<K, A>> &b) {
   if (std::holds_alternative<typename List<std::pair<K, A>>::Nil>(b.v())) {
     return std::optional<A>();
-  } else {
-    const auto &[p, rest] =
-        std::get<typename List<std::pair<K, A>>::Cons>(b.v());
-    const auto &[k_, v] = p;
-    if (HashableI::eqb(k, k_)) {
-      return std::make_optional<A>(v);
-    }
-    return bucket_find<HashableI, K, A>(k, *rest);
   }
+  const auto &[p, rest] = std::get<typename List<std::pair<K, A>>::Cons>(b.v());
+  const auto &[k_, v] = p;
+  if (HashableI::eqb(k, k_)) {
+    return std::make_optional<A>(v);
+  }
+  return bucket_find<HashableI, K, A>(k, *rest);
 }
 
 template <typename HashableI, typename K, typename A>
@@ -398,17 +360,14 @@ bucket<K, A> HashTableDefs::bucket_remove(const K &k,
                                           const List<std::pair<K, A>> &b) {
   if (std::holds_alternative<typename List<std::pair<K, A>>::Nil>(b.v())) {
     return List<std::pair<K, A>>::nil();
-  } else {
-    const auto &[p, rest] =
-        std::get<typename List<std::pair<K, A>>::Cons>(b.v());
-    const auto &[k_, v] = p;
-    if (HashableI::eqb(k, k_)) {
-      return *rest;
-    }
-    return List<std::pair<K, A>>::cons(std::make_pair(k_, v),
-                                       bucket_remove<HashableI, K, A>(k,
-                                                                      *rest));
   }
+  const auto &[p, rest] = std::get<typename List<std::pair<K, A>>::Cons>(b.v());
+  const auto &[k_, v] = p;
+  if (HashableI::eqb(k, k_)) {
+    return *rest;
+  }
+  return List<std::pair<K, A>>::cons(std::make_pair(k_, v),
+                                     bucket_remove<HashableI, K, A>(k, *rest));
 }
 
 template <typename HashableI, typename K, typename A>
@@ -424,20 +383,15 @@ bucket<K, A> HashTableDefs::bucket_put(const K &k, const std::optional<A> &o,
 }
 
 template <typename A> bool HashTableDefs::present(const std::optional<A> &o) {
-  if (o.has_value()) {
-    return true;
-  }
-  return false;
+  return o.has_value();
 }
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }
@@ -447,24 +401,21 @@ template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
   return read_below<A>(arr, n, List<A>::nil());
 }
 
-template <typename A, typename B, typename F2>
-B ST::for_each_with(const List<A> &xs, const B &v, F2 &&f) {
+template <typename A, typename B, typename F>
+B ST::for_each_with(const List<A> &xs, const B &v, F &&f) {
   if (std::holds_alternative<typename List<A>::Nil>(xs.v())) {
     return v;
-  } else {
-    const auto &[h, t0] = std::get<typename List<A>::Cons>(xs.v());
-    return for_each_with<A, B>(*t0, f(v, h), f);
   }
+  const auto &[h, t0] = std::get<typename List<A>::Cons>(xs.v());
+  return for_each_with<A, B>(*t0, f(v, h), f);
 }
 
 template <typename K, typename A> t<K, A> STHashTable::new_sized(uint64_t n) {
   uint64_t cap = std::max(n, UINT64_C(1));
-  std::shared_ptr<std::vector<List<std::pair<K, A>>>> arr =
+  return t<K, A>{std::make_shared<state<K, A>>(
       std::make_shared<std::vector<List<std::pair<K, A>>>>(
-          static_cast<std::size_t>(cap), List<std::pair<K, A>>::nil());
-  std::shared_ptr<state<K, A>> r = std::make_shared<state<K, A>>(
-      state<K, A>{std::move(arr), cap, UINT64_C(0)});
-  return t<K, A>{std::move(r)};
+          cap, List<std::pair<K, A>>::nil()),
+      cap, UINT64_C(0))};
 }
 
 template <typename K, typename A> t<K, A> STHashTable::new_() {
@@ -479,7 +430,7 @@ uint64_t STHashTable::size(const t<K, A> &tbl) {
 template <typename HashableI, typename K, typename A>
   requires Hashable<HashableI, K>
 std::optional<A> STHashTable::lookup(const t<K, A> &tbl, const K &k) {
-  state<K, A> s = *tbl.cell;
+  const state<K, A> &s = *tbl.cell;
   return HashTableDefs::bucket_find<HashableI, K, A>(
       k, (*s.buckets)[HashTableDefs::index<HashableI, K>(k, s.capacity)]);
 }
@@ -495,10 +446,10 @@ void STHashTable::place(std::span<List<std::pair<K, A>>> arr, uint64_t cap,
 template <typename HashableI, typename K, typename A>
   requires Hashable<HashableI, K>
 void STHashTable::grow(const t<K, A> &tbl, const state<K, A> &s) {
-  uint64_t cap = UINT64_C(2) * s.capacity;
+  uint64_t cap = 2 * s.capacity;
   std::shared_ptr<std::vector<List<std::pair<K, A>>>> arr =
       std::make_shared<std::vector<List<std::pair<K, A>>>>(
-          static_cast<std::size_t>(cap), List<std::pair<K, A>>::nil());
+          cap, List<std::pair<K, A>>::nil());
   List<List<std::pair<K, A>>> bs = ST::array_to_list<bucket<K, A>>(*s.buckets);
   ST::for_each_with<bucket<K, A>, std::monostate>(
       bs, std::monostate{},
@@ -525,10 +476,10 @@ void STHashTable::set_count(const t<K, A> &tbl, const state<K, A> &s,
   }
 }
 
-template <typename HashableI, typename K, typename A, typename F2>
+template <typename HashableI, typename K, typename A, typename F>
   requires Hashable<HashableI, K> &&
-           std::is_invocable_r_v<std::optional<A>, F2 &, std::optional<A> &>
-void STHashTable::alter(const t<K, A> &tbl, const K &k, F2 &&f) {
+           std::is_invocable_r_v<std::optional<A>, F &, std::optional<A> &>
+void STHashTable::alter(const t<K, A> &tbl, const K &k, F &&f) {
   state<K, A> s = *tbl.cell;
   uint64_t i = HashTableDefs::index<HashableI, K>(k, s.capacity);
   List<std::pair<K, A>> b = (*s.buckets)[i];
@@ -539,8 +490,7 @@ void STHashTable::alter(const t<K, A> &tbl, const K &k, F2 &&f) {
     if (HashTableDefs::present<A>(upd)) {
       return;
     }
-    set_count<HashableI, K, A>(tbl, s,
-                               std::sub_sat<uint64_t>(s.count, UINT64_C(1)));
+    set_count<HashableI, K, A>(tbl, s, std::sub_sat(s.count, UINT64_C(1)));
   } else if (HashTableDefs::present<A>(upd)) {
     set_count<HashableI, K, A>(tbl, s, s.count + 1);
   }
@@ -562,13 +512,12 @@ void STHashTable::delete_(const t<K, A> &tbl, const K &k) {
 }
 
 template <typename K, typename A, typename B>
-B STHashTable::fold(std::type_identity_t<crane::fn<B(B, K, A)>> f, const B &z,
-                    const t<K, A> &tbl) {
+B STHashTable::fold(const std::type_identity_t<crane::fn<B(B, K, A)>> &f,
+                    const B &z, const t<K, A> &tbl) {
   List<List<std::pair<K, A>>> bs =
       ST::array_to_list<bucket<K, A>>(*tbl.cell->buckets);
   return ST::for_each_with<bucket<K, A>, B>(
-      bs, z,
-      [=, f = std::move(f)](const B &acc, const List<std::pair<K, A>> &b) {
+      bs, z, [=, f = f](const B &acc, const List<std::pair<K, A>> &b) {
         return ST::for_each_with<std::pair<K, A>, B>(
             b, acc, [=, f = f](const B &acc_, const std::pair<K, A> &kv) {
               return f(acc_, kv.first, kv.second);

@@ -22,7 +22,7 @@ struct T;
 
 struct Fin {
   /// `of_nat_lt p n H` answers the p{^ th} element of `fin n` it behaves much
-  /// better than `of_nat p n` on open term
+  /// better than `of_nat p n` on open term.
   static T of_nat_lt(uint64_t p, uint64_t n);
 };
 
@@ -32,7 +32,7 @@ struct Fin {
 /// n-uplet. If `f` is the k-th element of the (n-1)-uplet, `FS f` is the
 /// (k+1)-th element of the n-uplet.
 ///
-/// Author: Pierre Boutillier Institution: PPS, INRIA 12/2010-01/2012-07/2012
+/// Author: Pierre Boutillier Institution: PPS, INRIA 12/2010-01/2012-07/2012.
 struct T {
   // TYPES
   struct F1 {
@@ -107,7 +107,7 @@ struct LoopifyTmcLibraryInductive {
 inline uint64_t T::to_nat(uint64_t _x) const {
   const T *_self = this;
 
-  // Explicit stack for the non-tail recursion of to_nat.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const T *_self;
     uint64_t _x;
@@ -124,11 +124,10 @@ inline uint64_t T::to_nat(uint64_t _x) const {
     if (std::holds_alternative<_call>(_popped)) {
       auto [_self, _x] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      auto &&_sv = *_self;
-      if (std::holds_alternative<T::F1>(_sv.v())) {
+      if (std::holds_alternative<T::F1>(_self->v())) {
         _result = 0;
       } else {
-        const auto &[n0, p] = std::get<T::FS>(_sv.v());
+        const auto &[n0, p] = std::get<T::FS>(_self->v());
         _stack.emplace_back(_after_to_nat{});
         _stack.emplace_back(_call{p.get(), n0});
       }

@@ -98,7 +98,7 @@ uint64_t Equations::collatz_steps_unfold(uint64_t n) {
     return 0;
   }
   uint64_t n1 = n0 - 1;
-  return collatz_steps_unfold_clause_3(n1, Nat::even(n1 + 1 + 1));
+  return collatz_steps_unfold_clause_3(n1, Nat::even(n1));
 }
 
 Equations::collatz_steps_graph
@@ -112,7 +112,7 @@ Equations::collatz_steps_graph_correct(uint64_t x) {
   }
   uint64_t n0 = n - 1;
   return collatz_steps_graph::collatz_steps_graph_refinement_3(n0, [&]() {
-    bool refine = Nat::even(n0 + 1 + 1);
+    bool refine = Nat::even(n0);
     if (refine) {
       return collatz_steps_clause_3_graph::collatz_steps_clause_3_graph_equation_1(
           n0, [&]() {

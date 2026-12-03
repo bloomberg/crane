@@ -2,9 +2,9 @@
 /// @file
 /// The child module `List` collides with the `List` struct the standard
 /// library's `list` is written as, so everything this file declares is written
-/// inside the struct `CollisionStructConceptNamesInductive`, and Keyed's
-/// concept at the top of the file. The concept names key, a type alias, and
-/// color, an inductive written as an enum, both members of the struct, so
+/// inside the struct `CollisionStructConceptNamesInductive`, and `Keyed`'s
+/// concept at the top of the file. The concept names `key`, a type alias, and
+/// `color`, an inductive written as an enum, both members of the struct, so
 /// neither was declared where the concept is. Each moves out ahead of the
 /// concept and leaves a member alias behind, through which the struct still
 /// names it: both are spelled bare, wherever they are. An inductive written as
@@ -27,9 +27,9 @@ concept Keyed = requires {
   { I::color_of(std::declval<A>()) } -> std::convertible_to<Color>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -86,7 +86,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};

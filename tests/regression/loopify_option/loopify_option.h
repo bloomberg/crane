@@ -72,9 +72,9 @@ struct LoopifyOption {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P list_rect(P f, F1 &&f0, const list<A> &l) {
-    // Explicit stack for the non-tail recursion of list_rect.
+  template <typename A, typename P, typename F>
+  static P list_rect(P f, F &&f0, const list<A> &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
     };
@@ -91,9 +91,8 @@ struct LoopifyOption {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const list<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const list<A> &l = *l_ptr;
         if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
           _result = f;
         } else {
@@ -110,65 +109,51 @@ struct LoopifyOption {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P list_rec(P f, F1 &&f0, const list<A> &l) {
+  template <typename A, typename P, typename F>
+  static P list_rec(P f, F &&f0, const list<A> &l) {
     return list_rect<A, P>(std::move(f), f0, l);
   }
 
   /// `find_opt p l` returns the first element satisfying @p p, or None.
-  template <typename A, typename F0>
-  static std::optional<A> find_opt(F0 &&p, const list<A> &l) {
-    // Tail recursion as a loop.
+  template <typename A, typename F>
+  static std::optional<A> find_opt(F &&p, const list<A> &l) {
     const list<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
-        return std::optional<A>();
-      } else {
-        const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l->v());
-        if (p(x)) {
-          return std::make_optional<A>(x);
-        }
-        cur_l = xs.get();
+    while (const auto *c = std::get_if<typename list<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (p(x)) {
+        return std::make_optional<A>(x);
       }
+      cur_l = xs.get();
     }
+    return std::optional<A>();
   }
 
   /// `last_opt l` returns the last element, or None for empty.
   template <typename A> static std::optional<A> last_opt(const list<A> &l) {
-    // Tail recursion as a loop.
     const list<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
-        return std::optional<A>();
-      } else {
-        const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l->v());
-        auto &&_sv = *xs;
-        if (std::holds_alternative<typename list<A>::Nil>(_sv.v())) {
-          return std::make_optional<A>(x);
-        } else {
-          cur_l = xs.get();
-        }
+    while (const auto *c = std::get_if<typename list<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (std::holds_alternative<typename list<A>::Nil>(xs->v())) {
+        return std::make_optional<A>(x);
       }
+      cur_l = xs.get();
     }
+    return std::optional<A>();
   }
 
   /// `nth_opt n l` returns the nth element, or None for out of bounds.
   template <typename A>
   static std::optional<A> nth_opt(uint64_t n, const list<A> &l) {
-    // Tail recursion as a loop.
     const list<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
-        return std::optional<A>();
-      } else {
-        const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l->v());
-        if (n == 0) {
-          return std::make_optional<A>(x);
-        }
-        cur_l = xs.get();
-        n = std::sub_sat(n, UINT64_C(1));
+    while (const auto *c = std::get_if<typename list<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (n == 0) {
+        return std::make_optional<A>(x);
       }
+      cur_l = xs.get();
+      n = std::sub_sat(n, UINT64_C(1));
     }
+    return std::optional<A>();
   }
 
   /// `lookup_opt key l` looks up key in an association list.
@@ -176,64 +161,51 @@ struct LoopifyOption {
   lookup_opt(uint64_t key, const list<std::pair<uint64_t, uint64_t>> &l);
 
   /// `map_opt f l` applies f and keeps only Some results.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<std::optional<B>, F0 &, const A &>
-  static list<B> map_opt(F0 &&f, const list<A> &l) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<std::optional<B>, F &, const A &>
+  static list<B> map_opt(F &&f, const list<A> &l) {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<list<B>> _root{};
     std::shared_ptr<list<B>> *_write = nullptr;
     const list<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
-        auto _value = list<B>::nil();
-        (_write ? *(*_write = std::make_shared<list<B>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l->v());
-        auto _cs = f(x);
-        if (_cs.has_value()) {
-          const B &y = *_cs;
-          auto _cell = typename list<B>::Cons(y, nullptr);
-          list<B> &_node =
-              _write ? *(*_write = std::make_shared<list<B>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<typename list<B>::Cons>(_node.v_mut()).l;
-          cur_l = xs.get();
-          continue;
-        }
-        cur_l = xs.get();
-        continue;
+    while (const auto *c = std::get_if<typename list<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      auto _cs = f(x);
+      if (_cs.has_value()) {
+        const B &y = *_cs;
+        auto _cell = typename list<B>::Cons(y, nullptr);
+        list<B> &_node =
+            _write ? *(*_write = std::make_shared<list<B>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<typename list<B>::Cons>(_node.v_mut()).l;
       }
+      cur_l = xs.get();
     }
+    auto _value = list<B>::nil();
+    (_write ? *(*_write = std::make_shared<list<B>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
   /// `find_index p l` returns the index of the first match, or None.
-  template <typename A, typename F0>
-  static std::optional<uint64_t> find_index_aux(F0 &&p, const list<A> &l,
+  template <typename A, typename F>
+  static std::optional<uint64_t> find_index_aux(F &&p, const list<A> &l,
                                                 uint64_t i) {
-    // Tail recursion as a loop.
     const list<A> *cur_l = &l;
-    while (true) {
-      if (std::holds_alternative<typename list<A>::Nil>(cur_l->v())) {
-        return std::optional<uint64_t>();
-      } else {
-        const auto &[x, xs] = std::get<typename list<A>::Cons>(cur_l->v());
-        if (p(x)) {
-          return std::make_optional<uint64_t>(i);
-        }
-        ++i;
-        cur_l = xs.get();
+    while (const auto *c = std::get_if<typename list<A>::Cons>(&cur_l->v())) {
+      const auto &[x, xs] = *c;
+      if (p(x)) {
+        return std::make_optional<uint64_t>(i);
       }
+      ++i;
+      cur_l = xs.get();
     }
+    return std::optional<uint64_t>();
   }
 
-  template <typename A, typename F0>
-  static std::optional<uint64_t> find_index(F0 &&p, const list<A> &l) {
+  template <typename A, typename F>
+  static std::optional<uint64_t> find_index(F &&p, const list<A> &l) {
     return find_index_aux<A>(p, l, 0);
   }
 };

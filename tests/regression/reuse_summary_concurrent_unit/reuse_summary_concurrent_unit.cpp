@@ -12,15 +12,14 @@ uint64_t
 ReuseSummaryConcurrentUnit::len(const ReuseSummaryConcurrentUnit::lst &l) {
   if (std::holds_alternative<ReuseSummaryConcurrentUnit::lst::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[_, r] = std::get<ReuseSummaryConcurrentUnit::lst::Cons>(l.v());
-    return len(*r) + 1;
   }
+  const auto &[_, r] = std::get<ReuseSummaryConcurrentUnit::lst::Cons>(l.v());
+  return len(*r) + 1;
 }
 
 uint64_t
 ReuseSummaryConcurrentUnit::step(const ReuseSummaryConcurrentUnit::lst &l) {
-  return len(lst::cons(UINT64_C(0), l));
+  return len(l) + 1;
 }
 
 uint64_t
@@ -40,7 +39,7 @@ void ReuseSummaryConcurrentUnit::worker(uint64_t n) {
   uint64_t k = n - 1;
   {
     if (churn(200, shared) == 0) {
-      std::cout << std::string("unreachable") << '\n';
+      std::cout << "unreachable" << '\n';
     }
   }
   worker(k);

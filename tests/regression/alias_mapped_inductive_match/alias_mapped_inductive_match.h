@@ -14,8 +14,8 @@
 
 struct AliasMappedInductiveMatch {
   struct M {
-    template <typename P, typename F1>
-    static P opt_rect(P f, F1 &&f0, std::optional<uint64_t> o) {
+    template <typename P, typename F>
+    static P opt_rect(P f, F &&f0, std::optional<uint64_t> o) {
       if (o.has_value()) {
         const uint64_t &n = *o;
         return f0(n);
@@ -23,8 +23,8 @@ struct AliasMappedInductiveMatch {
       return f;
     }
 
-    template <typename P, typename F1>
-    static P opt_rec(P f, F1 &&f0, std::optional<uint64_t> o) {
+    template <typename P, typename F>
+    static P opt_rec(P f, F &&f0, std::optional<uint64_t> o) {
       return opt_rect<P>(std::move(f), f0, o);
     }
   };

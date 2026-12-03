@@ -20,7 +20,7 @@ struct NestedClassConceptScope {
   };
 
   struct IN {
-    constexpr static uint64_t m(uint64_t n) { return n; }
+    static constexpr uint64_t m(uint64_t n) { return n; }
   };
 
   static_assert(C<IN, uint64_t>);

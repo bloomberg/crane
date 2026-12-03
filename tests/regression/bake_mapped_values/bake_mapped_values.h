@@ -106,9 +106,9 @@ struct BakeMappedValues {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P spine_rect(P f, F1 &&f0, const spine &s) {
-    // Explicit stack for the non-tail recursion of spine_rect.
+  template <typename P, typename F>
+  static P spine_rect(P f, F &&f0, const spine &s) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const spine *s;
     };
@@ -125,9 +125,8 @@ struct BakeMappedValues {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [s_ptr] = std::move(std::get<_call>(_popped));
+        const spine &s = *std::get<_call>(_popped).s;
         _stack.pop_back();
-        const spine &s = *s_ptr;
         if (std::holds_alternative<spine::Root>(s.v())) {
           _result = f;
         } else {
@@ -144,8 +143,8 @@ struct BakeMappedValues {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P spine_rec(P f, F1 &&f0, const spine &s) {
+  template <typename P, typename F>
+  static P spine_rec(P f, F &&f0, const spine &s) {
     return spine_rect<P>(std::move(f), f0, s);
   }
 

@@ -32,8 +32,7 @@ mpz_class NatGMPTest::match_test(const mpz_class &n) {
   if (n <= 0) {
     return (42_mpz);
   }
-  mpz_class m = n - 1;
-  return m;
+  return n - 1;
 }
 
 mpz_class NatGMPTest::add_big(const mpz_class &n) { return n + (200_mpz); }

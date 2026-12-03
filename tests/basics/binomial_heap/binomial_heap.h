@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -150,18 +150,17 @@ struct BinomialHeap {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P tree_rect(F0 &&f, P f0, const tree &t) {
-    if (std::holds_alternative<tree::Node>(t.v())) {
-      const auto &[k, t0, t1] = std::get<tree::Node>(t.v());
-      return f(k, *t0, tree_rect<P>(f, f0, *t0), *t1, tree_rect<P>(f, f0, *t1));
-    } else {
+  template <typename P, typename F>
+  static P tree_rect(F &&f, P f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f0;
     }
+    const auto &[k, t0, t1] = std::get<tree::Node>(t.v());
+    return f(k, *t0, tree_rect<P>(f, f0, *t0), *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F0>
-  static P tree_rec(F0 &&f, P f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(F &&f, P f0, const tree &t) {
     return tree_rect<P>(f, std::move(f0), t);
   }
 

@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test anonymous/local fixpoints
+/// Test anonymous/local fixpoints.
 
 #include <cstdint>
 
@@ -13,7 +13,7 @@ struct AnonFixpoint {
   static inline const uint64_t test_sum_5 = sum_to(5);
   static inline const uint64_t test_sum_0 = sum_to(0);
   static inline const uint64_t test_fact_5 = factorial(5);
-  static inline const uint64_t test_fact_0 = factorial(0);
+  static constexpr uint64_t test_fact_0 = 1;
   static inline const uint64_t test_double = double_sum(3);
   static inline const uint64_t test_gcd = gcd(12, 6);
 };

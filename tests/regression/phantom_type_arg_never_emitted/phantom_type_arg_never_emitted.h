@@ -8,12 +8,12 @@
 #include <utility>
 #include <variant>
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -88,15 +88,15 @@ struct PhantomTypeArgNeverEmitted {
     static phantom<A> ph(Nat a0) { return {std::move(a0)}; }
   };
 
-  template <typename A, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const Nat &>
-  static P phantom_rect(F0 &&f, const phantom<A> &p) {
+  template <typename A, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const Nat &>
+  static P phantom_rect(F &&f, const phantom<A> &p) {
     const auto &[n] = p;
     return f(n);
   }
 
-  template <typename A, typename P, typename F0>
-  static P phantom_rec(F0 &&f, const phantom<A> &p) {
+  template <typename A, typename P, typename F>
+  static P phantom_rec(F &&f, const phantom<A> &p) {
     return phantom_rect<A, P>(f, p);
   }
 

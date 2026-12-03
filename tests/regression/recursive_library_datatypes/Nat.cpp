@@ -186,7 +186,7 @@ Hexadecimal::Uint to_little_hex_uint(uint64_t n, Hexadecimal::Uint acc) {
 Hexadecimal::Uint to_hex_uint(uint64_t n) {
   return to_little_hex_uint(n,
                             Hexadecimal::Uint::d0(Hexadecimal::Uint::nil()))
-             .rev();
+      .rev();
 }
 
 Number::Uint to_num_uint(uint64_t n) {
@@ -199,21 +199,21 @@ Number::Uint to_num_hex_uint(uint64_t n) {
 
 std::optional<uint64_t> of_int(const Decimal::Signed_int &d) {
   auto &&_sv = d.norm();
-  if (std::holds_alternative<Decimal::Signed_int::Pos>(_sv.v())) {
+  if (std::holds_alternative<Decimal::Signed_int::Neg>(_sv.v())) {
+    return std::optional<uint64_t>();
+  } else {
     const auto &[u] = std::get<Decimal::Signed_int::Pos>(_sv.v());
     return std::make_optional<uint64_t>(of_uint(u));
-  } else {
-    return std::optional<uint64_t>();
   }
 }
 
 std::optional<uint64_t> of_hex_int(const Hexadecimal::Signed_int &d) {
   auto &&_sv = d.norm();
-  if (std::holds_alternative<Hexadecimal::Signed_int::Pos>(_sv.v())) {
+  if (std::holds_alternative<Hexadecimal::Signed_int::Neg>(_sv.v())) {
+    return std::optional<uint64_t>();
+  } else {
     const auto &[u] = std::get<Hexadecimal::Signed_int::Pos>(_sv.v());
     return std::make_optional<uint64_t>(of_hex_uint(u));
-  } else {
-    return std::optional<uint64_t>();
   }
 }
 
@@ -257,8 +257,8 @@ uint64_t gcd(uint64_t a, uint64_t b) {
     return b;
   }
   uint64_t a_ = a - 1;
-  auto _once1 = a_ + 1;
-  return gcd(_once1 != 0 ? b % _once1 : b, a_ + 1);
+  auto S1 = a_ + 1;
+  return gcd(S1 != 0 ? b % S1 : b, a_ + 1);
 }
 
 uint64_t square(uint64_t n) { return n * n; }
@@ -318,8 +318,8 @@ uint64_t shiftl(uint64_t a, uint64_t n) {
     return a;
   }
   uint64_t n0 = n - 1;
-  auto _once1 = shiftl(a, n0);
-  return _once1 + _once1;
+  auto shiftl1 = shiftl(a, n0);
+  return shiftl1 + shiftl1;
 }
 
 uint64_t shiftr(uint64_t a, uint64_t n) {

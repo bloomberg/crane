@@ -52,8 +52,7 @@ void EffectGetlineStress::read_and_echo() {
 int64_t EffectGetlineStress::get_line_length() {
   std::string line;
   std::getline(std::cin, line);
-  int64_t len = static_cast<int64_t>(std::string_view{line}.size());
-  return len;
+  return static_cast<int64_t>(std::string_view{line}.size());
 }
 
 std::string EffectGetlineStress::concat_two_lines() {
@@ -73,10 +72,10 @@ std::pair<std::string, int64_t> EffectGetlineStress::get_and_measure() {
 
 std::string EffectGetlineStress::interactive_prompt(bool ask) {
   if (ask) {
-    std::cout << std::string("Enter input:") << '\n';
+    std::cout << "Enter input:" << '\n';
     std::string line;
     std::getline(std::cin, line);
-    std::cout << std::string("Got it") << '\n';
+    std::cout << "Got it" << '\n';
     return line;
   }
   return "skipped";

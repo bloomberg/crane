@@ -21,9 +21,8 @@ template <Ty X> struct Make {
     if (std::holds_alternative<typename Datatypes::template List<T1>::Nil>(
             l.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   }
 };
 } // namespace UndeclTvarTemplate

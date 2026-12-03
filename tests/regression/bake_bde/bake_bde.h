@@ -51,7 +51,7 @@ concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 extern const crane::bake::image crane_baked_table_a2f71269616f;
 extern const crane::bake::image crane_baked_pair_8a1742e7a213;
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};
@@ -111,22 +111,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return d_v_; }
 
-  template <typename A, typename F0>
-    requires bsl::is_invocable_r_v<A, F0 &, A &&, const t_A &>
-  A fold_left(F0 &&f, A a0) const {
-    // Tail recursion as a loop.
+  template <typename A, typename F>
+    requires bsl::is_invocable_r_v<A, F &, A &&, const t_A &>
+  A fold_left(F &&f, A a0) const {
     const List<t_A> *cur = this;
     A cur_a0 = bsl::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (bsl::holds_alternative<typename List<t_A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = bsl::get<typename List<t_A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(bsl::move(cur_a0), b);
-      }
+    while (const auto *c = bsl::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(bsl::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 

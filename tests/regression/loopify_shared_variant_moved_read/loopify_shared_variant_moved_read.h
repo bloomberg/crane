@@ -18,12 +18,12 @@
 #include "crane_variant.h"
 #include "shared_variant.h"
 #include "small_vector.h"
-#include <cstddef>
 #include <cstdint>
-#include <type_traits>
+#include <initializer_list>
+#include <ranges>
 #include <utility>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -54,29 +54,19 @@ public:
         Cons{std::move(a), crane::shared_box<List<A>>::make(std::move(l))});
   }
 
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
+  }
+
   // MANIPULATORS
   inline variant_t &v_mut() { return v_; }
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
-    const List<A> *cur = this;
-    T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
-    }
-  }
 };
 
 struct LoopifySharedVariantMovedRead {
@@ -118,9 +108,9 @@ struct LoopifySharedVariantMovedRead {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
     };
@@ -146,9 +136,8 @@ struct LoopifySharedVariantMovedRead {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (crane::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(crane::get<_call>(_popped));
+        const tree &t = *crane::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree &t = *t_ptr;
         if (crane::holds_alternative<tree::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -157,34 +146,29 @@ struct LoopifySharedVariantMovedRead {
           _stack.emplace_back(_call{l.get()});
         }
       } else if (crane::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [l, v, r_ptr] =
-            std::move(crane::get<_after_first_tree_rect>(_popped));
+        const tree &r = *crane::get<_after_first_tree_rect>(_popped).r;
+        auto [l, v, _] = std::move(crane::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &r = *r_ptr;
         _stack.emplace_back(
             _after_second_tree_rect{std::move(l), v, &r, std::move(_result)});
         _stack.emplace_back(_call{&r});
       } else {
-        auto [l, v, r_ptr, tree_rect_result] =
+        const tree &r = *crane::get<_after_second_tree_rect>(_popped).r;
+        auto [l, v, _, tree_rect_result] =
             std::move(crane::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree &r = *r_ptr;
         _result = f0(*l, std::move(tree_rect_result), v, r, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
   static tree g(const List<uint64_t> &l);
   static uint64_t size(const tree &t);
-  static inline const uint64_t result = size(g(List<uint64_t>::cons(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())))));
+  static inline const uint64_t result = size(g(List<uint64_t>::of({1, 2, 3})));
 };

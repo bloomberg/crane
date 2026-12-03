@@ -10,7 +10,7 @@ LentAliasByReference::big_bag_size(const LentAliasByReference::big_bag &x) {
 }
 
 uint64_t LentAliasByReference::bag_sum(const List<uint64_t> &b) {
-  // Explicit stack for the non-tail recursion of bag_sum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *b;
   };
@@ -26,9 +26,8 @@ uint64_t LentAliasByReference::bag_sum(const List<uint64_t> &b) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [b_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &b = *std::get<_call>(_popped).b;
       _stack.pop_back();
-      const List<uint64_t> &b = *b_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(b.v())) {
         _result = 0;
       } else {
@@ -47,7 +46,7 @@ uint64_t LentAliasByReference::bag_sum(const List<uint64_t> &b) {
 
 uint64_t LentAliasByReference::dot(const List<uint64_t> &a,
                                    const List<uint64_t> &b) {
-  // Explicit stack for the non-tail recursion of dot.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *b;
     const List<uint64_t> *a;
@@ -65,10 +64,9 @@ uint64_t LentAliasByReference::dot(const List<uint64_t> &a,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [b_ptr, a_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &b = *std::get<_call>(_popped).b;
+      const List<uint64_t> &a = *std::get<_call>(_popped).a;
       _stack.pop_back();
-      const List<uint64_t> &b = *b_ptr;
-      const List<uint64_t> &a = *a_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(a.v())) {
         _result = 0;
       } else {

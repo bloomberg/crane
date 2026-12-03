@@ -14,7 +14,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -85,19 +85,18 @@ struct RecursiveMonadic {
   static uint64_t repeat_action(uint64_t n, const std::string &msg);
 
   /// 5. Recursive with match in the middle
-  template <typename F0>
-  static List<uint64_t> filter_print(F0 &&pred, const List<uint64_t> &xs) {
+  template <typename F>
+  static List<uint64_t> filter_print(F &&pred, const List<uint64_t> &xs) {
     if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return List<uint64_t>::nil();
-    } else {
-      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(xs.v());
-      List<uint64_t> rest_ = filter_print(pred, *rest);
-      if (pred(x)) {
-        std::cout << std::string("keep") << '\n';
-        return List<uint64_t>::cons(x, std::move(rest_));
-      }
-      return rest_;
     }
+    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(xs.v());
+    List<uint64_t> rest_ = filter_print(pred, *rest);
+    if (pred(x)) {
+      std::cout << "keep" << '\n';
+      return List<uint64_t>::cons(x, std::move(rest_));
+    }
+    return rest_;
   }
 
   /// 6. Recursive with block template in each step
@@ -107,16 +106,14 @@ struct RecursiveMonadic {
   static std::string odd_action(uint64_t n);
 
   /// 8. Recursive option-returning function
-  template <typename F0>
-  static std::optional<uint64_t> find_first(F0 &&pred,
+  template <typename F>
+  static std::optional<uint64_t> find_first(F &&pred,
                                             const List<uint64_t> &xs) {
     if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return std::optional<uint64_t>();
-    } else {
-      const auto &[x, rest] = std::get<List<uint64_t>::Cons>(xs.v());
-      std::cout << std::string("checking") << '\n';
-      return pred(x) ? std::make_optional<uint64_t>(x)
-                     : find_first(pred, *rest);
     }
+    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(xs.v());
+    std::cout << "checking" << '\n';
+    return pred(x) ? std::make_optional<uint64_t>(x) : find_first(pred, *rest);
   }
 };

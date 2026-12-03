@@ -8,8 +8,6 @@
 /// `->run()` is invalid.
 
 #include <iostream>
-#include <string>
-#include <string_view>
 
 struct MainEntrypoint {
   static void main();

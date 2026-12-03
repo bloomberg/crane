@@ -15,7 +15,7 @@ concept Weigh = requires {
 
 struct ClassInstanceAtFunctionType {
   struct WeighNat {
-    constexpr static uint64_t weigh(uint64_t n) { return n; }
+    static constexpr uint64_t weigh(uint64_t n) { return n; }
   };
 
   static_assert(Weigh<WeighNat, uint64_t>);

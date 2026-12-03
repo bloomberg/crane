@@ -1,7 +1,7 @@
 #include "par_unit_not_concurrent.h"
 
 uint64_t ParUnitNotConcurrent::sum(const ParUnitNotConcurrent::tree &t) {
-  // Explicit stack for the non-tail recursion of sum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const ParUnitNotConcurrent::tree *t;
   };
@@ -23,9 +23,8 @@ uint64_t ParUnitNotConcurrent::sum(const ParUnitNotConcurrent::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(crane::get<_call>(_popped));
+      const ParUnitNotConcurrent::tree &t = *crane::get<_call>(_popped).t;
       _stack.pop_back();
-      const ParUnitNotConcurrent::tree &t = *t_ptr;
       if (crane::holds_alternative<ParUnitNotConcurrent::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
@@ -35,9 +34,10 @@ uint64_t ParUnitNotConcurrent::sum(const ParUnitNotConcurrent::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (crane::holds_alternative<_after_first_sum>(_popped)) {
-      auto [x, r_ptr] = std::move(crane::get<_after_first_sum>(_popped));
+      const ParUnitNotConcurrent::tree &r =
+          *crane::get<_after_first_sum>(_popped).r;
+      auto [x, _] = std::move(crane::get<_after_first_sum>(_popped));
       _stack.pop_back();
-      const ParUnitNotConcurrent::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_sum{x, _result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -64,7 +64,6 @@ ParUnitNotConcurrent::tree ParUnitNotConcurrent::mk(uint64_t n) {
         : _root.emplace(std::move(_cell));
     _write = &crane::get<ParUnitNotConcurrent::tree::Node>(_node.v_mut()).a0;
     --n;
-    continue;
   }
   auto _value = tree::leaf();
   (_write ? *(*_write = crane::shared_box<ParUnitNotConcurrent::tree>::make(
@@ -75,7 +74,7 @@ ParUnitNotConcurrent::tree ParUnitNotConcurrent::mk(uint64_t n) {
 
 ParUnitNotConcurrent::tree
 ParUnitNotConcurrent::mirror(const ParUnitNotConcurrent::tree &t) {
-  // Explicit stack for the non-tail recursion of mirror.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const ParUnitNotConcurrent::tree *t;
   };
@@ -97,9 +96,8 @@ ParUnitNotConcurrent::mirror(const ParUnitNotConcurrent::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (crane::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(crane::get<_call>(_popped));
+      const ParUnitNotConcurrent::tree &t = *crane::get<_call>(_popped).t;
       _stack.pop_back();
-      const ParUnitNotConcurrent::tree &t = *t_ptr;
       if (crane::holds_alternative<ParUnitNotConcurrent::tree::Leaf>(t.v())) {
         _result = tree::leaf();
       } else {
@@ -109,9 +107,10 @@ ParUnitNotConcurrent::mirror(const ParUnitNotConcurrent::tree &t) {
         _stack.emplace_back(_call{r.get()});
       }
     } else if (crane::holds_alternative<_after_first_mirror>(_popped)) {
-      auto [l_ptr, x] = std::move(crane::get<_after_first_mirror>(_popped));
+      const ParUnitNotConcurrent::tree &l =
+          *crane::get<_after_first_mirror>(_popped).l;
+      auto [_, x] = std::move(crane::get<_after_first_mirror>(_popped));
       _stack.pop_back();
-      const ParUnitNotConcurrent::tree &l = *l_ptr;
       _stack.emplace_back(_after_second_mirror{x, std::move(_result)});
       _stack.emplace_back(_call{&l});
     } else {
@@ -125,7 +124,6 @@ ParUnitNotConcurrent::mirror(const ParUnitNotConcurrent::tree &t) {
 
 uint64_t ParUnitNotConcurrent::churn(uint64_t k,
                                      const ParUnitNotConcurrent::tree &t) {
-  // Tail recursion as a loop.
   ParUnitNotConcurrent::tree cur_t = t;
   while (k != 0) {
     cur_t = mirror(cur_t);

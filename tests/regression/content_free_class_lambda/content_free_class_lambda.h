@@ -36,15 +36,15 @@ struct ContentFreeClassLambda {
   static inline const uint64_t st_stored = stored.first();
 
   /// A program passed through a function.
-  template <typename F0> static uint64_t pass(F0 &&f) { return f(); }
+  template <typename F> static uint64_t pass(F &&f) { return f(); }
 
   static inline const uint64_t st_passed = pass([]() { return st_prog(1); });
 
   /// A program applied to the class value it is polymorphic in: to the one the
   /// library's runner takes, and to a bound one.
-  template <typename F0> static uint64_t applied(F0 &&f) { return f(); }
+  template <typename F> static uint64_t applied(F &&f) { return f(); }
 
-  template <typename F0> static uint64_t twice(F0 &&f) {
+  template <typename F> static uint64_t twice(F &&f) {
     uint64_t x = f();
     uint64_t y = f();
     return x + y;

@@ -78,12 +78,12 @@ struct NestedMod {
         const variant_t &v() const { return v_; }
       };
 
-      template <typename P, typename F0, typename F1, typename F2>
-        requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-                 std::is_invocable_r_v<P, F1 &, const uint64_t &> &&
-                 std::is_invocable_r_v<P, F2 &, const uint64_t &,
+      template <typename P, typename F, typename G, typename H>
+        requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+                 std::is_invocable_r_v<P, G &, const uint64_t &> &&
+                 std::is_invocable_r_v<P, H &, const uint64_t &,
                                        const uint64_t &, const uint64_t &>
-      static P shape_rect(F0 &&f, F1 &&f0, F2 &&f1, const shape &s) {
+      static P shape_rect(F &&f, G &&f0, H &&f1, const shape &s) {
         if (std::holds_alternative<shape::Circle>(s.v())) {
           const auto &[n] = std::get<shape::Circle>(s.v());
           return f(n);
@@ -96,8 +96,8 @@ struct NestedMod {
         }
       }
 
-      template <typename P, typename F0, typename F1, typename F2>
-      static P shape_rec(F0 &&f, F1 &&f0, F2 &&f1, const shape &s) {
+      template <typename P, typename F, typename G, typename H>
+      static P shape_rec(F &&f, G &&f0, H &&f1, const shape &s) {
         return shape_rect<P>(f, f0, f1, s);
       }
 
@@ -109,7 +109,7 @@ struct NestedMod {
   };
 
   static inline const Outer::Inner::shape my_circle =
-      Outer::Inner::shape::circle(UINT64_C(5));
+      Outer::Inner::shape::circle(5);
   static constexpr Outer::Color my_color = Outer::Color::RED;
   static inline const uint64_t test_area = Outer::Inner::area(my_circle);
   static inline const uint64_t test_combined =

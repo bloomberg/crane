@@ -18,9 +18,11 @@
 #include "shared_variant.h"
 #include "small_vector.h"
 #include <cstdint>
+#include <initializer_list>
+#include <ranges>
 #include <utility>
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -56,7 +58,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -87,6 +89,14 @@ public:
         Cons{std::move(a), crane::shared_box<List<A>>::make(std::move(l))});
   }
 
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
+  }
+
   // MANIPULATORS
   inline variant_t &v_mut() { return v_; }
 
@@ -97,15 +107,11 @@ public:
 struct FrameBoxPointerScope {
   static uint64_t z4(const List<Sum<bool, uint64_t>> &l,
                      const List<std::pair<uint64_t, bool>> &m);
-  static inline const uint64_t result = z4(
-      List<Sum<bool, uint64_t>>::cons(
-          Sum<bool, uint64_t>::inr(UINT64_C(0)),
-          List<Sum<bool, uint64_t>>::cons(
-              Sum<bool, uint64_t>::inr(UINT64_C(0)),
-              List<Sum<bool, uint64_t>>::cons(Sum<bool, uint64_t>::inl(true),
-                                              List<Sum<bool,
-                                                       uint64_t>>::nil()))),
-      List<std::pair<uint64_t, bool>>::cons(
-          std::make_pair(UINT64_C(0), true),
-          List<std::pair<uint64_t, bool>>::nil()));
+  static inline const uint64_t result =
+      z4(List<Sum<bool, uint64_t>>::of(
+          {Sum<bool, uint64_t>::inr(0), Sum<bool, uint64_t>::inr(0),
+           Sum<bool, uint64_t>::inl(true)}),
+         List<std::pair<uint64_t, bool>>::cons(
+             std::make_pair(UINT64_C(0), true),
+             List<std::pair<uint64_t, bool>>::nil()));
 };

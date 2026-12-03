@@ -6,34 +6,34 @@
 #include <type_traits>
 
 struct DensityPotentialTraceCase {
-  template <typename F0, typename F1>
-    requires std::is_invocable_r_v<Real, F0 &, Real> &&
-             std::is_invocable_r_v<Real, F1 &, Real &>
-  static Real lapse(F0 &&f, F1 &&mu, Real x) {
+  template <typename F, typename G>
+    requires std::is_invocable_r_v<Real, F &, Real> &&
+             std::is_invocable_r_v<Real, G &, Real &>
+  static Real lapse(F &&f, G &&mu, Real x) {
     return f(mu(x));
   }
 
-  template <typename F0, typename F1>
-  static Real proper_time_static(F0 &&f, F1 &&mu, Real x, Real t) {
+  template <typename F, typename G>
+  static Real proper_time_static(F &&f, G &&mu, Real x, Real t) {
     return lapse(f, mu, x) * t;
   }
 
-  template <typename F0, typename F1, typename F2, typename F3>
-    requires std::is_invocable_r_v<Real, F2 &, Real &> &&
-             std::is_invocable_r_v<Real, F3 &, Real &>
-  static Real proper_time_density_path(F0 &&f, F1 &&mu, F2 &&gamma, F3 &&v,
+  template <typename F, typename G, typename H, typename I>
+    requires std::is_invocable_r_v<Real, H &, Real &> &&
+             std::is_invocable_r_v<Real, I &, Real &>
+  static Real proper_time_density_path(F &&f, G &&mu, H &&gamma, I &&v,
                                        Real t) {
     return r_sqrt(r_pow(lapse(f, mu, gamma(t)), UINT64_C(2)) -
                   r_pow(v(t), UINT64_C(2)));
   }
 
-  template <typename F0>
-    requires std::is_invocable_r_v<Real, F0 &, Real &>
-  static Real V_eff(F0 &&n, Real x) {
+  template <typename F>
+    requires std::is_invocable_r_v<Real, F &, Real &>
+  static Real V_eff(F &&n, Real x) {
     return r_inv(n(x) * n(x));
   }
 
-  template <typename F0> static Real V_eff_massive(F0 &&n, Real m, Real x) {
+  template <typename F> static Real V_eff_massive(F &&n, Real m, Real x) {
     return r_pow(m, UINT64_C(2)) * V_eff(n, x);
   }
 

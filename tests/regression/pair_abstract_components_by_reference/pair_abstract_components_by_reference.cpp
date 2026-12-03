@@ -5,30 +5,27 @@ Comparison PairAbstractComponentsByReference::NatListCmp::compare(
   if (std::holds_alternative<List<uint64_t>::Nil>(x.v())) {
     if (std::holds_alternative<List<uint64_t>::Nil>(y.v())) {
       return Comparison::EQ;
-    } else {
-      return Comparison::LT;
     }
+    return Comparison::LT;
   } else {
     const auto &[a, x_] = std::get<List<uint64_t>::Cons>(x.v());
     if (std::holds_alternative<List<uint64_t>::Nil>(y.v())) {
       return Comparison::GT;
-    } else {
-      const auto &[b, y_] = std::get<List<uint64_t>::Cons>(y.v());
-      switch (
-          (a < b ? Comparison::LT
-                 : (b < a ? Comparison::GT : Comparison::EQ))) {
-      case Comparison::EQ: {
-        return compare(*x_, *y_);
-      }
-      case Comparison::LT: {
-        return Comparison::LT;
-      }
-      case Comparison::GT: {
-        return Comparison::GT;
-      }
-      default:
-        std::unreachable();
-      }
+    }
+    const auto &[b, y_] = std::get<List<uint64_t>::Cons>(y.v());
+    switch (
+        (a < b ? Comparison::LT : (b < a ? Comparison::GT : Comparison::EQ))) {
+    case Comparison::EQ: {
+      return compare(*x_, *y_);
+    }
+    case Comparison::LT: {
+      return Comparison::LT;
+    }
+    case Comparison::GT: {
+      return Comparison::GT;
+    }
+    default:
+      std::unreachable();
     }
   }
 }

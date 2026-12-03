@@ -91,13 +91,13 @@ struct TmcAmbiguousCalls {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename F0>
-      requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-    exp map_vars(F0 &&f) const {
+    template <typename F>
+      requires std::is_invocable_r_v<uint64_t, F &, const uint64_t &> &&
+               std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+    exp map_vars(F &&f) const {
       const exp *_self = this;
 
-      // Explicit stack for the non-tail recursion of map_vars.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const exp *_self;
       };
@@ -122,12 +122,11 @@ struct TmcAmbiguousCalls {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<exp::Var>(_sv.v())) {
-            const auto &[v] = std::get<exp::Var>(_sv.v());
+          if (std::holds_alternative<Var>(_self->v())) {
+            const auto &[v] = std::get<Var>(_self->v());
             _result = exp::var(f(v));
           } else {
-            const auto &[b, body] = std::get<exp::Let>(_sv.v());
+            const auto &[b, body] = std::get<Let>(_self->v());
             const auto &[v, def] = *b;
             _stack.emplace_back(_after_first_map_vars{body.get(), v});
             _stack.emplace_back(_call{&def});
@@ -150,17 +149,17 @@ struct TmcAmbiguousCalls {
       return _result;
     }
 
-    template <typename P, typename F0, typename F1>
-    P exp_rec(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+    P exp_rec(F &&f, G &&f0) const {
       return this->template exp_rect<P>(f, f0);
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P exp_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P exp_rect(F &&f, G &&f0) const {
       const exp *_self = this;
 
-      // Explicit stack for the non-tail recursion of exp_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const exp *_self;
       };
@@ -179,12 +178,11 @@ struct TmcAmbiguousCalls {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<exp::Var>(_sv.v())) {
-            const auto &[v] = std::get<exp::Var>(_sv.v());
+          if (std::holds_alternative<Var>(_self->v())) {
+            const auto &[v] = std::get<Var>(_self->v());
             _result = f(v);
           } else {
-            const auto &[b, body] = std::get<exp::Let>(_sv.v());
+            const auto &[b, body] = std::get<Let>(_self->v());
             _stack.emplace_back(_after_exp_rect{b, body});
             _stack.emplace_back(_call{body.get()});
           }
@@ -212,13 +210,13 @@ struct TmcAmbiguousCalls {
       return {v_0, std::move(def)};
     }
 
-    template <typename T1, typename F0> T1 binding_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 binding_rec(F &&f) const {
       return this->template binding_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const uint64_t &, const A &>
-    T1 binding_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const uint64_t &, const A &>
+    T1 binding_rect(F &&f) const {
       const auto &[v, def] = *this;
       return f(v, def);
     }
@@ -297,13 +295,13 @@ struct TmcAmbiguousCalls {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename F0>
-      requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &> &&
-               std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-    bexp map_bvars(F0 &&f) const {
+    template <typename F>
+      requires std::is_invocable_r_v<uint64_t, F &, const uint64_t &> &&
+               std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+    bexp map_bvars(F &&f) const {
       const bexp *_self = this;
 
-      // Explicit stack for the non-tail recursion of map_bvars.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const bexp *_self;
       };
@@ -328,14 +326,12 @@ struct TmcAmbiguousCalls {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<bexp::BVar>(_sv.v())) {
-            const auto &[v] = std::get<bexp::BVar>(_sv.v());
+          if (std::holds_alternative<BVar>(_self->v())) {
+            const auto &[v] = std::get<BVar>(_self->v());
             _result = bexp::bvar(f(v));
           } else {
-            const auto &[b, body] = std::get<bexp::BLet>(_sv.v());
-            const auto &_sv0 = *b;
-            const auto &[v, def] = _sv0;
+            const auto &[b, body] = std::get<BLet>(_self->v());
+            const auto &[v, def] = *b;
             _stack.emplace_back(_after_first_map_bvars{body.get(), v});
             _stack.emplace_back(_call{&def});
           }
@@ -358,17 +354,17 @@ struct TmcAmbiguousCalls {
       return _result;
     }
 
-    template <typename P, typename F0, typename F1>
-    P bexp_rec(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+    P bexp_rec(F &&f, G &&f0) const {
       return this->template bexp_rect<P>(f, f0);
     }
 
-    template <typename P, typename F0, typename F1>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P bexp_rect(F0 &&f, F1 &&f0) const {
+    template <typename P, typename F, typename G>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P bexp_rect(F &&f, G &&f0) const {
       const bexp *_self = this;
 
-      // Explicit stack for the non-tail recursion of bexp_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const bexp *_self;
       };
@@ -387,12 +383,11 @@ struct TmcAmbiguousCalls {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<bexp::BVar>(_sv.v())) {
-            const auto &[v] = std::get<bexp::BVar>(_sv.v());
+          if (std::holds_alternative<BVar>(_self->v())) {
+            const auto &[v] = std::get<BVar>(_self->v());
             _result = f(v);
           } else {
-            const auto &[b0, body] = std::get<bexp::BLet>(_sv.v());
+            const auto &[b0, body] = std::get<BLet>(_self->v());
             _stack.emplace_back(_after_bexp_rect{b0, body});
             _stack.emplace_back(_call{body.get()});
           }
@@ -483,12 +478,12 @@ struct TmcAmbiguousCalls {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename F0>
-      requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-    tree map_tree(F0 &&f) const {
+    template <typename F>
+      requires std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+    tree map_tree(F &&f) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of map_tree.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -513,11 +508,10 @@ struct TmcAmbiguousCalls {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = tree::leaf();
           } else {
-            const auto &[l, x, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, x, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_map_tree{x, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -538,14 +532,14 @@ struct TmcAmbiguousCalls {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -573,11 +567,10 @@ struct TmcAmbiguousCalls {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[l, x, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, x, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{l, x, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -590,10 +583,10 @@ struct TmcAmbiguousCalls {
               _after_second_tree_rect{std::move(l), x, &r, std::move(_result)});
           _stack.emplace_back(_call{r_ptr});
         } else {
-          auto [l, x, r_ptr, tree_rect_result] =
+          const tree &r = *std::get<_after_second_tree_rect>(_popped).r;
+          auto [l, x, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &r = *r_ptr;
           _result =
               f0(*l, std::move(tree_rect_result), x, r, std::move(_result));
         }
@@ -703,7 +696,7 @@ struct TmcAmbiguousCalls {
     uint64_t eval() const {
       const term *_self = this;
 
-      // Explicit stack for the non-tail recursion of eval.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const term *_self;
       };
@@ -725,15 +718,14 @@ struct TmcAmbiguousCalls {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<term::Lit>(_sv.v())) {
-            const auto &[n] = std::get<term::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = std::move(n);
-          } else if (std::holds_alternative<term::Neg>(_sv.v())) {
-            const auto &[t0] = std::get<term::Neg>(_sv.v());
+          } else if (std::holds_alternative<Neg>(_self->v())) {
+            const auto &[t0] = std::get<Neg>(_self->v());
             _stack.emplace_back(_call{t0.get()});
           } else {
-            const auto &[a, b] = std::get<term::Add>(_sv.v());
+            const auto &[a, b] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_eval{b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -755,7 +747,7 @@ struct TmcAmbiguousCalls {
     term scale(uint64_t k) const {
       const term *_self = this;
 
-      // Explicit stack for the non-tail recursion of scale.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const term *_self;
       };
@@ -780,16 +772,15 @@ struct TmcAmbiguousCalls {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<term::Lit>(_sv.v())) {
-            const auto &[n] = std::get<term::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = term::lit(k * n);
-          } else if (std::holds_alternative<term::Neg>(_sv.v())) {
-            const auto &[t0] = std::get<term::Neg>(_sv.v());
+          } else if (std::holds_alternative<Neg>(_self->v())) {
+            const auto &[t0] = std::get<Neg>(_self->v());
             _stack.emplace_back(_after_scale{});
             _stack.emplace_back(_call{t0.get()});
           } else {
-            const auto &[a, b] = std::get<term::Add>(_sv.v());
+            const auto &[a, b] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_scale{b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -812,17 +803,17 @@ struct TmcAmbiguousCalls {
       return _result;
     }
 
-    template <typename P, typename F0, typename F1, typename F2>
-    P term_rec(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F, typename G, typename H>
+    P term_rec(F &&f, G &&f0, H &&f1) const {
       return this->template term_rect<P>(f, f0, f1);
     }
 
-    template <typename P, typename F0, typename F1, typename F2>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P term_rect(F0 &&f, F1 &&f0, F2 &&f1) const {
+    template <typename P, typename F, typename G, typename H>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P term_rect(F &&f, G &&f0, H &&f1) const {
       const term *_self = this;
 
-      // Explicit stack for the non-tail recursion of term_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const term *_self;
       };
@@ -853,16 +844,15 @@ struct TmcAmbiguousCalls {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<term::Lit>(_sv.v())) {
-            const auto &[n] = std::get<term::Lit>(_sv.v());
+          if (std::holds_alternative<Lit>(_self->v())) {
+            const auto &[n] = std::get<Lit>(_self->v());
             _result = f(n);
-          } else if (std::holds_alternative<term::Neg>(_sv.v())) {
-            const auto &[t0] = std::get<term::Neg>(_sv.v());
+          } else if (std::holds_alternative<Neg>(_self->v())) {
+            const auto &[t0] = std::get<Neg>(_self->v());
             _stack.emplace_back(_after_term_rect{t0});
             _stack.emplace_back(_call{t0.get()});
           } else {
-            const auto &[a, b] = std::get<term::Add>(_sv.v());
+            const auto &[a, b] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_term_rect{a, b.get()});
             _stack.emplace_back(_call{a.get()});
           }
@@ -879,10 +869,10 @@ struct TmcAmbiguousCalls {
               _after_second_term_rect{std::move(a), &b, std::move(_result)});
           _stack.emplace_back(_call{b_ptr});
         } else {
-          auto [a, b_ptr, term_rect_result] =
+          const term &b = *std::get<_after_second_term_rect>(_popped).b;
+          auto [a, _, term_rect_result] =
               std::move(std::get<_after_second_term_rect>(_popped));
           _stack.pop_back();
-          const term &b = *b_ptr;
           _result = f1(*a, std::move(term_rect_result), b, std::move(_result));
         }
       }

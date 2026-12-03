@@ -64,8 +64,7 @@ RamOps::bank_port RamOps::get_bank_port(const RamOps::state_port &s,
 
 RamOps::chip_port RamOps::get_chip_port(const RamOps::bank_port &bk,
                                         uint64_t c) {
-  return ListDef::nth<RamOps::chip_port>(c, bk.bank_chips_port,
-                                         chip_port{UINT64_C(0)});
+  return ListDef::nth<RamOps::chip_port>(c, bk.bank_chips_port, chip_port{0});
 }
 
 RamOps::chip_port RamOps::upd_port_in_chip(const RamOps::chip_port &,
@@ -171,7 +170,7 @@ RamOps::ram_reg_sel RamOps::get_regRAM(const RamOps::ram_chip_sel &ch,
 }
 
 uint64_t RamOps::get_main_sel(const RamOps::ram_reg_sel &rg, uint64_t i) {
-  return ListDef::nth<uint64_t>(i, rg.reg_main_sel, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_main_sel, 0);
 }
 
 uint64_t RamOps::ram_read_main(const RamOps::state_sel &s) {
@@ -201,7 +200,7 @@ RamOps::get_regRAM_nested(const RamOps::ram_chip_nested &ch, uint64_t r) {
 }
 
 uint64_t RamOps::get_main_nested(const RamOps::ram_reg_nested &rg, uint64_t i) {
-  return ListDef::nth<uint64_t>(i, rg.reg_main_nested, UINT64_C(0));
+  return ListDef::nth<uint64_t>(i, rg.reg_main_nested, 0);
 }
 
 uint64_t RamOps::ram_read_main_nested(const RamOps::state_nested &s) {
@@ -280,7 +279,7 @@ RamOps::write_status0(const RamOps::state_nested_bank &s, uint64_t v) {
 
 uint64_t RamOps::read_status0(const RamOps::state_nested_bank &s) {
   return ListDef::nth<uint64_t>(0, get_reg0(get_chip0(get_bank0(s))).status_,
-                                UINT64_C(0));
+                                0);
 }
 
 uint64_t RamOps::score(RamOps::Item x) {

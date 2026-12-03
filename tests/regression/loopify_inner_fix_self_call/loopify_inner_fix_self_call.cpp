@@ -8,7 +8,7 @@ LoopifyInnerFixSelfCall::node(const LoopifyInnerFixSelfCall::tree &l,
 }
 
 uint64_t LoopifyInnerFixSelfCall::size(const LoopifyInnerFixSelfCall::tree &t) {
-  // Explicit stack for the non-tail recursion of size.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyInnerFixSelfCall::tree *t;
   };
@@ -28,9 +28,8 @@ uint64_t LoopifyInnerFixSelfCall::size(const LoopifyInnerFixSelfCall::tree &t) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyInnerFixSelfCall::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifyInnerFixSelfCall::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifyInnerFixSelfCall::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
@@ -40,9 +39,9 @@ uint64_t LoopifyInnerFixSelfCall::size(const LoopifyInnerFixSelfCall::tree &t) {
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_size>(_popped)) {
-      auto [r_ptr] = std::move(std::get<_after_first_size>(_popped));
+      const LoopifyInnerFixSelfCall::tree &r =
+          *std::get<_after_first_size>(_popped).r;
       _stack.pop_back();
-      const LoopifyInnerFixSelfCall::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_size{_result});
       _stack.emplace_back(_call{&r});
     } else {
@@ -63,7 +62,7 @@ LoopifyInnerFixSelfCall::add(uint64_t x,
 LoopifyInnerFixSelfCall::tree
 LoopifyInnerFixSelfCall::join(LoopifyInnerFixSelfCall::tree l, uint64_t x,
                               const LoopifyInnerFixSelfCall::tree &x0) {
-  // Explicit stack for the non-tail recursion of join.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyInnerFixSelfCall::tree *x0;
     LoopifyInnerFixSelfCall::tree l;
@@ -96,21 +95,21 @@ LoopifyInnerFixSelfCall::join(LoopifyInnerFixSelfCall::tree l, uint64_t x,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [x0_ptr, l] = std::move(std::get<_call>(_popped));
+      const LoopifyInnerFixSelfCall::tree &x0 = *std::get<_call>(_popped).x0;
+      auto [_, l] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const LoopifyInnerFixSelfCall::tree &x0 = *x0_ptr;
-      if (std::holds_alternative<LoopifyInnerFixSelfCall::tree::Leaf>(l.v_mut())) {
+      if (std::holds_alternative<LoopifyInnerFixSelfCall::tree::Leaf>(l.v())) {
         _result = add(x, x0);
       } else {
-        auto &[ll, lx, lr] =
-            std::get<LoopifyInnerFixSelfCall::tree::Node>(l.v_mut());
+        const auto &[ll, lx, lr] =
+            std::get<LoopifyInnerFixSelfCall::tree::Node>(l.v());
         _stack.emplace_back(_call_join_aux{&x0, l, ll, lr, lx, x});
       }
     } else if (std::holds_alternative<_call_join_aux>(_popped)) {
-      auto [r_ptr, l, ll, lr, lx, x] =
-          std::move(std::get<_call_join_aux>(_popped));
+      const LoopifyInnerFixSelfCall::tree &r =
+          *std::get<_call_join_aux>(_popped).r;
+      auto [_, l, ll, lr, lx, x] = std::move(std::get<_call_join_aux>(_popped));
       _stack.pop_back();
-      const LoopifyInnerFixSelfCall::tree &r = *r_ptr;
       if (std::holds_alternative<LoopifyInnerFixSelfCall::tree::Leaf>(r.v())) {
         _result = node(l, x, tree::leaf());
       } else {

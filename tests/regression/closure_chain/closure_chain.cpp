@@ -3,10 +3,9 @@
 uint64_t ClosureChain::tree_sum(const ClosureChain::tree &t) {
   if (std::holds_alternative<ClosureChain::tree::Leaf>(t.v())) {
     return 0;
-  } else {
-    const auto &[l, v, r] = std::get<ClosureChain::tree::Node>(t.v());
-    return tree_sum(*l) + v + tree_sum(*r);
   }
+  const auto &[l, v, r] = std::get<ClosureChain::tree::Node>(t.v());
+  return tree_sum(*l) + v + tree_sum(*r);
 }
 
 uint64_t ClosureChain::make_chain(uint64_t n, const ClosureChain::tree &t,

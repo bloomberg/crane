@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -76,17 +76,18 @@ struct RecursiveRecordIncompleteType {
   ///
   /// Crane translates record-shaped inductives to a plain struct with the
   /// fields inlined as members, which is right for non-recursive records but
-  /// wrong here: the RecursiveRecordIncompleteType::kids member came out as
+  /// wrong here: the `RecursiveRecordIncompleteType::kids` member came out as
   /// `List<cell> kids;` inside `struct cell`, i.e. the struct used by value in
   /// its own definition, before its closing brace -- an incomplete type, which
   /// does not compile.
   ///
   /// Record classification now declines self-referential types, so
-  /// RecursiveRecordIncompleteType::cell gets the standard inductive
+  /// `RecursiveRecordIncompleteType::cell` gets the standard inductive
   /// representation, which puts the recursive occurrence behind a smart
   /// pointer. The occurrence is looked for anywhere in a field's type: reaching
-  /// RecursiveRecordIncompleteType::cell through `list` leaves the struct just
-  /// as incomplete as a bare RecursiveRecordIncompleteType::cell field would.
+  /// `RecursiveRecordIncompleteType::cell` through `list` leaves the struct
+  /// just as incomplete as a bare `RecursiveRecordIncompleteType::cell` field
+  /// would.
   struct cell {
     // TYPES
     struct MkCell {
@@ -156,12 +157,12 @@ struct RecursiveRecordIncompleteType {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0> static P cell_rect(F0 &&f, const cell &c) {
+  template <typename P, typename F> static P cell_rect(F &&f, const cell &c) {
     const auto &[key0, kids0] = std::get<cell::MkCell>(c.v());
     return f(key0, *kids0);
   }
 
-  template <typename P, typename F0> static P cell_rec(F0 &&f, const cell &c) {
+  template <typename P, typename F> static P cell_rec(F &&f, const cell &c) {
     return cell_rect<P>(f, c);
   }
 

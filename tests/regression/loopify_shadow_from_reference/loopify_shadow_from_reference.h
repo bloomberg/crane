@@ -83,9 +83,9 @@ struct LoopifyShadowFromReference {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P lst_rect(P f, F1 &&f0, const lst &l) {
-    // Explicit stack for the non-tail recursion of lst_rect.
+  template <typename P, typename F>
+  static P lst_rect(P f, F &&f0, const lst &l) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const lst *l;
     };
@@ -102,9 +102,8 @@ struct LoopifyShadowFromReference {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [l_ptr] = std::move(std::get<_call>(_popped));
+        const lst &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
-        const lst &l = *l_ptr;
         if (std::holds_alternative<lst::Nil>(l.v())) {
           _result = f;
         } else {
@@ -121,17 +120,17 @@ struct LoopifyShadowFromReference {
     return _result;
   }
 
-  template <typename P, typename F1>
-  static P lst_rec(P f, F1 &&f0, const lst &l) {
+  template <typename P, typename F>
+  static P lst_rec(P f, F &&f0, const lst &l) {
     return lst_rect<P>(std::move(f), f0, l);
   }
 
   static uint64_t suml(const lst &l);
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, uint64_t> &&
-             std::is_invocable_r_v<uint64_t, F0 &, uint64_t &>
-  static uint64_t twice(F0 &&f, uint64_t x) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, uint64_t> &&
+             std::is_invocable_r_v<uint64_t, F &, uint64_t &>
+  static uint64_t twice(F &&f, uint64_t x) {
     return f(f(x));
   }
 

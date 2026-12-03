@@ -17,13 +17,15 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -82,26 +84,21 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -123,7 +120,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -151,6 +148,14 @@ public:
 
   static String string0(Ascii a0, crane::shared_child_slot<String> a1) {
     return String(String0{std::move(a0), a1.take()});
+  }
+
+  static String of(std::initializer_list<Ascii> xs) {
+    String l = String::emptystring();
+    for (auto &x : std::views::reverse(xs)) {
+      l = String::string0(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -182,40 +187,26 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Length
+  /// Length.
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const String *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, s_] = std::get<String::String0>(_sv.v());
-        ++_pending;
-        cur = s_.get();
-      }
+    while (const auto *s = std::get_if<String0>(&cur->v())) {
+      const auto &[_, s_] = *s;
+      ++_pending;
+      cur = s_.get();
     }
+    return _pending;
   }
 };
 
 struct UnreadParamCaptured {
   static String op(String u, String v);
   static inline const uint64_t result =
-      op(String::string0(
-          Ascii::ascii0(true, false, false, false, false, true, true, false),
-          String::string0(
-              Ascii::ascii0(false, true, false, false, false, true, true,
-                            false),
-              String::string0(Ascii::ascii0(true, true, false, false, false,
-                                            true, true, false),
-                              String::emptystring()))),
+      op(String::of(
+          {Ascii::ascii0(true, false, false, false, false, true, true, false),
+           Ascii::ascii0(false, true, false, false, false, true, true, false),
+           Ascii::ascii0(true, true, false, false, false, true, true, false)}),
          String::string0(
              Ascii::ascii0(false, false, true, false, false, true, true, false),
              String::string0(Ascii::ascii0(true, false, true, false, false,

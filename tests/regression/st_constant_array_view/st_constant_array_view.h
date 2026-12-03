@@ -14,7 +14,6 @@
 
 #include "crane_fn.h"
 #include <atomic>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
@@ -22,7 +21,7 @@
 #include <variant>
 #include <vector>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,13 +95,13 @@ struct ST {
 struct STConstantArrayView {
   /// A fresh array of @p n threes, returned.
   static std::shared_ptr<std::vector<uint64_t>> make(uint64_t n);
-  /// Reads the array STConstantArrayView::make returns, at the top level.
+  /// Reads the array `STConstantArrayView::make` returns, at the top level.
   static inline const std::pair<std::pair<uint64_t, uint64_t>,
                                 List<uint64_t>> c = []() {
     std::shared_ptr<std::vector<uint64_t>> a = make(2);
-    (*a)[0] = UINT64_C(5);
+    (*a)[0] = 5;
     uint64_t x = (*a)[1];
-    uint64_t n = static_cast<uint64_t>((*a).size());
+    uint64_t n = static_cast<uint64_t>(a->size());
     List<uint64_t> xs = ST::array_to_list<uint64_t>(*a);
     return std::make_pair(std::make_pair(x, n), std::move(xs));
   }();
@@ -110,12 +109,10 @@ struct STConstantArrayView {
 
 template <typename A>
 List<A> ST::read_below(std::span<const A> arr, uint64_t i, const List<A> &acc) {
-  // Tail recursion as a loop.
   List<A> cur_acc = acc;
   while (i != 0) {
-    uint64_t i_ = i - 1;
-    cur_acc = List<A>::cons(arr[i_], std::move(cur_acc));
-    i = i_;
+    --i;
+    cur_acc = List<A>::cons(arr[i], std::move(cur_acc));
   }
   return cur_acc;
 }

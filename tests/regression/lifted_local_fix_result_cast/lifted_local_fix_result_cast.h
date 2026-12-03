@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -85,10 +85,9 @@ struct LiftedLocalFixResultCast {
   template <typename T1> static T1 f_crane_go(const List<T1> l, const T1 d) {
     if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
       return d;
-    } else {
-      const auto &[x, r] = std::get<typename List<T1>::Cons>(l.v());
-      return f_crane_go<T1>(*r, x);
     }
+    const auto &[x, r] = std::get<typename List<T1>::Cons>(l.v());
+    return f_crane_go<T1>(*r, x);
   }
 
   static bool f(uint64_t _x);

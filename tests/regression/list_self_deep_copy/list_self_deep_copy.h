@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -72,7 +72,7 @@ struct ListSelfDeepCopy {
   /// Recursive occurrence hidden under stdlib `list`. The list spine has its
   /// own iterative clone, so the generated C++ compiles. However, each list
   /// element copy re-enters `chain::clone` recursively; copying a deep
-  /// single-child chain with ListSelfDeepCopy::dup_chain therefore overflows
+  /// single-child chain with `ListSelfDeepCopy::dup_chain` therefore overflows
   /// the C++ stack.
   struct chain {
     // TYPES
@@ -151,18 +151,17 @@ struct ListSelfDeepCopy {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P chain_rect(P f, F1 &&f0, const chain &c) {
+  template <typename P, typename F>
+  static P chain_rect(P f, F &&f0, const chain &c) {
     if (std::holds_alternative<chain::Stop>(c.v())) {
       return f;
-    } else {
-      const auto &[l] = std::get<chain::Link>(c.v());
-      return f0(*l);
     }
+    const auto &[l] = std::get<chain::Link>(c.v());
+    return f0(*l);
   }
 
-  template <typename P, typename F1>
-  static P chain_rec(P f, F1 &&f0, const chain &c) {
+  template <typename P, typename F>
+  static P chain_rec(P f, F &&f0, const chain &c) {
     return chain_rect<P>(std::move(f), f0, c);
   }
 

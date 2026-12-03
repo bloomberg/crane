@@ -1,7 +1,7 @@
 #include "loopify_nested_calls.h"
 
 uint64_t sum_signum(uint64_t n) {
-  // Explicit stack for the non-tail recursion of sum_signum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -42,7 +42,7 @@ uint64_t sum_signum(uint64_t n) {
 }
 
 List<uint64_t> down_let(uint64_t n) {
-  // Explicit stack for the non-tail recursion of down_let.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
@@ -84,7 +84,7 @@ List<uint64_t> down_let(uint64_t n) {
 }
 
 List<uint64_t> down_inline(uint64_t n) {
-  // Explicit stack for the non-tail recursion of down_inline.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };

@@ -5,9 +5,8 @@ bool GeneratedVariantFactoryNameClash::is_variant(
   if (std::holds_alternative<GeneratedVariantFactoryNameClash::token::Variant_t>(
           t.v())) {
     return true;
-  } else {
-    const auto &[b] =
-        std::get<GeneratedVariantFactoryNameClash::token::Other>(t.v());
-    return b;
   }
+  const auto &[b] =
+      std::get<GeneratedVariantFactoryNameClash::token::Other>(t.v());
+  return b;
 }

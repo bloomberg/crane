@@ -14,7 +14,7 @@
 #include <variant>
 #include <vector>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -76,7 +76,7 @@ public:
   List<A> rev() const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of rev.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -94,11 +94,10 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = List<A>::nil();
         } else {
-          const auto &[x, l_] = std::get<typename List<A>::Cons>(_sv.v());
+          const auto &[x, l_] = std::get<Cons>(_self->v());
           _stack.emplace_back(_after_rev{x});
           _stack.emplace_back(_call{l_.get()});
         }
@@ -111,88 +110,70 @@ public:
     return _result;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
 struct ToString {
-  template <typename A, typename B, typename F0, typename F1>
-  static std::string pair_to_string(F0 &&p1, F1 &&p2,
-                                    const std::pair<A, B> &x) {
+  template <typename A, typename B, typename F, typename G>
+  static std::string pair_to_string(F &&p1, G &&p2, const std::pair<A, B> &x) {
     const auto &[a, b] = x;
-    return (std::string("(") +
-            (p1(a) + (std::string(", ") +
-                      (p2(b) + std::string(")")).substr(0, 16777211))
-                         .substr(0, 16777211))
-                .substr(0, 16777211))
-               .substr(0, 16777211);
+    return ("(" + (p1(a) + (", " + (p2(b) + ")").substr(0, 16777211)).substr(
+                                                0, 16777211))
+                      .substr(0, 16777211))
+        .substr(0, 16777211);
   }
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<std::string, F0 &, const A &>
-  static std::string intersperse(F0 &&p, const std::string &sep,
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<std::string, F &, const A &>
+  static std::string intersperse(F &&p, const std::string &sep,
                                  const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return "";
-    } else {
-      const auto &[z, l_] = std::get<typename List<A>::Cons>(l.v());
-      auto &&_sv = *l_;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return (sep + p(z)).substr(0, 16777211);
-      } else {
-        return (sep +
-                (p(z) + intersperse<A>(p, sep, *l_)).substr(0,
-                                                            16777211))
-                   .substr(0, 16777211);
-      }
     }
+    const auto &[z, l_] = std::get<typename List<A>::Cons>(l.v());
+    if (std::holds_alternative<typename List<A>::Nil>(l_->v())) {
+      return (sep + p(z)).substr(0, 16777211);
+    }
+    return (sep +
+            (p(z) + intersperse<A>(p, sep, *l_)).substr(0, 16777211))
+        .substr(0, 16777211);
   }
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<std::string, F0 &, const A &>
-  static std::string list_to_string(F0 &&p, const List<A> &l) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<std::string, F &, const A &>
+  static std::string list_to_string(F &&p, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return "[]";
-    } else {
-      const auto &[y, l_] = std::get<typename List<A>::Cons>(l.v());
-      auto &&_sv = *l_;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return (std::string("[") +
-                (p(y) + std::string("]")).substr(0, 16777211))
-                   .substr(0, 16777211);
-      } else {
-        return (std::string("[") + (p(y) + (intersperse<A>(p, "; ", *l_) +
-                                            std::string("]"))
-                                               .substr(0, 16777211))
-                                       .substr(0, 16777211))
-                   .substr(0, 16777211);
-      }
     }
+    const auto &[y, l_] = std::get<typename List<A>::Cons>(l.v());
+    if (std::holds_alternative<typename List<A>::Nil>(l_->v())) {
+      return ("[" + (p(y) + "]").substr(0, 16777211)).substr(0, 16777211);
+    }
+    return ("[" +
+            (p(y) +
+             (intersperse<A>(p, "; ", *l_) + "]").substr(0, 16777211))
+                .substr(0, 16777211))
+        .substr(0, 16777211);
   }
 };
 
@@ -210,33 +191,31 @@ struct Tokenizer {
   template <typename A> static std::vector<A> list_to_vec_h(const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return {};
-    } else {
-      const auto &[a, l_] = std::get<typename List<A>::Cons>(l.v());
-      std::vector<A> v = list_to_vec_h<A>(*l_);
-      v.push_back(a);
-      return v;
     }
+    const auto &[a, l_] = std::get<typename List<A>::Cons>(l.v());
+    std::vector<A> v = list_to_vec_h<A>(*l_);
+    v.push_back(a);
+    return v;
   }
 
   template <typename A> static std::vector<A> list_to_vec(const List<A> &l) {
     return list_to_vec_h<A>(l.rev());
   }
 
-  template <typename A, typename B, typename F0>
-    requires std::is_invocable_r_v<B, F0 &, const A &>
-  static std::vector<B> list_to_vec_map_h(F0 &&f, const List<A> &l) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const A &>
+  static std::vector<B> list_to_vec_map_h(F &&f, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return {};
-    } else {
-      const auto &[a, l_] = std::get<typename List<A>::Cons>(l.v());
-      std::vector<B> v = list_to_vec_map_h<A, B>(f, *l_);
-      v.push_back(f(a));
-      return v;
     }
+    const auto &[a, l_] = std::get<typename List<A>::Cons>(l.v());
+    std::vector<B> v = list_to_vec_map_h<A, B>(f, *l_);
+    v.push_back(f(a));
+    return v;
   }
 
-  template <typename A, typename B, typename F0>
-  static std::vector<B> list_to_vec_map(F0 &&f, const List<A> &l) {
+  template <typename A, typename B, typename F>
+  static std::vector<B> list_to_vec_map(F &&f, const List<A> &l) {
     return list_to_vec_map_h<A, B>(f, l.rev());
   }
 };

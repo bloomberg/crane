@@ -3,10 +3,9 @@
 List<uint64_t> NameClashScopeLeak::rotate(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::nil();
-  } else {
-    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
-    return rest->app(List<uint64_t>::cons(x, List<uint64_t>::nil()));
   }
+  const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
+  return rest->app(List<uint64_t>::cons(x, List<uint64_t>::nil()));
 }
 
 uint64_t NameClashScopeLeak::heads_sum(const List<uint64_t> &l1,
@@ -33,25 +32,21 @@ uint64_t NameClashScopeLeak::heads_sum(const List<uint64_t> &l1,
 uint64_t NameClashScopeLeak::first_two_sum(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
-    auto &&_sv0 = *rest;
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-      return x;
-    } else {
-      const auto &[y, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-      return x + y;
-    }
   }
+  const auto &[x, rest] = std::get<List<uint64_t>::Cons>(l.v());
+  if (std::holds_alternative<List<uint64_t>::Nil>(rest->v())) {
+    return x;
+  }
+  const auto &[y, _] = std::get<List<uint64_t>::Cons>(rest->v());
+  return x + y;
 }
 
 uint64_t NameClashScopeLeak::branch_let_clash(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[x, _] = std::get<List<uint64_t>::Cons>(l.v());
-    return x * 2;
   }
+  const auto &[x, _] = std::get<List<uint64_t>::Cons>(l.v());
+  return x * 2;
 }
 
 uint64_t NameClashScopeLeak::triple_head(const List<uint64_t> &l1,

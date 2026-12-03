@@ -2,10 +2,10 @@
 /// @file
 /// A fixpoint that binds a partial application of itself.
 ///
-/// Stdlib's `Pos.peano_rect` is
+/// Stdlib's `Pos.peano_rect` is.
 ///
 /// let f2 := peano_rect (fun p =\> P p~0) (f _ a) (fun p x =\> f _ (f _ x)) in
-/// match p with ... f2 q ... end
+/// match p with ... f2 q ... end.
 ///
 /// -- two of its three value arguments, bound as a function of the third. The
 /// recursive call is emitted as a call with two arguments,
@@ -15,7 +15,7 @@
 ///
 /// and a function of three parameters has no two-argument overload:
 ///
-/// error: no matching function for call to 'peano_rect'
+/// error: no matching function for call to 'peano_rect'.
 ///
 /// Seen in Vellvm at install \#18, where `BinNat.peano_rect` (through
 /// `N.recursion` and `ListUtil.repeatN`) instantiates it; one of the last 15
@@ -27,9 +27,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -86,11 +86,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// positive is a datatype representing the strictly positive integers in a
+/// `positive` is a datatype representing the strictly positive integers in a
 /// binary way. Starting from 1 (represented by `xH`), one can add a new least
-/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in positive
-/// will also be denoted using a decimal notation; e.g. `6%positive` will
-/// abbreviate `xO (xI xH)`
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -170,7 +170,7 @@ public:
 struct Pos {
   static Positive succ(const Positive &x);
 
-  /// The Peano-like recursor function for `positive` (due to Daniel Schepler)
+  /// The Peano-like recursor function for `positive` (due to Daniel Schepler).
   template <typename P>
   static P peano_rect(P a, std::type_identity_t<crane::fn<P(Positive, P)>> f,
                       const Positive &p) {
@@ -179,7 +179,7 @@ struct Pos {
       return peano_rect<P>(
           _pa0,
           [=, f = f](const Positive &p0, const P &x) {
-            return f(succ(Positive::xo(p0)), f(Positive::xo(p0), x));
+            return f(Positive::xi(p0), f(Positive::xo(p0), x));
           },
           _x0);
     };

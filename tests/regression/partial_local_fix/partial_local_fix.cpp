@@ -3,20 +3,19 @@
 Nat PartialLocalFix::run(Bool_ x) {
   return []() {
     auto loop_impl = [](auto &_self_loop, Nat n, Bool_ b) -> Nat {
-      if (std::holds_alternative<Nat::O>(n.v_mut())) {
+      if (std::holds_alternative<Nat::O>(n.v())) {
         return Nat::o();
-      } else {
-        auto &[k] = std::get<Nat::S>(n.v_mut());
-        switch (b) {
-        case Bool_::TRUE_: {
-          return Nat::s(_self_loop(_self_loop, *k, b));
-        }
-        case Bool_::FALSE_: {
-          return _self_loop(_self_loop, *k, b);
-        }
-        default:
-          std::unreachable();
-        }
+      }
+      const auto &[k] = std::get<Nat::S>(n.v());
+      switch (b) {
+      case Bool_::TRUE_: {
+        return Nat::s(_self_loop(_self_loop, *k, b));
+      }
+      case Bool_::FALSE_: {
+        return _self_loop(_self_loop, *k, b);
+      }
+      default:
+        std::unreachable();
       }
     };
     auto loop = [=, loop_impl = std::move(loop_impl)](Nat n, Bool_ b) -> Nat {

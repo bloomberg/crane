@@ -23,15 +23,15 @@ struct ParamInductiveFnInstantiation {
     static endo<A> e(crane::fn<A(A)> a0) { return {std::move(a0)}; }
   };
 
-  template <typename A, typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const crane::fn<A(A)> &>
-  static P endo_rect(F0 &&f, const endo<A> &e) {
+  template <typename A, typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const crane::fn<A(A)> &>
+  static P endo_rect(F &&f, const endo<A> &e) {
     const auto &[a] = e;
     return f(a);
   }
 
-  template <typename A, typename P, typename F0>
-  static P endo_rec(F0 &&f, const endo<A> &e) {
+  template <typename A, typename P, typename F>
+  static P endo_rec(F &&f, const endo<A> &e) {
     return endo_rect<A, P>(f, e);
   }
 

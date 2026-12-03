@@ -13,7 +13,7 @@ uint64_t BranchCallablesCurriedJoin::t(const List<uint64_t> &l) {
         uint64_t c,
         const BranchCallablesCurriedJoin::pt &x) { return cf(cg(c), x); };
   }
-  if (w(UINT64_C(0), pt{UINT64_C(0), true})) {
+  if (w(UINT64_C(0), pt{0, true})) {
     return 1;
   }
   return 2;
@@ -58,19 +58,15 @@ uint64_t BranchCallablesCurriedJoin::v3(std::optional<uint64_t> x) {
     } else {
       const auto &[_, v, _] =
           std::get<BranchCallablesCurriedJoin::tree::Node>(_sv.v());
-      return std::make_pair(v, crane::fn<uint64_t(uint64_t)>([]() {
-        auto go = [](List<uint64_t> l, crane::fn<uint64_t(uint64_t)> acc,
-                     uint64_t x0) -> uint64_t {
-          // Tail recursion as a loop.
+      return std::make_pair(v, crane::fn<uint64_t(uint64_t)>([&]() {
+        auto go = [=](List<uint64_t> l, crane::fn<uint64_t(uint64_t)> acc,
+                      uint64_t x0) -> uint64_t {
           List<uint64_t> cur_l = std::move(l);
-          while (true) {
-            if (std::holds_alternative<List<uint64_t>::Nil>(cur_l.v_mut())) {
-              return acc(x0);
-            } else {
-              auto &[_, r] = std::get<List<uint64_t>::Cons>(cur_l.v_mut());
-              cur_l = List<uint64_t>(*r);
-            }
+          while (auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l.v_mut())) {
+            const auto &[_, r] = *c;
+            cur_l = List<uint64_t>(*r);
           }
+          return acc(x0);
         };
         return [=](uint64_t _pa0) {
           return go(
@@ -87,22 +83,17 @@ uint64_t BranchCallablesCurriedJoin::v3(std::optional<uint64_t> x) {
 uint64_t BranchCallablesCurriedJoin::f1(
     const BranchCallablesCurriedJoin::ptree<std::pair<uint64_t, uint64_t>> &,
     uint64_t x, const BranchCallablesCurriedJoin::tree &x0) {
-  return []() {
+  return [&]() {
     auto go =
-        [](List<bool> l,
-           crane::fn<uint64_t(uint64_t, BranchCallablesCurriedJoin::tree)>,
-           uint64_t, BranchCallablesCurriedJoin::tree) -> uint64_t {
-          // Tail recursion as a loop.
+        [=](List<bool> l,
+            crane::fn<uint64_t(uint64_t, BranchCallablesCurriedJoin::tree)>,
+            uint64_t, BranchCallablesCurriedJoin::tree) -> uint64_t {
           List<bool> cur_l = std::move(l);
-          while (true) {
-            if (std::holds_alternative<List<bool>::Nil>(cur_l.v_mut())) {
-              return 0;
-            } else {
-              auto &[_, r] = std::get<List<bool>::Cons>(cur_l.v_mut());
-              const List<bool> &r_value = *r;
-              cur_l = List<bool>(r_value);
-            }
+          while (auto *c = std::get_if<List<bool>::Cons>(&cur_l.v_mut())) {
+            const auto &[_, r] = *c;
+            cur_l = List<bool>(*r);
           }
+          return 0;
         };
     return [=](uint64_t _pa0, BranchCallablesCurriedJoin::tree _pa1) {
       return go(
@@ -166,32 +157,34 @@ uint64_t BranchCallablesCurriedJoin::v11(const List<uint64_t> &l) {
 }
 
 uint64_t BranchCallablesCurriedJoin::v12(const List<uint64_t> &l) {
-  return app2(l.template map<BranchCallablesCurriedJoin::tree>(
-      [](uint64_t) { return tree::leaf(); })
-                  .template fold_left<
-      crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)>>(
-      [](crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)>,
-         const BranchCallablesCurriedJoin::tree &x)
-          -> crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)> {
-        if (std::holds_alternative<BranchCallablesCurriedJoin::tree::Leaf>(
-                x.v())) {
-          return [](BranchCallablesCurriedJoin::ptree<bool>, bool) {
-            return String::emptystring();
-          };
-        } else {
-          crane::fn<String(uint64_t, bool)> cf = [](uint64_t, bool) {
-            return String::string0(Ascii::ascii0(true, false, false, false,
-                                                 false, true, true, false),
-                                   String::emptystring());
-          };
-          return [=, cf = std::move(cf)](
-              BranchCallablesCurriedJoin::ptree<bool>,
-              bool x0) { return cf(UINT64_C(0), x0); };
-        }
-      },
-      [](BranchCallablesCurriedJoin::ptree<bool>, bool) {
-        return String::string0(
-            Ascii::ascii0(false, true, false, true, true, true, true, false),
-            String::emptystring());
-      }));
+  return app2(
+      l.template map<BranchCallablesCurriedJoin::tree>(
+          [](uint64_t) { return tree::leaf(); })
+          .template fold_left<
+              crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)>>(
+              [](crane::fn<
+                  String(BranchCallablesCurriedJoin::ptree<bool>, bool)>,
+                 const BranchCallablesCurriedJoin::tree &x)
+                  -> crane::fn<String(BranchCallablesCurriedJoin::ptree<bool>, bool)> {
+                if (std::holds_alternative<
+                        BranchCallablesCurriedJoin::tree::Leaf>(x.v())) {
+                  return [](BranchCallablesCurriedJoin::ptree<bool>, bool) {
+                    return String::emptystring();
+                  };
+                }
+                crane::fn<String(uint64_t, bool)> cf = [](uint64_t, bool) {
+                  return String::string0(
+                      Ascii::ascii0(true, false, false, false, false, true,
+                                    true, false),
+                      String::emptystring());
+                };
+                return [=, cf = std::move(cf)](
+                    BranchCallablesCurriedJoin::ptree<bool>,
+                    bool x0) { return cf(UINT64_C(0), x0); };
+              },
+              [](BranchCallablesCurriedJoin::ptree<bool>, bool) {
+                return String::string0(Ascii::ascii0(false, true, false, true,
+                                                     true, true, true, false),
+                                       String::emptystring());
+              }));
 }

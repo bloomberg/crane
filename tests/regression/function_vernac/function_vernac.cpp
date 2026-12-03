@@ -39,11 +39,10 @@ FunctionVernac::R_div2 FunctionVernac::R_div2_correct(uint64_t n,
 uint64_t FunctionVernac::list_sum_terminate(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return 0;
-  } else {
-    const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
-    const uint64_t &x = list_sum_terminate(*l0);
-    return n + x;
   }
+  const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
+  const uint64_t &x = list_sum_terminate(*l0);
+  return n + x;
 }
 
 uint64_t FunctionVernac::list_sum(const List<uint64_t> &l) {

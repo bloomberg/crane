@@ -1,19 +1,21 @@
 #pragma once
 /// @file
 /// Contributed by Laurent Théry (INRIA); Adapted to Coq V8 by the Coq
-/// Development Team
+/// Development Team.
 
 #include "crane_fn.h"
 #include <atomic>
+#include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <variant>
 
 #include "Ascii.h"
 
 namespace String {
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -41,6 +43,14 @@ public:
 
   static String string0(Ascii::Ascii a0, crane::shared_child_slot<String> a1) {
     return String(String0{std::move(a0), a1.take()});
+  }
+
+  static String of(std::initializer_list<Ascii::Ascii> xs) {
+    String l = String::emptystring();
+    for (auto &x : std::views::reverse(xs)) {
+      l = String::string0(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -78,24 +88,18 @@ public:
     std::optional<String> _root{};
     std::shared_ptr<String> *_write = nullptr;
     const String *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<String::EmptyString>(_sv.v())) {
-        auto _value = std::move(s2);
-        (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[c, s1_] = std::get<String::String0>(_sv.v());
-        auto _cell = String::String0(c, nullptr);
-        String &_node =
-            _write ? *(*_write = std::make_shared<String>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<String::String0>(_node.v_mut()).a1;
-        cur = s1_.get();
-        continue;
-      }
+    while (const auto *s = std::get_if<String0>(&cur->v())) {
+      const auto &[c, s1_] = *s;
+      auto _cell = String0(c, nullptr);
+      String &_node =
+          _write ? *(*_write = std::make_shared<String>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<String0>(_node.v_mut()).a1;
+      cur = s1_.get();
     }
+    auto _value = std::move(s2);
+    (_write ? *(*_write = std::make_shared<String>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };

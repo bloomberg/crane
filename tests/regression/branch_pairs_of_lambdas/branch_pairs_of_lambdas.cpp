@@ -8,5 +8,5 @@ uint64_t BranchPairsOfLambdas::f(bool b) {
                                                 uint64_t x) {
                                               return x + 1;
                                             })))
-             .first;
+      .first;
 }

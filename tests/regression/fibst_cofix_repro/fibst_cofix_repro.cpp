@@ -2,7 +2,6 @@
 
 uint64_t fibst_repro(uint64_t n) {
   auto go = [&](uint64_t *x_view, uint64_t *y_view) -> uint64_t {
-    // Tail recursion as a loop.
     while (n != 0) {
       uint64_t x_ = *x_view;
       uint64_t y_ = *y_view;

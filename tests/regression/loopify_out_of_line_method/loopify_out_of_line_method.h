@@ -6,7 +6,9 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -15,12 +17,12 @@ struct tree;
 struct forest;
 
 /// A method its struct only declares, defined after the struct, is loopified as
-/// one defined inside it. tree and forest are a mutual group at the top level,
-/// so a member naming a struct of the group is written after the whole group:
-/// depth, a method of tree, is declared in `Tree` and defined after it. Loopify
-/// transformed the methods it found in the struct and never looked at a
-/// definition written out of line, so depth kept recursing in C++, one stack
-/// frame per node, though every other method of the struct was a loop. A
+/// one defined inside it. `tree` and `forest` are a mutual group at the top
+/// level, so a member naming a struct of the group is written after the whole
+/// group: `depth`, a method of `tree`, is declared in `Tree` and defined after
+/// it. Loopify transformed the methods it found in the struct and never looked
+/// at a definition written out of line, so `depth` kept recursing in C++, one
+/// stack frame per node, though every other method of the struct was a loop. A
 /// million nodes overflow the stack without the fix.
 struct Tree {
   // TYPES
@@ -47,6 +49,7 @@ public:
 
   static Tree leaf();
   static Tree node(Forest a0, crane::shared_child_slot<Tree> a1);
+  static Tree of(std::initializer_list<Forest> xs);
   // MANIPULATORS
   ~Tree();
   Tree(const Tree &) = default;
@@ -87,6 +90,7 @@ public:
 
   static Forest bare();
   static Forest grove(Tree a0, crane::shared_child_slot<Forest> a1);
+  static Forest of(std::initializer_list<Tree> xs);
   // MANIPULATORS
   ~Forest();
   Forest(const Forest &) = default;
@@ -104,6 +108,14 @@ inline Tree Tree::leaf() { return Tree(Leaf{}); }
 
 inline Tree Tree::node(Forest a0, crane::shared_child_slot<Tree> a1) {
   return Tree(Node{std::make_shared<Forest>(std::move(a0)), a1.take()});
+}
+
+inline Tree Tree::of(std::initializer_list<Forest> xs) {
+  Tree l = Tree::leaf();
+  for (auto &x : std::views::reverse(xs)) {
+    l = Tree::node(x, std::move(l));
+  }
+  return l;
 }
 
 inline Tree::~Tree() {
@@ -148,30 +160,28 @@ inline Tree::~Tree() {
 }
 
 inline uint64_t Tree::depth() const {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   const Tree *cur = this;
-  while (true) {
-    auto &&_sv = *cur;
-    if (std::holds_alternative<Tree::Leaf>(_sv.v())) {
-      uint64_t _result = 0;
-      while (_pending != 0) {
-        ++_result;
-        --_pending;
-      }
-      return _result;
-    } else {
-      const auto &[_, r] = std::get<Tree::Node>(_sv.v());
-      ++_pending;
-      cur = r.get();
-    }
+  while (const auto *n = std::get_if<Tree::Node>(&cur->v())) {
+    const auto &[_, r] = *n;
+    ++_pending;
+    cur = r.get();
   }
+  return _pending;
 }
 
 inline Forest Forest::bare() { return Forest(Bare{}); }
 
 inline Forest Forest::grove(Tree a0, crane::shared_child_slot<Forest> a1) {
   return Forest(Grove{std::make_shared<Tree>(std::move(a0)), a1.take()});
+}
+
+inline Forest Forest::of(std::initializer_list<Tree> xs) {
+  Forest l = Forest::bare();
+  for (auto &x : std::views::reverse(xs)) {
+    l = Forest::grove(x, std::move(l));
+  }
+  return l;
 }
 
 inline Forest::~Forest() {

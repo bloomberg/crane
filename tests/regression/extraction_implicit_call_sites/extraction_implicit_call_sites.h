@@ -14,7 +14,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -76,26 +76,15 @@ public:
 
 struct ExtractionImplicitCallSites {
   static uint64_t count(const List<uint64_t> &l);
-  static inline const uint64_t counted = count(List<uint64_t>::cons(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
+  static constexpr uint64_t counted = 3;
 
   template <typename A> static uint64_t walk(const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return 0;
-    } else {
-      const auto &[_, t] = std::get<typename List<A>::Cons>(l.v());
-      return walk<A>(*t) + 1;
     }
+    const auto &[_, t] = std::get<typename List<A>::Cons>(l.v());
+    return walk<A>(*t) + 1;
   }
 
-  static inline const uint64_t walked =
-      walk<uint64_t>(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil())))) +
-      walk<bool>(List<bool>::cons(false, List<bool>::nil()));
+  static inline const uint64_t walked = 4;
 };

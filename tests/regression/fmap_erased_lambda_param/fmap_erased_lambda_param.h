@@ -40,9 +40,9 @@ struct FmapErasedLambdaParam {
   static std::optional<Sum<Exc, Dv>> go(const Nat &n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -99,7 +99,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -124,15 +124,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -140,10 +138,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -165,17 +162,17 @@ public:
 };
 
 struct Functor0 {
-  template <Functor FunctorI, typename A, typename B, typename F0>
+  template <Functor FunctorI, typename A, typename B, typename F>
   static typename FunctorI::template F<B>
-  fmap(F0 &&x, typename FunctorI::template F<A> x0);
+  fmap(F &&x, typename FunctorI::template F<A> x0);
 };
 
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 enum class Exc { OOPS };
@@ -192,34 +189,34 @@ struct Dv {
 };
 
 template <Monad MonadI> struct Functor_Monad {
-  template <typename CraneA0> using m = typename MonadI::template m<CraneA0>;
-  template <typename CraneA0> using F = typename MonadI::template m<CraneA0>;
+  template <typename A0> using m = typename MonadI::template m<A0>;
+  template <typename A0> using F = typename MonadI::template m<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static typename MonadI::template m<CraneA1>
-  fmap(crane::fn<CraneA1(CraneA0)> f, typename MonadI::template m<CraneA0> x) {
-    return MonadI::template bind<CraneA0, CraneA1>(
-        std::move(x), [=, f = std::move(f)](const CraneA0 &a) {
-          return MonadI::template ret<CraneA1>(f(a));
+  template <typename A0, typename A1>
+  static typename MonadI::template m<A1>
+  fmap(crane::fn<A1(A0)> f, typename MonadI::template m<A0> x) {
+    return MonadI::template bind<A0, A1>(
+        std::move(x), [=, f = std::move(f)](const A0 &a) {
+          return MonadI::template ret<A1>(f(a));
         });
   }
 };
 
 struct Monad_option {
-  template <typename CraneA0> using m = std::optional<CraneA0>;
+  template <typename A0> using m = std::optional<A0>;
 
-  template <typename CraneA0> static std::optional<CraneA0> ret(CraneA0 x) {
-    return std::make_optional<CraneA0>(std::move(x));
+  template <typename A0> static std::optional<A0> ret(A0 x) {
+    return std::make_optional<A0>(std::move(x));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static std::optional<CraneA1>
-  bind(std::optional<CraneA0> m, crane::fn<std::optional<CraneA1>(CraneA0)> f) {
+  template <typename A0, typename A1>
+  static std::optional<A1> bind(std::optional<A0> m,
+                                crane::fn<std::optional<A1>(A0)> f) {
     if (m.has_value()) {
-      const CraneA0 &x = *m;
+      const A0 &x = *m;
       return f(x);
     }
-    return std::optional<CraneA1>();
+    return std::optional<A1>();
   }
 };
 
@@ -233,9 +230,9 @@ raise_right(typename MonadI::template m<Dv> m) {
       std::move(m));
 }
 
-template <Functor FunctorI, typename A, typename B, typename F0>
+template <Functor FunctorI, typename A, typename B, typename F>
 typename FunctorI::template F<B>
-Functor0::fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+Functor0::fmap(F &&x, typename FunctorI::template F<A> x0) {
   return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
@@ -244,8 +241,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

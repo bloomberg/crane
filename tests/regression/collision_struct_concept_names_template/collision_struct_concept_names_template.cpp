@@ -17,10 +17,9 @@ Nat CollisionStructConceptNamesTemplate::size(const Shape &x) {
 Nat CollisionStructConceptNamesTemplate::first(const List<Nat> &l) {
   if (std::holds_alternative<List<Nat>::Nil>(l.v())) {
     return Nat::o();
-  } else {
-    const auto &[x, _] = std::get<List<Nat>::Cons>(l.v());
-    return x;
   }
+  const auto &[x, _] = std::get<List<Nat>::Cons>(l.v());
+  return x;
 }
 
 Nat CollisionStructConceptNamesTemplate::head_or_zero(const List<Nat> &l) {

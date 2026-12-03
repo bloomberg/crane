@@ -2,7 +2,7 @@
 
 List<uint64_t> LoopifyListGenerators::cycle_fuel(uint64_t fuel, uint64_t n,
                                                  const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of cycle_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t fuel;
@@ -61,7 +61,6 @@ List<uint64_t> LoopifyListGenerators::range(uint64_t start, uint64_t count) {
     _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     --count;
     ++start;
-    continue;
   }
   auto _value = List<uint64_t>::nil();
   (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
@@ -81,7 +80,6 @@ List<uint64_t> LoopifyListGenerators::replicate_elem(uint64_t n, uint64_t x) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     --n;
-    continue;
   }
   auto _value = List<uint64_t>::nil();
   (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
@@ -91,7 +89,7 @@ List<uint64_t> LoopifyListGenerators::replicate_elem(uint64_t n, uint64_t x) {
 
 List<uint64_t> LoopifyListGenerators::replicate_each(uint64_t n,
                                                      const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of replicate_each.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -107,9 +105,8 @@ List<uint64_t> LoopifyListGenerators::replicate_each(uint64_t n,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = List<uint64_t>::nil();
       } else {
@@ -133,29 +130,23 @@ LoopifyListGenerators::enumerate_aux(uint64_t idx, const List<uint64_t> &l) {
   std::optional<List<std::pair<uint64_t, uint64_t>>> _root{};
   std::shared_ptr<List<std::pair<uint64_t, uint64_t>>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
-      (_write ? *(*_write =
-                      std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                          std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(
-          std::make_pair(idx, x), nullptr);
-      List<std::pair<uint64_t, uint64_t>> &_node = _write
-          ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
-                  std::move(_cell)))
-          : _root.emplace(std::move(_cell));
-      _write =
-          &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
-      cur_l = xs.get();
-      ++idx;
-      continue;
-    }
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    auto _cell = List<std::pair<uint64_t, uint64_t>>::Cons(
+        std::make_pair(idx, x), nullptr);
+    List<std::pair<uint64_t, uint64_t>> &_node = _write
+        ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                std::move(_cell)))
+        : _root.emplace(std::move(_cell));
+    _write =
+        &std::get<List<std::pair<uint64_t, uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_l = xs.get();
+    ++idx;
   }
+  auto _value = List<std::pair<uint64_t, uint64_t>>::nil();
+  (_write ? *(*_write = std::make_shared<List<std::pair<uint64_t, uint64_t>>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 

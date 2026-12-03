@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Test singleton records (records with single field - special case)
+/// Test singleton records (records with single field - special case).
 
 #include "fn.h"
 #include <cstdint>
@@ -10,7 +10,7 @@ struct SingletonRecord {
     uint64_t value;
   };
 
-  static inline const wrapper wrapped_five = wrapper{UINT64_C(5)};
+  static inline const wrapper wrapped_five = wrapper{5};
   static uint64_t get_value(const wrapper &w);
   static uint64_t get_value2(const wrapper &w);
   static uint64_t unwrap(const wrapper &w);
@@ -20,7 +20,7 @@ struct SingletonRecord {
     A contents;
   };
 
-  static inline const box<uint64_t> boxed_three = box<uint64_t>{UINT64_C(3)};
+  static inline const box<uint64_t> boxed_three = box<uint64_t>{3};
 
   template <typename A> static A unbox(const box<A> &b) { return b.contents; }
 

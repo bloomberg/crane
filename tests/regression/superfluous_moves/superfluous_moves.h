@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -117,13 +117,13 @@ struct SuperfluousMoves {
   /// Forces the same control-flow path as the original bug.
   static constexpr Mode forced_mode = Mode::CHASE;
   /// Concrete state that makes the game-over branch fire after
-  /// SuperfluousMoves::lose_one_life.
-  static inline const game_state sample_state = game_state{
-      position{UINT64_C(7)},
-      List<position>::cons(
-          position{UINT64_C(1)},
-          List<position>::cons(position{UINT64_C(2)}, List<position>::nil())),
-      UINT64_C(1)};
+  /// `SuperfluousMoves::lose_one_life`.
+  static inline const game_state sample_state =
+      game_state{position{7},
+                 List<position>::cons(
+                     position{1},
+                     List<position>::cons(position{2}, List<position>::nil())),
+                 1};
   /// Concrete loop state used by the standalone entrypoint.
   static inline const loop_state sample_loop =
       loop_state{sample_state, sample_state.pacpos, sample_state.ghosts};

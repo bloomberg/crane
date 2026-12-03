@@ -6,20 +6,20 @@ uint64_t TypedMappingOperations::counted(uint64_t n) {
 }
 
 std::int64_t TypedMappingOperations::doubled(std::int64_t c) {
-  auto _once1 = ops_support::log_counter(c);
-  return _once1 + _once1;
+  auto counter_log1 = ops_support::log_counter(c);
+  return counter_log1 + counter_log1;
 }
 
 uint64_t TypedMappingOperations::ordered(uint64_t x, uint64_t y) {
-  auto _once1 = ops_support::tick(x);
-  auto _once2 = ops_support::tick(y);
-  return ops_support::combine(_once2, _once1, _once1);
+  auto tick1 = ops_support::tick(x);
+  auto tick2 = ops_support::tick(y);
+  return ops_support::combine(tick2, tick1, tick1);
 }
 
 uint64_t TypedMappingOperations::skipped(uint64_t x, uint64_t y) {
   ops_support::tick(x);
-  auto _once1 = ops_support::tick(y);
-  return _once1 + 1;
+  auto tick1 = ops_support::tick(y);
+  return tick1 + 1;
 }
 
 uint64_t TypedMappingOperations::skipped_pure(uint64_t, uint64_t y) {

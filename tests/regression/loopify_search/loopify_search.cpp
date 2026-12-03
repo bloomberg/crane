@@ -3,7 +3,7 @@
 uint64_t
 LoopifySearch::knapsack_fuel(uint64_t fuel, uint64_t capacity,
                              const List<std::pair<uint64_t, uint64_t>> &items) {
-  // Explicit stack for the non-tail recursion of knapsack_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<std::pair<uint64_t, uint64_t>> *items;
     uint64_t capacity;
@@ -40,9 +40,10 @@ LoopifySearch::knapsack_fuel(uint64_t fuel, uint64_t capacity,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [items_ptr, capacity, fuel] = std::move(std::get<_call>(_popped));
+      const List<std::pair<uint64_t, uint64_t>> &items =
+          *std::get<_call>(_popped).items;
+      auto [_, capacity, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<std::pair<uint64_t, uint64_t>> &items = *items_ptr;
       if (fuel == 0) {
         _result = 0;
       } else {
@@ -62,19 +63,21 @@ LoopifySearch::knapsack_fuel(uint64_t fuel, uint64_t capacity,
         }
       }
     } else if (std::holds_alternative<_after_first_knapsack_fuel>(_popped)) {
-      auto [capacity, f, rest_ptr, weight, value] =
+      const List<std::pair<uint64_t, uint64_t>> &rest =
+          *std::get<_after_first_knapsack_fuel>(_popped).rest;
+      auto [capacity, f, _, weight, value] =
           std::move(std::get<_after_first_knapsack_fuel>(_popped));
       _stack.pop_back();
-      const List<std::pair<uint64_t, uint64_t>> &rest = *rest_ptr;
       _stack.emplace_back(_after_second_knapsack_fuel{capacity, f, &rest,
                                                       weight, value, _result});
       _stack.emplace_back(
           _call{&rest, std::sub_sat<uint64_t>(capacity, weight), f});
     } else if (std::holds_alternative<_after_second_knapsack_fuel>(_popped)) {
-      auto [capacity, f, rest_ptr, weight, value, knapsack_fuel_result] =
+      const List<std::pair<uint64_t, uint64_t>> &rest =
+          *std::get<_after_second_knapsack_fuel>(_popped).rest;
+      auto [capacity, f, _, weight, value, knapsack_fuel_result] =
           std::move(std::get<_after_second_knapsack_fuel>(_popped));
       _stack.pop_back();
-      const List<std::pair<uint64_t, uint64_t>> &rest = *rest_ptr;
       if (knapsack_fuel_result <= value + _result) {
         _stack.emplace_back(_after_third_knapsack_fuel{value});
         _stack.emplace_back(
@@ -99,7 +102,7 @@ LoopifySearch::knapsack(uint64_t capacity,
 }
 
 std::pair<uint64_t, uint64_t> LoopifySearch::majority(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of majority.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -115,9 +118,8 @@ std::pair<uint64_t, uint64_t> LoopifySearch::majority(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(UINT64_C(0), UINT64_C(0));
       } else {
@@ -154,54 +156,43 @@ LoopifySearch::longest_increasing_subseq(const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv0 = *ys;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-        auto _value = List<uint64_t>::cons(x, List<uint64_t>::nil());
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[y, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        if (x < y) {
-          auto _cell = List<uint64_t>::Cons(x, nullptr);
-          List<uint64_t> &_node =
-              _write ? *(*_write =
-                             std::make_shared<List<uint64_t>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-          cur_l = ys.get();
-          continue;
-        }
-        cur_l = ys.get();
-        continue;
-      }
     }
+    const auto &[x, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(ys->v())) {
+      auto _value = List<uint64_t>::cons(x, List<uint64_t>::nil());
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, _] = std::get<List<uint64_t>::Cons>(ys->v());
+    if (x < y) {
+      auto _cell = List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    }
+    cur_l = ys.get();
   }
   return std::move(*_root);
 }
 
 uint64_t LoopifySearch::nth_impl(uint64_t n, const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
   while (n != 0) {
-    uint64_t m = n - 1;
     if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
       return 0;
-    } else {
-      const auto &[_, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      cur_l = xs.get();
-      n = m;
     }
+    const auto &[_, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    cur_l = xs.get();
+    --n;
   }
   if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
     return 0;
-  } else {
-    const auto &[x, _] = std::get<List<uint64_t>::Cons>(cur_l->v());
-    return x;
   }
+  const auto &[x, _] = std::get<List<uint64_t>::Cons>(cur_l->v());
+  return x;
 }
 
 List<uint64_t> LoopifySearch::take_impl(uint64_t k, const List<uint64_t> &l) {
@@ -223,41 +214,34 @@ List<uint64_t> LoopifySearch::take_impl(uint64_t k, const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto _cell = List<uint64_t>::Cons(x, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = xs.get();
-      k = m;
-      continue;
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    auto _cell = List<uint64_t>::Cons(x, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = xs.get();
+    k = m;
   }
   return std::move(*_root);
 }
 
 List<uint64_t> LoopifySearch::drop_impl(uint64_t k, const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
   while (k != 0) {
-    uint64_t m = k - 1;
     if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
       return List<uint64_t>::nil();
-    } else {
-      const auto &[_, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      cur_l = xs.get();
-      k = m;
     }
+    const auto &[_, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    cur_l = xs.get();
+    --k;
   }
   return *cur_l;
 }
 
 bool LoopifySearch::binary_search_fuel(uint64_t fuel, uint64_t target,
                                        const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   List<uint64_t> cur_l = l;
   while (fuel != 0) {
     uint64_t f = fuel - 1;
@@ -287,48 +271,41 @@ bool LoopifySearch::binary_search(uint64_t target, const List<uint64_t> &l) {
 List<uint64_t> LoopifySearch::longest_run_aux(List<uint64_t> current_run,
                                               List<uint64_t> best_run,
                                               const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
   List<uint64_t> cur_best_run = std::move(best_run);
   List<uint64_t> cur_current_run = std::move(current_run);
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      if (len_impl<uint64_t>(cur_current_run) <=
-          len_impl<uint64_t>(cur_best_run)) {
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, ys] = *c;
+    if (std::holds_alternative<List<uint64_t>::Nil>(ys->v())) {
+      List<uint64_t> new_run =
+          List<uint64_t>::cons(x, std::move(cur_current_run));
+      if (len_impl<uint64_t>(new_run) <= len_impl<uint64_t>(cur_best_run)) {
         return cur_best_run;
       }
-      return cur_current_run;
+      return new_run;
+    }
+    const auto &[y, _] = std::get<List<uint64_t>::Cons>(ys->v());
+    if (x == y) {
+      cur_l = ys.get();
+      cur_current_run = List<uint64_t>::cons(x, std::move(cur_current_run));
     } else {
-      const auto &[x, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      auto &&_sv0 = *ys;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-        List<uint64_t> new_run =
-            List<uint64_t>::cons(x, std::move(cur_current_run));
-        if (len_impl<uint64_t>(new_run) <= len_impl<uint64_t>(cur_best_run)) {
-          return cur_best_run;
-        }
-        return new_run;
+      List<uint64_t> new_run =
+          List<uint64_t>::cons(x, std::move(cur_current_run));
+      List<uint64_t> new_best;
+      if (len_impl<uint64_t>(new_run) <= len_impl<uint64_t>(cur_best_run)) {
+        new_best = std::move(cur_best_run);
       } else {
-        const auto &[y, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        if (x == y) {
-          cur_l = ys.get();
-          cur_current_run = List<uint64_t>::cons(x, std::move(cur_current_run));
-        } else {
-          List<uint64_t> new_run =
-              List<uint64_t>::cons(x, std::move(cur_current_run));
-          List<uint64_t> new_best;
-          if (len_impl<uint64_t>(new_run) <= len_impl<uint64_t>(cur_best_run)) {
-            new_best = std::move(cur_best_run);
-          } else {
-            new_best = std::move(new_run);
-          }
-          cur_l = ys.get();
-          cur_best_run = std::move(new_best);
-          cur_current_run = List<uint64_t>::nil();
-        }
+        new_best = std::move(new_run);
       }
+      cur_l = ys.get();
+      cur_best_run = std::move(new_best);
+      cur_current_run = List<uint64_t>::nil();
     }
   }
+  if (len_impl<uint64_t>(cur_current_run) <= len_impl<uint64_t>(cur_best_run)) {
+    return cur_best_run;
+  }
+  return cur_current_run;
 }
 
 List<uint64_t> LoopifySearch::longest_run(const List<uint64_t> &l) {
@@ -336,7 +313,6 @@ List<uint64_t> LoopifySearch::longest_run(const List<uint64_t> &l) {
 }
 
 uint64_t LoopifySearch::collatz_fuel(uint64_t fuel, uint64_t n) {
-  // Loop replaces the recursion; _pending counts the calls still to finish.
   std::size_t _pending = 0;
   while (fuel != 0) {
     uint64_t f = fuel - 1;
@@ -373,7 +349,7 @@ List<uint64_t> LoopifySearch::lis(const List<uint64_t> &l) {
 
 bool LoopifySearch::subset_sum_fuel(uint64_t fuel, uint64_t target,
                                     const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of subset_sum_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
     uint64_t target;
@@ -394,9 +370,9 @@ bool LoopifySearch::subset_sum_fuel(uint64_t fuel, uint64_t target,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr, target, fuel] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
+      auto [_, target, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (fuel == 0) {
         _result = false;
       } else {
@@ -411,10 +387,11 @@ bool LoopifySearch::subset_sum_fuel(uint64_t fuel, uint64_t target,
         }
       }
     } else {
-      auto [target, f, x, xs_ptr] =
+      const List<uint64_t> &xs =
+          *std::get<_after_first_subset_sum_fuel>(_popped).xs;
+      auto [target, f, x, _] =
           std::move(std::get<_after_first_subset_sum_fuel>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &xs = *xs_ptr;
       bool without = _result;
       if (without) {
         _result = true;
@@ -452,21 +429,17 @@ List<uint64_t> LoopifySearch::sieve_fuel(uint64_t fuel,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l.v());
-      const List<uint64_t> &xs_value = *xs;
-      auto _cell = List<uint64_t>::Cons(x, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = filter_impl(
-          [=](uint64_t y) { return !((x != 0 ? y % x : y) == UINT64_C(0)); },
-          xs_value);
-      fuel = f;
-      continue;
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l.v());
+    auto _cell = List<uint64_t>::Cons(x, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = filter_impl(
+        [=](uint64_t y) { return !((x != 0 ? y % x : y) == UINT64_C(0)); },
+        *xs);
+    fuel = f;
   }
   return std::move(*_root);
 }
@@ -476,19 +449,15 @@ List<uint64_t> LoopifySearch::sieve(const List<uint64_t> &l) {
 }
 
 bool LoopifySearch::elem_impl(uint64_t x, const List<uint64_t> &l) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return false;
-    } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x == y) {
-        return true;
-      }
-      cur_l = ys.get();
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[y, ys] = *c;
+    if (x == y) {
+      return true;
     }
+    cur_l = ys.get();
   }
+  return false;
 }
 
 List<uint64_t> LoopifySearch::nub_fuel(uint64_t fuel, const List<uint64_t> &l) {
@@ -510,23 +479,18 @@ List<uint64_t> LoopifySearch::nub_fuel(uint64_t fuel, const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (elem_impl(x, *xs)) {
-        cur_l = xs.get();
-        fuel = f;
-        continue;
-      }
+    }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (!elem_impl(x, *xs)) {
       auto _cell = List<uint64_t>::Cons(x, nullptr);
       List<uint64_t> &_node =
           _write ? *(*_write =
                          std::make_shared<List<uint64_t>>(std::move(_cell)))
                  : _root.emplace(std::move(_cell));
       _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = xs.get();
-      fuel = f;
-      continue;
     }
+    cur_l = xs.get();
+    fuel = f;
   }
   return std::move(*_root);
 }
@@ -555,24 +519,20 @@ List<uint64_t> LoopifySearch::remove_duplicates_fuel(uint64_t fuel,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l.v());
+    if (elem_impl(x, *xs)) {
+      cur_l = List<uint64_t>(*xs);
     } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l.v());
-      const List<uint64_t> &xs_value = *xs;
-      if (elem_impl(x, xs_value)) {
-        cur_l = List<uint64_t>(xs_value);
-        fuel = f;
-        continue;
-      }
       auto _cell = List<uint64_t>::Cons(x, nullptr);
       List<uint64_t> &_node =
           _write ? *(*_write =
                          std::make_shared<List<uint64_t>>(std::move(_cell)))
                  : _root.emplace(std::move(_cell));
       _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = filter_impl([=](uint64_t y) { return !(x == y); }, xs_value);
-      fuel = f;
-      continue;
+      cur_l = filter_impl([=](uint64_t y) { return !(x == y); }, *xs);
     }
+    fuel = f;
   }
   return std::move(*_root);
 }
@@ -583,7 +543,7 @@ List<uint64_t> LoopifySearch::remove_duplicates(const List<uint64_t> &l) {
 
 List<uint64_t> LoopifySearch::quicksort_fuel(uint64_t fuel,
                                              const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of quicksort_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> l;
     uint64_t fuel;
@@ -614,15 +574,14 @@ List<uint64_t> LoopifySearch::quicksort_fuel(uint64_t fuel,
         _result = std::move(l);
       } else {
         uint64_t f = fuel - 1;
-        if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = List<uint64_t>::nil();
         } else {
-          auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v_mut());
-          const List<uint64_t> &xs_value = *xs;
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
           List<uint64_t> smaller =
-              filter_impl([=](uint64_t y) { return y < x; }, xs_value);
+              filter_impl([=](uint64_t y) { return y < x; }, *xs);
           _stack.emplace_back(_after_first_quicksort_fuel{
-              f, x, filter_impl([=](uint64_t y) { return x <= y; }, xs_value)});
+              f, x, filter_impl([=](uint64_t y) { return x <= y; }, *xs)});
           _stack.emplace_back(_call{std::move(smaller), f});
         }
       }
@@ -649,7 +608,7 @@ List<uint64_t> LoopifySearch::quicksort(const List<uint64_t> &l) {
 
 std::pair<List<uint64_t>, List<uint64_t>>
 LoopifySearch::split_list(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of split_list.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -666,20 +625,18 @@ LoopifySearch::split_list(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = std::make_pair(List<uint64_t>::nil(), List<uint64_t>::nil());
       } else {
         const auto &[x, l0] = std::get<List<uint64_t>::Cons>(l.v());
-        auto &&_sv0 = *l0;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
           _result =
               std::make_pair(List<uint64_t>::cons(x, List<uint64_t>::nil()),
                              List<uint64_t>::nil());
         } else {
-          const auto &[y, rest] = std::get<List<uint64_t>::Cons>(_sv0.v());
+          const auto &[y, rest] = std::get<List<uint64_t>::Cons>(l0->v());
           _stack.emplace_back(_after_split_list{x, y});
           _stack.emplace_back(_call{rest.get()});
         }
@@ -717,40 +674,34 @@ LoopifySearch::merge_sorted_fuel(uint64_t fuel, const List<uint64_t> &l1,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
-      if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2.v())) {
-        auto _value = *cur_l1;
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2.v());
-        if (x <= y) {
-          auto _cell = List<uint64_t>::Cons(x, nullptr);
-          List<uint64_t> &_node =
-              _write ? *(*_write =
-                             std::make_shared<List<uint64_t>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-          cur_l1 = xs.get();
-          fuel = f;
-          continue;
-        } else {
-          auto _cell = List<uint64_t>::Cons(y, nullptr);
-          List<uint64_t> &_node =
-              _write ? *(*_write =
-                             std::make_shared<List<uint64_t>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-          cur_l2 = List<uint64_t>(*ys);
-          cur_l1 = &*cur_l1;
-          fuel = f;
-          continue;
-        }
-      }
     }
+    const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l1->v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l2.v())) {
+      auto _value = *cur_l1;
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l2.v());
+    if (x <= y) {
+      auto _cell = List<uint64_t>::Cons(x, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l1 = xs.get();
+    } else {
+      auto _cell = List<uint64_t>::Cons(y, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l2 = List<uint64_t>(*ys);
+      cur_l1 = &*cur_l1;
+    }
+    fuel = f;
   }
   return std::move(*_root);
 }
@@ -763,7 +714,7 @@ List<uint64_t> LoopifySearch::merge_sorted(const List<uint64_t> &l1,
 
 List<uint64_t> LoopifySearch::merge_sort_fuel(uint64_t fuel,
                                               const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of merge_sort_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> l;
     uint64_t fuel;
@@ -796,8 +747,7 @@ List<uint64_t> LoopifySearch::merge_sort_fuel(uint64_t fuel,
           _result = List<uint64_t>::nil();
         } else {
           const auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v());
-          auto &&_sv = *l0;
-          if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+          if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
             _result = std::move(l);
           } else {
             auto [a, b] = split_list(l);
@@ -838,24 +788,20 @@ List<uint64_t> LoopifySearch::remove_first(uint64_t x,
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x == y) {
-        auto _value = *ys;
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
-      auto _cell = List<uint64_t>::Cons(y, nullptr);
-      List<uint64_t> &_node =
-          _write ? *(*_write =
-                         std::make_shared<List<uint64_t>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = ys.get();
-      continue;
     }
+    const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (x == y) {
+      auto _value = *ys;
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    }
+    auto _cell = List<uint64_t>::Cons(y, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    cur_l = ys.get();
   }
   return std::move(*_root);
 }
@@ -867,34 +813,29 @@ List<List<uint64_t>> LoopifySearch::map_cons(uint64_t x,
   std::optional<List<List<uint64_t>>> _root{};
   std::shared_ptr<List<List<uint64_t>>> *_write = nullptr;
   const List<List<uint64_t>> *cur_lsts = &lsts;
-  while (true) {
-    if (std::holds_alternative<List<List<uint64_t>>::Nil>(cur_lsts->v())) {
-      auto _value = List<List<uint64_t>>::nil();
-      (_write ? *(*_write =
-                      std::make_shared<List<List<uint64_t>>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[lst, rest] =
-          std::get<List<List<uint64_t>>::Cons>(cur_lsts->v());
-      auto _cell =
-          List<List<uint64_t>>::Cons(List<uint64_t>::cons(x, lst), nullptr);
-      List<List<uint64_t>> &_node =
-          _write ? *(*_write = std::make_shared<List<List<uint64_t>>>(
-                         std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
-      cur_lsts = rest.get();
-      continue;
-    }
+  while (const auto *c =
+             std::get_if<List<List<uint64_t>>::Cons>(&cur_lsts->v())) {
+    const auto &[lst, rest] = *c;
+    auto _cell =
+        List<List<uint64_t>>::Cons(List<uint64_t>::cons(x, lst), nullptr);
+    List<List<uint64_t>> &_node =
+        _write ? *(*_write =
+                       std::make_shared<List<List<uint64_t>>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<List<uint64_t>>::Cons>(_node.v_mut()).l;
+    cur_lsts = rest.get();
   }
+  auto _value = List<List<uint64_t>>::nil();
+  (_write ? *(*_write =
+                  std::make_shared<List<List<uint64_t>>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 List<List<uint64_t>>
 LoopifySearch::perms_choices_fuel(uint64_t fuel, const List<uint64_t> &choices,
                                   const List<uint64_t> &orig) {
-  // Explicit stack for the non-tail recursion of perms_choices_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> orig;
     List<uint64_t> choices;
@@ -932,10 +873,10 @@ LoopifySearch::perms_choices_fuel(uint64_t fuel, const List<uint64_t> &choices,
         _result = List<List<uint64_t>>::nil();
       } else {
         uint64_t f = fuel - 1;
-        if (std::holds_alternative<List<uint64_t>::Nil>(choices.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(choices.v())) {
           _result = List<List<uint64_t>>::nil();
         } else {
-          auto &[x, xs] = std::get<List<uint64_t>::Cons>(choices.v_mut());
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(choices.v());
           List<uint64_t> remaining = remove_first(x, orig);
           if (std::holds_alternative<List<uint64_t>::Nil>(remaining.v())) {
             _stack.emplace_back(_after_perms_choices_fuel{x});
@@ -950,10 +891,8 @@ LoopifySearch::perms_choices_fuel(uint64_t fuel, const List<uint64_t> &choices,
     } else if (std::holds_alternative<_after_perms_choices_fuel>(_popped)) {
       auto [x] = std::move(std::get<_after_perms_choices_fuel>(_popped));
       _stack.pop_back();
-      _result =
-          map_cons(x, List<List<uint64_t>>::cons(List<uint64_t>::nil(),
-                                                 List<List<uint64_t>>::nil()))
-              .app(std::move(_result));
+      _result = List<List<uint64_t>>::cons(
+          List<uint64_t>::cons(x, List<uint64_t>::nil()), std::move(_result));
     } else if (std::holds_alternative<_after_first_perms_choices_fuel>(_popped)) {
       auto [f, x, xs, orig] =
           std::move(std::get<_after_first_perms_choices_fuel>(_popped));
@@ -976,9 +915,8 @@ List<List<uint64_t>> LoopifySearch::permutations_fuel(uint64_t fuel,
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<List<uint64_t>>::cons(List<uint64_t>::nil(),
                                       List<List<uint64_t>>::nil());
-  } else {
-    return perms_choices_fuel(fuel, l, l);
   }
+  return perms_choices_fuel(fuel, l, l);
 }
 
 List<List<uint64_t>> LoopifySearch::permutations(const List<uint64_t> &l) {
@@ -988,20 +926,16 @@ List<List<uint64_t>> LoopifySearch::permutations(const List<uint64_t> &l) {
 std::optional<uint64_t>
 LoopifySearch::linear_search_aux(uint64_t x, const List<uint64_t> &l,
                                  uint64_t idx) {
-  // Tail recursion as a loop.
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      return std::optional<uint64_t>();
-    } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x == y) {
-        return std::make_optional<uint64_t>(idx);
-      }
-      ++idx;
-      cur_l = ys.get();
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[y, ys] = *c;
+    if (x == y) {
+      return std::make_optional<uint64_t>(idx);
     }
+    ++idx;
+    cur_l = ys.get();
   }
+  return std::optional<uint64_t>();
 }
 
 std::optional<uint64_t> LoopifySearch::linear_search(uint64_t x,
@@ -1017,30 +951,22 @@ LoopifySearch::all_indices_aux(uint64_t x, const List<uint64_t> &l,
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (x == y) {
-        auto _cell = List<uint64_t>::Cons(idx, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        ++idx;
-        cur_l = ys.get();
-        continue;
-      }
-      ++idx;
-      cur_l = ys.get();
-      continue;
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[y, ys] = *c;
+    if (x == y) {
+      auto _cell = List<uint64_t>::Cons(idx, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     }
+    ++idx;
+    cur_l = ys.get();
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
@@ -1049,7 +975,7 @@ List<uint64_t> LoopifySearch::all_indices(uint64_t x, const List<uint64_t> &l) {
 }
 
 uint64_t LoopifySearch::min_element(const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of min_element.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -1065,15 +991,13 @@ uint64_t LoopifySearch::min_element(const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
         const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
-        auto &&_sv = *xs;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
           _result = std::move(x);
         } else {
           _stack.emplace_back(_after_min_element{x});

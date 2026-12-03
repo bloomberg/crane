@@ -46,7 +46,7 @@ template <typename Q> Q eq_ex_rect(const Q &f) { return and_rect<Q>(f); }
 template <typename Q> Q eq_ex_rec(const Q &p) { return eq_ex_rect<Q>(p); }
 
 /// In order to have a performant `inversion_sigma`, we define specialized
-/// versions for when we have constructors on one or both sides of the equality
+/// versions for when we have constructors on one or both sides of the equality.
 template <typename Q> Q eq_ex_rect_ex_intro_l(const Q &p) {
   return eq_ex_rect<Q>(p);
 }
@@ -59,12 +59,12 @@ template <typename Q> Q eq_ex_rect_ex_intro(const Q &p) {
   return eq_ex_rect<Q>(p);
 }
 
-template <typename Q> Q eq_ex_rect_uncurried(Q f) {
-  return eq_ex_rect<Q>([=, f = std::move(f)]() { return f; }());
+template <typename Q> Q eq_ex_rect_uncurried(const Q &f) {
+  return eq_ex_rect<Q>([=, f = f]() { return f; }());
 }
 
-template <typename Q> Q eq_ex_rec_uncurried(Q p) {
-  return eq_ex_rect_uncurried<Q>(std::move(p));
+template <typename Q> Q eq_ex_rec_uncurried(const Q &p) {
+  return eq_ex_rect_uncurried<Q>(p);
 }
 
 template <typename P0> P0 ex2_rect(const P0 &f) { return f; }
@@ -76,7 +76,7 @@ template <typename R> R eq_ex2_rect(const R &f) { return ex2_rect<R>(f); }
 template <typename R> R eq_ex2_rec(const R &p) { return eq_ex2_rect<R>(p); }
 
 /// In order to have a performant `inversion_sigma`, we define specialized
-/// versions for when we have constructors on one or both sides of the equality
+/// versions for when we have constructors on one or both sides of the equality.
 template <typename R> R eq_ex2_rect_ex_intro2_l(const R &p) {
   return eq_ex2_rect<R>(p);
 }
@@ -89,11 +89,11 @@ template <typename R> R eq_ex2_rect_ex_intro2(const R &p) {
   return eq_ex2_rect<R>(p);
 }
 
-template <typename R> R eq_ex2_rect_uncurried(R f) {
-  return eq_ex2_rect<R>([=, f = std::move(f)]() { return f; }());
+template <typename R> R eq_ex2_rect_uncurried(const R &f) {
+  return eq_ex2_rect<R>([=, f = f]() { return f; }());
 }
 
-template <typename R> R eq_ex2_rec_uncurried(R p) {
-  return eq_ex2_rect_uncurried<R>(std::move(p));
+template <typename R> R eq_ex2_rec_uncurried(const R &p) {
+  return eq_ex2_rect_uncurried<R>(p);
 }
 } // namespace Logic

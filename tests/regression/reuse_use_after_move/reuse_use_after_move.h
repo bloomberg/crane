@@ -4,7 +4,9 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -43,6 +45,14 @@ struct ReuseUseAfterMove {
 
     static mylist mynil() { return mylist(Mynil{}); }
 
+    static mylist of(std::initializer_list<uint64_t> xs) {
+      mylist l = mylist::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -73,18 +83,17 @@ struct ReuseUseAfterMove {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P mylist_rect(F0 &&f, P f0, const mylist &m) {
-    if (std::holds_alternative<mylist::Mycons>(m.v())) {
-      const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
-      return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
-    } else {
+  template <typename P, typename F>
+  static P mylist_rect(F &&f, P f0, const mylist &m) {
+    if (std::holds_alternative<mylist::Mynil>(m.v())) {
       return f0;
     }
+    const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
+    return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
   }
 
-  template <typename P, typename F0>
-  static P mylist_rec(F0 &&f, P f0, const mylist &m) {
+  template <typename P, typename F>
+  static P mylist_rec(F &&f, P f0, const mylist &m) {
     return mylist_rect<P>(f, std::move(f0), m);
   }
 
@@ -109,33 +118,23 @@ struct ReuseUseAfterMove {
   /// test1: rewrite_head on `1, 2, 3` with true. Expected: length `1,2,3` = 3,
   /// so result = `3, 2, 3`. Bug: null dereference inside length.
   static inline const uint64_t test1 = []() {
-    auto &&_sv = rewrite_head(
-        mylist::mycons(
-            UINT64_C(1),
-            mylist::mycons(UINT64_C(2),
-                           mylist::mycons(UINT64_C(3), mylist::mynil()))),
-        true);
-    if (std::holds_alternative<mylist::Mycons>(_sv.v())) {
+    auto &&_sv = rewrite_head(mylist::of({1, 2, 3}), true);
+    if (std::holds_alternative<mylist::Mynil>(_sv.v())) {
+      return UINT64_C(999);
+    } else {
       const auto &[x, _] = std::get<mylist::Mycons>(_sv.v());
       return x;
-    } else {
-      return UINT64_C(999);
     }
   }();
   /// test2: Use sum instead of length — same bug pattern.
   static mylist rewrite_head_sum(const mylist &l, bool b);
   static inline const uint64_t test2 = []() {
-    auto &&_sv = rewrite_head_sum(
-        mylist::mycons(
-            UINT64_C(10),
-            mylist::mycons(UINT64_C(20),
-                           mylist::mycons(UINT64_C(30), mylist::mynil()))),
-        true);
-    if (std::holds_alternative<mylist::Mycons>(_sv.v())) {
+    auto &&_sv = rewrite_head_sum(mylist::of({10, 20, 30}), true);
+    if (std::holds_alternative<mylist::Mynil>(_sv.v())) {
+      return UINT64_C(999);
+    } else {
       const auto &[x, _] = std::get<mylist::Mycons>(_sv.v());
       return x;
-    } else {
-      return UINT64_C(999);
     }
   }();
 };

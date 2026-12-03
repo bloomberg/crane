@@ -51,8 +51,7 @@ void EffectComplexArgs::chain_with_concat(const std::string &name) {
   }();
   if (r.has_value()) {
     const std::string &v = *r;
-    setenv((std::string("COPY_") + name).substr(0, 16777211).c_str(), v.c_str(),
-           1);
+    setenv(("COPY_" + name).substr(0, 16777211).c_str(), v.c_str(), 1);
   }
 }
 

@@ -15,7 +15,7 @@
 /// Tests code generation for inductives indexed by multiple types. These should
 /// all be erased to std::any, and any_cast must use the correct type.
 struct ErasedMultiIndex {
-  /// Two type indices — both erased
+  /// Two type indices — both erased.
   struct tagged {
     // DATA
     crane::obj k;
@@ -39,15 +39,15 @@ struct ErasedMultiIndex {
       return crane_any_cast<K>(k);
     }
 
-    template <typename P, typename S, typename S0, typename F0>
-    P tagged_rec(F0 &&f) const {
+    template <typename P, typename S, typename S0, typename F>
+    P tagged_rec(F &&f) const {
       const auto &[k, v] = *this;
       return crane_any_cast<P>(
           crane_call_erased(f, crane_any_cast<S>(k), crane_any_cast<S0>(v)));
     }
 
-    template <typename P, typename S, typename S0, typename F0>
-    P tagged_rect(F0 &&f) const {
+    template <typename P, typename S, typename S0, typename F>
+    P tagged_rect(F &&f) const {
       const auto &[k, v] = *this;
       return crane_any_cast<P>(
           crane_call_erased(f, crane_any_cast<S>(k), crane_any_cast<S0>(v)));
@@ -59,7 +59,7 @@ struct ErasedMultiIndex {
     return t.template get_key<uint64_t>();
   }();
 
-  /// Heterogeneous list using type-indexed existential
+  /// Heterogeneous list using type-indexed existential.
   struct hlist {
     // TYPES
     struct HNil {};
@@ -119,34 +119,24 @@ struct ErasedMultiIndex {
     const variant_t &v() const { return v_; }
 
     uint64_t hlist_length() const {
-      // Loop replaces the recursion; _pending counts the calls still to finish.
       std::size_t _pending = 0;
       const hlist *cur = this;
-      while (true) {
-        auto &&_sv = *cur;
-        if (std::holds_alternative<hlist::HNil>(_sv.v())) {
-          uint64_t _result = 0;
-          while (_pending != 0) {
-            ++_result;
-            --_pending;
-          }
-          return _result;
-        } else {
-          const auto &[_, rest] = std::get<hlist::HCons>(_sv.v());
-          ++_pending;
-          cur = rest.get();
-        }
+      while (const auto *h = std::get_if<HCons>(&cur->v())) {
+        const auto &[_, rest] = *h;
+        ++_pending;
+        cur = rest.get();
       }
+      return _pending;
     }
 
-    template <typename P, typename F1> P hlist_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P hlist_rec(P f, F &&f0) const {
       return this->template hlist_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P hlist_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P hlist_rect(P f, F &&f0) const {
       const hlist *_self = this;
 
-      // Explicit stack for the non-tail recursion of hlist_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const hlist *_self;
       };
@@ -165,11 +155,10 @@ struct ErasedMultiIndex {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<hlist::HNil>(_sv.v())) {
+          if (std::holds_alternative<HNil>(_self->v())) {
             _result = f;
           } else {
-            const auto &[a, h0] = std::get<hlist::HCons>(_sv.v());
+            const auto &[a, h0] = std::get<HCons>(_self->v());
             _stack.emplace_back(_after_hlist_rect{a, h0});
             _stack.emplace_back(_call{h0.get()});
           }

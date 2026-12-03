@@ -14,16 +14,14 @@
 /// (`Calls.plan_call`'s `result_tvar_map`).
 
 #include "crane_fn.h"
-#include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -82,122 +80,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
-  }
-
-  /// flat_map
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<List<T1>, F0 &, A &>
-  List<T1> flat_map(F0 &&f) const {
-    const List<A> *_self = this;
-
-    // Explicit stack for the non-tail recursion of flat_map.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_flat_map {
-      A x;
-    };
-
-    using _frame = std::variant<_call, _after_flat_map>;
-    List<T1> _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto [_self] = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-          _result = List<T1>::nil();
-        } else {
-          const auto &[x, l0] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_flat_map{x});
-          _stack.emplace_back(_call{l0.get()});
-        }
-      } else {
-        auto [x] = std::move(std::get<_after_flat_map>(_popped));
-        _stack.pop_back();
-        _result = f(x).app(std::move(_result));
-      }
-    }
-    return _result;
-  }
-
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
-    // Builds the result front to back: _write points at the empty tail the next
-    // cell fills.
-    std::optional<List<T1>> _root{};
-    std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
-    }
-    return std::move(*_root);
-  }
-
-  /// Concatenation of two lists
-  List<A> app(List<A> m) const {
-    // Builds the result front to back: _write points at the empty tail the next
-    // cell fills.
-    std::optional<List<A>> _root{};
-    std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
-    }
-    return std::move(*_root);
+    return cur_a0;
   }
 };
 
@@ -211,24 +104,17 @@ struct LocalFixPartialNthSlot {
   }
 
   static inline const uint64_t result = []() {
-    return List<uint64_t>::cons(
-        UINT64_C(1),
-        List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()))
-               .template map<uint64_t>([]() {
-      auto _pa0 = []() {
-        List<bool> l = List<bool>::nil();
-        if (std::holds_alternative<List<bool>::Nil>(l.v_mut())) {
-          return List<bool>::nil().template flat_map<uint64_t>(
-              [](bool) { return List<uint64_t>::nil(); });
-        } else {
-          return List<uint64_t>::nil();
-        }
+    return []() {
+      crane::fn<uint64_t(uint64_t)> f = []() {
+        auto _pa0 = List<uint64_t>::nil();
+        return [=](uint64_t _x0) -> uint64_t {
+          return nth_or<uint64_t>(_pa0, 0, _x0);
+        };
       }();
-      return [=](uint64_t _x0) -> uint64_t {
-        return nth_or<uint64_t>(_pa0, 0, _x0);
-      };
-    }())
-               .template fold_left<uint64_t>(
+      return List<uint64_t>::cons(
+          f(UINT64_C(1)),
+          List<uint64_t>::cons(f(UINT64_C(2)), List<uint64_t>::nil()));
+    }().template fold_left<uint64_t>(
         [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
         UINT64_C(0));
   }();
@@ -238,17 +124,15 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
   if (n == 0) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
-      return x;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   } else {
     uint64_t m = n - 1;
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return default_;
-    } else {
-      const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
-      return nth<A>(m, *l_, std::move(default_));
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(l.v());
+    return nth<A>(m, *l_, std::move(default_));
   }
 }

@@ -3,7 +3,7 @@
 List<uint64_t>
 LoopifySpecialRecursion::process_twice_fuel(uint64_t fuel,
                                             const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of process_twice_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     List<uint64_t> l;
     uint64_t fuel;
@@ -32,10 +32,10 @@ LoopifySpecialRecursion::process_twice_fuel(uint64_t fuel,
         _result = List<uint64_t>::nil();
       } else {
         uint64_t fuel_ = fuel - 1;
-        if (std::holds_alternative<List<uint64_t>::Nil>(l.v_mut())) {
+        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           _result = List<uint64_t>::nil();
         } else {
-          auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v_mut());
+          const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
           _stack.emplace_back(_after_first_process_twice_fuel{fuel_, x});
           _stack.emplace_back(_call{*xs, fuel_});
         }
@@ -63,7 +63,7 @@ List<uint64_t> LoopifySpecialRecursion::process_twice(const List<uint64_t> &l) {
 
 List<uint64_t> LoopifySpecialRecursion::double_append(const List<uint64_t> &l1,
                                                       List<uint64_t> l2) {
-  // Explicit stack for the non-tail recursion of double_append.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l1;
   };
@@ -79,9 +79,8 @@ List<uint64_t> LoopifySpecialRecursion::double_append(const List<uint64_t> &l1,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l1_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l1 = *std::get<_call>(_popped).l1;
       _stack.pop_back();
-      const List<uint64_t> &l1 = *l1_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
         _result = l2;
       } else {
@@ -106,37 +105,28 @@ LoopifySpecialRecursion::remove_if_sum_even(const List<uint64_t> &l) {
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      uint64_t next_val = [&]() {
-        auto &&_sv0 = *xs;
-        if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
-          return UINT64_C(0);
-        } else {
-          const auto &[h, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-          return h;
-        }
-      }();
-      if ((x + next_val) % 2 == 0) {
-        cur_l = xs.get();
-        continue;
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    uint64_t next_val = [&]() {
+      if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
+        return UINT64_C(0);
       }
+      const auto &[h, _] = std::get<List<uint64_t>::Cons>(xs->v());
+      return h;
+    }();
+    if (!((x + next_val) % 2 == 0)) {
       auto _cell = List<uint64_t>::Cons(x, nullptr);
       List<uint64_t> &_node =
           _write ? *(*_write =
                          std::make_shared<List<uint64_t>>(std::move(_cell)))
                  : _root.emplace(std::move(_cell));
       _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-      cur_l = xs.get();
-      continue;
     }
+    cur_l = xs.get();
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
@@ -153,24 +143,21 @@ LoopifySpecialRecursion::reverse_insert(uint64_t x, const List<uint64_t> &l) {
       (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
+    }
+    const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
+    if (y < x) {
+      auto _cell = List<uint64_t>::Cons(y, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_l = ys.get();
     } else {
-      const auto &[y, ys] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (y < x) {
-        auto _cell = List<uint64_t>::Cons(y, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_l = ys.get();
-        continue;
-      } else {
-        auto _value = List<uint64_t>::cons(x, crane::shared_child(cur_l));
-        (_write ? *(*_write =
-                        std::make_shared<List<uint64_t>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      }
+      auto _value = List<uint64_t>::cons(x, crane::shared_child(cur_l));
+      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     }
   }
   return std::move(*_root);
@@ -178,7 +165,7 @@ LoopifySpecialRecursion::reverse_insert(uint64_t x, const List<uint64_t> &l) {
 
 List<uint64_t> LoopifySpecialRecursion::collect_sorted(
     const LoopifySpecialRecursion::tree &t) {
-  // Explicit stack for the non-tail recursion of collect_sorted.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifySpecialRecursion::tree *t;
   };
@@ -201,9 +188,8 @@ List<uint64_t> LoopifySpecialRecursion::collect_sorted(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [t_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifySpecialRecursion::tree &t = *std::get<_call>(_popped).t;
       _stack.pop_back();
-      const LoopifySpecialRecursion::tree &t = *t_ptr;
       if (std::holds_alternative<LoopifySpecialRecursion::tree::Leaf>(t.v())) {
         _result = List<uint64_t>::nil();
       } else {
@@ -213,10 +199,10 @@ List<uint64_t> LoopifySpecialRecursion::collect_sorted(
         _stack.emplace_back(_call{l.get()});
       }
     } else if (std::holds_alternative<_after_first_collect_sorted>(_popped)) {
-      auto [x, r_ptr] =
-          std::move(std::get<_after_first_collect_sorted>(_popped));
+      const LoopifySpecialRecursion::tree &r =
+          *std::get<_after_first_collect_sorted>(_popped).r;
+      auto [x, _] = std::move(std::get<_after_first_collect_sorted>(_popped));
       _stack.pop_back();
-      const LoopifySpecialRecursion::tree &r = *r_ptr;
       _stack.emplace_back(_after_second_collect_sorted{x, std::move(_result)});
       _stack.emplace_back(_call{&r});
     } else {
@@ -232,7 +218,7 @@ List<uint64_t> LoopifySpecialRecursion::collect_sorted(
 
 uint64_t LoopifySpecialRecursion::sum_odd_indices_aux(const List<uint64_t> &l,
                                                       uint64_t idx) {
-  // Explicit stack for the non-tail recursion of sum_odd_indices_aux.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t idx;
     const List<uint64_t> *l;
@@ -249,9 +235,9 @@ uint64_t LoopifySpecialRecursion::sum_odd_indices_aux(const List<uint64_t> &l,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [idx, l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
+      auto [idx, _] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -276,7 +262,7 @@ uint64_t LoopifySpecialRecursion::sum_odd_indices(const List<uint64_t> &l) {
 
 uint64_t LoopifySpecialRecursion::categorize_by(uint64_t k,
                                                 const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of categorize_by.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -296,9 +282,8 @@ uint64_t LoopifySpecialRecursion::categorize_by(uint64_t k,
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -333,38 +318,29 @@ List<uint64_t> LoopifySpecialRecursion::between(uint64_t lo, uint64_t hi,
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<uint64_t>::Nil>(cur_l->v())) {
-      auto _value = List<uint64_t>::nil();
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    } else {
-      const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l->v());
-      if (lo <= x) {
-        if (x <= hi) {
-          auto _cell = List<uint64_t>::Cons(x, nullptr);
-          List<uint64_t> &_node =
-              _write ? *(*_write =
-                             std::make_shared<List<uint64_t>>(std::move(_cell)))
-                     : _root.emplace(std::move(_cell));
-          _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-          cur_l = xs.get();
-          continue;
-        }
-        cur_l = xs.get();
-        continue;
+  while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (lo <= x) {
+      if (x <= hi) {
+        auto _cell = List<uint64_t>::Cons(x, nullptr);
+        List<uint64_t> &_node =
+            _write ? *(*_write =
+                           std::make_shared<List<uint64_t>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
+        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
       }
-      cur_l = xs.get();
-      continue;
     }
+    cur_l = xs.get();
   }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 List<uint64_t>
 LoopifySpecialRecursion::merge_levels(const List<List<uint64_t>> &ll) {
-  // Explicit stack for the non-tail recursion of merge_levels.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<List<uint64_t>> *ll;
   };
@@ -380,9 +356,8 @@ LoopifySpecialRecursion::merge_levels(const List<List<uint64_t>> &ll) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [ll_ptr] = std::move(std::get<_call>(_popped));
+      const List<List<uint64_t>> &ll = *std::get<_call>(_popped).ll;
       _stack.pop_back();
-      const List<List<uint64_t>> &ll = *ll_ptr;
       if (std::holds_alternative<List<List<uint64_t>>::Nil>(ll.v())) {
         _result = List<uint64_t>::nil();
       } else {

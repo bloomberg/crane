@@ -30,13 +30,13 @@ struct LoopifyReceiverFromTemporary {
     // CREATORS
     static box<A> b(A a0) { return {std::move(a0)}; }
 
-    template <typename T1, typename F0> T1 box_rec(F0 &&f) const {
+    template <typename T1, typename F> T1 box_rec(F &&f) const {
       return this->template box_rect<T1>(f);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &>
-    T1 box_rect(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    T1 box_rect(F &&f) const {
       const auto &[a] = *this;
       return f(a);
     }
@@ -110,20 +110,17 @@ struct LoopifyReceiverFromTemporary {
 
     uint64_t walk(uint64_t n, uint64_t k) const {
       t _self_store;
-      // Tail recursion as a loop.
       const t *cur = this;
       while (n != 0) {
-        uint64_t m = n - 1;
         auto &&_sv = cur->wrap();
-        if (std::holds_alternative<t::L>(_sv.v())) {
+        if (std::holds_alternative<L>(_sv.v())) {
           return k;
         } else {
-          const auto &[b] = std::get<t::N>(_sv.v());
-          const auto &_sv0 = *b;
-          const auto &[inner] = _sv0;
+          const auto &[b] = std::get<N>(_sv.v());
+          const auto &[inner] = *b;
           _self_store = inner;
           cur = &_self_store;
-          n = m;
+          --n;
           ++k;
         }
       }
@@ -132,17 +129,16 @@ struct LoopifyReceiverFromTemporary {
 
     t wrap() const { return t::n(box<t>::b(t::n(box<t>::b(*this)))); }
 
-    template <typename P, typename F1> P t_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P t_rec(P f, F &&f0) const {
       return this->template t_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P t_rect(P f, F1 &&f0) const {
-      if (std::holds_alternative<t::L>(this->v())) {
+    template <typename P, typename F> P t_rect(P f, F &&f0) const {
+      if (std::holds_alternative<L>(this->v())) {
         return f;
-      } else {
-        const auto &[b] = std::get<t::N>(this->v());
-        return f0(*b);
       }
+      const auto &[b] = std::get<N>(this->v());
+      return f0(*b);
     }
   };
 

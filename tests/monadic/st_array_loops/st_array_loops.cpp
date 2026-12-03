@@ -1,9 +1,8 @@
 #include "st_array_loops.h"
 
 void STArrayLoops::zero_from(std::span<uint64_t> arr, uint64_t i, uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
-    arr[i] = UINT64_C(0);
+    arr[i] = 0;
     --n;
     ++i;
   }
@@ -11,7 +10,7 @@ void STArrayLoops::zero_from(std::span<uint64_t> arr, uint64_t i, uint64_t n) {
 
 uint64_t STArrayLoops::sum_from(std::span<const uint64_t> arr, uint64_t i,
                                 uint64_t n) {
-  // Explicit stack for the non-tail recursion of sum_from.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
     uint64_t i;
@@ -48,7 +47,7 @@ uint64_t STArrayLoops::sum_from(std::span<const uint64_t> arr, uint64_t i,
 }
 
 std::pair<uint64_t, List<uint64_t>> STArrayLoops::loops_list(uint64_t n) {
-  std::vector<uint64_t> arr(static_cast<std::size_t>(n), UINT64_C(2));
+  std::vector<uint64_t> arr(n, 2);
   zero_from(arr, 1, 2);
   uint64_t s = sum_from(arr, 0, n);
   return std::make_pair(s, ST::array_to_list<uint64_t>(arr));

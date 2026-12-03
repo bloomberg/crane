@@ -8,7 +8,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -105,7 +105,7 @@ struct AnonLiftNameCollision {
       auto f = [&](const List<uint64_t> &l) -> uint64_t {
         return f_impl(f_impl, l);
       };
-      return f(List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil()));
+      return f(List<uint64_t>::cons(1, List<uint64_t>::nil()));
     }();
   }();
 };

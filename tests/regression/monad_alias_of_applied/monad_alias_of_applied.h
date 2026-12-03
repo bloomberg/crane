@@ -11,7 +11,7 @@
 /// converting an `EOU<MaybePoison<Nat>>`, and at run time the converting
 /// constructor hits the inactive field: libc++abi: terminating due to uncaught
 /// exception of type std::logic_error: unreachable: inactive constructor field
-/// at this instantiation
+/// at this instantiation.
 ///
 /// Reduced from Vellvm, `Semantics/MemoryBytes.v:76-90` (`MaybePoison`, `EOUP`,
 /// `EOUP_Monad`, `dvalue_base_extract_byte`): the alloca-churn benchmark aborts
@@ -39,9 +39,9 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -98,37 +98,30 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 struct MonadAliasOfApplied {
@@ -156,19 +149,18 @@ struct MonadAliasOfApplied {
 
     explicit EOU(Raise_ret _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    EOU(const EOU<CraneU> &_other)
+    template <typename U>
+    EOU(const EOU<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename EOU<CraneU>::Raise_error>(
-                    _other.v())) {
+            if (std::holds_alternative<typename EOU<U>::Raise_error>(_other.v())) {
               const auto &[n] =
-                  std::get<typename EOU<CraneU>::Raise_error>(_other.v());
+                  std::get<typename EOU<U>::Raise_error>(_other.v());
               return Raise_error{n};
             } else {
               const auto &[x] =
-                  std::get<typename EOU<CraneU>::Raise_ret>(_other.v());
+                  std::get<typename EOU<U>::Raise_ret>(_other.v());
               return Raise_ret{[&]() -> X {
-                if constexpr (crane_convertible<X, const CraneU &>) {
+                if constexpr (crane_convertible<X, const U &>) {
                   return crane_convert<X>(x);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -192,20 +184,19 @@ struct MonadAliasOfApplied {
   };
 
   struct EOU_monad {
-    template <typename CraneA0> using m = EOU<CraneA0>;
+    template <typename A0> using m = EOU<A0>;
 
-    template <typename CraneA0> static EOU<CraneA0> ret(CraneA0 x) {
-      return EOU<CraneA0>::raise_ret(std::move(x));
+    template <typename A0> static EOU<A0> ret(A0 x) {
+      return EOU<A0>::raise_ret(std::move(x));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static EOU<CraneA1> bind(EOU<CraneA0> c,
-                             crane::fn<EOU<CraneA1>(CraneA0)> k) {
-      if (std::holds_alternative<typename EOU<CraneA0>::Raise_error>(c.v_mut())) {
-        auto &[s] = std::get<typename EOU<CraneA0>::Raise_error>(c.v_mut());
-        return EOU<CraneA1>::raise_error(std::move(s));
+    template <typename A0, typename A1>
+    static EOU<A1> bind(EOU<A0> c, crane::fn<EOU<A1>(A0)> k) {
+      if (std::holds_alternative<typename EOU<A0>::Raise_error>(c.v_mut())) {
+        auto &[s] = std::get<typename EOU<A0>::Raise_error>(c.v_mut());
+        return EOU<A1>::raise_error(std::move(s));
       } else {
-        auto &[x] = std::get<typename EOU<CraneA0>::Raise_ret>(c.v_mut());
+        auto &[x] = std::get<typename EOU<A0>::Raise_ret>(c.v_mut());
         return k(std::move(x));
       }
     }
@@ -235,17 +226,17 @@ struct MonadAliasOfApplied {
 
     explicit MaybePoison(NoPois _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    MaybePoison(const MaybePoison<CraneU> &_other)
+    template <typename U>
+    MaybePoison(const MaybePoison<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename MaybePoison<CraneU>::Pois>(
+            if (std::holds_alternative<typename MaybePoison<U>::Pois>(
                     _other.v())) {
               return Pois{};
             } else {
               const auto &[a] =
-                  std::get<typename MaybePoison<CraneU>::NoPois>(_other.v());
+                  std::get<typename MaybePoison<U>::NoPois>(_other.v());
               return NoPois{[&]() -> A {
-                if constexpr (crane_convertible<A, const CraneU &>) {
+                if constexpr (crane_convertible<A, const U &>) {
                   return crane_convert<A>(a);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
@@ -271,31 +262,27 @@ struct MonadAliasOfApplied {
   template <typename Z> using EOUP = EOU<MaybePoison<Z>>;
 
   struct EOUP_Monad {
-    template <typename CraneA0> using m = EOU<MaybePoison<CraneA0>>;
+    template <typename A0> using m = EOU<MaybePoison<A0>>;
 
-    template <typename CraneA0>
-    static EOU<MaybePoison<CraneA0>> ret(CraneA0 a) {
-      return EOU_monad::template ret<MaybePoison<CraneA0>>(
-          MaybePoison<CraneA0>::nopois(std::move(a)));
+    template <typename A0> static EOU<MaybePoison<A0>> ret(A0 a) {
+      return EOU_monad::template ret<MaybePoison<A0>>(
+          MaybePoison<A0>::nopois(std::move(a)));
     }
 
-    template <typename CraneA0, typename CraneA1>
-    static EOU<MaybePoison<CraneA1>>
-    bind(EOU<MaybePoison<CraneA0>> c,
-         crane::fn<EOU<MaybePoison<CraneA1>>(CraneA0)> k) {
-      return EOU_monad::template bind<MaybePoison<CraneA0>,
-                                      MaybePoison<CraneA1>>(
-          std::move(c), [=, k = std::move(k)](const MaybePoison<CraneA0> &pov)
-              -> EOU<MaybePoison<CraneA1>> {
-                if (std::holds_alternative<typename MaybePoison<CraneA0>::Pois>(
+    template <typename A0, typename A1>
+    static EOU<MaybePoison<A1>> bind(EOU<MaybePoison<A0>> c,
+                                     crane::fn<EOU<MaybePoison<A1>>(A0)> k) {
+      return EOU_monad::template bind<MaybePoison<A0>, MaybePoison<A1>>(
+          std::move(c), [=, k = std::move(k)](const MaybePoison<A0> &pov)
+              -> EOU<MaybePoison<A1>> {
+                if (std::holds_alternative<typename MaybePoison<A0>::Pois>(
                         pov.v())) {
-                  return EOU_monad::template ret<MaybePoison<CraneA1>>(
-                      MaybePoison<CraneA1>::pois());
-                } else {
-                  const auto &[a] =
-                      std::get<typename MaybePoison<CraneA0>::NoPois>(pov.v());
-                  return k(a);
+                  return EOU_monad::template ret<MaybePoison<A1>>(
+                      MaybePoison<A1>::pois());
                 }
+                const auto &[a] =
+                    std::get<typename MaybePoison<A0>::NoPois>(pov.v());
+                return k(a);
               });
     }
   };
@@ -323,8 +310,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

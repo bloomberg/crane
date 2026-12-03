@@ -1,7 +1,6 @@
 #include "loopify_gap_mutual3.h"
 
 uint64_t LoopifyGapMutual3::rot_a(uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t k = n - 1;
     if (k == 0) {
@@ -18,7 +17,6 @@ uint64_t LoopifyGapMutual3::rot_a(uint64_t n) {
 }
 
 uint64_t LoopifyGapMutual3::rot_b(uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t k = n - 1;
     if (k == 0) {
@@ -35,7 +33,6 @@ uint64_t LoopifyGapMutual3::rot_b(uint64_t n) {
 }
 
 uint64_t LoopifyGapMutual3::rot_c(uint64_t n) {
-  // Tail recursion as a loop.
   while (n != 0) {
     uint64_t k = n - 1;
     if (k == 0) {

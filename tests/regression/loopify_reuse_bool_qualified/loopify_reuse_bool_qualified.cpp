@@ -3,7 +3,6 @@
 LoopifyReuseBoolQualified::lst
 LoopifyReuseBoolQualified::build(uint64_t n,
                                  LoopifyReuseBoolQualified::lst acc) {
-  // Tail recursion as a loop.
   LoopifyReuseBoolQualified::lst cur_acc = std::move(acc);
   while (n != 0) {
     uint64_t m = n - 1;
@@ -15,7 +14,7 @@ LoopifyReuseBoolQualified::build(uint64_t n,
 
 uint64_t
 LoopifyReuseBoolQualified::sum(const LoopifyReuseBoolQualified::lst &l) {
-  // Explicit stack for the non-tail recursion of sum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyReuseBoolQualified::lst *l;
   };
@@ -31,9 +30,8 @@ LoopifyReuseBoolQualified::sum(const LoopifyReuseBoolQualified::lst &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyReuseBoolQualified::lst &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const LoopifyReuseBoolQualified::lst &l = *l_ptr;
       if (std::holds_alternative<LoopifyReuseBoolQualified::lst::Nil>(l.v())) {
         _result = 0;
       } else {
@@ -61,24 +59,19 @@ LoopifyReuseBoolQualified::incr(LoopifyReuseBoolQualified::lst l) {
       crane::rc<LoopifyReuseBoolQualified::lst>();
   bool _uniq = true;
   const LoopifyReuseBoolQualified::lst *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<LoopifyReuseBoolQualified::lst::Nil>(cur_l->v())) {
-      *_write = crane::make_rc<LoopifyReuseBoolQualified::lst>(lst::nil());
-      break;
-    } else {
-      const auto &[x, t] =
-          std::get<LoopifyReuseBoolQualified::lst::Cons>(cur_l->v());
-      auto _rs = crane::reuse_step(_own, _uniq, t);
-      *_write = crane::make_rc_reusing_unchecked(
-          std::move(_rs.token),
-          LoopifyReuseBoolQualified::lst::Cons(x + 1, nullptr));
-      _write =
-          &std::get<LoopifyReuseBoolQualified::lst::Cons>((*_write)->v_mut()).a1;
-      _own = std::move(_rs.next);
-      cur_l = _own.get();
-      continue;
-    }
+  while (const auto *c =
+             std::get_if<LoopifyReuseBoolQualified::lst::Cons>(&cur_l->v())) {
+    const auto &[x, t] = *c;
+    auto _rs = crane::reuse_step(_own, _uniq, t);
+    *_write = crane::make_rc_reusing_unchecked(
+        std::move(_rs.token),
+        LoopifyReuseBoolQualified::lst::Cons(x + 1, nullptr));
+    _write =
+        &std::get<LoopifyReuseBoolQualified::lst::Cons>((*_write)->v_mut()).a1;
+    _own = std::move(_rs.next);
+    cur_l = _own.get();
   }
+  *_write = crane::make_rc<LoopifyReuseBoolQualified::lst>(lst::nil());
   return std::move(*_head);
 }
 

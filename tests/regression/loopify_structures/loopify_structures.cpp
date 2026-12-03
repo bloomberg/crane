@@ -2,7 +2,7 @@
 
 uint64_t LoopifyStructures::sum_nested_list_fuel(
     uint64_t fuel, const List<LoopifyStructures::nested> &l) {
-  // Explicit stack for the non-tail recursion of sum_nested_list_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyStructures::nested> *l;
     uint64_t fuel;
@@ -30,9 +30,9 @@ uint64_t LoopifyStructures::sum_nested_list_fuel(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr, fuel] = std::move(std::get<_call>(_popped));
+      const List<LoopifyStructures::nested> &l = *std::get<_call>(_popped).l;
+      auto [_, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<LoopifyStructures::nested> &l = *l_ptr;
       if (fuel == 0) {
         _result = 0;
       } else {
@@ -62,10 +62,11 @@ uint64_t LoopifyStructures::sum_nested_list_fuel(
       _result = x + _result;
     } else if (std::holds_alternative<_after_first_sum_nested_list_fuel>(
                    _popped)) {
-      auto [f, rest_ptr] =
+      const List<LoopifyStructures::nested> &rest =
+          *std::get<_after_first_sum_nested_list_fuel>(_popped).rest;
+      auto [f, _] =
           std::move(std::get<_after_first_sum_nested_list_fuel>(_popped));
       _stack.pop_back();
-      const List<LoopifyStructures::nested> &rest = *rest_ptr;
       _stack.emplace_back(_after_second_sum_nested_list_fuel{_result});
       _stack.emplace_back(_call{&rest, f});
     } else {
@@ -80,7 +81,7 @@ uint64_t LoopifyStructures::sum_nested_list_fuel(
 
 uint64_t LoopifyStructures::depth_nested_list_fuel(
     uint64_t fuel, const List<LoopifyStructures::nested> &l) {
-  // Explicit stack for the non-tail recursion of depth_nested_list_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyStructures::nested> *l;
     uint64_t fuel;
@@ -106,9 +107,9 @@ uint64_t LoopifyStructures::depth_nested_list_fuel(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr, fuel] = std::move(std::get<_call>(_popped));
+      const List<LoopifyStructures::nested> &l = *std::get<_call>(_popped).l;
+      auto [_, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<LoopifyStructures::nested> &l = *l_ptr;
       if (fuel == 0) {
         _result = 0;
       } else {
@@ -140,10 +141,11 @@ uint64_t LoopifyStructures::depth_nested_list_fuel(
       }
     } else if (std::holds_alternative<_after_first_depth_nested_list_fuel>(
                    _popped)) {
-      auto [f, rest_ptr] =
+      const List<LoopifyStructures::nested> &rest =
+          *std::get<_after_first_depth_nested_list_fuel>(_popped).rest;
+      auto [f, _] =
           std::move(std::get<_after_first_depth_nested_list_fuel>(_popped));
       _stack.pop_back();
-      const List<LoopifyStructures::nested> &rest = *rest_ptr;
       uint64_t d = _result + 1;
       _stack.emplace_back(_after_second_depth_nested_list_fuel{d});
       _stack.emplace_back(_call{&rest, f});
@@ -164,7 +166,7 @@ uint64_t LoopifyStructures::depth_nested_list_fuel(
 
 List<uint64_t> LoopifyStructures::flatten_nested_list_fuel(
     uint64_t fuel, const List<LoopifyStructures::nested> &l) {
-  // Explicit stack for the non-tail recursion of flatten_nested_list_fuel.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<LoopifyStructures::nested> *l;
     uint64_t fuel;
@@ -192,9 +194,9 @@ List<uint64_t> LoopifyStructures::flatten_nested_list_fuel(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr, fuel] = std::move(std::get<_call>(_popped));
+      const List<LoopifyStructures::nested> &l = *std::get<_call>(_popped).l;
+      auto [_, fuel] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const List<LoopifyStructures::nested> &l = *l_ptr;
       if (fuel == 0) {
         _result = List<uint64_t>::nil();
       } else {
@@ -224,10 +226,11 @@ List<uint64_t> LoopifyStructures::flatten_nested_list_fuel(
       _result = List<uint64_t>::cons(x, std::move(_result));
     } else if (std::holds_alternative<_after_first_flatten_nested_list_fuel>(
                    _popped)) {
-      auto [f, rest_ptr] =
+      const List<LoopifyStructures::nested> &rest =
+          *std::get<_after_first_flatten_nested_list_fuel>(_popped).rest;
+      auto [f, _] =
           std::move(std::get<_after_first_flatten_nested_list_fuel>(_popped));
       _stack.pop_back();
-      const List<LoopifyStructures::nested> &rest = *rest_ptr;
       _stack.emplace_back(
           _after_second_flatten_nested_list_fuel{std::move(_result)});
       _stack.emplace_back(_call{&rest, f});
@@ -243,19 +246,15 @@ List<uint64_t> LoopifyStructures::flatten_nested_list_fuel(
 
 std::optional<uint64_t>
 LoopifyStructures::find_first_some(const List<std::optional<uint64_t>> &l) {
-  // Tail recursion as a loop.
   const List<std::optional<uint64_t>> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<List<std::optional<uint64_t>>::Nil>(cur_l->v())) {
-      return std::optional<uint64_t>();
-    } else {
-      const auto &[x, xs] =
-          std::get<List<std::optional<uint64_t>>::Cons>(cur_l->v());
-      if (x.has_value()) {
-        const uint64_t &v = *x;
-        return std::make_optional<uint64_t>(v);
-      }
-      cur_l = xs.get();
+  while (const auto *c =
+             std::get_if<List<std::optional<uint64_t>>::Cons>(&cur_l->v())) {
+    const auto &[x, xs] = *c;
+    if (x.has_value()) {
+      const uint64_t &v = *x;
+      return std::make_optional<uint64_t>(v);
     }
+    cur_l = xs.get();
   }
+  return std::optional<uint64_t>();
 }

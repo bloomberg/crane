@@ -10,9 +10,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -69,7 +69,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -133,16 +133,15 @@ struct PString {
   static std::string nat_to_string(const Nat &n);
   static int32_t nat_to_int(const Nat &n);
 
-  template <typename A, typename F0>
-    requires std::is_invocable_r_v<std::string, F0 &, const A &>
-  static std::string list_to_string(F0 &&p, const List<A> &l) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<std::string, F &, const A &>
+  static std::string list_to_string(F &&p, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return "[]";
-    } else {
-      const auto &[y, l_] = std::get<typename List<A>::Cons>(l.v());
-      return ((p(y) + std::string("::")).substr(0, 16777211) +
-              list_to_string<A>(p, *l_))
-                 .substr(0, 16777211);
     }
+    const auto &[y, l_] = std::get<typename List<A>::Cons>(l.v());
+    return ((p(y) + "::").substr(0, 16777211) +
+            list_to_string<A>(p, *l_))
+        .substr(0, 16777211);
   }
 };

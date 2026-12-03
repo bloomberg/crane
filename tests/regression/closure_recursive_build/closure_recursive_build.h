@@ -70,18 +70,17 @@ struct ClosureRecursiveBuild {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P fn_list_rect(P f, F1 &&f0, const fn_list &f1) {
+  template <typename P, typename F>
+  static P fn_list_rect(P f, F &&f0, const fn_list &f1) {
     if (std::holds_alternative<fn_list::FNil>(f1.v())) {
       return f;
-    } else {
-      const auto &[n, f2] = std::get<fn_list::FCons>(f1.v());
-      return f0(n, *f2, fn_list_rect<P>(std::move(f), f0, *f2));
     }
+    const auto &[n, f2] = std::get<fn_list::FCons>(f1.v());
+    return f0(n, *f2, fn_list_rect<P>(std::move(f), f0, *f2));
   }
 
-  template <typename P, typename F1>
-  static P fn_list_rec(P f, F1 &&f0, const fn_list &f1) {
+  template <typename P, typename F>
+  static P fn_list_rec(P f, F &&f0, const fn_list &f1) {
     return fn_list_rect<P>(std::move(f), f0, f1);
   }
 
@@ -90,8 +89,8 @@ struct ClosureRecursiveBuild {
   ///
   /// BUG HYPOTHESIS: Each `adder` captures @p n from its stack frame by `&`.
   /// The closures are stored in `FCons` constructors. After
-  /// ClosureRecursiveBuild::build_adders returns, all intermediate stack frames
-  /// are gone, and every closure holds a dangling reference.
+  /// `ClosureRecursiveBuild::build_adders` returns, all intermediate stack
+  /// frames are gone, and every closure holds a dangling reference.
   static fn_list build_adders(uint64_t n);
   static uint64_t apply_first(const fn_list &fl, uint64_t x);
   static uint64_t apply_all_sum(const fn_list &fl, uint64_t x);

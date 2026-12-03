@@ -6,7 +6,9 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -15,7 +17,7 @@ struct Nat {
   static bool even(uint64_t n);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -43,6 +45,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -75,24 +85,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -180,9 +180,9 @@ struct CPS {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-  static P tree_rect(F0 &&f, F1 &&f0, const tree &t) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P tree_rect(F &&f, G &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       const auto &[n] = std::get<tree::Leaf>(t.v());
       return f(n);
@@ -192,8 +192,8 @@ struct CPS {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P tree_rec(F0 &&f, F1 &&f0, const tree &t) {
+  template <typename P, typename F, typename G>
+  static P tree_rec(F &&f, G &&f0, const tree &t) {
     return tree_rect<P>(f, f0, t);
   }
 
@@ -204,29 +204,15 @@ struct CPS {
                           const crane::fn<uint64_t(uint64_t)> &k);
   static uint64_t list_sum(const List<uint64_t> &l);
   static uint64_t
-  partition_cps(crane::fn<bool(uint64_t)> p, const List<uint64_t> &l,
-                crane::fn<uint64_t(List<uint64_t>, List<uint64_t>)> k);
+  partition_cps(const crane::fn<bool(uint64_t)> &p, const List<uint64_t> &l,
+                const crane::fn<uint64_t(List<uint64_t>, List<uint64_t>)> &k);
   static uint64_t count_evens(const List<uint64_t> &l);
   static inline const uint64_t test_fact_5 = factorial(5);
   static inline const uint64_t test_fib_7 = fibonacci(7);
   static inline const uint64_t test_tree = tree_sum(
-      tree::node(tree::node(tree::leaf(UINT64_C(1)), tree::leaf(UINT64_C(2))),
-                 tree::leaf(UINT64_C(3))));
-  static inline const uint64_t test_list_sum = list_sum(List<uint64_t>::cons(
-      UINT64_C(10), List<uint64_t>::cons(
-                        UINT64_C(20), List<uint64_t>::cons(
-                                          UINT64_C(30),
-                                          List<uint64_t>::nil()))));
-  static inline const uint64_t test_evens = count_evens(List<uint64_t>::cons(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(
-              UINT64_C(3),
-              List<uint64_t>::cons(
-                  UINT64_C(4),
-                  List<uint64_t>::cons(
-                      UINT64_C(5),
-                      List<uint64_t>::cons(UINT64_C(6),
-                                           List<uint64_t>::nil())))))));
+      tree::node(tree::node(tree::leaf(1), tree::leaf(2)), tree::leaf(3)));
+  static inline const uint64_t test_list_sum =
+      list_sum(List<uint64_t>::of({10, 20, 30}));
+  static inline const uint64_t test_evens =
+      count_evens(List<uint64_t>::of({1, 2, 3, 4, 5, 6}));
 };

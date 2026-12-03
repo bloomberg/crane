@@ -8,9 +8,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -68,10 +68,10 @@ public:
 };
 
 struct GadtEvalBranchType {
-  /// A type-indexed GadtEvalBranchType::expr evaluated recursively. Each branch
-  /// of GadtEvalBranchType::eval has a different result type, so no single C++
-  /// return type serves them all: the result is erased to `std::any` and
-  /// recovered at each use.
+  /// A type-indexed `GadtEvalBranchType::expr` evaluated recursively. Each
+  /// branch of `GadtEvalBranchType::eval` has a different result type, so no
+  /// single C++ return type serves them all: the result is erased to `std::any`
+  /// and recovered at each use.
   struct expr {
     // TYPES
     struct Lit {

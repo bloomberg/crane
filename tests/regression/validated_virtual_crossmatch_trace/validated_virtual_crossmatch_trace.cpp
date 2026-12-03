@@ -50,10 +50,7 @@ bool ValidatedVirtualCrossmatchTraceCase::hla_allele_eq_dec(
   ValidatedVirtualCrossmatchTraceCase::HLALocus hla_locus1 = y.hla_locus;
   uint64_t hla_group1 = y.hla_group;
   if (hla_locus_eq_dec(hla_locus0, hla_locus1)) {
-    if (hla_group0 == hla_group1) {
-      return true;
-    }
-    return false;
+    return hla_group0 == hla_group1;
   }
   return false;
 }
@@ -61,10 +58,7 @@ bool ValidatedVirtualCrossmatchTraceCase::hla_allele_eq_dec(
 bool ValidatedVirtualCrossmatchTraceCase::hla_allele_eqb(
     const ValidatedVirtualCrossmatchTraceCase::HLAAllele &x,
     const ValidatedVirtualCrossmatchTraceCase::HLAAllele &y) {
-  if (hla_allele_eq_dec(x, y)) {
-    return true;
-  }
-  return false;
+  return hla_allele_eq_dec(x, y);
 }
 
 bool ValidatedVirtualCrossmatchTraceCase::epitope_eq_dec(
@@ -80,10 +74,7 @@ bool ValidatedVirtualCrossmatchTraceCase::epitope_eq_dec(
   bool epitope_immunogenic1 = y.epitope_immunogenic;
   if (epitope_id0 == epitope_id1) {
     if (hla_locus_eq_dec(epitope_locus0, epitope_locus1)) {
-      if (Bool::bool_dec(epitope_immunogenic0, epitope_immunogenic1)) {
-        return true;
-      }
-      return false;
+      return Bool::bool_dec(epitope_immunogenic0, epitope_immunogenic1);
     }
     return false;
   }
@@ -93,10 +84,7 @@ bool ValidatedVirtualCrossmatchTraceCase::epitope_eq_dec(
 bool ValidatedVirtualCrossmatchTraceCase::epitope_eqb(
     const ValidatedVirtualCrossmatchTraceCase::HLAEpitope &x,
     const ValidatedVirtualCrossmatchTraceCase::HLAEpitope &y) {
-  if (epitope_eq_dec(x, y)) {
-    return true;
-  }
-  return false;
+  return epitope_eq_dec(x, y);
 }
 
 List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>
@@ -216,18 +204,17 @@ ValidatedVirtualCrossmatchTraceCase::epitope_dedup(
   if (std::holds_alternative<
           List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::Nil>(l.v())) {
     return List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::nil();
-  } else {
-    const auto &[x, xs] =
-        std::get<List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::Cons>(
-            l.v());
-    const List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope> &xs_value = *xs;
-    return xs_value.existsb(
-        [=, x = x](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0)
-            -> bool { return epitope_eqb(x, _x0); })
-        ? epitope_dedup(xs_value)
-        : List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
-              x, epitope_dedup(xs_value));
   }
+  const auto &[x, xs] =
+      std::get<List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::Cons>(
+          l.v());
+  return xs->existsb(
+      [=, x = x](ValidatedVirtualCrossmatchTraceCase::HLAEpitope _x0) -> bool {
+        return epitope_eqb(x, _x0);
+      })
+      ? epitope_dedup(*xs)
+      : List<ValidatedVirtualCrossmatchTraceCase::HLAEpitope>::cons(
+            x, epitope_dedup(*xs));
 }
 
 bool ValidatedVirtualCrossmatchTraceCase::mfi_config_valid(
@@ -431,13 +418,7 @@ bool ValidatedVirtualCrossmatchTraceCase::risk_acceptable(
 
 bool Bool::bool_dec(bool b1, bool b2) {
   if (b1) {
-    if (b2) {
-      return true;
-    }
-    return false;
+    return b2;
   }
-  if (b2) {
-    return false;
-  }
-  return true;
+  return !b2;
 }

@@ -9,7 +9,7 @@
 /// std::any_cast\<Sum1\<std::any, std::any, std::any\>\>(a00); ...
 /// std::get\<typename Sum1\<std::any, std::any, std::any\>::Inr1\>(_sv1.v())
 /// ... ... a01.v() ... // a01 : std::any Diagnostic: error: no member named 'v'
-/// in 'std::any'
+/// in 'std::any'.
 ///
 /// Reduced from Vellvm, `Semantics/Denotation.v:834` `exc_of_event` (nine
 /// levels: <tt>inr1 (inr1 \.\.\. (inl1 (LLVMExc x))))</tt>) over the
@@ -24,9 +24,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -83,28 +83,21 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Tail recursion as a loop.
     const Nat *cur = this;
     const Nat *cur_m = &m;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<Nat::O>(_sv.v())) {
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[n_] = std::get<Nat::S>(_sv.v());
-        if (std::holds_alternative<Nat::O>(cur_m->v())) {
-          return false;
-        } else {
-          const auto &[m_] = std::get<Nat::S>(cur_m->v());
-          cur = n_.get();
-          cur_m = m_.get();
-        }
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
@@ -136,16 +129,15 @@ public:
 
   explicit Sum1(Inr1 _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  Sum1(const Sum1<CraneU0, CraneU1, CraneU2> &_other)
+  template <typename U0, typename U1, typename U2>
+  Sum1(const Sum1<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename Sum1<CraneU0, CraneU1, CraneU2>::Inl1>(_other.v())) {
+          if (std::holds_alternative<typename Sum1<U0, U1, U2>::Inl1>(
+                  _other.v())) {
             const auto &[a0] =
-                std::get<typename Sum1<CraneU0, CraneU1, CraneU2>::Inl1>(
-                    _other.v());
+                std::get<typename Sum1<U0, U1, U2>::Inl1>(_other.v());
             return Inl1{[&]() -> E1 {
-              if constexpr (crane_convertible<E1, const CraneU0 &>) {
+              if constexpr (crane_convertible<E1, const U0 &>) {
                 return crane_convert<E1>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -154,10 +146,9 @@ public:
             }()};
           } else {
             const auto &[a0] =
-                std::get<typename Sum1<CraneU0, CraneU1, CraneU2>::Inr1>(
-                    _other.v());
+                std::get<typename Sum1<U0, U1, U2>::Inr1>(_other.v());
             return Inr1{[&]() -> E2 {
-              if constexpr (crane_convertible<E2, const CraneU1 &>) {
+              if constexpr (crane_convertible<E2, const U1 &>) {
                 return crane_convert<E2>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -221,50 +212,43 @@ struct DeepSum1Match {
                  crane::obj>,
             X>::Inl1>(e.v())) {
       return std::optional<Nat>();
-    } else {
-      const auto &[s] = std::get<typename Sum1<
-          E1, Sum1<E2, Sum1<E3, Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>,
-                            crane::obj>,
-                   crane::obj>,
-          X>::Inr1>(e.v());
-      if (std::holds_alternative<
-              Sum1<E2, Sum1<E3, Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>,
-                            crane::obj>,
-                   crane::obj>::Inl1>(s.v())) {
-        return std::optional<Nat>();
-      } else {
-        const auto &[s0] = std::get<
+    }
+    const auto &[s] = std::get<typename Sum1<
+        E1, Sum1<E2, Sum1<E3, Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>,
+                          crane::obj>,
+                 crane::obj>,
+        X>::Inr1>(e.v());
+    if (std::holds_alternative<
             Sum1<E2, Sum1<E3, Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>,
                           crane::obj>,
-                 crane::obj>::Inr1>(s.v());
-        if (std::holds_alternative<
-                Sum1<E3, Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>,
-                     crane::obj>::Inl1>(s0.v())) {
-          return std::optional<Nat>();
-        } else {
-          const auto &[s1] =
-              std::get<Sum1<E3, Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>,
-                            crane::obj>::Inr1>(s0.v());
-          if (std::holds_alternative<
-                  Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>::Inl1>(s1.v())) {
-            return std::optional<Nat>();
-          } else {
-            const auto &[s2] =
-                std::get<Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>::Inr1>(
-                    s1.v());
-            if (std::holds_alternative<Sum1<e5, E6, crane::obj>::Inl1>(s2.v())) {
-              const auto &[e0] =
-                  std::get<Sum1<e5, E6, crane::obj>::Inl1>(s2.v());
-              const auto &_sv4 = crane::any_cast<e5>(e0);
-              const auto &[n] = _sv4;
-              return std::make_optional<Nat>(n);
-            } else {
-              return std::optional<Nat>();
-            }
-          }
-        }
-      }
+                 crane::obj>::Inl1>(s.v())) {
+      return std::optional<Nat>();
     }
+    const auto &[s0] = std::get<
+        Sum1<E2, Sum1<E3, Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>,
+                      crane::obj>,
+             crane::obj>::Inr1>(s.v());
+    if (std::holds_alternative<
+            Sum1<E3, Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>,
+                 crane::obj>::Inl1>(s0.v())) {
+      return std::optional<Nat>();
+    }
+    const auto &[s1] =
+        std::get<Sum1<E3, Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>,
+                      crane::obj>::Inr1>(s0.v());
+    if (std::holds_alternative<
+            Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>::Inl1>(s1.v())) {
+      return std::optional<Nat>();
+    }
+    const auto &[s2] =
+        std::get<Sum1<E4, Sum1<e5, E6, crane::obj>, crane::obj>::Inr1>(s1.v());
+    if (std::holds_alternative<Sum1<e5, E6, crane::obj>::Inr1>(s2.v())) {
+      return std::optional<Nat>();
+    }
+    const auto &[e0] = std::get<Sum1<e5, E6, crane::obj>::Inl1>(s2.v());
+    const auto &_sv4 = crane::any_cast<e5>(e0);
+    const auto &[n] = _sv4;
+    return std::make_optional<Nat>(n);
   }
 
   static inline const bool is_three = []() -> bool {

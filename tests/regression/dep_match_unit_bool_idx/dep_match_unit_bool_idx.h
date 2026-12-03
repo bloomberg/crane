@@ -43,10 +43,10 @@ struct DepMatchUnitBoolIdx {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const bool &>
-  static P tagged_rect(F0 &&f, F1 &&f0, bool, const tagged &t) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const bool &>
+  static P tagged_rect(F &&f, G &&f0, bool, const tagged &t) {
     if (std::holds_alternative<tagged::TA>(t.v())) {
       const auto &[n] = std::get<tagged::TA>(t.v());
       return f(n);
@@ -56,11 +56,11 @@ struct DepMatchUnitBoolIdx {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P tagged_rec(F0 &&f, F1 &&f0, bool _x, const tagged &t) {
+  template <typename P, typename F, typename G>
+  static P tagged_rec(F &&f, G &&f0, bool _x, const tagged &t) {
     return tagged_rect<P>(f, f0, _x, t);
   }
 
   static uint64_t get(const tagged &t);
-  static inline const uint64_t go = get(tagged::ta(UINT64_C(5)));
+  static inline const uint64_t go = get(tagged::ta(5));
 };

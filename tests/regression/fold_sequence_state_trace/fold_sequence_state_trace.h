@@ -6,12 +6,14 @@
 #include <crane_real.h>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -39,6 +41,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -71,24 +81,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -116,13 +116,13 @@ struct FoldSequenceStateTraceCase {
       return l;
     }
 
-    template <typename P, typename F0> P Fold_rec(F0 &&f) const {
+    template <typename P, typename F> P Fold_rec(F &&f) const {
       return this->template Fold_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const Line &>
-    P Fold_rect(F0 &&f) const {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const Line &>
+    P Fold_rect(F &&f) const {
       const auto &[l] = *this;
       return f(l);
     }
@@ -199,27 +199,27 @@ struct FoldSequenceStateTraceCase {
     const variant_t &v() const { return v_; }
 
     Line execute_fold_step() const {
-      if (std::holds_alternative<FoldStep::FS_O1>(this->v())) {
-        const auto &[p1, p2] = std::get<FoldStep::FS_O1>(this->v());
+      if (std::holds_alternative<FS_O1>(this->v())) {
+        const auto &[p1, p2] = std::get<FS_O1>(this->v());
         return fold_O1(p1, p2).fold_line();
-      } else if (std::holds_alternative<FoldStep::FS_O2>(this->v())) {
-        const auto &[p1, p2] = std::get<FoldStep::FS_O2>(this->v());
+      } else if (std::holds_alternative<FS_O2>(this->v())) {
+        const auto &[p1, p2] = std::get<FS_O2>(this->v());
         return fold_O2(p1, p2).fold_line();
       } else {
-        const auto &[p, l] = std::get<FoldStep::FS_O4>(this->v());
+        const auto &[p, l] = std::get<FS_O4>(this->v());
         return fold_O4(p, l).fold_line();
       }
     }
   };
 
-  template <typename P, typename F0, typename F1, typename F2>
-    requires std::is_invocable_r_v<P, F0 &, const std::pair<Real, Real> &,
+  template <typename P, typename F, typename G, typename H>
+    requires std::is_invocable_r_v<P, F &, const std::pair<Real, Real> &,
                                    const std::pair<Real, Real> &> &&
-             std::is_invocable_r_v<P, F1 &, const std::pair<Real, Real> &,
+             std::is_invocable_r_v<P, G &, const std::pair<Real, Real> &,
                                    const std::pair<Real, Real> &> &&
-             std::is_invocable_r_v<P, F2 &, const std::pair<Real, Real> &,
+             std::is_invocable_r_v<P, H &, const std::pair<Real, Real> &,
                                    const Line &>
-  static P FoldStep_rect(F0 &&f, F1 &&f0, F2 &&f1, const FoldStep &f2) {
+  static P FoldStep_rect(F &&f, G &&f0, H &&f1, const FoldStep &f2) {
     if (std::holds_alternative<FoldStep::FS_O1>(f2.v())) {
       const auto &[p, p0] = std::get<FoldStep::FS_O1>(f2.v());
       return f(p, p0);
@@ -232,8 +232,8 @@ struct FoldSequenceStateTraceCase {
     }
   }
 
-  template <typename P, typename F0, typename F1, typename F2>
-  static P FoldStep_rec(F0 &&f, F1 &&f0, F2 &&f1, const FoldStep &f2) {
+  template <typename P, typename F, typename G, typename H>
+  static P FoldStep_rec(F &&f, G &&f0, H &&f1, const FoldStep &f2) {
     return FoldStep_rect<P>(f, f0, f1, f2);
   }
 
@@ -254,13 +254,10 @@ struct FoldSequenceStateTraceCase {
                                              const FoldStep &step);
   static ConstructionState execute_sequence(ConstructionState st,
                                             const List<FoldStep> &seq);
-  [[gnu::used]] static inline const FoldSequence sample_sequence = List<
-      FoldStep>::cons(
-      FoldStep::fs_o1(point_O, point_diag),
-      List<FoldStep>::cons(
-          FoldStep::fs_o2(point_O, point_X),
-          List<FoldStep>::cons(FoldStep::fs_o4(point_diag, line_xaxis),
-                               List<FoldStep>::nil())));
+  [[gnu::used]] static inline const FoldSequence sample_sequence =
+      List<FoldStep>::of({FoldStep::fs_o1(point_O, point_diag),
+                          FoldStep::fs_o2(point_O, point_X),
+                          FoldStep::fs_o4(point_diag, line_xaxis)});
   static inline const ConstructionState sample_final_state =
       execute_sequence(initial_state, sample_sequence);
   static uint64_t line_count_after_sample_sequence(ConstructionState st);

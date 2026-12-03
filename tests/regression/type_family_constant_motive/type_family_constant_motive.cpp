@@ -4,12 +4,7 @@ bool Nat::Private_Dec::max_dec(uint64_t n, uint64_t m) {
   return max_case<bool>(
       n,
       m,
-      [](uint64_t, uint64_t, bool h0) -> bool {
-        if (h0) {
-          return true;
-        }
-        return false;
-      },
+      [](uint64_t, uint64_t, bool h0) -> bool { return h0; },
       true,
       false);
 }

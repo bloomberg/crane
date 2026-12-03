@@ -17,7 +17,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -79,7 +79,7 @@ public:
   template <typename T1> List<T1> concat() const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of concat.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -97,12 +97,11 @@ public:
       if (std::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<List<T1>>::Nil>(_sv.v())) {
+        if (std::holds_alternative<typename List<List<T1>>::Nil>(_self->v())) {
           _result = List<T1>::nil();
         } else {
           const auto &[x, l0] =
-              std::get<typename List<List<T1>>::Cons>(_sv.v());
+              std::get<typename List<List<T1>>::Cons>(_self->v());
           _stack.emplace_back(_after_concat{x});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -115,31 +114,25 @@ public:
     return _result;
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -148,26 +141,22 @@ struct LiftedLocalFixLoopify {
   template <typename T1>
   static uint64_t total_length_crane_len(const List<T1> xs,
                                          const uint64_t acc) {
-    // Tail recursion as a loop.
     uint64_t cur_acc = acc;
     const List<T1> *cur_xs = &xs;
-    while (true) {
-      if (std::holds_alternative<typename List<T1>::Nil>(cur_xs->v())) {
-        return cur_acc;
-      } else {
-        const auto &[_, t] = std::get<typename List<T1>::Cons>(cur_xs->v());
-        ++cur_acc;
-        cur_xs = t.get();
-      }
+    while (const auto *c = std::get_if<typename List<T1>::Cons>(&cur_xs->v())) {
+      const auto &[_, t] = *c;
+      ++cur_acc;
+      cur_xs = t.get();
     }
+    return cur_acc;
   }
 
   static uint64_t total_length(const List<List<uint64_t>> &l);
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, T1 &>
-  static uint64_t weighted_crane_sum_all(F0 &&w, const List<T1> xs) {
-    // Explicit stack for the non-tail recursion of weighted_crane_sum_all.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, T1 &>
+  static uint64_t weighted_crane_sum_all(F &&w, const List<T1> xs) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<T1> *xs;
     };
@@ -183,9 +172,8 @@ struct LiftedLocalFixLoopify {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [xs_ptr] = std::move(std::get<_call>(_popped));
+        const List<T1> &xs = *std::get<_call>(_popped).xs;
         _stack.pop_back();
-        const List<T1> &xs = *xs_ptr;
         if (std::holds_alternative<typename List<T1>::Nil>(xs.v())) {
           _result = 0;
         } else {

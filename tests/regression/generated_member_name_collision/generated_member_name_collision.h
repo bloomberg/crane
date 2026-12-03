@@ -33,14 +33,13 @@ struct GeneratedMemberNameCollision {
       return a + b0;
     }
 
-    template <typename P, typename F0> P boxed_rec(F0 &&f) const {
+    template <typename P, typename F> P boxed_rec(F &&f) const {
       return this->template boxed_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
-                                     const uint64_t &>
-    P boxed_rect(F0 &&f) const {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
+    P boxed_rect(F &&f) const {
       const auto &[clone, v_mut] = *this;
       return f(clone, v_mut);
     }
@@ -61,19 +60,18 @@ struct GeneratedMemberNameCollision {
       return n;
     }
 
-    template <typename P, typename F0> P clone_rec(F0 &&f) const {
+    template <typename P, typename F> P clone_rec(F &&f) const {
       return this->template clone_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    P clone_rect(F0 &&f) const {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    P clone_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
   };
 
-  static inline const uint64_t boxed_sum =
-      boxed::box(UINT64_C(1), UINT64_C(2)).unbox();
-  static inline const uint64_t clone_val = clone0::dup(UINT64_C(4)).undup();
+  static inline const uint64_t boxed_sum = boxed::box(1, 2).unbox();
+  static inline const uint64_t clone_val = clone0::dup(4).undup();
 };

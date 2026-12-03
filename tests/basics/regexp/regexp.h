@@ -7,12 +7,14 @@
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -40,6 +42,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -75,7 +85,7 @@ public:
 struct Matcher {
   static bool char_eq(int64_t x, int64_t y);
 
-  /// Regular expression abstract syntax
+  /// Regular expression abstract syntax.
   struct regexp {
     // TYPES
     struct Any {};
@@ -227,9 +237,9 @@ struct Matcher {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1, typename F3, typename F4, typename F6>
-    requires std::is_invocable_r_v<P, F1 &, const int64_t &>
-  static P regexp_rect(P f, F1 &&f0, P f1, F3 &&f2, F4 &&f3, P f4, F6 &&f5,
+  template <typename P, typename F, typename G, typename H, typename I>
+    requires std::is_invocable_r_v<P, F &, const int64_t &>
+  static P regexp_rect(P f, F &&f0, P f1, G &&f2, H &&f3, P f4, I &&f5,
                        const regexp &r) {
     if (std::holds_alternative<regexp::Any>(r.v())) {
       return f;
@@ -255,8 +265,8 @@ struct Matcher {
     }
   }
 
-  template <typename P, typename F1, typename F3, typename F4, typename F6>
-  static P regexp_rec(P f, F1 &&f0, P f1, F3 &&f2, F4 &&f3, P f4, F6 &&f5,
+  template <typename P, typename F, typename G, typename H, typename I>
+  static P regexp_rec(P f, F &&f0, P f1, G &&f2, H &&f3, P f4, I &&f5,
                       const regexp &r) {
     return regexp_rect<P>(std::move(f), f0, std::move(f1), f2, f3,
                           std::move(f4), f5, r);
@@ -290,10 +300,8 @@ struct Matcher {
       INT64_C(0), List<int64_t>::cons(INT64_C(1), List<int64_t>::nil()));
   static inline const List<int64_t> s2 =
       List<int64_t>::cons(INT64_C(1), List<int64_t>::nil());
-  static inline const List<int64_t> s3 = List<int64_t>::cons(
-      INT64_C(0), List<int64_t>::cons(
-                      INT64_C(0),
-                      List<int64_t>::cons(INT64_C(1), List<int64_t>::nil())));
+  static inline const List<int64_t> s3 =
+      List<int64_t>::of({INT64_C(0), INT64_C(0), INT64_C(1)});
   static inline const List<int64_t> s4 =
       List<int64_t>::cons(INT64_C(0), List<int64_t>::nil());
 };

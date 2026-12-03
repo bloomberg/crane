@@ -9,7 +9,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -111,11 +111,11 @@ struct NoMappingEventProbe {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &,
                                    const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &, const uint64_t &>
-  static P reproE_rect(F0 &&f, F1 &&f0, const reproE &r) {
+             std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
+  static P reproE_rect(F &&f, G &&f0, const reproE &r) {
     if (std::holds_alternative<reproE::Hidden>(r.v())) {
       const auto &[n, n0] = std::get<reproE::Hidden>(r.v());
       return f(n, n0);
@@ -125,8 +125,8 @@ struct NoMappingEventProbe {
     }
   }
 
-  template <typename P, typename F0, typename F1>
-  static P reproE_rec(F0 &&f, F1 &&f0, const reproE &r) {
+  template <typename P, typename F, typename G>
+  static P reproE_rec(F &&f, G &&f0, const reproE &r) {
     return reproE_rect<P>(f, f0, r);
   }
 

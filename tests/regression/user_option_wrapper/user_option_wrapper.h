@@ -42,19 +42,18 @@ struct UserOptionWrapper {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 opt_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 opt_rec(T1 f, F &&f0) const {
       return this->template opt_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1>
-      requires std::is_invocable_r_v<T1, F1 &, const A &>
-    T1 opt_rect(T1 f, F1 &&f0) const {
-      if (std::holds_alternative<typename opt<A>::Non>(this->v())) {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &>
+    T1 opt_rect(T1 f, F &&f0) const {
+      if (std::holds_alternative<Non>(this->v())) {
         return f;
-      } else {
-        const auto &[a] = std::get<typename opt<A>::So>(this->v());
-        return f0(a);
       }
+      const auto &[a] = std::get<So>(this->v());
+      return f0(a);
     }
   };
 
@@ -120,15 +119,15 @@ struct UserOptionWrapper {
 
     t wrap(uint64_t k) const { return t::node(k, opt<t>::so(*this)); }
 
-    template <typename P, typename F0> P t_rec(F0 &&f) const {
+    template <typename P, typename F> P t_rec(F &&f) const {
       return this->template t_rect<P>(f);
     }
 
-    template <typename P, typename F0> P t_rect(F0 &&f) const {
-      const auto &[n, o] = std::get<t::Node>(this->v());
+    template <typename P, typename F> P t_rect(F &&f) const {
+      const auto &[n, o] = std::get<Node>(this->v());
       return f(n, *o);
     }
   };
 
-  static inline const t empty = t::node(UINT64_C(0), opt<t>::non());
+  static inline const t empty = t::node(0, opt<t>::non());
 };

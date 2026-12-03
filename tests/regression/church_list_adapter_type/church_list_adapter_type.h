@@ -10,13 +10,15 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -40,17 +42,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -66,6 +67,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -97,22 +106,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -120,61 +124,60 @@ struct ChurchListAdapterType {
   using church =
       crane::fn<crane::obj(crane::fn<crane::obj(crane::obj)>, crane::obj)>;
 
-  template <typename X, typename F0> static X c_zero(F0 &&, X x) { return x; }
+  template <typename X, typename F> static X c_zero(F &&, X x) { return x; }
 
-  template <typename X, typename F0, typename F1>
-    requires std::is_invocable_r_v<X, F1 &, X>
-  static X c_succ(F0 &&c, F1 &&f, const X &x) {
+  template <typename X, typename F, typename G>
+    requires std::is_invocable_r_v<X, G &, X>
+  static X c_succ(F &&c, G &&f, const X &x) {
     return f(c(std::type_identity<X>{}, f, x));
   }
 
-  template <typename F0> static uint64_t c_nat(F0 &&c) {
+  template <typename F> static uint64_t c_nat(F &&c) {
     return c(
         std::type_identity<uint64_t>{},
         [](uint64_t x) { return x + 1; },
         UINT64_C(0));
   }
 
-  template <typename X, typename F0>
-    requires std::is_invocable_r_v<X, F0 &, const X &>
-  static X cn(F0 &&f, const X &x) {
+  template <typename X, typename F>
+    requires std::is_invocable_r_v<X, F &, const X &>
+  static X cn(F &&f, const X &x) {
     return c_zero<X>(f, f(x));
   }
 
   static inline const uint64_t t_1 = []() {
-    return List<church>::cons(
-        [](auto &&a0, const auto &a1) -> decltype(auto) {
-          return c_zero<crane::obj>(std::forward<decltype(a0)>(a0),
-                                    crane_convert<crane::obj>(a1));
-        },
-        List<church>::cons(
-            [](auto &&a0, const auto &a1) -> decltype(auto) {
+    return List<church>::of({
+        [](auto &&a0, const auto &a1)
+             -> decltype(auto) {
+              return c_zero<crane::obj>(std::forward<decltype(a0)>(a0),
+                                        crane_convert<crane::obj>(a1));
+            },
+        [](auto &&a0, const auto &a1)
+             -> decltype(auto) {
               return cn<crane::obj>(std::forward<decltype(a0)>(a0),
                                     crane_convert<crane::obj>(a1));
             },
-            List<church>::cons(
-                []() {
-                  return []<typename T1>(crane::fn<T1(T1)> _x0, T1 _x1) -> T1 {
-                    return c_succ(
-                        []<typename X>(
-                            std::type_identity<X>,
-                            const std::type_identity_t<crane::fn<X(X)>> &x,
-                            const X &x0) -> X { return cn<X>(x, x0); },
-                        _x0,
-                        _x1);
-                  };
-                }(),
-                List<church>::nil())))
-               .template fold_left<uint64_t>(
-        [](uint64_t acc, church c) {
-          return acc * 3 + c_nat([=, c = std::move(c)]<typename X>(
-                               std::type_identity<X>,
+        []() {
+          return []<typename T1>(crane::fn<T1(T1)> _x0, T1 _x1) -> T1 {
+            return c_succ(
+                []<typename X>(std::type_identity<X>,
                                const std::type_identity_t<crane::fn<X(X)>> &x,
-                               const X &x0) -> X {
-                             return crane_any_cast<X>(
-                                 c(crane_erase_fn<crane::obj>(x), x0));
-                           });
-        },
-        UINT64_C(0));
+                               const X &x0) -> X { return cn<X>(x, x0); },
+                _x0,
+                _x1);
+          };
+        }()})
+        .template fold_left<uint64_t>(
+            [](uint64_t acc, const church &c) {
+              return acc * 3 +
+                     c_nat([=, c = c]<typename X>(
+                         std::type_identity<X>,
+                         const std::type_identity_t<crane::fn<X(X)>> &x,
+                         const X &x0) -> X {
+                       return crane_any_cast<X>(
+                           c(crane_erase_fn<crane::obj>(x), x0));
+                     });
+            },
+            UINT64_C(0));
   }();
 };

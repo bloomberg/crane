@@ -25,7 +25,7 @@ extern const crane::bake::image crane_baked_entries_a4d00e69f151;
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
   /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
@@ -34,7 +34,7 @@ struct String0 {
   static std::string append(const std::string &s1, std::string s2);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -71,12 +71,12 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of fold_right.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
@@ -94,11 +94,10 @@ public:
       if (crane::holds_alternative<_call>(_popped)) {
         auto [_self] = std::move(crane::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (crane::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
+          const auto &[b, l0] = crane::get<Cons>(_self->v());
           _stack.emplace_back(_after_fold_right{b});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -111,41 +110,33 @@ public:
     return _result;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     crane::shared_box<List<T1>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write =
-                        crane::shared_box<List<T1>>::make(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l0] = crane::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a), nullptr);
-        List<T1> &_node =
-            _write ? *(*_write =
-                           crane::shared_box<List<T1>>::make(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &crane::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        cur = l0.get();
-        continue;
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node = _write ? *(*_write = crane::shared_box<List<T1>>::make(
+                                       std::move(_cell)))
+                               : _root.emplace(std::move(_cell));
+      _write = &crane::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = crane::shared_box<List<T1>>::make(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
 struct BakedConstants {
-  template <typename A, typename P, typename F1>
-  static P vec_rect(P f, F1 &&f0, const crane::shared_array<A> &v) {
+  template <typename A, typename P, typename F>
+  static P vec_rect(P f, F &&f0, const crane::shared_array<A> &v) {
     if (v.empty()) {
       return f;
     }
@@ -154,8 +145,8 @@ struct BakedConstants {
     return f0(a, v0, vec_rect<A, P>(std::move(f), f0, v0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P vec_rec(P f, F1 &&f0, const crane::shared_array<A> &v) {
+  template <typename A, typename P, typename F>
+  static P vec_rec(P f, F &&f0, const crane::shared_array<A> &v) {
     return vec_rect<A, P>(std::move(f), f0, v);
   }
 
@@ -163,10 +154,9 @@ struct BakedConstants {
   static crane::shared_array<A> vec_of_list(const List<A> &l) {
     if (crane::holds_alternative<typename List<A>::Nil>(l.v())) {
       return crane::shared_array<A>{};
-    } else {
-      const auto &[x, xs] = crane::get<typename List<A>::Cons>(l.v());
-      return vec_of_list<A>(*xs).push_front(x);
     }
+    const auto &[x, xs] = crane::get<typename List<A>::Cons>(l.v());
+    return vec_of_list<A>(*xs).push_front(x);
   }
 
   struct tree {
@@ -207,18 +197,17 @@ struct BakedConstants {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree &t) {
     if (crane::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[l, x, r] = crane::get<tree::Node>(t.v());
-      return f0(*l, tree_rect<P>(f, f0, *l), x, *r, tree_rect<P>(f, f0, *r));
     }
+    const auto &[l, x, r] = crane::get<tree::Node>(t.v());
+    return f0(*l, tree_rect<P>(f, f0, *l), x, *r, tree_rect<P>(f, f0, *r));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree &t) {
     return tree_rect<P>(std::move(f), f0, t);
   }
 
@@ -266,9 +255,9 @@ struct BakedConstants {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct Cons_ {
+    template <typename S0 = stream> struct Cons_ {
       uint64_t hd;
-      CraneS0 tl;
+      S0 tl;
     };
 
     using Cons = Cons_<>;

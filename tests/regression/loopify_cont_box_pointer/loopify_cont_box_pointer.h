@@ -20,12 +20,12 @@
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers that starts at
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
   /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -62,22 +62,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = crane::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -122,7 +117,7 @@ struct LoopifyContBoxPointer {
     uint64_t sum() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of sum.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -146,11 +141,10 @@ struct LoopifyContBoxPointer {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[l, k, r] = crane::get<tree::Node>(_sv.v());
+            const auto &[l, k, r] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_sum{k, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -173,7 +167,7 @@ struct LoopifyContBoxPointer {
     tree insert(uint64_t k) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of insert.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -197,11 +191,10 @@ struct LoopifyContBoxPointer {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = tree::node(tree::leaf(), k, tree::leaf());
           } else {
-            const auto &[l, k_, r] = crane::get<tree::Node>(_sv.v());
+            const auto &[l, k_, r] = crane::get<Node>(_self->v());
             if (k < k_) {
               _stack.emplace_back(_after_insert{k_, r});
               _stack.emplace_back(_call{l.get()});
@@ -225,14 +218,14 @@ struct LoopifyContBoxPointer {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -260,11 +253,10 @@ struct LoopifyContBoxPointer {
         if (crane::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (crane::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (crane::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[t0, n, t1] = crane::get<tree::Node>(_sv.v());
+            const auto &[t0, n, t1] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
@@ -277,10 +269,10 @@ struct LoopifyContBoxPointer {
                                                       std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto [t0, n, t1_ptr, tree_rect_result] =
+          const tree &t1 = *crane::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
               std::move(crane::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &t1 = *t1_ptr;
           _result =
               f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
@@ -291,7 +283,7 @@ struct LoopifyContBoxPointer {
 
   static tree build(uint64_t n);
 
-  /// Read through a closure, which is what makes LoopifyContBoxPointer::sum a
+  /// Read through a closure, which is what makes `LoopifyContBoxPointer::sum` a
   /// method.
   struct reader {
     // DATA
@@ -310,19 +302,19 @@ struct LoopifyContBoxPointer {
       return f(x);
     }
 
-    template <typename P, typename F0> P reader_rec(F0 &&f) const {
+    template <typename P, typename F> P reader_rec(F &&f) const {
       return this->template reader_rect<P>(f);
     }
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &,
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P reader_rect(F0 &&f) const {
+    P reader_rect(F &&f) const {
       const auto &[n] = *this;
       return f(n);
     }
   };
 
   static reader read_with(tree t);
-  static inline const uint64_t total = read_with(build(20)).read(UINT64_C(0));
+  static inline const uint64_t total = read_with(build(20)).read(0);
 };

@@ -1,7 +1,7 @@
 #include "loopify_pair_option_child.h"
 
 uint64_t LoopifyPairOptionChild::sum(const LoopifyPairOptionChild::tree &t) {
-  // Explicit stack for the non-tail recursion of sum.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     LoopifyPairOptionChild::tree t;
   };
@@ -25,10 +25,11 @@ uint64_t LoopifyPairOptionChild::sum(const LoopifyPairOptionChild::tree &t) {
     if (std::holds_alternative<_call>(_popped)) {
       auto [t] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      if (std::holds_alternative<LoopifyPairOptionChild::tree::Leaf>(t.v_mut())) {
+      if (std::holds_alternative<LoopifyPairOptionChild::tree::Leaf>(t.v())) {
         _result = 0;
       } else {
-        auto &[l, p] = std::get<LoopifyPairOptionChild::tree::Node>(t.v_mut());
+        const auto &[l, p] =
+            std::get<LoopifyPairOptionChild::tree::Node>(t.v());
         const auto &[x, o] = *p;
         _stack.emplace_back(_after_first_sum{x, o});
         _stack.emplace_back(_call{*l});

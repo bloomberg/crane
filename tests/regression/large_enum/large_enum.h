@@ -177,11 +177,11 @@ struct LargeEnum {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F10>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F10 &, const uint64_t &>
-  static P tok_rect(F0 &&f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
-                    P f8, F10 &&f9, P f10, const tok &t) {
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &>
+  static P tok_rect(F &&f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7, P f8,
+                    G &&f9, P f10, const tok &t) {
     if (std::holds_alternative<tok::TNum>(t.v())) {
       const auto &[n] = std::get<tok::TNum>(t.v());
       return f(n);
@@ -211,9 +211,9 @@ struct LargeEnum {
     }
   }
 
-  template <typename P, typename F0, typename F10>
-  static P tok_rec(F0 &&f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7, P f8,
-                   F10 &&f9, P f10, const tok &t) {
+  template <typename P, typename F, typename G>
+  static P tok_rec(F &&f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7, P f8,
+                   G &&f9, P f10, const tok &t) {
     return tok_rect<P>(f, std::move(f0), std::move(f1), std::move(f2),
                        std::move(f3), std::move(f4), std::move(f5),
                        std::move(f6), std::move(f7), std::move(f8), f9,
@@ -228,12 +228,10 @@ struct LargeEnum {
   static inline const bool test_warm_blue = is_warm(Color::BLUE);
   static inline const bool test_neutral_black = is_neutral(Color::BLACK);
   static inline const bool test_neutral_red = is_neutral(Color::RED);
-  static inline const uint64_t test_tok_num =
-      tok_to_nat(tok::tnum(UINT64_C(42)));
+  static inline const uint64_t test_tok_num = tok_to_nat(tok::tnum(42));
   static inline const uint64_t test_tok_plus = tok_to_nat(tok::tplus());
-  static inline const uint64_t test_tok_ident =
-      tok_to_nat(tok::tident(UINT64_C(3)));
+  static inline const uint64_t test_tok_ident = tok_to_nat(tok::tident(3));
   static inline const uint64_t test_tok_eof = tok_to_nat(tok::teof());
   static inline const bool test_is_op_plus = is_operator(tok::tplus());
-  static inline const bool test_is_op_num = is_operator(tok::tnum(UINT64_C(0)));
+  static inline const bool test_is_op_num = is_operator(tok::tnum(0));
 };

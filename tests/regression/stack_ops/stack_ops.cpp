@@ -11,12 +11,7 @@ StackOps::pop_stack(const StackOps::state_basic &s) {
   }
 }
 
-bool StackOps::is_none(std::optional<uint64_t> o) {
-  if (o.has_value()) {
-    return false;
-  }
-  return true;
-}
+bool StackOps::is_none(std::optional<uint64_t> o) { return !o.has_value(); }
 
 uint64_t StackOps::option_or_zero(std::optional<uint64_t> o) {
   if (o.has_value()) {
@@ -45,16 +40,15 @@ StackOps::state_basic StackOps::push_stack(const StackOps::state_basic &s,
     return state_basic{List<uint64_t>::cons(addr, List<uint64_t>::nil())};
   } else {
     const auto &[x, l] = std::get<List<uint64_t>::Cons>(_sv.v());
-    auto &&_sv0 = *l;
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(l->v())) {
       return state_basic{List<uint64_t>::cons(
           addr, List<uint64_t>::cons(x, List<uint64_t>::nil()))};
-    } else {
-      const auto &[y, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-      return state_basic{List<uint64_t>::cons(
-          addr, List<uint64_t>::cons(
-                    x, List<uint64_t>::cons(y, List<uint64_t>::nil())))};
     }
+    const auto &[y, _] = std::get<List<uint64_t>::Cons>(l->v());
+    return state_basic{
+        List<uint64_t>::cons(
+            addr, List<uint64_t>::cons(
+                      x, List<uint64_t>::cons(y, List<uint64_t>::nil())))};
   }
 }
 
@@ -76,16 +70,14 @@ StackOps::state_basic StackOps::push_stack_cap(const StackOps::state_basic &s,
       return List<uint64_t>::cons(addr, List<uint64_t>::nil());
     } else {
       const auto &[a, l] = std::get<List<uint64_t>::Cons>(_sv.v());
-      auto &&_sv0 = *l;
-      if (std::holds_alternative<List<uint64_t>::Nil>(_sv0.v())) {
+      if (std::holds_alternative<List<uint64_t>::Nil>(l->v())) {
         return List<uint64_t>::cons(
             addr, List<uint64_t>::cons(a, List<uint64_t>::nil()));
-      } else {
-        const auto &[b, _] = std::get<List<uint64_t>::Cons>(_sv0.v());
-        return List<uint64_t>::cons(
-            addr, List<uint64_t>::cons(
-                      a, List<uint64_t>::cons(b, List<uint64_t>::nil())));
       }
+      const auto &[b, _] = std::get<List<uint64_t>::Cons>(l->v());
+      return List<uint64_t>::cons(
+          addr, List<uint64_t>::cons(
+                    a, List<uint64_t>::cons(b, List<uint64_t>::nil())));
     }
   }();
   return state_basic{std::move(new_stack)};

@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -75,19 +75,19 @@ struct BindTypeInference {
 
   static int64_t test1();
 
-  template <typename A, typename B, typename F1>
-    requires std::is_invocable_r_v<B, F1 &, A &&>
-  static B transform(const A &ma, F1 &&f) {
+  template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, A &&>
+  static B transform(const A &ma, F &&f) {
     A x = ma;
     return f(std::move(x));
   }
 
   static int64_t test2();
 
-  template <typename A, typename B, typename C, typename F1, typename F2>
-    requires std::is_invocable_r_v<B, F1 &, A &&> &&
-             std::is_invocable_r_v<C, F2 &, B &&>
-  static C nested(const A &a, F1 &&f, F2 &&g) {
+  template <typename A, typename B, typename C, typename F, typename G>
+    requires std::is_invocable_r_v<B, F &, A &&> &&
+             std::is_invocable_r_v<C, G &, B &&>
+  static C nested(const A &a, F &&f, G &&g) {
     A x = a;
     return g(f(std::move(x)));
   }

@@ -11,7 +11,7 @@
 /// `~polyprop:true` and erases the declaration whole when it is logical. A use
 /// that eliminates `Foo'.foo` into `Type` still reports the error.
 
-/// bool_ is the datatype of the boolean values `true` and `false`
+/// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };
 
 struct RocqBug3287 {

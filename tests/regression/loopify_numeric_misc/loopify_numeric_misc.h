@@ -24,7 +24,7 @@ struct LoopifyNumericMisc {
   static uint64_t list_min(const List<uint64_t> &l);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};

@@ -22,6 +22,6 @@
 uint64_t st_1();
 
 struct STDeadRefLoopParam {
-  /// st_1 run in C++: `53`.
+  /// `st_1` run in C++: `53`.
   static inline const uint64_t result = st_1();
 };

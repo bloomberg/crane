@@ -2,11 +2,11 @@
 
 uint64_t
 ImpossibleBranchThunkCall::val(const ImpossibleBranchThunkCall::tagged &t) {
-  if (std::holds_alternative<ImpossibleBranchThunkCall::tagged::TN>(t.v())) {
+  if (std::holds_alternative<ImpossibleBranchThunkCall::tagged::TL>(t.v())) {
+    throw std::logic_error("unreachable");
+  } else {
     const auto &[n] = std::get<ImpossibleBranchThunkCall::tagged::TN>(t.v());
     return n;
-  } else {
-    throw std::logic_error("unreachable");
   }
 }
 
@@ -23,6 +23,5 @@ ImpossibleBranchThunkCall::len(const ImpossibleBranchThunkCall::tagged &t) {
 uint64_t ImpossibleBranchThunkCall::run(uint64_t k) {
   return val(tagged::tn(k + 3)) +
          len(tagged::tl(List<uint64_t>::cons(
-             UINT64_C(1),
-             List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil()))));
+             1, List<uint64_t>::cons(2, List<uint64_t>::nil()))));
 }

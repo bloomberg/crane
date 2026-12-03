@@ -3,38 +3,33 @@
 uint64_t LoopifySwitchBreak::eval_ops(
     const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> &ops,
     uint64_t acc) {
-  // Tail recursion as a loop.
   const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> *cur_ops = &ops;
-  while (true) {
-    if (std::holds_alternative<
-            List<std::pair<LoopifySwitchBreak::Tag, uint64_t>>::Nil>(
-            cur_ops->v())) {
-      return acc;
-    } else {
-      const auto &[p, rest] =
-          std::get<List<std::pair<LoopifySwitchBreak::Tag, uint64_t>>::Cons>(
-              cur_ops->v());
-      const auto &[t, v] = p;
-      switch (t) {
-      case Tag::ADD: {
-        acc = acc + v;
-        cur_ops = rest.get();
-        break;
-      }
-      case Tag::MUL: {
-        acc = acc * v;
-        cur_ops = rest.get();
-        break;
-      }
-      case Tag::KEEP: {
-        cur_ops = rest.get();
-        break;
-      }
-      default:
-        std::unreachable();
-      }
+  while (
+      const auto *c =
+          std::get_if<List<std::pair<LoopifySwitchBreak::Tag, uint64_t>>::Cons>(
+              &cur_ops->v())) {
+    const auto &[p, rest] = *c;
+    const auto &[t, v] = p;
+    switch (t) {
+    case Tag::ADD: {
+      acc = acc + v;
+      cur_ops = rest.get();
+      break;
+    }
+    case Tag::MUL: {
+      acc = acc * v;
+      cur_ops = rest.get();
+      break;
+    }
+    case Tag::KEEP: {
+      cur_ops = rest.get();
+      break;
+    }
+    default:
+      std::unreachable();
     }
   }
+  return acc;
 }
 
 List<uint64_t> LoopifySwitchBreak::collect_ops(
@@ -45,67 +40,62 @@ List<uint64_t> LoopifySwitchBreak::collect_ops(
   std::optional<List<uint64_t>> _root{};
   std::shared_ptr<List<uint64_t>> *_write = nullptr;
   const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> *cur_ops = &ops;
-  while (true) {
-    if (std::holds_alternative<
-            List<std::pair<LoopifySwitchBreak::Tag, uint64_t>>::Nil>(
-            cur_ops->v())) {
-      auto _value = List<uint64_t>::cons(acc, List<uint64_t>::nil());
-      (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
+  while (
+      const auto *c =
+          std::get_if<List<std::pair<LoopifySwitchBreak::Tag, uint64_t>>::Cons>(
+              &cur_ops->v())) {
+    const auto &[p, rest] = *c;
+    const auto &[t, v] = p;
+    switch (t) {
+    case Tag::ADD: {
+      auto _cell = List<uint64_t>::Cons(acc, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      acc = acc + v;
+      cur_ops = rest.get();
+      continue;
       break;
-    } else {
-      const auto &[p, rest] =
-          std::get<List<std::pair<LoopifySwitchBreak::Tag, uint64_t>>::Cons>(
-              cur_ops->v());
-      const auto &[t, v] = p;
-      switch (t) {
-      case Tag::ADD: {
-        auto _cell = List<uint64_t>::Cons(acc, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        acc = acc + v;
-        cur_ops = rest.get();
-        continue;
-        break;
-      }
-      case Tag::MUL: {
-        auto _cell = List<uint64_t>::Cons(acc, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        acc = acc * v;
-        cur_ops = rest.get();
-        continue;
-        break;
-      }
-      case Tag::KEEP: {
-        auto _cell = List<uint64_t>::Cons(acc, nullptr);
-        List<uint64_t> &_node =
-            _write ? *(*_write =
-                           std::make_shared<List<uint64_t>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
-        cur_ops = rest.get();
-        continue;
-        break;
-      }
-      default:
-        std::unreachable();
-      }
+    }
+    case Tag::MUL: {
+      auto _cell = List<uint64_t>::Cons(acc, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      acc = acc * v;
+      cur_ops = rest.get();
+      continue;
+      break;
+    }
+    case Tag::KEEP: {
+      auto _cell = List<uint64_t>::Cons(acc, nullptr);
+      List<uint64_t> &_node =
+          _write ? *(*_write =
+                         std::make_shared<List<uint64_t>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+      cur_ops = rest.get();
+      continue;
+      break;
+    }
+    default:
+      std::unreachable();
     }
   }
+  auto _value = List<uint64_t>::cons(acc, List<uint64_t>::nil());
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 uint64_t LoopifySwitchBreak::count_tag(
     LoopifySwitchBreak::Tag t,
     const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> &ops) {
-  // Explicit stack for the non-tail recursion of count_tag.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> *ops;
   };
@@ -124,9 +114,9 @@ uint64_t LoopifySwitchBreak::count_tag(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [ops_ptr] = std::move(std::get<_call>(_popped));
+      const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> &ops =
+          *std::get<_call>(_popped).ops;
       _stack.pop_back();
-      const List<std::pair<LoopifySwitchBreak::Tag, uint64_t>> &ops = *ops_ptr;
       if (std::holds_alternative<
               List<std::pair<LoopifySwitchBreak::Tag, uint64_t>>::Nil>(ops.v())) {
         _result = 0;

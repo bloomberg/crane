@@ -18,9 +18,9 @@ concept Prov = requires {
   } -> std::convertible_to<std::optional<List<N>>>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -77,7 +77,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -101,17 +101,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -169,23 +168,22 @@ concept Functorish = requires {
   } -> std::convertible_to<typename I::template F<crane::obj>>;
 };
 
-template <Functorish FunctorishI, typename A, typename B, typename F0>
+template <Functorish FunctorishI, typename A, typename B, typename F>
 typename FunctorishI::template F<B>
-fmapish(F0 &&x, typename FunctorishI::template F<A> x0) {
+fmapish(F &&x, typename FunctorishI::template F<A> x0) {
   return FunctorishI::template fmapish<A, B>(x, std::move(x0));
 }
 
 struct Functorish_option {
-  template <typename CraneA0> using F = std::optional<CraneA0>;
+  template <typename A0> using F = std::optional<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static std::optional<CraneA1> fmapish(crane::fn<CraneA1(CraneA0)> f,
-                                        std::optional<CraneA0> o) {
+  template <typename A0, typename A1>
+  static std::optional<A1> fmapish(crane::fn<A1(A0)> f, std::optional<A0> o) {
     if (o.has_value()) {
-      const CraneA0 &a = *o;
-      return std::make_optional<CraneA1>(f(a));
+      const A0 &a = *o;
+      return std::make_optional<A1>(f(a));
     }
-    return std::optional<CraneA1>();
+    return std::optional<A1>();
   }
 };
 

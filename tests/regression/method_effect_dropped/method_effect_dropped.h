@@ -25,14 +25,14 @@ struct MethodEffectDropped {
       // CREATORS
       static counter make(uint64_t a0) { return {a0}; }
 
-      template <typename P, typename F0>
-        requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-      P counter_rect(F0 &&f) const {
+      template <typename P, typename F>
+        requires std::is_invocable_r_v<P, F &, const uint64_t &>
+      P counter_rect(F &&f) const {
         const auto &[n] = *this;
         return f(n);
       }
 
-      template <typename P, typename F0> P counter_rec(F0 &&f) const {
+      template <typename P, typename F> P counter_rec(F &&f) const {
         return this->template counter_rect<P>(f);
       }
 

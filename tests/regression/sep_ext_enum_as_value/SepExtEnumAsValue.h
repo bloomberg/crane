@@ -34,16 +34,12 @@ template <ColorParam P> struct UseColor {
 
   static const typename Datatypes::template List<Color> &color_list() {
     static const typename Datatypes::template List<Color> v =
-        Datatypes::template List<Color>::cons(
-            Color::RED,
-            Datatypes::template List<Color>::cons(
-                Color::GREEN,
-                Datatypes::template List<Color>::cons(
-                    Color::BLUE, Datatypes::template List<Color>::nil())));
+        Datatypes::template List<Color>::of(
+            {Color::RED, Color::GREEN, Color::BLUE});
     return v;
   }
 
-  constexpr static bool is_red(Color c) {
+  static constexpr bool is_red(Color c) {
     switch (c) {
     case Color::RED: {
       return true;

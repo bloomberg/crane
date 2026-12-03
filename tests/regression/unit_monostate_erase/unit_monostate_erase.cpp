@@ -3,21 +3,21 @@
 void UnitMonostateErase::seq_if(bool b) {
   {
     if (b) {
-      std::cout << std::string("yes") << '\n';
+      std::cout << "yes" << '\n';
     }
   }
-  std::cout << std::string("done") << '\n';
+  std::cout << "done" << '\n';
 }
 
 void UnitMonostateErase::seq_if_both(bool b) {
   {
     if (b) {
-      std::cout << std::string("A") << '\n';
+      std::cout << "A" << '\n';
     } else {
-      std::cout << std::string("B") << '\n';
+      std::cout << "B" << '\n';
     }
   }
-  std::cout << std::string("done") << '\n';
+  std::cout << "done" << '\n';
 }
 
 void UnitMonostateErase::match_unit_tail(UnitMonostateErase::Color c) {
@@ -27,11 +27,11 @@ void UnitMonostateErase::match_unit_tail(UnitMonostateErase::Color c) {
       return;
     }
     case Color::GREEN: {
-      std::cout << std::string("green") << '\n';
+      std::cout << "green" << '\n';
       return;
     }
     case Color::BLUE: {
-      std::cout << std::string("blue") << '\n';
+      std::cout << "blue" << '\n';
       return;
     }
     default:
@@ -47,32 +47,32 @@ void UnitMonostateErase::match_then_next(UnitMonostateErase::Color c) {
       return;
     }
     case Color::GREEN: {
-      std::cout << std::string("green") << '\n';
+      std::cout << "green" << '\n';
       return;
     }
     case Color::BLUE: {
-      std::cout << std::string("blue") << '\n';
+      std::cout << "blue" << '\n';
       return;
     }
     default:
       std::unreachable();
     }
   }();
-  std::cout << std::string("after match") << '\n';
+  std::cout << "after match" << '\n';
 }
 
 void UnitMonostateErase::chained_ifs(bool b1, bool b2) {
   {
     if (b1) {
-      std::cout << std::string("b1") << '\n';
+      std::cout << "b1" << '\n';
     }
   }
   {
     if (b2) {
-      std::cout << std::string("b2") << '\n';
+      std::cout << "b2" << '\n';
     }
   }
-  std::cout << std::string("end") << '\n';
+  std::cout << "end" << '\n';
 }
 
 void UnitMonostateErase::nested_matches(UnitMonostateErase::Color c1,
@@ -83,11 +83,11 @@ void UnitMonostateErase::nested_matches(UnitMonostateErase::Color c1,
       return [&]() -> void {
         switch (c2) {
         case Color::RED: {
-          std::cout << std::string("RR") << '\n';
+          std::cout << "RR" << '\n';
           return;
         }
         case Color::GREEN: {
-          std::cout << std::string("RG") << '\n';
+          std::cout << "RG" << '\n';
           return;
         }
         case Color::BLUE: {
@@ -99,7 +99,7 @@ void UnitMonostateErase::nested_matches(UnitMonostateErase::Color c1,
       }();
     }
     case Color::GREEN: {
-      std::cout << std::string("G") << '\n';
+      std::cout << "G" << '\n';
       return;
     }
     case Color::BLUE: {
@@ -109,5 +109,5 @@ void UnitMonostateErase::nested_matches(UnitMonostateErase::Color c1,
       std::unreachable();
     }
   }();
-  std::cout << std::string("end") << '\n';
+  std::cout << "end" << '\n';
 }

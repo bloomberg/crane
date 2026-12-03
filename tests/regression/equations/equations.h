@@ -31,7 +31,7 @@ concept FunctionalInduction = requires {
   -> std::convertible_to<typename I::fun_ind_prf_ty>;
 });
 
-/// Implementation of `NAxiomsSig` by `nat`
+/// Implementation of `NAxiomsSig` by `nat`.
 struct Nat {
   static bool even(uint64_t n);
   /// We provide here some bitwise operations for unary numbers. Some might be
@@ -43,17 +43,16 @@ struct Nat {
 };
 
 struct Equations {
-  template <typename F3>
-  static uint64_t gcd_clause_3(uint64_t n, uint64_t n0, bool refine,
-                               F3 &&gcd0) {
+  template <typename F>
+  static uint64_t gcd_clause_3(uint64_t n, uint64_t n0, bool refine, F &&gcd0) {
     if (refine) {
       return gcd0(std::make_pair(n + 1, std::sub_sat<uint64_t>(n0 + 1, n + 1)));
     }
     return gcd0(std::make_pair(std::sub_sat<uint64_t>(n + 1, n0 + 1), n0 + 1));
   }
 
-  template <typename F1>
-  static uint64_t gcd_functional(std::pair<uint64_t, uint64_t> p, F1 &&gcd0) {
+  template <typename F>
+  static uint64_t gcd_functional(std::pair<uint64_t, uint64_t> p, F &&gcd0) {
     const auto &[n, n0] = p;
     if (n == 0) {
       return n0;
@@ -271,11 +270,11 @@ struct Equations {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename P0, typename F0, typename F1, typename F2>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &>
+  template <typename P, typename P0, typename F, typename G, typename H>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &>
   static P
-  gcd_graph_mut(F0 &&f, F1 &&f0, F2 &&f1,
+  gcd_graph_mut(F &&f, G &&f0, H &&f1,
                 std::type_identity_t<
                     crane::fn<P0(uint64_t, uint64_t, gcd_graph, P)>> f2,
                 std::type_identity_t<
@@ -337,11 +336,11 @@ struct Equations {
     return f4(x1);
   }
 
-  template <typename P, typename P0, typename F0, typename F1, typename F2,
-            typename F3, typename F4>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &> &&
-             std::is_invocable_r_v<P, F1 &, const uint64_t &>
-  static P0 gcd_clause_3_graph_mut(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
+  template <typename P, typename P0, typename F, typename G, typename H,
+            typename I, typename J>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &>
+  static P0 gcd_clause_3_graph_mut(F &&f, G &&f0, H &&f1, I &&f2, J &&f3,
                                    uint64_t x, uint64_t x0, bool x1,
                                    uint64_t x2, const gcd_clause_3_graph &x3) {
     auto f4_impl =
@@ -396,9 +395,9 @@ struct Equations {
     return f5_impl(f4_impl, f5_impl, x, x0, x1, x2, x3);
   }
 
-  template <typename P, typename P0, typename F0, typename F1, typename F2,
-            typename F3, typename F4>
-  static P gcd_graph_rect(F0 &&f, F1 &&f0, F2 &&f1, F3 &&f2, F4 &&f3,
+  template <typename P, typename P0, typename F, typename G, typename H,
+            typename I, typename J>
+  static P gcd_graph_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3,
                           std::pair<uint64_t, uint64_t> p, uint64_t n,
                           const gcd_graph &g) {
     return gcd_graph_mut<P, P0>(f, f0, f1, f2, f3, p, n, g);
@@ -406,11 +405,11 @@ struct Equations {
 
   static gcd_graph gcd_graph_correct(std::pair<uint64_t, uint64_t> x);
 
-  template <typename P, typename F0, typename F1>
+  template <typename P, typename F, typename G>
   static P
-  gcd_elim(F0 &&f, F1 &&f0,
-           std::type_identity_t<crane::fn<P(uint64_t, uint64_t, P)>> f2,
-           std::type_identity_t<crane::fn<P(uint64_t, uint64_t, P)>> f3,
+  gcd_elim(F &&f, G &&f0,
+           const std::type_identity_t<crane::fn<P(uint64_t, uint64_t, P)>> &f2,
+           const std::type_identity_t<crane::fn<P(uint64_t, uint64_t, P)>> &f3,
            std::pair<uint64_t, uint64_t> p) {
     return gcd_graph_mut<P, P>(
         f,
@@ -419,13 +418,11 @@ struct Equations {
           const auto &[_, _] = p;
           return x;
         },
-        [=, f2 = std::move(f2)](uint64_t n1, uint64_t n2, gcd_graph,
-                                const P &x) {
+        [=, f2 = f2](uint64_t n1, uint64_t n2, gcd_graph, const P &x) {
           const auto &[_, _] = p;
           return f2(n1, n2, x);
         },
-        [=, f3 = std::move(f3)](uint64_t n1, uint64_t n2, gcd_graph,
-                                const P &x) {
+        [=, f3 = f3](uint64_t n1, uint64_t n2, gcd_graph, const P &x) {
           const auto &[_, _] = p;
           return f3(n1, n2, x);
         },
@@ -434,8 +431,8 @@ struct Equations {
         gcd_graph_correct(p));
   }
 
-  template <typename F0, typename F1, typename F2, typename F3>
-  static crane::obj FunctionalElimination_gcd(F0 &&f, F1 &&f0, F2 &&f2, F3 &&f3,
+  template <typename F, typename G, typename H, typename I>
+  static crane::obj FunctionalElimination_gcd(F &&f, G &&f0, H &&f2, I &&f3,
                                               std::pair<uint64_t, uint64_t> p) {
     return gcd_elim(f, f0, f2, f3, p);
   }
@@ -452,17 +449,17 @@ struct Equations {
       FunctionalInduction<FunctionalInduction_gcd,
                           crane::fn<uint64_t(std::pair<uint64_t, uint64_t>)>>);
 
-  template <typename F2>
+  template <typename F>
   static uint64_t collatz_steps_clause_3(uint64_t n, bool refine,
-                                         F2 &&collatz_steps0) {
+                                         F &&collatz_steps0) {
     if (refine) {
       return collatz_steps0(Nat::div2(n)) + 1;
     }
     return collatz_steps0(3 * n + 1) + 1;
   }
 
-  template <typename F1>
-  static uint64_t collatz_steps_functional(uint64_t n, F1 &&collatz_steps0) {
+  template <typename F>
+  static uint64_t collatz_steps_functional(uint64_t n, F &&collatz_steps0) {
     if (n == 0) {
       return 0;
     }
@@ -471,7 +468,7 @@ struct Equations {
       return 0;
     }
     uint64_t n1 = n0 - 1;
-    return collatz_steps_clause_3(n1, Nat::even(n1 + 1 + 1), collatz_steps0);
+    return collatz_steps_clause_3(n1, Nat::even(n1), collatz_steps0);
   }
 
   static uint64_t collatz_steps(uint64_t x);
@@ -690,9 +687,9 @@ struct Equations {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename P0, typename F2>
+  template <typename P, typename P0, typename F>
   static P collatz_steps_graph_mut(
-      P f, P f0, F2 &&f1,
+      P f, P f0, F &&f1,
       std::type_identity_t<crane::fn<P0(uint64_t, collatz_steps_graph, P)>> f2,
       std::type_identity_t<crane::fn<P0(uint64_t, collatz_steps_graph, P)>> f3,
       uint64_t x, uint64_t x0, const collatz_steps_graph &x1) {
@@ -711,9 +708,8 @@ struct Equations {
                 c.v());
         return f1(
             n, *hind,
-            _self_f5(_self_f4, _self_f5, n, Nat::even(n + 1 + 1),
-                     collatz_steps_unfold_clause_3(n, Nat::even(n + 1 + 1)),
-                     *hind));
+            _self_f5(_self_f4, _self_f5, n, Nat::even(n),
+                     collatz_steps_unfold_clause_3(n, Nat::even(n)), *hind));
       }
     };
     auto f5_impl = [&](auto &_self_f4, auto &_self_f5, uint64_t, bool, uint64_t,
@@ -744,9 +740,9 @@ struct Equations {
     return f4(x1);
   }
 
-  template <typename P, typename P0, typename F2, typename F3, typename F4>
+  template <typename P, typename P0, typename F, typename G, typename H>
   static P0
-  collatz_steps_clause_3_graph_mut(P f, P f0, F2 &&f1, F3 &&f2, F4 &&f3,
+  collatz_steps_clause_3_graph_mut(P f, P f0, F &&f1, G &&f2, H &&f3,
                                    uint64_t x, bool x0, uint64_t x1,
                                    const collatz_steps_clause_3_graph &x2) {
     auto f4_impl = [&](auto &_self_f4, auto &_self_f5, uint64_t, uint64_t,
@@ -764,9 +760,8 @@ struct Equations {
                 c.v());
         return f1(
             n, *hind,
-            _self_f5(_self_f4, _self_f5, n, Nat::even(n + 1 + 1),
-                     collatz_steps_unfold_clause_3(n, Nat::even(n + 1 + 1)),
-                     *hind));
+            _self_f5(_self_f4, _self_f5, n, Nat::even(n),
+                     collatz_steps_unfold_clause_3(n, Nat::even(n)), *hind));
       }
     };
     auto f5_impl = [&](auto &_self_f4, auto &_self_f5, uint64_t, bool, uint64_t,
@@ -794,8 +789,8 @@ struct Equations {
     return f5_impl(f4_impl, f5_impl, x, x0, x1, x2);
   }
 
-  template <typename P, typename P0, typename F2, typename F3, typename F4>
-  static P collatz_steps_graph_rect(P f, P f0, F2 &&f1, F3 &&f2, F4 &&f3,
+  template <typename P, typename P0, typename F, typename G, typename H>
+  static P collatz_steps_graph_rect(P f, P f0, F &&f1, G &&f2, H &&f3,
                                     uint64_t n, uint64_t n0,
                                     const collatz_steps_graph &c) {
     return collatz_steps_graph_mut<P, P0>(std::move(f), std::move(f0), f1, f2,
@@ -806,16 +801,16 @@ struct Equations {
 
   template <typename P>
   static P collatz_steps_elim(
-      P f, P f0, std::type_identity_t<crane::fn<P(uint64_t, P)>> f2,
-      std::type_identity_t<crane::fn<P(uint64_t, P)>> f3, uint64_t n) {
+      P f, P f0, const std::type_identity_t<crane::fn<P(uint64_t, P)>> &f2,
+      const std::type_identity_t<crane::fn<P(uint64_t, P)>> &f3, uint64_t n) {
     return collatz_steps_graph_mut<P, P>(
         std::move(f),
         std::move(f0),
         [](uint64_t, collatz_steps_clause_3_graph, const P &x) { return x; },
-        [=, f2 = std::move(f2)](uint64_t n0, collatz_steps_graph, const P &x) {
+        [=, f2 = f2](uint64_t n0, collatz_steps_graph, const P &x) {
           return f2(n0, x);
         },
-        [=, f3 = std::move(f3)](uint64_t n0, collatz_steps_graph, const P &x) {
+        [=, f3 = f3](uint64_t n0, collatz_steps_graph, const P &x) {
           return f3(n0, x);
         },
         n,
@@ -823,10 +818,10 @@ struct Equations {
         collatz_steps_graph_correct(n));
   }
 
-  template <typename F2, typename F3>
+  template <typename F, typename G>
   static crane::obj
-  FunctionalElimination_collatz_steps(crane::obj f, crane::obj f0, F2 &&f2,
-                                      F3 &&f3, uint64_t n) {
+  FunctionalElimination_collatz_steps(crane::obj f, crane::obj f0, F &&f2,
+                                      G &&f3, uint64_t n) {
     return collatz_steps_elim(f, f0, f2, f3, n);
   }
 

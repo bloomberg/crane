@@ -4,11 +4,13 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -36,6 +38,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -73,18 +83,14 @@ struct LetFix {
 
   template <typename A> static List<A> local_rev(const List<A> &l) {
     List<A> acc = List<A>::nil();
-    // Tail recursion as a loop.
     const List<A> *cur_xs = &l;
     List<A> cur_acc = std::move(acc);
-    while (true) {
-      if (std::holds_alternative<typename List<A>::Nil>(cur_xs->v())) {
-        return cur_acc;
-      } else {
-        const auto &[x, rest] = std::get<typename List<A>::Cons>(cur_xs->v());
-        cur_xs = rest.get();
-        cur_acc = List<A>::cons(x, std::move(cur_acc));
-      }
+    while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+      const auto &[x, rest] = *c;
+      cur_xs = rest.get();
+      cur_acc = List<A>::cons(x, std::move(cur_acc));
     }
+    return cur_acc;
   }
 
   static List<uint64_t> local_flatten(const List<List<uint64_t>> &xss);
@@ -93,67 +99,24 @@ struct LetFix {
   template <typename A> static uint64_t local_length(const List<A> &xs) {
     if (std::holds_alternative<typename List<A>::Nil>(xs.v())) {
       return 0;
-    } else {
-      const auto &[_, rest] = std::get<typename List<A>::Cons>(xs.v());
-      return local_length<A>(*rest) + 1;
     }
+    const auto &[_, rest] = std::get<typename List<A>::Cons>(xs.v());
+    return local_length<A>(*rest) + 1;
   }
 
-  static inline const uint64_t test_sum = local_sum(List<uint64_t>::cons(
-      UINT64_C(1),
-      List<uint64_t>::cons(
-          UINT64_C(2),
-          List<uint64_t>::cons(
-              UINT64_C(3),
-              List<uint64_t>::cons(
-                  UINT64_C(4),
-                  List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil()))))));
+  static inline const uint64_t test_sum =
+      local_sum(List<uint64_t>::of({1, 2, 3, 4, 5}));
   static inline const List<uint64_t> test_rev =
-      local_rev<uint64_t>(List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()))));
+      local_rev<uint64_t>(List<uint64_t>::of({1, 2, 3}));
   static inline const List<uint64_t> test_flatten =
-      local_flatten(
-          List<List<uint64_t>>::cons(
-              List<uint64_t>::cons(
-                  UINT64_C(1),
-                  List<uint64_t>::cons(UINT64_C(2), List<uint64_t>::nil())),
-              List<List<uint64_t>>::cons(
-                  List<uint64_t>::cons(UINT64_C(3), List<uint64_t>::nil()),
-                  List<List<uint64_t>>::cons(
-                      List<uint64_t>::cons(
-                          UINT64_C(4),
-                          List<uint64_t>::cons(
-                              UINT64_C(5),
-                              List<uint64_t>::cons(UINT64_C(6),
-                                                   List<uint64_t>::nil()))),
-                      List<List<uint64_t>>::nil()))));
-  static inline const bool test_mem_found = local_mem(
-      3,
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil())))));
-  static inline const bool test_mem_missing = local_mem(
-      9,
-      List<uint64_t>::cons(
-          UINT64_C(1),
-          List<uint64_t>::cons(
-              UINT64_C(2),
-              List<uint64_t>::cons(
-                  UINT64_C(3),
-                  List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil())))));
-  static inline const uint64_t test_length =
-      local_length<uint64_t>(List<uint64_t>::cons(
-          UINT64_C(10),
-          List<uint64_t>::cons(
-              UINT64_C(20),
-              List<uint64_t>::cons(
-                  UINT64_C(30),
-                  List<uint64_t>::cons(UINT64_C(40), List<uint64_t>::nil())))));
+      local_flatten(List<List<uint64_t>>::of(
+          {List<uint64_t>::cons(1,
+                                List<uint64_t>::cons(2, List<uint64_t>::nil())),
+           List<uint64_t>::cons(3, List<uint64_t>::nil()),
+           List<uint64_t>::of({4, 5, 6})}));
+  static inline const bool test_mem_found =
+      local_mem(3, List<uint64_t>::of({1, 2, 3, 4}));
+  static inline const bool test_mem_missing =
+      local_mem(9, List<uint64_t>::of({1, 2, 3, 4}));
+  static constexpr uint64_t test_length = 4;
 };

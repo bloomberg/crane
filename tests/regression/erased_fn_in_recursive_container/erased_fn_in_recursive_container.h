@@ -6,12 +6,11 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <type_traits>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -70,22 +69,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Tail recursion as a loop.
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
     const List<A> *cur = this;
     T1 cur_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return cur_a0;
-      } else {
-        const auto &[b, l0] = std::get<typename List<A>::Cons>(_sv.v());
-        cur = l0.get();
-        cur_a0 = f(std::move(cur_a0), b);
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 };
 
@@ -167,34 +161,24 @@ struct ErasedFnInRecursiveContainer {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F0>
-  static P rose_rect(F0 &&f, const rose<A> &r) {
+  template <typename A, typename P, typename F>
+  static P rose_rect(F &&f, const rose<A> &r) {
     const auto &[a, l] = std::get<typename rose<A>::Node>(r.v());
     return f(a, *l);
   }
 
-  template <typename A, typename P, typename F0>
-  static P rose_rec(F0 &&f, const rose<A> &r) {
+  template <typename A, typename P, typename F>
+  static P rose_rec(F &&f, const rose<A> &r) {
     return rose_rect<A, P>(f, r);
   }
 
   template <typename A> static uint64_t size(const rose<A> &x) {
     const auto &[_, l] = std::get<typename rose<A>::Node>(x.v());
-    const List<rose<A>> &l_value = *l;
-    return l_value.template fold_left<uint64_t>(
+    return l->template fold_left<uint64_t>(
         [](uint64_t a, const rose<A> &y) { return a + size<A>(y); },
         UINT64_C(0)) +
            1;
   }
 
-  static inline const uint64_t run = size<
-      std::optional<crane::fn<uint64_t(uint64_t)>>>(rose<
-      std::optional<crane::fn<uint64_t(uint64_t)>>>::node(
-      std::make_optional<crane::fn<uint64_t(uint64_t)>>(
-          crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; })),
-      List<rose<std::optional<crane::fn<uint64_t(uint64_t)>>>>::cons(
-          rose<std::optional<crane::fn<uint64_t(uint64_t)>>>::node(
-              std::optional<crane::fn<uint64_t(uint64_t)>>(),
-              List<rose<std::optional<crane::fn<uint64_t(uint64_t)>>>>::nil()),
-          List<rose<std::optional<crane::fn<uint64_t(uint64_t)>>>>::nil())));
+  static inline const uint64_t run = UINT64_C(1) + 1;
 };

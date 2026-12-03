@@ -8,9 +8,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -73,7 +73,7 @@ struct SiblingModuleSameInductive {
   /// definitions must stay plainly qualified:
   ///
   /// Nat SiblingModuleSameInductive::A::get( const
-  /// SiblingModuleSameInductive::A::t \&x)
+  /// SiblingModuleSameInductive::A::t \&x).
   struct A {
     struct t {
       // DATA
@@ -86,14 +86,14 @@ struct SiblingModuleSameInductive {
       static t mk(Nat a0) { return {std::move(a0)}; }
     };
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const Nat &>
-    static P t_rect(F0 &&f, const t &t0) {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const Nat &>
+    static P t_rect(F &&f, const t &t0) {
       const auto &[n] = t0;
       return f(n);
     }
 
-    template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+    template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
       return t_rect<P>(f, t0);
     }
 
@@ -112,14 +112,14 @@ struct SiblingModuleSameInductive {
       static t mk(bool a0) { return {a0}; }
     };
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const bool &>
-    static P t_rect(F0 &&f, const t &t0) {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const bool &>
+    static P t_rect(F &&f, const t &t0) {
       const auto &[b] = t0;
       return f(b);
     }
 
-    template <typename P, typename F0> static P t_rec(F0 &&f, const t &t0) {
+    template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
       return t_rect<P>(f, t0);
     }
 

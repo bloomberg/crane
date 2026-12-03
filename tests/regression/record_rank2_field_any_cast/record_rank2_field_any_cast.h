@@ -18,7 +18,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -42,17 +42,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -105,9 +104,8 @@ struct RecordRank2FieldAnyCast {
     crane::fn<G(F)> run_nt;
 
     // ACCESSORS
-    template <typename CraneU0, typename CraneU1>
-    operator ntbox<CraneU0, CraneU1>() const {
-      return {crane_convert<crane::fn<CraneU1(CraneU0)>>(run_nt)};
+    template <typename U0, typename U1> operator ntbox<U0, U1>() const {
+      return {crane_convert<crane::fn<U1(U0)>>(run_nt)};
     }
   };
 
@@ -121,17 +119,15 @@ struct RecordRank2FieldAnyCast {
   template <typename X> static std::optional<X> nt6(const List<X> &a) {
     if (std::holds_alternative<typename List<X>::Nil>(a.v())) {
       return std::optional<X>();
-    } else {
-      const auto &[x, _] = std::get<typename List<X>::Cons>(a.v());
-      return std::make_optional<X>(x);
     }
+    const auto &[x, _] = std::get<typename List<X>::Cons>(a.v());
+    return std::make_optional<X>(x);
   }
 
-  template <typename F0> static uint64_t use(F0 &&h) {
+  template <typename F> static uint64_t use(F &&h) {
     return [&]() -> uint64_t {
       auto _cs = h(List<uint64_t>::cons(
-          UINT64_C(6),
-          List<uint64_t>::cons(UINT64_C(1), List<uint64_t>::nil())));
+          6, List<uint64_t>::cons(1, List<uint64_t>::nil())));
       if (_cs.has_value()) {
         const uint64_t &n = *_cs;
         return n;

@@ -2,7 +2,7 @@
 
 uint64_t
 LoopifyMutualPartialApp::sum_e(const LoopifyMutualPartialApp::e<uint64_t> &x) {
-  // Explicit stack for the non-tail recursion of sum_e.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMutualPartialApp::e<uint64_t> *x;
   };
@@ -27,9 +27,9 @@ LoopifyMutualPartialApp::sum_e(const LoopifyMutualPartialApp::e<uint64_t> &x) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [x_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMutualPartialApp::e<uint64_t> &x =
+          *std::get<_call>(_popped).x;
       _stack.pop_back();
-      const LoopifyMutualPartialApp::e<uint64_t> &x = *x_ptr;
       if (std::holds_alternative<LoopifyMutualPartialApp::e<uint64_t>::Leaf>(
               x.v())) {
         const auto &[n] =
@@ -51,26 +51,20 @@ LoopifyMutualPartialApp::sum_e(const LoopifyMutualPartialApp::e<uint64_t> &x) {
       } else {
         const auto &[m] =
             std::get<LoopifyMutualPartialApp::e<uint64_t>::Meta>(x.v());
-        const LoopifyMutualPartialApp::md<uint64_t> &m_value = *m;
         if (std::holds_alternative<LoopifyMutualPartialApp::md<uint64_t>::MNull>(
-                m_value.v())) {
+                m->v())) {
           _result = 0;
-        } else if (
-            std::holds_alternative<
-                LoopifyMutualPartialApp::md<uint64_t>::MConst>(m_value.v())) {
+        } else if (std::holds_alternative<
+                       LoopifyMutualPartialApp::md<uint64_t>::MConst>(m->v())) {
           const auto &[u, x0] =
-              std::get<LoopifyMutualPartialApp::md<uint64_t>::MConst>(
-                  m_value.v());
+              std::get<LoopifyMutualPartialApp::md<uint64_t>::MConst>(m->v());
           _stack.emplace_back(_after_sum_e{u});
           _stack.emplace_back(_call{x0.get()});
         } else if (std::holds_alternative<
-                       LoopifyMutualPartialApp::md<uint64_t>::MNode>(
-                       m_value.v())) {
+                       LoopifyMutualPartialApp::md<uint64_t>::MNode>(m->v())) {
           const auto &[l] =
-              std::get<LoopifyMutualPartialApp::md<uint64_t>::MNode>(
-                  m_value.v());
-          const List<LoopifyMutualPartialApp::md<uint64_t>> &l_value = *l;
-          _result = l_value.template fold_left<uint64_t>(
+              std::get<LoopifyMutualPartialApp::md<uint64_t>::MNode>(m->v());
+          _result = l->template fold_left<uint64_t>(
               [](uint64_t acc,
                  const LoopifyMutualPartialApp::md<uint64_t> &m0) {
                 return acc + sum_md(m0);
@@ -78,15 +72,14 @@ LoopifyMutualPartialApp::sum_e(const LoopifyMutualPartialApp::e<uint64_t> &x) {
               UINT64_C(0));
         } else {
           const auto &[a, b] =
-              std::get<LoopifyMutualPartialApp::md<uint64_t>::MPair>(
-                  m_value.v());
+              std::get<LoopifyMutualPartialApp::md<uint64_t>::MPair>(m->v());
           _result = sum_md(*a) + sum_md(*b);
         }
       }
     } else if (std::holds_alternative<_after_first_sum_e>(_popped)) {
-      auto [b_ptr] = std::move(std::get<_after_first_sum_e>(_popped));
+      const LoopifyMutualPartialApp::e<uint64_t> &b =
+          *std::get<_after_first_sum_e>(_popped).b;
       _stack.pop_back();
-      const LoopifyMutualPartialApp::e<uint64_t> &b = *b_ptr;
       _stack.emplace_back(_after_second_sum_e{_result});
       _stack.emplace_back(_call{&b});
     } else if (std::holds_alternative<_after_second_sum_e>(_popped)) {
@@ -104,7 +97,7 @@ LoopifyMutualPartialApp::sum_e(const LoopifyMutualPartialApp::e<uint64_t> &x) {
 
 uint64_t LoopifyMutualPartialApp::sum_md(
     const LoopifyMutualPartialApp::md<uint64_t> &m) {
-  // Explicit stack for the non-tail recursion of sum_md.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const LoopifyMutualPartialApp::md<uint64_t> *m;
   };
@@ -143,9 +136,9 @@ uint64_t LoopifyMutualPartialApp::sum_md(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [m_ptr] = std::move(std::get<_call>(_popped));
+      const LoopifyMutualPartialApp::md<uint64_t> &m =
+          *std::get<_call>(_popped).m;
       _stack.pop_back();
-      const LoopifyMutualPartialApp::md<uint64_t> &m = *m_ptr;
       if (std::holds_alternative<LoopifyMutualPartialApp::md<uint64_t>::MNull>(
               m.v())) {
         _result = 0;
@@ -161,8 +154,7 @@ uint64_t LoopifyMutualPartialApp::sum_md(
               m.v())) {
         const auto &[l] =
             std::get<LoopifyMutualPartialApp::md<uint64_t>::MNode>(m.v());
-        const List<LoopifyMutualPartialApp::md<uint64_t>> &l_value = *l;
-        _result = l_value.template fold_left<uint64_t>(
+        _result = l->template fold_left<uint64_t>(
             [](uint64_t acc, const LoopifyMutualPartialApp::md<uint64_t> &m0) {
               return acc + sum_md(m0);
             },
@@ -174,9 +166,9 @@ uint64_t LoopifyMutualPartialApp::sum_md(
         _stack.emplace_back(_call{a.get()});
       }
     } else if (std::holds_alternative<_call_sum_e_entry>(_popped)) {
-      auto [x_ptr] = std::move(std::get<_call_sum_e_entry>(_popped));
+      const LoopifyMutualPartialApp::e<uint64_t> &x =
+          *std::get<_call_sum_e_entry>(_popped).x;
       _stack.pop_back();
-      const LoopifyMutualPartialApp::e<uint64_t> &x = *x_ptr;
       if (std::holds_alternative<LoopifyMutualPartialApp::e<uint64_t>::Leaf>(
               x.v())) {
         const auto &[n] =
@@ -205,9 +197,9 @@ uint64_t LoopifyMutualPartialApp::sum_md(
       _stack.pop_back();
       _result = u + _result;
     } else if (std::holds_alternative<_after_first_sum_md>(_popped)) {
-      auto [b_ptr] = std::move(std::get<_after_first_sum_md>(_popped));
+      const LoopifyMutualPartialApp::md<uint64_t> &b =
+          *std::get<_after_first_sum_md>(_popped).b;
       _stack.pop_back();
-      const LoopifyMutualPartialApp::md<uint64_t> &b = *b_ptr;
       _stack.emplace_back(_after_second_sum_md{_result});
       _stack.emplace_back(_call{&b});
     } else if (std::holds_alternative<_after_second_sum_md>(_popped)) {
@@ -215,9 +207,9 @@ uint64_t LoopifyMutualPartialApp::sum_md(
       _stack.pop_back();
       _result = sum_md_a + _result;
     } else if (std::holds_alternative<_after_first_sum_e_entry>(_popped)) {
-      auto [b_ptr] = std::move(std::get<_after_first_sum_e_entry>(_popped));
+      const LoopifyMutualPartialApp::e<uint64_t> &b =
+          *std::get<_after_first_sum_e_entry>(_popped).b;
       _stack.pop_back();
-      const LoopifyMutualPartialApp::e<uint64_t> &b = *b_ptr;
       _stack.emplace_back(_after_second_sum_e_entry{_result});
       _stack.emplace_back(_call_sum_e_entry{&b});
     } else {

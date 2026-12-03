@@ -23,6 +23,8 @@
 #include <bsl_type_traits.h>
 #include <bsl_variant.h>
 #include <bsl_vector.h>
+#include <initializer_list>
+#include <ranges>
 #include <utility>
 
 using namespace BloombergLP;
@@ -32,7 +34,7 @@ concept convertible_to = bsl::is_convertible<From, To>::value;
 template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename t_A> struct List {
   // TYPES
   struct Nil {};
@@ -61,6 +63,14 @@ public:
   static List<t_A> cons(t_A a, List<t_A> l) {
     return List<t_A>(
         Cons{bsl::move(a), bsl::make_shared<List<t_A>>(bsl::move(l))});
+  }
+
+  static List<t_A> of(std::initializer_list<t_A> xs) {
+    List<t_A> l = List<t_A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<t_A>::cons(x, bsl::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -94,14 +104,12 @@ public:
 
   /// find whether a boolean function is satisfied by all the elements of a
   /// list.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires bsl::is_invocable_r_v<bool, F0 &, t_A &>
-  bool forallb(F0 &&f) const {
+  template <typename F>
+    requires bsl::is_invocable_r_v<bool, F &, t_A &>
+  bool forallb(F &&f) const {
     const List<t_A> *_self = this;
 
-    // Explicit stack for the non-tail recursion of forallb.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<t_A> *_self;
     };
@@ -119,11 +127,10 @@ public:
       if (bsl::holds_alternative<_call>(_popped)) {
         auto [_self] = bsl::move(bsl::get<_call>(_popped));
         _stack.pop_back();
-        auto &&_sv = *_self;
-        if (bsl::holds_alternative<typename List<t_A>::Nil>(_sv.v())) {
+        if (bsl::holds_alternative<Nil>(_self->v())) {
           _result = true;
         } else {
-          const auto &[a, l0] = bsl::get<typename List<t_A>::Cons>(_sv.v());
+          const auto &[a, l0] = bsl::get<Cons>(_self->v());
           _stack.emplace_back(_after_forallb{a});
           _stack.emplace_back(_call{l0.get()});
         }
@@ -139,14 +146,9 @@ public:
 
 struct FrameStackBde {
   static unsigned int sum(const List<unsigned int> &l);
-  static inline const unsigned int total = sum(List<unsigned int>::cons(
-      1u, List<unsigned int>::cons(
-              2u, List<unsigned int>::cons(3u, List<unsigned int>::nil()))));
+  static inline const unsigned int total =
+      sum(List<unsigned int>::of({1u, 2u, 3u}));
   static inline const bool all_small =
-      List<unsigned int>::cons(
-          1u, List<unsigned int>::cons(
-                  2u,
-                  List<unsigned int>::cons(3u,
-                                           List<unsigned int>::nil())))
-          .forallb([](unsigned int x) { return x < 4u; });
+      List<unsigned int>::of({1u, 2u, 3u}).forallb(
+          [](unsigned int x) { return x < 4u; });
 };

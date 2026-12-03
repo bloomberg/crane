@@ -14,13 +14,11 @@ std::string EffectRecursiveList::fold_effect(const List<std::string> &xs,
                                              const std::string &acc) {
   if (std::holds_alternative<List<std::string>::Nil>(xs.v())) {
     return acc;
-  } else {
-    const auto &[x, xs_] = std::get<List<std::string>::Cons>(xs.v());
-    std::cout << x << '\n';
-    return fold_effect(
-        *xs_,
-        (acc + (std::string(" ") + x).substr(0, 16777211)).substr(0, 16777211));
   }
+  const auto &[x, xs_] = std::get<List<std::string>::Cons>(xs.v());
+  std::cout << x << '\n';
+  return fold_effect(*xs_,
+                     (acc + (" " + x).substr(0, 16777211)).substr(0, 16777211));
 }
 
 uint64_t EffectRecursiveList::store_lines(const std::string &prefix,
@@ -40,15 +38,14 @@ List<std::optional<std::string>>
 EffectRecursiveList::collect_envs(const List<std::string> &names) {
   if (std::holds_alternative<List<std::string>::Nil>(names.v())) {
     return List<std::optional<std::string>>::nil();
-  } else {
-    const auto &[name, rest] = std::get<List<std::string>::Cons>(names.v());
-    std::optional<std::string> val = [&]() -> std::optional<std::string> {
-      auto *v = std::getenv(name.c_str());
-      return v ? std::optional<std::string>(v) : std::optional<std::string>();
-    }();
-    return List<std::optional<std::string>>::cons(std::move(val),
-                                                  collect_envs(*rest));
   }
+  const auto &[name, rest] = std::get<List<std::string>::Cons>(names.v());
+  std::optional<std::string> val = [&]() -> std::optional<std::string> {
+    auto *v = std::getenv(name.c_str());
+    return v ? std::optional<std::string>(v) : std::optional<std::string>();
+  }();
+  return List<std::optional<std::string>>::cons(std::move(val),
+                                                collect_envs(*rest));
 }
 
 List<std::string>

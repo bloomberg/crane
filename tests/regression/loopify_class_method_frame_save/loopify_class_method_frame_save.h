@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -85,7 +85,7 @@ concept Sz = requires {
 
 struct LoopifyClassMethodFrameSave {
   struct sz_bool {
-    constexpr static uint64_t sz(bool b) {
+    static constexpr uint64_t sz(bool b) {
       if (b) {
         return 1;
       }
@@ -101,7 +101,7 @@ struct LoopifyClassMethodFrameSave {
   /// binding the call's result is done, was planned as kept where the C++
   /// reading moves it ("frame save", as above).
   struct sz_nat {
-    constexpr static uint64_t sz(uint64_t n) { return n + 1; }
+    static constexpr uint64_t sz(uint64_t n) { return n + 1; }
   };
 
   static_assert(Sz<sz_nat, uint64_t>);

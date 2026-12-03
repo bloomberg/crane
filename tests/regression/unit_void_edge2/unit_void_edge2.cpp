@@ -26,22 +26,22 @@ uint64_t UnitVoidEdge2::let_use_in_if(uint64_t n, bool flag) {
   return 0;
 }
 
-void UnitVoidEdge2::mono_bind_return() { std::cout << std::string("hello"); }
+void UnitVoidEdge2::mono_bind_return() { std::cout << "hello"; }
 
-void UnitVoidEdge2::mono_bind_rebind() { std::cout << std::string("hi"); }
+void UnitVoidEdge2::mono_bind_rebind() { std::cout << "hi"; }
 
 void UnitVoidEdge2::mono_chain() {
-  std::cout << std::string("a");
-  std::cout << std::string("b");
+  std::cout << "a";
+  std::cout << "b";
 }
 
 uint64_t UnitVoidEdge2::mono_bind_match() {
-  std::cout << std::string("test");
+  std::cout << "test";
   return 42;
 }
 
 uint64_t UnitVoidEdge2::mono_bind_opaque() {
-  std::cout << std::string("setup");
+  std::cout << "setup";
   return 99;
 }
 

@@ -23,7 +23,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -163,7 +163,7 @@ struct FramePlanRebind {
     bool g2() const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of g2.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -181,24 +181,19 @@ struct FramePlanRebind {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = true;
           } else {
-            const auto &[l, _, _] = std::get<tree::Node>(_sv.v());
+            const auto &[l, _, _] = std::get<Node>(_self->v());
             auto go = [&](const List<std::string> &m, bool) -> bool {
-              // Tail recursion as a loop.
               const List<std::string> *cur_m = &m;
-              while (true) {
-                if (std::holds_alternative<List<std::string>::Nil>(cur_m->v())) {
-                  return true;
-                } else {
-                  const auto &[_, rest] =
-                      std::get<List<std::string>::Cons>(cur_m->v());
-                  bool _tmp1 = l->g2();
-                  cur_m = rest.get();
-                }
+              while (const auto *c =
+                         std::get_if<List<std::string>::Cons>(&cur_m->v())) {
+                const auto &[_, rest] = *c;
+                bool _tmp1 = l->g2();
+                cur_m = rest.get();
               }
+              return true;
             };
             _stack.emplace_back(_after_g2{l});
             _stack.emplace_back(_call{l.get()});
@@ -207,18 +202,14 @@ struct FramePlanRebind {
           auto [l] = std::move(std::get<_after_g2>(_popped));
           _stack.pop_back();
           auto go = [&](const List<std::string> &m, bool) -> bool {
-            // Tail recursion as a loop.
             const List<std::string> *cur_m = &m;
-            while (true) {
-              if (std::holds_alternative<List<std::string>::Nil>(cur_m->v())) {
-                return true;
-              } else {
-                const auto &[_, rest] =
-                    std::get<List<std::string>::Cons>(cur_m->v());
-                bool _tmp1 = l->g2();
-                cur_m = rest.get();
-              }
+            while (const auto *c =
+                       std::get_if<List<std::string>::Cons>(&cur_m->v())) {
+              const auto &[_, rest] = *c;
+              bool _tmp1 = l->g2();
+              cur_m = rest.get();
             }
+            return true;
           };
           _result =
               go(List<std::string>::cons(
@@ -229,14 +220,14 @@ struct FramePlanRebind {
       return _result;
     }
 
-    template <typename P, typename F1> P tree_rec(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
       return this->template tree_rect<P>(std::move(f), f0);
     }
 
-    template <typename P, typename F1> P tree_rect(P f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
       const tree *_self = this;
 
-      // Explicit stack for the non-tail recursion of tree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
@@ -264,11 +255,10 @@ struct FramePlanRebind {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[l, x, r] = std::get<tree::Node>(_sv.v());
+            const auto &[l, x, r] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{l, x, r.get()});
             _stack.emplace_back(_call{l.get()});
           }
@@ -281,10 +271,10 @@ struct FramePlanRebind {
               _after_second_tree_rect{std::move(l), x, &r, std::move(_result)});
           _stack.emplace_back(_call{r_ptr});
         } else {
-          auto [l, x, r_ptr, tree_rect_result] =
+          const tree &r = *std::get<_after_second_tree_rect>(_popped).r;
+          auto [l, x, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          const tree &r = *r_ptr;
           _result =
               f0(*l, std::move(tree_rect_result), x, r, std::move(_result));
         }
@@ -369,14 +359,14 @@ struct FramePlanRebind {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 ptree_rec(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rec(T1 f, F &&f0) const {
       return this->template ptree_rect<T1>(std::move(f), f0);
     }
 
-    template <typename T1, typename F1> T1 ptree_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F> T1 ptree_rect(T1 f, F &&f0) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack for the non-tail recursion of ptree_rect.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
@@ -404,12 +394,10 @@ struct FramePlanRebind {
         if (std::holds_alternative<_call>(_popped)) {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = f;
           } else {
-            const auto &[p0, y, p1] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
+            const auto &[p0, y, p1] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_rect{p0, y, p1.get()});
             _stack.emplace_back(_call{p0.get()});
           }
@@ -422,10 +410,10 @@ struct FramePlanRebind {
               std::move(p0), std::move(y), &p1, std::move(_result)});
           _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto [p0, y, p1_ptr, ptree_rect_result] =
+          const ptree<A> &p1 = *std::get<_after_second_ptree_rect>(_popped).p1;
+          auto [p0, y, _, ptree_rect_result] =
               std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          const ptree<A> &p1 = *p1_ptr;
           _result =
               f0(*p0, std::move(ptree_rect_result), y, p1, std::move(_result));
         }
@@ -435,7 +423,7 @@ struct FramePlanRebind {
   };
 
   static inline const bool result =
-      tree::node(tree::node(tree::leaf(), UINT64_C(1), tree::leaf()),
-                 UINT64_C(2), tree::leaf())
+      tree::node(tree::node(tree::leaf(), 1, tree::leaf()), 2,
+                 tree::leaf())
           .g2();
 };

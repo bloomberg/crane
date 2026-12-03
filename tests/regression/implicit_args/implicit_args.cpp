@@ -26,11 +26,10 @@ uint64_t ImplicitArgs::sum_with_init(uint64_t init,
                                      const ImplicitArgs::mylist<uint64_t> &l) {
   if (std::holds_alternative<ImplicitArgs::mylist<uint64_t>::Mynil>(l.v())) {
     return init;
-  } else {
-    const auto &[x, rest] =
-        std::get<ImplicitArgs::mylist<uint64_t>::Mycons>(l.v());
-    return x + sum_with_init(init, *rest);
   }
+  const auto &[x, rest] =
+      std::get<ImplicitArgs::mylist<uint64_t>::Mycons>(l.v());
+  return x + sum_with_init(init, *rest);
 }
 
 uint64_t ImplicitArgs::nested_implicits(uint64_t a, uint64_t b, uint64_t c) {

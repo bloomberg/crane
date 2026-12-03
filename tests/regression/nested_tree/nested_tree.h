@@ -9,9 +9,9 @@
 #include <utility>
 #include <variant>
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -68,7 +68,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -92,17 +92,16 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -149,31 +148,25 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a, l1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a, nullptr);
-        List<A> &_node =
-            _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                   : _root.emplace(std::move(_cell));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        cur = l1.get();
-        continue;
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -238,24 +231,22 @@ struct NestedTree {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P tree_rect(const P &f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(const P &f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[y, t0] = std::get<tree::Node>(t.v());
-      return crane_any_cast<P>(f0(y, *t0, tree_rect(f, f0, *t0)));
     }
+    const auto &[y, t0] = std::get<tree::Node>(t.v());
+    return crane_any_cast<P>(f0(y, *t0, tree_rect(f, f0, *t0)));
   }
 
-  template <typename P, typename F1>
-  static P tree_rec(const P &f, F1 &&f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(const P &f, F &&f0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f;
-    } else {
-      const auto &[y, t0] = std::get<tree::Node>(t.v());
-      return crane_any_cast<P>(f0(y, *t0, tree_rec(f, f0, *t0)));
     }
+    const auto &[y, t0] = std::get<tree::Node>(t.v());
+    return crane_any_cast<P>(f0(y, *t0, tree_rec(f, f0, *t0)));
   }
 
   static inline const tree example1 = tree::node(
@@ -274,8 +265,8 @@ struct NestedTree {
                           Nat::s(Nat::s(Nat::s(Nat::s(Nat::s(Nat::o()))))))))),
               tree::leaf())));
 
-  template <typename A, typename B, typename F0>
-  static List<B> lift(F0 &&f, const std::pair<A, A> &p) {
+  template <typename A, typename B, typename F>
+  static List<B> lift(F &&f, const std::pair<A, A> &p) {
     const auto &[x, y] = p;
     return f(x).app(f(y));
   }
@@ -285,15 +276,14 @@ struct NestedTree {
                                               const tree t0) {
     if (std::holds_alternative<tree::Leaf>(t0.v())) {
       return List<List<T2>>::nil();
-    } else {
-      const auto &[a, t1] = std::get<tree::Node>(t0.v());
-      return List<List<T2>>::cons(
-          f(a), flatten_tree_crane_go<T1, T2>(
-                    [=, f = f](std::pair<T1, T1> _x0) -> List<T2> {
-                      return lift<T1, T2>(f, _x0);
-                    },
-                    *t1));
     }
+    const auto &[a, t1] = std::get<tree::Node>(t0.v());
+    return List<List<T2>>::cons(
+        f(a), flatten_tree_crane_go<T1, T2>(
+                  [=, f = f](std::pair<T1, T1> _x0) -> List<T2> {
+                    return lift<T1, T2>(f, _x0);
+                  },
+                  *t1));
   }
 
   template <typename A> static List<List<A>> flatten_tree(const tree &t) {

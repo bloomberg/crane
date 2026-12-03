@@ -5,33 +5,29 @@ std::optional<std::pair<Nat, Nat>> InterpStateCaseHandler::run(
     const Itree<InterpStateCaseHandler::noE, std::pair<Nat, Nat>> &t) {
   if (std::holds_alternative<Nat::O>(fuel.v())) {
     return std::optional<std::pair<Nat, Nat>>();
+  }
+  const auto &[f] = std::get<Nat::S>(fuel.v());
+  auto &&_sv0 = t.observe();
+  if (std::holds_alternative<
+          ItreeF<InterpStateCaseHandler::noE, std::pair<Nat, Nat>,
+                 Itree<InterpStateCaseHandler::noE,
+                       std::pair<Nat, Nat>>>::RetF>(_sv0.v())) {
+    const auto &[r] = std::get<
+        ItreeF<InterpStateCaseHandler::noE, std::pair<Nat, Nat>,
+               Itree<InterpStateCaseHandler::noE, std::pair<Nat, Nat>>>::RetF>(
+        _sv0.v());
+    return std::make_optional<std::pair<Nat, Nat>>(r);
+  } else if (std::holds_alternative<ItreeF<
+                 InterpStateCaseHandler::noE, std::pair<Nat, Nat>,
+                 Itree<InterpStateCaseHandler::noE,
+                       std::pair<Nat, Nat>>>::TauF>(_sv0.v())) {
+    const auto &[t_] = std::get<
+        ItreeF<InterpStateCaseHandler::noE, std::pair<Nat, Nat>,
+               Itree<InterpStateCaseHandler::noE, std::pair<Nat, Nat>>>::TauF>(
+        _sv0.v());
+    return run(*f, t_);
   } else {
-    const auto &[f] = std::get<Nat::S>(fuel.v());
-    auto &&_sv0 = t.observe();
-    if (std::holds_alternative<ItreeF<
-            InterpStateCaseHandler::noE, std::pair<Nat, Nat>,
-            Itree<InterpStateCaseHandler::noE, std::pair<Nat, Nat>>>::RetF>(
-            _sv0.v())) {
-      const auto &[r] =
-          std::get<ItreeF<
-              InterpStateCaseHandler::noE, std::pair<Nat, Nat>,
-              Itree<InterpStateCaseHandler::noE, std::pair<Nat, Nat>>>::RetF>(
-              _sv0.v());
-      return std::make_optional<std::pair<Nat, Nat>>(r);
-    } else if (
-        std::holds_alternative<ItreeF<
-            InterpStateCaseHandler::noE, std::pair<Nat, Nat>,
-            Itree<InterpStateCaseHandler::noE, std::pair<Nat, Nat>>>::TauF>(
-            _sv0.v())) {
-      const auto &[t_] =
-          std::get<ItreeF<
-              InterpStateCaseHandler::noE, std::pair<Nat, Nat>,
-              Itree<InterpStateCaseHandler::noE, std::pair<Nat, Nat>>>::TauF>(
-              _sv0.v());
-      return run(*f, t_);
-    } else {
-      throw std::logic_error("absurd case");
-    }
+    throw std::logic_error("absurd case");
   }
 }
 
@@ -43,14 +39,16 @@ crane::obj Function::Cat_IFun(const IFun<crane::obj, crane::obj> &f1,
   return f2(f1(e));
 }
 
-crane::obj Function::Case_sum1(IFun<crane::obj, crane::obj> x,
-                               IFun<crane::obj, crane::obj> x0, crane::obj x1) {
+crane::obj Function::Case_sum1(const IFun<crane::obj, crane::obj> &x,
+                               const IFun<crane::obj, crane::obj> &x0,
+                               crane::obj x1) {
   return case_sum1(
-      [=, x = std::move(x)]<typename T>(std::type_identity<T>, const auto &x2) {
+      [=, x = x]<typename T>(std::type_identity<T>, const auto &x2) {
         return x(x2);
       },
-      [=, x0 = std::move(x0)]<typename T>(std::type_identity<T>,
-                                          const auto &x2) { return x0(x2); },
+      [=, x0 = x0]<typename T>(std::type_identity<T>, const auto &x2) {
+        return x0(x2);
+      },
       crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>(x1));
 }
 

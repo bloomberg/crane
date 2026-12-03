@@ -8,11 +8,13 @@
 #include "small_vector.h"
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
+#include <ranges>
 #include <type_traits>
 #include <utility>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -43,6 +45,14 @@ public:
         Cons{std::move(a), crane::shared_box<List<A>>::make(std::move(l))});
   }
 
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
+  }
+
   // MANIPULATORS
   inline variant_t &v_mut() { return v_; }
 
@@ -50,28 +60,18 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (crane::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = crane::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = crane::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
-/// Definition of ascii character as a 8 bits constructor
+/// Definition of ascii character as a 8 bits constructor.
 struct Ascii {
   // DATA
   bool a0;
@@ -93,7 +93,7 @@ struct Ascii {
   }
 };
 
-/// Implementation of string as list of ascii characters
+/// Implementation of string as list of ascii characters.
 struct String {
   // TYPES
   struct EmptyString {};
@@ -122,6 +122,14 @@ public:
   static String string0(Ascii a0, String a1) {
     return String(
         String0{std::move(a0), crane::shared_box<String>::make(std::move(a1))});
+  }
+
+  static String of(std::initializer_list<Ascii> xs) {
+    String l = String::emptystring();
+    for (auto &x : std::views::reverse(xs)) {
+      l = String::string0(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -173,10 +181,10 @@ struct AliasSlot {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0, typename F1>
-    requires std::is_invocable_r_v<P, F0 &, const String &>
-  static P expr_rect(F0 &&f, F1 &&f0, const expr &e) {
-    // Explicit stack for the non-tail recursion of expr_rect.
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const String &>
+  static P expr_rect(F &&f, G &&f0, const expr &e) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const expr *e;
     };
@@ -200,9 +208,8 @@ struct AliasSlot {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (crane::holds_alternative<_call>(_popped)) {
-        auto [e_ptr] = std::move(crane::get<_call>(_popped));
+        const expr &e = *crane::get<_call>(_popped).e;
         _stack.pop_back();
-        const expr &e = *e_ptr;
         if (crane::holds_alternative<expr::ELit>(e.v())) {
           const auto &[s] = crane::get<expr::ELit>(e.v());
           _result = f(s);
@@ -212,26 +219,25 @@ struct AliasSlot {
           _stack.emplace_back(_call{a.get()});
         }
       } else if (crane::holds_alternative<_after_first_expr_rect>(_popped)) {
-        auto [a, b_ptr] =
-            std::move(crane::get<_after_first_expr_rect>(_popped));
+        const expr &b = *crane::get<_after_first_expr_rect>(_popped).b;
+        auto [a, _] = std::move(crane::get<_after_first_expr_rect>(_popped));
         _stack.pop_back();
-        const expr &b = *b_ptr;
         _stack.emplace_back(
             _after_second_expr_rect{std::move(a), &b, std::move(_result)});
         _stack.emplace_back(_call{&b});
       } else {
-        auto [a, b_ptr, expr_rect_result] =
+        const expr &b = *crane::get<_after_second_expr_rect>(_popped).b;
+        auto [a, _, expr_rect_result] =
             std::move(crane::get<_after_second_expr_rect>(_popped));
         _stack.pop_back();
-        const expr &b = *b_ptr;
         _result = f0(*a, std::move(expr_rect_result), b, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename P, typename F0, typename F1>
-  static P expr_rec(F0 &&f, F1 &&f0, const expr &e) {
+  template <typename P, typename F, typename G>
+  static P expr_rec(F &&f, G &&f0, const expr &e) {
     return expr_rect<P>(f, f0, e);
   }
 
@@ -260,29 +266,23 @@ struct AliasSlot {
           String::emptystring()))));
   static inline const uint64_t commas =
       comma_parts(
+          List<String>::of(
+              {String::string0(Ascii::ascii0(true, false, false, false, false,
+                                             true, true, false),
+                               String::emptystring()),
+               String::string0(Ascii::ascii0(false, true, false, false, false,
+                                             true, true, false),
+                               String::emptystring()),
+               String::string0(Ascii::ascii0(true, true, false, false, false,
+                                             true, true, false),
+                               String::emptystring())}),
           List<String>::cons(
-              String::string0(Ascii::ascii0(true, false, false, false, false,
-                                            true, true, false),
-                              String::emptystring()),
-              List<String>::cons(
-                  String::string0(Ascii::ascii0(false, true, false, false,
-                                                false, true, true, false),
-                                  String::emptystring()),
-                  List<String>::cons(
-                      String::string0(Ascii::ascii0(true, true, false, false,
-                                                    false, true, true, false),
-                                      String::emptystring()),
-                      List<String>::nil()))),
-          List<String>::cons(
-              String::string0(
-                  Ascii::ascii0(true, false, true, false, false, true, true,
-                                false),
-                  String::string0(
-                      Ascii::ascii0(false, true, true, true, false, true, true,
-                                    false),
-                      String::string0(Ascii::ascii0(false, false, true, false,
-                                                    false, true, true, false),
-                                      String::emptystring()))),
+              String::of({Ascii::ascii0(true, false, true, false, false, true,
+                                        true, false),
+                          Ascii::ascii0(false, true, true, true, false, true,
+                                        true, false),
+                          Ascii::ascii0(false, false, true, false, false, true,
+                                        true, false)}),
               List<String>::nil()))
           .length();
 };

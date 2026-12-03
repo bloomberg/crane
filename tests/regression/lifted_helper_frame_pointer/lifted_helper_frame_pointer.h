@@ -102,9 +102,9 @@ struct LiftedHelperFramePointer {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P tree_rect(P f, F1 &&f0, const tree<A> &t) {
-    // Explicit stack for the non-tail recursion of tree_rect.
+  template <typename A, typename P, typename F>
+  static P tree_rect(P f, F &&f0, const tree<A> &t) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<A> *t;
     };
@@ -130,9 +130,8 @@ struct LiftedHelperFramePointer {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [t_ptr] = std::move(std::get<_call>(_popped));
+        const tree<A> &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
-        const tree<A> &t = *t_ptr;
         if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
           _result = f;
         } else {
@@ -141,18 +140,17 @@ struct LiftedHelperFramePointer {
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-        auto [t0, y, t1_ptr] =
-            std::move(std::get<_after_first_tree_rect>(_popped));
+        const tree<A> &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
+        auto [t0, y, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        const tree<A> &t1 = *t1_ptr;
         _stack.emplace_back(_after_second_tree_rect{std::move(t0), std::move(y),
                                                     &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
-        auto [t0, y, t1_ptr, tree_rect_result] =
+        const tree<A> &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+        auto [t0, y, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        const tree<A> &t1 = *t1_ptr;
         _result =
             f0(*t0, std::move(tree_rect_result), y, t1, std::move(_result));
       }
@@ -160,22 +158,21 @@ struct LiftedHelperFramePointer {
     return _result;
   }
 
-  template <typename A, typename P, typename F1>
-  static P tree_rec(P f, F1 &&f0, const tree<A> &t) {
+  template <typename A, typename P, typename F>
+  static P tree_rec(P f, F &&f0, const tree<A> &t) {
     return tree_rect<A, P>(std::move(f), f0, t);
   }
 
   template <typename B> static uint64_t depth_at(const tree<B> &b) {
     if (std::holds_alternative<typename tree<B>::Leaf>(b.v())) {
       return 0;
-    } else {
-      return 1;
     }
+    return 1;
   }
 
   template <typename T1>
   static uint64_t zigzag_crane_go(const tree<T1> a, const tree<T1> b) {
-    // Explicit stack for the non-tail recursion of zigzag_crane_go.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *b;
       const tree<T1> *a;
@@ -198,10 +195,9 @@ struct LiftedHelperFramePointer {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [b_ptr, a_ptr] = std::move(std::get<_call>(_popped));
+        const tree<T1> &b = *std::get<_call>(_popped).b;
+        const tree<T1> &a = *std::get<_call>(_popped).a;
         _stack.pop_back();
-        const tree<T1> &b = *b_ptr;
-        const tree<T1> &a = *a_ptr;
         if (std::holds_alternative<typename tree<T1>::Leaf>(a.v())) {
           _result = depth_at<T1>(b);
         } else {
@@ -210,11 +206,9 @@ struct LiftedHelperFramePointer {
           _stack.emplace_back(_call{&b, l.get()});
         }
       } else if (std::holds_alternative<_after_first_zigzag_crane_go>(_popped)) {
-        auto [l_ptr, r_ptr] =
-            std::move(std::get<_after_first_zigzag_crane_go>(_popped));
+        const tree<T1> &l = *std::get<_after_first_zigzag_crane_go>(_popped).l;
+        const tree<T1> &r = *std::get<_after_first_zigzag_crane_go>(_popped).r;
         _stack.pop_back();
-        const tree<T1> &l = *l_ptr;
-        const tree<T1> &r = *r_ptr;
         _stack.emplace_back(_after_second_zigzag_crane_go{_result});
         _stack.emplace_back(_call{&l, &r});
       } else {
@@ -235,7 +229,7 @@ struct LiftedHelperFramePointer {
   /// The same recursion at the top level, not lifted: the driver's reference.
   template <typename B>
   static uint64_t go_ref(const tree<B> &a, const tree<B> &b) {
-    // Explicit stack for the non-tail recursion of go_ref.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<B> *b;
       const tree<B> *a;
@@ -258,10 +252,9 @@ struct LiftedHelperFramePointer {
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto [b_ptr, a_ptr] = std::move(std::get<_call>(_popped));
+        const tree<B> &b = *std::get<_call>(_popped).b;
+        const tree<B> &a = *std::get<_call>(_popped).a;
         _stack.pop_back();
-        const tree<B> &b = *b_ptr;
-        const tree<B> &a = *a_ptr;
         if (std::holds_alternative<typename tree<B>::Leaf>(a.v())) {
           _result = depth_at<B>(b);
         } else {
@@ -270,10 +263,9 @@ struct LiftedHelperFramePointer {
           _stack.emplace_back(_call{&b, l.get()});
         }
       } else if (std::holds_alternative<_after_first_go_ref>(_popped)) {
-        auto [l_ptr, r_ptr] = std::move(std::get<_after_first_go_ref>(_popped));
+        const tree<B> &l = *std::get<_after_first_go_ref>(_popped).l;
+        const tree<B> &r = *std::get<_after_first_go_ref>(_popped).r;
         _stack.pop_back();
-        const tree<B> &l = *l_ptr;
-        const tree<B> &r = *r_ptr;
         _stack.emplace_back(_after_second_go_ref{_result});
         _stack.emplace_back(_call{&l, &r});
       } else {

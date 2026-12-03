@@ -6,10 +6,10 @@
 /// 1. Fixed: `ctx _ d` was passed to `interp_mrec` wrapped in `ret`.
 /// 2. Fixed: the call named no type arguments for `mrec`'s undeducible result
 /// index.
-/// 3. Fixed 2026-11-24: ctx, methodified onto `CountE<ptr>`, was declared
+/// 3. Fixed 2026-11-24: `ctx`, methodified onto `CountE<ptr>`, was declared
 /// returning `ITree<ptr>`: the method renumbering mapped the receiver's type
-/// argument (the phantom index of CountE) onto the struct's first variable,
-/// which is the promoted ptr, and the call dropped it as carried. The
+/// argument (the phantom index of `CountE`) onto the struct's first variable,
+/// which is the promoted `ptr`, and the call dropped it as carried. The
 /// receiver's arguments now land after the promoted parameters, a killed
 /// phantom is the method's own variable on both sides, and the method value
 /// writes its unsupplied index erased:
@@ -17,7 +17,7 @@
 ///
 /// 4. Fixed: in `Recursion::mrec`, `ctx0(d)` -- the rank-2 parameter
 /// `ctx : D ~> itree (D +' E)` applied at `R` -- was an `ITree<crane::obj>`
-/// where `interp_mrec` takes `ITree<T3>`. ctx keeps its quantifier: the call
+/// where `interp_mrec` takes `ITree<T3>`. `ctx` keeps its quantifier: the call
 /// passes the index as a tag and returns the tree at it.
 ///
 /// Reported by the Vellvm-side session at install \#18 (group F).
@@ -52,9 +52,9 @@ struct MrecCtxWrappedInRet {
   static std::shared_ptr<ITree<Nat>> run();
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O. Numbers in nat can be
-/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -111,7 +111,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -136,15 +136,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -152,10 +150,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -179,13 +176,13 @@ public:
 struct Recursion {
   /// Interpret an itree in the context of a mutually recursive definition
   /// (`ctx`).
-  template <typename D, typename E, typename T, typename F0>
+  template <typename D, typename E, typename T, typename F>
   static std::shared_ptr<ITree<T>>
-  interp_mrec(F0 &&ctx0, const std::shared_ptr<ITree<T>> &x);
+  interp_mrec(F &&ctx0, const std::shared_ptr<ITree<T>> &x);
   /// Unfold a mutually recursive definition into separate trees, resolving the
   /// mutual references.
-  template <typename D, typename E, typename T, typename F0>
-  static std::shared_ptr<ITree<T>> mrec(F0 &&ctx0, crane::rebind_t<D, T> d);
+  template <typename D, typename E, typename T, typename F>
+  static std::shared_ptr<ITree<T>> mrec(F &&ctx0, crane::rebind_t<D, T> d);
 };
 
 /// Carries a promoted type, so it is a class template, as Vellvm's `CallE` is:
@@ -198,16 +195,14 @@ template <typename ptr> struct CountE {
   // ACCESSORS
   CountE<ptr> clone() const { return {a0, a1}; }
 
-  template <typename CraneU> operator CountE<CraneU>() const {
-    return {a0, a1};
-  }
+  template <typename U> operator CountE<U>() const { return {a0, a1}; }
 
   // CREATORS
   static CountE<ptr> count(Nat a0, ptr a1) {
     return {std::move(a0), std::move(a1)};
   }
 
-  /// Takes a `bool` first; it is still made a member template of CountE, its
+  /// Takes a `bool` first; it is still made a member template of `CountE`, its
   /// receiver the event after the `bool`.
   template <Params ParamsI, typename T>
   std::shared_ptr<ITree<T>> ctx(bool) const;
@@ -231,9 +226,9 @@ struct natParams {
 
 static_assert(Params<natParams>);
 
-template <typename D, typename E, typename T, typename F0>
+template <typename D, typename E, typename T, typename F>
 std::shared_ptr<ITree<T>>
-Recursion::interp_mrec(F0 &&ctx0, const std::shared_ptr<ITree<T>> &x) {
+Recursion::interp_mrec(F &&ctx0, const std::shared_ptr<ITree<T>> &x) {
   return itree_iter(
       [=](const std::shared_ptr<ITree<T>> &t)
           -> std::shared_ptr<ITree<Sum<std::shared_ptr<ITree<T>>, T>>> {
@@ -253,9 +248,9 @@ Recursion::interp_mrec(F0 &&ctx0, const std::shared_ptr<ITree<T>> &x) {
                   e0.v())) {
             const auto &d =
                 std::get<typename std::decay_t<decltype(e0)>::Inl1>(e0.v()).a0;
-            auto _once1 = ctx0(std::type_identity<crane::obj>{}, d);
+            auto value = ctx0(std::type_identity<crane::obj>{}, d);
             return itree_ret(Sum<std::shared_ptr<ITree<T>>, T>::inl(
-                itree_bind(std::move(_once1), std::move(k))));
+                itree_bind(std::move(value), std::move(k))));
           } else {
             const auto &e =
                 std::get<typename std::decay_t<decltype(e0)>::Inr1>(e0.v()).a0;
@@ -269,8 +264,8 @@ Recursion::interp_mrec(F0 &&ctx0, const std::shared_ptr<ITree<T>> &x) {
       x);
 }
 
-template <typename D, typename E, typename T, typename F0>
-std::shared_ptr<ITree<T>> Recursion::mrec(F0 &&ctx0, crane::rebind_t<D, T> d) {
+template <typename D, typename E, typename T, typename F>
+std::shared_ptr<ITree<T>> Recursion::mrec(F &&ctx0, crane::rebind_t<D, T> d) {
   return interp_mrec<D, E, T>(ctx0,
                               ctx0(std::type_identity<T>{}, std::move(d)));
 }
@@ -281,8 +276,7 @@ CountE<ptr>::ctx(bool) const {
   const auto &[n0, p] = *this;
   if (std::holds_alternative<typename Nat::O>(n0.v())) {
     return itree_ret(crane_convert<T>(Nat::o()));
-  } else {
-    const auto &[n] = std::get<typename Nat::S>(n0.v());
-    return itree_trigger(sum1_inl(CountE<ptr>::count(*n, p)));
   }
+  const auto &[n] = std::get<typename Nat::S>(n0.v());
+  return itree_trigger(sum1_inl(CountE<ptr>::count(*n, p)));
 }

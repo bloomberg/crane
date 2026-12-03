@@ -2,7 +2,7 @@
 
 uint64_t
 MemSafetyProbe18::sum_list(const MemSafetyProbe18::mylist<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of sum_list.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe18::mylist<uint64_t> *l;
   };
@@ -18,9 +18,8 @@ MemSafetyProbe18::sum_list(const MemSafetyProbe18::mylist<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe18::mylist<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe18::mylist<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<MemSafetyProbe18::mylist<uint64_t>::Mynil>(
               l.v())) {
         _result = 0;
@@ -42,20 +41,16 @@ MemSafetyProbe18::sum_list(const MemSafetyProbe18::mylist<uint64_t> &l) {
 MemSafetyProbe18::tree
 MemSafetyProbe18::fold_left_tree(const MemSafetyProbe18::mylist<uint64_t> &l,
                                  MemSafetyProbe18::tree acc) {
-  // Tail recursion as a loop.
   MemSafetyProbe18::tree cur_acc = std::move(acc);
   const MemSafetyProbe18::mylist<uint64_t> *cur_l = &l;
-  while (true) {
-    if (std::holds_alternative<MemSafetyProbe18::mylist<uint64_t>::Mynil>(
-            cur_l->v())) {
-      return cur_acc;
-    } else {
-      const auto &[x, xs] =
-          std::get<MemSafetyProbe18::mylist<uint64_t>::Mycons>(cur_l->v());
-      cur_acc = tree::node(std::move(cur_acc), x, tree::leaf());
-      cur_l = xs.get();
-    }
+  while (
+      const auto *m =
+          std::get_if<MemSafetyProbe18::mylist<uint64_t>::Mycons>(&cur_l->v())) {
+    const auto &[x, xs] = *m;
+    cur_acc = tree::node(std::move(cur_acc), x, tree::leaf());
+    cur_l = xs.get();
   }
+  return cur_acc;
 }
 
 MemSafetyProbe18::mylist<MemSafetyProbe18::tree>
@@ -78,7 +73,6 @@ MemSafetyProbe18::build_tree_list(const MemSafetyProbe18::tree &t, uint64_t n) {
             _node.v_mut())
             .a1;
     --n;
-    continue;
   }
   auto _value = mylist<MemSafetyProbe18::tree>::mynil();
   (_write ? *(*_write = std::make_shared<
@@ -90,7 +84,7 @@ MemSafetyProbe18::build_tree_list(const MemSafetyProbe18::tree &t, uint64_t n) {
 
 uint64_t MemSafetyProbe18::sum_tree_list(
     const MemSafetyProbe18::mylist<MemSafetyProbe18::tree> &l) {
-  // Explicit stack for the non-tail recursion of sum_tree_list.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const MemSafetyProbe18::mylist<MemSafetyProbe18::tree> *l;
   };
@@ -106,9 +100,9 @@ uint64_t MemSafetyProbe18::sum_tree_list(
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const MemSafetyProbe18::mylist<MemSafetyProbe18::tree> &l =
+          *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const MemSafetyProbe18::mylist<MemSafetyProbe18::tree> &l = *l_ptr;
       if (std::holds_alternative<
               MemSafetyProbe18::mylist<MemSafetyProbe18::tree>::Mynil>(l.v())) {
         _result = 0;

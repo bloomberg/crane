@@ -6,11 +6,13 @@
 #include <atomic>
 #include <concepts>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -38,6 +40,14 @@ public:
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
     return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  static List<A> of(std::initializer_list<A> xs) {
+    List<A> l = List<A>::nil();
+    for (auto &x : std::views::reverse(xs)) {
+      l = List<A>::cons(x, std::move(l));
+    }
+    return l;
   }
 
   // MANIPULATORS
@@ -104,9 +114,9 @@ concept SIG3 = requires {
 struct InstanceOpCoercionPosition {
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -144,9 +154,9 @@ struct InstanceOpCoercionPosition {
   };
 
   struct mon_bool {
-    constexpr static bool munit() { return false; }
+    static constexpr bool munit() { return false; }
 
-    constexpr static bool mop(bool a0, bool a1) { return a0 || a1; }
+    static constexpr bool mop(bool b1, bool b2) { return b1 || b2; }
   };
 
   static_assert(Mon<mon_bool, bool>);
@@ -155,13 +165,7 @@ struct InstanceOpCoercionPosition {
 
   struct M3_1 {
     using t = List<uint64_t>;
-    static inline const t d = List<uint64_t>::cons(
-        UINT64_C(4),
-        List<uint64_t>::cons(
-            UINT64_C(11),
-            List<uint64_t>::cons(
-                UINT64_C(8),
-                List<uint64_t>::cons(UINT64_C(4), List<uint64_t>::nil()))));
+    static inline const t d = List<uint64_t>::of({4, 11, 8, 4});
   };
 
   struct M3_2 {

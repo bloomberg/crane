@@ -4,8 +4,10 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <numeric>
+#include <ranges>
 #include <utility>
 #include <variant>
 
@@ -56,6 +58,14 @@ struct LetPairShadow {
       return mylist<A>(Mycons{std::move(a0), a1.take()});
     }
 
+    static mylist<A> of(std::initializer_list<A> xs) {
+      mylist<A> l = mylist<A>::mynil();
+      for (auto &x : std::views::reverse(xs)) {
+        l = mylist<A>::mycons(x, std::move(l));
+      }
+      return l;
+    }
+
     // MANIPULATORS
     ~mylist() {
       // Release the children this node alone owns in a loop, not recursively,
@@ -86,50 +96,44 @@ struct LetPairShadow {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rect(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
       return f;
-    } else {
-      const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
-      return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
     }
+    const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+    return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
   }
 
-  template <typename A, typename P, typename F1>
-  static P mylist_rec(P f, F1 &&f0, const mylist<A> &m) {
+  template <typename A, typename P, typename F>
+  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
     return mylist_rect<A, P>(std::move(f), f0, m);
   }
 
   static uint64_t mylist_sum(const mylist<uint64_t> &l);
 
-  /// Pattern 1: LetPairShadow::map_accum — two sequential pair destructurings
+  /// Pattern 1: `LetPairShadow::map_accum` — two sequential pair destructurings
   /// of function-call results in the same match branch.
-  template <typename A, typename B, typename S, typename F0>
-  static std::pair<mylist<B>, S> map_accum(F0 &&f, const S &acc,
+  template <typename A, typename B, typename S, typename F>
+  static std::pair<mylist<B>, S> map_accum(F &&f, const S &acc,
                                            const mylist<A> &l) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(l.v())) {
       return std::make_pair(mylist<B>::mynil(), acc);
-    } else {
-      const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(l.v());
-      auto [new_acc, y] = f(acc, x);
-      auto [rest, final_acc] = map_accum<A, B, S>(f, new_acc, *xs);
-      return std::make_pair(mylist<B>::mycons(std::move(y), std::move(rest)),
-                            std::move(final_acc));
     }
+    const auto &[x, xs] = std::get<typename mylist<A>::Mycons>(l.v());
+    auto [new_acc, y] = f(acc, x);
+    auto [rest, final_acc] = map_accum<A, B, S>(f, new_acc, *xs);
+    return std::make_pair(mylist<B>::mycons(std::move(y), std::move(rest)),
+                          std::move(final_acc));
   }
 
   /// test1: map_accum with running sum. f(acc, x) = (acc+x, acc). map_accum f 0
-  /// `10,20,30` = (`0,10,30`, 60) sum(list) + acc = 40 + 60 = 100
+  /// `10,20,30` = (`0,10,30`, 60) sum(list) + acc = 40 + 60 = 100.
   static inline const uint64_t test1 = []() -> uint64_t {
     auto [l, acc] = map_accum<uint64_t, uint64_t, uint64_t>(
         [](uint64_t s, uint64_t x) { return std::make_pair(s + x, s); },
-        UINT64_C(0),
-        mylist<uint64_t>::mycons(
-            UINT64_C(10),
-            mylist<uint64_t>::mycons(
-                UINT64_C(20), mylist<uint64_t>::mycons(
-                                  UINT64_C(30), mylist<uint64_t>::mynil()))));
+        0,
+        mylist<uint64_t>::of({10, 20, 30}));
     return mylist_sum(l) + acc;
   }();
   /// Helper functions that return pairs (force temporary allocation).
@@ -139,12 +143,12 @@ struct LetPairShadow {
   static uint64_t double_call_destruct(uint64_t a, uint64_t b, uint64_t c,
                                        uint64_t d);
   /// test2: add_pair 3 4 = (7, 12), sub_pair 10 3 = (7, 13) 7 + 12 + 7 + 13 =
-  /// 39
+  /// 39.
   static inline const uint64_t test2 = double_call_destruct(3, 4, 10, 3);
   /// Pattern 3: Three destructs of function-call results.
   static uint64_t triple_call_destruct(uint64_t a, uint64_t b, uint64_t c,
                                        uint64_t d, uint64_t e, uint64_t f);
   /// test3: add_pair 1 2 = (3,2), add_pair 3 4 = (7,12), add_pair 5 6 =
-  /// (11,30). 3+2+7+12+11+30 = 65
+  /// (11,30). 3+2+7+12+11+30 = 65.
   static inline const uint64_t test3 = triple_call_destruct(1, 2, 3, 4, 5, 6);
 };

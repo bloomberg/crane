@@ -65,17 +65,15 @@ struct LiftedLambdaNested {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P t_rect(P f, F1 &&f0, const t &t0) {
+  template <typename P, typename F> static P t_rect(P f, F &&f0, const t &t0) {
     if (std::holds_alternative<t::L>(t0.v())) {
       return f;
-    } else {
-      const auto &[t1] = std::get<t::N>(t0.v());
-      return f0(*t1, t_rect<P>(std::move(f), f0, *t1));
     }
+    const auto &[t1] = std::get<t::N>(t0.v());
+    return f0(*t1, t_rect<P>(std::move(f), f0, *t1));
   }
 
-  template <typename P, typename F1> static P t_rec(P f, F1 &&f0, const t &t0) {
+  template <typename P, typename F> static P t_rec(P f, F &&f0, const t &t0) {
     return t_rect<P>(std::move(f), f0, t0);
   }
 

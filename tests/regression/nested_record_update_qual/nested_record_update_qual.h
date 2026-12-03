@@ -9,5 +9,5 @@ struct NestedRecordUpdateQual {
   };
 
   static Shadow bump(const Shadow &x);
-  static inline const Shadow t = bump(Shadow{UINT64_C(1)});
+  static inline const Shadow t = bump(Shadow{1});
 };

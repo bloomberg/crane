@@ -32,17 +32,17 @@ concept Monad = requires {
 };
 
 struct Functor0 {
-  template <Functor FunctorI, typename A, typename B, typename F0>
+  template <Functor FunctorI, typename A, typename B, typename F>
   static typename FunctorI::template F<B>
-  fmap(F0 &&x, typename FunctorI::template F<A> x0);
+  fmap(F &&x, typename FunctorI::template F<A> x0);
 };
 
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
-  template <Monad MonadI, typename T, typename U, typename F1>
+  template <Monad MonadI, typename T, typename U, typename F>
   static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
-                                             F1 &&x0);
+                                             F &&x0);
 };
 
 struct Monads {
@@ -50,18 +50,16 @@ struct Monads {
   using stateT = crane::fn<M<std::pair<S, A>>(S)>;
 
   template <Functor FunctorI, typename T1> struct Functor_stateT {
-    template <typename CraneA0>
-    using F =
-        crane::fn<typename FunctorI::template F<std::pair<T1, CraneA0>>(T1)>;
+    template <typename A0>
+    using F = crane::fn<typename FunctorI::template F<std::pair<T1, A0>>(T1)>;
 
-    template <typename CraneA0, typename CraneA1>
-    static crane::fn<typename FunctorI::template F<std::pair<T1, CraneA1>>(T1)>
-    fmap(crane::fn<CraneA1(CraneA0)> f, crane::fn<typename FunctorI::template F<
-                                            std::pair<T1, CraneA0>>(T1)> run) {
+    template <typename A0, typename A1>
+    static crane::fn<typename FunctorI::template F<std::pair<T1, A1>>(T1)>
+    fmap(crane::fn<A1(A0)> f,
+         crane::fn<typename FunctorI::template F<std::pair<T1, A0>>(T1)> run) {
       return [=, f = std::move(f), run = std::move(run)](const T1 &s) {
-        return FunctorI::template fmap<std::pair<T1, CraneA0>,
-                                       std::pair<T1, CraneA1>>(
-            [=, f = f](const std::pair<T1, CraneA0> &sa) {
+        return FunctorI::template fmap<std::pair<T1, A0>, std::pair<T1, A1>>(
+            [=, f = f](const std::pair<T1, A0> &sa) {
               return std::make_pair(sa.first, f(sa.second));
             },
             run(s));
@@ -70,8 +68,8 @@ struct Monads {
   };
 };
 
-/// The type itree is defined as the final coalgebra ("greatest fixed point") of
-/// the functor itreeF.
+/// The type `itree` is defined as the final coalgebra ("greatest fixed point")
+/// of the functor `itreeF`.
 template <typename E, typename R, typename itree> struct ItreeF {
   // TYPES
   struct RetF {
@@ -104,30 +102,27 @@ public:
 
   explicit ItreeF(VisF _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  ItreeF(const ItreeF<CraneU0, CraneU1, CraneU2> &_other)
+  template <typename U0, typename U1, typename U2>
+  ItreeF(const ItreeF<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename ItreeF<CraneU0, CraneU1, CraneU2>::RetF>(_other.v())) {
+          if (std::holds_alternative<typename ItreeF<U0, U1, U2>::RetF>(
+                  _other.v())) {
             const auto &[r] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::RetF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::RetF>(_other.v());
             return RetF{[&]() -> R {
-              if constexpr (crane_convertible<R, const CraneU1 &>) {
+              if constexpr (crane_convertible<R, const U1 &>) {
                 return crane_convert<R>(r);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
                                        "field at this instantiation");
               }
             }()};
-          } else if (
-              std::holds_alternative<
-                  typename ItreeF<CraneU0, CraneU1, CraneU2>::TauF>(_other.v())) {
+          } else if (std::holds_alternative<typename ItreeF<U0, U1, U2>::TauF>(
+                         _other.v())) {
             const auto &[t] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::TauF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::TauF>(_other.v());
             return TauF{[&]() -> itree {
-              if constexpr (crane_convertible<itree, const CraneU2 &>) {
+              if constexpr (crane_convertible<itree, const U2 &>) {
                 return crane_convert<itree>(t);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -136,11 +131,10 @@ public:
             }()};
           } else {
             const auto &[x, e] =
-                std::get<typename ItreeF<CraneU0, CraneU1, CraneU2>::VisF>(
-                    _other.v());
+                std::get<typename ItreeF<U0, U1, U2>::VisF>(_other.v());
             return VisF{
                 [&]() -> E {
-                  if constexpr (crane_convertible<E, const CraneU0 &>) {
+                  if constexpr (crane_convertible<E, const U0 &>) {
                     return crane_convert<E>(x);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
@@ -170,13 +164,13 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// We define non-recursive types such as itreeF using the `Variant` command.
+/// We define non-recursive types such as `itreeF` using the `Variant` command.
 /// The main practical difference from `Inductive` is that `Variant` does not
 /// generate any induction schemes (which are unnecessary).
 template <typename E, typename R> struct Itree {
   // TYPES
-  template <typename CraneS0 = Itree<E, R>> struct Go_ {
-    ItreeF<E, R, CraneS0> _observe;
+  template <typename S0 = Itree<E, R>> struct Go_ {
+    ItreeF<E, R, S0> _observe;
   };
 
   using Go = Go_<>;
@@ -194,12 +188,12 @@ public:
   explicit Itree(Go _v)
       : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Itree(const Itree<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Itree(const Itree<U0, U1> &_other)
       : lazy_v_(crane::lazy<variant_t>::converted_from(
       _other.lazy_cell(), [=]() -> variant_t {
         const auto &[_observe] =
-            std::get<typename Itree<CraneU0, CraneU1>::Go>(_other.v());
+            std::get<typename Itree<U0, U1>::Go>(_other.v());
         return Go{crane_convert<ItreeF<E, R, Itree<E, R>>>(_observe)};
       })) {}
 
@@ -222,24 +216,24 @@ public:
 
   const crane::lazy<variant_t> &lazy_cell() const { return lazy_v_; }
 
-  /// We wrap the primitive projection observe_ in a function observe.
+  /// We wrap the primitive projection `observe_` in a function `observe`.
   const ItreeF<E, R, Itree<E, R>> &observe() const & {
-    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    const auto &[observe_] = std::get<Go>(this->v());
     return observe_;
   }
 
-  /// We wrap the primitive projection observe_ in a function observe.
+  /// We wrap the primitive projection `observe_` in a function `observe`.
   ItreeF<E, R, Itree<E, R>> observe() const && {
-    const auto &[observe_] = std::get<typename Itree<E, R>::Go>(this->v());
+    const auto &[observe_] = std::get<Go>(this->v());
     return observe_;
   }
 };
 
-/// These are meant to be imported qualified, e.g., ITree::bind, ITree::trigger,
-/// to avoid ambiguity with identifiers of the same name (some of which are
-/// overloaded generalizations of these).
+/// These are meant to be imported qualified, e.g., `ITree::bind`,
+/// `ITree::trigger`, to avoid ambiguity with identifiers of the same name (some
+/// of which are overloaded generalizations of these).
 struct ITree {
-  /// ITree::bind: monadic composition, tree substitution, sequencing of
+  /// `ITree::bind`: monadic composition, tree substitution, sequencing of
   /// computations. `bind t k` is also denoted by `t >>= k` and using
   /// "do-notation" `x <- t ;; k x`.
   template <typename E, typename T, typename U>
@@ -277,7 +271,7 @@ struct ITree {
     return subst<E, T, U>(std::move(k), u);
   }
 
-  /// Functorial map (`fmap` in Haskell)
+  /// Functorial map (`fmap` in Haskell).
   template <typename E, typename R, typename S>
   static Itree<E, S> map(const std::type_identity_t<crane::fn<S(R)>> &f,
                          const Itree<E, R> &t) {
@@ -288,27 +282,24 @@ struct ITree {
 };
 
 template <typename T1> struct Functor_itree {
-  template <typename CraneA0> using F = Itree<T1, CraneA0>;
+  template <typename A0> using F = Itree<T1, A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static Itree<T1, CraneA1> fmap(crane::fn<CraneA1(CraneA0)> a0,
-                                 Itree<T1, CraneA0> a1) {
-    return ITree::template map<T1, CraneA0, CraneA1>(a0, a1);
+  template <typename A0, typename A1>
+  static Itree<T1, A1> fmap(crane::fn<A1(A0)> a0, Itree<T1, A0> a1) {
+    return ITree::template map<T1, A0, A1>(a0, a1);
   }
 };
 
 template <typename T1> struct Monad_itree {
-  template <typename CraneA0> using m = Itree<T1, CraneA0>;
+  template <typename A0> using m = Itree<T1, A0>;
 
-  template <typename CraneA0> static Itree<T1, CraneA0> ret(CraneA0 x) {
-    return Itree<T1, CraneA0>::go(
-        ItreeF<T1, CraneA0, Itree<T1, CraneA0>>::retf(std::move(x)));
+  template <typename A0> static Itree<T1, A0> ret(A0 x) {
+    return Itree<T1, A0>::go(ItreeF<T1, A0, Itree<T1, A0>>::retf(std::move(x)));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static Itree<T1, CraneA1> bind(Itree<T1, CraneA0> a0,
-                                 crane::fn<Itree<T1, CraneA1>(CraneA0)> a1) {
-    return ITree::template bind<T1, CraneA0, CraneA1>(a0, std::move(a1));
+  template <typename A0, typename A1>
+  static Itree<T1, A1> bind(Itree<T1, A0> a0, crane::fn<Itree<T1, A1>(A0)> a1) {
+    return ITree::template bind<T1, A0, A1>(a0, std::move(a1));
   }
 };
 
@@ -339,9 +330,9 @@ struct LoopifyInnerInstanceCall {
   static Itree<Ev, bool> check();
 };
 
-template <Functor FunctorI, typename A, typename B, typename F0>
+template <Functor FunctorI, typename A, typename B, typename F>
 typename FunctorI::template F<B>
-Functor0::fmap(F0 &&x, typename FunctorI::template F<A> x0) {
+Functor0::fmap(F &&x, typename FunctorI::template F<A> x0) {
   return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
@@ -350,8 +341,8 @@ typename MonadI::template m<T> Monad0::ret(const T &x) {
   return MonadI::template ret<T>(x);
 }
 
-template <Monad MonadI, typename T, typename U, typename F1>
+template <Monad MonadI, typename T, typename U, typename F>
 typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
-                                            F1 &&x0) {
+                                            F &&x0) {
   return MonadI::template bind<T, U>(std::move(x), x0);
 }

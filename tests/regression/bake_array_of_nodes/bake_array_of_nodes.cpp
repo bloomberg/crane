@@ -3,10 +3,9 @@
 uint64_t BakeArrayOfNodes::root(const BakeArrayOfNodes::tree &t) {
   if (std::holds_alternative<BakeArrayOfNodes::tree::Leaf>(t.v())) {
     return 9;
-  } else {
-    const auto &[_, n, _] = std::get<BakeArrayOfNodes::tree::Node>(t.v());
-    return n;
   }
+  const auto &[_, n, _] = std::get<BakeArrayOfNodes::tree::Node>(t.v());
+  return n;
 }
 
 // Baked by crane::bake: the value of crane_baked_nodes_fb0a63562a10.

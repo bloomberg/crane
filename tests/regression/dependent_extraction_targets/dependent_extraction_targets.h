@@ -17,7 +17,7 @@
 #include <utility>
 #include <variant>
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -77,24 +77,14 @@ public:
   const variant_t &v() const { return v_; }
 
   uint64_t length() const {
-    // Loop replaces the recursion; _pending counts the calls still to finish.
     std::size_t _pending = 0;
     const List<A> *cur = this;
-    while (true) {
-      auto &&_sv = *cur;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        uint64_t _result = 0;
-        while (_pending != 0) {
-          ++_result;
-          --_pending;
-        }
-        return _result;
-      } else {
-        const auto &[_, l_] = std::get<typename List<A>::Cons>(_sv.v());
-        ++_pending;
-        cur = l_.get();
-      }
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[_, l_] = *c;
+      ++_pending;
+      cur = l_.get();
     }
+    return _pending;
   }
 };
 
@@ -133,26 +123,25 @@ struct DependentExtractionTargets {
       const variant_t &v() const { return v_; }
     };
 
-    template <typename P, typename F1>
-      requires std::is_invocable_r_v<P, F1 &, const uint64_t &>
-    static P t_rect(P f0, F1 &&f1, const t &t0) {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    static P t_rect(P f0, F &&f1, const t &t0) {
       if (std::holds_alternative<t::A>(t0.v())) {
         return f0;
-      } else {
-        const auto &[n] = std::get<t::B>(t0.v());
-        return f1(n);
       }
+      const auto &[n] = std::get<t::B>(t0.v());
+      return f1(n);
     }
 
-    template <typename P, typename F1>
-    static P t_rec(P f0, F1 &&f1, const t &t0) {
+    template <typename P, typename F>
+    static P t_rec(P f0, F &&f1, const t &t0) {
       return t_rect<P>(std::move(f0), f1, t0);
     }
 
     static uint64_t f(const t &x);
 
     struct Deep {
-      static inline const uint64_t g = f(t::b(UINT64_C(4)));
+      static inline const uint64_t g = f(t::b(4));
     };
   };
 
@@ -168,14 +157,14 @@ struct DependentExtractionTargets {
       static t t0(uint64_t a0) { return {a0}; }
     };
 
-    template <typename P, typename F0>
-      requires std::is_invocable_r_v<P, F0 &, const uint64_t &>
-    static P t_rect(F0 &&f0, const t &t0) {
+    template <typename P, typename F>
+      requires std::is_invocable_r_v<P, F &, const uint64_t &>
+    static P t_rect(F &&f0, const t &t0) {
       const auto &[n] = t0;
       return f0(n);
     }
 
-    template <typename P, typename F0> static P t_rec(F0 &&f0, const t &t0) {
+    template <typename P, typename F> static P t_rec(F &&f0, const t &t0) {
       return t_rect<P>(f0, t0);
     }
 
@@ -183,7 +172,7 @@ struct DependentExtractionTargets {
   };
 
   struct B {
-    static inline const uint64_t use = A::get(A::t::t0(UINT64_C(9)));
+    static inline const uint64_t use = A::get(A::t::t0(9));
   };
 
   template <typename X> static List<X> rep(const X &z, uint64_t n) {
@@ -195,5 +184,5 @@ struct DependentExtractionTargets {
   }
 
   static inline const uint64_t result =
-      Inner::Deep::g + B::use + rep<uint64_t>(UINT64_C(7), 3).length();
+      Inner::Deep::g + B::use + rep<uint64_t>(7, 3).length();
 };

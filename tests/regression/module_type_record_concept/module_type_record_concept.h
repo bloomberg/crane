@@ -25,5 +25,5 @@ struct ModuleTypeRecordConcept {
   };
 
   using U = Use<Impl>;
-  static inline const uint64_t result = U::f(Impl::pt{UINT64_C(4)});
+  static inline const uint64_t result = U::f(Impl::pt{4});
 };

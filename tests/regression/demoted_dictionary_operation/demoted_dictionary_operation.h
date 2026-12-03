@@ -14,8 +14,8 @@ struct DemotedDictionaryOperation {
     uint64_t tag;
   };
 
-  /// A tag computed from data: DemotedDictionaryOperation::Tag is data in this
-  /// unit.
+  /// A tag computed from data: `DemotedDictionaryOperation::Tag` is data in
+  /// this unit.
   static Tag<uint64_t> tag_of(uint64_t n);
 
   /// Generic over the dictionary, which it holds as a value.

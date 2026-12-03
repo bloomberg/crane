@@ -89,18 +89,17 @@ struct ReuseMoveShadow {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-  static P tree_rect(F0 &&f, P f0, const tree &t) {
-    if (std::holds_alternative<tree::Node>(t.v())) {
-      const auto &[n, t0, t1] = std::get<tree::Node>(t.v());
-      return f(n, *t0, tree_rect<P>(f, f0, *t0), *t1, tree_rect<P>(f, f0, *t1));
-    } else {
+  template <typename P, typename F>
+  static P tree_rect(F &&f, P f0, const tree &t) {
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
       return f0;
     }
+    const auto &[n, t0, t1] = std::get<tree::Node>(t.v());
+    return f(n, *t0, tree_rect<P>(f, f0, *t0), *t1, tree_rect<P>(f, f0, *t1));
   }
 
-  template <typename P, typename F0>
-  static P tree_rec(F0 &&f, P f0, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rec(F &&f, P f0, const tree &t) {
     return tree_rect<P>(f, std::move(f0), t);
   }
 
@@ -108,8 +107,8 @@ struct ReuseMoveShadow {
   /// BUG: The reuse branch does not shift `move_dead_after` or
   /// `move_owned_vars` when pushing pattern variables.
   ///
-  /// In ReuseMoveShadow::dup_left, the parameter @p t is at de Bruijn index 2,
-  /// and is owned (escapes in the `else` branch). After pushing 3 pattern
+  /// In `ReuseMoveShadow::dup_left`, the parameter @p t is at de Bruijn index
+  /// 2, and is owned (escapes in the `else` branch). After pushing 3 pattern
   /// variables (v at 1, l at 2, r at 3), the pattern variable `l` lands at
   /// index 2 — colliding with the un-shifted index for @p t in
   /// `move_dead_after` and `move_owned_vars`.
@@ -125,7 +124,7 @@ struct ReuseMoveShadow {
   /// the dead/owned @p t), so both emit `std::move(l)`:
   ///
   /// _rf.d_a1 = std::move(l); // l moved, now null _rf.d_a2 = std::move(l); //
-  /// l is null! assigns null
+  /// l is null! assigns null.
   ///
   /// The returned tree has `d_a2 = nullptr`. Traversing the right subtree
   /// crashes with a null-pointer dereference.
@@ -135,9 +134,8 @@ struct ReuseMoveShadow {
   /// = 10 + 1 + 0 + 0 + 1 + 0 + 0 = 12 BUG: right subtree is null -\> crash in
   /// tree_sum.
   static inline const uint64_t test1 = tree_sum(
-      dup_left(tree::node(UINT64_C(10),
-                          tree::node(UINT64_C(1), tree::leaf(), tree::leaf()),
-                          tree::node(UINT64_C(2), tree::leaf(), tree::leaf())),
+      dup_left(tree::node(10, tree::node(1, tree::leaf(), tree::leaf()),
+                          tree::node(2, tree::leaf(), tree::leaf())),
                true));
   /// test2: Deeper tree to stress memory.
   /// `dup_left (node 5 (node 3 (node 4 leaf leaf) leaf) leaf) true` Expected:
@@ -145,19 +143,16 @@ struct ReuseMoveShadow {
   /// tree_sum = 5 + (3 + 4 + 0) + (3 + 4 + 0) = 19 BUG: right subtree is null
   /// -\> crash.
   static inline const uint64_t test2 = tree_sum(dup_left(
-      tree::node(UINT64_C(5),
-                 tree::node(UINT64_C(3),
-                            tree::node(UINT64_C(4), tree::leaf(), tree::leaf()),
-                            tree::leaf()),
+      tree::node(5, tree::node(3, tree::node(4, tree::leaf(), tree::leaf()),
+                               tree::leaf()),
                  tree::leaf()),
       true));
   /// test3: Non-reuse path (use_count \> 1). This should work correctly because
   /// the normal branch uses `with_shifted_move_tracking` which properly shifts
   /// the indices.
   static inline const uint64_t test3 = []() {
-    tree t = tree::node(UINT64_C(7),
-                        tree::node(UINT64_C(8), tree::leaf(), tree::leaf()),
-                        tree::node(UINT64_C(9), tree::leaf(), tree::leaf()));
+    tree t = tree::node(7, tree::node(8, tree::leaf(), tree::leaf()),
+                        tree::node(9, tree::leaf(), tree::leaf()));
     return tree_sum(dup_left(t, true)) + tree_sum(t);
   }();
 };

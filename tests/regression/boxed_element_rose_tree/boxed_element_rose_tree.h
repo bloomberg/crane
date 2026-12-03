@@ -8,8 +8,8 @@
 #include <variant>
 
 struct ListDef {
-  template <typename A, typename B, typename F0>
-  static crane::list<B> map(F0 &&f, const crane::list<A> &l);
+  template <typename A, typename B, typename F>
+  static crane::list<B> map(F &&f, const crane::list<A> &l);
 };
 
 /// A rose tree whose children are a mapped container with a `Boxed Element`
@@ -47,46 +47,41 @@ struct BoxedElementRoseTree {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F0>
-    requires std::is_invocable_r_v<P, F0 &, const uint64_t &,
+  template <typename P, typename F>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &,
                                    const crane::list<crane::box<rose>> &>
-  static P rose_rect(F0 &&f, const rose &r) {
+  static P rose_rect(F &&f, const rose &r) {
     const auto &[n, kids] = std::get<rose::Node>(r.v());
     return f(n, kids);
   }
 
-  template <typename P, typename F0> static P rose_rec(F0 &&f, const rose &r) {
+  template <typename P, typename F> static P rose_rec(F &&f, const rose &r) {
     return rose_rect<P>(f, r);
   }
 
   static uint64_t size(const rose &r);
   static uint64_t total(const rose &r);
   static crane::list<uint64_t> labels(const rose &r);
-  static inline const rose sample =
-      rose::node(
-          UINT64_C(1),
+  static inline const rose sample = rose::node(
+      1,
+      crane::cons(
+          rose::node(2, crane::list<crane::box<rose>>{}),
           crane::cons(
-              rose::node(UINT64_C(2), crane::list<crane::box<rose>>{}),
-              crane::cons(
-                  rose::node(
-                      UINT64_C(3),
-                      crane::cons(
-                          rose::node(UINT64_C(4),
-                                     crane::list<crane::box<rose>>{}),
-                          crane::cons(
-                              rose::node(UINT64_C(5),
-                                         crane::list<crane::box<rose>>{}),
-                              crane::list<crane::box<rose>>{}))),
-                  crane::cons(
-                      rose::node(UINT64_C(6), crane::list<crane::box<rose>>{}),
-                      crane::list<crane::box<rose>>{}))));
+              rose::node(3,
+                         crane::cons(
+                             rose::node(4, crane::list<crane::box<rose>>{}),
+                             crane::cons(
+                                 rose::node(5, crane::list<crane::box<rose>>{}),
+                                 crane::list<crane::box<rose>>{}))),
+              crane::cons(rose::node(6, crane::list<crane::box<rose>>{}),
+                          crane::list<crane::box<rose>>{}))));
   static inline const uint64_t sample_size = size(sample);
   static inline const uint64_t sample_total = total(sample);
   static inline const crane::list<uint64_t> sample_labels = labels(sample);
 };
 
-template <typename A, typename B, typename F0>
-crane::list<B> ListDef::map(F0 &&f, const crane::list<A> &l) {
+template <typename A, typename B, typename F>
+crane::list<B> ListDef::map(F &&f, const crane::list<A> &l) {
   if (l.empty()) {
     return crane::list<B>{};
   }

@@ -39,7 +39,7 @@ struct ModuleTypeEnumConcept {
   };
 
   template <T X> struct Use {
-    constexpr static uint64_t f(X::Color c) {
+    static constexpr uint64_t f(X::Color c) {
       switch (c) {
       case X::Color::RED: {
         return 1;

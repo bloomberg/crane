@@ -7,7 +7,7 @@
 /// Example: `line <- get_line ;; f line` should produce
 /// `std::string line = ...; return f(line);` but Coq eta-reduces
 /// `fun line => f line` to just `f`, causing the generated C++ to be
-/// `get_line_iife(); return f;` — WRONG
+/// `get_line_iife(); return f;` — WRONG.
 
 #include <iostream>
 #include <string>
@@ -19,7 +19,7 @@ struct BindEtaReduced {
   /// Bug case 1: bind with a callback as continuation. `get_line` is bound,
   /// then @p f is applied to the result. Coq reduces `fun line => f line` to
   /// @p f, breaking the bind.
-  template <typename F0> static std::string with_line(F0 &&f) {
+  template <typename F> static std::string with_line(F &&f) {
     std::string _bind_result = []() -> std::string {
       std::string _r;
       std::getline(std::cin, _r);
@@ -29,18 +29,16 @@ struct BindEtaReduced {
   }
 
   /// Bug case 2: same with a pure callback.
-  ///
-  /// @tparam F0 callable for parameter @p f
-  template <typename F0>
-    requires std::is_invocable_r_v<std::string, F0 &, std::string &&>
-  static std::string transform(F0 &&f) {
+  template <typename F>
+    requires std::is_invocable_r_v<std::string, F &, std::string &&>
+  static std::string transform(F &&f) {
     std::string line;
     std::getline(std::cin, line);
     return f(std::move(line));
   }
 
   /// Control case: explicit lambda prevents eta-reduction.
-  template <typename F0> static std::string with_line_explicit(F0 &&f) {
+  template <typename F> static std::string with_line_explicit(F &&f) {
     std::string _bind_result = []() -> std::string {
       std::string _r;
       std::getline(std::cin, _r);

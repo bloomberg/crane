@@ -44,7 +44,7 @@ template <typename A>struct EOU;template <typename I>concept Monad = requires {
                                                                                                                             });template <typename I, typename ptr, typename prov>concept PI = requires {
                                                                                                                                                                                    { I::ptr_to_int(std::declval<ptr>()) } -> std::convertible_to<Nat>;
                                                                                                                                                                                    { I::int_to_ptr(std::declval<Nat>(), std::declval<prov>()) } -> std::convertible_to<EOU<ptr>>;
-                                                                                                                                                                                 };/// nat is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in nat can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`
+                                                                                                                                                                                 };/// `nat` is the datatype of natural numbers built from `O` and successor `S`; note that the constructor name is the letter O. Numbers in `nat` can be denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
 struct O {
@@ -97,21 +97,15 @@ Nat add(Nat m) const {
 std::optional<Nat> _root{};
 std::shared_ptr<Nat>* _write = nullptr;
 const Nat* cur = this;
-while (true) {
-auto&& _sv = *cur;
-if (std::holds_alternative<Nat::O>(_sv.v())) {
+while (const auto* s = std::get_if<S>(&cur->v())) {
+const auto& [p] = *s;
+auto _cell = S(nullptr);
+Nat& _node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell))) : _root.emplace(std::move(_cell));
+_write = &std::get<S>(_node.v_mut()).a0;
+cur = p.get();
+}
 auto _value = std::move(m);
 (_write ? *(*_write = std::make_shared<Nat>(std::move(_value))) : _root.emplace(std::move(_value)));
-break;
-} else {
-const auto& [p] = std::get<Nat::S>(_sv.v());
-auto _cell = Nat::S(nullptr);
-Nat& _node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell))) : _root.emplace(std::move(_cell));
-_write = &std::get<Nat::S>(_node.v_mut()).a0;
-cur = p.get();
-continue;
-}
-}
 return std::move(*_root);}
 };template <typename A>struct EOU {
   // TYPES
@@ -130,19 +124,19 @@ public:
 EOU() {}
 explicit EOU(Ok _v) : v_(std::move(_v)) {}
 explicit EOU(Err _v) : v_(std::move(_v)) {}
-template <typename CraneU>
-EOU(const EOU<CraneU>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename EOU<CraneU>::Ok>(_other.v())) {
-const auto& [a0] = std::get<typename EOU<CraneU>::Ok>(_other.v());
+template <typename U>
+EOU(const EOU<U>& _other) : v_([&]() -> variant_t {
+if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
+const auto& [a0] = std::get<typename EOU<U>::Ok>(_other.v());
 return Ok{[&]() -> A {
-if constexpr (crane_convertible<A, const CraneU&>) {
+if constexpr (crane_convertible<A, const U&>) {
 return crane_convert<A>(a0);
 } else {
 throw std::logic_error("unreachable: inactive constructor field at this instantiation");
 }
 }()};
 } else {
-const auto& [a0] = std::get<typename EOU<CraneU>::Err>(_other.v());
+const auto& [a0] = std::get<typename EOU<U>::Err>(_other.v());
 return Err{a0};
 }
 }()) {}
@@ -157,23 +151,23 @@ return v_;}
 const variant_t& v() const {
 return v_;}
 };struct EOU_monad {
-template <typename CraneA0> using m = EOU<CraneA0>;
-template <typename CraneA0>
-static EOU<CraneA0> ret(CraneA0 a) {
-return EOU<CraneA0>::ok(std::move(a));}
-template <typename CraneA0, typename CraneA1>
-static EOU<CraneA1> bind(EOU<CraneA0> m, crane::fn<EOU<CraneA1>(CraneA0)> k) {
-if (std::holds_alternative<typename EOU<CraneA0>::Ok>(m.v_mut())) {
-auto& [a] = std::get<typename EOU<CraneA0>::Ok>(m.v_mut());
+template <typename A0> using m = EOU<A0>;
+template <typename A0>
+static EOU<A0> ret(A0 a) {
+return EOU<A0>::ok(std::move(a));}
+template <typename A0, typename A1>
+static EOU<A1> bind(EOU<A0> m, crane::fn<EOU<A1>(A0)> k) {
+if (std::holds_alternative<typename EOU<A0>::Ok>(m.v_mut())) {
+auto& [a] = std::get<typename EOU<A0>::Ok>(m.v_mut());
 return k(std::move(a));
 } else {
-auto& [c] = std::get<typename EOU<CraneA0>::Err>(m.v_mut());
-return EOU<CraneA1>::err(std::move(c));
+auto& [c] = std::get<typename EOU<A0>::Err>(m.v_mut());
+return EOU<A1>::err(std::move(c));
 }}
 };
 static_assert(Monad<EOU_monad>);struct ProvenanceV {
 using prov = bool;
-constexpr static bool nil_prov() {
+static constexpr bool nil_prov() {
 return false;}
 };
 static_assert(Provenance<ProvenanceV>);template <IPtr IPtrI>struct PointerV {
@@ -206,13 +200,13 @@ public:
 Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DNat _v) : v_(std::move(_v)) {}
-template <typename CraneU>
-Dval(const Dval<CraneU>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<CraneU>::DPtr>(_other.v())) {
-const auto& [p] = std::get<typename Dval<CraneU>::DPtr>(_other.v());
+template <typename U>
+Dval(const Dval<U>& _other) : v_([&]() -> variant_t {
+if (std::holds_alternative<typename Dval<U>::DPtr>(_other.v())) {
+const auto& [p] = std::get<typename Dval<U>::DPtr>(_other.v());
 return DPtr{std::pair<iptr, bool>(p)};
 } else {
-const auto& [n] = std::get<typename Dval<CraneU>::DNat>(_other.v());
+const auto& [n] = std::get<typename Dval<U>::DNat>(_other.v());
 return DNat{n};
 }
 }()) {}

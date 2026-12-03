@@ -2,7 +2,7 @@
 
 List<List<uint64_t>>
 InplaceFixSavedInFrame::insert_shift(uint64_t x, const List<uint64_t> &l) {
-  // Explicit stack for the non-tail recursion of insert_shift.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const List<uint64_t> *l;
   };
@@ -20,19 +20,17 @@ InplaceFixSavedInFrame::insert_shift(uint64_t x, const List<uint64_t> &l) {
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [l_ptr] = std::move(std::get<_call>(_popped));
+      const List<uint64_t> &l = *std::get<_call>(_popped).l;
       _stack.pop_back();
-      const List<uint64_t> &l = *l_ptr;
       if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
         _result = List<List<uint64_t>>::cons(
             List<uint64_t>::cons(x, List<uint64_t>::nil()),
             List<List<uint64_t>>::nil());
       } else {
         const auto &[h, t] = std::get<List<uint64_t>::Cons>(l.v());
-        const List<uint64_t> &t_value = *t;
         uint64_t k = h + x;
         auto map_k = [=](List<List<uint64_t>> lsts) -> List<List<uint64_t>> {
-          // Explicit stack for the non-tail recursion of map_k.
+          // _stack holds the calls still to run and the work left after each.
           struct _call {
             List<List<uint64_t>> lsts;
           };
@@ -87,10 +85,9 @@ uint64_t InplaceFixSavedInFrame::sum_heads(const List<List<uint64_t>> &ls) {
       [](uint64_t acc, const List<uint64_t> &l) -> uint64_t {
         if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
           return acc;
-        } else {
-          const auto &[h, _] = std::get<List<uint64_t>::Cons>(l.v());
-          return acc + h;
         }
+        const auto &[h, _] = std::get<List<uint64_t>::Cons>(l.v());
+        return acc + h;
       },
       UINT64_C(0));
 }

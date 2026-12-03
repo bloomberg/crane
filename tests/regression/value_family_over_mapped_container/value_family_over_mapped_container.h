@@ -77,18 +77,15 @@ struct ValueFamilyOverMappedContainer {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F1>
-  static P ty_rect(P f, F1 &&f0, const ty &t) {
+  template <typename P, typename F> static P ty_rect(P f, F &&f0, const ty &t) {
     if (std::holds_alternative<ty::TNat>(t.v())) {
       return f;
-    } else {
-      const auto &[t0] = std::get<ty::TOpt>(t.v());
-      return f0(*t0, ty_rect<P>(std::move(f), f0, *t0));
     }
+    const auto &[t0] = std::get<ty::TOpt>(t.v());
+    return f0(*t0, ty_rect<P>(std::move(f), f0, *t0));
   }
 
-  template <typename P, typename F1>
-  static P ty_rec(P f, F1 &&f0, const ty &t) {
+  template <typename P, typename F> static P ty_rec(P f, F &&f0, const ty &t) {
     return ty_rect<P>(std::move(f), f0, t);
   }
 

@@ -7,7 +7,7 @@ Nat::EvenT Nat::EvenT_2(uint64_t, uint64_t h0) {
 }
 
 Nat::EvenT Nat::even_EvenT(uint64_t n) {
-  // Explicit stack for the non-tail recursion of even_EvenT.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
