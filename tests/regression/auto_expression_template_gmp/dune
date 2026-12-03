@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets auto_expression_template_gmp.cpp auto_expression_template_gmp.h)
+ (deps AutoExpressionTemplateGmp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} auto_expression_template_gmp.cpp auto_expression_template_gmp.h)))
+(rule
+ (targets auto_expression_template_gmp.t.exe)
+ (deps auto_expression_template_gmp.t.cpp auto_expression_template_gmp.cpp auto_expression_template_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} auto_expression_template_gmp.t.exe auto_expression_template_gmp.t.cpp auto_expression_template_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps auto_expression_template_gmp.t.exe)
+ (action (run ./auto_expression_template_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps AutoExpressionTemplateGmp.vo)
+ (action (progn)))

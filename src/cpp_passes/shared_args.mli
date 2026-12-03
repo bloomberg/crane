@@ -15,6 +15,10 @@
     computation, which may return a reference into its own temporaries
     ([std::max(b, 1)], or any mapping's text) that a reference would
     outlive, so it is bound by value.  A prvalue initialises it in place.
+    A local holding an operation mapping's plain value is declared at the
+    value's type, not [auto]: the text's own type may be a proxy, such as
+    GMP's expression templates, that refers to temporaries of the
+    statement.
 
     The binding goes in front of the statement, so only a call that statement
     evaluates unconditionally, once, is rewritten: one under a conditional, a

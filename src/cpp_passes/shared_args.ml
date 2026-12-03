@@ -136,12 +136,27 @@ let rec name_args fx fresh bind discard (e : expr) : expr =
       | None, None -> e )
     | _ -> e
 
+(* The type a local holding the value of [a] is declared at.  An operation
+   mapping that returns a plain value is C++ text whose type need not be the
+   value's: GMP's [x + y] is an expression template that refers to its
+   operands, temporaries among them, which an [auto] local outlives.  One
+   returning a borrow or a view yields the text's own type, and so does
+   anything else, unless it is known only up to a hole. *)
+let local_type (a : expr) : Cpp_ir.Lowered.Type.t =
+  let hole : Cpp_ir.Lowered.Type.t -> bool = function Auto | Any | Obligation _ | Erased _ -> true | _ -> false in
+  match a with
+  | Call ({yields = Typed t; _}, Entity (r, _, Some {inline = Some _; _}), _)
+    when Base.Table.is_mapped_operation r && not (Cpp_ir.Types.exists hole t) ->
+    let op = Base.Mapping_operation.find r in
+    if op.result = Base.Mapping_descriptor.Return_value && op.result_view = None then t else Auto
+  | _ -> Auto
+
 (* The statements a rewrite of [s] puts ahead of it, and [s] rewritten: only
    where [s] evaluates its expression once, as its first act. *)
 let in_stmt fx fresh (s : stmt) : stmt list =
   let bound = ref [] in
   let bind ~by_value x a =
-    let ty : Cpp_ir.Lowered.Type.t = if by_value then Auto else Reference (Forwarding, Auto) in
+    let ty : Cpp_ir.Lowered.Type.t = if by_value then local_type a else Reference (Forwarding, Auto) in
     bound := (Cpp_ir.Typed.bind (x) (ty) (a) : stmt) :: !bound
   in
   let discard a = bound := (Expression a : stmt) :: !bound in
