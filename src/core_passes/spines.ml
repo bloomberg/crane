@@ -7,7 +7,11 @@ let apply f args = Numeral_literal.fold (Base.Core_util.canonical_app f args)
 let rec spine = function
   | Core.Expr.Apply {callee = f; arguments = args} -> apply (spine f) (List.map spine args)
   | Core.Expr.Construct _ as e when Numeral_literal.folds e -> Numeral_literal.fold e
-  | e -> Base.Core_util.ast_map spine e
+  | e -> (
+    (* A folded comparison may leave a conditional on a constructor. *)
+    match Base.Core_util.ast_map spine e with
+    | Core.Expr.Match _ as e -> Option.default e (Base.Core_util.taken_branch e)
+    | e -> e )
 
 let canonical_head = function
   | Core.Expr.Apply {callee = Core.Expr.Global _; _} | Core.Expr.Coerce _ | Core.Expr.Boxed_value _

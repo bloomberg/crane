@@ -2970,11 +2970,34 @@ let negation_of_itself x y =
   negates x y || negates y x
 
 (** [Some v] when [f a] is a comparison of one value with itself
-    ({!same_value}), or an [orb] or [andb] of one value and its [negb], [v]
-    its value as a [bool] constructor; or a decision of equality on one
+    ({!same_value}), an [orb] or [andb] of one value and its [negb], or an
+    [andb] of two tests of one value for equality with different literals,
+    [v] its value as a [bool] constructor; or a decision of equality on one
     value ({!decides_equality}), [v] its [left]. *)
+(* [Some (v, n)] where [e] is an equality test, [eqb], of the value [v]
+   with the literal [n], either way round. *)
+let literal_equality e =
+  match e with
+  | Core.Expr.Apply {callee = Core.Expr.Global {callee = GlobRef.ConstRef c; _}; arguments = [x; y]}
+    when Cmap.mem c self_comparisons && Label.to_string (Constant.label c) = "eqb" -> (
+    match (x, y) with
+    | Core.Expr.Numeral {value = n; _}, v | v, Core.Expr.Numeral {value = n; _} -> Some (v, n)
+    | _ -> None )
+  | _ -> None
+
+(* Whether [x] and [y] test one value for equality with two different
+   literals, which no value is. *)
+let contradictory_equalities x y =
+  match (literal_equality x, literal_equality y) with
+  | Some (v, n), Some (w, m) -> (not (Z.equal n m)) && same_value v w
+  | _ -> false
+
 let fold_self_comparison f a =
   match (f, a) with
+  | Core.Expr.Global {callee = c; _}, [x; y]
+    when Rocqlib.has_ref "core.bool.andb" && GlobRef.CanOrd.equal c (Rocqlib.lib_ref "core.bool.andb")
+         && contradictory_equalities x y ->
+    Some (bool_value false)
   | Core.Expr.Global {callee = GlobRef.ConstRef c; _}, [x; y] when same_value x y && Cmap.mem c self_comparisons ->
     Some (bool_value (Cmap.find c self_comparisons))
   | Core.Expr.Global {callee = c; _}, [x; y] when negation_of_itself x y ->
@@ -2987,6 +3010,19 @@ let fold_self_comparison f a =
        effect to keep. *)
     match List.rev a with
     | y :: x :: _ when same_value x y && decides_equality c (List.length a) -> Some (sumbool_left ())
+    | _ -> None )
+  | _ -> None
+
+(** The body of the branch a match on a constructor takes, where that
+    branch binds nothing: [match None with Some c => c | None => d] is
+    [d]. *)
+let taken_branch = function
+  | Core.Expr.Match {scrutinee = Core.Expr.Construct {constructor = r; _}; branches; _} -> (
+    let matches ({pattern; _} : _ Core.Match.Branch.at) =
+      match pattern with Core.Pattern.Constructor {constructor = r'; _} -> GlobRef.CanOrd.equal r r' | _ -> true
+    in
+    match Array.find_opt matches branches with
+    | Some {binders = []; pattern = Core.Pattern.Constructor _ | Core.Pattern.Wildcard; body; _} -> Some body
     | _ -> None )
   | _ -> None
 

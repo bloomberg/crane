@@ -663,10 +663,16 @@ val ast_size : 'p Core.Expr.at -> int
 val same_value : 'p Core.Expr.at -> 'p Core.Expr.at -> bool
 
 (** [Some v] when [f a] compares one value with itself ({!same_value}),
-    is an [orb] or [andb] of one value and its [negb], or decides the
+    is an [orb] or [andb] of one value and its [negb], an [andb] of two
+    tests of one value for equality with different literals, or decides the
     equality of one value: [v] is the [bool] or [sumbool] constructor it
     computes. *)
 val fold_self_comparison : 'p Core.Expr.at -> 'p Core.Expr.at list -> 'p Core.Expr.at option
+
+(** The body of the branch a match on a constructor takes, where that
+    branch binds nothing: [match None with Some c => c | None => d] is
+    [d]. *)
+val taken_branch : 'p Core.Expr.at -> 'p Core.Expr.at option
 
 (** [con_in_file file label]: the constant [label] of the library [file]
     ([Corelib.Init.Nat]), as its canonical name. *)

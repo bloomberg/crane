@@ -452,13 +452,7 @@ let reduce_matched defs body =
       match Base.Core_util.ast_map fold e with
       | Core.Expr.Apply {callee = f; arguments = args} as e ->
         Option.default e (Base.Core_util.fold_self_comparison f args)
-      | Core.Expr.Match {scrutinee = Core.Expr.Construct {constructor = r; _}; branches; _} as e -> (
-        let matches ({pattern; _} : _ Core.Match.Branch.at) =
-          match pattern with Core.Pattern.Constructor {constructor = r'; _} -> same r r' | _ -> true
-        in
-        match Array.find_opt matches branches with
-        | Some {binders = []; pattern = Core.Pattern.Constructor _ | Core.Pattern.Wildcard; body; _} -> body
-        | _ -> e )
+      | Core.Expr.Match _ as e -> Option.default e (Base.Core_util.taken_branch e)
       | e -> e
     in
     fold body'
