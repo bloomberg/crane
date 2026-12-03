@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_match_unreachable_bde.cpp nested_match_unreachable_bde.h)
+ (deps NestedMatchUnreachableBde.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_match_unreachable_bde.cpp nested_match_unreachable_bde.h)))
+(rule
  (targets nested_match_unreachable_bde.t.exe)
- (deps NestedMatchUnreachableBde.vo nested_match_unreachable_bde.t.cpp (source_tree .))
+ (deps nested_match_unreachable_bde.t.cpp nested_match_unreachable_bde.cpp nested_match_unreachable_bde.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-bde.sh)
  (action
   (run %{project_root}/scripts/compile-bde.sh %{project_root} nested_match_unreachable_bde.t.exe nested_match_unreachable_bde.t.cpp nested_match_unreachable_bde.cpp)))
 (rule
  (alias runtest)
  (deps nested_match_unreachable_bde.t.exe)
  (action (run ./nested_match_unreachable_bde.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedMatchUnreachableBde.vo)
+ (action (progn)))

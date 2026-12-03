@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets method_body_names_later_struct.cpp method_body_names_later_struct.h)
+ (deps A.vo Arith.vo Use.vo ZedDec.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_body_names_later_struct.cpp method_body_names_later_struct.h)))
+(rule
  (targets method_body_names_later_struct.t.exe)
- (deps A.vo method_body_names_later_struct.t.cpp (source_tree .))
+ (deps method_body_names_later_struct.t.cpp method_body_names_later_struct.cpp method_body_names_later_struct.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} method_body_names_later_struct.t.exe method_body_names_later_struct.t.cpp method_body_names_later_struct.cpp)))
 (rule
  (alias runtest)
  (deps method_body_names_later_struct.t.exe)
  (action (run ./method_body_names_later_struct.t.exe)))
+(rule
+ (alias runtest)
+ (deps A.vo Arith.vo Use.vo ZedDec.vo)
+ (action (progn)))

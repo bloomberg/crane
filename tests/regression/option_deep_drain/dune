@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets option_deep_drain.cpp option_deep_drain.h)
+ (deps OptionDeepDrain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} option_deep_drain.cpp option_deep_drain.h)))
+(rule
  (targets option_deep_drain.t.exe)
- (deps OptionDeepDrain.vo option_deep_drain.t.cpp (source_tree .))
+ (deps option_deep_drain.t.cpp option_deep_drain.cpp option_deep_drain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} option_deep_drain.t.exe option_deep_drain.t.cpp option_deep_drain.cpp)))
 (rule
  (alias runtest)
  (deps option_deep_drain.t.exe)
  (action (run ./option_deep_drain.t.exe)))
+(rule
+ (alias runtest)
+ (deps OptionDeepDrain.vo)
+ (action (progn)))

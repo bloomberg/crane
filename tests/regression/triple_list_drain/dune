@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets triple_list_drain.cpp triple_list_drain.h)
+ (deps TripleListDrain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} triple_list_drain.cpp triple_list_drain.h)))
+(rule
  (targets triple_list_drain.t.exe)
- (deps TripleListDrain.vo triple_list_drain.t.cpp (source_tree .))
+ (deps triple_list_drain.t.cpp triple_list_drain.cpp triple_list_drain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} triple_list_drain.t.exe triple_list_drain.t.cpp triple_list_drain.cpp)))
 (rule
  (alias runtest)
  (deps triple_list_drain.t.exe)
  (action (run ./triple_list_drain.t.exe)))
+(rule
+ (alias runtest)
+ (deps TripleListDrain.vo)
+ (action (progn)))

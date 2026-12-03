@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets class_field_alias_at_call_argument.cpp class_field_alias_at_call_argument.h)
+ (deps ClassFieldAliasAtCallArgument.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} class_field_alias_at_call_argument.cpp class_field_alias_at_call_argument.h)))
+(rule
  (targets class_field_alias_at_call_argument.t.exe)
- (deps ClassFieldAliasAtCallArgument.vo class_field_alias_at_call_argument.t.cpp (source_tree .))
+ (deps class_field_alias_at_call_argument.t.cpp class_field_alias_at_call_argument.cpp class_field_alias_at_call_argument.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} class_field_alias_at_call_argument.t.exe class_field_alias_at_call_argument.t.cpp class_field_alias_at_call_argument.cpp)))
 (rule
  (alias runtest)
  (deps class_field_alias_at_call_argument.t.exe)
  (action (run ./class_field_alias_at_call_argument.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClassFieldAliasAtCallArgument.vo)
+ (action (progn)))

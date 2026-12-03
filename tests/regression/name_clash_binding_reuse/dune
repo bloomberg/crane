@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets name_clash_binding_reuse.cpp name_clash_binding_reuse.h)
+ (deps NameClashBindingReuse.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} name_clash_binding_reuse.cpp name_clash_binding_reuse.h)))
+(rule
  (targets name_clash_binding_reuse.t.exe)
- (deps NameClashBindingReuse.vo name_clash_binding_reuse.t.cpp (source_tree .))
+ (deps name_clash_binding_reuse.t.cpp name_clash_binding_reuse.cpp name_clash_binding_reuse.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} name_clash_binding_reuse.t.exe name_clash_binding_reuse.t.cpp name_clash_binding_reuse.cpp)))
 (rule
  (alias runtest)
  (deps name_clash_binding_reuse.t.exe)
  (action (run ./name_clash_binding_reuse.t.exe)))
+(rule
+ (alias runtest)
+ (deps NameClashBindingReuse.vo)
+ (action (progn)))

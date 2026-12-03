@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets z_div_min.cpp z_div_min.h)
+ (deps ZDivMin.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} z_div_min.cpp z_div_min.h)))
+(rule
  (targets z_div_min.t.exe)
- (deps ZDivMin.vo z_div_min.t.cpp (source_tree .))
+ (deps z_div_min.t.cpp z_div_min.cpp z_div_min.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} z_div_min.t.exe z_div_min.t.cpp z_div_min.cpp)))
 (rule
  (alias runtest)
  (deps z_div_min.t.exe)
  (action (run ./z_div_min.t.exe)))
+(rule
+ (alias runtest)
+ (deps ZDivMin.vo)
+ (action (progn)))

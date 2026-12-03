@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets epoch_cell_glyph_trace.cpp epoch_cell_glyph_trace.h)
+ (deps EpochCellGlyphTrace.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} epoch_cell_glyph_trace.cpp epoch_cell_glyph_trace.h)))
+(rule
  (targets epoch_cell_glyph_trace.t.exe)
- (deps EpochCellGlyphTrace.vo epoch_cell_glyph_trace.t.cpp (source_tree .))
+ (deps epoch_cell_glyph_trace.t.cpp epoch_cell_glyph_trace.cpp epoch_cell_glyph_trace.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} epoch_cell_glyph_trace.t.exe epoch_cell_glyph_trace.t.cpp epoch_cell_glyph_trace.cpp)))
 (rule
  (alias runtest)
  (deps epoch_cell_glyph_trace.t.exe)
  (action (run ./epoch_cell_glyph_trace.t.exe)))
+(rule
+ (alias runtest)
+ (deps EpochCellGlyphTrace.vo)
+ (action (progn)))

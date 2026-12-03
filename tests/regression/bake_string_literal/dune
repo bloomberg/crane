@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bake_string_literal.cpp bake_string_literal.h)
+ (deps BakeStringLiteral.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bake_string_literal.cpp bake_string_literal.h)))
+(rule
  (targets bake_string_literal.t.exe)
- (deps BakeStringLiteral.vo bake_string_literal.t.cpp (source_tree .))
+ (deps bake_string_literal.t.cpp bake_string_literal.cpp bake_string_literal.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bake_string_literal.t.exe bake_string_literal.t.cpp bake_string_literal.cpp)))
 (rule
  (alias runtest)
  (deps bake_string_literal.t.exe)
  (action (run ./bake_string_literal.t.exe)))
+(rule
+ (alias runtest)
+ (deps BakeStringLiteral.vo)
+ (action (progn)))

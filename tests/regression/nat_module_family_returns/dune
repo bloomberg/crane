@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nat_module_family_returns.cpp nat_module_family_returns.h)
+ (deps NatModuleFamilyReturns.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nat_module_family_returns.cpp nat_module_family_returns.h)))
+(rule
  (targets nat_module_family_returns.t.exe)
- (deps NatModuleFamilyReturns.vo nat_module_family_returns.t.cpp (source_tree .))
+ (deps nat_module_family_returns.t.cpp nat_module_family_returns.cpp nat_module_family_returns.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nat_module_family_returns.t.exe nat_module_family_returns.t.cpp nat_module_family_returns.cpp)))
 (rule
  (alias runtest)
  (deps nat_module_family_returns.t.exe)
  (action (run ./nat_module_family_returns.t.exe)))
+(rule
+ (alias runtest)
+ (deps NatModuleFamilyReturns.vo)
+ (action (progn)))

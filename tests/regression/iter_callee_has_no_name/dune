@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets iter_callee_has_no_name.cpp iter_callee_has_no_name.h)
+ (deps IterCalleeHasNoName.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} iter_callee_has_no_name.cpp iter_callee_has_no_name.h)))
+(rule
  (targets iter_callee_has_no_name.t.exe)
- (deps IterCalleeHasNoName.vo iter_callee_has_no_name.t.cpp (source_tree .))
+ (deps iter_callee_has_no_name.t.cpp iter_callee_has_no_name.cpp iter_callee_has_no_name.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} iter_callee_has_no_name.t.exe iter_callee_has_no_name.t.cpp iter_callee_has_no_name.cpp)))
 (rule
  (alias runtest)
  (deps iter_callee_has_no_name.t.exe)
  (action (run ./iter_callee_has_no_name.t.exe)))
+(rule
+ (alias runtest)
+ (deps IterCalleeHasNoName.vo)
+ (action (progn)))

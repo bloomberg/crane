@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_carrier_alias.cpp nested_carrier_alias.h)
+ (deps NestedCarrierAlias.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_carrier_alias.cpp nested_carrier_alias.h)))
+(rule
  (targets nested_carrier_alias.t.exe)
- (deps NestedCarrierAlias.vo nested_carrier_alias.t.cpp (source_tree .))
+ (deps nested_carrier_alias.t.cpp nested_carrier_alias.cpp nested_carrier_alias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_carrier_alias.t.exe nested_carrier_alias.t.cpp nested_carrier_alias.cpp)))
 (rule
  (alias runtest)
  (deps nested_carrier_alias.t.exe)
  (action (run ./nested_carrier_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedCarrierAlias.vo)
+ (action (progn)))

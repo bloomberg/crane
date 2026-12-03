@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets shared_variant_basic.cpp shared_variant_basic.h)
+ (deps SharedVariantBasic.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} shared_variant_basic.cpp shared_variant_basic.h)))
+(rule
  (targets shared_variant_basic.t.exe)
- (deps SharedVariantBasic.vo shared_variant_basic.t.cpp (source_tree .))
+ (deps shared_variant_basic.t.cpp shared_variant_basic.cpp shared_variant_basic.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} shared_variant_basic.t.exe shared_variant_basic.t.cpp shared_variant_basic.cpp)))
 (rule
  (alias runtest)
  (deps shared_variant_basic.t.exe)
  (action (run ./shared_variant_basic.t.exe)))
+(rule
+ (alias runtest)
+ (deps SharedVariantBasic.vo)
+ (action (progn)))

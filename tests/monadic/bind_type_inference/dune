@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bind_type_inference.cpp bind_type_inference.h)
+ (deps BindTypeInference.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bind_type_inference.cpp bind_type_inference.h)))
+(rule
  (targets bind_type_inference.t.exe)
- (deps BindTypeInference.vo bind_type_inference.t.cpp (source_tree .))
+ (deps bind_type_inference.t.cpp bind_type_inference.cpp bind_type_inference.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bind_type_inference.t.exe bind_type_inference.t.cpp bind_type_inference.cpp)))
 (rule
  (alias runtest)
  (deps bind_type_inference.t.exe)
  (action (run ./bind_type_inference.t.exe)))
+(rule
+ (alias runtest)
+ (deps BindTypeInference.vo)
+ (action (progn)))

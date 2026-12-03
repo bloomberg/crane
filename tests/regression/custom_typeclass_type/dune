@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets custom_typeclass_type.cpp custom_typeclass_type.h)
+ (deps CustomTypeclassType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} custom_typeclass_type.cpp custom_typeclass_type.h)))
+(rule
  (targets custom_typeclass_type.t.exe)
- (deps CustomTypeclassType.vo custom_typeclass_type.t.cpp (source_tree .))
+ (deps custom_typeclass_type.t.cpp custom_typeclass_type.cpp custom_typeclass_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} custom_typeclass_type.t.exe custom_typeclass_type.t.cpp custom_typeclass_type.cpp)))
 (rule
  (alias runtest)
  (deps custom_typeclass_type.t.exe)
  (action (run ./custom_typeclass_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps CustomTypeclassType.vo)
+ (action (progn)))

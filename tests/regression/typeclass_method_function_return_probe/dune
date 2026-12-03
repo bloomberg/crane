@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets typeclass_method_function_return_probe.cpp typeclass_method_function_return_probe.h)
+ (deps TypeclassMethodFunctionReturnProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typeclass_method_function_return_probe.cpp typeclass_method_function_return_probe.h)))
+(rule
  (targets typeclass_method_function_return_probe.t.exe)
- (deps TypeclassMethodFunctionReturnProbe.vo typeclass_method_function_return_probe.t.cpp (source_tree .))
+ (deps typeclass_method_function_return_probe.t.cpp typeclass_method_function_return_probe.cpp typeclass_method_function_return_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} typeclass_method_function_return_probe.t.exe typeclass_method_function_return_probe.t.cpp typeclass_method_function_return_probe.cpp)))
 (rule
  (alias runtest)
  (deps typeclass_method_function_return_probe.t.exe)
  (action (run ./typeclass_method_function_return_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypeclassMethodFunctionReturnProbe.vo)
+ (action (progn)))

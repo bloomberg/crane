@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_higher_order.cpp effect_higher_order.h)
+ (deps EffectHigherOrder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_higher_order.cpp effect_higher_order.h)))
+(rule
  (targets effect_higher_order.t.exe)
- (deps EffectHigherOrder.vo effect_higher_order.t.cpp (source_tree .))
+ (deps effect_higher_order.t.cpp effect_higher_order.cpp effect_higher_order.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_higher_order.t.exe effect_higher_order.t.cpp effect_higher_order.cpp)))
 (rule
  (alias runtest)
  (deps effect_higher_order.t.exe)
  (action (run ./effect_higher_order.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectHigherOrder.vo)
+ (action (progn)))

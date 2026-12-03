@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets coinductive_take_overflow.cpp coinductive_take_overflow.h)
+ (deps CoinductiveTakeOverflow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} coinductive_take_overflow.cpp coinductive_take_overflow.h)))
+(rule
  (targets coinductive_take_overflow.t.exe)
- (deps CoinductiveTakeOverflow.vo coinductive_take_overflow.t.cpp (source_tree .))
+ (deps coinductive_take_overflow.t.cpp coinductive_take_overflow.cpp coinductive_take_overflow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} coinductive_take_overflow.t.exe coinductive_take_overflow.t.cpp coinductive_take_overflow.cpp)))
 (rule
  (alias runtest)
  (deps coinductive_take_overflow.t.exe)
  (action (run ./coinductive_take_overflow.t.exe)))
+(rule
+ (alias runtest)
+ (deps CoinductiveTakeOverflow.vo)
+ (action (progn)))

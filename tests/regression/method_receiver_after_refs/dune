@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets method_receiver_after_refs.cpp method_receiver_after_refs.h)
+ (deps MethodReceiverAfterRefs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_receiver_after_refs.cpp method_receiver_after_refs.h)))
+(rule
  (targets method_receiver_after_refs.t.exe)
- (deps MethodReceiverAfterRefs.vo method_receiver_after_refs.t.cpp (source_tree .))
+ (deps method_receiver_after_refs.t.cpp method_receiver_after_refs.cpp method_receiver_after_refs.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} method_receiver_after_refs.t.exe method_receiver_after_refs.t.cpp method_receiver_after_refs.cpp)))
 (rule
  (alias runtest)
  (deps method_receiver_after_refs.t.exe)
  (action (run ./method_receiver_after_refs.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodReceiverAfterRefs.vo)
+ (action (progn)))

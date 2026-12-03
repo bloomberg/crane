@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets src_uses_pair_value.cpp src_uses_pair_value.h)
+ (deps SrcUsesPairValue.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} src_uses_pair_value.cpp src_uses_pair_value.h)))
+(rule
  (targets src_uses_pair_value.t.exe)
- (deps SrcUsesPairValue.vo src_uses_pair_value.t.cpp (source_tree .))
+ (deps src_uses_pair_value.t.cpp src_uses_pair_value.cpp src_uses_pair_value.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} src_uses_pair_value.t.exe src_uses_pair_value.t.cpp src_uses_pair_value.cpp)))
 (rule
  (alias runtest)
  (deps src_uses_pair_value.t.exe)
  (action (run ./src_uses_pair_value.t.exe)))
+(rule
+ (alias runtest)
+ (deps SrcUsesPairValue.vo)
+ (action (progn)))

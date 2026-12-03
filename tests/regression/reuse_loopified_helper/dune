@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_loopified_helper.cpp reuse_loopified_helper.h)
+ (deps ReuseLoopifiedHelper.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_loopified_helper.cpp reuse_loopified_helper.h)))
+(rule
  (targets reuse_loopified_helper.t.exe)
- (deps ReuseLoopifiedHelper.vo reuse_loopified_helper.t.cpp (source_tree .))
+ (deps reuse_loopified_helper.t.cpp reuse_loopified_helper.cpp reuse_loopified_helper.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_loopified_helper.t.exe reuse_loopified_helper.t.cpp reuse_loopified_helper.cpp)))
 (rule
  (alias runtest)
  (deps reuse_loopified_helper.t.exe)
  (action (run ./reuse_loopified_helper.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseLoopifiedHelper.vo)
+ (action (progn)))

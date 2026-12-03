@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_list_cons.cpp erased_list_cons.h)
+ (deps ErasedListCons.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_list_cons.cpp erased_list_cons.h)))
+(rule
  (targets erased_list_cons.t.exe)
- (deps ErasedListCons.vo erased_list_cons.t.cpp (source_tree .))
+ (deps erased_list_cons.t.cpp erased_list_cons.cpp erased_list_cons.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_list_cons.t.exe erased_list_cons.t.cpp erased_list_cons.cpp)))
 (rule
  (alias runtest)
  (deps erased_list_cons.t.exe)
  (action (run ./erased_list_cons.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedListCons.vo)
+ (action (progn)))

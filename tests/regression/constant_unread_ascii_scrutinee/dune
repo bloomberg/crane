@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets constant_unread_ascii_scrutinee.cpp constant_unread_ascii_scrutinee.h)
+ (deps ConstantUnreadAsciiScrutinee.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} constant_unread_ascii_scrutinee.cpp constant_unread_ascii_scrutinee.h)))
+(rule
  (targets constant_unread_ascii_scrutinee.t.exe)
- (deps ConstantUnreadAsciiScrutinee.vo constant_unread_ascii_scrutinee.t.cpp (source_tree .))
+ (deps constant_unread_ascii_scrutinee.t.cpp constant_unread_ascii_scrutinee.cpp constant_unread_ascii_scrutinee.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} constant_unread_ascii_scrutinee.t.exe constant_unread_ascii_scrutinee.t.cpp constant_unread_ascii_scrutinee.cpp)))
 (rule
  (alias runtest)
  (deps constant_unread_ascii_scrutinee.t.exe)
  (action (run ./constant_unread_ascii_scrutinee.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConstantUnreadAsciiScrutinee.vo)
+ (action (progn)))

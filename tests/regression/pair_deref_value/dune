@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h PairDerefValue.cpp PairDerefValue.h)
+ (deps PairDerefValue.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h PairDerefValue.cpp PairDerefValue.h)))
+(rule
  (targets pair_deref_value.t.exe)
- (deps PairDerefValue.vo pair_deref_value.t.cpp (source_tree .))
+ (deps pair_deref_value.t.cpp Datatypes.cpp Datatypes.h PairDerefValue.cpp PairDerefValue.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pair_deref_value.t.exe pair_deref_value.t.cpp PairDerefValue.cpp)))
 (rule
  (alias runtest)
  (deps pair_deref_value.t.exe)
  (action (run ./pair_deref_value.t.exe)))
+(rule
+ (alias runtest)
+ (deps PairDerefValue.vo)
+ (action (progn)))

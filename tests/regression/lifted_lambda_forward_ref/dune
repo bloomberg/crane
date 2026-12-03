@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_lambda_forward_ref.cpp lifted_lambda_forward_ref.h)
+ (deps LiftedLambdaForwardRef.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_lambda_forward_ref.cpp lifted_lambda_forward_ref.h)))
+(rule
  (targets lifted_lambda_forward_ref.t.exe)
- (deps LiftedLambdaForwardRef.vo lifted_lambda_forward_ref.t.cpp (source_tree .))
+ (deps lifted_lambda_forward_ref.t.cpp lifted_lambda_forward_ref.cpp lifted_lambda_forward_ref.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_lambda_forward_ref.t.exe lifted_lambda_forward_ref.t.cpp lifted_lambda_forward_ref.cpp)))
 (rule
  (alias runtest)
  (deps lifted_lambda_forward_ref.t.exe)
  (action (run ./lifted_lambda_forward_ref.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedLambdaForwardRef.vo)
+ (action (progn)))

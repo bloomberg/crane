@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h UndeclTvarTemplate.cpp UndeclTvarTemplate.h)
+ (deps UndeclTvarTemplate.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h UndeclTvarTemplate.cpp UndeclTvarTemplate.h)))
+(rule
  (targets undecl_tvar_template.t.exe)
- (deps UndeclTvarTemplate.vo undecl_tvar_template.t.cpp (source_tree .))
+ (deps undecl_tvar_template.t.cpp Datatypes.cpp Datatypes.h UndeclTvarTemplate.cpp UndeclTvarTemplate.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} undecl_tvar_template.t.exe undecl_tvar_template.t.cpp UndeclTvarTemplate.cpp)))
 (rule
  (alias runtest)
  (deps undecl_tvar_template.t.exe)
  (action (run ./undecl_tvar_template.t.exe)))
+(rule
+ (alias runtest)
+ (deps UndeclTvarTemplate.vo)
+ (action (progn)))

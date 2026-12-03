@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_list_relations.cpp loopify_list_relations.h)
+ (deps LoopifyListRelations.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_list_relations.cpp loopify_list_relations.h)))
+(rule
  (targets loopify_list_relations.t.exe)
- (deps LoopifyListRelations.vo loopify_list_relations.t.cpp (source_tree .))
+ (deps loopify_list_relations.t.cpp loopify_list_relations.cpp loopify_list_relations.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_list_relations.t.exe loopify_list_relations.t.cpp loopify_list_relations.cpp)))
 (rule
  (alias runtest)
  (deps loopify_list_relations.t.exe)
  (action (run ./loopify_list_relations.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyListRelations.vo)
+ (action (progn)))

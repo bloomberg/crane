@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets update_nth_bounds.cpp update_nth_bounds.h)
+ (deps UpdateNthBounds.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} update_nth_bounds.cpp update_nth_bounds.h)))
+(rule
  (targets update_nth_bounds.t.exe)
- (deps UpdateNthBounds.vo update_nth_bounds.t.cpp (source_tree .))
+ (deps update_nth_bounds.t.cpp update_nth_bounds.cpp update_nth_bounds.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} update_nth_bounds.t.exe update_nth_bounds.t.cpp update_nth_bounds.cpp)))
 (rule
  (alias runtest)
  (deps update_nth_bounds.t.exe)
  (action (run ./update_nth_bounds.t.exe)))
+(rule
+ (alias runtest)
+ (deps UpdateNthBounds.vo)
+ (action (progn)))

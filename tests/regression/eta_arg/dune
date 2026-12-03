@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets eta_arg.cpp eta_arg.h)
+ (deps EtaArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} eta_arg.cpp eta_arg.h)))
+(rule
  (targets eta_arg.t.exe)
- (deps EtaArg.vo eta_arg.t.cpp (source_tree .))
+ (deps eta_arg.t.cpp eta_arg.cpp eta_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} eta_arg.t.exe eta_arg.t.cpp eta_arg.cpp)))
 (rule
  (alias runtest)
  (deps eta_arg.t.exe)
  (action (run ./eta_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps EtaArg.vo)
+ (action (progn)))

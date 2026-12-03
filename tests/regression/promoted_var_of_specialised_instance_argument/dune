@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets promoted_var_of_specialised_instance_argument.cpp promoted_var_of_specialised_instance_argument.h)
+ (deps PromotedVarOfSpecialisedInstanceArgument.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} promoted_var_of_specialised_instance_argument.cpp promoted_var_of_specialised_instance_argument.h)))
+(rule
  (targets promoted_var_of_specialised_instance_argument.t.exe)
- (deps PromotedVarOfSpecialisedInstanceArgument.vo promoted_var_of_specialised_instance_argument.t.cpp (source_tree .))
+ (deps promoted_var_of_specialised_instance_argument.t.cpp promoted_var_of_specialised_instance_argument.cpp promoted_var_of_specialised_instance_argument.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} promoted_var_of_specialised_instance_argument.t.exe promoted_var_of_specialised_instance_argument.t.cpp promoted_var_of_specialised_instance_argument.cpp)))
 (rule
  (alias runtest)
  (deps promoted_var_of_specialised_instance_argument.t.exe)
  (action (run ./promoted_var_of_specialised_instance_argument.t.exe)))
+(rule
+ (alias runtest)
+ (deps PromotedVarOfSpecialisedInstanceArgument.vo)
+ (action (progn)))

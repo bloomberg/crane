@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_with_type_constraint.cpp todo_with_type_constraint.h)
+ (deps TodoWithTypeConstraint.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_with_type_constraint.cpp todo_with_type_constraint.h)))
+(rule
  (targets todo_with_type_constraint.t.exe)
- (deps TodoWithTypeConstraint.vo todo_with_type_constraint.t.cpp (source_tree .))
+ (deps todo_with_type_constraint.t.cpp todo_with_type_constraint.cpp todo_with_type_constraint.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_with_type_constraint.t.exe todo_with_type_constraint.t.cpp todo_with_type_constraint.cpp)))
 (rule
  (alias runtest)
  (deps todo_with_type_constraint.t.exe)
  (action (run ./todo_with_type_constraint.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoWithTypeConstraint.vo)
+ (action (progn)))

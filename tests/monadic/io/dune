@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets io.cpp io.h)
+ (deps IOtest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} io.cpp io.h)))
+(rule
  (targets io.t.exe)
- (deps IOtest.vo io.t.cpp (source_tree .))
+ (deps io.t.cpp io.cpp io.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} io.t.exe io.t.cpp io.cpp)))
 (rule
  (alias runtest)
  (deps io.t.exe)
  (action (run ./io.t.exe)))
+(rule
+ (alias runtest)
+ (deps IOtest.vo)
+ (action (progn)))

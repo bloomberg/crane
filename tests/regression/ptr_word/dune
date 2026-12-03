@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ptr_word.cpp ptr_word.h)
+ (deps PtrWord.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ptr_word.cpp ptr_word.h)))
+(rule
  (targets ptr_word.t.exe)
- (deps PtrWord.vo ptr_word.t.cpp (source_tree .))
+ (deps ptr_word.t.cpp ptr_word.cpp ptr_word.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ptr_word.t.exe ptr_word.t.cpp ptr_word.cpp)))
 (rule
  (alias runtest)
  (deps ptr_word.t.exe)
  (action (run ./ptr_word.t.exe)))
+(rule
+ (alias runtest)
+ (deps PtrWord.vo)
+ (action (progn)))

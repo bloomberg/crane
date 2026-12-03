@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_match_arg.cpp loopify_match_arg.h)
+ (deps LoopifyMatchArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_match_arg.cpp loopify_match_arg.h)))
+(rule
  (targets loopify_match_arg.t.exe)
- (deps LoopifyMatchArg.vo loopify_match_arg.t.cpp (source_tree .))
+ (deps loopify_match_arg.t.cpp loopify_match_arg.cpp loopify_match_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_match_arg.t.exe loopify_match_arg.t.cpp loopify_match_arg.cpp)))
 (rule
  (alias runtest)
  (deps loopify_match_arg.t.exe)
  (action (run ./loopify_match_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMatchArg.vo)
+ (action (progn)))

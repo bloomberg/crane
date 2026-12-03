@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets numeral_conv_unmapped_nat.cpp numeral_conv_unmapped_nat.h)
+ (deps NumeralConvUnmappedNat.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} numeral_conv_unmapped_nat.cpp numeral_conv_unmapped_nat.h)))
+(rule
  (targets numeral_conv_unmapped_nat.t.exe)
- (deps NumeralConvUnmappedNat.vo numeral_conv_unmapped_nat.t.cpp (source_tree .))
+ (deps numeral_conv_unmapped_nat.t.cpp numeral_conv_unmapped_nat.cpp numeral_conv_unmapped_nat.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} numeral_conv_unmapped_nat.t.exe numeral_conv_unmapped_nat.t.cpp numeral_conv_unmapped_nat.cpp)))
 (rule
  (alias runtest)
  (deps numeral_conv_unmapped_nat.t.exe)
  (action (run ./numeral_conv_unmapped_nat.t.exe)))
+(rule
+ (alias runtest)
+ (deps NumeralConvUnmappedNat.vo)
+ (action (progn)))

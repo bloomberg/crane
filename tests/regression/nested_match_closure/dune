@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_match_closure.cpp nested_match_closure.h)
+ (deps NestedMatchClosure.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_match_closure.cpp nested_match_closure.h)))
+(rule
  (targets nested_match_closure.t.exe)
- (deps NestedMatchClosure.vo nested_match_closure.t.cpp (source_tree .))
+ (deps nested_match_closure.t.cpp nested_match_closure.cpp nested_match_closure.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_match_closure.t.exe nested_match_closure.t.cpp nested_match_closure.cpp)))
 (rule
  (alias runtest)
  (deps nested_match_closure.t.exe)
  (action (run ./nested_match_closure.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedMatchClosure.vo)
+ (action (progn)))

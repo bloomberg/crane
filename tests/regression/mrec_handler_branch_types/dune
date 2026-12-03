@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mrec_handler_branch_types.cpp mrec_handler_branch_types.h)
+ (deps MrecHandlerBranchTypes.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mrec_handler_branch_types.cpp mrec_handler_branch_types.h)))
+(rule
  (targets mrec_handler_branch_types.t.exe)
- (deps MrecHandlerBranchTypes.vo mrec_handler_branch_types.t.cpp (source_tree .))
+ (deps mrec_handler_branch_types.t.cpp mrec_handler_branch_types.cpp mrec_handler_branch_types.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mrec_handler_branch_types.t.exe mrec_handler_branch_types.t.cpp mrec_handler_branch_types.cpp)))
 (rule
  (alias runtest)
  (deps mrec_handler_branch_types.t.exe)
  (action (run ./mrec_handler_branch_types.t.exe)))
+(rule
+ (alias runtest)
+ (deps MrecHandlerBranchTypes.vo)
+ (action (progn)))

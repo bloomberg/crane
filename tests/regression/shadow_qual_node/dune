@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets shadow_qual_node.cpp shadow_qual_node.h)
+ (deps ShadowQualNode.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} shadow_qual_node.cpp shadow_qual_node.h)))
+(rule
  (targets shadow_qual_node.t.exe)
- (deps ShadowQualNode.vo shadow_qual_node.t.cpp (source_tree .))
+ (deps shadow_qual_node.t.cpp shadow_qual_node.cpp shadow_qual_node.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} shadow_qual_node.t.exe shadow_qual_node.t.cpp shadow_qual_node.cpp)))
 (rule
  (alias runtest)
  (deps shadow_qual_node.t.exe)
  (action (run ./shadow_qual_node.t.exe)))
+(rule
+ (alias runtest)
+ (deps ShadowQualNode.vo)
+ (action (progn)))

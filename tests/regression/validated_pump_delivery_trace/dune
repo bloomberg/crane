@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets validated_pump_delivery_trace.cpp validated_pump_delivery_trace.h)
+ (deps ValidatedPumpDeliveryTrace.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} validated_pump_delivery_trace.cpp validated_pump_delivery_trace.h)))
+(rule
  (targets validated_pump_delivery_trace.t.exe)
- (deps ValidatedPumpDeliveryTrace.vo validated_pump_delivery_trace.t.cpp (source_tree .))
+ (deps validated_pump_delivery_trace.t.cpp validated_pump_delivery_trace.cpp validated_pump_delivery_trace.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} validated_pump_delivery_trace.t.exe validated_pump_delivery_trace.t.cpp validated_pump_delivery_trace.cpp)))
 (rule
  (alias runtest)
  (deps validated_pump_delivery_trace.t.exe)
  (action (run ./validated_pump_delivery_trace.t.exe)))
+(rule
+ (alias runtest)
+ (deps ValidatedPumpDeliveryTrace.vo)
+ (action (progn)))

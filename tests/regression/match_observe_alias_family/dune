@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets match_observe_alias_family.cpp match_observe_alias_family.h)
+ (deps MatchObserveAliasFamily.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} match_observe_alias_family.cpp match_observe_alias_family.h)))
+(rule
  (targets match_observe_alias_family.t.exe)
- (deps MatchObserveAliasFamily.vo match_observe_alias_family.t.cpp (source_tree .))
+ (deps match_observe_alias_family.t.cpp match_observe_alias_family.cpp match_observe_alias_family.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} match_observe_alias_family.t.exe match_observe_alias_family.t.cpp match_observe_alias_family.cpp)))
 (rule
  (alias runtest)
  (deps match_observe_alias_family.t.exe)
  (action (run ./match_observe_alias_family.t.exe)))
+(rule
+ (alias runtest)
+ (deps MatchObserveAliasFamily.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets currying.cpp currying.h)
+ (deps Currying.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} currying.cpp currying.h)))
+(rule
  (targets currying.t.exe)
- (deps Currying.vo currying.t.cpp (source_tree .))
+ (deps currying.t.cpp currying.cpp currying.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} currying.t.exe currying.t.cpp currying.cpp)))
 (rule
  (alias runtest)
  (deps currying.t.exe)
  (action (run ./currying.t.exe)))
+(rule
+ (alias runtest)
+ (deps Currying.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_in_collision_wrapper_named_bare.cpp instance_in_collision_wrapper_named_bare.h)
+ (deps AstLike.vo Cls.vo Lookup.vo User.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_in_collision_wrapper_named_bare.cpp instance_in_collision_wrapper_named_bare.h)))
+(rule
  (targets instance_in_collision_wrapper_named_bare.t.exe)
- (deps AstLike.vo instance_in_collision_wrapper_named_bare.t.cpp (source_tree .))
+ (deps instance_in_collision_wrapper_named_bare.t.cpp instance_in_collision_wrapper_named_bare.cpp instance_in_collision_wrapper_named_bare.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_in_collision_wrapper_named_bare.t.exe instance_in_collision_wrapper_named_bare.t.cpp instance_in_collision_wrapper_named_bare.cpp)))
 (rule
  (alias runtest)
  (deps instance_in_collision_wrapper_named_bare.t.exe)
  (action (run ./instance_in_collision_wrapper_named_bare.t.exe)))
+(rule
+ (alias runtest)
+ (deps AstLike.vo Cls.vo Lookup.vo User.vo)
+ (action (progn)))

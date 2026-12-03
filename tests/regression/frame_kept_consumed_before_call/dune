@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets frame_kept_consumed_before_call.cpp frame_kept_consumed_before_call.h)
+ (deps FrameKeptConsumedBeforeCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} frame_kept_consumed_before_call.cpp frame_kept_consumed_before_call.h)))
+(rule
  (targets frame_kept_consumed_before_call.t.exe)
- (deps FrameKeptConsumedBeforeCall.vo frame_kept_consumed_before_call.t.cpp (source_tree .))
+ (deps frame_kept_consumed_before_call.t.cpp frame_kept_consumed_before_call.cpp frame_kept_consumed_before_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} frame_kept_consumed_before_call.t.exe frame_kept_consumed_before_call.t.cpp frame_kept_consumed_before_call.cpp)))
 (rule
  (alias runtest)
  (deps frame_kept_consumed_before_call.t.exe)
  (action (run ./frame_kept_consumed_before_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps FrameKeptConsumedBeforeCall.vo)
+ (action (progn)))

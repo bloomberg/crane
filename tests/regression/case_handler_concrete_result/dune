@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets case_handler_concrete_result.cpp case_handler_concrete_result.h)
+ (deps CaseHandlerConcreteResult.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} case_handler_concrete_result.cpp case_handler_concrete_result.h)))
+(rule
  (targets case_handler_concrete_result.t.exe)
- (deps CaseHandlerConcreteResult.vo case_handler_concrete_result.t.cpp (source_tree .))
+ (deps case_handler_concrete_result.t.cpp case_handler_concrete_result.cpp case_handler_concrete_result.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} case_handler_concrete_result.t.exe case_handler_concrete_result.t.cpp case_handler_concrete_result.cpp)))
 (rule
  (alias runtest)
  (deps case_handler_concrete_result.t.exe)
  (action (run ./case_handler_concrete_result.t.exe)))
+(rule
+ (alias runtest)
+ (deps CaseHandlerConcreteResult.vo)
+ (action (progn)))

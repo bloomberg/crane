@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets preserves_all_pairs.cpp preserves_all_pairs.h)
+ (deps PreservesAllPairs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} preserves_all_pairs.cpp preserves_all_pairs.h)))
+(rule
  (targets preserves_all_pairs.t.exe)
- (deps PreservesAllPairs.vo preserves_all_pairs.t.cpp (source_tree .))
+ (deps preserves_all_pairs.t.cpp preserves_all_pairs.cpp preserves_all_pairs.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} preserves_all_pairs.t.exe preserves_all_pairs.t.cpp preserves_all_pairs.cpp)))
 (rule
  (alias runtest)
  (deps preserves_all_pairs.t.exe)
  (action (run ./preserves_all_pairs.t.exe)))
+(rule
+ (alias runtest)
+ (deps PreservesAllPairs.vo)
+ (action (progn)))

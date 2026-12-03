@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h ListDef.cpp ListDef.h SepExtProjectionLambda.cpp SepExtProjectionLambda.h)
+ (deps SepExtProjectionLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h ListDef.cpp ListDef.h SepExtProjectionLambda.cpp SepExtProjectionLambda.h)))
+(rule
  (targets sep_ext_projection_lambda.t.exe)
- (deps SepExtProjectionLambda.vo sep_ext_projection_lambda.t.cpp (source_tree .))
+ (deps sep_ext_projection_lambda.t.cpp Datatypes.cpp Datatypes.h ListDef.cpp ListDef.h SepExtProjectionLambda.cpp SepExtProjectionLambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_projection_lambda.t.exe sep_ext_projection_lambda.t.cpp SepExtProjectionLambda.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_projection_lambda.t.exe)
  (action (run ./sep_ext_projection_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtProjectionLambda.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_minted_before_its_body_type.cpp alias_minted_before_its_body_type.h)
+ (deps AliasMintedBeforeItsBodyType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_minted_before_its_body_type.cpp alias_minted_before_its_body_type.h)))
+(rule
  (targets alias_minted_before_its_body_type.t.exe)
- (deps AliasMintedBeforeItsBodyType.vo alias_minted_before_its_body_type.t.cpp (source_tree .))
+ (deps alias_minted_before_its_body_type.t.cpp alias_minted_before_its_body_type.cpp alias_minted_before_its_body_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} alias_minted_before_its_body_type.t.exe alias_minted_before_its_body_type.t.cpp alias_minted_before_its_body_type.cpp)))
 (rule
  (alias runtest)
  (deps alias_minted_before_its_body_type.t.exe)
  (action (run ./alias_minted_before_its_body_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasMintedBeforeItsBodyType.vo)
+ (action (progn)))

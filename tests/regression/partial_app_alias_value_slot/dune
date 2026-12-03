@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets partial_app_alias_value_slot.cpp partial_app_alias_value_slot.h)
+ (deps PartialAppAliasValueSlot.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} partial_app_alias_value_slot.cpp partial_app_alias_value_slot.h)))
+(rule
  (targets partial_app_alias_value_slot.t.exe)
- (deps PartialAppAliasValueSlot.vo partial_app_alias_value_slot.t.cpp (source_tree .))
+ (deps partial_app_alias_value_slot.t.cpp partial_app_alias_value_slot.cpp partial_app_alias_value_slot.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} partial_app_alias_value_slot.t.exe partial_app_alias_value_slot.t.cpp partial_app_alias_value_slot.cpp)))
 (rule
  (alias runtest)
  (deps partial_app_alias_value_slot.t.exe)
  (action (run ./partial_app_alias_value_slot.t.exe)))
+(rule
+ (alias runtest)
+ (deps PartialAppAliasValueSlot.vo)
+ (action (progn)))

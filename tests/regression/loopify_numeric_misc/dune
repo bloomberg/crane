@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_numeric_misc.cpp loopify_numeric_misc.h)
+ (deps LoopifyNumericMisc.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_numeric_misc.cpp loopify_numeric_misc.h)))
+(rule
  (targets loopify_numeric_misc.t.exe)
- (deps LoopifyNumericMisc.vo loopify_numeric_misc.t.cpp (source_tree .))
+ (deps loopify_numeric_misc.t.cpp loopify_numeric_misc.cpp loopify_numeric_misc.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_numeric_misc.t.exe loopify_numeric_misc.t.cpp loopify_numeric_misc.cpp)))
 (rule
  (alias runtest)
  (deps loopify_numeric_misc.t.exe)
  (action (run ./loopify_numeric_misc.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyNumericMisc.vo)
+ (action (progn)))

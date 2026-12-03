@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets skiplist.cpp skiplist.h)
+ (deps SkipList.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} skiplist.cpp skiplist.h)))
+(rule
  (targets skiplist.t.exe)
- (deps SkipList.vo skiplist.t.cpp (source_tree .))
+ (deps skiplist.t.cpp skiplist.cpp skiplist.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} skiplist.t.exe skiplist.t.cpp skiplist.cpp)))
 (rule
  (alias runtest)
  (deps skiplist.t.exe)
  (action (run ./skiplist.t.exe)))
+(rule
+ (alias runtest)
+ (deps SkipList.vo)
+ (action (progn)))

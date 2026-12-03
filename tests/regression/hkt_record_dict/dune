@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hkt_record_dict.cpp hkt_record_dict.h)
+ (deps HktRecordDict.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hkt_record_dict.cpp hkt_record_dict.h)))
+(rule
  (targets hkt_record_dict.t.exe)
- (deps HktRecordDict.vo hkt_record_dict.t.cpp (source_tree .))
+ (deps hkt_record_dict.t.cpp hkt_record_dict.cpp hkt_record_dict.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hkt_record_dict.t.exe hkt_record_dict.t.cpp hkt_record_dict.cpp)))
 (rule
  (alias runtest)
  (deps hkt_record_dict.t.exe)
  (action (run ./hkt_record_dict.t.exe)))
+(rule
+ (alias runtest)
+ (deps HktRecordDict.vo)
+ (action (progn)))

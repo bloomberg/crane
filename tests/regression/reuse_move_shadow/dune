@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_move_shadow.cpp reuse_move_shadow.h)
+ (deps ReuseMoveShadow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_move_shadow.cpp reuse_move_shadow.h)))
+(rule
  (targets reuse_move_shadow.t.exe)
- (deps ReuseMoveShadow.vo reuse_move_shadow.t.cpp (source_tree .))
+ (deps reuse_move_shadow.t.cpp reuse_move_shadow.cpp reuse_move_shadow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_move_shadow.t.exe reuse_move_shadow.t.cpp reuse_move_shadow.cpp)))
 (rule
  (alias runtest)
  (deps reuse_move_shadow.t.exe)
  (action (run ./reuse_move_shadow.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseMoveShadow.vo)
+ (action (progn)))

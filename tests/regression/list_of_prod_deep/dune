@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets list_of_prod_deep.cpp list_of_prod_deep.h)
+ (deps ListOfProdDeep.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} list_of_prod_deep.cpp list_of_prod_deep.h)))
+(rule
  (targets list_of_prod_deep.t.exe)
- (deps ListOfProdDeep.vo list_of_prod_deep.t.cpp (source_tree .))
+ (deps list_of_prod_deep.t.cpp list_of_prod_deep.cpp list_of_prod_deep.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} list_of_prod_deep.t.exe list_of_prod_deep.t.cpp list_of_prod_deep.cpp)))
 (rule
  (alias runtest)
  (deps list_of_prod_deep.t.exe)
  (action (run ./list_of_prod_deep.t.exe)))
+(rule
+ (alias runtest)
+ (deps ListOfProdDeep.vo)
+ (action (progn)))

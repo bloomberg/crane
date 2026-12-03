@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_list_subsequences.cpp loopify_list_subsequences.h)
+ (deps LoopifyListSubsequences.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_list_subsequences.cpp loopify_list_subsequences.h)))
+(rule
  (targets loopify_list_subsequences.t.exe)
- (deps LoopifyListSubsequences.vo loopify_list_subsequences.t.cpp (source_tree .))
+ (deps loopify_list_subsequences.t.cpp loopify_list_subsequences.cpp loopify_list_subsequences.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_list_subsequences.t.exe loopify_list_subsequences.t.cpp loopify_list_subsequences.cpp)))
 (rule
  (alias runtest)
  (deps loopify_list_subsequences.t.exe)
  (action (run ./loopify_list_subsequences.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyListSubsequences.vo)
+ (action (progn)))

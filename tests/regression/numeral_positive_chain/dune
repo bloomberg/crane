@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets numeral_positive_chain.cpp numeral_positive_chain.h)
+ (deps NumeralPositiveChain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} numeral_positive_chain.cpp numeral_positive_chain.h)))
+(rule
  (targets numeral_positive_chain.t.exe)
- (deps NumeralPositiveChain.vo numeral_positive_chain.t.cpp (source_tree .))
+ (deps numeral_positive_chain.t.cpp numeral_positive_chain.cpp numeral_positive_chain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} numeral_positive_chain.t.exe numeral_positive_chain.t.cpp numeral_positive_chain.cpp)))
 (rule
  (alias runtest)
  (deps numeral_positive_chain.t.exe)
  (action (run ./numeral_positive_chain.t.exe)))
+(rule
+ (alias runtest)
+ (deps NumeralPositiveChain.vo)
+ (action (progn)))

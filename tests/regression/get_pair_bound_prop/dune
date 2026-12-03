@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets get_pair_bound_prop.cpp get_pair_bound_prop.h)
+ (deps GetPairBoundProp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} get_pair_bound_prop.cpp get_pair_bound_prop.h)))
+(rule
  (targets get_pair_bound_prop.t.exe)
- (deps GetPairBoundProp.vo get_pair_bound_prop.t.cpp (source_tree .))
+ (deps get_pair_bound_prop.t.cpp get_pair_bound_prop.cpp get_pair_bound_prop.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} get_pair_bound_prop.t.exe get_pair_bound_prop.t.cpp get_pair_bound_prop.cpp)))
 (rule
  (alias runtest)
  (deps get_pair_bound_prop.t.exe)
  (action (run ./get_pair_bound_prop.t.exe)))
+(rule
+ (alias runtest)
+ (deps GetPairBoundProp.vo)
+ (action (progn)))

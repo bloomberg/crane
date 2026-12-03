@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets module_param_class_instance.cpp module_param_class_instance.h)
+ (deps ModuleParamClassInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} module_param_class_instance.cpp module_param_class_instance.h)))
+(rule
  (targets module_param_class_instance.t.exe)
- (deps ModuleParamClassInstance.vo module_param_class_instance.t.cpp (source_tree .))
+ (deps module_param_class_instance.t.cpp module_param_class_instance.cpp module_param_class_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} module_param_class_instance.t.exe module_param_class_instance.t.cpp module_param_class_instance.cpp)))
 (rule
  (alias runtest)
  (deps module_param_class_instance.t.exe)
  (action (run ./module_param_class_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps ModuleParamClassInstance.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mergesort_fuel.cpp mergesort_fuel.h)
+ (deps MergesortFuel.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mergesort_fuel.cpp mergesort_fuel.h)))
+(rule
  (targets mergesort_fuel.t.exe)
- (deps MergesortFuel.vo mergesort_fuel.t.cpp (source_tree .))
+ (deps mergesort_fuel.t.cpp mergesort_fuel.cpp mergesort_fuel.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mergesort_fuel.t.exe mergesort_fuel.t.cpp mergesort_fuel.cpp)))
 (rule
  (alias runtest)
  (deps mergesort_fuel.t.exe)
  (action (run ./mergesort_fuel.t.exe)))
+(rule
+ (alias runtest)
+ (deps MergesortFuel.vo)
+ (action (progn)))

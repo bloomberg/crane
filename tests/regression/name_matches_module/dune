@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets name_matches_module.cpp name_matches_module.h)
+ (deps NameMatchesModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} name_matches_module.cpp name_matches_module.h)))
+(rule
  (targets name_matches_module.t.exe)
- (deps NameMatchesModule.vo name_matches_module.t.cpp (source_tree .))
+ (deps name_matches_module.t.cpp name_matches_module.cpp name_matches_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} name_matches_module.t.exe name_matches_module.t.cpp name_matches_module.cpp)))
 (rule
  (alias runtest)
  (deps name_matches_module.t.exe)
  (action (run ./name_matches_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps NameMatchesModule.vo)
+ (action (progn)))

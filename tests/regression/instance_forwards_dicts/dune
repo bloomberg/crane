@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_forwards_dicts.cpp instance_forwards_dicts.h)
+ (deps InstanceForwardsDicts.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_forwards_dicts.cpp instance_forwards_dicts.h)))
+(rule
  (targets instance_forwards_dicts.t.exe)
- (deps InstanceForwardsDicts.vo instance_forwards_dicts.t.cpp (source_tree .))
+ (deps instance_forwards_dicts.t.cpp instance_forwards_dicts.cpp instance_forwards_dicts.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_forwards_dicts.t.exe instance_forwards_dicts.t.cpp instance_forwards_dicts.cpp)))
 (rule
  (alias runtest)
  (deps instance_forwards_dicts.t.exe)
  (action (run ./instance_forwards_dicts.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceForwardsDicts.vo)
+ (action (progn)))

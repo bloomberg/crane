@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_used_before_defined.cpp instance_used_before_defined.h)
+ (deps Lib.vo Ops.vo Use.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_used_before_defined.cpp instance_used_before_defined.h)))
+(rule
  (targets instance_used_before_defined.t.exe)
- (deps Lib.vo instance_used_before_defined.t.cpp (source_tree .))
+ (deps instance_used_before_defined.t.cpp instance_used_before_defined.cpp instance_used_before_defined.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_used_before_defined.t.exe instance_used_before_defined.t.cpp instance_used_before_defined.cpp)))
 (rule
  (alias runtest)
  (deps instance_used_before_defined.t.exe)
  (action (run ./instance_used_before_defined.t.exe)))
+(rule
+ (alias runtest)
+ (deps Lib.vo Ops.vo Use.vo)
+ (action (progn)))

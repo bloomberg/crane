@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets opcode_operand_decode.cpp opcode_operand_decode.h)
+ (deps OpcodeOperandDecode.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} opcode_operand_decode.cpp opcode_operand_decode.h)))
+(rule
  (targets opcode_operand_decode.t.exe)
- (deps OpcodeOperandDecode.vo opcode_operand_decode.t.cpp (source_tree .))
+ (deps opcode_operand_decode.t.cpp opcode_operand_decode.cpp opcode_operand_decode.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} opcode_operand_decode.t.exe opcode_operand_decode.t.cpp opcode_operand_decode.cpp)))
 (rule
  (alias runtest)
  (deps opcode_operand_decode.t.exe)
  (action (run ./opcode_operand_decode.t.exe)))
+(rule
+ (alias runtest)
+ (deps OpcodeOperandDecode.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_dispatch_on_call.cpp loopify_dispatch_on_call.h)
+ (deps LoopifyDispatchOnCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_dispatch_on_call.cpp loopify_dispatch_on_call.h)))
+(rule
  (targets loopify_dispatch_on_call.t.exe)
- (deps LoopifyDispatchOnCall.vo loopify_dispatch_on_call.t.cpp (source_tree .))
+ (deps loopify_dispatch_on_call.t.cpp loopify_dispatch_on_call.cpp loopify_dispatch_on_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_dispatch_on_call.t.exe loopify_dispatch_on_call.t.cpp loopify_dispatch_on_call.cpp)))
 (rule
  (alias runtest)
  (deps loopify_dispatch_on_call.t.exe)
  (action (run ./loopify_dispatch_on_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyDispatchOnCall.vo)
+ (action (progn)))

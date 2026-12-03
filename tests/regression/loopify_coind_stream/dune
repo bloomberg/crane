@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_coind_stream.cpp loopify_coind_stream.h)
+ (deps LoopifyCoindStream.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_coind_stream.cpp loopify_coind_stream.h)))
+(rule
  (targets loopify_coind_stream.t.exe)
- (deps LoopifyCoindStream.vo loopify_coind_stream.t.cpp (source_tree .))
+ (deps loopify_coind_stream.t.cpp loopify_coind_stream.cpp loopify_coind_stream.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_coind_stream.t.exe loopify_coind_stream.t.cpp loopify_coind_stream.cpp)))
 (rule
  (alias runtest)
  (deps loopify_coind_stream.t.exe)
  (action (run ./loopify_coind_stream.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyCoindStream.vo)
+ (action (progn)))

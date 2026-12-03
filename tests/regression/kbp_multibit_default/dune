@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets kbp_multibit_default.cpp kbp_multibit_default.h)
+ (deps KbpMultibitDefault.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} kbp_multibit_default.cpp kbp_multibit_default.h)))
+(rule
  (targets kbp_multibit_default.t.exe)
- (deps KbpMultibitDefault.vo kbp_multibit_default.t.cpp (source_tree .))
+ (deps kbp_multibit_default.t.cpp kbp_multibit_default.cpp kbp_multibit_default.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} kbp_multibit_default.t.exe kbp_multibit_default.t.cpp kbp_multibit_default.cpp)))
 (rule
  (alias runtest)
  (deps kbp_multibit_default.t.exe)
  (action (run ./kbp_multibit_default.t.exe)))
+(rule
+ (alias runtest)
+ (deps KbpMultibitDefault.vo)
+ (action (progn)))

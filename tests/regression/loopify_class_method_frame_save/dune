@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_class_method_frame_save.cpp loopify_class_method_frame_save.h)
+ (deps LoopifyClassMethodFrameSave.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_class_method_frame_save.cpp loopify_class_method_frame_save.h)))
+(rule
  (targets loopify_class_method_frame_save.t.exe)
- (deps LoopifyClassMethodFrameSave.vo loopify_class_method_frame_save.t.cpp (source_tree .))
+ (deps loopify_class_method_frame_save.t.cpp loopify_class_method_frame_save.cpp loopify_class_method_frame_save.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_class_method_frame_save.t.exe loopify_class_method_frame_save.t.cpp loopify_class_method_frame_save.cpp)))
 (rule
  (alias runtest)
  (deps loopify_class_method_frame_save.t.exe)
  (action (run ./loopify_class_method_frame_save.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyClassMethodFrameSave.vo)
+ (action (progn)))

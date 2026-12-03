@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets levenshtein.cpp levenshtein.h)
+ (deps Levenshtein.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} levenshtein.cpp levenshtein.h)))
+(rule
  (targets levenshtein.t.exe)
- (deps Levenshtein.vo levenshtein.t.cpp (source_tree .))
+ (deps levenshtein.t.cpp levenshtein.cpp levenshtein.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} levenshtein.t.exe levenshtein.t.cpp levenshtein.cpp)))
 (rule
  (alias runtest)
  (deps levenshtein.t.exe)
  (action (run ./levenshtein.t.exe)))
+(rule
+ (alias runtest)
+ (deps Levenshtein.vo)
+ (action (progn)))

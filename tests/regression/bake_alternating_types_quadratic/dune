@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bake_alternating_types_quadratic.cpp bake_alternating_types_quadratic.h)
+ (deps BakeAlternatingTypesQuadratic.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bake_alternating_types_quadratic.cpp bake_alternating_types_quadratic.h)))
+(rule
  (targets bake_alternating_types_quadratic.t.exe)
- (deps BakeAlternatingTypesQuadratic.vo bake_alternating_types_quadratic.t.cpp (source_tree .))
+ (deps bake_alternating_types_quadratic.t.cpp bake_alternating_types_quadratic.cpp bake_alternating_types_quadratic.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bake_alternating_types_quadratic.t.exe bake_alternating_types_quadratic.t.cpp bake_alternating_types_quadratic.cpp)))
 (rule
  (alias runtest)
  (deps bake_alternating_types_quadratic.t.exe)
  (action (run ./bake_alternating_types_quadratic.t.exe)))
+(rule
+ (alias runtest)
+ (deps BakeAlternatingTypesQuadratic.vo)
+ (action (progn)))

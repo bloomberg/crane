@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets count_loop_test_target.cpp count_loop_test_target.h)
+ (deps CountLoopTestTarget.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} count_loop_test_target.cpp count_loop_test_target.h)))
+(rule
  (targets count_loop_test_target.t.exe)
- (deps CountLoopTestTarget.vo count_loop_test_target.t.cpp (source_tree .))
+ (deps count_loop_test_target.t.cpp count_loop_test_target.cpp count_loop_test_target.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} count_loop_test_target.t.exe count_loop_test_target.t.cpp count_loop_test_target.cpp)))
 (rule
  (alias runtest)
  (deps count_loop_test_target.t.exe)
  (action (run ./count_loop_test_target.t.exe)))
+(rule
+ (alias runtest)
+ (deps CountLoopTestTarget.vo)
+ (action (progn)))

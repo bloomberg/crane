@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_mutual_partner_type_arg.cpp local_mutual_partner_type_arg.h)
+ (deps LocalMutualPartnerTypeArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_mutual_partner_type_arg.cpp local_mutual_partner_type_arg.h)))
+(rule
  (targets local_mutual_partner_type_arg.t.exe)
- (deps LocalMutualPartnerTypeArg.vo local_mutual_partner_type_arg.t.cpp (source_tree .))
+ (deps local_mutual_partner_type_arg.t.cpp local_mutual_partner_type_arg.cpp local_mutual_partner_type_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_mutual_partner_type_arg.t.exe local_mutual_partner_type_arg.t.cpp local_mutual_partner_type_arg.cpp)))
 (rule
  (alias runtest)
  (deps local_mutual_partner_type_arg.t.exe)
  (action (run ./local_mutual_partner_type_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalMutualPartnerTypeArg.vo)
+ (action (progn)))

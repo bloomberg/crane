@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets promoted_field_ctor_targ_in_lambda.cpp promoted_field_ctor_targ_in_lambda.h)
+ (deps PromotedFieldCtorTargInLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} promoted_field_ctor_targ_in_lambda.cpp promoted_field_ctor_targ_in_lambda.h)))
+(rule
  (targets promoted_field_ctor_targ_in_lambda.t.exe)
- (deps PromotedFieldCtorTargInLambda.vo promoted_field_ctor_targ_in_lambda.t.cpp (source_tree .))
+ (deps promoted_field_ctor_targ_in_lambda.t.cpp promoted_field_ctor_targ_in_lambda.cpp promoted_field_ctor_targ_in_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} promoted_field_ctor_targ_in_lambda.t.exe promoted_field_ctor_targ_in_lambda.t.cpp promoted_field_ctor_targ_in_lambda.cpp)))
 (rule
  (alias runtest)
  (deps promoted_field_ctor_targ_in_lambda.t.exe)
  (action (run ./promoted_field_ctor_targ_in_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps PromotedFieldCtorTargInLambda.vo)
+ (action (progn)))

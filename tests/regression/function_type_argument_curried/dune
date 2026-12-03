@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets function_type_argument_curried.cpp function_type_argument_curried.h)
+ (deps FunctionTypeArgumentCurried.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} function_type_argument_curried.cpp function_type_argument_curried.h)))
+(rule
  (targets function_type_argument_curried.t.exe)
- (deps FunctionTypeArgumentCurried.vo function_type_argument_curried.t.cpp (source_tree .))
+ (deps function_type_argument_curried.t.cpp function_type_argument_curried.cpp function_type_argument_curried.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} function_type_argument_curried.t.exe function_type_argument_curried.t.cpp function_type_argument_curried.cpp)))
 (rule
  (alias runtest)
  (deps function_type_argument_curried.t.exe)
  (action (run ./function_type_argument_curried.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctionTypeArgumentCurried.vo)
+ (action (progn)))

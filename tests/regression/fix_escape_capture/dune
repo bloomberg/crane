@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_escape_capture.cpp fix_escape_capture.h)
+ (deps FixEscapeCapture.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_escape_capture.cpp fix_escape_capture.h)))
+(rule
  (targets fix_escape_capture.t.exe)
- (deps FixEscapeCapture.vo fix_escape_capture.t.cpp (source_tree .))
+ (deps fix_escape_capture.t.cpp fix_escape_capture.cpp fix_escape_capture.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_escape_capture.t.exe fix_escape_capture.t.cpp fix_escape_capture.cpp)))
 (rule
  (alias runtest)
  (deps fix_escape_capture.t.exe)
  (action (run ./fix_escape_capture.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixEscapeCapture.vo)
+ (action (progn)))

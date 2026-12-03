@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lent_alias_by_reference.cpp lent_alias_by_reference.h)
+ (deps LentAliasByReference.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lent_alias_by_reference.cpp lent_alias_by_reference.h)))
+(rule
  (targets lent_alias_by_reference.t.exe)
- (deps LentAliasByReference.vo lent_alias_by_reference.t.cpp (source_tree .))
+ (deps lent_alias_by_reference.t.cpp lent_alias_by_reference.cpp lent_alias_by_reference.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lent_alias_by_reference.t.exe lent_alias_by_reference.cpp lent_alias_by_reference.t.cpp)))
 (rule
  (alias runtest)
  (deps lent_alias_by_reference.t.exe)
  (action (run ./lent_alias_by_reference.t.exe)))
+(rule
+ (alias runtest)
+ (deps LentAliasByReference.vo)
+ (action (progn)))

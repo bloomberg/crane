@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigma_assertion_after_implicit.cpp sigma_assertion_after_implicit.h)
+ (deps SigmaAssertionAfterImplicit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigma_assertion_after_implicit.cpp sigma_assertion_after_implicit.h)))
+(rule
  (targets sigma_assertion_after_implicit.t.exe)
- (deps SigmaAssertionAfterImplicit.vo sigma_assertion_after_implicit.t.cpp (source_tree .))
+ (deps sigma_assertion_after_implicit.t.cpp sigma_assertion_after_implicit.cpp sigma_assertion_after_implicit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigma_assertion_after_implicit.t.exe sigma_assertion_after_implicit.t.cpp sigma_assertion_after_implicit.cpp)))
 (rule
  (alias runtest)
  (deps sigma_assertion_after_implicit.t.exe)
  (action (run ./sigma_assertion_after_implicit.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigmaAssertionAfterImplicit.vo)
+ (action (progn)))

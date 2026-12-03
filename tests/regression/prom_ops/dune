@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets prom_ops.cpp prom_ops.h)
+ (deps PromOps.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} prom_ops.cpp prom_ops.h)))
+(rule
  (targets prom_ops.t.exe)
- (deps PromOps.vo prom_ops.t.cpp (source_tree .))
+ (deps prom_ops.t.cpp prom_ops.cpp prom_ops.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} prom_ops.t.exe prom_ops.t.cpp prom_ops.cpp)))
 (rule
  (alias runtest)
  (deps prom_ops.t.exe)
  (action (run ./prom_ops.t.exe)))
+(rule
+ (alias runtest)
+ (deps PromOps.vo)
+ (action (progn)))

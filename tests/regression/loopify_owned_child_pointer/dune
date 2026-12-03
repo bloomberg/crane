@@ -1,6 +1,15 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_owned_child_pointer.cpp loopify_owned_child_pointer.h)
+ (deps LoopifyOwnedChildPointer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_owned_child_pointer.cpp loopify_owned_child_pointer.h)))
+(rule
  (targets loopify_owned_child_pointer.t.exe)
- (deps LoopifyOwnedChildPointer.vo loopify_owned_child_pointer.t.cpp (source_tree .))
+ (deps loopify_owned_child_pointer.t.cpp loopify_owned_child_pointer.cpp loopify_owned_child_pointer.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (setenv CRANE_CPP_SANITIZE address
    (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_owned_child_pointer.t.exe loopify_owned_child_pointer.t.cpp loopify_owned_child_pointer.cpp))))
@@ -8,3 +17,7 @@
  (alias runtest)
  (deps loopify_owned_child_pointer.t.exe)
  (action (run ./loopify_owned_child_pointer.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyOwnedChildPointer.vo)
+ (action (progn)))

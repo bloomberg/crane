@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_hof_void.cpp effect_hof_void.h)
+ (deps EffectHofVoid.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_hof_void.cpp effect_hof_void.h)))
+(rule
  (targets effect_hof_void.t.exe)
- (deps EffectHofVoid.vo effect_hof_void.t.cpp (source_tree .))
+ (deps effect_hof_void.t.cpp effect_hof_void.cpp effect_hof_void.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_hof_void.t.exe effect_hof_void.t.cpp effect_hof_void.cpp)))
 (rule
  (alias runtest)
  (deps effect_hof_void.t.exe)
  (action (run ./effect_hof_void.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectHofVoid.vo)
+ (action (progn)))

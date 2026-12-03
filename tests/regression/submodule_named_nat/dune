@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets submodule_named_nat.cpp submodule_named_nat.h)
+ (deps SubmoduleNamedNat.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} submodule_named_nat.cpp submodule_named_nat.h)))
+(rule
  (targets submodule_named_nat.t.exe)
- (deps SubmoduleNamedNat.vo submodule_named_nat.t.cpp (source_tree .))
+ (deps submodule_named_nat.t.cpp submodule_named_nat.cpp submodule_named_nat.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} submodule_named_nat.t.exe submodule_named_nat.t.cpp submodule_named_nat.cpp)))
 (rule
  (alias runtest)
  (deps submodule_named_nat.t.exe)
  (action (run ./submodule_named_nat.t.exe)))
+(rule
+ (alias runtest)
+ (deps SubmoduleNamedNat.vo)
+ (action (progn)))

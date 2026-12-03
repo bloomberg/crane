@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopification_quicksort_bug.cpp loopification_quicksort_bug.h)
+ (deps LoopificationQuicksortBug.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopification_quicksort_bug.cpp loopification_quicksort_bug.h)))
+(rule
  (targets loopification_quicksort_bug.t.exe)
- (deps LoopificationQuicksortBug.vo loopification_quicksort_bug.t.cpp (source_tree .))
+ (deps loopification_quicksort_bug.t.cpp loopification_quicksort_bug.cpp loopification_quicksort_bug.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopification_quicksort_bug.t.exe loopification_quicksort_bug.t.cpp loopification_quicksort_bug.cpp)))
 (rule
  (alias runtest)
  (deps loopification_quicksort_bug.t.exe)
  (action (run ./loopification_quicksort_bug.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopificationQuicksortBug.vo)
+ (action (progn)))

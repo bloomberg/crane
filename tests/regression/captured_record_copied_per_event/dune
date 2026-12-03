@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets captured_record_copied_per_event.cpp captured_record_copied_per_event.h)
+ (deps CapturedRecordCopiedPerEvent.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} captured_record_copied_per_event.cpp captured_record_copied_per_event.h)))
+(rule
  (targets captured_record_copied_per_event.t.exe)
- (deps CapturedRecordCopiedPerEvent.vo captured_record_copied_per_event.t.cpp (source_tree .))
+ (deps captured_record_copied_per_event.t.cpp captured_record_copied_per_event.cpp captured_record_copied_per_event.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} captured_record_copied_per_event.t.exe captured_record_copied_per_event.t.cpp captured_record_copied_per_event.cpp)))
 (rule
  (alias runtest)
  (deps captured_record_copied_per_event.t.exe)
  (action (run ./captured_record_copied_per_event.t.exe)))
+(rule
+ (alias runtest)
+ (deps CapturedRecordCopiedPerEvent.vo)
+ (action (progn)))

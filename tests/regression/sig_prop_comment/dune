@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sig_prop_comment.cpp sig_prop_comment.h)
+ (deps SigPropComment.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sig_prop_comment.cpp sig_prop_comment.h)))
+(rule
  (targets sig_prop_comment.t.exe)
- (deps SigPropComment.vo sig_prop_comment.t.cpp (source_tree .))
+ (deps sig_prop_comment.t.cpp sig_prop_comment.cpp sig_prop_comment.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sig_prop_comment.t.exe sig_prop_comment.t.cpp sig_prop_comment.cpp)))
 (rule
  (alias runtest)
  (deps sig_prop_comment.t.exe)
  (action (run ./sig_prop_comment.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigPropComment.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets class_field_type_via_section_inductive.cpp class_field_type_via_section_inductive.h)
+ (deps ClassFieldTypeViaSectionInductive.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} class_field_type_via_section_inductive.cpp class_field_type_via_section_inductive.h)))
+(rule
  (targets class_field_type_via_section_inductive.t.exe)
- (deps ClassFieldTypeViaSectionInductive.vo class_field_type_via_section_inductive.t.cpp (source_tree .))
+ (deps class_field_type_via_section_inductive.t.cpp class_field_type_via_section_inductive.cpp class_field_type_via_section_inductive.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} class_field_type_via_section_inductive.t.exe class_field_type_via_section_inductive.t.cpp class_field_type_via_section_inductive.cpp)))
 (rule
  (alias runtest)
  (deps class_field_type_via_section_inductive.t.exe)
  (action (run ./class_field_type_via_section_inductive.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClassFieldTypeViaSectionInductive.vo)
+ (action (progn)))

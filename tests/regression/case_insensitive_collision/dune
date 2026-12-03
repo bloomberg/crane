@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets case_insensitive_collision.cpp case_insensitive_collision.h)
+ (deps CaseInsensitiveCollision.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} case_insensitive_collision.cpp case_insensitive_collision.h)))
+(rule
  (targets case_insensitive_collision.t.exe)
- (deps CaseInsensitiveCollision.vo case_insensitive_collision.t.cpp (source_tree .))
+ (deps case_insensitive_collision.t.cpp case_insensitive_collision.cpp case_insensitive_collision.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} case_insensitive_collision.t.exe case_insensitive_collision.t.cpp case_insensitive_collision.cpp)))
 (rule
  (alias runtest)
  (deps case_insensitive_collision.t.exe)
  (action (run ./case_insensitive_collision.t.exe)))
+(rule
+ (alias runtest)
+ (deps CaseInsensitiveCollision.vo)
+ (action (progn)))

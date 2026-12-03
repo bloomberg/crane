@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_swapped_ref_pair_read.cpp st_swapped_ref_pair_read.h)
+ (deps STSwappedRefPairRead.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_swapped_ref_pair_read.cpp st_swapped_ref_pair_read.h)))
+(rule
  (targets st_swapped_ref_pair_read.t.exe)
- (deps STSwappedRefPairRead.vo st_swapped_ref_pair_read.t.cpp (source_tree .))
+ (deps st_swapped_ref_pair_read.t.cpp st_swapped_ref_pair_read.cpp st_swapped_ref_pair_read.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_swapped_ref_pair_read.t.exe st_swapped_ref_pair_read.t.cpp st_swapped_ref_pair_read.cpp)))
 (rule
  (alias runtest)
  (deps st_swapped_ref_pair_read.t.exe)
  (action (run ./st_swapped_ref_pair_read.t.exe)))
+(rule
+ (alias runtest)
+ (deps STSwappedRefPairRead.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hk_call_carrier_erased.cpp hk_call_carrier_erased.h)
+ (deps HkCallCarrierErased.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hk_call_carrier_erased.cpp hk_call_carrier_erased.h)))
+(rule
  (targets hk_call_carrier_erased.t.exe)
- (deps HkCallCarrierErased.vo hk_call_carrier_erased.t.cpp (source_tree .))
+ (deps hk_call_carrier_erased.t.cpp hk_call_carrier_erased.cpp hk_call_carrier_erased.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hk_call_carrier_erased.t.exe hk_call_carrier_erased.t.cpp hk_call_carrier_erased.cpp)))
 (rule
  (alias runtest)
  (deps hk_call_carrier_erased.t.exe)
  (action (run ./hk_call_carrier_erased.t.exe)))
+(rule
+ (alias runtest)
+ (deps HkCallCarrierErased.vo)
+ (action (progn)))

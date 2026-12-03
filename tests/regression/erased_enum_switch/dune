@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_enum_switch.cpp erased_enum_switch.h)
+ (deps ErasedEnumSwitch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_enum_switch.cpp erased_enum_switch.h)))
+(rule
  (targets erased_enum_switch.t.exe)
- (deps ErasedEnumSwitch.vo erased_enum_switch.t.cpp (source_tree .))
+ (deps erased_enum_switch.t.cpp erased_enum_switch.cpp erased_enum_switch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_enum_switch.t.exe erased_enum_switch.t.cpp erased_enum_switch.cpp)))
 (rule
  (alias runtest)
  (deps erased_enum_switch.t.exe)
  (action (run ./erased_enum_switch.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedEnumSwitch.vo)
+ (action (progn)))

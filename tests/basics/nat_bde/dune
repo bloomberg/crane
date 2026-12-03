@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nat_bde.cpp nat_bde.h)
+ (deps Nat.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nat_bde.cpp nat_bde.h)))
+(rule
  (targets nat_bde.t.exe)
- (deps Nat.vo nat_bde.t.cpp (source_tree .))
+ (deps nat_bde.t.cpp nat_bde.cpp nat_bde.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-bde.sh)
  (action
   (run %{project_root}/scripts/compile-bde.sh %{project_root} nat_bde.t.exe nat_bde.t.cpp nat_bde.cpp)))
 (rule
  (alias runtest)
  (deps nat_bde.t.exe)
  (action (run ./nat_bde.t.exe)))
+(rule
+ (alias runtest)
+ (deps Nat.vo)
+ (action (progn)))

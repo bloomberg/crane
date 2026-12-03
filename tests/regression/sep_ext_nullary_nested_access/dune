@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets SepExtNullaryNestedAccess.cpp SepExtNullaryNestedAccess.h)
+ (deps SepExtNullaryNestedAccess.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} SepExtNullaryNestedAccess.cpp SepExtNullaryNestedAccess.h)))
+(rule
  (targets sep_ext_nullary_nested_access.t.exe)
- (deps SepExtNullaryNestedAccess.vo sep_ext_nullary_nested_access.t.cpp (source_tree .))
+ (deps sep_ext_nullary_nested_access.t.cpp SepExtNullaryNestedAccess.cpp SepExtNullaryNestedAccess.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_nullary_nested_access.t.exe sep_ext_nullary_nested_access.t.cpp SepExtNullaryNestedAccess.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_nullary_nested_access.t.exe)
  (action (run ./sep_ext_nullary_nested_access.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtNullaryNestedAccess.vo)
+ (action (progn)))

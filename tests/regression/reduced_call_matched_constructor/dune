@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reduced_call_matched_constructor.cpp reduced_call_matched_constructor.h)
+ (deps ReducedCallMatchedConstructor.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reduced_call_matched_constructor.cpp reduced_call_matched_constructor.h)))
+(rule
  (targets reduced_call_matched_constructor.t.exe)
- (deps ReducedCallMatchedConstructor.vo reduced_call_matched_constructor.t.cpp (source_tree .))
+ (deps reduced_call_matched_constructor.t.cpp reduced_call_matched_constructor.cpp reduced_call_matched_constructor.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reduced_call_matched_constructor.t.exe reduced_call_matched_constructor.t.cpp reduced_call_matched_constructor.cpp)))
 (rule
  (alias runtest)
  (deps reduced_call_matched_constructor.t.exe)
  (action (run ./reduced_call_matched_constructor.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReducedCallMatchedConstructor.vo)
+ (action (progn)))

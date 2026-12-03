@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets curried_read_binder_type.cpp curried_read_binder_type.h)
+ (deps CurriedReadBinderType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} curried_read_binder_type.cpp curried_read_binder_type.h)))
+(rule
  (targets curried_read_binder_type.t.exe)
- (deps CurriedReadBinderType.vo curried_read_binder_type.t.cpp (source_tree .))
+ (deps curried_read_binder_type.t.cpp curried_read_binder_type.cpp curried_read_binder_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} curried_read_binder_type.t.exe curried_read_binder_type.t.cpp curried_read_binder_type.cpp)))
 (rule
  (alias runtest)
  (deps curried_read_binder_type.t.exe)
  (action (run ./curried_read_binder_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps CurriedReadBinderType.vo)
+ (action (progn)))

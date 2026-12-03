@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_array_of_list_shared_variant.cpp st_array_of_list_shared_variant.h)
+ (deps STArrayOfListSharedVariant.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_array_of_list_shared_variant.cpp st_array_of_list_shared_variant.h)))
+(rule
  (targets st_array_of_list_shared_variant.t.exe)
- (deps STArrayOfListSharedVariant.vo st_array_of_list_shared_variant.t.cpp (source_tree .))
+ (deps st_array_of_list_shared_variant.t.cpp st_array_of_list_shared_variant.cpp st_array_of_list_shared_variant.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_array_of_list_shared_variant.t.exe st_array_of_list_shared_variant.t.cpp st_array_of_list_shared_variant.cpp)))
 (rule
  (alias runtest)
  (deps st_array_of_list_shared_variant.t.exe)
  (action (run ./st_array_of_list_shared_variant.t.exe)))
+(rule
+ (alias runtest)
+ (deps STArrayOfListSharedVariant.vo)
+ (action (progn)))

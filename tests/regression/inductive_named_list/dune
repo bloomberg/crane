@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inductive_named_list.cpp inductive_named_list.h)
+ (deps InductiveNamedList.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inductive_named_list.cpp inductive_named_list.h)))
+(rule
  (targets inductive_named_list.t.exe)
- (deps InductiveNamedList.vo inductive_named_list.t.cpp (source_tree .))
+ (deps inductive_named_list.t.cpp inductive_named_list.cpp inductive_named_list.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inductive_named_list.t.exe inductive_named_list.t.cpp inductive_named_list.cpp)))
 (rule
  (alias runtest)
  (deps inductive_named_list.t.exe)
  (action (run ./inductive_named_list.t.exe)))
+(rule
+ (alias runtest)
+ (deps InductiveNamedList.vo)
+ (action (progn)))

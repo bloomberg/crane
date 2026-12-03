@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets eta_methodified_binop.cpp eta_methodified_binop.h)
+ (deps EtaMethodifiedBinop.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} eta_methodified_binop.cpp eta_methodified_binop.h)))
+(rule
  (targets eta_methodified_binop.t.exe)
- (deps EtaMethodifiedBinop.vo eta_methodified_binop.t.cpp (source_tree .))
+ (deps eta_methodified_binop.t.cpp eta_methodified_binop.cpp eta_methodified_binop.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} eta_methodified_binop.t.exe eta_methodified_binop.t.cpp eta_methodified_binop.cpp)))
 (rule
  (alias runtest)
  (deps eta_methodified_binop.t.exe)
  (action (run ./eta_methodified_binop.t.exe)))
+(rule
+ (alias runtest)
+ (deps EtaMethodifiedBinop.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets family_call_result_deep_shape.cpp family_call_result_deep_shape.h)
+ (deps FamilyCallResultDeepShape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} family_call_result_deep_shape.cpp family_call_result_deep_shape.h)))
+(rule
  (targets family_call_result_deep_shape.t.exe)
- (deps FamilyCallResultDeepShape.vo family_call_result_deep_shape.t.cpp (source_tree .))
+ (deps family_call_result_deep_shape.t.cpp family_call_result_deep_shape.cpp family_call_result_deep_shape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} family_call_result_deep_shape.t.exe family_call_result_deep_shape.t.cpp family_call_result_deep_shape.cpp)))
 (rule
  (alias runtest)
  (deps family_call_result_deep_shape.t.exe)
  (action (run ./family_call_result_deep_shape.t.exe)))
+(rule
+ (alias runtest)
+ (deps FamilyCallResultDeepShape.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets module_named_like_generated_type.cpp module_named_like_generated_type.h)
+ (deps ModuleNamedLikeGeneratedType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} module_named_like_generated_type.cpp module_named_like_generated_type.h)))
+(rule
  (targets module_named_like_generated_type.t.exe)
- (deps ModuleNamedLikeGeneratedType.vo module_named_like_generated_type.t.cpp (source_tree .))
+ (deps module_named_like_generated_type.t.cpp module_named_like_generated_type.cpp module_named_like_generated_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} module_named_like_generated_type.t.exe module_named_like_generated_type.t.cpp module_named_like_generated_type.cpp)))
 (rule
  (alias runtest)
  (deps module_named_like_generated_type.t.exe)
  (action (run ./module_named_like_generated_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps ModuleNamedLikeGeneratedType.vo)
+ (action (progn)))

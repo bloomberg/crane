@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets setoid_rw.cpp setoid_rw.h)
+ (deps SetoidRw.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} setoid_rw.cpp setoid_rw.h)))
+(rule
  (targets setoid_rw.t.exe)
- (deps SetoidRw.vo setoid_rw.t.cpp (source_tree .))
+ (deps setoid_rw.t.cpp setoid_rw.cpp setoid_rw.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} setoid_rw.t.exe setoid_rw.t.cpp setoid_rw.cpp)))
 (rule
  (alias runtest)
  (deps setoid_rw.t.exe)
  (action (run ./setoid_rw.t.exe)))
+(rule
+ (alias runtest)
+ (deps SetoidRw.vo)
+ (action (progn)))

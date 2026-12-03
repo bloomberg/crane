@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mrec_ctx_wrapped_in_ret.cpp mrec_ctx_wrapped_in_ret.h)
+ (deps MrecCtxWrappedInRet.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mrec_ctx_wrapped_in_ret.cpp mrec_ctx_wrapped_in_ret.h)))
+(rule
  (targets mrec_ctx_wrapped_in_ret.t.exe)
- (deps MrecCtxWrappedInRet.vo mrec_ctx_wrapped_in_ret.t.cpp (source_tree .))
+ (deps mrec_ctx_wrapped_in_ret.t.cpp mrec_ctx_wrapped_in_ret.cpp mrec_ctx_wrapped_in_ret.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mrec_ctx_wrapped_in_ret.t.exe mrec_ctx_wrapped_in_ret.t.cpp mrec_ctx_wrapped_in_ret.cpp)))
 (rule
  (alias runtest)
  (deps mrec_ctx_wrapped_in_ret.t.exe)
  (action (run ./mrec_ctx_wrapped_in_ret.t.exe)))
+(rule
+ (alias runtest)
+ (deps MrecCtxWrappedInRet.vo)
+ (action (progn)))

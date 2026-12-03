@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets folded_inductive_not_capitalized.cpp folded_inductive_not_capitalized.h)
+ (deps FoldedInductiveNotCapitalized.vo Helper.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} folded_inductive_not_capitalized.cpp folded_inductive_not_capitalized.h)))
+(rule
  (targets folded_inductive_not_capitalized.t.exe)
- (deps FoldedInductiveNotCapitalized.vo folded_inductive_not_capitalized.t.cpp (source_tree .))
+ (deps folded_inductive_not_capitalized.t.cpp folded_inductive_not_capitalized.cpp folded_inductive_not_capitalized.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} folded_inductive_not_capitalized.t.exe folded_inductive_not_capitalized.t.cpp folded_inductive_not_capitalized.cpp)))
 (rule
  (alias runtest)
  (deps folded_inductive_not_capitalized.t.exe)
  (action (run ./folded_inductive_not_capitalized.t.exe)))
+(rule
+ (alias runtest)
+ (deps FoldedInductiveNotCapitalized.vo Helper.vo)
+ (action (progn)))

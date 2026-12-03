@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets polygon_winding_area_trace.cpp polygon_winding_area_trace.h)
+ (deps PolygonWindingAreaTrace.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} polygon_winding_area_trace.cpp polygon_winding_area_trace.h)))
+(rule
  (targets polygon_winding_area_trace.t.exe)
- (deps PolygonWindingAreaTrace.vo polygon_winding_area_trace.t.cpp (source_tree .))
+ (deps polygon_winding_area_trace.t.cpp polygon_winding_area_trace.cpp polygon_winding_area_trace.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} polygon_winding_area_trace.t.exe polygon_winding_area_trace.t.cpp polygon_winding_area_trace.cpp)))
 (rule
  (alias runtest)
  (deps polygon_winding_area_trace.t.exe)
  (action (run ./polygon_winding_area_trace.t.exe)))
+(rule
+ (alias runtest)
+ (deps PolygonWindingAreaTrace.vo)
+ (action (progn)))

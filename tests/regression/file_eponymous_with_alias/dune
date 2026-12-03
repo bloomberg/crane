@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets file_eponymous_with_alias.cpp file_eponymous_with_alias.h)
+ (deps DList.vo Use.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} file_eponymous_with_alias.cpp file_eponymous_with_alias.h)))
+(rule
  (targets file_eponymous_with_alias.t.exe)
- (deps DList.vo file_eponymous_with_alias.t.cpp (source_tree .))
+ (deps file_eponymous_with_alias.t.cpp file_eponymous_with_alias.cpp file_eponymous_with_alias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} file_eponymous_with_alias.t.exe file_eponymous_with_alias.t.cpp file_eponymous_with_alias.cpp)))
 (rule
  (alias runtest)
  (deps file_eponymous_with_alias.t.exe)
  (action (run ./file_eponymous_with_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps DList.vo Use.vo)
+ (action (progn)))

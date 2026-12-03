@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_slot.cpp alias_slot.h)
+ (deps AliasSlot.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_slot.cpp alias_slot.h)))
+(rule
  (targets alias_slot.t.exe)
- (deps AliasSlot.vo alias_slot.t.cpp (source_tree .))
+ (deps alias_slot.t.cpp alias_slot.cpp alias_slot.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} alias_slot.t.exe alias_slot.t.cpp alias_slot.cpp)))
 (rule
  (alias runtest)
  (deps alias_slot.t.exe)
  (action (run ./alias_slot.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasSlot.vo)
+ (action (progn)))

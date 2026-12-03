@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deep_tail_recursion_overflow.cpp deep_tail_recursion_overflow.h)
+ (deps DeepTailRecursionOverflow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deep_tail_recursion_overflow.cpp deep_tail_recursion_overflow.h)))
+(rule
  (targets deep_tail_recursion_overflow.t.exe)
- (deps DeepTailRecursionOverflow.vo deep_tail_recursion_overflow.t.cpp (source_tree .))
+ (deps deep_tail_recursion_overflow.t.cpp deep_tail_recursion_overflow.cpp deep_tail_recursion_overflow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deep_tail_recursion_overflow.t.exe deep_tail_recursion_overflow.t.cpp deep_tail_recursion_overflow.cpp)))
 (rule
  (alias runtest)
  (deps deep_tail_recursion_overflow.t.exe)
  (action (run ./deep_tail_recursion_overflow.t.exe)))
+(rule
+ (alias runtest)
+ (deps DeepTailRecursionOverflow.vo)
+ (action (progn)))

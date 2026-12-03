@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets closure_nested_escape.cpp closure_nested_escape.h)
+ (deps ClosureNestedEscape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} closure_nested_escape.cpp closure_nested_escape.h)))
+(rule
  (targets closure_nested_escape.t.exe)
- (deps ClosureNestedEscape.vo closure_nested_escape.t.cpp (source_tree .))
+ (deps closure_nested_escape.t.cpp closure_nested_escape.cpp closure_nested_escape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} closure_nested_escape.t.exe closure_nested_escape.t.cpp closure_nested_escape.cpp)))
 (rule
  (alias runtest)
  (deps closure_nested_escape.t.exe)
  (action (run ./closure_nested_escape.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClosureNestedEscape.vo)
+ (action (progn)))

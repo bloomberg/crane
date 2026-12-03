@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets class_superclass_field.cpp class_superclass_field.h)
+ (deps ClassSuperclassField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} class_superclass_field.cpp class_superclass_field.h)))
+(rule
  (targets class_superclass_field.t.exe)
- (deps ClassSuperclassField.vo class_superclass_field.t.cpp (source_tree .))
+ (deps class_superclass_field.t.cpp class_superclass_field.cpp class_superclass_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} class_superclass_field.t.exe class_superclass_field.t.cpp class_superclass_field.cpp)))
 (rule
  (alias runtest)
  (deps class_superclass_field.t.exe)
  (action (run ./class_superclass_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClassSuperclassField.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets superclass_only_concept.cpp superclass_only_concept.h)
+ (deps SuperclassOnlyConcept.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} superclass_only_concept.cpp superclass_only_concept.h)))
+(rule
  (targets superclass_only_concept.t.exe)
- (deps SuperclassOnlyConcept.vo superclass_only_concept.t.cpp (source_tree .))
+ (deps superclass_only_concept.t.cpp superclass_only_concept.cpp superclass_only_concept.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} superclass_only_concept.t.exe superclass_only_concept.t.cpp superclass_only_concept.cpp)))
 (rule
  (alias runtest)
  (deps superclass_only_concept.t.exe)
  (action (run ./superclass_only_concept.t.exe)))
+(rule
+ (alias runtest)
+ (deps SuperclassOnlyConcept.vo)
+ (action (progn)))

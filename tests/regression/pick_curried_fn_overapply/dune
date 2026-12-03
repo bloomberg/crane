@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pick_curried_fn_overapply.cpp pick_curried_fn_overapply.h)
+ (deps PickCurriedFnOverapply.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pick_curried_fn_overapply.cpp pick_curried_fn_overapply.h)))
+(rule
  (targets pick_curried_fn_overapply.t.exe)
- (deps PickCurriedFnOverapply.vo pick_curried_fn_overapply.t.cpp (source_tree .))
+ (deps pick_curried_fn_overapply.t.cpp pick_curried_fn_overapply.cpp pick_curried_fn_overapply.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pick_curried_fn_overapply.t.exe pick_curried_fn_overapply.t.cpp pick_curried_fn_overapply.cpp)))
 (rule
  (alias runtest)
  (deps pick_curried_fn_overapply.t.exe)
  (action (run ./pick_curried_fn_overapply.t.exe)))
+(rule
+ (alias runtest)
+ (deps PickCurriedFnOverapply.vo)
+ (action (progn)))

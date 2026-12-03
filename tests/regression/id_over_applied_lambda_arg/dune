@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets id_over_applied_lambda_arg.cpp id_over_applied_lambda_arg.h)
+ (deps IdOverAppliedLambdaArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} id_over_applied_lambda_arg.cpp id_over_applied_lambda_arg.h)))
+(rule
  (targets id_over_applied_lambda_arg.t.exe)
- (deps IdOverAppliedLambdaArg.vo id_over_applied_lambda_arg.t.cpp (source_tree .))
+ (deps id_over_applied_lambda_arg.t.cpp id_over_applied_lambda_arg.cpp id_over_applied_lambda_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} id_over_applied_lambda_arg.t.exe id_over_applied_lambda_arg.t.cpp id_over_applied_lambda_arg.cpp)))
 (rule
  (alias runtest)
  (deps id_over_applied_lambda_arg.t.exe)
  (action (run ./id_over_applied_lambda_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps IdOverAppliedLambdaArg.vo)
+ (action (progn)))

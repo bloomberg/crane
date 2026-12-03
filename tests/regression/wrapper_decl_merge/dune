@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets wrapper_decl_merge.cpp wrapper_decl_merge.h)
+ (deps WrapperDeclMerge.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} wrapper_decl_merge.cpp wrapper_decl_merge.h)))
+(rule
  (targets wrapper_decl_merge.t.exe)
- (deps WrapperDeclMerge.vo wrapper_decl_merge.t.cpp (source_tree .))
+ (deps wrapper_decl_merge.t.cpp wrapper_decl_merge.cpp wrapper_decl_merge.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} wrapper_decl_merge.t.exe wrapper_decl_merge.t.cpp wrapper_decl_merge.cpp)))
 (rule
  (alias runtest)
  (deps wrapper_decl_merge.t.exe)
  (action (run ./wrapper_decl_merge.t.exe)))
+(rule
+ (alias runtest)
+ (deps WrapperDeclMerge.vo)
+ (action (progn)))

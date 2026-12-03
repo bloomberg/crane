@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_lambda_refs.cpp local_lambda_refs.h)
+ (deps LocalLambdaRefs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_lambda_refs.cpp local_lambda_refs.h)))
+(rule
  (targets local_lambda_refs.t.exe)
- (deps LocalLambdaRefs.vo local_lambda_refs.t.cpp (source_tree .))
+ (deps local_lambda_refs.t.cpp local_lambda_refs.cpp local_lambda_refs.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_lambda_refs.t.exe local_lambda_refs.t.cpp local_lambda_refs.cpp)))
 (rule
  (alias runtest)
  (deps local_lambda_refs.t.exe)
  (action (run ./local_lambda_refs.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalLambdaRefs.vo)
+ (action (progn)))

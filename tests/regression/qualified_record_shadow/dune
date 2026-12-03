@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets qualified_record_shadow.cpp qualified_record_shadow.h)
+ (deps QualifiedRecordShadow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} qualified_record_shadow.cpp qualified_record_shadow.h)))
+(rule
  (targets qualified_record_shadow.t.exe)
- (deps QualifiedRecordShadow.vo qualified_record_shadow.t.cpp (source_tree .))
+ (deps qualified_record_shadow.t.cpp qualified_record_shadow.cpp qualified_record_shadow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} qualified_record_shadow.t.exe qualified_record_shadow.t.cpp qualified_record_shadow.cpp)))
 (rule
  (alias runtest)
  (deps qualified_record_shadow.t.exe)
  (action (run ./qualified_record_shadow.t.exe)))
+(rule
+ (alias runtest)
+ (deps QualifiedRecordShadow.vo)
+ (action (progn)))

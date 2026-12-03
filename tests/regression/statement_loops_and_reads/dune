@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets statement_loops_and_reads.cpp statement_loops_and_reads.h)
+ (deps StatementLoopsAndReads.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} statement_loops_and_reads.cpp statement_loops_and_reads.h)))
+(rule
  (targets statement_loops_and_reads.t.exe)
- (deps StatementLoopsAndReads.vo statement_loops_and_reads.t.cpp (source_tree .))
+ (deps statement_loops_and_reads.t.cpp statement_loops_and_reads.cpp statement_loops_and_reads.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} statement_loops_and_reads.t.exe statement_loops_and_reads.t.cpp statement_loops_and_reads.cpp)))
 (rule
  (alias runtest)
  (deps statement_loops_and_reads.t.exe)
  (action (run ./statement_loops_and_reads.t.exe)))
+(rule
+ (alias runtest)
+ (deps StatementLoopsAndReads.vo)
+ (action (progn)))

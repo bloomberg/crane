@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets regexp.cpp regexp.h)
+ (deps Regexp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} regexp.cpp regexp.h)))
+(rule
  (targets regexp.t.exe)
- (deps Regexp.vo regexp.t.cpp (source_tree .))
+ (deps regexp.t.cpp regexp.cpp regexp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} regexp.t.exe regexp.t.cpp regexp.cpp)))
 (rule
  (alias runtest)
  (deps regexp.t.exe)
  (action (run ./regexp.t.exe)))
+(rule
+ (alias runtest)
+ (deps Regexp.vo)
+ (action (progn)))

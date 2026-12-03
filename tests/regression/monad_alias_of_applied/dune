@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets monad_alias_of_applied.cpp monad_alias_of_applied.h)
+ (deps MonadAliasOfApplied.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} monad_alias_of_applied.cpp monad_alias_of_applied.h)))
+(rule
  (targets monad_alias_of_applied.t.exe)
- (deps MonadAliasOfApplied.vo monad_alias_of_applied.t.cpp (source_tree .))
+ (deps monad_alias_of_applied.t.cpp monad_alias_of_applied.cpp monad_alias_of_applied.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} monad_alias_of_applied.t.exe monad_alias_of_applied.t.cpp monad_alias_of_applied.cpp)))
 (rule
  (alias runtest)
  (deps monad_alias_of_applied.t.exe)
  (action (run ./monad_alias_of_applied.t.exe)))
+(rule
+ (alias runtest)
+ (deps MonadAliasOfApplied.vo)
+ (action (progn)))

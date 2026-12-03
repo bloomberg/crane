@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets binary_nums.cpp binary_nums.h)
+ (deps BinaryNums.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} binary_nums.cpp binary_nums.h)))
+(rule
  (targets binary_nums.t.exe)
- (deps BinaryNums.vo binary_nums.t.cpp (source_tree .))
+ (deps binary_nums.t.cpp binary_nums.cpp binary_nums.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} binary_nums.t.exe binary_nums.t.cpp binary_nums.cpp)))
 (rule
  (alias runtest)
  (deps binary_nums.t.exe)
  (action (run ./binary_nums.t.exe)))
+(rule
+ (alias runtest)
+ (deps BinaryNums.vo)
+ (action (progn)))

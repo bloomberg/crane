@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deep_map.cpp deep_map.h)
+ (deps DeepMap.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deep_map.cpp deep_map.h)))
+(rule
  (targets deep_map.t.exe)
- (deps DeepMap.vo deep_map.t.cpp (source_tree .))
+ (deps deep_map.t.cpp deep_map.cpp deep_map.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deep_map.t.exe deep_map.t.cpp deep_map.cpp)))
 (rule
  (alias runtest)
  (deps deep_map.t.exe)
  (action (run ./deep_map.t.exe)))
+(rule
+ (alias runtest)
+ (deps DeepMap.vo)
+ (action (progn)))

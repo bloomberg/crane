@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets projection_result_overapplied.cpp projection_result_overapplied.h)
+ (deps ProjectionResultOverapplied.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} projection_result_overapplied.cpp projection_result_overapplied.h)))
+(rule
  (targets projection_result_overapplied.t.exe)
- (deps ProjectionResultOverapplied.vo projection_result_overapplied.t.cpp (source_tree .))
+ (deps projection_result_overapplied.t.cpp projection_result_overapplied.cpp projection_result_overapplied.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} projection_result_overapplied.t.exe projection_result_overapplied.t.cpp projection_result_overapplied.cpp)))
 (rule
  (alias runtest)
  (deps projection_result_overapplied.t.exe)
  (action (run ./projection_result_overapplied.t.exe)))
+(rule
+ (alias runtest)
+ (deps ProjectionResultOverapplied.vo)
+ (action (progn)))

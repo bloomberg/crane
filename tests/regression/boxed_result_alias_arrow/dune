@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets boxed_result_alias_arrow.cpp boxed_result_alias_arrow.h)
+ (deps BoxedResultAliasArrow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} boxed_result_alias_arrow.cpp boxed_result_alias_arrow.h)))
+(rule
  (targets boxed_result_alias_arrow.t.exe)
- (deps BoxedResultAliasArrow.vo boxed_result_alias_arrow.t.cpp (source_tree .))
+ (deps boxed_result_alias_arrow.t.cpp boxed_result_alias_arrow.cpp boxed_result_alias_arrow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_result_alias_arrow.t.exe boxed_result_alias_arrow.t.cpp boxed_result_alias_arrow.cpp)))
 (rule
  (alias runtest)
  (deps boxed_result_alias_arrow.t.exe)
  (action (run ./boxed_result_alias_arrow.t.exe)))
+(rule
+ (alias runtest)
+ (deps BoxedResultAliasArrow.vo)
+ (action (progn)))

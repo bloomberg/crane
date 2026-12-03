@@ -1,0 +1,12 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets custom_inline_bug.cpp custom_inline_bug.h)
+ (deps CustomInlineBug.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} custom_inline_bug.cpp custom_inline_bug.h)))
+(rule
+ (alias runtest)
+ (deps CustomInlineBug.vo)
+ (action (progn)))

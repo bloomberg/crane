@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets keyword_class_global.cpp keyword_class_global.h)
+ (deps KeywordClassGlobal.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} keyword_class_global.cpp keyword_class_global.h)))
+(rule
  (targets keyword_class_global.t.exe)
- (deps KeywordClassGlobal.vo keyword_class_global.t.cpp (source_tree .))
+ (deps keyword_class_global.t.cpp keyword_class_global.cpp keyword_class_global.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} keyword_class_global.t.exe keyword_class_global.t.cpp keyword_class_global.cpp)))
 (rule
  (alias runtest)
  (deps keyword_class_global.t.exe)
  (action (run ./keyword_class_global.t.exe)))
+(rule
+ (alias runtest)
+ (deps KeywordClassGlobal.vo)
+ (action (progn)))

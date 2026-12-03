@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets custom_signature_type_include.cpp custom_signature_type_include.h)
+ (deps CustomSignatureTypeInclude.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} custom_signature_type_include.cpp custom_signature_type_include.h)))
+(rule
  (targets custom_signature_type_include.t.exe)
- (deps CustomSignatureTypeInclude.vo custom_signature_type_include.t.cpp (source_tree .))
+ (deps custom_signature_type_include.t.cpp custom_signature_type_include.cpp custom_signature_type_include.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} custom_signature_type_include.t.exe custom_signature_type_include.t.cpp custom_signature_type_include.cpp)))
 (rule
  (alias runtest)
  (deps custom_signature_type_include.t.exe)
  (action (run ./custom_signature_type_include.t.exe)))
+(rule
+ (alias runtest)
+ (deps CustomSignatureTypeInclude.vo)
+ (action (progn)))

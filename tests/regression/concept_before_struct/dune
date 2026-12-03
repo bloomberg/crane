@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets concept_before_struct.cpp concept_before_struct.h)
+ (deps ConceptBeforeStruct.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} concept_before_struct.cpp concept_before_struct.h)))
+(rule
  (targets concept_before_struct.t.exe)
- (deps ConceptBeforeStruct.vo concept_before_struct.t.cpp (source_tree .))
+ (deps concept_before_struct.t.cpp concept_before_struct.cpp concept_before_struct.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} concept_before_struct.t.exe concept_before_struct.t.cpp concept_before_struct.cpp)))
 (rule
  (alias runtest)
  (deps concept_before_struct.t.exe)
  (action (run ./concept_before_struct.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConceptBeforeStruct.vo)
+ (action (progn)))

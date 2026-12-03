@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets user_inductive_shadows_stdlib.cpp user_inductive_shadows_stdlib.h)
+ (deps UserInductiveShadowsStdlib.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} user_inductive_shadows_stdlib.cpp user_inductive_shadows_stdlib.h)))
+(rule
  (targets user_inductive_shadows_stdlib.t.exe)
- (deps UserInductiveShadowsStdlib.vo user_inductive_shadows_stdlib.t.cpp (source_tree .))
+ (deps user_inductive_shadows_stdlib.t.cpp user_inductive_shadows_stdlib.cpp user_inductive_shadows_stdlib.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} user_inductive_shadows_stdlib.t.exe user_inductive_shadows_stdlib.t.cpp user_inductive_shadows_stdlib.cpp)))
 (rule
  (alias runtest)
  (deps user_inductive_shadows_stdlib.t.exe)
  (action (run ./user_inductive_shadows_stdlib.t.exe)))
+(rule
+ (alias runtest)
+ (deps UserInductiveShadowsStdlib.vo)
+ (action (progn)))

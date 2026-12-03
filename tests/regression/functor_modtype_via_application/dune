@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_modtype_via_application.cpp functor_modtype_via_application.h)
+ (deps FunctorModtypeViaApplication.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_modtype_via_application.cpp functor_modtype_via_application.h)))
+(rule
  (targets functor_modtype_via_application.t.exe)
- (deps FunctorModtypeViaApplication.vo functor_modtype_via_application.t.cpp (source_tree .))
+ (deps functor_modtype_via_application.t.cpp functor_modtype_via_application.cpp functor_modtype_via_application.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_modtype_via_application.t.exe functor_modtype_via_application.t.cpp functor_modtype_via_application.cpp)))
 (rule
  (alias runtest)
  (deps functor_modtype_via_application.t.exe)
  (action (run ./functor_modtype_via_application.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorModtypeViaApplication.vo)
+ (action (progn)))

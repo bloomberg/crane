@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets composed_fn_default_regroup.cpp composed_fn_default_regroup.h)
+ (deps ComposedFnDefaultRegroup.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} composed_fn_default_regroup.cpp composed_fn_default_regroup.h)))
+(rule
  (targets composed_fn_default_regroup.t.exe)
- (deps ComposedFnDefaultRegroup.vo composed_fn_default_regroup.t.cpp (source_tree .))
+ (deps composed_fn_default_regroup.t.cpp composed_fn_default_regroup.cpp composed_fn_default_regroup.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} composed_fn_default_regroup.t.exe composed_fn_default_regroup.t.cpp composed_fn_default_regroup.cpp)))
 (rule
  (alias runtest)
  (deps composed_fn_default_regroup.t.exe)
  (action (run ./composed_fn_default_regroup.t.exe)))
+(rule
+ (alias runtest)
+ (deps ComposedFnDefaultRegroup.vo)
+ (action (progn)))

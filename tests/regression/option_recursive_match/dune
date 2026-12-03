@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets option_recursive_match.cpp option_recursive_match.h)
+ (deps OptionRecursiveMatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} option_recursive_match.cpp option_recursive_match.h)))
+(rule
  (targets option_recursive_match.t.exe)
- (deps OptionRecursiveMatch.vo option_recursive_match.t.cpp (source_tree .))
+ (deps option_recursive_match.t.cpp option_recursive_match.cpp option_recursive_match.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} option_recursive_match.t.exe option_recursive_match.t.cpp option_recursive_match.cpp)))
 (rule
  (alias runtest)
  (deps option_recursive_match.t.exe)
  (action (run ./option_recursive_match.t.exe)))
+(rule
+ (alias runtest)
+ (deps OptionRecursiveMatch.vo)
+ (action (progn)))

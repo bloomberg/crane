@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_extrema.cpp loopify_extrema.h)
+ (deps LoopifyExtrema.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_extrema.cpp loopify_extrema.h)))
+(rule
  (targets loopify_extrema.t.exe)
- (deps LoopifyExtrema.vo loopify_extrema.t.cpp (source_tree .))
+ (deps loopify_extrema.t.cpp loopify_extrema.cpp loopify_extrema.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_extrema.t.exe loopify_extrema.t.cpp loopify_extrema.cpp)))
 (rule
  (alias runtest)
  (deps loopify_extrema.t.exe)
  (action (run ./loopify_extrema.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyExtrema.vo)
+ (action (progn)))

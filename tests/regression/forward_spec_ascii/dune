@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets forward_spec_ascii.cpp forward_spec_ascii.h)
+ (deps ForwardSpecAscii.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} forward_spec_ascii.cpp forward_spec_ascii.h)))
+(rule
  (targets forward_spec_ascii.t.exe)
- (deps ForwardSpecAscii.vo forward_spec_ascii.t.cpp (source_tree .))
+ (deps forward_spec_ascii.t.cpp forward_spec_ascii.cpp forward_spec_ascii.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} forward_spec_ascii.t.exe forward_spec_ascii.t.cpp forward_spec_ascii.cpp)))
 (rule
  (alias runtest)
  (deps forward_spec_ascii.t.exe)
  (action (run ./forward_spec_ascii.t.exe)))
+(rule
+ (alias runtest)
+ (deps ForwardSpecAscii.vo)
+ (action (progn)))

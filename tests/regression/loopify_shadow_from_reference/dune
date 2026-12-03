@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_shadow_from_reference.cpp loopify_shadow_from_reference.h)
+ (deps LoopifyShadowFromReference.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_shadow_from_reference.cpp loopify_shadow_from_reference.h)))
+(rule
  (targets loopify_shadow_from_reference.t.exe)
- (deps LoopifyShadowFromReference.vo loopify_shadow_from_reference.t.cpp (source_tree .))
+ (deps loopify_shadow_from_reference.t.cpp loopify_shadow_from_reference.cpp loopify_shadow_from_reference.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_shadow_from_reference.t.exe loopify_shadow_from_reference.t.cpp loopify_shadow_from_reference.cpp)))
 (rule
  (alias runtest)
  (deps loopify_shadow_from_reference.t.exe)
  (action (run ./loopify_shadow_from_reference.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyShadowFromReference.vo)
+ (action (progn)))

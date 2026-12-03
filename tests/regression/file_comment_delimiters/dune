@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets file_comment_delimiters.cpp file_comment_delimiters.h)
+ (deps FileCommentDelimiters.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} file_comment_delimiters.cpp file_comment_delimiters.h)))
+(rule
  (targets file_comment_delimiters.t.exe)
- (deps FileCommentDelimiters.vo file_comment_delimiters.t.cpp (source_tree .))
+ (deps file_comment_delimiters.t.cpp file_comment_delimiters.cpp file_comment_delimiters.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} file_comment_delimiters.t.exe file_comment_delimiters.t.cpp file_comment_delimiters.cpp)))
 (rule
  (alias runtest)
  (deps file_comment_delimiters.t.exe)
  (action (run ./file_comment_delimiters.t.exe)))
+(rule
+ (alias runtest)
+ (deps FileCommentDelimiters.vo)
+ (action (progn)))

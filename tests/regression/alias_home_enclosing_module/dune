@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_home_enclosing_module.cpp alias_home_enclosing_module.h)
+ (deps AliasHomeEnclosingModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_home_enclosing_module.cpp alias_home_enclosing_module.h)))
+(rule
  (targets alias_home_enclosing_module.t.exe)
- (deps AliasHomeEnclosingModule.vo alias_home_enclosing_module.t.cpp (source_tree .))
+ (deps alias_home_enclosing_module.t.cpp alias_home_enclosing_module.cpp alias_home_enclosing_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} alias_home_enclosing_module.t.exe alias_home_enclosing_module.t.cpp alias_home_enclosing_module.cpp)))
 (rule
  (alias runtest)
  (deps alias_home_enclosing_module.t.exe)
  (action (run ./alias_home_enclosing_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasHomeEnclosingModule.vo)
+ (action (progn)))

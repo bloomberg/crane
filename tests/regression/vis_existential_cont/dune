@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets vis_existential_cont.cpp vis_existential_cont.h)
+ (deps VisExistentialCont.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} vis_existential_cont.cpp vis_existential_cont.h)))
+(rule
  (targets vis_existential_cont.t.exe)
- (deps VisExistentialCont.vo vis_existential_cont.t.cpp (source_tree .))
+ (deps vis_existential_cont.t.cpp vis_existential_cont.cpp vis_existential_cont.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} vis_existential_cont.t.exe vis_existential_cont.t.cpp vis_existential_cont.cpp)))
 (rule
  (alias runtest)
  (deps vis_existential_cont.t.exe)
  (action (run ./vis_existential_cont.t.exe)))
+(rule
+ (alias runtest)
+ (deps VisExistentialCont.vo)
+ (action (progn)))

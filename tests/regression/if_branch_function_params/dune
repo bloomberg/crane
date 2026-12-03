@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets if_branch_function_params.cpp if_branch_function_params.h)
+ (deps IfBranchFunctionParams.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} if_branch_function_params.cpp if_branch_function_params.h)))
+(rule
  (targets if_branch_function_params.t.exe)
- (deps IfBranchFunctionParams.vo if_branch_function_params.t.cpp (source_tree .))
+ (deps if_branch_function_params.t.cpp if_branch_function_params.cpp if_branch_function_params.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} if_branch_function_params.t.exe if_branch_function_params.t.cpp if_branch_function_params.cpp)))
 (rule
  (alias runtest)
  (deps if_branch_function_params.t.exe)
  (action (run ./if_branch_function_params.t.exe)))
+(rule
+ (alias runtest)
+ (deps IfBranchFunctionParams.vo)
+ (action (progn)))

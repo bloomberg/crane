@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets twice_twice_eta_flat.cpp twice_twice_eta_flat.h)
+ (deps TwiceTwiceEtaFlat.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} twice_twice_eta_flat.cpp twice_twice_eta_flat.h)))
+(rule
  (targets twice_twice_eta_flat.t.exe)
- (deps TwiceTwiceEtaFlat.vo twice_twice_eta_flat.t.cpp (source_tree .))
+ (deps twice_twice_eta_flat.t.cpp twice_twice_eta_flat.cpp twice_twice_eta_flat.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} twice_twice_eta_flat.t.exe twice_twice_eta_flat.t.cpp twice_twice_eta_flat.cpp)))
 (rule
  (alias runtest)
  (deps twice_twice_eta_flat.t.exe)
  (action (run ./twice_twice_eta_flat.t.exe)))
+(rule
+ (alias runtest)
+ (deps TwiceTwiceEtaFlat.vo)
+ (action (progn)))

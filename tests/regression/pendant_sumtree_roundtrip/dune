@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pendant_sumtree_roundtrip.cpp pendant_sumtree_roundtrip.h)
+ (deps PendantSumtreeRoundtrip.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pendant_sumtree_roundtrip.cpp pendant_sumtree_roundtrip.h)))
+(rule
  (targets pendant_sumtree_roundtrip.t.exe)
- (deps PendantSumtreeRoundtrip.vo pendant_sumtree_roundtrip.t.cpp (source_tree .))
+ (deps pendant_sumtree_roundtrip.t.cpp pendant_sumtree_roundtrip.cpp pendant_sumtree_roundtrip.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pendant_sumtree_roundtrip.t.exe pendant_sumtree_roundtrip.t.cpp pendant_sumtree_roundtrip.cpp)))
 (rule
  (alias runtest)
  (deps pendant_sumtree_roundtrip.t.exe)
  (action (run ./pendant_sumtree_roundtrip.t.exe)))
+(rule
+ (alias runtest)
+ (deps PendantSumtreeRoundtrip.vo)
+ (action (progn)))

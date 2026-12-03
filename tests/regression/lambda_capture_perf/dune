@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lambda_capture_perf.cpp lambda_capture_perf.h)
+ (deps LambdaCapturePerf.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lambda_capture_perf.cpp lambda_capture_perf.h)))
+(rule
  (targets lambda_capture_perf.t.exe)
- (deps LambdaCapturePerf.vo lambda_capture_perf.t.cpp (source_tree .))
+ (deps lambda_capture_perf.t.cpp lambda_capture_perf.cpp lambda_capture_perf.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lambda_capture_perf.t.exe lambda_capture_perf.t.cpp lambda_capture_perf.cpp)))
 (rule
  (alias runtest)
  (deps lambda_capture_perf.t.exe)
  (action (run ./lambda_capture_perf.t.exe)))
+(rule
+ (alias runtest)
+ (deps LambdaCapturePerf.vo)
+ (action (progn)))

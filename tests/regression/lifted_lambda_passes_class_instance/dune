@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_lambda_passes_class_instance.cpp lifted_lambda_passes_class_instance.h)
+ (deps LiftedLambdaPassesClassInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_lambda_passes_class_instance.cpp lifted_lambda_passes_class_instance.h)))
+(rule
  (targets lifted_lambda_passes_class_instance.t.exe)
- (deps LiftedLambdaPassesClassInstance.vo lifted_lambda_passes_class_instance.t.cpp (source_tree .))
+ (deps lifted_lambda_passes_class_instance.t.cpp lifted_lambda_passes_class_instance.cpp lifted_lambda_passes_class_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_lambda_passes_class_instance.t.exe lifted_lambda_passes_class_instance.t.cpp lifted_lambda_passes_class_instance.cpp)))
 (rule
  (alias runtest)
  (deps lifted_lambda_passes_class_instance.t.exe)
  (action (run ./lifted_lambda_passes_class_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedLambdaPassesClassInstance.vo)
+ (action (progn)))

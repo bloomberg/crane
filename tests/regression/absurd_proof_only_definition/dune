@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets absurd_proof_only_definition.cpp absurd_proof_only_definition.h)
+ (deps AbsurdProofOnlyDefinition.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} absurd_proof_only_definition.cpp absurd_proof_only_definition.h)))
+(rule
  (targets absurd_proof_only_definition.t.exe)
- (deps AbsurdProofOnlyDefinition.vo absurd_proof_only_definition.t.cpp (source_tree .))
+ (deps absurd_proof_only_definition.t.cpp absurd_proof_only_definition.cpp absurd_proof_only_definition.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} absurd_proof_only_definition.t.exe absurd_proof_only_definition.t.cpp absurd_proof_only_definition.cpp)))
 (rule
  (alias runtest)
  (deps absurd_proof_only_definition.t.exe)
  (action (run ./absurd_proof_only_definition.t.exe)))
+(rule
+ (alias runtest)
+ (deps AbsurdProofOnlyDefinition.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hkt_single_ctor_instance_body.cpp hkt_single_ctor_instance_body.h)
+ (deps HktSingleCtorInstanceBody.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hkt_single_ctor_instance_body.cpp hkt_single_ctor_instance_body.h)))
+(rule
  (targets hkt_single_ctor_instance_body.t.exe)
- (deps HktSingleCtorInstanceBody.vo hkt_single_ctor_instance_body.t.cpp (source_tree .))
+ (deps hkt_single_ctor_instance_body.t.cpp hkt_single_ctor_instance_body.cpp hkt_single_ctor_instance_body.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hkt_single_ctor_instance_body.t.exe hkt_single_ctor_instance_body.t.cpp hkt_single_ctor_instance_body.cpp)))
 (rule
  (alias runtest)
  (deps hkt_single_ctor_instance_body.t.exe)
  (action (run ./hkt_single_ctor_instance_body.t.exe)))
+(rule
+ (alias runtest)
+ (deps HktSingleCtorInstanceBody.vo)
+ (action (progn)))

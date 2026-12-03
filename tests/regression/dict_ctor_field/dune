@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dict_ctor_field.cpp dict_ctor_field.h)
+ (deps DictCtorField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dict_ctor_field.cpp dict_ctor_field.h)))
+(rule
  (targets dict_ctor_field.t.exe)
- (deps DictCtorField.vo dict_ctor_field.t.cpp (source_tree .))
+ (deps dict_ctor_field.t.cpp dict_ctor_field.cpp dict_ctor_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dict_ctor_field.t.exe dict_ctor_field.t.cpp dict_ctor_field.cpp)))
 (rule
  (alias runtest)
  (deps dict_ctor_field.t.exe)
  (action (run ./dict_ctor_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps DictCtorField.vo)
+ (action (progn)))

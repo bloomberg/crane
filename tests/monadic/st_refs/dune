@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_refs.cpp st_refs.h)
+ (deps STRefs.vo STRefsProofs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_refs.cpp st_refs.h)))
+(rule
  (targets st_refs.t.exe)
- (deps STRefs.vo STRefsProofs.vo st_refs.t.cpp (source_tree .))
+ (deps st_refs.t.cpp st_refs.cpp st_refs.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_refs.t.exe st_refs.t.cpp st_refs.cpp)))
 (rule
  (alias runtest)
  (deps st_refs.t.exe)
  (action (run ./st_refs.t.exe)))
+(rule
+ (alias runtest)
+ (deps STRefs.vo STRefsProofs.vo)
+ (action (progn)))

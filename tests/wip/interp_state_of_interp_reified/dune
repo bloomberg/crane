@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets interp_state_of_interp_reified.cpp interp_state_of_interp_reified.h)
+ (deps InterpStateOfInterpReified.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} interp_state_of_interp_reified.cpp interp_state_of_interp_reified.h)))
+(rule
  (targets interp_state_of_interp_reified.t.exe)
- (deps InterpStateOfInterpReified.vo interp_state_of_interp_reified.t.cpp (source_tree .))
+ (deps interp_state_of_interp_reified.t.cpp interp_state_of_interp_reified.cpp interp_state_of_interp_reified.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} interp_state_of_interp_reified.t.exe interp_state_of_interp_reified.t.cpp interp_state_of_interp_reified.cpp)))
 (rule
  (alias runtest)
  (deps interp_state_of_interp_reified.t.exe)
  (action (run ./interp_state_of_interp_reified.t.exe)))
+(rule
+ (alias runtest)
+ (deps InterpStateOfInterpReified.vo)
+ (action (progn)))

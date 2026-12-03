@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets concept_mentions_eponymous_file_type.cpp concept_mentions_eponymous_file_type.h)
+ (deps ConceptMentionsEponymousFileType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} concept_mentions_eponymous_file_type.cpp concept_mentions_eponymous_file_type.h)))
+(rule
  (targets concept_mentions_eponymous_file_type.t.exe)
- (deps ConceptMentionsEponymousFileType.vo concept_mentions_eponymous_file_type.t.cpp (source_tree .))
+ (deps concept_mentions_eponymous_file_type.t.cpp concept_mentions_eponymous_file_type.cpp concept_mentions_eponymous_file_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} concept_mentions_eponymous_file_type.t.exe concept_mentions_eponymous_file_type.t.cpp concept_mentions_eponymous_file_type.cpp)))
 (rule
  (alias runtest)
  (deps concept_mentions_eponymous_file_type.t.exe)
  (action (run ./concept_mentions_eponymous_file_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConceptMentionsEponymousFileType.vo)
+ (action (progn)))

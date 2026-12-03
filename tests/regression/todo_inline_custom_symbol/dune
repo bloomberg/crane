@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_inline_custom_symbol.cpp todo_inline_custom_symbol.h)
+ (deps TodoInlineCustomSymbol.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_inline_custom_symbol.cpp todo_inline_custom_symbol.h)))
+(rule
  (targets todo_inline_custom_symbol.t.exe)
- (deps TodoInlineCustomSymbol.vo todo_inline_custom_symbol.t.cpp (source_tree .))
+ (deps todo_inline_custom_symbol.t.cpp todo_inline_custom_symbol.cpp todo_inline_custom_symbol.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_inline_custom_symbol.t.exe todo_inline_custom_symbol.t.cpp todo_inline_custom_symbol.cpp)))
 (rule
  (alias runtest)
  (deps todo_inline_custom_symbol.t.exe)
  (action (run ./todo_inline_custom_symbol.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoInlineCustomSymbol.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_typed_fit_argument_unrelated.cpp rank2_typed_fit_argument_unrelated.h)
+ (deps Rank2TypedFitArgumentUnrelated.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_typed_fit_argument_unrelated.cpp rank2_typed_fit_argument_unrelated.h)))
+(rule
  (targets rank2_typed_fit_argument_unrelated.t.exe)
- (deps Rank2TypedFitArgumentUnrelated.vo rank2_typed_fit_argument_unrelated.t.cpp (source_tree .))
+ (deps rank2_typed_fit_argument_unrelated.t.cpp rank2_typed_fit_argument_unrelated.cpp rank2_typed_fit_argument_unrelated.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_typed_fit_argument_unrelated.t.exe rank2_typed_fit_argument_unrelated.t.cpp rank2_typed_fit_argument_unrelated.cpp)))
 (rule
  (alias runtest)
  (deps rank2_typed_fit_argument_unrelated.t.exe)
  (action (run ./rank2_typed_fit_argument_unrelated.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2TypedFitArgumentUnrelated.vo)
+ (action (progn)))

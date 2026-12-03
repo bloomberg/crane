@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_mutual_void.cpp loopify_mutual_void.h)
+ (deps LoopifyMutualVoid.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_mutual_void.cpp loopify_mutual_void.h)))
+(rule
  (targets loopify_mutual_void.t.exe)
- (deps LoopifyMutualVoid.vo loopify_mutual_void.t.cpp (source_tree .))
+ (deps loopify_mutual_void.t.cpp loopify_mutual_void.cpp loopify_mutual_void.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_mutual_void.t.exe loopify_mutual_void.t.cpp loopify_mutual_void.cpp)))
 (rule
  (alias runtest)
  (deps loopify_mutual_void.t.exe)
  (action (run ./loopify_mutual_void.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMutualVoid.vo)
+ (action (progn)))

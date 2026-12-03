@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets use_after_move.cpp use_after_move.h)
+ (deps UseAfterMove.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} use_after_move.cpp use_after_move.h)))
+(rule
  (targets use_after_move.t.exe)
- (deps UseAfterMove.vo use_after_move.t.cpp (source_tree .))
+ (deps use_after_move.t.cpp use_after_move.cpp use_after_move.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} use_after_move.t.exe use_after_move.t.cpp use_after_move.cpp)))
 (rule
  (alias runtest)
  (deps use_after_move.t.exe)
  (action (run ./use_after_move.t.exe)))
+(rule
+ (alias runtest)
+ (deps UseAfterMove.vo)
+ (action (progn)))

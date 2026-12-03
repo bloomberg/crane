@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets numeral_converter_kind.cpp numeral_converter_kind.h)
+ (deps NumeralConverterKind.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} numeral_converter_kind.cpp numeral_converter_kind.h)))
+(rule
  (targets numeral_converter_kind.t.exe)
- (deps NumeralConverterKind.vo numeral_converter_kind.t.cpp (source_tree .))
+ (deps numeral_converter_kind.t.cpp numeral_converter_kind.cpp numeral_converter_kind.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} numeral_converter_kind.t.exe numeral_converter_kind.t.cpp numeral_converter_kind.cpp)))
 (rule
  (alias runtest)
  (deps numeral_converter_kind.t.exe)
  (action (run ./numeral_converter_kind.t.exe)))
+(rule
+ (alias runtest)
+ (deps NumeralConverterKind.vo)
+ (action (progn)))

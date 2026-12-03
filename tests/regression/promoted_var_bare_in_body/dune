@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets promoted_var_bare_in_body.cpp promoted_var_bare_in_body.h)
+ (deps PromotedVarBareInBody.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} promoted_var_bare_in_body.cpp promoted_var_bare_in_body.h)))
+(rule
  (targets promoted_var_bare_in_body.t.exe)
- (deps PromotedVarBareInBody.vo promoted_var_bare_in_body.t.cpp (source_tree .))
+ (deps promoted_var_bare_in_body.t.cpp promoted_var_bare_in_body.cpp promoted_var_bare_in_body.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} promoted_var_bare_in_body.t.exe promoted_var_bare_in_body.t.cpp promoted_var_bare_in_body.cpp)))
 (rule
  (alias runtest)
  (deps promoted_var_bare_in_body.t.exe)
  (action (run ./promoted_var_bare_in_body.t.exe)))
+(rule
+ (alias runtest)
+ (deps PromotedVarBareInBody.vo)
+ (action (progn)))

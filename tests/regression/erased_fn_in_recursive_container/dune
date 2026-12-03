@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_fn_in_recursive_container.cpp erased_fn_in_recursive_container.h)
+ (deps ErasedFnInRecursiveContainer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_fn_in_recursive_container.cpp erased_fn_in_recursive_container.h)))
+(rule
  (targets erased_fn_in_recursive_container.t.exe)
- (deps ErasedFnInRecursiveContainer.vo erased_fn_in_recursive_container.t.cpp (source_tree .))
+ (deps erased_fn_in_recursive_container.t.cpp erased_fn_in_recursive_container.cpp erased_fn_in_recursive_container.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_fn_in_recursive_container.t.exe erased_fn_in_recursive_container.t.cpp erased_fn_in_recursive_container.cpp)))
 (rule
  (alias runtest)
  (deps erased_fn_in_recursive_container.t.exe)
  (action (run ./erased_fn_in_recursive_container.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedFnInRecursiveContainer.vo)
+ (action (progn)))

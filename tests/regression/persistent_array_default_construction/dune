@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets persistent_array_default_construction.cpp persistent_array_default_construction.h)
+ (deps PersistentArrayDefaultConstruction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} persistent_array_default_construction.cpp persistent_array_default_construction.h)))
+(rule
  (targets persistent_array_default_construction.t.exe)
- (deps PersistentArrayDefaultConstruction.vo persistent_array_default_construction.t.cpp (source_tree .))
+ (deps persistent_array_default_construction.t.cpp persistent_array_default_construction.cpp persistent_array_default_construction.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} persistent_array_default_construction.t.exe persistent_array_default_construction.t.cpp persistent_array_default_construction.cpp)))
 (rule
  (alias runtest)
  (deps persistent_array_default_construction.t.exe)
  (action (run ./persistent_array_default_construction.t.exe)))
+(rule
+ (alias runtest)
+ (deps PersistentArrayDefaultConstruction.vo)
+ (action (progn)))

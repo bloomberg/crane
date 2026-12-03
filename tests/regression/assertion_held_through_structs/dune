@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets assertion_held_through_structs.cpp assertion_held_through_structs.h)
+ (deps AssertionHeldThroughStructs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} assertion_held_through_structs.cpp assertion_held_through_structs.h)))
+(rule
  (targets assertion_held_through_structs.t.exe)
- (deps AssertionHeldThroughStructs.vo assertion_held_through_structs.t.cpp (source_tree .))
+ (deps assertion_held_through_structs.t.cpp assertion_held_through_structs.cpp assertion_held_through_structs.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} assertion_held_through_structs.t.exe assertion_held_through_structs.t.cpp assertion_held_through_structs.cpp)))
 (rule
  (alias runtest)
  (deps assertion_held_through_structs.t.exe)
  (action (run ./assertion_held_through_structs.t.exe)))
+(rule
+ (alias runtest)
+ (deps AssertionHeldThroughStructs.vo)
+ (action (progn)))

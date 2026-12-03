@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets singleton_class_poly_method.cpp singleton_class_poly_method.h)
+ (deps SingletonClassPolyMethod.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} singleton_class_poly_method.cpp singleton_class_poly_method.h)))
+(rule
  (targets singleton_class_poly_method.t.exe)
- (deps SingletonClassPolyMethod.vo singleton_class_poly_method.t.cpp (source_tree .))
+ (deps singleton_class_poly_method.t.cpp singleton_class_poly_method.cpp singleton_class_poly_method.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} singleton_class_poly_method.t.exe singleton_class_poly_method.t.cpp singleton_class_poly_method.cpp)))
 (rule
  (alias runtest)
  (deps singleton_class_poly_method.t.exe)
  (action (run ./singleton_class_poly_method.t.exe)))
+(rule
+ (alias runtest)
+ (deps SingletonClassPolyMethod.vo)
+ (action (progn)))

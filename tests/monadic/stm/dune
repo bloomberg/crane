@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets stm.cpp stm.h)
+ (deps STMTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} stm.cpp stm.h)))
+(rule
  (targets stm.t.exe)
- (deps STMTest.vo stm.t.cpp (source_tree .))
+ (deps stm.t.cpp stm.cpp stm.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} stm.t.exe stm.t.cpp stm.cpp)))
 (rule
  (alias runtest)
  (deps stm.t.exe)
  (action (run ./stm.t.exe)))
+(rule
+ (alias runtest)
+ (deps STMTest.vo)
+ (action (progn)))

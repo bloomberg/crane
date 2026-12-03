@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_type_field_concept.cpp record_type_field_concept.h)
+ (deps RecordTypeFieldConcept.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_type_field_concept.cpp record_type_field_concept.h)))
+(rule
  (targets record_type_field_concept.t.exe)
- (deps RecordTypeFieldConcept.vo record_type_field_concept.t.cpp (source_tree .))
+ (deps record_type_field_concept.t.cpp record_type_field_concept.cpp record_type_field_concept.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_type_field_concept.t.exe record_type_field_concept.t.cpp record_type_field_concept.cpp)))
 (rule
  (alias runtest)
  (deps record_type_field_concept.t.exe)
  (action (run ./record_type_field_concept.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordTypeFieldConcept.vo)
+ (action (progn)))

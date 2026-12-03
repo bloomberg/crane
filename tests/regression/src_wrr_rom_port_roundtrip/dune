@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets src_wrr_rom_port_roundtrip.cpp src_wrr_rom_port_roundtrip.h)
+ (deps SrcWrrRomPortRoundtrip.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} src_wrr_rom_port_roundtrip.cpp src_wrr_rom_port_roundtrip.h)))
+(rule
  (targets src_wrr_rom_port_roundtrip.t.exe)
- (deps SrcWrrRomPortRoundtrip.vo src_wrr_rom_port_roundtrip.t.cpp (source_tree .))
+ (deps src_wrr_rom_port_roundtrip.t.cpp src_wrr_rom_port_roundtrip.cpp src_wrr_rom_port_roundtrip.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} src_wrr_rom_port_roundtrip.t.exe src_wrr_rom_port_roundtrip.t.cpp src_wrr_rom_port_roundtrip.cpp)))
 (rule
  (alias runtest)
  (deps src_wrr_rom_port_roundtrip.t.exe)
  (action (run ./src_wrr_rom_port_roundtrip.t.exe)))
+(rule
+ (alias runtest)
+ (deps SrcWrrRomPortRoundtrip.vo)
+ (action (progn)))

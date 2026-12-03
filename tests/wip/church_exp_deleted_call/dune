@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets church_exp_deleted_call.cpp church_exp_deleted_call.h)
+ (deps ChurchExpDeletedCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} church_exp_deleted_call.cpp church_exp_deleted_call.h)))
+(rule
  (targets church_exp_deleted_call.t.exe)
- (deps ChurchExpDeletedCall.vo church_exp_deleted_call.t.cpp (source_tree .))
+ (deps church_exp_deleted_call.t.cpp church_exp_deleted_call.cpp church_exp_deleted_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} church_exp_deleted_call.t.exe church_exp_deleted_call.t.cpp church_exp_deleted_call.cpp)))
 (rule
  (alias runtest)
  (deps church_exp_deleted_call.t.exe)
  (action (run ./church_exp_deleted_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps ChurchExpDeletedCall.vo)
+ (action (progn)))

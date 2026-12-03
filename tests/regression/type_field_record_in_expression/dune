@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets type_field_record_in_expression.cpp type_field_record_in_expression.h)
+ (deps TypeFieldRecordInExpression.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} type_field_record_in_expression.cpp type_field_record_in_expression.h)))
+(rule
  (targets type_field_record_in_expression.t.exe)
- (deps TypeFieldRecordInExpression.vo type_field_record_in_expression.t.cpp (source_tree .))
+ (deps type_field_record_in_expression.t.cpp type_field_record_in_expression.cpp type_field_record_in_expression.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} type_field_record_in_expression.t.exe type_field_record_in_expression.t.cpp type_field_record_in_expression.cpp)))
 (rule
  (alias runtest)
  (deps type_field_record_in_expression.t.exe)
  (action (run ./type_field_record_in_expression.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypeFieldRecordInExpression.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tfunctor_record_field_carrier.cpp tfunctor_record_field_carrier.h)
+ (deps TfunctorRecordFieldCarrier.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tfunctor_record_field_carrier.cpp tfunctor_record_field_carrier.h)))
+(rule
  (targets tfunctor_record_field_carrier.t.exe)
- (deps TfunctorRecordFieldCarrier.vo tfunctor_record_field_carrier.t.cpp (source_tree .))
+ (deps tfunctor_record_field_carrier.t.cpp tfunctor_record_field_carrier.cpp tfunctor_record_field_carrier.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tfunctor_record_field_carrier.t.exe tfunctor_record_field_carrier.t.cpp tfunctor_record_field_carrier.cpp)))
 (rule
  (alias runtest)
  (deps tfunctor_record_field_carrier.t.exe)
  (action (run ./tfunctor_record_field_carrier.t.exe)))
+(rule
+ (alias runtest)
+ (deps TfunctorRecordFieldCarrier.vo)
+ (action (progn)))

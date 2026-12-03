@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets partial_app_prefix_work.cpp partial_app_prefix_work.h)
+ (deps PartialAppPrefixWork.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} partial_app_prefix_work.cpp partial_app_prefix_work.h)))
+(rule
  (targets partial_app_prefix_work.t.exe)
- (deps PartialAppPrefixWork.vo partial_app_prefix_work.t.cpp (source_tree .))
+ (deps partial_app_prefix_work.t.cpp partial_app_prefix_work.cpp partial_app_prefix_work.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} partial_app_prefix_work.t.exe partial_app_prefix_work.t.cpp partial_app_prefix_work.cpp)))
 (rule
  (alias runtest)
  (deps partial_app_prefix_work.t.exe)
  (action (run ./partial_app_prefix_work.t.exe)))
+(rule
+ (alias runtest)
+ (deps PartialAppPrefixWork.vo)
+ (action (progn)))

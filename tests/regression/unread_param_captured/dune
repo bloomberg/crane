@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets unread_param_captured.cpp unread_param_captured.h)
+ (deps UnreadParamCaptured.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} unread_param_captured.cpp unread_param_captured.h)))
+(rule
  (targets unread_param_captured.t.exe)
- (deps UnreadParamCaptured.vo unread_param_captured.t.cpp (source_tree .))
+ (deps unread_param_captured.t.cpp unread_param_captured.cpp unread_param_captured.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} unread_param_captured.t.exe unread_param_captured.t.cpp unread_param_captured.cpp)))
 (rule
  (alias runtest)
  (deps unread_param_captured.t.exe)
  (action (run ./unread_param_captured.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnreadParamCaptured.vo)
+ (action (progn)))

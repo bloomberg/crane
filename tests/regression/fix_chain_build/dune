@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_chain_build.cpp fix_chain_build.h)
+ (deps FixChainBuild.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_chain_build.cpp fix_chain_build.h)))
+(rule
  (targets fix_chain_build.t.exe)
- (deps FixChainBuild.vo fix_chain_build.t.cpp (source_tree .))
+ (deps fix_chain_build.t.cpp fix_chain_build.cpp fix_chain_build.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_chain_build.t.exe fix_chain_build.t.cpp fix_chain_build.cpp)))
 (rule
  (alias runtest)
  (deps fix_chain_build.t.exe)
  (action (run ./fix_chain_build.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixChainBuild.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_fn_in_body.cpp reuse_fn_in_body.h)
+ (deps ReuseFnInBody.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_fn_in_body.cpp reuse_fn_in_body.h)))
+(rule
  (targets reuse_fn_in_body.t.exe)
- (deps ReuseFnInBody.vo reuse_fn_in_body.t.cpp (source_tree .))
+ (deps reuse_fn_in_body.t.cpp reuse_fn_in_body.cpp reuse_fn_in_body.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_fn_in_body.t.exe reuse_fn_in_body.t.cpp reuse_fn_in_body.cpp)))
 (rule
  (alias runtest)
  (deps reuse_fn_in_body.t.exe)
  (action (run ./reuse_fn_in_body.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseFnInBody.vo)
+ (action (progn)))

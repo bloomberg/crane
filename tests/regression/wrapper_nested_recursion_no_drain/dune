@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets wrapper_nested_recursion_no_drain.cpp wrapper_nested_recursion_no_drain.h)
+ (deps WrapperNestedRecursionNoDrain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} wrapper_nested_recursion_no_drain.cpp wrapper_nested_recursion_no_drain.h)))
+(rule
  (targets wrapper_nested_recursion_no_drain.t.exe)
- (deps WrapperNestedRecursionNoDrain.vo wrapper_nested_recursion_no_drain.t.cpp (source_tree .))
+ (deps wrapper_nested_recursion_no_drain.t.cpp wrapper_nested_recursion_no_drain.cpp wrapper_nested_recursion_no_drain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} wrapper_nested_recursion_no_drain.t.exe wrapper_nested_recursion_no_drain.t.cpp wrapper_nested_recursion_no_drain.cpp)))
 (rule
  (alias runtest)
  (deps wrapper_nested_recursion_no_drain.t.exe)
  (action (run ./wrapper_nested_recursion_no_drain.t.exe)))
+(rule
+ (alias runtest)
+ (deps WrapperNestedRecursionNoDrain.vo)
+ (action (progn)))

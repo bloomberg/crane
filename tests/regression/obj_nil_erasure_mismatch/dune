@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets obj_nil_erasure_mismatch.cpp obj_nil_erasure_mismatch.h)
+ (deps ObjNilErasureMismatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} obj_nil_erasure_mismatch.cpp obj_nil_erasure_mismatch.h)))
+(rule
  (targets obj_nil_erasure_mismatch.t.exe)
- (deps ObjNilErasureMismatch.vo obj_nil_erasure_mismatch.t.cpp (source_tree .))
+ (deps obj_nil_erasure_mismatch.t.cpp obj_nil_erasure_mismatch.cpp obj_nil_erasure_mismatch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} obj_nil_erasure_mismatch.t.exe obj_nil_erasure_mismatch.t.cpp obj_nil_erasure_mismatch.cpp)))
 (rule
  (alias runtest)
  (deps obj_nil_erasure_mismatch.t.exe)
  (action (run ./obj_nil_erasure_mismatch.t.exe)))
+(rule
+ (alias runtest)
+ (deps ObjNilErasureMismatch.vo)
+ (action (progn)))

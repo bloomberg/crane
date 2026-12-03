@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets poly_id_at_function_type.cpp poly_id_at_function_type.h)
+ (deps PolyIdAtFunctionType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} poly_id_at_function_type.cpp poly_id_at_function_type.h)))
+(rule
  (targets poly_id_at_function_type.t.exe)
- (deps PolyIdAtFunctionType.vo poly_id_at_function_type.t.cpp (source_tree .))
+ (deps poly_id_at_function_type.t.cpp poly_id_at_function_type.cpp poly_id_at_function_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} poly_id_at_function_type.t.exe poly_id_at_function_type.t.cpp poly_id_at_function_type.cpp)))
 (rule
  (alias runtest)
  (deps poly_id_at_function_type.t.exe)
  (action (run ./poly_id_at_function_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps PolyIdAtFunctionType.vo)
+ (action (progn)))

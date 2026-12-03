@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets higher_kinded.cpp higher_kinded.h)
+ (deps HigherKinded.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} higher_kinded.cpp higher_kinded.h)))
+(rule
  (targets higher_kinded.t.exe)
- (deps HigherKinded.vo higher_kinded.t.cpp (source_tree .))
+ (deps higher_kinded.t.cpp higher_kinded.cpp higher_kinded.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} higher_kinded.t.exe higher_kinded.t.cpp higher_kinded.cpp)))
 (rule
  (alias runtest)
  (deps higher_kinded.t.exe)
  (action (run ./higher_kinded.t.exe)))
+(rule
+ (alias runtest)
+ (deps HigherKinded.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets shared_uptr_escape.cpp shared_uptr_escape.h)
+ (deps SharedUptrEscape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} shared_uptr_escape.cpp shared_uptr_escape.h)))
+(rule
  (targets shared_uptr_escape.t.exe)
- (deps SharedUptrEscape.vo shared_uptr_escape.t.cpp (source_tree .))
+ (deps shared_uptr_escape.t.cpp shared_uptr_escape.cpp shared_uptr_escape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} shared_uptr_escape.t.exe shared_uptr_escape.t.cpp shared_uptr_escape.cpp)))
 (rule
  (alias runtest)
  (deps shared_uptr_escape.t.exe)
  (action (run ./shared_uptr_escape.t.exe)))
+(rule
+ (alias runtest)
+ (deps SharedUptrEscape.vo)
+ (action (progn)))

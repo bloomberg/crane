@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets list_dep_type_erasure.cpp list_dep_type_erasure.h)
+ (deps ListDepTypeErasure.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} list_dep_type_erasure.cpp list_dep_type_erasure.h)))
+(rule
  (targets list_dep_type_erasure.t.exe)
- (deps ListDepTypeErasure.vo list_dep_type_erasure.t.cpp (source_tree .))
+ (deps list_dep_type_erasure.t.cpp list_dep_type_erasure.cpp list_dep_type_erasure.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} list_dep_type_erasure.t.exe list_dep_type_erasure.t.cpp list_dep_type_erasure.cpp)))
 (rule
  (alias runtest)
  (deps list_dep_type_erasure.t.exe)
  (action (run ./list_dep_type_erasure.t.exe)))
+(rule
+ (alias runtest)
+ (deps ListDepTypeErasure.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_leaf_forward_dispatcher.cpp sigt_leaf_forward_dispatcher.h)
+ (deps SigtLeafForwardDispatcher.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_leaf_forward_dispatcher.cpp sigt_leaf_forward_dispatcher.h)))
+(rule
  (targets sigt_leaf_forward_dispatcher.t.exe)
- (deps SigtLeafForwardDispatcher.vo sigt_leaf_forward_dispatcher.t.cpp (source_tree .))
+ (deps sigt_leaf_forward_dispatcher.t.cpp sigt_leaf_forward_dispatcher.cpp sigt_leaf_forward_dispatcher.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_leaf_forward_dispatcher.t.exe sigt_leaf_forward_dispatcher.t.cpp sigt_leaf_forward_dispatcher.cpp)))
 (rule
  (alias runtest)
  (deps sigt_leaf_forward_dispatcher.t.exe)
  (action (run ./sigt_leaf_forward_dispatcher.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtLeafForwardDispatcher.vo)
+ (action (progn)))

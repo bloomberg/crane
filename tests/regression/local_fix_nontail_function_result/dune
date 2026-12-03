@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_fix_nontail_function_result.cpp local_fix_nontail_function_result.h)
+ (deps LocalFixNontailFunctionResult.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_fix_nontail_function_result.cpp local_fix_nontail_function_result.h)))
+(rule
  (targets local_fix_nontail_function_result.t.exe)
- (deps LocalFixNontailFunctionResult.vo local_fix_nontail_function_result.t.cpp (source_tree .))
+ (deps local_fix_nontail_function_result.t.cpp local_fix_nontail_function_result.cpp local_fix_nontail_function_result.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_fix_nontail_function_result.t.exe local_fix_nontail_function_result.t.cpp local_fix_nontail_function_result.cpp)))
 (rule
  (alias runtest)
  (deps local_fix_nontail_function_result.t.exe)
  (action (run ./local_fix_nontail_function_result.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalFixNontailFunctionResult.vo)
+ (action (progn)))

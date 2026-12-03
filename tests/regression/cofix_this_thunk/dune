@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cofix_this_thunk.cpp cofix_this_thunk.h)
+ (deps CofixThisThunk.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cofix_this_thunk.cpp cofix_this_thunk.h)))
+(rule
  (targets cofix_this_thunk.t.exe)
- (deps CofixThisThunk.vo cofix_this_thunk.t.cpp (source_tree .))
+ (deps cofix_this_thunk.t.cpp cofix_this_thunk.cpp cofix_this_thunk.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cofix_this_thunk.t.exe cofix_this_thunk.t.cpp cofix_this_thunk.cpp)))
 (rule
  (alias runtest)
  (deps cofix_this_thunk.t.exe)
  (action (run ./cofix_this_thunk.t.exe)))
+(rule
+ (alias runtest)
+ (deps CofixThisThunk.vo)
+ (action (progn)))

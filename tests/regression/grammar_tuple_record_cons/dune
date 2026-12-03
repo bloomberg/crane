@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets grammar_tuple_record_cons.cpp grammar_tuple_record_cons.h)
+ (deps GrammarTupleRecordCons.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} grammar_tuple_record_cons.cpp grammar_tuple_record_cons.h)))
+(rule
  (targets grammar_tuple_record_cons.t.exe)
- (deps GrammarTupleRecordCons.vo grammar_tuple_record_cons.t.cpp (source_tree .))
+ (deps grammar_tuple_record_cons.t.cpp grammar_tuple_record_cons.cpp grammar_tuple_record_cons.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} grammar_tuple_record_cons.t.exe grammar_tuple_record_cons.t.cpp grammar_tuple_record_cons.cpp)))
 (rule
  (alias runtest)
  (deps grammar_tuple_record_cons.t.exe)
  (action (run ./grammar_tuple_record_cons.t.exe)))
+(rule
+ (alias runtest)
+ (deps GrammarTupleRecordCons.vo)
+ (action (progn)))

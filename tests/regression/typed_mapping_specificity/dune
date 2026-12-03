@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets typed_mapping_specificity.cpp typed_mapping_specificity.h)
+ (deps TypedMappingSpecificity.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typed_mapping_specificity.cpp typed_mapping_specificity.h)))
+(rule
  (targets typed_mapping_specificity.t.exe)
- (deps TypedMappingSpecificity.vo typed_mapping_specificity.t.cpp (source_tree .))
+ (deps typed_mapping_specificity.t.cpp typed_mapping_specificity.cpp typed_mapping_specificity.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_specificity.t.exe typed_mapping_specificity.t.cpp typed_mapping_specificity.cpp)))
 (rule
  (alias runtest)
  (deps typed_mapping_specificity.t.exe)
  (action (run ./typed_mapping_specificity.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypedMappingSpecificity.vo)
+ (action (progn)))

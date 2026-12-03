@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets embed_effect.cpp embed_effect.h)
+ (deps EmbedEffect.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} embed_effect.cpp embed_effect.h)))
+(rule
  (targets embed_effect.t.exe)
- (deps EmbedEffect.vo embed_effect.t.cpp (source_tree .))
+ (deps embed_effect.t.cpp embed_effect.cpp embed_effect.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} embed_effect.t.exe embed_effect.t.cpp embed_effect.cpp)))
 (rule
  (alias runtest)
  (deps embed_effect.t.exe)
  (action (run ./embed_effect.t.exe)))
+(rule
+ (alias runtest)
+ (deps EmbedEffect.vo)
+ (action (progn)))

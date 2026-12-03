@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets immediate_match_owned_scrutinee.cpp immediate_match_owned_scrutinee.h)
+ (deps ImmediateMatchOwnedScrutinee.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} immediate_match_owned_scrutinee.cpp immediate_match_owned_scrutinee.h)))
+(rule
  (targets immediate_match_owned_scrutinee.t.exe)
- (deps ImmediateMatchOwnedScrutinee.vo immediate_match_owned_scrutinee.t.cpp (source_tree .))
+ (deps immediate_match_owned_scrutinee.t.cpp immediate_match_owned_scrutinee.cpp immediate_match_owned_scrutinee.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} immediate_match_owned_scrutinee.t.exe immediate_match_owned_scrutinee.t.cpp immediate_match_owned_scrutinee.cpp)))
 (rule
  (alias runtest)
  (deps immediate_match_owned_scrutinee.t.exe)
  (action (run ./immediate_match_owned_scrutinee.t.exe)))
+(rule
+ (alias runtest)
+ (deps ImmediateMatchOwnedScrutinee.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets baked_constants.cpp baked_constants.h)
+ (deps BakedConstants.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} baked_constants.cpp baked_constants.h)))
+(rule
  (targets baked_constants.t.exe)
- (deps BakedConstants.vo baked_constants.t.cpp (source_tree .))
+ (deps baked_constants.t.cpp baked_constants.cpp baked_constants.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} baked_constants.t.exe baked_constants.t.cpp baked_constants.cpp)))
 (rule
  (alias runtest)
  (deps baked_constants.t.exe)
  (action (run ./baked_constants.t.exe)))
+(rule
+ (alias runtest)
+ (deps BakedConstants.vo)
+ (action (progn)))

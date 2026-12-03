@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets prop_binder_before_type_binder.cpp prop_binder_before_type_binder.h)
+ (deps PropBinderBeforeTypeBinder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} prop_binder_before_type_binder.cpp prop_binder_before_type_binder.h)))
+(rule
  (targets prop_binder_before_type_binder.t.exe)
- (deps PropBinderBeforeTypeBinder.vo prop_binder_before_type_binder.t.cpp (source_tree .))
+ (deps prop_binder_before_type_binder.t.cpp prop_binder_before_type_binder.cpp prop_binder_before_type_binder.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} prop_binder_before_type_binder.t.exe prop_binder_before_type_binder.t.cpp prop_binder_before_type_binder.cpp)))
 (rule
  (alias runtest)
  (deps prop_binder_before_type_binder.t.exe)
  (action (run ./prop_binder_before_type_binder.t.exe)))
+(rule
+ (alias runtest)
+ (deps PropBinderBeforeTypeBinder.vo)
+ (action (progn)))

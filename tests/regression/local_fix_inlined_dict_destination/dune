@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_fix_inlined_dict_destination.cpp local_fix_inlined_dict_destination.h)
+ (deps LocalFixInlinedDictDestination.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_fix_inlined_dict_destination.cpp local_fix_inlined_dict_destination.h)))
+(rule
  (targets local_fix_inlined_dict_destination.t.exe)
- (deps LocalFixInlinedDictDestination.vo local_fix_inlined_dict_destination.t.cpp (source_tree .))
+ (deps local_fix_inlined_dict_destination.t.cpp local_fix_inlined_dict_destination.cpp local_fix_inlined_dict_destination.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_fix_inlined_dict_destination.t.exe local_fix_inlined_dict_destination.t.cpp local_fix_inlined_dict_destination.cpp)))
 (rule
  (alias runtest)
  (deps local_fix_inlined_dict_destination.t.exe)
  (action (run ./local_fix_inlined_dict_destination.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalFixInlinedDictDestination.vo)
+ (action (progn)))

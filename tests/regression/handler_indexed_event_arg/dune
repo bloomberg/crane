@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets handler_indexed_event_arg.cpp handler_indexed_event_arg.h)
+ (deps HandlerIndexedEventArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} handler_indexed_event_arg.cpp handler_indexed_event_arg.h)))
+(rule
  (targets handler_indexed_event_arg.t.exe)
- (deps HandlerIndexedEventArg.vo handler_indexed_event_arg.t.cpp (source_tree .))
+ (deps handler_indexed_event_arg.t.cpp handler_indexed_event_arg.cpp handler_indexed_event_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} handler_indexed_event_arg.t.exe handler_indexed_event_arg.t.cpp handler_indexed_event_arg.cpp)))
 (rule
  (alias runtest)
  (deps handler_indexed_event_arg.t.exe)
  (action (run ./handler_indexed_event_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps HandlerIndexedEventArg.vo)
+ (action (progn)))

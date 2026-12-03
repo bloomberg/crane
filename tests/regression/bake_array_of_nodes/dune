@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bake_array_of_nodes.cpp bake_array_of_nodes.h)
+ (deps BakeArrayOfNodes.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bake_array_of_nodes.cpp bake_array_of_nodes.h)))
+(rule
  (targets bake_array_of_nodes.t.exe)
- (deps BakeArrayOfNodes.vo bake_array_of_nodes.t.cpp (source_tree .))
+ (deps bake_array_of_nodes.t.cpp bake_array_of_nodes.cpp bake_array_of_nodes.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bake_array_of_nodes.t.exe bake_array_of_nodes.t.cpp bake_array_of_nodes.cpp)))
 (rule
  (alias runtest)
  (deps bake_array_of_nodes.t.exe)
  (action (run ./bake_array_of_nodes.t.exe)))
+(rule
+ (alias runtest)
+ (deps BakeArrayOfNodes.vo)
+ (action (progn)))

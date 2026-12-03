@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets immortal_global_constant.cpp immortal_global_constant.h)
+ (deps ImmortalGlobalConstant.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} immortal_global_constant.cpp immortal_global_constant.h)))
+(rule
  (targets immortal_global_constant.t.exe)
- (deps ImmortalGlobalConstant.vo immortal_global_constant.t.cpp (source_tree .))
+ (deps immortal_global_constant.t.cpp immortal_global_constant.cpp immortal_global_constant.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} immortal_global_constant.t.exe immortal_global_constant.t.cpp immortal_global_constant.cpp)))
 (rule
  (alias runtest)
  (deps immortal_global_constant.t.exe)
  (action (run ./immortal_global_constant.t.exe)))
+(rule
+ (alias runtest)
+ (deps ImmortalGlobalConstant.vo)
+ (action (progn)))

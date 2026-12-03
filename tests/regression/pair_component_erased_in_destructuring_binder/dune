@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pair_component_erased_in_destructuring_binder.cpp pair_component_erased_in_destructuring_binder.h)
+ (deps PairComponentErasedInDestructuringBinder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pair_component_erased_in_destructuring_binder.cpp pair_component_erased_in_destructuring_binder.h)))
+(rule
  (targets pair_component_erased_in_destructuring_binder.t.exe)
- (deps PairComponentErasedInDestructuringBinder.vo pair_component_erased_in_destructuring_binder.t.cpp (source_tree .))
+ (deps pair_component_erased_in_destructuring_binder.t.cpp pair_component_erased_in_destructuring_binder.cpp pair_component_erased_in_destructuring_binder.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pair_component_erased_in_destructuring_binder.t.exe pair_component_erased_in_destructuring_binder.t.cpp pair_component_erased_in_destructuring_binder.cpp)))
 (rule
  (alias runtest)
  (deps pair_component_erased_in_destructuring_binder.t.exe)
  (action (run ./pair_component_erased_in_destructuring_binder.t.exe)))
+(rule
+ (alias runtest)
+ (deps PairComponentErasedInDestructuringBinder.vo)
+ (action (progn)))

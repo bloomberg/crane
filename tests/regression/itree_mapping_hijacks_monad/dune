@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_mapping_hijacks_monad.cpp itree_mapping_hijacks_monad.h)
+ (deps ItreeMappingHijacksMonad.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_mapping_hijacks_monad.cpp itree_mapping_hijacks_monad.h)))
+(rule
  (targets itree_mapping_hijacks_monad.t.exe)
- (deps ItreeMappingHijacksMonad.vo itree_mapping_hijacks_monad.t.cpp (source_tree .))
+ (deps itree_mapping_hijacks_monad.t.cpp itree_mapping_hijacks_monad.cpp itree_mapping_hijacks_monad.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_mapping_hijacks_monad.t.exe itree_mapping_hijacks_monad.t.cpp itree_mapping_hijacks_monad.cpp)))
 (rule
  (alias runtest)
  (deps itree_mapping_hijacks_monad.t.exe)
  (action (run ./itree_mapping_hijacks_monad.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeMappingHijacksMonad.vo)
+ (action (progn)))

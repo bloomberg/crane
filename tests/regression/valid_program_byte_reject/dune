@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets valid_program_byte_reject.cpp valid_program_byte_reject.h)
+ (deps ValidProgramByteReject.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} valid_program_byte_reject.cpp valid_program_byte_reject.h)))
+(rule
  (targets valid_program_byte_reject.t.exe)
- (deps ValidProgramByteReject.vo valid_program_byte_reject.t.cpp (source_tree .))
+ (deps valid_program_byte_reject.t.cpp valid_program_byte_reject.cpp valid_program_byte_reject.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} valid_program_byte_reject.t.exe valid_program_byte_reject.t.cpp valid_program_byte_reject.cpp)))
 (rule
  (alias runtest)
  (deps valid_program_byte_reject.t.exe)
  (action (run ./valid_program_byte_reject.t.exe)))
+(rule
+ (alias runtest)
+ (deps ValidProgramByteReject.vo)
+ (action (progn)))

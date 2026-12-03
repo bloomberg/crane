@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_sum1_match_loses_type.cpp nested_sum1_match_loses_type.h)
+ (deps NestedSum1MatchLosesType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_sum1_match_loses_type.cpp nested_sum1_match_loses_type.h)))
+(rule
  (targets nested_sum1_match_loses_type.t.exe)
- (deps NestedSum1MatchLosesType.vo nested_sum1_match_loses_type.t.cpp (source_tree .))
+ (deps nested_sum1_match_loses_type.t.cpp nested_sum1_match_loses_type.cpp nested_sum1_match_loses_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_sum1_match_loses_type.t.exe nested_sum1_match_loses_type.t.cpp nested_sum1_match_loses_type.cpp)))
 (rule
  (alias runtest)
  (deps nested_sum1_match_loses_type.t.exe)
  (action (run ./nested_sum1_match_loses_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedSum1MatchLosesType.vo)
+ (action (progn)))

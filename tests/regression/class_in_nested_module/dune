@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets class_in_nested_module.cpp class_in_nested_module.h)
+ (deps ClassInNestedModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} class_in_nested_module.cpp class_in_nested_module.h)))
+(rule
  (targets class_in_nested_module.t.exe)
- (deps ClassInNestedModule.vo class_in_nested_module.t.cpp (source_tree .))
+ (deps class_in_nested_module.t.cpp class_in_nested_module.cpp class_in_nested_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} class_in_nested_module.t.exe class_in_nested_module.t.cpp class_in_nested_module.cpp)))
 (rule
  (alias runtest)
  (deps class_in_nested_module.t.exe)
  (action (run ./class_in_nested_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClassInNestedModule.vo)
+ (action (progn)))

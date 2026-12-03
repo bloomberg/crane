@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fn_list_state_alias_fit.cpp fn_list_state_alias_fit.h)
+ (deps FnListStateAliasFit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fn_list_state_alias_fit.cpp fn_list_state_alias_fit.h)))
+(rule
  (targets fn_list_state_alias_fit.t.exe)
- (deps FnListStateAliasFit.vo fn_list_state_alias_fit.t.cpp (source_tree .))
+ (deps fn_list_state_alias_fit.t.cpp fn_list_state_alias_fit.cpp fn_list_state_alias_fit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fn_list_state_alias_fit.t.exe fn_list_state_alias_fit.t.cpp fn_list_state_alias_fit.cpp)))
 (rule
  (alias runtest)
  (deps fn_list_state_alias_fit.t.exe)
  (action (run ./fn_list_state_alias_fit.t.exe)))
+(rule
+ (alias runtest)
+ (deps FnListStateAliasFit.vo)
+ (action (progn)))

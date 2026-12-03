@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_inductive_no_drain.cpp nested_inductive_no_drain.h)
+ (deps NestedInductiveNoDrain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_inductive_no_drain.cpp nested_inductive_no_drain.h)))
+(rule
  (targets nested_inductive_no_drain.t.exe)
- (deps NestedInductiveNoDrain.vo nested_inductive_no_drain.t.cpp (source_tree .))
+ (deps nested_inductive_no_drain.t.cpp nested_inductive_no_drain.cpp nested_inductive_no_drain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_inductive_no_drain.t.exe nested_inductive_no_drain.t.cpp nested_inductive_no_drain.cpp)))
 (rule
  (alias runtest)
  (deps nested_inductive_no_drain.t.exe)
  (action (run ./nested_inductive_no_drain.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedInductiveNoDrain.vo)
+ (action (progn)))

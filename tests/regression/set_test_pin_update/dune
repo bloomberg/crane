@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets set_test_pin_update.cpp set_test_pin_update.h)
+ (deps SetTestPinUpdate.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} set_test_pin_update.cpp set_test_pin_update.h)))
+(rule
  (targets set_test_pin_update.t.exe)
- (deps SetTestPinUpdate.vo set_test_pin_update.t.cpp (source_tree .))
+ (deps set_test_pin_update.t.cpp set_test_pin_update.cpp set_test_pin_update.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} set_test_pin_update.t.exe set_test_pin_update.t.cpp set_test_pin_update.cpp)))
 (rule
  (alias runtest)
  (deps set_test_pin_update.t.exe)
  (action (run ./set_test_pin_update.t.exe)))
+(rule
+ (alias runtest)
+ (deps SetTestPinUpdate.vo)
+ (action (progn)))

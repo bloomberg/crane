@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets closures_in_data.cpp closures_in_data.h)
+ (deps ClosuresInData.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} closures_in_data.cpp closures_in_data.h)))
+(rule
  (targets closures_in_data.t.exe)
- (deps ClosuresInData.vo closures_in_data.t.cpp (source_tree .))
+ (deps closures_in_data.t.cpp closures_in_data.cpp closures_in_data.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} closures_in_data.t.exe closures_in_data.t.cpp closures_in_data.cpp)))
 (rule
  (alias runtest)
  (deps closures_in_data.t.exe)
  (action (run ./closures_in_data.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClosuresInData.vo)
+ (action (progn)))

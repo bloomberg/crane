@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets string_get_bounds.cpp string_get_bounds.h)
+ (deps StringGetBounds.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} string_get_bounds.cpp string_get_bounds.h)))
+(rule
  (targets string_get_bounds.t.exe)
- (deps StringGetBounds.vo string_get_bounds.t.cpp (source_tree .))
+ (deps string_get_bounds.t.cpp string_get_bounds.cpp string_get_bounds.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} string_get_bounds.t.exe string_get_bounds.t.cpp string_get_bounds.cpp)))
 (rule
  (alias runtest)
  (deps string_get_bounds.t.exe)
  (action (run ./string_get_bounds.t.exe)))
+(rule
+ (alias runtest)
+ (deps StringGetBounds.vo)
+ (action (progn)))

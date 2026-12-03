@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_defaults.cpp record_defaults.h)
+ (deps RecordDefaults.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_defaults.cpp record_defaults.h)))
+(rule
  (targets record_defaults.t.exe)
- (deps RecordDefaults.vo record_defaults.t.cpp (source_tree .))
+ (deps record_defaults.t.cpp record_defaults.cpp record_defaults.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_defaults.t.exe record_defaults.t.cpp record_defaults.cpp)))
 (rule
  (alias runtest)
  (deps record_defaults.t.exe)
  (action (run ./record_defaults.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordDefaults.vo)
+ (action (progn)))

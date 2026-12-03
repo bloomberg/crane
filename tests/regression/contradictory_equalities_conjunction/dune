@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets contradictory_equalities_conjunction.cpp contradictory_equalities_conjunction.h)
+ (deps ContradictoryEqualitiesConjunction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} contradictory_equalities_conjunction.cpp contradictory_equalities_conjunction.h)))
+(rule
  (targets contradictory_equalities_conjunction.t.exe)
- (deps ContradictoryEqualitiesConjunction.vo contradictory_equalities_conjunction.t.cpp (source_tree .))
+ (deps contradictory_equalities_conjunction.t.cpp contradictory_equalities_conjunction.cpp contradictory_equalities_conjunction.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} contradictory_equalities_conjunction.t.exe contradictory_equalities_conjunction.t.cpp contradictory_equalities_conjunction.cpp)))
 (rule
  (alias runtest)
  (deps contradictory_equalities_conjunction.t.exe)
  (action (run ./contradictory_equalities_conjunction.t.exe)))
+(rule
+ (alias runtest)
+ (deps ContradictoryEqualitiesConjunction.vo)
+ (action (progn)))

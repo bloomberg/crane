@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets this_capture_record.cpp this_capture_record.h)
+ (deps ThisCaptureRecord.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} this_capture_record.cpp this_capture_record.h)))
+(rule
  (targets this_capture_record.t.exe)
- (deps ThisCaptureRecord.vo this_capture_record.t.cpp (source_tree .))
+ (deps this_capture_record.t.cpp this_capture_record.cpp this_capture_record.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} this_capture_record.t.exe this_capture_record.t.cpp this_capture_record.cpp)))
 (rule
  (alias runtest)
  (deps this_capture_record.t.exe)
  (action (run ./this_capture_record.t.exe)))
+(rule
+ (alias runtest)
+ (deps ThisCaptureRecord.vo)
+ (action (progn)))

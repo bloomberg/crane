@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_lifted_mutual.cpp local_lifted_mutual.h)
+ (deps LocalLiftedMutual.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_lifted_mutual.cpp local_lifted_mutual.h)))
+(rule
  (targets local_lifted_mutual.t.exe)
- (deps LocalLiftedMutual.vo local_lifted_mutual.t.cpp (source_tree .))
+ (deps local_lifted_mutual.t.cpp local_lifted_mutual.cpp local_lifted_mutual.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_lifted_mutual.t.exe local_lifted_mutual.t.cpp local_lifted_mutual.cpp)))
 (rule
  (alias runtest)
  (deps local_lifted_mutual.t.exe)
  (action (run ./local_lifted_mutual.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalLiftedMutual.vo)
+ (action (progn)))

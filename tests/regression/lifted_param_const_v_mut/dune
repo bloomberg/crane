@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_param_const_v_mut.cpp lifted_param_const_v_mut.h)
+ (deps LiftedParamConstVMut.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_param_const_v_mut.cpp lifted_param_const_v_mut.h)))
+(rule
  (targets lifted_param_const_v_mut.t.exe)
- (deps LiftedParamConstVMut.vo lifted_param_const_v_mut.t.cpp (source_tree .))
+ (deps lifted_param_const_v_mut.t.cpp lifted_param_const_v_mut.cpp lifted_param_const_v_mut.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_param_const_v_mut.t.exe lifted_param_const_v_mut.t.cpp lifted_param_const_v_mut.cpp)))
 (rule
  (alias runtest)
  (deps lifted_param_const_v_mut.t.exe)
  (action (run ./lifted_param_const_v_mut.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedParamConstVMut.vo)
+ (action (progn)))

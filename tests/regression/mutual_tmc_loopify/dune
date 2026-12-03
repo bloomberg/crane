@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mutual_tmc_loopify.cpp mutual_tmc_loopify.h)
+ (deps MutualTmcLoopify.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mutual_tmc_loopify.cpp mutual_tmc_loopify.h)))
+(rule
  (targets mutual_tmc_loopify.t.exe)
- (deps MutualTmcLoopify.vo mutual_tmc_loopify.t.cpp (source_tree .))
+ (deps mutual_tmc_loopify.t.cpp mutual_tmc_loopify.cpp mutual_tmc_loopify.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_tmc_loopify.t.exe mutual_tmc_loopify.t.cpp mutual_tmc_loopify.cpp)))
 (rule
  (alias runtest)
  (deps mutual_tmc_loopify.t.exe)
  (action (run ./mutual_tmc_loopify.t.exe)))
+(rule
+ (alias runtest)
+ (deps MutualTmcLoopify.vo)
+ (action (progn)))

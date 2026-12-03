@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h Pred.cpp Pred.h SepExtAccessorFunctorChain.cpp SepExtAccessorFunctorChain.h Sound.cpp Sound.h)
+ (deps Pred.vo SepExtAccessorFunctorChain.vo Sound.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h Pred.cpp Pred.h SepExtAccessorFunctorChain.cpp SepExtAccessorFunctorChain.h Sound.cpp Sound.h)))
+(rule
  (targets sep_ext_accessor_functor_chain.t.exe)
- (deps Pred.vo Sound.vo SepExtAccessorFunctorChain.vo sep_ext_accessor_functor_chain.t.cpp (source_tree .))
+ (deps sep_ext_accessor_functor_chain.t.cpp Datatypes.cpp Datatypes.h Pred.cpp Pred.h SepExtAccessorFunctorChain.cpp SepExtAccessorFunctorChain.h Sound.cpp Sound.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_accessor_functor_chain.t.exe sep_ext_accessor_functor_chain.t.cpp Datatypes.cpp Pred.cpp Sound.cpp SepExtAccessorFunctorChain.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_accessor_functor_chain.t.exe)
  (action (run ./sep_ext_accessor_functor_chain.t.exe)))
+(rule
+ (alias runtest)
+ (deps Pred.vo SepExtAccessorFunctorChain.vo Sound.vo)
+ (action (progn)))

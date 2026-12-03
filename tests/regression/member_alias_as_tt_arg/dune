@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets member_alias_as_tt_arg.cpp member_alias_as_tt_arg.h)
+ (deps MemberAliasAsTtArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} member_alias_as_tt_arg.cpp member_alias_as_tt_arg.h)))
+(rule
  (targets member_alias_as_tt_arg.t.exe)
- (deps MemberAliasAsTtArg.vo member_alias_as_tt_arg.t.cpp (source_tree .))
+ (deps member_alias_as_tt_arg.t.cpp member_alias_as_tt_arg.cpp member_alias_as_tt_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} member_alias_as_tt_arg.t.exe member_alias_as_tt_arg.t.cpp member_alias_as_tt_arg.cpp)))
 (rule
  (alias runtest)
  (deps member_alias_as_tt_arg.t.exe)
  (action (run ./member_alias_as_tt_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps MemberAliasAsTtArg.vo)
+ (action (progn)))

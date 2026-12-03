@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets large_enum.cpp large_enum.h)
+ (deps LargeEnum.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} large_enum.cpp large_enum.h)))
+(rule
  (targets large_enum.t.exe)
- (deps LargeEnum.vo large_enum.t.cpp (source_tree .))
+ (deps large_enum.t.cpp large_enum.cpp large_enum.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} large_enum.t.exe large_enum.t.cpp large_enum.cpp)))
 (rule
  (alias runtest)
  (deps large_enum.t.exe)
  (action (run ./large_enum.t.exe)))
+(rule
+ (alias runtest)
+ (deps LargeEnum.vo)
+ (action (progn)))

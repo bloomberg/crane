@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets move_capture_reuse.cpp move_capture_reuse.h)
+ (deps MoveCaptureReuse.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} move_capture_reuse.cpp move_capture_reuse.h)))
+(rule
  (targets move_capture_reuse.t.exe)
- (deps MoveCaptureReuse.vo move_capture_reuse.t.cpp (source_tree .))
+ (deps move_capture_reuse.t.cpp move_capture_reuse.cpp move_capture_reuse.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} move_capture_reuse.t.exe move_capture_reuse.t.cpp move_capture_reuse.cpp)))
 (rule
  (alias runtest)
  (deps move_capture_reuse.t.exe)
  (action (run ./move_capture_reuse.t.exe)))
+(rule
+ (alias runtest)
+ (deps MoveCaptureReuse.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets id_method_value_unerased.cpp id_method_value_unerased.h)
+ (deps IdMethodValueUnerased.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} id_method_value_unerased.cpp id_method_value_unerased.h)))
+(rule
  (targets id_method_value_unerased.t.exe)
- (deps IdMethodValueUnerased.vo id_method_value_unerased.t.cpp (source_tree .))
+ (deps id_method_value_unerased.t.cpp id_method_value_unerased.cpp id_method_value_unerased.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} id_method_value_unerased.t.exe id_method_value_unerased.t.cpp id_method_value_unerased.cpp)))
 (rule
  (alias runtest)
  (deps id_method_value_unerased.t.exe)
  (action (run ./id_method_value_unerased.t.exe)))
+(rule
+ (alias runtest)
+ (deps IdMethodValueUnerased.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets gadt_eval_branch_type.cpp gadt_eval_branch_type.h)
+ (deps GadtEvalBranchType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} gadt_eval_branch_type.cpp gadt_eval_branch_type.h)))
+(rule
  (targets gadt_eval_branch_type.t.exe)
- (deps GadtEvalBranchType.vo gadt_eval_branch_type.t.cpp (source_tree .))
+ (deps gadt_eval_branch_type.t.cpp gadt_eval_branch_type.cpp gadt_eval_branch_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} gadt_eval_branch_type.t.exe gadt_eval_branch_type.t.cpp gadt_eval_branch_type.cpp)))
 (rule
  (alias runtest)
  (deps gadt_eval_branch_type.t.exe)
  (action (run ./gadt_eval_branch_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps GadtEvalBranchType.vo)
+ (action (progn)))

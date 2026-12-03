@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_probe.cpp sigt_probe.h)
+ (deps SigTProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_probe.cpp sigt_probe.h)))
+(rule
  (targets sigt_probe.t.exe)
- (deps SigTProbe.vo sigt_probe.t.cpp (source_tree .))
+ (deps sigt_probe.t.cpp sigt_probe.cpp sigt_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_probe.t.exe sigt_probe.t.cpp sigt_probe.cpp)))
 (rule
  (alias runtest)
  (deps sigt_probe.t.exe)
  (action (run ./sigt_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigTProbe.vo)
+ (action (progn)))

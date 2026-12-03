@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets unit_monostate_erase.cpp unit_monostate_erase.h)
+ (deps UnitMonostateErase.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} unit_monostate_erase.cpp unit_monostate_erase.h)))
+(rule
  (targets unit_monostate_erase.t.exe)
- (deps UnitMonostateErase.vo unit_monostate_erase.t.cpp (source_tree .))
+ (deps unit_monostate_erase.t.cpp unit_monostate_erase.cpp unit_monostate_erase.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} unit_monostate_erase.t.exe unit_monostate_erase.t.cpp unit_monostate_erase.cpp)))
 (rule
  (alias runtest)
  (deps unit_monostate_erase.t.exe)
  (action (run ./unit_monostate_erase.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnitMonostateErase.vo)
+ (action (progn)))

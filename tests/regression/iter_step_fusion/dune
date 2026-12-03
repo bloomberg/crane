@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets iter_step_fusion.cpp iter_step_fusion.h)
+ (deps IterStepFusion.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} iter_step_fusion.cpp iter_step_fusion.h)))
+(rule
  (targets iter_step_fusion.t.exe)
- (deps IterStepFusion.vo iter_step_fusion.t.cpp (source_tree .))
+ (deps iter_step_fusion.t.cpp iter_step_fusion.cpp iter_step_fusion.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} iter_step_fusion.t.exe iter_step_fusion.t.cpp iter_step_fusion.cpp)))
 (rule
  (alias runtest)
  (deps iter_step_fusion.t.exe)
  (action (run ./iter_step_fusion.t.exe)))
+(rule
+ (alias runtest)
+ (deps IterStepFusion.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dep_return_any_cast.cpp dep_return_any_cast.h)
+ (deps DepReturnAnyCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dep_return_any_cast.cpp dep_return_any_cast.h)))
+(rule
  (targets dep_return_any_cast.t.exe)
- (deps DepReturnAnyCast.vo dep_return_any_cast.t.cpp (source_tree .))
+ (deps dep_return_any_cast.t.cpp dep_return_any_cast.cpp dep_return_any_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dep_return_any_cast.t.exe dep_return_any_cast.t.cpp dep_return_any_cast.cpp)))
 (rule
  (alias runtest)
  (deps dep_return_any_cast.t.exe)
  (action (run ./dep_return_any_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps DepReturnAnyCast.vo)
+ (action (progn)))

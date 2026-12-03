@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ram_empty_wf.cpp ram_empty_wf.h)
+ (deps RamEmptyWf.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ram_empty_wf.cpp ram_empty_wf.h)))
+(rule
  (targets ram_empty_wf.t.exe)
- (deps RamEmptyWf.vo ram_empty_wf.t.cpp (source_tree .))
+ (deps ram_empty_wf.t.cpp ram_empty_wf.cpp ram_empty_wf.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ram_empty_wf.t.exe ram_empty_wf.t.cpp ram_empty_wf.cpp)))
 (rule
  (alias runtest)
  (deps ram_empty_wf.t.exe)
  (action (run ./ram_empty_wf.t.exe)))
+(rule
+ (alias runtest)
+ (deps RamEmptyWf.vo)
+ (action (progn)))

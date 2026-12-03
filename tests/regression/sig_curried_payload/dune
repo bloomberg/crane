@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sig_curried_payload.cpp sig_curried_payload.h)
+ (deps SigCurriedPayload.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sig_curried_payload.cpp sig_curried_payload.h)))
+(rule
  (targets sig_curried_payload.t.exe)
- (deps SigCurriedPayload.vo sig_curried_payload.t.cpp (source_tree .))
+ (deps sig_curried_payload.t.cpp sig_curried_payload.cpp sig_curried_payload.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sig_curried_payload.t.exe sig_curried_payload.t.cpp sig_curried_payload.cpp)))
 (rule
  (alias runtest)
  (deps sig_curried_payload.t.exe)
  (action (run ./sig_curried_payload.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigCurriedPayload.vo)
+ (action (progn)))

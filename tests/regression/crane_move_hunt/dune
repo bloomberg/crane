@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets crane_move_hunt.cpp crane_move_hunt.h)
+ (deps CraneMoveHunt.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} crane_move_hunt.cpp crane_move_hunt.h)))
+(rule
  (targets crane_move_hunt.t.exe)
- (deps CraneMoveHunt.vo crane_move_hunt.t.cpp (source_tree .))
+ (deps crane_move_hunt.t.cpp crane_move_hunt.cpp crane_move_hunt.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} crane_move_hunt.t.exe crane_move_hunt.t.cpp crane_move_hunt.cpp)))
 (rule
  (alias runtest)
  (deps crane_move_hunt.t.exe)
  (action (run ./crane_move_hunt.t.exe)))
+(rule
+ (alias runtest)
+ (deps CraneMoveHunt.vo)
+ (action (progn)))

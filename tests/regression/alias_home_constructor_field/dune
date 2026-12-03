@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_home_constructor_field.cpp alias_home_constructor_field.h)
+ (deps AliasHomeConstructorField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_home_constructor_field.cpp alias_home_constructor_field.h)))
+(rule
  (targets alias_home_constructor_field.t.exe)
- (deps AliasHomeConstructorField.vo alias_home_constructor_field.t.cpp (source_tree .))
+ (deps alias_home_constructor_field.t.cpp alias_home_constructor_field.cpp alias_home_constructor_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} alias_home_constructor_field.t.exe alias_home_constructor_field.t.cpp alias_home_constructor_field.cpp)))
 (rule
  (alias runtest)
  (deps alias_home_constructor_field.t.exe)
  (action (run ./alias_home_constructor_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasHomeConstructorField.vo)
+ (action (progn)))

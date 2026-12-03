@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets monad_itree_targ_unbound.cpp monad_itree_targ_unbound.h)
+ (deps MonadItreeTargUnbound.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} monad_itree_targ_unbound.cpp monad_itree_targ_unbound.h)))
+(rule
  (targets monad_itree_targ_unbound.t.exe)
- (deps MonadItreeTargUnbound.vo monad_itree_targ_unbound.t.cpp (source_tree .))
+ (deps monad_itree_targ_unbound.t.cpp monad_itree_targ_unbound.cpp monad_itree_targ_unbound.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} monad_itree_targ_unbound.t.exe monad_itree_targ_unbound.t.cpp monad_itree_targ_unbound.cpp)))
 (rule
  (alias runtest)
  (deps monad_itree_targ_unbound.t.exe)
  (action (run ./monad_itree_targ_unbound.t.exe)))
+(rule
+ (alias runtest)
+ (deps MonadItreeTargUnbound.vo)
+ (action (progn)))

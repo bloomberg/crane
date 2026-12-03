@@ -1,6 +1,15 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets option_field_of_call_scrutinee.cpp option_field_of_call_scrutinee.h)
+ (deps OptionFieldOfCallScrutinee.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} option_field_of_call_scrutinee.cpp option_field_of_call_scrutinee.h)))
+(rule
  (targets option_field_of_call_scrutinee.t.exe)
- (deps OptionFieldOfCallScrutinee.vo option_field_of_call_scrutinee.t.cpp (source_tree .))
+ (deps option_field_of_call_scrutinee.t.cpp option_field_of_call_scrutinee.cpp option_field_of_call_scrutinee.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (setenv CRANE_CPP_SANITIZE address
    (run %{project_root}/scripts/compile-std.sh %{project_root} option_field_of_call_scrutinee.t.exe option_field_of_call_scrutinee.t.cpp option_field_of_call_scrutinee.cpp))))
@@ -8,3 +17,7 @@
  (alias runtest)
  (deps option_field_of_call_scrutinee.t.exe)
  (action (run ./option_field_of_call_scrutinee.t.exe)))
+(rule
+ (alias runtest)
+ (deps OptionFieldOfCallScrutinee.vo)
+ (action (progn)))

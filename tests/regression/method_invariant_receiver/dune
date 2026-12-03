@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets method_invariant_receiver.cpp method_invariant_receiver.h)
+ (deps MethodInvariantReceiver.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_invariant_receiver.cpp method_invariant_receiver.h)))
+(rule
  (targets method_invariant_receiver.t.exe)
- (deps MethodInvariantReceiver.vo method_invariant_receiver.t.cpp (source_tree .))
+ (deps method_invariant_receiver.t.cpp method_invariant_receiver.cpp method_invariant_receiver.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} method_invariant_receiver.t.exe method_invariant_receiver.t.cpp method_invariant_receiver.cpp)))
 (rule
  (alias runtest)
  (deps method_invariant_receiver.t.exe)
  (action (run ./method_invariant_receiver.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodInvariantReceiver.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_poly.cpp effect_poly.h)
+ (deps EffectPoly.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_poly.cpp effect_poly.h)))
+(rule
  (targets effect_poly.t.exe)
- (deps EffectPoly.vo effect_poly.t.cpp (source_tree .))
+ (deps effect_poly.t.cpp effect_poly.cpp effect_poly.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_poly.t.exe effect_poly.t.cpp effect_poly.cpp)))
 (rule
  (alias runtest)
  (deps effect_poly.t.exe)
  (action (run ./effect_poly.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectPoly.vo)
+ (action (progn)))

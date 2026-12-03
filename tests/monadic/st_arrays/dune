@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_arrays.cpp st_arrays.h)
+ (deps STArrays.vo STArraysProofs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_arrays.cpp st_arrays.h)))
+(rule
  (targets st_arrays.t.exe)
- (deps STArrays.vo STArraysProofs.vo st_arrays.t.cpp (source_tree .))
+ (deps st_arrays.t.cpp st_arrays.cpp st_arrays.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_arrays.t.exe st_arrays.t.cpp st_arrays.cpp)))
 (rule
  (alias runtest)
  (deps st_arrays.t.exe)
  (action (run ./st_arrays.t.exe)))
+(rule
+ (alias runtest)
+ (deps STArrays.vo STArraysProofs.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets splice_partner_other_instance.cpp splice_partner_other_instance.h)
+ (deps SplicePartnerOtherInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} splice_partner_other_instance.cpp splice_partner_other_instance.h)))
+(rule
  (targets splice_partner_other_instance.t.exe)
- (deps SplicePartnerOtherInstance.vo splice_partner_other_instance.t.cpp (source_tree .))
+ (deps splice_partner_other_instance.t.cpp splice_partner_other_instance.cpp splice_partner_other_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} splice_partner_other_instance.t.exe splice_partner_other_instance.t.cpp splice_partner_other_instance.cpp)))
 (rule
  (alias runtest)
  (deps splice_partner_other_instance.t.exe)
  (action (run ./splice_partner_other_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps SplicePartnerOtherInstance.vo)
+ (action (progn)))

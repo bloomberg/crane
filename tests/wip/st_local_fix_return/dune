@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_local_fix_return.cpp st_local_fix_return.h)
+ (deps StLocalFixReturn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_local_fix_return.cpp st_local_fix_return.h)))
+(rule
  (targets st_local_fix_return.t.exe)
- (deps StLocalFixReturn.vo st_local_fix_return.t.cpp (source_tree .))
+ (deps st_local_fix_return.t.cpp st_local_fix_return.cpp st_local_fix_return.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_local_fix_return.t.exe st_local_fix_return.t.cpp st_local_fix_return.cpp)))
 (rule
  (alias runtest)
  (deps st_local_fix_return.t.exe)
  (action (run ./st_local_fix_return.t.exe)))
+(rule
+ (alias runtest)
+ (deps StLocalFixReturn.vo)
+ (action (progn)))

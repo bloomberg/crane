@@ -1,0 +1,12 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets constructor_bugs.cpp constructor_bugs.h)
+ (deps ConstructorBugs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} constructor_bugs.cpp constructor_bugs.h)))
+(rule
+ (alias runtest)
+ (deps ConstructorBugs.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets collision_struct_concept_names_struct.cpp collision_struct_concept_names_struct.h)
+ (deps CollisionStructConceptNamesStruct.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} collision_struct_concept_names_struct.cpp collision_struct_concept_names_struct.h)))
+(rule
  (targets collision_struct_concept_names_struct.t.exe)
- (deps CollisionStructConceptNamesStruct.vo collision_struct_concept_names_struct.t.cpp (source_tree .))
+ (deps collision_struct_concept_names_struct.t.cpp collision_struct_concept_names_struct.cpp collision_struct_concept_names_struct.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} collision_struct_concept_names_struct.t.exe collision_struct_concept_names_struct.t.cpp collision_struct_concept_names_struct.cpp)))
 (rule
  (alias runtest)
  (deps collision_struct_concept_names_struct.t.exe)
  (action (run ./collision_struct_concept_names_struct.t.exe)))
+(rule
+ (alias runtest)
+ (deps CollisionStructConceptNamesStruct.vo)
+ (action (progn)))

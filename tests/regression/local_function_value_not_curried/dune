@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_function_value_not_curried.cpp local_function_value_not_curried.h)
+ (deps LocalFunctionValueNotCurried.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_function_value_not_curried.cpp local_function_value_not_curried.h)))
+(rule
  (targets local_function_value_not_curried.t.exe)
- (deps LocalFunctionValueNotCurried.vo local_function_value_not_curried.t.cpp (source_tree .))
+ (deps local_function_value_not_curried.t.cpp local_function_value_not_curried.cpp local_function_value_not_curried.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_function_value_not_curried.t.exe local_function_value_not_curried.t.cpp local_function_value_not_curried.cpp)))
 (rule
  (alias runtest)
  (deps local_function_value_not_curried.t.exe)
  (action (run ./local_function_value_not_curried.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalFunctionValueNotCurried.vo)
+ (action (progn)))

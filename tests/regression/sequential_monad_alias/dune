@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sequential_monad_alias.cpp sequential_monad_alias.h)
+ (deps SequentialMonadAlias.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sequential_monad_alias.cpp sequential_monad_alias.h)))
+(rule
  (targets sequential_monad_alias.t.exe)
- (deps SequentialMonadAlias.vo sequential_monad_alias.t.cpp (source_tree .))
+ (deps sequential_monad_alias.t.cpp sequential_monad_alias.cpp sequential_monad_alias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sequential_monad_alias.t.exe sequential_monad_alias.t.cpp sequential_monad_alias.cpp)))
 (rule
  (alias runtest)
  (deps sequential_monad_alias.t.exe)
  (action (run ./sequential_monad_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps SequentialMonadAlias.vo)
+ (action (progn)))

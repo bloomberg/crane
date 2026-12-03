@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets state_monad_type_synonym.cpp state_monad_type_synonym.h)
+ (deps StateMonadTypeSynonym.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} state_monad_type_synonym.cpp state_monad_type_synonym.h)))
+(rule
  (targets state_monad_type_synonym.t.exe)
- (deps StateMonadTypeSynonym.vo state_monad_type_synonym.t.cpp (source_tree .))
+ (deps state_monad_type_synonym.t.cpp state_monad_type_synonym.cpp state_monad_type_synonym.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} state_monad_type_synonym.t.exe state_monad_type_synonym.t.cpp state_monad_type_synonym.cpp)))
 (rule
  (alias runtest)
  (deps state_monad_type_synonym.t.exe)
  (action (run ./state_monad_type_synonym.t.exe)))
+(rule
+ (alias runtest)
+ (deps StateMonadTypeSynonym.vo)
+ (action (progn)))

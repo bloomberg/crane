@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets typed_mapping_copy.cpp typed_mapping_copy.h)
+ (deps TypedMappingCopy.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typed_mapping_copy.cpp typed_mapping_copy.h)))
+(rule
  (targets typed_mapping_copy.t.exe)
- (deps TypedMappingCopy.vo typed_mapping_copy.t.cpp (source_tree .))
+ (deps typed_mapping_copy.t.cpp typed_mapping_copy.cpp typed_mapping_copy.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_copy.t.exe typed_mapping_copy.t.cpp typed_mapping_copy.cpp)))
 (rule
  (alias runtest)
  (deps typed_mapping_copy.t.exe)
  (action (run ./typed_mapping_copy.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypedMappingCopy.vo)
+ (action (progn)))

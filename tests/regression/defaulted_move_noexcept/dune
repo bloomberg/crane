@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets defaulted_move_noexcept.cpp defaulted_move_noexcept.h)
+ (deps DefaultedMoveNoexcept.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} defaulted_move_noexcept.cpp defaulted_move_noexcept.h)))
+(rule
  (targets defaulted_move_noexcept.t.exe)
- (deps DefaultedMoveNoexcept.vo defaulted_move_noexcept.t.cpp (source_tree .))
+ (deps defaulted_move_noexcept.t.cpp defaulted_move_noexcept.cpp defaulted_move_noexcept.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} defaulted_move_noexcept.t.exe defaulted_move_noexcept.t.cpp defaulted_move_noexcept.cpp)))
 (rule
  (alias runtest)
  (deps defaulted_move_noexcept.t.exe)
  (action (run ./defaulted_move_noexcept.t.exe)))
+(rule
+ (alias runtest)
+ (deps DefaultedMoveNoexcept.vo)
+ (action (progn)))

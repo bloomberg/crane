@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets frame_save_closure_captured_ref.cpp frame_save_closure_captured_ref.h)
+ (deps FrameSaveClosureCapturedRef.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} frame_save_closure_captured_ref.cpp frame_save_closure_captured_ref.h)))
+(rule
  (targets frame_save_closure_captured_ref.t.exe)
- (deps FrameSaveClosureCapturedRef.vo frame_save_closure_captured_ref.t.cpp (source_tree .))
+ (deps frame_save_closure_captured_ref.t.cpp frame_save_closure_captured_ref.cpp frame_save_closure_captured_ref.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} frame_save_closure_captured_ref.t.exe frame_save_closure_captured_ref.t.cpp frame_save_closure_captured_ref.cpp)))
 (rule
  (alias runtest)
  (deps frame_save_closure_captured_ref.t.exe)
  (action (run ./frame_save_closure_captured_ref.t.exe)))
+(rule
+ (alias runtest)
+ (deps FrameSaveClosureCapturedRef.vo)
+ (action (progn)))

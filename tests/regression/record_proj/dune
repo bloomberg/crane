@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_proj.cpp record_proj.h)
+ (deps RecordProj.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_proj.cpp record_proj.h)))
+(rule
  (targets record_proj.t.exe)
- (deps RecordProj.vo record_proj.t.cpp (source_tree .))
+ (deps record_proj.t.cpp record_proj.cpp record_proj.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_proj.t.exe record_proj.t.cpp record_proj.cpp)))
 (rule
  (alias runtest)
  (deps record_proj.t.exe)
  (action (run ./record_proj.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordProj.vo)
+ (action (progn)))

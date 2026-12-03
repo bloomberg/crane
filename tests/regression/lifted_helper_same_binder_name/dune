@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_helper_same_binder_name.cpp lifted_helper_same_binder_name.h)
+ (deps LiftedHelperSameBinderName.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_helper_same_binder_name.cpp lifted_helper_same_binder_name.h)))
+(rule
  (targets lifted_helper_same_binder_name.t.exe)
- (deps LiftedHelperSameBinderName.vo lifted_helper_same_binder_name.t.cpp (source_tree .))
+ (deps lifted_helper_same_binder_name.t.cpp lifted_helper_same_binder_name.cpp lifted_helper_same_binder_name.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_helper_same_binder_name.t.exe lifted_helper_same_binder_name.t.cpp lifted_helper_same_binder_name.cpp)))
 (rule
  (alias runtest)
  (deps lifted_helper_same_binder_name.t.exe)
  (action (run ./lifted_helper_same_binder_name.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedHelperSameBinderName.vo)
+ (action (progn)))

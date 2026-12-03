@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_param_signature_type.cpp functor_param_signature_type.h)
+ (deps FunctorParamSignatureType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_param_signature_type.cpp functor_param_signature_type.h)))
+(rule
  (targets functor_param_signature_type.t.exe)
- (deps FunctorParamSignatureType.vo functor_param_signature_type.t.cpp (source_tree .))
+ (deps functor_param_signature_type.t.cpp functor_param_signature_type.cpp functor_param_signature_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_param_signature_type.t.exe functor_param_signature_type.t.cpp functor_param_signature_type.cpp)))
 (rule
  (alias runtest)
  (deps functor_param_signature_type.t.exe)
  (action (run ./functor_param_signature_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorParamSignatureType.vo)
+ (action (progn)))

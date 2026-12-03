@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_hoisted_over_qualified.cpp instance_hoisted_over_qualified.h)
+ (deps Eou.vo InstanceHoistedOverQualified.vo MemoryBytes.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_hoisted_over_qualified.cpp instance_hoisted_over_qualified.h)))
+(rule
  (targets instance_hoisted_over_qualified.t.exe)
- (deps Eou.vo instance_hoisted_over_qualified.t.cpp (source_tree .))
+ (deps instance_hoisted_over_qualified.t.cpp instance_hoisted_over_qualified.cpp instance_hoisted_over_qualified.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_hoisted_over_qualified.t.exe instance_hoisted_over_qualified.t.cpp instance_hoisted_over_qualified.cpp)))
 (rule
  (alias runtest)
  (deps instance_hoisted_over_qualified.t.exe)
  (action (run ./instance_hoisted_over_qualified.t.exe)))
+(rule
+ (alias runtest)
+ (deps Eou.vo InstanceHoistedOverQualified.vo MemoryBytes.vo)
+ (action (progn)))

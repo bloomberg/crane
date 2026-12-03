@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cps_escape.cpp cps_escape.h)
+ (deps CpsEscape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cps_escape.cpp cps_escape.h)))
+(rule
  (targets cps_escape.t.exe)
- (deps CpsEscape.vo cps_escape.t.cpp (source_tree .))
+ (deps cps_escape.t.cpp cps_escape.cpp cps_escape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cps_escape.t.exe cps_escape.t.cpp cps_escape.cpp)))
 (rule
  (alias runtest)
  (deps cps_escape.t.exe)
  (action (run ./cps_escape.t.exe)))
+(rule
+ (alias runtest)
+ (deps CpsEscape.vo)
+ (action (progn)))

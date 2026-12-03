@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets global_hash_table_test.cpp global_hash_table_test.h)
+ (deps GlobalHashTableTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} global_hash_table_test.cpp global_hash_table_test.h)))
+(rule
  (targets global_hash_table_test.t.exe)
- (deps GlobalHashTableTest.vo global_hash_table_test.t.cpp (source_tree .))
+ (deps global_hash_table_test.t.cpp global_hash_table_test.cpp global_hash_table_test.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} global_hash_table_test.t.exe global_hash_table_test.t.cpp global_hash_table_test.cpp)))
 (rule
  (alias runtest)
  (deps global_hash_table_test.t.exe)
  (action (run ./global_hash_table_test.t.exe)))
+(rule
+ (alias runtest)
+ (deps GlobalHashTableTest.vo)
+ (action (progn)))

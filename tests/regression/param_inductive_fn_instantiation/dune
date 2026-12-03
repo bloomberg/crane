@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets param_inductive_fn_instantiation.cpp param_inductive_fn_instantiation.h)
+ (deps ParamInductiveFnInstantiation.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} param_inductive_fn_instantiation.cpp param_inductive_fn_instantiation.h)))
+(rule
  (targets param_inductive_fn_instantiation.t.exe)
- (deps ParamInductiveFnInstantiation.vo param_inductive_fn_instantiation.t.cpp (source_tree .))
+ (deps param_inductive_fn_instantiation.t.cpp param_inductive_fn_instantiation.cpp param_inductive_fn_instantiation.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} param_inductive_fn_instantiation.t.exe param_inductive_fn_instantiation.t.cpp param_inductive_fn_instantiation.cpp)))
 (rule
  (alias runtest)
  (deps param_inductive_fn_instantiation.t.exe)
  (action (run ./param_inductive_fn_instantiation.t.exe)))
+(rule
+ (alias runtest)
+ (deps ParamInductiveFnInstantiation.vo)
+ (action (progn)))

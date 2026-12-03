@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ret_in_iter_lambda.cpp ret_in_iter_lambda.h)
+ (deps RetInIterLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ret_in_iter_lambda.cpp ret_in_iter_lambda.h)))
+(rule
  (targets ret_in_iter_lambda.t.exe)
- (deps RetInIterLambda.vo ret_in_iter_lambda.t.cpp (source_tree .))
+ (deps ret_in_iter_lambda.t.cpp ret_in_iter_lambda.cpp ret_in_iter_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ret_in_iter_lambda.t.exe ret_in_iter_lambda.t.cpp ret_in_iter_lambda.cpp)))
 (rule
  (alias runtest)
  (deps ret_in_iter_lambda.t.exe)
  (action (run ./ret_in_iter_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps RetInIterLambda.vo)
+ (action (progn)))

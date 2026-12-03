@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets numeral_edge.cpp numeral_edge.h)
+ (deps NumeralEdge.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} numeral_edge.cpp numeral_edge.h)))
+(rule
  (targets numeral_edge.t.exe)
- (deps NumeralEdge.vo numeral_edge.t.cpp (source_tree .))
+ (deps numeral_edge.t.cpp numeral_edge.cpp numeral_edge.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} numeral_edge.t.exe numeral_edge.t.cpp numeral_edge.cpp)))
 (rule
  (alias runtest)
  (deps numeral_edge.t.exe)
  (action (run ./numeral_edge.t.exe)))
+(rule
+ (alias runtest)
+ (deps NumeralEdge.vo)
+ (action (progn)))

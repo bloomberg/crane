@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_dependent_field_alias.cpp todo_dependent_field_alias.h)
+ (deps TodoDependentFieldAlias.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_dependent_field_alias.cpp todo_dependent_field_alias.h)))
+(rule
  (targets todo_dependent_field_alias.t.exe)
- (deps TodoDependentFieldAlias.vo todo_dependent_field_alias.t.cpp (source_tree .))
+ (deps todo_dependent_field_alias.t.cpp todo_dependent_field_alias.cpp todo_dependent_field_alias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_dependent_field_alias.t.exe todo_dependent_field_alias.t.cpp todo_dependent_field_alias.cpp)))
 (rule
  (alias runtest)
  (deps todo_dependent_field_alias.t.exe)
  (action (run ./todo_dependent_field_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoDependentFieldAlias.vo)
+ (action (progn)))

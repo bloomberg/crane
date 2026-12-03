@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mapped_component_alias_flat.cpp mapped_component_alias_flat.h)
+ (deps MappedComponentAliasFlat.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mapped_component_alias_flat.cpp mapped_component_alias_flat.h)))
+(rule
  (targets mapped_component_alias_flat.t.exe)
- (deps MappedComponentAliasFlat.vo mapped_component_alias_flat.t.cpp (source_tree .))
+ (deps mapped_component_alias_flat.t.cpp mapped_component_alias_flat.cpp mapped_component_alias_flat.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mapped_component_alias_flat.t.exe mapped_component_alias_flat.t.cpp mapped_component_alias_flat.cpp)))
 (rule
  (alias runtest)
  (deps mapped_component_alias_flat.t.exe)
  (action (run ./mapped_component_alias_flat.t.exe)))
+(rule
+ (alias runtest)
+ (deps MappedComponentAliasFlat.vo)
+ (action (progn)))

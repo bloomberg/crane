@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bde_loop_acc_fn_std_string.cpp bde_loop_acc_fn_std_string.h)
+ (deps BdeLoopAccFnStdString.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bde_loop_acc_fn_std_string.cpp bde_loop_acc_fn_std_string.h)))
+(rule
  (targets bde_loop_acc_fn_std_string.t.exe)
- (deps BdeLoopAccFnStdString.vo bde_loop_acc_fn_std_string.t.cpp (source_tree .))
+ (deps bde_loop_acc_fn_std_string.t.cpp bde_loop_acc_fn_std_string.cpp bde_loop_acc_fn_std_string.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-bde.sh)
  (action
   (run %{project_root}/scripts/compile-bde.sh %{project_root} bde_loop_acc_fn_std_string.t.exe bde_loop_acc_fn_std_string.t.cpp bde_loop_acc_fn_std_string.cpp)))
 (rule
  (alias runtest)
  (deps bde_loop_acc_fn_std_string.t.exe)
  (action (run ./bde_loop_acc_fn_std_string.t.exe)))
+(rule
+ (alias runtest)
+ (deps BdeLoopAccFnStdString.vo)
+ (action (progn)))

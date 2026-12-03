@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets empty_system_bank_count.cpp empty_system_bank_count.h)
+ (deps EmptySystemBankCount.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} empty_system_bank_count.cpp empty_system_bank_count.h)))
+(rule
  (targets empty_system_bank_count.t.exe)
- (deps EmptySystemBankCount.vo empty_system_bank_count.t.cpp (source_tree .))
+ (deps empty_system_bank_count.t.cpp empty_system_bank_count.cpp empty_system_bank_count.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} empty_system_bank_count.t.exe empty_system_bank_count.t.cpp empty_system_bank_count.cpp)))
 (rule
  (alias runtest)
  (deps empty_system_bank_count.t.exe)
  (action (run ./empty_system_bank_count.t.exe)))
+(rule
+ (alias runtest)
+ (deps EmptySystemBankCount.vo)
+ (action (progn)))

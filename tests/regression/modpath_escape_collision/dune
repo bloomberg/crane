@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets modpath_escape_collision.cpp modpath_escape_collision.h)
+ (deps ModpathEscapeCollision.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} modpath_escape_collision.cpp modpath_escape_collision.h)))
+(rule
  (targets modpath_escape_collision.t.exe)
- (deps ModpathEscapeCollision.vo modpath_escape_collision.t.cpp (source_tree .))
+ (deps modpath_escape_collision.t.cpp modpath_escape_collision.cpp modpath_escape_collision.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} modpath_escape_collision.t.exe modpath_escape_collision.t.cpp modpath_escape_collision.cpp)))
 (rule
  (alias runtest)
  (deps modpath_escape_collision.t.exe)
  (action (run ./modpath_escape_collision.t.exe)))
+(rule
+ (alias runtest)
+ (deps ModpathEscapeCollision.vo)
+ (action (progn)))

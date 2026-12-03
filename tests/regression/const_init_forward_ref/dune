@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets const_init_forward_ref.cpp const_init_forward_ref.h)
+ (deps ConstInitForwardRef.vo Coord.vo Store.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} const_init_forward_ref.cpp const_init_forward_ref.h)))
+(rule
  (targets const_init_forward_ref.t.exe)
- (deps ConstInitForwardRef.vo const_init_forward_ref.t.cpp (source_tree .))
+ (deps const_init_forward_ref.t.cpp const_init_forward_ref.cpp const_init_forward_ref.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} const_init_forward_ref.t.exe const_init_forward_ref.t.cpp const_init_forward_ref.cpp)))
 (rule
  (alias runtest)
  (deps const_init_forward_ref.t.exe)
  (action (run ./const_init_forward_ref.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConstInitForwardRef.vo Coord.vo Store.vo)
+ (action (progn)))

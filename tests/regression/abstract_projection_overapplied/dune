@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets abstract_projection_overapplied.cpp abstract_projection_overapplied.h)
+ (deps AbstractProjectionOverapplied.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} abstract_projection_overapplied.cpp abstract_projection_overapplied.h)))
+(rule
  (targets abstract_projection_overapplied.t.exe)
- (deps AbstractProjectionOverapplied.vo abstract_projection_overapplied.t.cpp (source_tree .))
+ (deps abstract_projection_overapplied.t.cpp abstract_projection_overapplied.cpp abstract_projection_overapplied.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} abstract_projection_overapplied.t.exe abstract_projection_overapplied.t.cpp abstract_projection_overapplied.cpp)))
 (rule
  (alias runtest)
  (deps abstract_projection_overapplied.t.exe)
  (action (run ./abstract_projection_overapplied.t.exe)))
+(rule
+ (alias runtest)
+ (deps AbstractProjectionOverapplied.vo)
+ (action (progn)))

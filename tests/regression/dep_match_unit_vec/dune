@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dep_match_unit_vec.cpp dep_match_unit_vec.h)
+ (deps DepMatchUnitVec.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dep_match_unit_vec.cpp dep_match_unit_vec.h)))
+(rule
  (targets dep_match_unit_vec.t.exe)
- (deps DepMatchUnitVec.vo dep_match_unit_vec.t.cpp (source_tree .))
+ (deps dep_match_unit_vec.t.cpp dep_match_unit_vec.cpp dep_match_unit_vec.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dep_match_unit_vec.t.exe dep_match_unit_vec.t.cpp dep_match_unit_vec.cpp)))
 (rule
  (alias runtest)
  (deps dep_match_unit_vec.t.exe)
  (action (run ./dep_match_unit_vec.t.exe)))
+(rule
+ (alias runtest)
+ (deps DepMatchUnitVec.vo)
+ (action (progn)))

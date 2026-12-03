@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_poly_fn_instance.cpp let_poly_fn_instance.h)
+ (deps LetPolyFnInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_poly_fn_instance.cpp let_poly_fn_instance.h)))
+(rule
  (targets let_poly_fn_instance.t.exe)
- (deps LetPolyFnInstance.vo let_poly_fn_instance.t.cpp (source_tree .))
+ (deps let_poly_fn_instance.t.cpp let_poly_fn_instance.cpp let_poly_fn_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_poly_fn_instance.t.exe let_poly_fn_instance.t.cpp let_poly_fn_instance.cpp)))
 (rule
  (alias runtest)
  (deps let_poly_fn_instance.t.exe)
  (action (run ./let_poly_fn_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetPolyFnInstance.vo)
+ (action (progn)))

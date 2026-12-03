@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets file_struct_empty_qualifier.cpp file_struct_empty_qualifier.h)
+ (deps FileStructEmptyQualifier.vo Helpers.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} file_struct_empty_qualifier.cpp file_struct_empty_qualifier.h)))
+(rule
  (targets file_struct_empty_qualifier.t.exe)
- (deps FileStructEmptyQualifier.vo file_struct_empty_qualifier.t.cpp (source_tree .))
+ (deps file_struct_empty_qualifier.t.cpp file_struct_empty_qualifier.cpp file_struct_empty_qualifier.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} file_struct_empty_qualifier.t.exe file_struct_empty_qualifier.t.cpp file_struct_empty_qualifier.cpp)))
 (rule
  (alias runtest)
  (deps file_struct_empty_qualifier.t.exe)
  (action (run ./file_struct_empty_qualifier.t.exe)))
+(rule
+ (alias runtest)
+ (deps FileStructEmptyQualifier.vo Helpers.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets list_cons_erasure_bleed.cpp list_cons_erasure_bleed.h)
+ (deps ListConsErasureBleed.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} list_cons_erasure_bleed.cpp list_cons_erasure_bleed.h)))
+(rule
  (targets list_cons_erasure_bleed.t.exe)
- (deps ListConsErasureBleed.vo list_cons_erasure_bleed.t.cpp (source_tree .))
+ (deps list_cons_erasure_bleed.t.cpp list_cons_erasure_bleed.cpp list_cons_erasure_bleed.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} list_cons_erasure_bleed.t.exe list_cons_erasure_bleed.t.cpp list_cons_erasure_bleed.cpp)))
 (rule
  (alias runtest)
  (deps list_cons_erasure_bleed.t.exe)
  (action (run ./list_cons_erasure_bleed.t.exe)))
+(rule
+ (alias runtest)
+ (deps ListConsErasureBleed.vo)
+ (action (progn)))

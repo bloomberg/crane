@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets union_find.cpp union_find.h)
+ (deps UnionFind.vo UnionFindProofs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} union_find.cpp union_find.h)))
+(rule
  (targets union_find.t.exe)
- (deps UnionFind.vo UnionFindProofs.vo union_find.t.cpp (source_tree .))
+ (deps union_find.t.cpp union_find.cpp union_find.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} union_find.t.exe union_find.t.cpp union_find.cpp)))
 (rule
  (alias runtest)
  (deps union_find.t.exe)
  (action (run ./union_find.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnionFind.vo UnionFindProofs.vo)
+ (action (progn)))

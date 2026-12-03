@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_per_function_on.cpp reuse_per_function_on.h)
+ (deps ReusePerFunctionOn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_per_function_on.cpp reuse_per_function_on.h)))
+(rule
  (targets reuse_per_function_on.t.exe)
- (deps ReusePerFunctionOn.vo reuse_per_function_on.t.cpp (source_tree .))
+ (deps reuse_per_function_on.t.cpp reuse_per_function_on.cpp reuse_per_function_on.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_per_function_on.t.exe reuse_per_function_on.t.cpp reuse_per_function_on.cpp)))
 (rule
  (alias runtest)
  (deps reuse_per_function_on.t.exe)
  (action (run ./reuse_per_function_on.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReusePerFunctionOn.vo)
+ (action (progn)))

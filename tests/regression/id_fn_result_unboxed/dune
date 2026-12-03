@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets id_fn_result_unboxed.cpp id_fn_result_unboxed.h)
+ (deps IdFnResultUnboxed.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} id_fn_result_unboxed.cpp id_fn_result_unboxed.h)))
+(rule
  (targets id_fn_result_unboxed.t.exe)
- (deps IdFnResultUnboxed.vo id_fn_result_unboxed.t.cpp (source_tree .))
+ (deps id_fn_result_unboxed.t.cpp id_fn_result_unboxed.cpp id_fn_result_unboxed.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} id_fn_result_unboxed.t.exe id_fn_result_unboxed.t.cpp id_fn_result_unboxed.cpp)))
 (rule
  (alias runtest)
  (deps id_fn_result_unboxed.t.exe)
  (action (run ./id_fn_result_unboxed.t.exe)))
+(rule
+ (alias runtest)
+ (deps IdFnResultUnboxed.vo)
+ (action (progn)))

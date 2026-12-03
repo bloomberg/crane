@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deque_nil_curried_element.cpp deque_nil_curried_element.h)
+ (deps DequeNilCurriedElement.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deque_nil_curried_element.cpp deque_nil_curried_element.h)))
+(rule
  (targets deque_nil_curried_element.t.exe)
- (deps DequeNilCurriedElement.vo deque_nil_curried_element.t.cpp (source_tree .))
+ (deps deque_nil_curried_element.t.cpp deque_nil_curried_element.cpp deque_nil_curried_element.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deque_nil_curried_element.t.exe deque_nil_curried_element.t.cpp deque_nil_curried_element.cpp)))
 (rule
  (alias runtest)
  (deps deque_nil_curried_element.t.exe)
  (action (run ./deque_nil_curried_element.t.exe)))
+(rule
+ (alias runtest)
+ (deps DequeNilCurriedElement.vo)
+ (action (progn)))

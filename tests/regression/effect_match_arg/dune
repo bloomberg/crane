@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_match_arg.cpp effect_match_arg.h)
+ (deps EffectMatchArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_match_arg.cpp effect_match_arg.h)))
+(rule
  (targets effect_match_arg.t.exe)
- (deps EffectMatchArg.vo effect_match_arg.t.cpp (source_tree .))
+ (deps effect_match_arg.t.cpp effect_match_arg.cpp effect_match_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_match_arg.t.exe effect_match_arg.t.cpp effect_match_arg.cpp)))
 (rule
  (alias runtest)
  (deps effect_match_arg.t.exe)
  (action (run ./effect_match_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectMatchArg.vo)
+ (action (progn)))

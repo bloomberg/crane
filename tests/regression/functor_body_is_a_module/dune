@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_body_is_a_module.cpp functor_body_is_a_module.h)
+ (deps FunctorBodyIsAModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_body_is_a_module.cpp functor_body_is_a_module.h)))
+(rule
  (targets functor_body_is_a_module.t.exe)
- (deps FunctorBodyIsAModule.vo functor_body_is_a_module.t.cpp (source_tree .))
+ (deps functor_body_is_a_module.t.cpp functor_body_is_a_module.cpp functor_body_is_a_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_body_is_a_module.t.exe functor_body_is_a_module.t.cpp functor_body_is_a_module.cpp)))
 (rule
  (alias runtest)
  (deps functor_body_is_a_module.t.exe)
  (action (run ./functor_body_is_a_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorBodyIsAModule.vo)
+ (action (progn)))

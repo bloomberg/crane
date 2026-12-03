@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_rank2_field_poly_ctor.cpp record_rank2_field_poly_ctor.h)
+ (deps RecordRank2FieldPolyCtor.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_rank2_field_poly_ctor.cpp record_rank2_field_poly_ctor.h)))
+(rule
  (targets record_rank2_field_poly_ctor.t.exe)
- (deps RecordRank2FieldPolyCtor.vo record_rank2_field_poly_ctor.t.cpp (source_tree .))
+ (deps record_rank2_field_poly_ctor.t.cpp record_rank2_field_poly_ctor.cpp record_rank2_field_poly_ctor.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_rank2_field_poly_ctor.t.exe record_rank2_field_poly_ctor.t.cpp record_rank2_field_poly_ctor.cpp)))
 (rule
  (alias runtest)
  (deps record_rank2_field_poly_ctor.t.exe)
  (action (run ./record_rank2_field_poly_ctor.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordRank2FieldPolyCtor.vo)
+ (action (progn)))

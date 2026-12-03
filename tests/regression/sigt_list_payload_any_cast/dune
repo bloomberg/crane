@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_list_payload_any_cast.cpp sigt_list_payload_any_cast.h)
+ (deps SigtListPayloadAnyCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_list_payload_any_cast.cpp sigt_list_payload_any_cast.h)))
+(rule
  (targets sigt_list_payload_any_cast.t.exe)
- (deps SigtListPayloadAnyCast.vo sigt_list_payload_any_cast.t.cpp (source_tree .))
+ (deps sigt_list_payload_any_cast.t.cpp sigt_list_payload_any_cast.cpp sigt_list_payload_any_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_list_payload_any_cast.t.exe sigt_list_payload_any_cast.t.cpp sigt_list_payload_any_cast.cpp)))
 (rule
  (alias runtest)
  (deps sigt_list_payload_any_cast.t.exe)
  (action (run ./sigt_list_payload_any_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtListPayloadAnyCast.vo)
+ (action (progn)))

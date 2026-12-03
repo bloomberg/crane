@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_fix.cpp let_fix.h)
+ (deps LetFix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_fix.cpp let_fix.h)))
+(rule
  (targets let_fix.t.exe)
- (deps LetFix.vo let_fix.t.cpp (source_tree .))
+ (deps let_fix.t.cpp let_fix.cpp let_fix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix.t.exe let_fix.t.cpp let_fix.cpp)))
 (rule
  (alias runtest)
  (deps let_fix.t.exe)
  (action (run ./let_fix.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetFix.vo)
+ (action (progn)))

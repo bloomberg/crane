@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instruction_sequence_exec.cpp instruction_sequence_exec.h)
+ (deps InstructionSequenceExec.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instruction_sequence_exec.cpp instruction_sequence_exec.h)))
+(rule
  (targets instruction_sequence_exec.t.exe)
- (deps InstructionSequenceExec.vo instruction_sequence_exec.t.cpp (source_tree .))
+ (deps instruction_sequence_exec.t.cpp instruction_sequence_exec.cpp instruction_sequence_exec.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instruction_sequence_exec.t.exe instruction_sequence_exec.t.cpp instruction_sequence_exec.cpp)))
 (rule
  (alias runtest)
  (deps instruction_sequence_exec.t.exe)
  (action (run ./instruction_sequence_exec.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstructionSequenceExec.vo)
+ (action (progn)))

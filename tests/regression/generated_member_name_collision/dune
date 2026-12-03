@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets generated_member_name_collision.cpp generated_member_name_collision.h)
+ (deps GeneratedMemberNameCollision.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} generated_member_name_collision.cpp generated_member_name_collision.h)))
+(rule
  (targets generated_member_name_collision.t.exe)
- (deps GeneratedMemberNameCollision.vo generated_member_name_collision.t.cpp (source_tree .))
+ (deps generated_member_name_collision.t.cpp generated_member_name_collision.cpp generated_member_name_collision.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} generated_member_name_collision.t.exe generated_member_name_collision.t.cpp generated_member_name_collision.cpp)))
 (rule
  (alias runtest)
  (deps generated_member_name_collision.t.exe)
  (action (run ./generated_member_name_collision.t.exe)))
+(rule
+ (alias runtest)
+ (deps GeneratedMemberNameCollision.vo)
+ (action (progn)))

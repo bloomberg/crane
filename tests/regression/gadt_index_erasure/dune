@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets gadt_index_erasure.cpp gadt_index_erasure.h)
+ (deps GadtIndexErasure.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} gadt_index_erasure.cpp gadt_index_erasure.h)))
+(rule
  (targets gadt_index_erasure.t.exe)
- (deps GadtIndexErasure.vo gadt_index_erasure.t.cpp (source_tree .))
+ (deps gadt_index_erasure.t.cpp gadt_index_erasure.cpp gadt_index_erasure.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} gadt_index_erasure.t.exe gadt_index_erasure.t.cpp gadt_index_erasure.cpp)))
 (rule
  (alias runtest)
  (deps gadt_index_erasure.t.exe)
  (action (run ./gadt_index_erasure.t.exe)))
+(rule
+ (alias runtest)
+ (deps GadtIndexErasure.vo)
+ (action (progn)))

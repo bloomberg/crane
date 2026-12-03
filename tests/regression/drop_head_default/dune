@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets drop_head_default.cpp drop_head_default.h)
+ (deps DropHeadDefault.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} drop_head_default.cpp drop_head_default.h)))
+(rule
  (targets drop_head_default.t.exe)
- (deps DropHeadDefault.vo drop_head_default.t.cpp (source_tree .))
+ (deps drop_head_default.t.cpp drop_head_default.cpp drop_head_default.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} drop_head_default.t.exe drop_head_default.t.cpp drop_head_default.cpp)))
 (rule
  (alias runtest)
  (deps drop_head_default.t.exe)
  (action (run ./drop_head_default.t.exe)))
+(rule
+ (alias runtest)
+ (deps DropHeadDefault.vo)
+ (action (progn)))

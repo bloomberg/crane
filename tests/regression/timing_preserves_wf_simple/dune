@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets timing_preserves_wf_simple.cpp timing_preserves_wf_simple.h)
+ (deps TimingPreservesWfSimple.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} timing_preserves_wf_simple.cpp timing_preserves_wf_simple.h)))
+(rule
  (targets timing_preserves_wf_simple.t.exe)
- (deps TimingPreservesWfSimple.vo timing_preserves_wf_simple.t.cpp (source_tree .))
+ (deps timing_preserves_wf_simple.t.cpp timing_preserves_wf_simple.cpp timing_preserves_wf_simple.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} timing_preserves_wf_simple.t.exe timing_preserves_wf_simple.t.cpp timing_preserves_wf_simple.cpp)))
 (rule
  (alias runtest)
  (deps timing_preserves_wf_simple.t.exe)
  (action (run ./timing_preserves_wf_simple.t.exe)))
+(rule
+ (alias runtest)
+ (deps TimingPreservesWfSimple.vo)
+ (action (progn)))

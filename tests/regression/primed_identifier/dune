@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets primed_identifier.cpp primed_identifier.h)
+ (deps PrimedIdentifier.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} primed_identifier.cpp primed_identifier.h)))
+(rule
  (targets primed_identifier.t.exe)
- (deps PrimedIdentifier.vo primed_identifier.t.cpp (source_tree .))
+ (deps primed_identifier.t.cpp primed_identifier.cpp primed_identifier.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} primed_identifier.t.exe primed_identifier.t.cpp primed_identifier.cpp)))
 (rule
  (alias runtest)
  (deps primed_identifier.t.exe)
  (action (run ./primed_identifier.t.exe)))
+(rule
+ (alias runtest)
+ (deps PrimedIdentifier.vo)
+ (action (progn)))

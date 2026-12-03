@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pstring.cpp pstring.h)
+ (deps PString.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pstring.cpp pstring.h)))
+(rule
  (targets pstring.t.exe)
- (deps PString.vo pstring.t.cpp (source_tree .))
+ (deps pstring.t.cpp pstring.cpp pstring.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pstring.t.exe pstring.t.cpp pstring.cpp)))
 (rule
  (alias runtest)
  (deps pstring.t.exe)
  (action (run ./pstring.t.exe)))
+(rule
+ (alias runtest)
+ (deps PString.vo)
+ (action (progn)))

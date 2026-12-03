@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets carrier_holder_before_alias.cpp carrier_holder_before_alias.h)
+ (deps CarrierHolderBeforeAlias.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} carrier_holder_before_alias.cpp carrier_holder_before_alias.h)))
+(rule
  (targets carrier_holder_before_alias.t.exe)
- (deps CarrierHolderBeforeAlias.vo carrier_holder_before_alias.t.cpp (source_tree .))
+ (deps carrier_holder_before_alias.t.cpp carrier_holder_before_alias.cpp carrier_holder_before_alias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} carrier_holder_before_alias.t.exe carrier_holder_before_alias.t.cpp carrier_holder_before_alias.cpp)))
 (rule
  (alias runtest)
  (deps carrier_holder_before_alias.t.exe)
  (action (run ./carrier_holder_before_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps CarrierHolderBeforeAlias.vo)
+ (action (progn)))

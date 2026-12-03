@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_array_conversions.cpp st_array_conversions.h)
+ (deps STArrayConversions.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_array_conversions.cpp st_array_conversions.h)))
+(rule
  (targets st_array_conversions.t.exe)
- (deps STArrayConversions.vo st_array_conversions.t.cpp (source_tree .))
+ (deps st_array_conversions.t.cpp st_array_conversions.cpp st_array_conversions.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_array_conversions.t.exe st_array_conversions.t.cpp st_array_conversions.cpp)))
 (rule
  (alias runtest)
  (deps st_array_conversions.t.exe)
  (action (run ./st_array_conversions.t.exe)))
+(rule
+ (alias runtest)
+ (deps STArrayConversions.vo)
+ (action (progn)))

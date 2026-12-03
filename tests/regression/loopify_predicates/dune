@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_predicates.cpp loopify_predicates.h)
+ (deps LoopifyPredicates.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_predicates.cpp loopify_predicates.h)))
+(rule
  (targets loopify_predicates.t.exe)
- (deps LoopifyPredicates.vo loopify_predicates.t.cpp (source_tree .))
+ (deps loopify_predicates.t.cpp loopify_predicates.cpp loopify_predicates.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_predicates.t.exe loopify_predicates.t.cpp loopify_predicates.cpp)))
 (rule
  (alias runtest)
  (deps loopify_predicates.t.exe)
  (action (run ./loopify_predicates.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyPredicates.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_fix_byref_list_param.cpp let_fix_byref_list_param.h)
+ (deps LetFixByrefListParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_fix_byref_list_param.cpp let_fix_byref_list_param.h)))
+(rule
  (targets let_fix_byref_list_param.t.exe)
- (deps LetFixByrefListParam.vo let_fix_byref_list_param.t.cpp (source_tree .))
+ (deps let_fix_byref_list_param.t.cpp let_fix_byref_list_param.cpp let_fix_byref_list_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_byref_list_param.t.exe let_fix_byref_list_param.t.cpp let_fix_byref_list_param.cpp)))
 (rule
  (alias runtest)
  (deps let_fix_byref_list_param.t.exe)
  (action (run ./let_fix_byref_list_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetFixByrefListParam.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_iter_long_pure_loop.cpp itree_iter_long_pure_loop.h)
+ (deps ItreeIterLongPureLoop.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_iter_long_pure_loop.cpp itree_iter_long_pure_loop.h)))
+(rule
  (targets itree_iter_long_pure_loop.t.exe)
- (deps ItreeIterLongPureLoop.vo itree_iter_long_pure_loop.t.cpp (source_tree .))
+ (deps itree_iter_long_pure_loop.t.cpp itree_iter_long_pure_loop.cpp itree_iter_long_pure_loop.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_iter_long_pure_loop.t.exe itree_iter_long_pure_loop.t.cpp itree_iter_long_pure_loop.cpp)))
 (rule
  (alias runtest)
  (deps itree_iter_long_pure_loop.t.exe)
  (action (run ./itree_iter_long_pure_loop.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeIterLongPureLoop.vo)
+ (action (progn)))

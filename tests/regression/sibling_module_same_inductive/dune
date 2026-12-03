@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sibling_module_same_inductive.cpp sibling_module_same_inductive.h)
+ (deps SiblingModuleSameInductive.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sibling_module_same_inductive.cpp sibling_module_same_inductive.h)))
+(rule
  (targets sibling_module_same_inductive.t.exe)
- (deps SiblingModuleSameInductive.vo sibling_module_same_inductive.t.cpp (source_tree .))
+ (deps sibling_module_same_inductive.t.cpp sibling_module_same_inductive.cpp sibling_module_same_inductive.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sibling_module_same_inductive.t.exe sibling_module_same_inductive.t.cpp sibling_module_same_inductive.cpp)))
 (rule
  (alias runtest)
  (deps sibling_module_same_inductive.t.exe)
  (action (run ./sibling_module_same_inductive.t.exe)))
+(rule
+ (alias runtest)
+ (deps SiblingModuleSameInductive.vo)
+ (action (progn)))

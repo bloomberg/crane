@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets accum_closure_capture.cpp accum_closure_capture.h)
+ (deps AccumClosureCapture.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} accum_closure_capture.cpp accum_closure_capture.h)))
+(rule
  (targets accum_closure_capture.t.exe)
- (deps AccumClosureCapture.vo accum_closure_capture.t.cpp (source_tree .))
+ (deps accum_closure_capture.t.cpp accum_closure_capture.cpp accum_closure_capture.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} accum_closure_capture.t.exe accum_closure_capture.t.cpp accum_closure_capture.cpp)))
 (rule
  (alias runtest)
  (deps accum_closure_capture.t.exe)
  (action (run ./accum_closure_capture.t.exe)))
+(rule
+ (alias runtest)
+ (deps AccumClosureCapture.vo)
+ (action (progn)))

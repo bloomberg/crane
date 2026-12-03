@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets graph.cpp graph.h)
+ (deps Graph.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} graph.cpp graph.h)))
+(rule
  (targets graph.t.exe)
- (deps Graph.vo graph.t.cpp (source_tree .))
+ (deps graph.t.cpp graph.cpp graph.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} graph.t.exe graph.t.cpp graph.cpp)))
 (rule
  (alias runtest)
  (deps graph.t.exe)
  (action (run ./graph.t.exe)))
+(rule
+ (alias runtest)
+ (deps Graph.vo)
+ (action (progn)))

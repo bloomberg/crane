@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_modutil_poly_fix.cpp todo_modutil_poly_fix.h)
+ (deps TodoModutilPolyFix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_modutil_poly_fix.cpp todo_modutil_poly_fix.h)))
+(rule
  (targets todo_modutil_poly_fix.t.exe)
- (deps TodoModutilPolyFix.vo todo_modutil_poly_fix.t.cpp (source_tree .))
+ (deps todo_modutil_poly_fix.t.cpp todo_modutil_poly_fix.cpp todo_modutil_poly_fix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_modutil_poly_fix.t.exe todo_modutil_poly_fix.t.cpp todo_modutil_poly_fix.cpp)))
 (rule
  (alias runtest)
  (deps todo_modutil_poly_fix.t.exe)
  (action (run ./todo_modutil_poly_fix.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoModutilPolyFix.vo)
+ (action (progn)))

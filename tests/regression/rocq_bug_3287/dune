@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rocq_bug_3287.cpp rocq_bug_3287.h)
+ (deps RocqBug3287.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rocq_bug_3287.cpp rocq_bug_3287.h)))
+(rule
  (targets rocq_bug_3287.t.exe)
- (deps RocqBug3287.vo rocq_bug_3287.t.cpp (source_tree .))
+ (deps rocq_bug_3287.t.cpp rocq_bug_3287.cpp rocq_bug_3287.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rocq_bug_3287.t.exe rocq_bug_3287.t.cpp rocq_bug_3287.cpp)))
 (rule
  (alias runtest)
  (deps rocq_bug_3287.t.exe)
  (action (run ./rocq_bug_3287.t.exe)))
+(rule
+ (alias runtest)
+ (deps RocqBug3287.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets stm_hash_map_bde.cpp stm_hash_map_bde.h)
+ (deps STMHashMap.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} stm_hash_map_bde.cpp stm_hash_map_bde.h)))
+(rule
  (targets stm_hash_map_bde.t.exe)
- (deps STMHashMap.vo stm_hash_map_bde.t.cpp (source_tree .))
+ (deps stm_hash_map_bde.t.cpp stm_hash_map_bde.cpp stm_hash_map_bde.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-bde.sh)
  (action
   (run %{project_root}/scripts/compile-bde.sh %{project_root} stm_hash_map_bde.t.exe stm_hash_map_bde.t.cpp stm_hash_map_bde.cpp)))
 (rule
  (alias runtest)
  (deps stm_hash_map_bde.t.exe)
  (action (run ./stm_hash_map_bde.t.exe)))
+(rule
+ (alias runtest)
+ (deps STMHashMap.vo)
+ (action (progn)))

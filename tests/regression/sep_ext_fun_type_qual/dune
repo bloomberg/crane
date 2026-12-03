@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets SepExtFunTypeQual.cpp SepExtFunTypeQual.h)
+ (deps SepExtFunTypeQual.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} SepExtFunTypeQual.cpp SepExtFunTypeQual.h)))
+(rule
  (targets sep_ext_fun_type_qual.t.exe)
- (deps SepExtFunTypeQual.vo sep_ext_fun_type_qual.t.cpp (source_tree .))
+ (deps sep_ext_fun_type_qual.t.cpp SepExtFunTypeQual.cpp SepExtFunTypeQual.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_fun_type_qual.t.exe sep_ext_fun_type_qual.t.cpp SepExtFunTypeQual.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_fun_type_qual.t.exe)
  (action (run ./sep_ext_fun_type_qual.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtFunTypeQual.vo)
+ (action (progn)))

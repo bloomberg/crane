@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets string_cat_max_length.cpp string_cat_max_length.h)
+ (deps StringCatMaxLength.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} string_cat_max_length.cpp string_cat_max_length.h)))
+(rule
  (targets string_cat_max_length.t.exe)
- (deps StringCatMaxLength.vo string_cat_max_length.t.cpp (source_tree .))
+ (deps string_cat_max_length.t.cpp string_cat_max_length.cpp string_cat_max_length.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} string_cat_max_length.t.exe string_cat_max_length.t.cpp string_cat_max_length.cpp)))
 (rule
  (alias runtest)
  (deps string_cat_max_length.t.exe)
  (action (run ./string_cat_max_length.t.exe)))
+(rule
+ (alias runtest)
+ (deps StringCatMaxLength.vo)
+ (action (progn)))

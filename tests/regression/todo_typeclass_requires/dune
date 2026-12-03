@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_typeclass_requires.cpp todo_typeclass_requires.h)
+ (deps TodoTypeclassRequires.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_typeclass_requires.cpp todo_typeclass_requires.h)))
+(rule
  (targets todo_typeclass_requires.t.exe)
- (deps TodoTypeclassRequires.vo todo_typeclass_requires.t.cpp (source_tree .))
+ (deps todo_typeclass_requires.t.cpp todo_typeclass_requires.cpp todo_typeclass_requires.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_typeclass_requires.t.exe todo_typeclass_requires.t.cpp todo_typeclass_requires.cpp)))
 (rule
  (alias runtest)
  (deps todo_typeclass_requires.t.exe)
  (action (run ./todo_typeclass_requires.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoTypeclassRequires.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets double_option_nest.cpp double_option_nest.h)
+ (deps DoubleOptionNest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} double_option_nest.cpp double_option_nest.h)))
+(rule
  (targets double_option_nest.t.exe)
- (deps DoubleOptionNest.vo double_option_nest.t.cpp (source_tree .))
+ (deps double_option_nest.t.cpp double_option_nest.cpp double_option_nest.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} double_option_nest.t.exe double_option_nest.t.cpp double_option_nest.cpp)))
 (rule
  (alias runtest)
  (deps double_option_nest.t.exe)
  (action (run ./double_option_nest.t.exe)))
+(rule
+ (alias runtest)
+ (deps DoubleOptionNest.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_itree_reified.cpp loopify_itree_reified.h)
+ (deps LoopifyItreeReified.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_itree_reified.cpp loopify_itree_reified.h)))
+(rule
  (targets loopify_itree_reified.t.exe)
- (deps LoopifyItreeReified.vo loopify_itree_reified.t.cpp (source_tree .))
+ (deps loopify_itree_reified.t.cpp loopify_itree_reified.cpp loopify_itree_reified.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_itree_reified.t.exe loopify_itree_reified.t.cpp loopify_itree_reified.cpp)))
 (rule
  (alias runtest)
  (deps loopify_itree_reified.t.exe)
  (action (run ./loopify_itree_reified.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyItreeReified.vo)
+ (action (progn)))

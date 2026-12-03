@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets doxygen_docs.cpp doxygen_docs.h)
+ (deps DoxygenDocs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} doxygen_docs.cpp doxygen_docs.h)))
+(rule
  (targets doxygen_docs.t.exe)
- (deps DoxygenDocs.vo doxygen_docs.t.cpp (source_tree .))
+ (deps doxygen_docs.t.cpp doxygen_docs.cpp doxygen_docs.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} doxygen_docs.t.exe doxygen_docs.t.cpp doxygen_docs.cpp)))
 (rule
  (alias runtest)
  (deps doxygen_docs.t.exe)
  (action (run ./doxygen_docs.t.exe)))
+(rule
+ (alias runtest)
+ (deps DoxygenDocs.vo)
+ (action (progn)))

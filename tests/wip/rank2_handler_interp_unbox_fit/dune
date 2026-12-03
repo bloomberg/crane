@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_handler_interp_unbox_fit.cpp rank2_handler_interp_unbox_fit.h)
+ (deps Rank2HandlerInterpUnboxFit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_handler_interp_unbox_fit.cpp rank2_handler_interp_unbox_fit.h)))
+(rule
  (targets rank2_handler_interp_unbox_fit.t.exe)
- (deps Rank2HandlerInterpUnboxFit.vo rank2_handler_interp_unbox_fit.t.cpp (source_tree .))
+ (deps rank2_handler_interp_unbox_fit.t.cpp rank2_handler_interp_unbox_fit.cpp rank2_handler_interp_unbox_fit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_handler_interp_unbox_fit.t.exe rank2_handler_interp_unbox_fit.t.cpp rank2_handler_interp_unbox_fit.cpp)))
 (rule
  (alias runtest)
  (deps rank2_handler_interp_unbox_fit.t.exe)
  (action (run ./rank2_handler_interp_unbox_fit.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2HandlerInterpUnboxFit.vo)
+ (action (progn)))

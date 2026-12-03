@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets collision_child_function_before_constant.cpp collision_child_function_before_constant.h)
+ (deps CollisionChildFunctionBeforeConstant.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} collision_child_function_before_constant.cpp collision_child_function_before_constant.h)))
+(rule
  (targets collision_child_function_before_constant.t.exe)
- (deps CollisionChildFunctionBeforeConstant.vo collision_child_function_before_constant.t.cpp (source_tree .))
+ (deps collision_child_function_before_constant.t.cpp collision_child_function_before_constant.cpp collision_child_function_before_constant.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} collision_child_function_before_constant.t.exe collision_child_function_before_constant.t.cpp collision_child_function_before_constant.cpp)))
 (rule
  (alias runtest)
  (deps collision_child_function_before_constant.t.exe)
  (action (run ./collision_child_function_before_constant.t.exe)))
+(rule
+ (alias runtest)
+ (deps CollisionChildFunctionBeforeConstant.vo)
+ (action (progn)))

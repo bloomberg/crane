@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets empty_inductive_elim.cpp empty_inductive_elim.h)
+ (deps EmptyInductiveElim.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} empty_inductive_elim.cpp empty_inductive_elim.h)))
+(rule
  (targets empty_inductive_elim.t.exe)
- (deps EmptyInductiveElim.vo empty_inductive_elim.t.cpp (source_tree .))
+ (deps empty_inductive_elim.t.cpp empty_inductive_elim.cpp empty_inductive_elim.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} empty_inductive_elim.t.exe empty_inductive_elim.t.cpp empty_inductive_elim.cpp)))
 (rule
  (alias runtest)
  (deps empty_inductive_elim.t.exe)
  (action (run ./empty_inductive_elim.t.exe)))
+(rule
+ (alias runtest)
+ (deps EmptyInductiveElim.vo)
+ (action (progn)))

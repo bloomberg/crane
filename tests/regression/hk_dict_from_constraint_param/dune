@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hk_dict_from_constraint_param.cpp hk_dict_from_constraint_param.h)
+ (deps HkDictFromConstraintParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hk_dict_from_constraint_param.cpp hk_dict_from_constraint_param.h)))
+(rule
  (targets hk_dict_from_constraint_param.t.exe)
- (deps HkDictFromConstraintParam.vo hk_dict_from_constraint_param.t.cpp (source_tree .))
+ (deps hk_dict_from_constraint_param.t.cpp hk_dict_from_constraint_param.cpp hk_dict_from_constraint_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hk_dict_from_constraint_param.t.exe hk_dict_from_constraint_param.t.cpp hk_dict_from_constraint_param.cpp)))
 (rule
  (alias runtest)
  (deps hk_dict_from_constraint_param.t.exe)
  (action (run ./hk_dict_from_constraint_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps HkDictFromConstraintParam.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nullary_unit_effect_dropped.cpp nullary_unit_effect_dropped.h)
+ (deps NullaryUnitEffectDropped.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nullary_unit_effect_dropped.cpp nullary_unit_effect_dropped.h)))
+(rule
  (targets nullary_unit_effect_dropped.t.exe)
- (deps NullaryUnitEffectDropped.vo nullary_unit_effect_dropped.t.cpp (source_tree .))
+ (deps nullary_unit_effect_dropped.t.cpp nullary_unit_effect_dropped.cpp nullary_unit_effect_dropped.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nullary_unit_effect_dropped.t.exe nullary_unit_effect_dropped.t.cpp nullary_unit_effect_dropped.cpp)))
 (rule
  (alias runtest)
  (deps nullary_unit_effect_dropped.t.exe)
  (action (run ./nullary_unit_effect_dropped.t.exe)))
+(rule
+ (alias runtest)
+ (deps NullaryUnitEffectDropped.vo)
+ (action (progn)))

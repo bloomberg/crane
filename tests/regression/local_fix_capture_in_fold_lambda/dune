@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_fix_capture_in_fold_lambda.cpp local_fix_capture_in_fold_lambda.h)
+ (deps LocalFixCaptureInFoldLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_fix_capture_in_fold_lambda.cpp local_fix_capture_in_fold_lambda.h)))
+(rule
  (targets local_fix_capture_in_fold_lambda.t.exe)
- (deps LocalFixCaptureInFoldLambda.vo local_fix_capture_in_fold_lambda.t.cpp (source_tree .))
+ (deps local_fix_capture_in_fold_lambda.t.cpp local_fix_capture_in_fold_lambda.cpp local_fix_capture_in_fold_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_fix_capture_in_fold_lambda.t.exe local_fix_capture_in_fold_lambda.t.cpp local_fix_capture_in_fold_lambda.cpp)))
 (rule
  (alias runtest)
  (deps local_fix_capture_in_fold_lambda.t.exe)
  (action (run ./local_fix_capture_in_fold_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalFixCaptureInFoldLambda.vo)
+ (action (progn)))

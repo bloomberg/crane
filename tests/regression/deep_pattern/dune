@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deep_pattern.cpp deep_pattern.h)
+ (deps DeepPattern.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deep_pattern.cpp deep_pattern.h)))
+(rule
  (targets deep_pattern.t.exe)
- (deps DeepPattern.vo deep_pattern.t.cpp (source_tree .))
+ (deps deep_pattern.t.cpp deep_pattern.cpp deep_pattern.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deep_pattern.t.exe deep_pattern.t.cpp deep_pattern.cpp)))
 (rule
  (alias runtest)
  (deps deep_pattern.t.exe)
  (action (run ./deep_pattern.t.exe)))
+(rule
+ (alias runtest)
+ (deps DeepPattern.vo)
+ (action (progn)))

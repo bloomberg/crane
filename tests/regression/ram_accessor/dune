@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ram_accessor.cpp ram_accessor.h)
+ (deps RamAccessor.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ram_accessor.cpp ram_accessor.h)))
+(rule
  (targets ram_accessor.t.exe)
- (deps RamAccessor.vo ram_accessor.t.cpp (source_tree .))
+ (deps ram_accessor.t.cpp ram_accessor.cpp ram_accessor.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ram_accessor.t.exe ram_accessor.t.cpp ram_accessor.cpp)))
 (rule
  (alias runtest)
  (deps ram_accessor.t.exe)
  (action (run ./ram_accessor.t.exe)))
+(rule
+ (alias runtest)
+ (deps RamAccessor.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_reuse_bool_qualified.cpp loopify_reuse_bool_qualified.h)
+ (deps LoopifyReuseBoolQualified.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_reuse_bool_qualified.cpp loopify_reuse_bool_qualified.h)))
+(rule
  (targets loopify_reuse_bool_qualified.t.exe)
- (deps LoopifyReuseBoolQualified.vo loopify_reuse_bool_qualified.t.cpp (source_tree .))
+ (deps loopify_reuse_bool_qualified.t.cpp loopify_reuse_bool_qualified.cpp loopify_reuse_bool_qualified.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_reuse_bool_qualified.t.exe loopify_reuse_bool_qualified.t.cpp loopify_reuse_bool_qualified.cpp)))
 (rule
  (alias runtest)
  (deps loopify_reuse_bool_qualified.t.exe)
  (action (run ./loopify_reuse_bool_qualified.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyReuseBoolQualified.vo)
+ (action (progn)))

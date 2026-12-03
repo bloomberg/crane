@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets typed_fit_case_argument.cpp typed_fit_case_argument.h)
+ (deps TypedFitCaseArgument.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typed_fit_case_argument.cpp typed_fit_case_argument.h)))
+(rule
  (targets typed_fit_case_argument.t.exe)
- (deps TypedFitCaseArgument.vo typed_fit_case_argument.t.cpp (source_tree .))
+ (deps typed_fit_case_argument.t.cpp typed_fit_case_argument.cpp typed_fit_case_argument.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} typed_fit_case_argument.t.exe typed_fit_case_argument.t.cpp typed_fit_case_argument.cpp)))
 (rule
  (alias runtest)
  (deps typed_fit_case_argument.t.exe)
  (action (run ./typed_fit_case_argument.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypedFitCaseArgument.vo)
+ (action (progn)))

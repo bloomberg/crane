@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_frame_receiver_ptr.cpp loopify_frame_receiver_ptr.h)
+ (deps LoopifyFrameReceiverPtr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_frame_receiver_ptr.cpp loopify_frame_receiver_ptr.h)))
+(rule
  (targets loopify_frame_receiver_ptr.t.exe)
- (deps LoopifyFrameReceiverPtr.vo loopify_frame_receiver_ptr.t.cpp (source_tree .))
+ (deps loopify_frame_receiver_ptr.t.cpp loopify_frame_receiver_ptr.cpp loopify_frame_receiver_ptr.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_frame_receiver_ptr.t.exe loopify_frame_receiver_ptr.t.cpp loopify_frame_receiver_ptr.cpp)))
 (rule
  (alias runtest)
  (deps loopify_frame_receiver_ptr.t.exe)
  (action (run ./loopify_frame_receiver_ptr.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyFrameReceiverPtr.vo)
+ (action (progn)))

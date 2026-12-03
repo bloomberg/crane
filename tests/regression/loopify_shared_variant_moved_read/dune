@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_shared_variant_moved_read.cpp loopify_shared_variant_moved_read.h)
+ (deps LoopifySharedVariantMovedRead.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_shared_variant_moved_read.cpp loopify_shared_variant_moved_read.h)))
+(rule
  (targets loopify_shared_variant_moved_read.t.exe)
- (deps LoopifySharedVariantMovedRead.vo loopify_shared_variant_moved_read.t.cpp (source_tree .))
+ (deps loopify_shared_variant_moved_read.t.cpp loopify_shared_variant_moved_read.cpp loopify_shared_variant_moved_read.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_shared_variant_moved_read.t.exe loopify_shared_variant_moved_read.t.cpp loopify_shared_variant_moved_read.cpp)))
 (rule
  (alias runtest)
  (deps loopify_shared_variant_moved_read.t.exe)
  (action (run ./loopify_shared_variant_moved_read.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifySharedVariantMovedRead.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cofix_unused_param_as_value.cpp cofix_unused_param_as_value.h)
+ (deps CofixUnusedParamAsValue.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cofix_unused_param_as_value.cpp cofix_unused_param_as_value.h)))
+(rule
  (targets cofix_unused_param_as_value.t.exe)
- (deps CofixUnusedParamAsValue.vo cofix_unused_param_as_value.t.cpp (source_tree .))
+ (deps cofix_unused_param_as_value.t.cpp cofix_unused_param_as_value.cpp cofix_unused_param_as_value.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cofix_unused_param_as_value.t.exe cofix_unused_param_as_value.t.cpp cofix_unused_param_as_value.cpp)))
 (rule
  (alias runtest)
  (deps cofix_unused_param_as_value.t.exe)
  (action (run ./cofix_unused_param_as_value.t.exe)))
+(rule
+ (alias runtest)
+ (deps CofixUnusedParamAsValue.vo)
+ (action (progn)))

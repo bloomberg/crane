@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_mapped_inductive_match.cpp alias_mapped_inductive_match.h)
+ (deps AliasMappedInductiveMatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_mapped_inductive_match.cpp alias_mapped_inductive_match.h)))
+(rule
  (targets alias_mapped_inductive_match.t.exe)
- (deps AliasMappedInductiveMatch.vo alias_mapped_inductive_match.t.cpp (source_tree .))
+ (deps alias_mapped_inductive_match.t.cpp alias_mapped_inductive_match.cpp alias_mapped_inductive_match.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} alias_mapped_inductive_match.t.exe alias_mapped_inductive_match.t.cpp alias_mapped_inductive_match.cpp)))
 (rule
  (alias runtest)
  (deps alias_mapped_inductive_match.t.exe)
  (action (run ./alias_mapped_inductive_match.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasMappedInductiveMatch.vo)
+ (action (progn)))

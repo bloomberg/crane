@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets iife_name_clash.cpp iife_name_clash.h)
+ (deps IifeNameClash.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} iife_name_clash.cpp iife_name_clash.h)))
+(rule
  (targets iife_name_clash.t.exe)
- (deps IifeNameClash.vo iife_name_clash.t.cpp (source_tree .))
+ (deps iife_name_clash.t.cpp iife_name_clash.cpp iife_name_clash.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} iife_name_clash.t.exe iife_name_clash.t.cpp iife_name_clash.cpp)))
 (rule
  (alias runtest)
  (deps iife_name_clash.t.exe)
  (action (run ./iife_name_clash.t.exe)))
+(rule
+ (alias runtest)
+ (deps IifeNameClash.vo)
+ (action (progn)))

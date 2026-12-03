@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_move_capture.cpp fix_move_capture.h)
+ (deps FixMoveCapture.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_move_capture.cpp fix_move_capture.h)))
+(rule
  (targets fix_move_capture.t.exe)
- (deps FixMoveCapture.vo fix_move_capture.t.cpp (source_tree .))
+ (deps fix_move_capture.t.cpp fix_move_capture.cpp fix_move_capture.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_move_capture.t.exe fix_move_capture.t.cpp fix_move_capture.cpp)))
 (rule
  (alias runtest)
  (deps fix_move_capture.t.exe)
  (action (run ./fix_move_capture.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixMoveCapture.vo)
+ (action (progn)))

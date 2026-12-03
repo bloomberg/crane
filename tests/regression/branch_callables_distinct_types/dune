@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets branch_callables_distinct_types.cpp branch_callables_distinct_types.h)
+ (deps BranchCallablesDistinctTypes.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} branch_callables_distinct_types.cpp branch_callables_distinct_types.h)))
+(rule
  (targets branch_callables_distinct_types.t.exe)
- (deps BranchCallablesDistinctTypes.vo branch_callables_distinct_types.t.cpp (source_tree .))
+ (deps branch_callables_distinct_types.t.cpp branch_callables_distinct_types.cpp branch_callables_distinct_types.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} branch_callables_distinct_types.t.exe branch_callables_distinct_types.t.cpp branch_callables_distinct_types.cpp)))
 (rule
  (alias runtest)
  (deps branch_callables_distinct_types.t.exe)
  (action (run ./branch_callables_distinct_types.t.exe)))
+(rule
+ (alias runtest)
+ (deps BranchCallablesDistinctTypes.vo)
+ (action (progn)))

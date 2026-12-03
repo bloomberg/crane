@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets add_one.cpp add_one.h)
+ (deps AddOne.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} add_one.cpp add_one.h)))
+(rule
  (targets add_one.t.exe)
- (deps AddOne.vo add_one.t.cpp (source_tree .))
+ (deps add_one.t.cpp add_one.cpp add_one.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} add_one.t.exe add_one.t.cpp add_one.cpp)))
 (rule
  (alias runtest)
  (deps add_one.t.exe)
  (action (run ./add_one.t.exe)))
+(rule
+ (alias runtest)
+ (deps AddOne.vo)
+ (action (progn)))

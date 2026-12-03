@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets numeral_stress.cpp numeral_stress.h)
+ (deps NumeralStress.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} numeral_stress.cpp numeral_stress.h)))
+(rule
  (targets numeral_stress.t.exe)
- (deps NumeralStress.vo numeral_stress.t.cpp (source_tree .))
+ (deps numeral_stress.t.cpp numeral_stress.cpp numeral_stress.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} numeral_stress.t.exe numeral_stress.t.cpp numeral_stress.cpp)))
 (rule
  (alias runtest)
  (deps numeral_stress.t.exe)
  (action (run ./numeral_stress.t.exe)))
+(rule
+ (alias runtest)
+ (deps NumeralStress.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets arena_composite.cpp arena_composite.h)
+ (deps ArenaComposite.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} arena_composite.cpp arena_composite.h)))
+(rule
  (targets arena_composite.t.exe)
- (deps ArenaComposite.vo arena_composite.t.cpp (source_tree .))
+ (deps arena_composite.t.cpp arena_composite.cpp arena_composite.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} arena_composite.t.exe arena_composite.t.cpp arena_composite.cpp)))
 (rule
  (alias runtest)
  (deps arena_composite.t.exe)
  (action (run ./arena_composite.t.exe)))
+(rule
+ (alias runtest)
+ (deps ArenaComposite.vo)
+ (action (progn)))

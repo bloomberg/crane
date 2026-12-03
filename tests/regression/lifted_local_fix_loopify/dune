@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_local_fix_loopify.cpp lifted_local_fix_loopify.h)
+ (deps LiftedLocalFixLoopify.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_local_fix_loopify.cpp lifted_local_fix_loopify.h)))
+(rule
  (targets lifted_local_fix_loopify.t.exe)
- (deps LiftedLocalFixLoopify.vo lifted_local_fix_loopify.t.cpp (source_tree .))
+ (deps lifted_local_fix_loopify.t.cpp lifted_local_fix_loopify.cpp lifted_local_fix_loopify.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_local_fix_loopify.t.exe lifted_local_fix_loopify.t.cpp lifted_local_fix_loopify.cpp)))
 (rule
  (alias runtest)
  (deps lifted_local_fix_loopify.t.exe)
  (action (run ./lifted_local_fix_loopify.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedLocalFixLoopify.vo)
+ (action (progn)))

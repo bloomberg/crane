@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fwd_decl_before_concept.cpp fwd_decl_before_concept.h)
+ (deps Lib.vo Use.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fwd_decl_before_concept.cpp fwd_decl_before_concept.h)))
+(rule
  (targets fwd_decl_before_concept.t.exe)
- (deps Lib.vo fwd_decl_before_concept.t.cpp (source_tree .))
+ (deps fwd_decl_before_concept.t.cpp fwd_decl_before_concept.cpp fwd_decl_before_concept.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fwd_decl_before_concept.t.exe fwd_decl_before_concept.t.cpp fwd_decl_before_concept.cpp)))
 (rule
  (alias runtest)
  (deps fwd_decl_before_concept.t.exe)
  (action (run ./fwd_decl_before_concept.t.exe)))
+(rule
+ (alias runtest)
+ (deps Lib.vo Use.vo)
+ (action (progn)))

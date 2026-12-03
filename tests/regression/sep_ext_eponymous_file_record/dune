@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets CFG.cpp CFG.h Datatypes.cpp Datatypes.h SepExtEponymousFileRecord.cpp SepExtEponymousFileRecord.h)
+ (deps CFG.vo SepExtEponymousFileRecord.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} CFG.cpp CFG.h Datatypes.cpp Datatypes.h SepExtEponymousFileRecord.cpp SepExtEponymousFileRecord.h)))
+(rule
  (targets sep_ext_eponymous_file_record.t.exe)
- (deps CFG.vo SepExtEponymousFileRecord.vo sep_ext_eponymous_file_record.t.cpp (source_tree .))
+ (deps sep_ext_eponymous_file_record.t.cpp CFG.cpp CFG.h Datatypes.cpp Datatypes.h SepExtEponymousFileRecord.cpp SepExtEponymousFileRecord.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_eponymous_file_record.t.exe sep_ext_eponymous_file_record.t.cpp CFG.cpp SepExtEponymousFileRecord.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_eponymous_file_record.t.exe)
  (action (run ./sep_ext_eponymous_file_record.t.exe)))
+(rule
+ (alias runtest)
+ (deps CFG.vo SepExtEponymousFileRecord.vo)
+ (action (progn)))

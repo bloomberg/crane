@@ -6,9 +6,9 @@
     0 = 1) : nat := False_rect _ ...] is declared [static uint64_t
     absurd_nat();] -- a body that throws keeps a nullary function -- but
     its use, with the proof argument erased, names it as a constant:
-    "incompatible operand types ('uint64_t (*)()' and 'unsigned long
-    long')", and for a [list] result, "base of member reference is a
-    function".  A proof-only definition with an ordinary body becomes a
+    "incompatible operand types" (a function pointer against
+    [unsigned long long]), and for a [list] result, "base of member
+    reference is a function".  A proof-only definition with an ordinary body becomes a
     constant and works. *)
 
 From Stdlib Require Import List PeanoNat.

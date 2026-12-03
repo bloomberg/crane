@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets vis_cont_type.cpp vis_cont_type.h)
+ (deps VisContType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} vis_cont_type.cpp vis_cont_type.h)))
+(rule
  (targets vis_cont_type.t.exe)
- (deps VisContType.vo vis_cont_type.t.cpp (source_tree .))
+ (deps vis_cont_type.t.cpp vis_cont_type.cpp vis_cont_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} vis_cont_type.t.exe vis_cont_type.t.cpp vis_cont_type.cpp)))
 (rule
  (alias runtest)
  (deps vis_cont_type.t.exe)
  (action (run ./vis_cont_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps VisContType.vo)
+ (action (progn)))

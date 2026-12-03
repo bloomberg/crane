@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets enum_after_use.cpp enum_after_use.h)
+ (deps EnumAfterUse.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} enum_after_use.cpp enum_after_use.h)))
+(rule
  (targets enum_after_use.t.exe)
- (deps EnumAfterUse.vo enum_after_use.t.cpp (source_tree .))
+ (deps enum_after_use.t.cpp enum_after_use.cpp enum_after_use.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} enum_after_use.t.exe enum_after_use.t.cpp enum_after_use.cpp)))
 (rule
  (alias runtest)
  (deps enum_after_use.t.exe)
  (action (run ./enum_after_use.t.exe)))
+(rule
+ (alias runtest)
+ (deps EnumAfterUse.vo)
+ (action (progn)))

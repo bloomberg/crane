@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mutual_coind.cpp mutual_coind.h)
+ (deps MutualCoind.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mutual_coind.cpp mutual_coind.h)))
+(rule
  (targets mutual_coind.t.exe)
- (deps MutualCoind.vo mutual_coind.t.cpp (source_tree .))
+ (deps mutual_coind.t.cpp mutual_coind.cpp mutual_coind.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_coind.t.exe mutual_coind.t.cpp mutual_coind.cpp)))
 (rule
  (alias runtest)
  (deps mutual_coind.t.exe)
  (action (run ./mutual_coind.t.exe)))
+(rule
+ (alias runtest)
+ (deps MutualCoind.vo)
+ (action (progn)))

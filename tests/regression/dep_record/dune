@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dep_record.cpp dep_record.h)
+ (deps DepRecord.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dep_record.cpp dep_record.h)))
+(rule
  (targets dep_record.t.exe)
- (deps DepRecord.vo dep_record.t.cpp (source_tree .))
+ (deps dep_record.t.cpp dep_record.cpp dep_record.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dep_record.t.exe dep_record.t.cpp dep_record.cpp)))
 (rule
  (alias runtest)
  (deps dep_record.t.exe)
  (action (run ./dep_record.t.exe)))
+(rule
+ (alias runtest)
+ (deps DepRecord.vo)
+ (action (progn)))

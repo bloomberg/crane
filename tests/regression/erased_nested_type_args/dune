@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_nested_type_args.cpp erased_nested_type_args.h instance_in_record_literal.cpp instance_in_record_literal.h)
+ (deps ErasedNestedTypeArgs.vo InstanceInRecordLiteral.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_nested_type_args.cpp erased_nested_type_args.h instance_in_record_literal.cpp instance_in_record_literal.h)))
+(rule
  (targets erased_nested_type_args.t.exe)
- (deps ErasedNestedTypeArgs.vo erased_nested_type_args.t.cpp (source_tree .))
+ (deps erased_nested_type_args.t.cpp erased_nested_type_args.cpp erased_nested_type_args.h instance_in_record_literal.cpp instance_in_record_literal.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_nested_type_args.t.exe erased_nested_type_args.t.cpp erased_nested_type_args.cpp instance_in_record_literal.cpp)))
 (rule
  (alias runtest)
  (deps erased_nested_type_args.t.exe)
  (action (run ./erased_nested_type_args.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedNestedTypeArgs.vo InstanceInRecordLiteral.vo)
+ (action (progn)))

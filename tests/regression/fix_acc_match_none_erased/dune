@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_acc_match_none_erased.cpp fix_acc_match_none_erased.h)
+ (deps FixAccMatchNoneErased.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_acc_match_none_erased.cpp fix_acc_match_none_erased.h)))
+(rule
  (targets fix_acc_match_none_erased.t.exe)
- (deps FixAccMatchNoneErased.vo fix_acc_match_none_erased.t.cpp (source_tree .))
+ (deps fix_acc_match_none_erased.t.cpp fix_acc_match_none_erased.cpp fix_acc_match_none_erased.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_acc_match_none_erased.t.exe fix_acc_match_none_erased.t.cpp fix_acc_match_none_erased.cpp)))
 (rule
  (alias runtest)
  (deps fix_acc_match_none_erased.t.exe)
  (action (run ./fix_acc_match_none_erased.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixAccMatchNoneErased.vo)
+ (action (progn)))

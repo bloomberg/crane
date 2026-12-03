@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets class_method_partial_app.cpp class_method_partial_app.h)
+ (deps ClassMethodPartialApp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} class_method_partial_app.cpp class_method_partial_app.h)))
+(rule
  (targets class_method_partial_app.t.exe)
- (deps ClassMethodPartialApp.vo class_method_partial_app.t.cpp (source_tree .))
+ (deps class_method_partial_app.t.cpp class_method_partial_app.cpp class_method_partial_app.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} class_method_partial_app.t.exe class_method_partial_app.t.cpp class_method_partial_app.cpp)))
 (rule
  (alias runtest)
  (deps class_method_partial_app.t.exe)
  (action (run ./class_method_partial_app.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClassMethodPartialApp.vo)
+ (action (progn)))

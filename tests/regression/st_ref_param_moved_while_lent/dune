@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_ref_param_moved_while_lent.cpp st_ref_param_moved_while_lent.h)
+ (deps STRefParamMovedWhileLent.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_ref_param_moved_while_lent.cpp st_ref_param_moved_while_lent.h)))
+(rule
  (targets st_ref_param_moved_while_lent.t.exe)
- (deps STRefParamMovedWhileLent.vo st_ref_param_moved_while_lent.t.cpp (source_tree .))
+ (deps st_ref_param_moved_while_lent.t.cpp st_ref_param_moved_while_lent.cpp st_ref_param_moved_while_lent.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_ref_param_moved_while_lent.t.exe st_ref_param_moved_while_lent.t.cpp st_ref_param_moved_while_lent.cpp)))
 (rule
  (alias runtest)
  (deps st_ref_param_moved_while_lent.t.exe)
  (action (run ./st_ref_param_moved_while_lent.t.exe)))
+(rule
+ (alias runtest)
+ (deps STRefParamMovedWhileLent.vo)
+ (action (progn)))

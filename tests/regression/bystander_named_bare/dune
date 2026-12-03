@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bystander_named_bare.cpp bystander_named_bare.h)
+ (deps AstLib.vo Coll.vo MkTbl.vo Ord.vo Rid.vo User.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bystander_named_bare.cpp bystander_named_bare.h)))
+(rule
  (targets bystander_named_bare.t.exe)
- (deps AstLib.vo bystander_named_bare.t.cpp (source_tree .))
+ (deps bystander_named_bare.t.cpp bystander_named_bare.cpp bystander_named_bare.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bystander_named_bare.t.exe bystander_named_bare.t.cpp bystander_named_bare.cpp)))
 (rule
  (alias runtest)
  (deps bystander_named_bare.t.exe)
  (action (run ./bystander_named_bare.t.exe)))
+(rule
+ (alias runtest)
+ (deps AstLib.vo Coll.vo MkTbl.vo Ord.vo Rid.vo User.vo)
+ (action (progn)))

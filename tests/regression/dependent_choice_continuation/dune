@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dependent_choice_continuation.cpp dependent_choice_continuation.h)
+ (deps DependentChoiceContinuation.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dependent_choice_continuation.cpp dependent_choice_continuation.h)))
+(rule
  (targets dependent_choice_continuation.t.exe)
- (deps DependentChoiceContinuation.vo dependent_choice_continuation.t.cpp (source_tree .))
+ (deps dependent_choice_continuation.t.cpp dependent_choice_continuation.cpp dependent_choice_continuation.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_choice_continuation.t.exe dependent_choice_continuation.t.cpp dependent_choice_continuation.cpp)))
 (rule
  (alias runtest)
  (deps dependent_choice_continuation.t.exe)
  (action (run ./dependent_choice_continuation.t.exe)))
+(rule
+ (alias runtest)
+ (deps DependentChoiceContinuation.vo)
+ (action (progn)))

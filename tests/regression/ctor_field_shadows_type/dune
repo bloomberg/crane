@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ctor_field_shadows_type.cpp ctor_field_shadows_type.h)
+ (deps CtorFieldShadowsType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ctor_field_shadows_type.cpp ctor_field_shadows_type.h)))
+(rule
  (targets ctor_field_shadows_type.t.exe)
- (deps CtorFieldShadowsType.vo ctor_field_shadows_type.t.cpp (source_tree .))
+ (deps ctor_field_shadows_type.t.cpp ctor_field_shadows_type.cpp ctor_field_shadows_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ctor_field_shadows_type.t.exe ctor_field_shadows_type.t.cpp ctor_field_shadows_type.cpp)))
 (rule
  (alias runtest)
  (deps ctor_field_shadows_type.t.exe)
  (action (run ./ctor_field_shadows_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps CtorFieldShadowsType.vo)
+ (action (progn)))

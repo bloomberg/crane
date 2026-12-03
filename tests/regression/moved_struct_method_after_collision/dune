@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets moved_struct_method_after_collision.cpp moved_struct_method_after_collision.h)
+ (deps MovedStructMethodAfterCollision.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} moved_struct_method_after_collision.cpp moved_struct_method_after_collision.h)))
+(rule
  (targets moved_struct_method_after_collision.t.exe)
- (deps MovedStructMethodAfterCollision.vo moved_struct_method_after_collision.t.cpp (source_tree .))
+ (deps moved_struct_method_after_collision.t.cpp moved_struct_method_after_collision.cpp moved_struct_method_after_collision.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} moved_struct_method_after_collision.t.exe moved_struct_method_after_collision.t.cpp moved_struct_method_after_collision.cpp)))
 (rule
  (alias runtest)
  (deps moved_struct_method_after_collision.t.exe)
  (action (run ./moved_struct_method_after_collision.t.exe)))
+(rule
+ (alias runtest)
+ (deps MovedStructMethodAfterCollision.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sort.cpp sort.h)
+ (deps Sort.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sort.cpp sort.h)))
+(rule
  (targets sort.t.exe)
- (deps Sort.vo sort.t.cpp (source_tree .))
+ (deps sort.t.cpp sort.cpp sort.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sort.t.exe sort.t.cpp sort.cpp)))
 (rule
  (alias runtest)
  (deps sort.t.exe)
  (action (run ./sort.t.exe)))
+(rule
+ (alias runtest)
+ (deps Sort.vo)
+ (action (progn)))

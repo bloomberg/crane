@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets callable_crossing_matrix.cpp callable_crossing_matrix.h)
+ (deps CallableCrossingMatrix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} callable_crossing_matrix.cpp callable_crossing_matrix.h)))
+(rule
  (targets callable_crossing_matrix.t.exe)
- (deps CallableCrossingMatrix.vo callable_crossing_matrix.t.cpp (source_tree .))
+ (deps callable_crossing_matrix.t.cpp callable_crossing_matrix.cpp callable_crossing_matrix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} callable_crossing_matrix.t.exe callable_crossing_matrix.t.cpp callable_crossing_matrix.cpp)))
 (rule
  (alias runtest)
  (deps callable_crossing_matrix.t.exe)
  (action (run ./callable_crossing_matrix.t.exe)))
+(rule
+ (alias runtest)
+ (deps CallableCrossingMatrix.vo)
+ (action (progn)))

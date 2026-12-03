@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets string_match.cpp string_match.h)
+ (deps StringMatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} string_match.cpp string_match.h)))
+(rule
  (targets string_match.t.exe)
- (deps StringMatch.vo string_match.t.cpp (source_tree .))
+ (deps string_match.t.cpp string_match.cpp string_match.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} string_match.t.exe string_match.t.cpp string_match.cpp)))
 (rule
  (alias runtest)
  (deps string_match.t.exe)
  (action (run ./string_match.t.exe)))
+(rule
+ (alias runtest)
+ (deps StringMatch.vo)
+ (action (progn)))

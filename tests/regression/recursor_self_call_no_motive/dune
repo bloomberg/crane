@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets recursor_self_call_no_motive.cpp recursor_self_call_no_motive.h)
+ (deps RecursorSelfCallNoMotive.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} recursor_self_call_no_motive.cpp recursor_self_call_no_motive.h)))
+(rule
  (targets recursor_self_call_no_motive.t.exe)
- (deps RecursorSelfCallNoMotive.vo recursor_self_call_no_motive.t.cpp (source_tree .))
+ (deps recursor_self_call_no_motive.t.cpp recursor_self_call_no_motive.cpp recursor_self_call_no_motive.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} recursor_self_call_no_motive.t.exe recursor_self_call_no_motive.t.cpp recursor_self_call_no_motive.cpp)))
 (rule
  (alias runtest)
  (deps recursor_self_call_no_motive.t.exe)
  (action (run ./recursor_self_call_no_motive.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecursorSelfCallNoMotive.vo)
+ (action (progn)))

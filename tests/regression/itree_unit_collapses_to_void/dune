@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_unit_collapses_to_void.cpp itree_unit_collapses_to_void.h)
+ (deps ItreeUnitCollapsesToVoid.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_unit_collapses_to_void.cpp itree_unit_collapses_to_void.h)))
+(rule
  (targets itree_unit_collapses_to_void.t.exe)
- (deps ItreeUnitCollapsesToVoid.vo itree_unit_collapses_to_void.t.cpp (source_tree .))
+ (deps itree_unit_collapses_to_void.t.cpp itree_unit_collapses_to_void.cpp itree_unit_collapses_to_void.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_unit_collapses_to_void.t.exe itree_unit_collapses_to_void.t.cpp itree_unit_collapses_to_void.cpp)))
 (rule
  (alias runtest)
  (deps itree_unit_collapses_to_void.t.exe)
  (action (run ./itree_unit_collapses_to_void.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeUnitCollapsesToVoid.vo)
+ (action (progn)))

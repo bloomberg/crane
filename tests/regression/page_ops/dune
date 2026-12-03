@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets page_ops.cpp page_ops.h)
+ (deps PageOps.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} page_ops.cpp page_ops.h)))
+(rule
  (targets page_ops.t.exe)
- (deps PageOps.vo page_ops.t.cpp (source_tree .))
+ (deps page_ops.t.cpp page_ops.cpp page_ops.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} page_ops.t.exe page_ops.t.cpp page_ops.cpp)))
 (rule
  (alias runtest)
  (deps page_ops.t.exe)
  (action (run ./page_ops.t.exe)))
+(rule
+ (alias runtest)
+ (deps PageOps.vo)
+ (action (progn)))

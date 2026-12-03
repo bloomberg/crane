@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets polymorphic_value_eta_arity.cpp polymorphic_value_eta_arity.h)
+ (deps PolymorphicValueEtaArity.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} polymorphic_value_eta_arity.cpp polymorphic_value_eta_arity.h)))
+(rule
  (targets polymorphic_value_eta_arity.t.exe)
- (deps PolymorphicValueEtaArity.vo polymorphic_value_eta_arity.t.cpp (source_tree .))
+ (deps polymorphic_value_eta_arity.t.cpp polymorphic_value_eta_arity.cpp polymorphic_value_eta_arity.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} polymorphic_value_eta_arity.t.exe polymorphic_value_eta_arity.t.cpp polymorphic_value_eta_arity.cpp)))
 (rule
  (alias runtest)
  (deps polymorphic_value_eta_arity.t.exe)
  (action (run ./polymorphic_value_eta_arity.t.exe)))
+(rule
+ (alias runtest)
+ (deps PolymorphicValueEtaArity.vo)
+ (action (progn)))

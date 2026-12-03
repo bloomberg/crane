@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets boxed_list_scrutinee.cpp boxed_list_scrutinee.h)
+ (deps BoxedListScrutinee.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} boxed_list_scrutinee.cpp boxed_list_scrutinee.h)))
+(rule
  (targets boxed_list_scrutinee.t.exe)
- (deps BoxedListScrutinee.vo boxed_list_scrutinee.t.cpp (source_tree .))
+ (deps boxed_list_scrutinee.t.cpp boxed_list_scrutinee.cpp boxed_list_scrutinee.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_list_scrutinee.t.exe boxed_list_scrutinee.t.cpp boxed_list_scrutinee.cpp)))
 (rule
  (alias runtest)
  (deps boxed_list_scrutinee.t.exe)
  (action (run ./boxed_list_scrutinee.t.exe)))
+(rule
+ (alias runtest)
+ (deps BoxedListScrutinee.vo)
+ (action (progn)))

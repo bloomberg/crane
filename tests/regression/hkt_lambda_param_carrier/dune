@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hkt_lambda_param_carrier.cpp hkt_lambda_param_carrier.h)
+ (deps HktLambdaParamCarrier.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hkt_lambda_param_carrier.cpp hkt_lambda_param_carrier.h)))
+(rule
  (targets hkt_lambda_param_carrier.t.exe)
- (deps HktLambdaParamCarrier.vo hkt_lambda_param_carrier.t.cpp (source_tree .))
+ (deps hkt_lambda_param_carrier.t.cpp hkt_lambda_param_carrier.cpp hkt_lambda_param_carrier.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hkt_lambda_param_carrier.t.exe hkt_lambda_param_carrier.t.cpp hkt_lambda_param_carrier.cpp)))
 (rule
  (alias runtest)
  (deps hkt_lambda_param_carrier.t.exe)
  (action (run ./hkt_lambda_param_carrier.t.exe)))
+(rule
+ (alias runtest)
+ (deps HktLambdaParamCarrier.vo)
+ (action (progn)))

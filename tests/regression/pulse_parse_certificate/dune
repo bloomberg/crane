@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pulse_parse_certificate.cpp pulse_parse_certificate.h)
+ (deps PulseParseCertificate.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pulse_parse_certificate.cpp pulse_parse_certificate.h)))
+(rule
  (targets pulse_parse_certificate.t.exe)
- (deps PulseParseCertificate.vo pulse_parse_certificate.t.cpp (source_tree .))
+ (deps pulse_parse_certificate.t.cpp pulse_parse_certificate.cpp pulse_parse_certificate.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pulse_parse_certificate.t.exe pulse_parse_certificate.t.cpp pulse_parse_certificate.cpp)))
 (rule
  (alias runtest)
  (deps pulse_parse_certificate.t.exe)
  (action (run ./pulse_parse_certificate.t.exe)))
+(rule
+ (alias runtest)
+ (deps PulseParseCertificate.vo)
+ (action (progn)))

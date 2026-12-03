@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets primfloat_self_init.cpp primfloat_self_init.h)
+ (deps PrimFloatSelfInit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} primfloat_self_init.cpp primfloat_self_init.h)))
+(rule
  (targets primfloat_self_init.t.exe)
- (deps PrimFloatSelfInit.vo primfloat_self_init.t.cpp (source_tree .))
+ (deps primfloat_self_init.t.cpp primfloat_self_init.cpp primfloat_self_init.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} primfloat_self_init.t.exe primfloat_self_init.t.cpp primfloat_self_init.cpp)))
 (rule
  (alias runtest)
  (deps primfloat_self_init.t.exe)
  (action (run ./primfloat_self_init.t.exe)))
+(rule
+ (alias runtest)
+ (deps PrimFloatSelfInit.vo)
+ (action (progn)))

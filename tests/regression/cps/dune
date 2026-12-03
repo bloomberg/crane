@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cps.cpp cps.h)
+ (deps CPS.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cps.cpp cps.h)))
+(rule
  (targets cps.t.exe)
- (deps CPS.vo cps.t.cpp (source_tree .))
+ (deps cps.t.cpp cps.cpp cps.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cps.t.exe cps.t.cpp cps.cpp)))
 (rule
  (alias runtest)
  (deps cps.t.exe)
  (action (run ./cps.t.exe)))
+(rule
+ (alias runtest)
+ (deps CPS.vo)
+ (action (progn)))

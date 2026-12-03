@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets frame_plan_rebind.cpp frame_plan_rebind.h)
+ (deps FramePlanRebind.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} frame_plan_rebind.cpp frame_plan_rebind.h)))
+(rule
  (targets frame_plan_rebind.t.exe)
- (deps FramePlanRebind.vo frame_plan_rebind.t.cpp (source_tree .))
+ (deps frame_plan_rebind.t.cpp frame_plan_rebind.cpp frame_plan_rebind.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} frame_plan_rebind.t.exe frame_plan_rebind.t.cpp frame_plan_rebind.cpp)))
 (rule
  (alias runtest)
  (deps frame_plan_rebind.t.exe)
  (action (run ./frame_plan_rebind.t.exe)))
+(rule
+ (alias runtest)
+ (deps FramePlanRebind.vo)
+ (action (progn)))

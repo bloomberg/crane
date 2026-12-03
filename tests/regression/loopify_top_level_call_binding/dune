@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_top_level_call_binding.cpp loopify_top_level_call_binding.h)
+ (deps LoopifyTopLevelCallBinding.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_top_level_call_binding.cpp loopify_top_level_call_binding.h)))
+(rule
  (targets loopify_top_level_call_binding.t.exe)
- (deps LoopifyTopLevelCallBinding.vo loopify_top_level_call_binding.t.cpp (source_tree .))
+ (deps loopify_top_level_call_binding.t.cpp loopify_top_level_call_binding.cpp loopify_top_level_call_binding.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_top_level_call_binding.t.exe loopify_top_level_call_binding.t.cpp loopify_top_level_call_binding.cpp)))
 (rule
  (alias runtest)
  (deps loopify_top_level_call_binding.t.exe)
  (action (run ./loopify_top_level_call_binding.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyTopLevelCallBinding.vo)
+ (action (progn)))

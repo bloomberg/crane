@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_let_lambda_polymorphic.cpp lifted_let_lambda_polymorphic.h)
+ (deps LiftedLetLambdaPolymorphic.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_let_lambda_polymorphic.cpp lifted_let_lambda_polymorphic.h)))
+(rule
  (targets lifted_let_lambda_polymorphic.t.exe)
- (deps LiftedLetLambdaPolymorphic.vo lifted_let_lambda_polymorphic.t.cpp (source_tree .))
+ (deps lifted_let_lambda_polymorphic.t.cpp lifted_let_lambda_polymorphic.cpp lifted_let_lambda_polymorphic.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_let_lambda_polymorphic.t.exe lifted_let_lambda_polymorphic.t.cpp lifted_let_lambda_polymorphic.cpp)))
 (rule
  (alias runtest)
  (deps lifted_let_lambda_polymorphic.t.exe)
  (action (run ./lifted_let_lambda_polymorphic.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedLetLambdaPolymorphic.vo)
+ (action (progn)))

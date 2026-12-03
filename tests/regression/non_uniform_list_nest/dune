@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets non_uniform_list_nest.cpp non_uniform_list_nest.h)
+ (deps NonUniformListNest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} non_uniform_list_nest.cpp non_uniform_list_nest.h)))
+(rule
  (targets non_uniform_list_nest.t.exe)
- (deps NonUniformListNest.vo non_uniform_list_nest.t.cpp (source_tree .))
+ (deps non_uniform_list_nest.t.cpp non_uniform_list_nest.cpp non_uniform_list_nest.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} non_uniform_list_nest.t.exe non_uniform_list_nest.t.cpp non_uniform_list_nest.cpp)))
 (rule
  (alias runtest)
  (deps non_uniform_list_nest.t.exe)
  (action (run ./non_uniform_list_nest.t.exe)))
+(rule
+ (alias runtest)
+ (deps NonUniformListNest.vo)
+ (action (progn)))

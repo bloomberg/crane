@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets eq_dec_self_werror.cpp eq_dec_self_werror.h)
+ (deps EqDecSelfWerror.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} eq_dec_self_werror.cpp eq_dec_self_werror.h)))
+(rule
  (targets eq_dec_self_werror.t.exe)
- (deps EqDecSelfWerror.vo eq_dec_self_werror.t.cpp (source_tree .))
+ (deps eq_dec_self_werror.t.cpp eq_dec_self_werror.cpp eq_dec_self_werror.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} eq_dec_self_werror.t.exe eq_dec_self_werror.t.cpp eq_dec_self_werror.cpp)))
 (rule
  (alias runtest)
  (deps eq_dec_self_werror.t.exe)
  (action (run ./eq_dec_self_werror.t.exe)))
+(rule
+ (alias runtest)
+ (deps EqDecSelfWerror.vo)
+ (action (progn)))

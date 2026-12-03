@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets object_model.cpp object_model.h)
+ (deps ObjectModelTests.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} object_model.cpp object_model.h)))
+(rule
  (targets object_model.t.exe)
- (deps ObjectModelTests.vo object_model.t.cpp (source_tree .))
+ (deps object_model.t.cpp object_model.cpp object_model.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} object_model.t.exe object_model.t.cpp object_model.cpp)))
 (rule
  (alias runtest)
  (deps object_model.t.exe)
  (action (run ./object_model.t.exe)))
+(rule
+ (alias runtest)
+ (deps ObjectModelTests.vo)
+ (action (progn)))

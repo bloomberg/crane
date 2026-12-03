@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_rematch_frame_binder.cpp loopify_rematch_frame_binder.h)
+ (deps LoopifyRematchFrameBinder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_rematch_frame_binder.cpp loopify_rematch_frame_binder.h)))
+(rule
  (targets loopify_rematch_frame_binder.t.exe)
- (deps LoopifyRematchFrameBinder.vo loopify_rematch_frame_binder.t.cpp (source_tree .))
+ (deps loopify_rematch_frame_binder.t.cpp loopify_rematch_frame_binder.cpp loopify_rematch_frame_binder.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_rematch_frame_binder.t.exe loopify_rematch_frame_binder.t.cpp loopify_rematch_frame_binder.cpp)))
 (rule
  (alias runtest)
  (deps loopify_rematch_frame_binder.t.exe)
  (action (run ./loopify_rematch_frame_binder.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyRematchFrameBinder.vo)
+ (action (progn)))

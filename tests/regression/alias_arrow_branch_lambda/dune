@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_arrow_branch_lambda.cpp alias_arrow_branch_lambda.h)
+ (deps AliasArrowBranchLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_arrow_branch_lambda.cpp alias_arrow_branch_lambda.h)))
+(rule
  (targets alias_arrow_branch_lambda.t.exe)
- (deps AliasArrowBranchLambda.vo alias_arrow_branch_lambda.t.cpp (source_tree .))
+ (deps alias_arrow_branch_lambda.t.cpp alias_arrow_branch_lambda.cpp alias_arrow_branch_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} alias_arrow_branch_lambda.t.exe alias_arrow_branch_lambda.t.cpp alias_arrow_branch_lambda.cpp)))
 (rule
  (alias runtest)
  (deps alias_arrow_branch_lambda.t.exe)
  (action (run ./alias_arrow_branch_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasArrowBranchLambda.vo)
+ (action (progn)))

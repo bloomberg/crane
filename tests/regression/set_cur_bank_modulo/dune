@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets set_cur_bank_modulo.cpp set_cur_bank_modulo.h)
+ (deps SetCurBankModulo.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} set_cur_bank_modulo.cpp set_cur_bank_modulo.h)))
+(rule
  (targets set_cur_bank_modulo.t.exe)
- (deps SetCurBankModulo.vo set_cur_bank_modulo.t.cpp (source_tree .))
+ (deps set_cur_bank_modulo.t.cpp set_cur_bank_modulo.cpp set_cur_bank_modulo.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} set_cur_bank_modulo.t.exe set_cur_bank_modulo.t.cpp set_cur_bank_modulo.cpp)))
 (rule
  (alias runtest)
  (deps set_cur_bank_modulo.t.exe)
  (action (run ./set_cur_bank_modulo.t.exe)))
+(rule
+ (alias runtest)
+ (deps SetCurBankModulo.vo)
+ (action (progn)))

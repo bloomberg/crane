@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_array_helpers.cpp st_array_helpers.h)
+ (deps STArrayHelpers.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_array_helpers.cpp st_array_helpers.h)))
+(rule
  (targets st_array_helpers.t.exe)
- (deps STArrayHelpers.vo st_array_helpers.t.cpp (source_tree .))
+ (deps st_array_helpers.t.cpp st_array_helpers.cpp st_array_helpers.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_array_helpers.t.exe st_array_helpers.t.cpp st_array_helpers.cpp)))
 (rule
  (alias runtest)
  (deps st_array_helpers.t.exe)
  (action (run ./st_array_helpers.t.exe)))
+(rule
+ (alias runtest)
+ (deps STArrayHelpers.vo)
+ (action (progn)))

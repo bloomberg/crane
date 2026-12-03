@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mrec_fact.cpp mrec_fact.h)
+ (deps MrecFact.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mrec_fact.cpp mrec_fact.h)))
+(rule
  (targets mrec_fact.t.exe)
- (deps MrecFact.vo mrec_fact.t.cpp (source_tree .))
+ (deps mrec_fact.t.cpp mrec_fact.cpp mrec_fact.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mrec_fact.t.exe mrec_fact.t.cpp mrec_fact.cpp)))
 (rule
  (alias runtest)
  (deps mrec_fact.t.exe)
  (action (run ./mrec_fact.t.exe)))
+(rule
+ (alias runtest)
+ (deps MrecFact.vo)
+ (action (progn)))

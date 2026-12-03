@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets module_alias_factory_name.cpp module_alias_factory_name.h)
+ (deps ModuleAliasFactoryName.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} module_alias_factory_name.cpp module_alias_factory_name.h)))
+(rule
  (targets module_alias_factory_name.t.exe)
- (deps ModuleAliasFactoryName.vo module_alias_factory_name.t.cpp (source_tree .))
+ (deps module_alias_factory_name.t.cpp module_alias_factory_name.cpp module_alias_factory_name.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} module_alias_factory_name.t.exe module_alias_factory_name.t.cpp module_alias_factory_name.cpp)))
 (rule
  (alias runtest)
  (deps module_alias_factory_name.t.exe)
  (action (run ./module_alias_factory_name.t.exe)))
+(rule
+ (alias runtest)
+ (deps ModuleAliasFactoryName.vo)
+ (action (progn)))

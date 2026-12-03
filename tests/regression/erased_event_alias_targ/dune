@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_event_alias_targ.cpp erased_event_alias_targ.h)
+ (deps ErasedEventAliasTarg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_event_alias_targ.cpp erased_event_alias_targ.h)))
+(rule
  (targets erased_event_alias_targ.t.exe)
- (deps ErasedEventAliasTarg.vo erased_event_alias_targ.t.cpp (source_tree .))
+ (deps erased_event_alias_targ.t.cpp erased_event_alias_targ.cpp erased_event_alias_targ.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_event_alias_targ.t.exe erased_event_alias_targ.t.cpp erased_event_alias_targ.cpp)))
 (rule
  (alias runtest)
  (deps erased_event_alias_targ.t.exe)
  (action (run ./erased_event_alias_targ.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedEventAliasTarg.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pair_mix_bde.cpp pair_mix_bde.h)
+ (deps PairMixBde.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pair_mix_bde.cpp pair_mix_bde.h)))
+(rule
  (targets pair_mix_bde.t.exe)
- (deps PairMixBde.vo pair_mix_bde.t.cpp (source_tree .))
+ (deps pair_mix_bde.t.cpp pair_mix_bde.cpp pair_mix_bde.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-bde.sh)
  (action
   (run %{project_root}/scripts/compile-bde.sh %{project_root} pair_mix_bde.t.exe pair_mix_bde.t.cpp pair_mix_bde.cpp)))
 (rule
  (alias runtest)
  (deps pair_mix_bde.t.exe)
  (action (run ./pair_mix_bde.t.exe)))
+(rule
+ (alias runtest)
+ (deps PairMixBde.vo)
+ (action (progn)))

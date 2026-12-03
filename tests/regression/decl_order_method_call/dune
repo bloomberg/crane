@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets decl_order_method_call.cpp decl_order_method_call.h)
+ (deps DeclOrderMethodCall.vo Regs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} decl_order_method_call.cpp decl_order_method_call.h)))
+(rule
  (targets decl_order_method_call.t.exe)
- (deps DeclOrderMethodCall.vo decl_order_method_call.t.cpp (source_tree .))
+ (deps decl_order_method_call.t.cpp decl_order_method_call.cpp decl_order_method_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} decl_order_method_call.t.exe decl_order_method_call.t.cpp decl_order_method_call.cpp)))
 (rule
  (alias runtest)
  (deps decl_order_method_call.t.exe)
  (action (run ./decl_order_method_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps DeclOrderMethodCall.vo Regs.vo)
+ (action (progn)))

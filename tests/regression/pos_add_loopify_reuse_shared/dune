@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pos_add_loopify_reuse_shared.cpp pos_add_loopify_reuse_shared.h)
+ (deps PosAddLoopifyReuseShared.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pos_add_loopify_reuse_shared.cpp pos_add_loopify_reuse_shared.h)))
+(rule
  (targets pos_add_loopify_reuse_shared.t.exe)
- (deps PosAddLoopifyReuseShared.vo pos_add_loopify_reuse_shared.t.cpp (source_tree .))
+ (deps pos_add_loopify_reuse_shared.t.cpp pos_add_loopify_reuse_shared.cpp pos_add_loopify_reuse_shared.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pos_add_loopify_reuse_shared.t.exe pos_add_loopify_reuse_shared.t.cpp pos_add_loopify_reuse_shared.cpp)))
 (rule
  (alias runtest)
  (deps pos_add_loopify_reuse_shared.t.exe)
  (action (run ./pos_add_loopify_reuse_shared.t.exe)))
+(rule
+ (alias runtest)
+ (deps PosAddLoopifyReuseShared.vo)
+ (action (progn)))

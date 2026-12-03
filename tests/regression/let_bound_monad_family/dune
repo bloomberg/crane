@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_bound_monad_family.cpp let_bound_monad_family.h)
+ (deps LetBoundMonadFamily.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_bound_monad_family.cpp let_bound_monad_family.h)))
+(rule
  (targets let_bound_monad_family.t.exe)
- (deps LetBoundMonadFamily.vo let_bound_monad_family.t.cpp (source_tree .))
+ (deps let_bound_monad_family.t.cpp let_bound_monad_family.cpp let_bound_monad_family.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_bound_monad_family.t.exe let_bound_monad_family.t.cpp let_bound_monad_family.cpp)))
 (rule
  (alias runtest)
  (deps let_bound_monad_family.t.exe)
  (action (run ./let_bound_monad_family.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetBoundMonadFamily.vo)
+ (action (progn)))

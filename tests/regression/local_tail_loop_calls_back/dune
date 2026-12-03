@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_tail_loop_calls_back.cpp local_tail_loop_calls_back.h)
+ (deps LocalTailLoopCallsBack.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_tail_loop_calls_back.cpp local_tail_loop_calls_back.h)))
+(rule
  (targets local_tail_loop_calls_back.t.exe)
- (deps LocalTailLoopCallsBack.vo local_tail_loop_calls_back.t.cpp (source_tree .))
+ (deps local_tail_loop_calls_back.t.cpp local_tail_loop_calls_back.cpp local_tail_loop_calls_back.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_tail_loop_calls_back.t.exe local_tail_loop_calls_back.t.cpp local_tail_loop_calls_back.cpp)))
 (rule
  (alias runtest)
  (deps local_tail_loop_calls_back.t.exe)
  (action (run ./local_tail_loop_calls_back.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalTailLoopCallsBack.vo)
+ (action (progn)))

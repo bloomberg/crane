@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_local_fix_result_cast.cpp lifted_local_fix_result_cast.h)
+ (deps LiftedLocalFixResultCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_local_fix_result_cast.cpp lifted_local_fix_result_cast.h)))
+(rule
  (targets lifted_local_fix_result_cast.t.exe)
- (deps LiftedLocalFixResultCast.vo lifted_local_fix_result_cast.t.cpp (source_tree .))
+ (deps lifted_local_fix_result_cast.t.cpp lifted_local_fix_result_cast.cpp lifted_local_fix_result_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_local_fix_result_cast.t.exe lifted_local_fix_result_cast.t.cpp lifted_local_fix_result_cast.cpp)))
 (rule
  (alias runtest)
  (deps lifted_local_fix_result_cast.t.exe)
  (action (run ./lifted_local_fix_result_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedLocalFixResultCast.vo)
+ (action (progn)))

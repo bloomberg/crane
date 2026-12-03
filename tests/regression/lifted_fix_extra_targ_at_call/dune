@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_fix_extra_targ_at_call.cpp lifted_fix_extra_targ_at_call.h)
+ (deps LiftedFixExtraTargAtCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_fix_extra_targ_at_call.cpp lifted_fix_extra_targ_at_call.h)))
+(rule
  (targets lifted_fix_extra_targ_at_call.t.exe)
- (deps LiftedFixExtraTargAtCall.vo lifted_fix_extra_targ_at_call.t.cpp (source_tree .))
+ (deps lifted_fix_extra_targ_at_call.t.cpp lifted_fix_extra_targ_at_call.cpp lifted_fix_extra_targ_at_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_fix_extra_targ_at_call.t.exe lifted_fix_extra_targ_at_call.t.cpp lifted_fix_extra_targ_at_call.cpp)))
 (rule
  (alias runtest)
  (deps lifted_fix_extra_targ_at_call.t.exe)
  (action (run ./lifted_fix_extra_targ_at_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedFixExtraTargAtCall.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets value_type_match_fix.cpp value_type_match_fix.h)
+ (deps ValueTypeMatchFix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} value_type_match_fix.cpp value_type_match_fix.h)))
+(rule
  (targets value_type_match_fix.t.exe)
- (deps ValueTypeMatchFix.vo value_type_match_fix.t.cpp (source_tree .))
+ (deps value_type_match_fix.t.cpp value_type_match_fix.cpp value_type_match_fix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} value_type_match_fix.t.exe value_type_match_fix.t.cpp value_type_match_fix.cpp)))
 (rule
  (alias runtest)
  (deps value_type_match_fix.t.exe)
  (action (run ./value_type_match_fix.t.exe)))
+(rule
+ (alias runtest)
+ (deps ValueTypeMatchFix.vo)
+ (action (progn)))

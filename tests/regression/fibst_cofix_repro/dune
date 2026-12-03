@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fibst_cofix_repro.cpp fibst_cofix_repro.h)
+ (deps FibstCofixRepro.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fibst_cofix_repro.cpp fibst_cofix_repro.h)))
+(rule
  (targets fibst_cofix_repro.t.exe)
- (deps FibstCofixRepro.vo fibst_cofix_repro.t.cpp (source_tree .))
+ (deps fibst_cofix_repro.t.cpp fibst_cofix_repro.cpp fibst_cofix_repro.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fibst_cofix_repro.t.exe fibst_cofix_repro.t.cpp fibst_cofix_repro.cpp)))
 (rule
  (alias runtest)
  (deps fibst_cofix_repro.t.exe)
  (action (run ./fibst_cofix_repro.t.exe)))
+(rule
+ (alias runtest)
+ (deps FibstCofixRepro.vo)
+ (action (progn)))

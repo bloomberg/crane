@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets case_of_case_result_type.cpp case_of_case_result_type.h)
+ (deps CaseOfCaseResultType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} case_of_case_result_type.cpp case_of_case_result_type.h)))
+(rule
  (targets case_of_case_result_type.t.exe)
- (deps CaseOfCaseResultType.vo case_of_case_result_type.t.cpp (source_tree .))
+ (deps case_of_case_result_type.t.cpp case_of_case_result_type.cpp case_of_case_result_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} case_of_case_result_type.t.exe case_of_case_result_type.t.cpp case_of_case_result_type.cpp)))
 (rule
  (alias runtest)
  (deps case_of_case_result_type.t.exe)
  (action (run ./case_of_case_result_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps CaseOfCaseResultType.vo)
+ (action (progn)))

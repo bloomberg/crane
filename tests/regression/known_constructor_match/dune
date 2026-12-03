@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets known_constructor_match.cpp known_constructor_match.h)
+ (deps KnownConstructorMatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} known_constructor_match.cpp known_constructor_match.h)))
+(rule
  (targets known_constructor_match.t.exe)
- (deps KnownConstructorMatch.vo known_constructor_match.t.cpp (source_tree .))
+ (deps known_constructor_match.t.cpp known_constructor_match.cpp known_constructor_match.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} known_constructor_match.t.exe known_constructor_match.t.cpp known_constructor_match.cpp)))
 (rule
  (alias runtest)
  (deps known_constructor_match.t.exe)
  (action (run ./known_constructor_match.t.exe)))
+(rule
+ (alias runtest)
+ (deps KnownConstructorMatch.vo)
+ (action (progn)))

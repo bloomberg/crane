@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sig_parameter_le_precondition.cpp sig_parameter_le_precondition.h)
+ (deps SigParameterLePrecondition.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sig_parameter_le_precondition.cpp sig_parameter_le_precondition.h)))
+(rule
  (targets sig_parameter_le_precondition.t.exe)
- (deps SigParameterLePrecondition.vo sig_parameter_le_precondition.t.cpp (source_tree .))
+ (deps sig_parameter_le_precondition.t.cpp sig_parameter_le_precondition.cpp sig_parameter_le_precondition.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sig_parameter_le_precondition.t.exe sig_parameter_le_precondition.t.cpp sig_parameter_le_precondition.cpp)))
 (rule
  (alias runtest)
  (deps sig_parameter_le_precondition.t.exe)
  (action (run ./sig_parameter_le_precondition.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigParameterLePrecondition.vo)
+ (action (progn)))

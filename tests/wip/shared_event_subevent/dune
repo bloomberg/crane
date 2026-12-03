@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets shared_event_subevent.cpp shared_event_subevent.h)
+ (deps SharedEventSubevent.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} shared_event_subevent.cpp shared_event_subevent.h)))
+(rule
  (targets shared_event_subevent.t.exe)
- (deps SharedEventSubevent.vo shared_event_subevent.t.cpp (source_tree .))
+ (deps shared_event_subevent.t.cpp shared_event_subevent.cpp shared_event_subevent.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} shared_event_subevent.t.exe shared_event_subevent.t.cpp shared_event_subevent.cpp)))
 (rule
  (alias runtest)
  (deps shared_event_subevent.t.exe)
  (action (run ./shared_event_subevent.t.exe)))
+(rule
+ (alias runtest)
+ (deps SharedEventSubevent.vo)
+ (action (progn)))

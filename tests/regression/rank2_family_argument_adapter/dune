@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_family_argument_adapter.cpp rank2_family_argument_adapter.h)
+ (deps Rank2FamilyArgumentAdapter.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_family_argument_adapter.cpp rank2_family_argument_adapter.h)))
+(rule
  (targets rank2_family_argument_adapter.t.exe)
- (deps Rank2FamilyArgumentAdapter.vo rank2_family_argument_adapter.t.cpp (source_tree .))
+ (deps rank2_family_argument_adapter.t.cpp rank2_family_argument_adapter.cpp rank2_family_argument_adapter.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_family_argument_adapter.t.exe rank2_family_argument_adapter.t.cpp rank2_family_argument_adapter.cpp)))
 (rule
  (alias runtest)
  (deps rank2_family_argument_adapter.t.exe)
  (action (run ./rank2_family_argument_adapter.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2FamilyArgumentAdapter.vo)
+ (action (progn)))

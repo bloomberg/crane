@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets monadic_void_edge.cpp monadic_void_edge.h)
+ (deps MonadicVoidEdge.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} monadic_void_edge.cpp monadic_void_edge.h)))
+(rule
  (targets monadic_void_edge.t.exe)
- (deps MonadicVoidEdge.vo monadic_void_edge.t.cpp (source_tree .))
+ (deps monadic_void_edge.t.cpp monadic_void_edge.cpp monadic_void_edge.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} monadic_void_edge.t.exe monadic_void_edge.t.cpp monadic_void_edge.cpp)))
 (rule
  (alias runtest)
  (deps monadic_void_edge.t.exe)
  (action (run ./monadic_void_edge.t.exe)))
+(rule
+ (alias runtest)
+ (deps MonadicVoidEdge.vo)
+ (action (progn)))

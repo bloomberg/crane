@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nonatomic_rc_thread_race.cpp nonatomic_rc_thread_race.h)
+ (deps NonatomicRcThreadRace.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nonatomic_rc_thread_race.cpp nonatomic_rc_thread_race.h)))
+(rule
  (targets nonatomic_rc_thread_race.t.exe)
- (deps NonatomicRcThreadRace.vo nonatomic_rc_thread_race.t.cpp (source_tree .))
+ (deps nonatomic_rc_thread_race.t.cpp nonatomic_rc_thread_race.cpp nonatomic_rc_thread_race.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nonatomic_rc_thread_race.t.exe nonatomic_rc_thread_race.t.cpp nonatomic_rc_thread_race.cpp)))
 (rule
  (alias runtest)
  (deps nonatomic_rc_thread_race.t.exe)
  (action (run ./nonatomic_rc_thread_race.t.exe)))
+(rule
+ (alias runtest)
+ (deps NonatomicRcThreadRace.vo)
+ (action (progn)))

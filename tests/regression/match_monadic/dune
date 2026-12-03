@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets match_monadic.cpp match_monadic.h)
+ (deps MatchMonadic.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} match_monadic.cpp match_monadic.h)))
+(rule
  (targets match_monadic.t.exe)
- (deps MatchMonadic.vo match_monadic.t.cpp (source_tree .))
+ (deps match_monadic.t.cpp match_monadic.cpp match_monadic.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} match_monadic.t.exe match_monadic.t.cpp match_monadic.cpp)))
 (rule
  (alias runtest)
  (deps match_monadic.t.exe)
  (action (run ./match_monadic.t.exe)))
+(rule
+ (alias runtest)
+ (deps MatchMonadic.vo)
+ (action (progn)))

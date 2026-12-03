@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets regrouped_recovery_exponential.cpp regrouped_recovery_exponential.h)
+ (deps RegroupedRecoveryExponential.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} regrouped_recovery_exponential.cpp regrouped_recovery_exponential.h)))
+(rule
  (targets regrouped_recovery_exponential.t.exe)
- (deps RegroupedRecoveryExponential.vo regrouped_recovery_exponential.t.cpp (source_tree .))
+ (deps regrouped_recovery_exponential.t.cpp regrouped_recovery_exponential.cpp regrouped_recovery_exponential.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} regrouped_recovery_exponential.t.exe regrouped_recovery_exponential.t.cpp regrouped_recovery_exponential.cpp)))
 (rule
  (alias runtest)
  (deps regrouped_recovery_exponential.t.exe)
  (action (run ./regrouped_recovery_exponential.t.exe)))
+(rule
+ (alias runtest)
+ (deps RegroupedRecoveryExponential.vo)
+ (action (progn)))

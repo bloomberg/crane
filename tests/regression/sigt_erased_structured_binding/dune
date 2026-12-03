@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_erased_structured_binding.cpp sigt_erased_structured_binding.h)
+ (deps SigtErasedStructuredBinding.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_erased_structured_binding.cpp sigt_erased_structured_binding.h)))
+(rule
  (targets sigt_erased_structured_binding.t.exe)
- (deps SigtErasedStructuredBinding.vo sigt_erased_structured_binding.t.cpp (source_tree .))
+ (deps sigt_erased_structured_binding.t.cpp sigt_erased_structured_binding.cpp sigt_erased_structured_binding.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_erased_structured_binding.t.exe sigt_erased_structured_binding.t.cpp sigt_erased_structured_binding.cpp)))
 (rule
  (alias runtest)
  (deps sigt_erased_structured_binding.t.exe)
  (action (run ./sigt_erased_structured_binding.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtErasedStructuredBinding.vo)
+ (action (progn)))

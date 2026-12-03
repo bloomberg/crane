@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_complex_args.cpp effect_complex_args.h)
+ (deps EffectComplexArgs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_complex_args.cpp effect_complex_args.h)))
+(rule
  (targets effect_complex_args.t.exe)
- (deps EffectComplexArgs.vo effect_complex_args.t.cpp (source_tree .))
+ (deps effect_complex_args.t.cpp effect_complex_args.cpp effect_complex_args.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_complex_args.t.exe effect_complex_args.t.cpp effect_complex_args.cpp)))
 (rule
  (alias runtest)
  (deps effect_complex_args.t.exe)
  (action (run ./effect_complex_args.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectComplexArgs.vo)
+ (action (progn)))

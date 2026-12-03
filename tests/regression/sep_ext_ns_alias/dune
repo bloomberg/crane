@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h SepExtNsAlias.cpp SepExtNsAlias.h)
+ (deps SepExtNsAlias.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h SepExtNsAlias.cpp SepExtNsAlias.h)))
+(rule
  (targets sep_ext_ns_alias.t.exe)
- (deps SepExtNsAlias.vo sep_ext_ns_alias.t.cpp (source_tree .))
+ (deps sep_ext_ns_alias.t.cpp Datatypes.cpp Datatypes.h SepExtNsAlias.cpp SepExtNsAlias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_ns_alias.t.exe sep_ext_ns_alias.t.cpp SepExtNsAlias.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_ns_alias.t.exe)
  (action (run ./sep_ext_ns_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtNsAlias.vo)
+ (action (progn)))

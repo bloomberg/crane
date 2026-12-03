@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sum_side_survives_vis.cpp sum_side_survives_vis.h)
+ (deps SumSideSurvivesVis.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sum_side_survives_vis.cpp sum_side_survives_vis.h)))
+(rule
  (targets sum_side_survives_vis.t.exe)
- (deps SumSideSurvivesVis.vo sum_side_survives_vis.t.cpp (source_tree .))
+ (deps sum_side_survives_vis.t.cpp sum_side_survives_vis.cpp sum_side_survives_vis.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sum_side_survives_vis.t.exe sum_side_survives_vis.t.cpp sum_side_survives_vis.cpp)))
 (rule
  (alias runtest)
  (deps sum_side_survives_vis.t.exe)
  (action (run ./sum_side_survives_vis.t.exe)))
+(rule
+ (alias runtest)
+ (deps SumSideSurvivesVis.vo)
+ (action (progn)))

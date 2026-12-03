@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets coalition_bid_honor_trace.cpp coalition_bid_honor_trace.h)
+ (deps CoalitionBidHonorTrace.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} coalition_bid_honor_trace.cpp coalition_bid_honor_trace.h)))
+(rule
  (targets coalition_bid_honor_trace.t.exe)
- (deps CoalitionBidHonorTrace.vo coalition_bid_honor_trace.t.cpp (source_tree .))
+ (deps coalition_bid_honor_trace.t.cpp coalition_bid_honor_trace.cpp coalition_bid_honor_trace.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} coalition_bid_honor_trace.t.exe coalition_bid_honor_trace.t.cpp coalition_bid_honor_trace.cpp)))
 (rule
  (alias runtest)
  (deps coalition_bid_honor_trace.t.exe)
  (action (run ./coalition_bid_honor_trace.t.exe)))
+(rule
+ (alias runtest)
+ (deps CoalitionBidHonorTrace.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets opaque.cpp opaque.h)
+ (deps Opaque.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} opaque.cpp opaque.h)))
+(rule
  (targets opaque.t.exe)
- (deps Opaque.vo opaque.t.cpp (source_tree .))
+ (deps opaque.t.cpp opaque.cpp opaque.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} opaque.t.exe opaque.t.cpp opaque.cpp)))
 (rule
  (alias runtest)
  (deps opaque.t.exe)
  (action (run ./opaque.t.exe)))
+(rule
+ (alias runtest)
+ (deps Opaque.vo)
+ (action (progn)))

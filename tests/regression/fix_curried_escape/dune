@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_curried_escape.cpp fix_curried_escape.h)
+ (deps FixCurriedEscape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_curried_escape.cpp fix_curried_escape.h)))
+(rule
  (targets fix_curried_escape.t.exe)
- (deps FixCurriedEscape.vo fix_curried_escape.t.cpp (source_tree .))
+ (deps fix_curried_escape.t.cpp fix_curried_escape.cpp fix_curried_escape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_curried_escape.t.exe fix_curried_escape.t.cpp fix_curried_escape.cpp)))
 (rule
  (alias runtest)
  (deps fix_curried_escape.t.exe)
  (action (run ./fix_curried_escape.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixCurriedEscape.vo)
+ (action (progn)))

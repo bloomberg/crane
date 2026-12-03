@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bank_lookup_default.cpp bank_lookup_default.h)
+ (deps BankLookupDefault.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bank_lookup_default.cpp bank_lookup_default.h)))
+(rule
  (targets bank_lookup_default.t.exe)
- (deps BankLookupDefault.vo bank_lookup_default.t.cpp (source_tree .))
+ (deps bank_lookup_default.t.cpp bank_lookup_default.cpp bank_lookup_default.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bank_lookup_default.t.exe bank_lookup_default.t.cpp bank_lookup_default.cpp)))
 (rule
  (alias runtest)
  (deps bank_lookup_default.t.exe)
  (action (run ./bank_lookup_default.t.exe)))
+(rule
+ (alias runtest)
+ (deps BankLookupDefault.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_output_probe.cpp functor_output_probe.h)
+ (deps FunctorOutputProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_output_probe.cpp functor_output_probe.h)))
+(rule
  (targets functor_output_probe.t.exe)
- (deps FunctorOutputProbe.vo functor_output_probe.t.cpp (source_tree .))
+ (deps functor_output_probe.t.cpp functor_output_probe.cpp functor_output_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_output_probe.t.exe functor_output_probe.t.cpp functor_output_probe.cpp)))
 (rule
  (alias runtest)
  (deps functor_output_probe.t.exe)
  (action (run ./functor_output_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorOutputProbe.vo)
+ (action (progn)))

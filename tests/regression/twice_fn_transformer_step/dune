@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets twice_fn_transformer_step.cpp twice_fn_transformer_step.h)
+ (deps TwiceFnTransformerStep.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} twice_fn_transformer_step.cpp twice_fn_transformer_step.h)))
+(rule
  (targets twice_fn_transformer_step.t.exe)
- (deps TwiceFnTransformerStep.vo twice_fn_transformer_step.t.cpp (source_tree .))
+ (deps twice_fn_transformer_step.t.cpp twice_fn_transformer_step.cpp twice_fn_transformer_step.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} twice_fn_transformer_step.t.exe twice_fn_transformer_step.t.cpp twice_fn_transformer_step.cpp)))
 (rule
  (alias runtest)
  (deps twice_fn_transformer_step.t.exe)
  (action (run ./twice_fn_transformer_step.t.exe)))
+(rule
+ (alias runtest)
+ (deps TwiceFnTransformerStep.vo)
+ (action (progn)))

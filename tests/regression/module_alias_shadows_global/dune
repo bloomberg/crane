@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets module_alias_shadows_global.cpp module_alias_shadows_global.h)
+ (deps ModuleAliasShadowsGlobal.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} module_alias_shadows_global.cpp module_alias_shadows_global.h)))
+(rule
  (targets module_alias_shadows_global.t.exe)
- (deps ModuleAliasShadowsGlobal.vo module_alias_shadows_global.t.cpp (source_tree .))
+ (deps module_alias_shadows_global.t.cpp module_alias_shadows_global.cpp module_alias_shadows_global.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} module_alias_shadows_global.t.exe module_alias_shadows_global.t.cpp module_alias_shadows_global.cpp)))
 (rule
  (alias runtest)
  (deps module_alias_shadows_global.t.exe)
  (action (run ./module_alias_shadows_global.t.exe)))
+(rule
+ (alias runtest)
+ (deps ModuleAliasShadowsGlobal.vo)
+ (action (progn)))

@@ -49,10 +49,10 @@ done
 if $compile; then
   GOLDEN=tests/loopify-compile-census.golden
   ROOT=$PWD/_build/compile-census
-  # The tests write their files to ../../tests/<folder> of the build
-  # context, which this puts at $ROOT/tests.
+  # The tests write their files to <build>/.extracted/tests/<folder>
+  # (their theories' -output-directory).
   BUILD=$ROOT/b
-  OUTPUT=$ROOT/tests
+  OUTPUT=$BUILD/.extracted/tests
 else
   GOLDEN=tests/loopify-census.golden
   BUILD=$PWD/_build/census
@@ -74,8 +74,8 @@ if $compile; then
   # Each test's sources sit where its files are written, as they do in the
   # tree: extraction reads the doc comments off the .v it finds there.
   for v in $sources; do
-    mkdir -p "$ROOT/$(dirname "$v")"
-    cp "$v" "$ROOT/$v"
+    mkdir -p "$BUILD/.extracted/$(dirname "$v")"
+    cp "$v" "$BUILD/.extracted/$v"
   done
   CENSUS=write:$LOG
 else

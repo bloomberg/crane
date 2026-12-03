@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fast_variant_assign_from_own_child.cpp fast_variant_assign_from_own_child.h)
+ (deps FastVariantAssignFromOwnChild.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fast_variant_assign_from_own_child.cpp fast_variant_assign_from_own_child.h)))
+(rule
  (targets fast_variant_assign_from_own_child.t.exe)
- (deps FastVariantAssignFromOwnChild.vo fast_variant_assign_from_own_child.t.cpp (source_tree .))
+ (deps fast_variant_assign_from_own_child.t.cpp fast_variant_assign_from_own_child.cpp fast_variant_assign_from_own_child.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fast_variant_assign_from_own_child.t.exe fast_variant_assign_from_own_child.t.cpp fast_variant_assign_from_own_child.cpp)))
 (rule
  (alias runtest)
  (deps fast_variant_assign_from_own_child.t.exe)
  (action (run ./fast_variant_assign_from_own_child.t.exe)))
+(rule
+ (alias runtest)
+ (deps FastVariantAssignFromOwnChild.vo)
+ (action (progn)))

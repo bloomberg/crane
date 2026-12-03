@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets type_valued_if_eliminator.cpp type_valued_if_eliminator.h)
+ (deps TypeValuedIfEliminator.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} type_valued_if_eliminator.cpp type_valued_if_eliminator.h)))
+(rule
  (targets type_valued_if_eliminator.t.exe)
- (deps TypeValuedIfEliminator.vo type_valued_if_eliminator.t.cpp (source_tree .))
+ (deps type_valued_if_eliminator.t.cpp type_valued_if_eliminator.cpp type_valued_if_eliminator.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} type_valued_if_eliminator.t.exe type_valued_if_eliminator.t.cpp type_valued_if_eliminator.cpp)))
 (rule
  (alias runtest)
  (deps type_valued_if_eliminator.t.exe)
  (action (run ./type_valued_if_eliminator.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypeValuedIfEliminator.vo)
+ (action (progn)))

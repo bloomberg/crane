@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets z_int.cpp z_int.h)
+ (deps ZIntTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} z_int.cpp z_int.h)))
+(rule
  (targets z_int.t.exe)
- (deps ZIntTest.vo z_int.t.cpp (source_tree .))
+ (deps z_int.t.cpp z_int.cpp z_int.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} z_int.t.exe z_int.t.cpp z_int.cpp)))
 (rule
  (alias runtest)
  (deps z_int.t.exe)
  (action (run ./z_int.t.exe)))
+(rule
+ (alias runtest)
+ (deps ZIntTest.vo)
+ (action (progn)))

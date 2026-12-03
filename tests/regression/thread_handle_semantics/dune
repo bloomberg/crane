@@ -1,6 +1,15 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets thread_handle_semantics.cpp thread_handle_semantics.h)
+ (deps ThreadHandleSemantics.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} thread_handle_semantics.cpp thread_handle_semantics.h)))
+(rule
  (targets thread_handle_semantics.t.exe)
- (deps ThreadHandleSemantics.vo thread_handle_semantics.t.cpp (source_tree .))
+ (deps thread_handle_semantics.t.cpp thread_handle_semantics.cpp thread_handle_semantics.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (setenv CRANE_CPP_SANITIZE address
    (run %{project_root}/scripts/compile-std.sh %{project_root} thread_handle_semantics.t.exe thread_handle_semantics.t.cpp thread_handle_semantics.cpp))))
@@ -8,3 +17,7 @@
  (alias runtest)
  (deps thread_handle_semantics.t.exe)
  (action (run ./thread_handle_semantics.t.exe)))
+(rule
+ (alias runtest)
+ (deps ThreadHandleSemantics.vo)
+ (action (progn)))

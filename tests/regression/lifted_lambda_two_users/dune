@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_lambda_two_users.cpp lifted_lambda_two_users.h)
+ (deps LiftedLambdaTwoUsers.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_lambda_two_users.cpp lifted_lambda_two_users.h)))
+(rule
  (targets lifted_lambda_two_users.t.exe)
- (deps LiftedLambdaTwoUsers.vo lifted_lambda_two_users.t.cpp (source_tree .))
+ (deps lifted_lambda_two_users.t.cpp lifted_lambda_two_users.cpp lifted_lambda_two_users.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_lambda_two_users.t.exe lifted_lambda_two_users.t.cpp lifted_lambda_two_users.cpp)))
 (rule
  (alias runtest)
  (deps lifted_lambda_two_users.t.exe)
  (action (run ./lifted_lambda_two_users.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedLambdaTwoUsers.vo)
+ (action (progn)))

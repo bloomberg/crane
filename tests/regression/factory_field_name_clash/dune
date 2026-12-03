@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets factory_field_name_clash.cpp factory_field_name_clash.h)
+ (deps FactoryFieldNameClash.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} factory_field_name_clash.cpp factory_field_name_clash.h)))
+(rule
  (targets factory_field_name_clash.t.exe)
- (deps FactoryFieldNameClash.vo factory_field_name_clash.t.cpp (source_tree .))
+ (deps factory_field_name_clash.t.cpp factory_field_name_clash.cpp factory_field_name_clash.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} factory_field_name_clash.t.exe factory_field_name_clash.t.cpp factory_field_name_clash.cpp)))
 (rule
  (alias runtest)
  (deps factory_field_name_clash.t.exe)
  (action (run ./factory_field_name_clash.t.exe)))
+(rule
+ (alias runtest)
+ (deps FactoryFieldNameClash.vo)
+ (action (progn)))

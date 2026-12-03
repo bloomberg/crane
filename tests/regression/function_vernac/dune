@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets function_vernac.cpp function_vernac.h)
+ (deps FunctionVernac.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} function_vernac.cpp function_vernac.h)))
+(rule
  (targets function_vernac.t.exe)
- (deps FunctionVernac.vo function_vernac.t.cpp (source_tree .))
+ (deps function_vernac.t.cpp function_vernac.cpp function_vernac.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} function_vernac.t.exe function_vernac.t.cpp function_vernac.cpp)))
 (rule
  (alias runtest)
  (deps function_vernac.t.exe)
  (action (run ./function_vernac.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctionVernac.vo)
+ (action (progn)))

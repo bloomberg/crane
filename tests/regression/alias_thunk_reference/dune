@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_thunk_reference.cpp alias_thunk_reference.h)
+ (deps AliasThunkReference.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_thunk_reference.cpp alias_thunk_reference.h)))
+(rule
  (targets alias_thunk_reference.t.exe)
- (deps AliasThunkReference.vo alias_thunk_reference.t.cpp (source_tree .))
+ (deps alias_thunk_reference.t.cpp alias_thunk_reference.cpp alias_thunk_reference.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} alias_thunk_reference.t.exe alias_thunk_reference.t.cpp alias_thunk_reference.cpp)))
 (rule
  (alias runtest)
  (deps alias_thunk_reference.t.exe)
  (action (run ./alias_thunk_reference.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasThunkReference.vo)
+ (action (progn)))

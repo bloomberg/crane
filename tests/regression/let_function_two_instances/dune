@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_function_two_instances.cpp let_function_two_instances.h)
+ (deps LetFunctionTwoInstances.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_function_two_instances.cpp let_function_two_instances.h)))
+(rule
  (targets let_function_two_instances.t.exe)
- (deps LetFunctionTwoInstances.vo let_function_two_instances.t.cpp (source_tree .))
+ (deps let_function_two_instances.t.cpp let_function_two_instances.cpp let_function_two_instances.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_function_two_instances.t.exe let_function_two_instances.t.cpp let_function_two_instances.cpp)))
 (rule
  (alias runtest)
  (deps let_function_two_instances.t.exe)
  (action (run ./let_function_two_instances.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetFunctionTwoInstances.vo)
+ (action (progn)))

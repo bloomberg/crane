@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_option_maybe.cpp loopify_option_maybe.h)
+ (deps LoopifyOptionMaybe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_option_maybe.cpp loopify_option_maybe.h)))
+(rule
  (targets loopify_option_maybe.t.exe)
- (deps LoopifyOptionMaybe.vo loopify_option_maybe.t.cpp (source_tree .))
+ (deps loopify_option_maybe.t.cpp loopify_option_maybe.cpp loopify_option_maybe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_option_maybe.t.exe loopify_option_maybe.t.cpp loopify_option_maybe.cpp)))
 (rule
  (alias runtest)
  (deps loopify_option_maybe.t.exe)
  (action (run ./loopify_option_maybe.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyOptionMaybe.vo)
+ (action (progn)))

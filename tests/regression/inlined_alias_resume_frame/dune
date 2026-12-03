@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inlined_alias_resume_frame.cpp inlined_alias_resume_frame.h)
+ (deps InlinedAliasResumeFrame.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inlined_alias_resume_frame.cpp inlined_alias_resume_frame.h)))
+(rule
  (targets inlined_alias_resume_frame.t.exe)
- (deps InlinedAliasResumeFrame.vo inlined_alias_resume_frame.t.cpp (source_tree .))
+ (deps inlined_alias_resume_frame.t.cpp inlined_alias_resume_frame.cpp inlined_alias_resume_frame.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inlined_alias_resume_frame.t.exe inlined_alias_resume_frame.t.cpp inlined_alias_resume_frame.cpp)))
 (rule
  (alias runtest)
  (deps inlined_alias_resume_frame.t.exe)
  (action (run ./inlined_alias_resume_frame.t.exe)))
+(rule
+ (alias runtest)
+ (deps InlinedAliasResumeFrame.vo)
+ (action (progn)))

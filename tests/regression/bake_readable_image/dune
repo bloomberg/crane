@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bake_readable_image.cpp bake_readable_image.h)
+ (deps BakeReadableImage.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bake_readable_image.cpp bake_readable_image.h)))
+(rule
  (targets bake_readable_image.t.exe)
- (deps BakeReadableImage.vo bake_readable_image.t.cpp (source_tree .))
+ (deps bake_readable_image.t.cpp bake_readable_image.cpp bake_readable_image.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bake_readable_image.t.exe bake_readable_image.t.cpp bake_readable_image.cpp)))
 (rule
  (alias runtest)
  (deps bake_readable_image.t.exe)
  (action (run ./bake_readable_image.t.exe)))
+(rule
+ (alias runtest)
+ (deps BakeReadableImage.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets prop_erasure.cpp prop_erasure.h)
+ (deps PropErasure.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} prop_erasure.cpp prop_erasure.h)))
+(rule
  (targets prop_erasure.t.exe)
- (deps PropErasure.vo prop_erasure.t.cpp (source_tree .))
+ (deps prop_erasure.t.cpp prop_erasure.cpp prop_erasure.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} prop_erasure.t.exe prop_erasure.t.cpp prop_erasure.cpp)))
 (rule
  (alias runtest)
  (deps prop_erasure.t.exe)
  (action (run ./prop_erasure.t.exe)))
+(rule
+ (alias runtest)
+ (deps PropErasure.vo)
+ (action (progn)))

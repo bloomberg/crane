@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets function_return_branch_probe.cpp function_return_branch_probe.h)
+ (deps FunctionReturnBranchProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} function_return_branch_probe.cpp function_return_branch_probe.h)))
+(rule
  (targets function_return_branch_probe.t.exe)
- (deps FunctionReturnBranchProbe.vo function_return_branch_probe.t.cpp (source_tree .))
+ (deps function_return_branch_probe.t.cpp function_return_branch_probe.cpp function_return_branch_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} function_return_branch_probe.t.exe function_return_branch_probe.t.cpp function_return_branch_probe.cpp)))
 (rule
  (alias runtest)
  (deps function_return_branch_probe.t.exe)
  (action (run ./function_return_branch_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctionReturnBranchProbe.vo)
+ (action (progn)))

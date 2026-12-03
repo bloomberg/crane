@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets if_both_branches_return.cpp if_both_branches_return.h)
+ (deps IfBothBranchesReturn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} if_both_branches_return.cpp if_both_branches_return.h)))
+(rule
  (targets if_both_branches_return.t.exe)
- (deps IfBothBranchesReturn.vo if_both_branches_return.t.cpp (source_tree .))
+ (deps if_both_branches_return.t.cpp if_both_branches_return.cpp if_both_branches_return.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} if_both_branches_return.t.exe if_both_branches_return.t.cpp if_both_branches_return.cpp)))
 (rule
  (alias runtest)
  (deps if_both_branches_return.t.exe)
  (action (run ./if_both_branches_return.t.exe)))
+(rule
+ (alias runtest)
+ (deps IfBothBranchesReturn.vo)
+ (action (progn)))

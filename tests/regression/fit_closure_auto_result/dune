@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fit_closure_auto_result.cpp fit_closure_auto_result.h)
+ (deps FitClosureAutoResult.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fit_closure_auto_result.cpp fit_closure_auto_result.h)))
+(rule
  (targets fit_closure_auto_result.t.exe)
- (deps FitClosureAutoResult.vo fit_closure_auto_result.t.cpp (source_tree .))
+ (deps fit_closure_auto_result.t.cpp fit_closure_auto_result.cpp fit_closure_auto_result.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fit_closure_auto_result.t.exe fit_closure_auto_result.t.cpp fit_closure_auto_result.cpp)))
 (rule
  (alias runtest)
  (deps fit_closure_auto_result.t.exe)
  (action (run ./fit_closure_auto_result.t.exe)))
+(rule
+ (alias runtest)
+ (deps FitClosureAutoResult.vo)
+ (action (progn)))

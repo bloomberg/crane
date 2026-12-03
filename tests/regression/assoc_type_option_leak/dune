@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets assoc_type_option_leak.cpp assoc_type_option_leak.h)
+ (deps AssocTypeOptionLeak.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} assoc_type_option_leak.cpp assoc_type_option_leak.h)))
+(rule
  (targets assoc_type_option_leak.t.exe)
- (deps AssocTypeOptionLeak.vo assoc_type_option_leak.t.cpp (source_tree .))
+ (deps assoc_type_option_leak.t.cpp assoc_type_option_leak.cpp assoc_type_option_leak.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} assoc_type_option_leak.t.exe assoc_type_option_leak.t.cpp assoc_type_option_leak.cpp)))
 (rule
  (alias runtest)
  (deps assoc_type_option_leak.t.exe)
  (action (run ./assoc_type_option_leak.t.exe)))
+(rule
+ (alias runtest)
+ (deps AssocTypeOptionLeak.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets eq_ord_show.cpp eq_ord_show.h)
+ (deps EqOrdShow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} eq_ord_show.cpp eq_ord_show.h)))
+(rule
  (targets eq_ord_show.t.exe)
- (deps EqOrdShow.vo eq_ord_show.t.cpp (source_tree .))
+ (deps eq_ord_show.t.cpp eq_ord_show.cpp eq_ord_show.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} eq_ord_show.t.exe eq_ord_show.t.cpp eq_ord_show.cpp)))
 (rule
  (alias runtest)
  (deps eq_ord_show.t.exe)
  (action (run ./eq_ord_show.t.exe)))
+(rule
+ (alias runtest)
+ (deps EqOrdShow.vo)
+ (action (progn)))

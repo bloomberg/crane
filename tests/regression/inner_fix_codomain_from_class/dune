@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inner_fix_codomain_from_class.cpp inner_fix_codomain_from_class.h)
+ (deps InnerFixCodomainFromClass.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inner_fix_codomain_from_class.cpp inner_fix_codomain_from_class.h)))
+(rule
  (targets inner_fix_codomain_from_class.t.exe)
- (deps InnerFixCodomainFromClass.vo inner_fix_codomain_from_class.t.cpp (source_tree .))
+ (deps inner_fix_codomain_from_class.t.cpp inner_fix_codomain_from_class.cpp inner_fix_codomain_from_class.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inner_fix_codomain_from_class.t.exe inner_fix_codomain_from_class.t.cpp inner_fix_codomain_from_class.cpp)))
 (rule
  (alias runtest)
  (deps inner_fix_codomain_from_class.t.exe)
  (action (run ./inner_fix_codomain_from_class.t.exe)))
+(rule
+ (alias runtest)
+ (deps InnerFixCodomainFromClass.vo)
+ (action (progn)))

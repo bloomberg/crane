@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets any_cast_nested_pair.cpp any_cast_nested_pair.h)
+ (deps AnyCastNestedPair.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} any_cast_nested_pair.cpp any_cast_nested_pair.h)))
+(rule
  (targets any_cast_nested_pair.t.exe)
- (deps AnyCastNestedPair.vo any_cast_nested_pair.t.cpp (source_tree .))
+ (deps any_cast_nested_pair.t.cpp any_cast_nested_pair.cpp any_cast_nested_pair.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} any_cast_nested_pair.t.exe any_cast_nested_pair.t.cpp any_cast_nested_pair.cpp)))
 (rule
  (alias runtest)
  (deps any_cast_nested_pair.t.exe)
  (action (run ./any_cast_nested_pair.t.exe)))
+(rule
+ (alias runtest)
+ (deps AnyCastNestedPair.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets arena_tree.cpp arena_tree.h)
+ (deps Tree.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} arena_tree.cpp arena_tree.h)))
+(rule
  (targets arena_tree.t.exe)
- (deps Tree.vo arena_tree.t.cpp (source_tree .))
+ (deps arena_tree.t.cpp arena_tree.cpp arena_tree.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} arena_tree.t.exe arena_tree.t.cpp arena_tree.cpp)))
 (rule
  (alias runtest)
  (deps arena_tree.t.exe)
  (action (run ./arena_tree.t.exe)))
+(rule
+ (alias runtest)
+ (deps Tree.vo)
+ (action (progn)))

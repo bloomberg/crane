@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets parser_frame_modtype_nil.cpp parser_frame_modtype_nil.h)
+ (deps ParserFrameModtypeNil.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} parser_frame_modtype_nil.cpp parser_frame_modtype_nil.h)))
+(rule
  (targets parser_frame_modtype_nil.t.exe)
- (deps ParserFrameModtypeNil.vo parser_frame_modtype_nil.t.cpp (source_tree .))
+ (deps parser_frame_modtype_nil.t.cpp parser_frame_modtype_nil.cpp parser_frame_modtype_nil.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} parser_frame_modtype_nil.t.exe parser_frame_modtype_nil.t.cpp parser_frame_modtype_nil.cpp)))
 (rule
  (alias runtest)
  (deps parser_frame_modtype_nil.t.exe)
  (action (run ./parser_frame_modtype_nil.t.exe)))
+(rule
+ (alias runtest)
+ (deps ParserFrameModtypeNil.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets optional_self_deep_copy.cpp optional_self_deep_copy.h)
+ (deps OptionalSelfDeepCopy.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} optional_self_deep_copy.cpp optional_self_deep_copy.h)))
+(rule
  (targets optional_self_deep_copy.t.exe)
- (deps OptionalSelfDeepCopy.vo optional_self_deep_copy.t.cpp (source_tree .))
+ (deps optional_self_deep_copy.t.cpp optional_self_deep_copy.cpp optional_self_deep_copy.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} optional_self_deep_copy.t.exe optional_self_deep_copy.t.cpp optional_self_deep_copy.cpp)))
 (rule
  (alias runtest)
  (deps optional_self_deep_copy.t.exe)
  (action (run ./optional_self_deep_copy.t.exe)))
+(rule
+ (alias runtest)
+ (deps OptionalSelfDeepCopy.vo)
+ (action (progn)))

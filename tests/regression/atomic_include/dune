@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets atomic_include.cpp atomic_include.h)
+ (deps AtomicInclude.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} atomic_include.cpp atomic_include.h)))
+(rule
  (targets atomic_include.t.exe)
- (deps AtomicInclude.vo atomic_include.t.cpp (source_tree .))
+ (deps atomic_include.t.cpp atomic_include.cpp atomic_include.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} atomic_include.t.exe atomic_include.t.cpp atomic_include.cpp)))
 (rule
  (alias runtest)
  (deps atomic_include.t.exe)
  (action (run ./atomic_include.t.exe)))
+(rule
+ (alias runtest)
+ (deps AtomicInclude.vo)
+ (action (progn)))

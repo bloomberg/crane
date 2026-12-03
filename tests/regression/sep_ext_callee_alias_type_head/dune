@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h Inst.cpp Inst.h Lib.cpp Lib.h ListDef.cpp ListDef.h SepExtCalleeAliasTypeHead.cpp SepExtCalleeAliasTypeHead.h)
+ (deps Inst.vo Lib.vo SepExtCalleeAliasTypeHead.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h Inst.cpp Inst.h Lib.cpp Lib.h ListDef.cpp ListDef.h SepExtCalleeAliasTypeHead.cpp SepExtCalleeAliasTypeHead.h)))
+(rule
  (targets sep_ext_callee_alias_type_head.t.exe)
- (deps Lib.vo Inst.vo SepExtCalleeAliasTypeHead.vo sep_ext_callee_alias_type_head.t.cpp (source_tree .))
+ (deps sep_ext_callee_alias_type_head.t.cpp Datatypes.cpp Datatypes.h Inst.cpp Inst.h Lib.cpp Lib.h ListDef.cpp ListDef.h SepExtCalleeAliasTypeHead.cpp SepExtCalleeAliasTypeHead.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_callee_alias_type_head.t.exe sep_ext_callee_alias_type_head.t.cpp Datatypes.cpp ListDef.cpp Lib.cpp Inst.cpp SepExtCalleeAliasTypeHead.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_callee_alias_type_head.t.exe)
  (action (run ./sep_ext_callee_alias_type_head.t.exe)))
+(rule
+ (alias runtest)
+ (deps Inst.vo Lib.vo SepExtCalleeAliasTypeHead.vo)
+ (action (progn)))

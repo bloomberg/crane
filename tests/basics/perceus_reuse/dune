@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets perceus_reuse.cpp perceus_reuse.h)
+ (deps Reuse.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} perceus_reuse.cpp perceus_reuse.h)))
+(rule
  (targets perceus_reuse.t.exe)
- (deps Reuse.vo perceus_reuse.t.cpp (source_tree .))
+ (deps perceus_reuse.t.cpp perceus_reuse.cpp perceus_reuse.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} perceus_reuse.t.exe perceus_reuse.t.cpp perceus_reuse.cpp)))
 (rule
  (alias runtest)
  (deps perceus_reuse.t.exe)
  (action (run ./perceus_reuse.t.exe)))
+(rule
+ (alias runtest)
+ (deps Reuse.vo)
+ (action (progn)))

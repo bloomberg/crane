@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets member_calls_later.cpp member_calls_later.h)
+ (deps MemberCallsLaterModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} member_calls_later.cpp member_calls_later.h)))
+(rule
  (targets member_calls_later.t.exe)
- (deps MemberCallsLaterModule.vo member_calls_later.t.cpp (source_tree .))
+ (deps member_calls_later.t.cpp member_calls_later.cpp member_calls_later.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} member_calls_later.t.exe member_calls_later.t.cpp member_calls_later.cpp)))
 (rule
  (alias runtest)
  (deps member_calls_later.t.exe)
  (action (run ./member_calls_later.t.exe)))
+(rule
+ (alias runtest)
+ (deps MemberCallsLaterModule.vo)
+ (action (progn)))

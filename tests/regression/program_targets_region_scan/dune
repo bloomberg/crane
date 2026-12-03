@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets program_targets_region_scan.cpp program_targets_region_scan.h)
+ (deps ProgramTargetsRegionScan.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} program_targets_region_scan.cpp program_targets_region_scan.h)))
+(rule
  (targets program_targets_region_scan.t.exe)
- (deps ProgramTargetsRegionScan.vo program_targets_region_scan.t.cpp (source_tree .))
+ (deps program_targets_region_scan.t.cpp program_targets_region_scan.cpp program_targets_region_scan.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} program_targets_region_scan.t.exe program_targets_region_scan.t.cpp program_targets_region_scan.cpp)))
 (rule
  (alias runtest)
  (deps program_targets_region_scan.t.exe)
  (action (run ./program_targets_region_scan.t.exe)))
+(rule
+ (alias runtest)
+ (deps ProgramTargetsRegionScan.vo)
+ (action (progn)))

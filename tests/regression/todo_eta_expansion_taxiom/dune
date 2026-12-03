@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_eta_expansion_taxiom.cpp todo_eta_expansion_taxiom.h)
+ (deps TodoEtaExpansionTaxiom.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_eta_expansion_taxiom.cpp todo_eta_expansion_taxiom.h)))
+(rule
  (targets todo_eta_expansion_taxiom.t.exe)
- (deps TodoEtaExpansionTaxiom.vo todo_eta_expansion_taxiom.t.cpp (source_tree .))
+ (deps todo_eta_expansion_taxiom.t.cpp todo_eta_expansion_taxiom.cpp todo_eta_expansion_taxiom.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_eta_expansion_taxiom.t.exe todo_eta_expansion_taxiom.t.cpp todo_eta_expansion_taxiom.cpp)))
 (rule
  (alias runtest)
  (deps todo_eta_expansion_taxiom.t.exe)
  (action (run ./todo_eta_expansion_taxiom.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoEtaExpansionTaxiom.vo)
+ (action (progn)))

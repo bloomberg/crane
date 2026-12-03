@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_wrapper_receiver.cpp loopify_wrapper_receiver.h)
+ (deps LoopifyWrapperReceiver.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_wrapper_receiver.cpp loopify_wrapper_receiver.h)))
+(rule
  (targets loopify_wrapper_receiver.t.exe)
- (deps LoopifyWrapperReceiver.vo loopify_wrapper_receiver.t.cpp (source_tree .))
+ (deps loopify_wrapper_receiver.t.cpp loopify_wrapper_receiver.cpp loopify_wrapper_receiver.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_wrapper_receiver.t.exe loopify_wrapper_receiver.t.cpp loopify_wrapper_receiver.cpp)))
 (rule
  (alias runtest)
  (deps loopify_wrapper_receiver.t.exe)
  (action (run ./loopify_wrapper_receiver.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyWrapperReceiver.vo)
+ (action (progn)))

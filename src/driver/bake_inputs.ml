@@ -19,7 +19,7 @@
     since it is in the document, which the build system does see; libraries
     linked into the driver (BDE's) are not recorded.  The other half is a
     dune dependency: theories/RuntimeHeaders.v
-    (scripts/runtime-headers-digest.sh) names a definition after the runtime
+    (scripts/digest-definition.sh) names a definition after the runtime
     headers' digest and [Crane.Extraction] requires it, so editing a header
     rebuilds every file that loads Crane before this check would refuse its
     image. *)

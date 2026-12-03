@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets grammar_poly_pairlist_pred.cpp grammar_poly_pairlist_pred.h)
+ (deps GrammarPolyPairlistPred.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} grammar_poly_pairlist_pred.cpp grammar_poly_pairlist_pred.h)))
+(rule
  (targets grammar_poly_pairlist_pred.t.exe)
- (deps GrammarPolyPairlistPred.vo grammar_poly_pairlist_pred.t.cpp (source_tree .))
+ (deps grammar_poly_pairlist_pred.t.cpp grammar_poly_pairlist_pred.cpp grammar_poly_pairlist_pred.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} grammar_poly_pairlist_pred.t.exe grammar_poly_pairlist_pred.t.cpp grammar_poly_pairlist_pred.cpp)))
 (rule
  (alias runtest)
  (deps grammar_poly_pairlist_pred.t.exe)
  (action (run ./grammar_poly_pairlist_pred.t.exe)))
+(rule
+ (alias runtest)
+ (deps GrammarPolyPairlistPred.vo)
+ (action (progn)))

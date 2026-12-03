@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hk_carrier_binder_at_concrete_site.cpp hk_carrier_binder_at_concrete_site.h)
+ (deps HkCarrierBinderAtConcreteSite.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hk_carrier_binder_at_concrete_site.cpp hk_carrier_binder_at_concrete_site.h)))
+(rule
  (targets hk_carrier_binder_at_concrete_site.t.exe)
- (deps HkCarrierBinderAtConcreteSite.vo hk_carrier_binder_at_concrete_site.t.cpp (source_tree .))
+ (deps hk_carrier_binder_at_concrete_site.t.cpp hk_carrier_binder_at_concrete_site.cpp hk_carrier_binder_at_concrete_site.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hk_carrier_binder_at_concrete_site.t.exe hk_carrier_binder_at_concrete_site.t.cpp hk_carrier_binder_at_concrete_site.cpp)))
 (rule
  (alias runtest)
  (deps hk_carrier_binder_at_concrete_site.t.exe)
  (action (run ./hk_carrier_binder_at_concrete_site.t.exe)))
+(rule
+ (alias runtest)
+ (deps HkCarrierBinderAtConcreteSite.vo)
+ (action (progn)))

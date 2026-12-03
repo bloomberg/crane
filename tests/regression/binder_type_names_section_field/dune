@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets binder_type_names_section_field.cpp binder_type_names_section_field.h)
+ (deps BinderTypeNamesSectionField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} binder_type_names_section_field.cpp binder_type_names_section_field.h)))
+(rule
  (targets binder_type_names_section_field.t.exe)
- (deps BinderTypeNamesSectionField.vo binder_type_names_section_field.t.cpp (source_tree .))
+ (deps binder_type_names_section_field.t.cpp binder_type_names_section_field.cpp binder_type_names_section_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} binder_type_names_section_field.t.exe binder_type_names_section_field.t.cpp binder_type_names_section_field.cpp)))
 (rule
  (alias runtest)
  (deps binder_type_names_section_field.t.exe)
  (action (run ./binder_type_names_section_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps BinderTypeNamesSectionField.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets register_pair_ops.cpp register_pair_ops.h)
+ (deps RegisterPairOps.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} register_pair_ops.cpp register_pair_ops.h)))
+(rule
  (targets register_pair_ops.t.exe)
- (deps RegisterPairOps.vo register_pair_ops.t.cpp (source_tree .))
+ (deps register_pair_ops.t.cpp register_pair_ops.cpp register_pair_ops.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} register_pair_ops.t.exe register_pair_ops.t.cpp register_pair_ops.cpp)))
 (rule
  (alias runtest)
  (deps register_pair_ops.t.exe)
  (action (run ./register_pair_ops.t.exe)))
+(rule
+ (alias runtest)
+ (deps RegisterPairOps.vo)
+ (action (progn)))

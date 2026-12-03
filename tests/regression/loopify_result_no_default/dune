@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_result_no_default.cpp loopify_result_no_default.h)
+ (deps LoopifyResultNoDefault.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_result_no_default.cpp loopify_result_no_default.h)))
+(rule
  (targets loopify_result_no_default.t.exe)
- (deps LoopifyResultNoDefault.vo loopify_result_no_default.t.cpp (source_tree .))
+ (deps loopify_result_no_default.t.cpp loopify_result_no_default.cpp loopify_result_no_default.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_result_no_default.t.exe loopify_result_no_default.t.cpp loopify_result_no_default.cpp)))
 (rule
  (alias runtest)
  (deps loopify_result_no_default.t.exe)
  (action (run ./loopify_result_no_default.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyResultNoDefault.vo)
+ (action (progn)))

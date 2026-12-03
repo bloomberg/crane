@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bake_std_optional.cpp bake_std_optional.h)
+ (deps BakeStdOptional.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bake_std_optional.cpp bake_std_optional.h)))
+(rule
  (targets bake_std_optional.t.exe)
- (deps BakeStdOptional.vo bake_std_optional.t.cpp (source_tree .))
+ (deps bake_std_optional.t.cpp bake_std_optional.cpp bake_std_optional.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bake_std_optional.t.exe bake_std_optional.t.cpp bake_std_optional.cpp)))
 (rule
  (alias runtest)
  (deps bake_std_optional.t.exe)
  (action (run ./bake_std_optional.t.exe)))
+(rule
+ (alias runtest)
+ (deps BakeStdOptional.vo)
+ (action (progn)))

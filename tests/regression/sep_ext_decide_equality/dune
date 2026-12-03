@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h SepExtDecideEquality.cpp SepExtDecideEquality.h)
+ (deps SepExtDecideEquality.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h SepExtDecideEquality.cpp SepExtDecideEquality.h)))
+(rule
  (targets sep_ext_decide_equality.t.exe)
- (deps SepExtDecideEquality.vo sep_ext_decide_equality.t.cpp (source_tree .))
+ (deps sep_ext_decide_equality.t.cpp Datatypes.cpp Datatypes.h SepExtDecideEquality.cpp SepExtDecideEquality.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_decide_equality.t.exe sep_ext_decide_equality.t.cpp SepExtDecideEquality.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_decide_equality.t.exe)
  (action (run ./sep_ext_decide_equality.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtDecideEquality.vo)
+ (action (progn)))

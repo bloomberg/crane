@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_binder_scope_check.cpp functor_binder_scope_check.h)
+ (deps FunctorBinderScopeCheck.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_binder_scope_check.cpp functor_binder_scope_check.h)))
+(rule
  (targets functor_binder_scope_check.t.exe)
- (deps FunctorBinderScopeCheck.vo functor_binder_scope_check.t.cpp (source_tree .))
+ (deps functor_binder_scope_check.t.cpp functor_binder_scope_check.cpp functor_binder_scope_check.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_binder_scope_check.t.exe functor_binder_scope_check.t.cpp functor_binder_scope_check.cpp)))
 (rule
  (alias runtest)
  (deps functor_binder_scope_check.t.exe)
  (action (run ./functor_binder_scope_check.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorBinderScopeCheck.vo)
+ (action (progn)))

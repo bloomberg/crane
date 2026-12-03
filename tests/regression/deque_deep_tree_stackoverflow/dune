@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deque_deep_tree_stackoverflow.cpp deque_deep_tree_stackoverflow.h)
+ (deps DequeDeepTreeStackoverflow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deque_deep_tree_stackoverflow.cpp deque_deep_tree_stackoverflow.h)))
+(rule
  (targets deque_deep_tree_stackoverflow.t.exe)
- (deps DequeDeepTreeStackoverflow.vo deque_deep_tree_stackoverflow.t.cpp (source_tree .))
+ (deps deque_deep_tree_stackoverflow.t.cpp deque_deep_tree_stackoverflow.cpp deque_deep_tree_stackoverflow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deque_deep_tree_stackoverflow.t.exe deque_deep_tree_stackoverflow.t.cpp deque_deep_tree_stackoverflow.cpp)))
 (rule
  (alias runtest)
  (deps deque_deep_tree_stackoverflow.t.exe)
  (action (run ./deque_deep_tree_stackoverflow.t.exe)))
+(rule
+ (alias runtest)
+ (deps DequeDeepTreeStackoverflow.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tfunctor_option_instance.cpp tfunctor_option_instance.h)
+ (deps TfunctorOptionInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tfunctor_option_instance.cpp tfunctor_option_instance.h)))
+(rule
  (targets tfunctor_option_instance.t.exe)
- (deps TfunctorOptionInstance.vo tfunctor_option_instance.t.cpp (source_tree .))
+ (deps tfunctor_option_instance.t.cpp tfunctor_option_instance.cpp tfunctor_option_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tfunctor_option_instance.t.exe tfunctor_option_instance.t.cpp tfunctor_option_instance.cpp)))
 (rule
  (alias runtest)
  (deps tfunctor_option_instance.t.exe)
  (action (run ./tfunctor_option_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps TfunctorOptionInstance.vo)
+ (action (progn)))

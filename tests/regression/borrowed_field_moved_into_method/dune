@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets borrowed_field_moved_into_method.cpp borrowed_field_moved_into_method.h)
+ (deps BorrowedFieldMovedIntoMethod.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} borrowed_field_moved_into_method.cpp borrowed_field_moved_into_method.h)))
+(rule
  (targets borrowed_field_moved_into_method.t.exe)
- (deps BorrowedFieldMovedIntoMethod.vo borrowed_field_moved_into_method.t.cpp (source_tree .))
+ (deps borrowed_field_moved_into_method.t.cpp borrowed_field_moved_into_method.cpp borrowed_field_moved_into_method.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} borrowed_field_moved_into_method.t.exe borrowed_field_moved_into_method.t.cpp borrowed_field_moved_into_method.cpp)))
 (rule
  (alias runtest)
  (deps borrowed_field_moved_into_method.t.exe)
  (action (run ./borrowed_field_moved_into_method.t.exe)))
+(rule
+ (alias runtest)
+ (deps BorrowedFieldMovedIntoMethod.vo)
+ (action (progn)))

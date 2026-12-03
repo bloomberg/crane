@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tmc_optional_bde.cpp tmc_optional_bde.h)
+ (deps TmcOptionalBde.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tmc_optional_bde.cpp tmc_optional_bde.h)))
+(rule
  (targets tmc_optional_bde.t.exe)
- (deps TmcOptionalBde.vo tmc_optional_bde.t.cpp (source_tree .))
+ (deps tmc_optional_bde.t.cpp tmc_optional_bde.cpp tmc_optional_bde.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-bde.sh)
  (action
   (run %{project_root}/scripts/compile-bde.sh %{project_root} tmc_optional_bde.t.exe tmc_optional_bde.t.cpp tmc_optional_bde.cpp)))
 (rule
  (alias runtest)
  (deps tmc_optional_bde.t.exe)
  (action (run ./tmc_optional_bde.t.exe)))
+(rule
+ (alias runtest)
+ (deps TmcOptionalBde.vo)
+ (action (progn)))

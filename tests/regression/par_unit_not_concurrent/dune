@@ -1,6 +1,15 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets par_unit_not_concurrent.cpp par_unit_not_concurrent.h)
+ (deps ParUnitNotConcurrent.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} par_unit_not_concurrent.cpp par_unit_not_concurrent.h)))
+(rule
  (targets par_unit_not_concurrent.t.exe)
- (deps ParUnitNotConcurrent.vo par_unit_not_concurrent.t.cpp (source_tree .))
+ (deps par_unit_not_concurrent.t.cpp par_unit_not_concurrent.cpp par_unit_not_concurrent.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (setenv CRANE_CPP_SANITIZE address,undefined
    (run %{project_root}/scripts/compile-std.sh %{project_root} par_unit_not_concurrent.t.exe par_unit_not_concurrent.t.cpp par_unit_not_concurrent.cpp))))
@@ -8,3 +17,7 @@
  (alias runtest)
  (deps par_unit_not_concurrent.t.exe)
  (action (run ./par_unit_not_concurrent.t.exe)))
+(rule
+ (alias runtest)
+ (deps ParUnitNotConcurrent.vo)
+ (action (progn)))

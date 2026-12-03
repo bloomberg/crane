@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_leaf_forward_topfn.cpp sigt_leaf_forward_topfn.h)
+ (deps SigtLeafForwardTopfn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_leaf_forward_topfn.cpp sigt_leaf_forward_topfn.h)))
+(rule
  (targets sigt_leaf_forward_topfn.t.exe)
- (deps SigtLeafForwardTopfn.vo sigt_leaf_forward_topfn.t.cpp (source_tree .))
+ (deps sigt_leaf_forward_topfn.t.cpp sigt_leaf_forward_topfn.cpp sigt_leaf_forward_topfn.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_leaf_forward_topfn.t.exe sigt_leaf_forward_topfn.t.cpp sigt_leaf_forward_topfn.cpp)))
 (rule
  (alias runtest)
  (deps sigt_leaf_forward_topfn.t.exe)
  (action (run ./sigt_leaf_forward_topfn.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtLeafForwardTopfn.vo)
+ (action (progn)))

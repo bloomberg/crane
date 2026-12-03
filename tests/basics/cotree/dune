@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cotree.cpp cotree.h)
+ (deps Cotree.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cotree.cpp cotree.h)))
+(rule
  (targets cotree.t.exe)
- (deps Cotree.vo cotree.t.cpp (source_tree .))
+ (deps cotree.t.cpp cotree.cpp cotree.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cotree.t.exe cotree.t.cpp cotree.cpp)))
 (rule
  (alias runtest)
  (deps cotree.t.exe)
  (action (run ./cotree.t.exe)))
+(rule
+ (alias runtest)
+ (deps Cotree.vo)
+ (action (progn)))

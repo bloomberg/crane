@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_record_field.cpp rank2_record_field.h)
+ (deps Rank2RecordField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_record_field.cpp rank2_record_field.h)))
+(rule
  (targets rank2_record_field.t.exe)
- (deps Rank2RecordField.vo rank2_record_field.t.cpp (source_tree .))
+ (deps rank2_record_field.t.cpp rank2_record_field.cpp rank2_record_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_record_field.t.exe rank2_record_field.t.cpp rank2_record_field.cpp)))
 (rule
  (alias runtest)
  (deps rank2_record_field.t.exe)
  (action (run ./rank2_record_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2RecordField.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets grammar_pairlist_nil_cons_mismatch.cpp grammar_pairlist_nil_cons_mismatch.h)
+ (deps GrammarPairlistNilConsMismatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} grammar_pairlist_nil_cons_mismatch.cpp grammar_pairlist_nil_cons_mismatch.h)))
+(rule
  (targets grammar_pairlist_nil_cons_mismatch.t.exe)
- (deps GrammarPairlistNilConsMismatch.vo grammar_pairlist_nil_cons_mismatch.t.cpp (source_tree .))
+ (deps grammar_pairlist_nil_cons_mismatch.t.cpp grammar_pairlist_nil_cons_mismatch.cpp grammar_pairlist_nil_cons_mismatch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} grammar_pairlist_nil_cons_mismatch.t.exe grammar_pairlist_nil_cons_mismatch.t.cpp grammar_pairlist_nil_cons_mismatch.cpp)))
 (rule
  (alias runtest)
  (deps grammar_pairlist_nil_cons_mismatch.t.exe)
  (action (run ./grammar_pairlist_nil_cons_mismatch.t.exe)))
+(rule
+ (alias runtest)
+ (deps GrammarPairlistNilConsMismatch.vo)
+ (action (progn)))

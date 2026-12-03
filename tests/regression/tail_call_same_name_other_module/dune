@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tail_call_same_name_other_module.cpp tail_call_same_name_other_module.h)
+ (deps TailCallSameNameOtherModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tail_call_same_name_other_module.cpp tail_call_same_name_other_module.h)))
+(rule
  (targets tail_call_same_name_other_module.t.exe)
- (deps TailCallSameNameOtherModule.vo tail_call_same_name_other_module.t.cpp (source_tree .))
+ (deps tail_call_same_name_other_module.t.cpp tail_call_same_name_other_module.cpp tail_call_same_name_other_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tail_call_same_name_other_module.t.exe tail_call_same_name_other_module.t.cpp tail_call_same_name_other_module.cpp)))
 (rule
  (alias runtest)
  (deps tail_call_same_name_other_module.t.exe)
  (action (run ./tail_call_same_name_other_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps TailCallSameNameOtherModule.vo)
+ (action (progn)))

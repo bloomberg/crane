@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets higher_kinded_constant_type_function.cpp higher_kinded_constant_type_function.h)
+ (deps HigherKindedConstantTypeFunction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} higher_kinded_constant_type_function.cpp higher_kinded_constant_type_function.h)))
+(rule
  (targets higher_kinded_constant_type_function.t.exe)
- (deps HigherKindedConstantTypeFunction.vo higher_kinded_constant_type_function.t.cpp (source_tree .))
+ (deps higher_kinded_constant_type_function.t.cpp higher_kinded_constant_type_function.cpp higher_kinded_constant_type_function.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} higher_kinded_constant_type_function.t.exe higher_kinded_constant_type_function.t.cpp higher_kinded_constant_type_function.cpp)))
 (rule
  (alias runtest)
  (deps higher_kinded_constant_type_function.t.exe)
  (action (run ./higher_kinded_constant_type_function.t.exe)))
+(rule
+ (alias runtest)
+ (deps HigherKindedConstantTypeFunction.vo)
+ (action (progn)))

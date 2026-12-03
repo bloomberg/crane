@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets monadic.cpp monadic.h)
+ (deps Monadic.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} monadic.cpp monadic.h)))
+(rule
  (targets monadic.t.exe)
- (deps Monadic.vo monadic.t.cpp (source_tree .))
+ (deps monadic.t.cpp monadic.cpp monadic.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} monadic.t.exe monadic.t.cpp monadic.cpp)))
 (rule
  (alias runtest)
  (deps monadic.t.exe)
  (action (run ./monadic.t.exe)))
+(rule
+ (alias runtest)
+ (deps Monadic.vo)
+ (action (progn)))

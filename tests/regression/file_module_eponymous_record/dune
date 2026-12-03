@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets file_module_eponymous_record.cpp file_module_eponymous_record.h)
+ (deps Catalog.vo FileModuleEponymousRecord.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} file_module_eponymous_record.cpp file_module_eponymous_record.h)))
+(rule
  (targets file_module_eponymous_record.t.exe)
- (deps Catalog.vo file_module_eponymous_record.t.cpp (source_tree .))
+ (deps file_module_eponymous_record.t.cpp file_module_eponymous_record.cpp file_module_eponymous_record.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} file_module_eponymous_record.t.exe file_module_eponymous_record.t.cpp file_module_eponymous_record.cpp)))
 (rule
  (alias runtest)
  (deps file_module_eponymous_record.t.exe)
  (action (run ./file_module_eponymous_record.t.exe)))
+(rule
+ (alias runtest)
+ (deps Catalog.vo FileModuleEponymousRecord.vo)
+ (action (progn)))

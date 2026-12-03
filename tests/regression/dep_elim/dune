@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dep_elim.cpp dep_elim.h)
+ (deps DepElim.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dep_elim.cpp dep_elim.h)))
+(rule
  (targets dep_elim.t.exe)
- (deps DepElim.vo dep_elim.t.cpp (source_tree .))
+ (deps dep_elim.t.cpp dep_elim.cpp dep_elim.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dep_elim.t.exe dep_elim.t.cpp dep_elim.cpp)))
 (rule
  (alias runtest)
  (deps dep_elim.t.exe)
  (action (run ./dep_elim.t.exe)))
+(rule
+ (alias runtest)
+ (deps DepElim.vo)
+ (action (progn)))

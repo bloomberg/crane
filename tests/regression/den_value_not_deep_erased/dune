@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets den_value_not_deep_erased.cpp den_value_not_deep_erased.h)
+ (deps DenValueNotDeepErased.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} den_value_not_deep_erased.cpp den_value_not_deep_erased.h)))
+(rule
  (targets den_value_not_deep_erased.t.exe)
- (deps DenValueNotDeepErased.vo den_value_not_deep_erased.t.cpp (source_tree .))
+ (deps den_value_not_deep_erased.t.cpp den_value_not_deep_erased.cpp den_value_not_deep_erased.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} den_value_not_deep_erased.t.exe den_value_not_deep_erased.t.cpp den_value_not_deep_erased.cpp)))
 (rule
  (alias runtest)
  (deps den_value_not_deep_erased.t.exe)
  (action (run ./den_value_not_deep_erased.t.exe)))
+(rule
+ (alias runtest)
+ (deps DenValueNotDeepErased.vo)
+ (action (progn)))

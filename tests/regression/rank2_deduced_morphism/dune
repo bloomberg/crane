@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_deduced_morphism.cpp rank2_deduced_morphism.h)
+ (deps Rank2DeducedMorphism.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_deduced_morphism.cpp rank2_deduced_morphism.h)))
+(rule
  (targets rank2_deduced_morphism.t.exe)
- (deps Rank2DeducedMorphism.vo rank2_deduced_morphism.t.cpp (source_tree .))
+ (deps rank2_deduced_morphism.t.cpp rank2_deduced_morphism.cpp rank2_deduced_morphism.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_deduced_morphism.t.exe rank2_deduced_morphism.t.cpp rank2_deduced_morphism.cpp)))
 (rule
  (alias runtest)
  (deps rank2_deduced_morphism.t.exe)
  (action (run ./rank2_deduced_morphism.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2DeducedMorphism.vo)
+ (action (progn)))

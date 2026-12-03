@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets int63_arith.cpp int63_arith.h)
+ (deps Int63Arith.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} int63_arith.cpp int63_arith.h)))
+(rule
  (targets int63_arith.t.exe)
- (deps Int63Arith.vo int63_arith.t.cpp (source_tree .))
+ (deps int63_arith.t.cpp int63_arith.cpp int63_arith.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} int63_arith.t.exe int63_arith.t.cpp int63_arith.cpp)))
 (rule
  (alias runtest)
  (deps int63_arith.t.exe)
  (action (run ./int63_arith.t.exe)))
+(rule
+ (alias runtest)
+ (deps Int63Arith.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_array_locals.cpp st_array_locals.h)
+ (deps STArrayLocals.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_array_locals.cpp st_array_locals.h)))
+(rule
  (targets st_array_locals.t.exe)
- (deps STArrayLocals.vo st_array_locals.t.cpp (source_tree .))
+ (deps st_array_locals.t.cpp st_array_locals.cpp st_array_locals.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_array_locals.t.exe st_array_locals.t.cpp st_array_locals.cpp)))
 (rule
  (alias runtest)
  (deps st_array_locals.t.exe)
  (action (run ./st_array_locals.t.exe)))
+(rule
+ (alias runtest)
+ (deps STArrayLocals.vo)
+ (action (progn)))

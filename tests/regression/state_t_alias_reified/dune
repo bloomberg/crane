@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets state_t_alias_reified.cpp state_t_alias_reified.h)
+ (deps StateTAliasReified.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} state_t_alias_reified.cpp state_t_alias_reified.h)))
+(rule
  (targets state_t_alias_reified.t.exe)
- (deps StateTAliasReified.vo state_t_alias_reified.t.cpp (source_tree .))
+ (deps state_t_alias_reified.t.cpp state_t_alias_reified.cpp state_t_alias_reified.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} state_t_alias_reified.t.exe state_t_alias_reified.t.cpp state_t_alias_reified.cpp)))
 (rule
  (alias runtest)
  (deps state_t_alias_reified.t.exe)
  (action (run ./state_t_alias_reified.t.exe)))
+(rule
+ (alias runtest)
+ (deps StateTAliasReified.vo)
+ (action (progn)))

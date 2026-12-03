@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets this_capture_dangling.cpp this_capture_dangling.h)
+ (deps ThisCaptureDangling.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} this_capture_dangling.cpp this_capture_dangling.h)))
+(rule
  (targets this_capture_dangling.t.exe)
- (deps ThisCaptureDangling.vo this_capture_dangling.t.cpp (source_tree .))
+ (deps this_capture_dangling.t.cpp this_capture_dangling.cpp this_capture_dangling.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} this_capture_dangling.t.exe this_capture_dangling.t.cpp this_capture_dangling.cpp)))
 (rule
  (alias runtest)
  (deps this_capture_dangling.t.exe)
  (action (run ./this_capture_dangling.t.exe)))
+(rule
+ (alias runtest)
+ (deps ThisCaptureDangling.vo)
+ (action (progn)))

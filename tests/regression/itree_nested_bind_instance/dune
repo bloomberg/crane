@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_nested_bind_instance.cpp itree_nested_bind_instance.h)
+ (deps ItreeNestedBindInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_nested_bind_instance.cpp itree_nested_bind_instance.h)))
+(rule
  (targets itree_nested_bind_instance.t.exe)
- (deps ItreeNestedBindInstance.vo itree_nested_bind_instance.t.cpp (source_tree .))
+ (deps itree_nested_bind_instance.t.cpp itree_nested_bind_instance.cpp itree_nested_bind_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_nested_bind_instance.t.exe itree_nested_bind_instance.t.cpp itree_nested_bind_instance.cpp)))
 (rule
  (alias runtest)
  (deps itree_nested_bind_instance.t.exe)
  (action (run ./itree_nested_bind_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeNestedBindInstance.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_local_class_template_kw.cpp functor_local_class_template_kw.h)
+ (deps FunctorLocalClassTemplateKw.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_local_class_template_kw.cpp functor_local_class_template_kw.h)))
+(rule
  (targets functor_local_class_template_kw.t.exe)
- (deps FunctorLocalClassTemplateKw.vo functor_local_class_template_kw.t.cpp (source_tree .))
+ (deps functor_local_class_template_kw.t.cpp functor_local_class_template_kw.cpp functor_local_class_template_kw.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_local_class_template_kw.t.exe functor_local_class_template_kw.t.cpp functor_local_class_template_kw.cpp)))
 (rule
  (alias runtest)
  (deps functor_local_class_template_kw.t.exe)
  (action (run ./functor_local_class_template_kw.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorLocalClassTemplateKw.vo)
+ (action (progn)))

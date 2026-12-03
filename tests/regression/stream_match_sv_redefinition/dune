@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets stream_match_sv_redefinition.cpp stream_match_sv_redefinition.h)
+ (deps StreamMatchSvRedefinition.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} stream_match_sv_redefinition.cpp stream_match_sv_redefinition.h)))
+(rule
  (targets stream_match_sv_redefinition.t.exe)
- (deps StreamMatchSvRedefinition.vo stream_match_sv_redefinition.t.cpp (source_tree .))
+ (deps stream_match_sv_redefinition.t.cpp stream_match_sv_redefinition.cpp stream_match_sv_redefinition.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} stream_match_sv_redefinition.t.exe stream_match_sv_redefinition.t.cpp stream_match_sv_redefinition.cpp)))
 (rule
  (alias runtest)
  (deps stream_match_sv_redefinition.t.exe)
  (action (run ./stream_match_sv_redefinition.t.exe)))
+(rule
+ (alias runtest)
+ (deps StreamMatchSvRedefinition.vo)
+ (action (progn)))

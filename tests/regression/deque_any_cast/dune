@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deque_any_cast.cpp deque_any_cast.h)
+ (deps DequeAnyCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deque_any_cast.cpp deque_any_cast.h)))
+(rule
  (targets deque_any_cast.t.exe)
- (deps DequeAnyCast.vo deque_any_cast.t.cpp (source_tree .))
+ (deps deque_any_cast.t.cpp deque_any_cast.cpp deque_any_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deque_any_cast.t.exe deque_any_cast.t.cpp deque_any_cast.cpp)))
 (rule
  (alias runtest)
  (deps deque_any_cast.t.exe)
  (action (run ./deque_any_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps DequeAnyCast.vo)
+ (action (progn)))

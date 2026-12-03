@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets absurd_under_proof_binder.cpp absurd_under_proof_binder.h)
+ (deps AbsurdUnderProofBinder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} absurd_under_proof_binder.cpp absurd_under_proof_binder.h)))
+(rule
  (targets absurd_under_proof_binder.t.exe)
- (deps AbsurdUnderProofBinder.vo absurd_under_proof_binder.t.cpp (source_tree .))
+ (deps absurd_under_proof_binder.t.cpp absurd_under_proof_binder.cpp absurd_under_proof_binder.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} absurd_under_proof_binder.t.exe absurd_under_proof_binder.t.cpp absurd_under_proof_binder.cpp)))
 (rule
  (alias runtest)
  (deps absurd_under_proof_binder.t.exe)
  (action (run ./absurd_under_proof_binder.t.exe)))
+(rule
+ (alias runtest)
+ (deps AbsurdUnderProofBinder.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fold_step_list_match_const_v_mut.cpp fold_step_list_match_const_v_mut.h)
+ (deps FoldStepListMatchConstVMut.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fold_step_list_match_const_v_mut.cpp fold_step_list_match_const_v_mut.h)))
+(rule
  (targets fold_step_list_match_const_v_mut.t.exe)
- (deps FoldStepListMatchConstVMut.vo fold_step_list_match_const_v_mut.t.cpp (source_tree .))
+ (deps fold_step_list_match_const_v_mut.t.cpp fold_step_list_match_const_v_mut.cpp fold_step_list_match_const_v_mut.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fold_step_list_match_const_v_mut.t.exe fold_step_list_match_const_v_mut.t.cpp fold_step_list_match_const_v_mut.cpp)))
 (rule
  (alias runtest)
  (deps fold_step_list_match_const_v_mut.t.exe)
  (action (run ./fold_step_list_match_const_v_mut.t.exe)))
+(rule
+ (alias runtest)
+ (deps FoldStepListMatchConstVMut.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_explicit_type_app_alias.cpp todo_explicit_type_app_alias.h)
+ (deps TodoExplicitTypeAppAlias.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_explicit_type_app_alias.cpp todo_explicit_type_app_alias.h)))
+(rule
  (targets todo_explicit_type_app_alias.t.exe)
- (deps TodoExplicitTypeAppAlias.vo todo_explicit_type_app_alias.t.cpp (source_tree .))
+ (deps todo_explicit_type_app_alias.t.cpp todo_explicit_type_app_alias.cpp todo_explicit_type_app_alias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_explicit_type_app_alias.t.exe todo_explicit_type_app_alias.t.cpp todo_explicit_type_app_alias.cpp)))
 (rule
  (alias runtest)
  (deps todo_explicit_type_app_alias.t.exe)
  (action (run ./todo_explicit_type_app_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoExplicitTypeAppAlias.vo)
+ (action (progn)))

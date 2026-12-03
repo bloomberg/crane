@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_search_opt.cpp loopify_search_opt.h)
+ (deps LoopifySearchOpt.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_search_opt.cpp loopify_search_opt.h)))
+(rule
  (targets loopify_search_opt.t.exe)
- (deps LoopifySearchOpt.vo loopify_search_opt.t.cpp (source_tree .))
+ (deps loopify_search_opt.t.cpp loopify_search_opt.cpp loopify_search_opt.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_search_opt.t.exe loopify_search_opt.t.cpp loopify_search_opt.cpp)))
 (rule
  (alias runtest)
  (deps loopify_search_opt.t.exe)
  (action (run ./loopify_search_opt.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifySearchOpt.vo)
+ (action (progn)))

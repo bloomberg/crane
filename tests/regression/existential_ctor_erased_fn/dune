@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets existential_ctor_erased_fn.cpp existential_ctor_erased_fn.h)
+ (deps ExistentialCtorErasedFn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} existential_ctor_erased_fn.cpp existential_ctor_erased_fn.h)))
+(rule
  (targets existential_ctor_erased_fn.t.exe)
- (deps ExistentialCtorErasedFn.vo existential_ctor_erased_fn.t.cpp (source_tree .))
+ (deps existential_ctor_erased_fn.t.cpp existential_ctor_erased_fn.cpp existential_ctor_erased_fn.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} existential_ctor_erased_fn.t.exe existential_ctor_erased_fn.t.cpp existential_ctor_erased_fn.cpp)))
 (rule
  (alias runtest)
  (deps existential_ctor_erased_fn.t.exe)
  (action (run ./existential_ctor_erased_fn.t.exe)))
+(rule
+ (alias runtest)
+ (deps ExistentialCtorErasedFn.vo)
+ (action (progn)))

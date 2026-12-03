@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dropped_binder_in_instance_method.cpp dropped_binder_in_instance_method.h)
+ (deps DroppedBinderInInstanceMethod.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dropped_binder_in_instance_method.cpp dropped_binder_in_instance_method.h)))
+(rule
  (targets dropped_binder_in_instance_method.t.exe)
- (deps DroppedBinderInInstanceMethod.vo dropped_binder_in_instance_method.t.cpp (source_tree .))
+ (deps dropped_binder_in_instance_method.t.cpp dropped_binder_in_instance_method.cpp dropped_binder_in_instance_method.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dropped_binder_in_instance_method.t.exe dropped_binder_in_instance_method.t.cpp dropped_binder_in_instance_method.cpp)))
 (rule
  (alias runtest)
  (deps dropped_binder_in_instance_method.t.exe)
  (action (run ./dropped_binder_in_instance_method.t.exe)))
+(rule
+ (alias runtest)
+ (deps DroppedBinderInInstanceMethod.vo)
+ (action (progn)))

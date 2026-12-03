@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets custom_match_lambda_scrutinee.cpp custom_match_lambda_scrutinee.h)
+ (deps CustomMatchLambdaScrutinee.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} custom_match_lambda_scrutinee.cpp custom_match_lambda_scrutinee.h)))
+(rule
  (targets custom_match_lambda_scrutinee.t.exe)
- (deps CustomMatchLambdaScrutinee.vo custom_match_lambda_scrutinee.t.cpp (source_tree .))
+ (deps custom_match_lambda_scrutinee.t.cpp custom_match_lambda_scrutinee.cpp custom_match_lambda_scrutinee.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} custom_match_lambda_scrutinee.t.exe custom_match_lambda_scrutinee.t.cpp custom_match_lambda_scrutinee.cpp)))
 (rule
  (alias runtest)
  (deps custom_match_lambda_scrutinee.t.exe)
  (action (run ./custom_match_lambda_scrutinee.t.exe)))
+(rule
+ (alias runtest)
+ (deps CustomMatchLambdaScrutinee.vo)
+ (action (progn)))

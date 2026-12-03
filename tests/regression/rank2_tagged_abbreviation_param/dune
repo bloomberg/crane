@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_tagged_abbreviation_param.cpp rank2_tagged_abbreviation_param.h)
+ (deps Rank2TaggedAbbreviationParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_tagged_abbreviation_param.cpp rank2_tagged_abbreviation_param.h)))
+(rule
  (targets rank2_tagged_abbreviation_param.t.exe)
- (deps Rank2TaggedAbbreviationParam.vo rank2_tagged_abbreviation_param.t.cpp (source_tree .))
+ (deps rank2_tagged_abbreviation_param.t.cpp rank2_tagged_abbreviation_param.cpp rank2_tagged_abbreviation_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_tagged_abbreviation_param.t.exe rank2_tagged_abbreviation_param.t.cpp rank2_tagged_abbreviation_param.cpp)))
 (rule
  (alias runtest)
  (deps rank2_tagged_abbreviation_param.t.exe)
  (action (run ./rank2_tagged_abbreviation_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2TaggedAbbreviationParam.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_instance_field_resolution.cpp nested_instance_field_resolution.h)
+ (deps NestedInstanceFieldResolution.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_instance_field_resolution.cpp nested_instance_field_resolution.h)))
+(rule
  (targets nested_instance_field_resolution.t.exe)
- (deps NestedInstanceFieldResolution.vo nested_instance_field_resolution.t.cpp (source_tree .))
+ (deps nested_instance_field_resolution.t.cpp nested_instance_field_resolution.cpp nested_instance_field_resolution.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_instance_field_resolution.t.exe nested_instance_field_resolution.t.cpp nested_instance_field_resolution.cpp)))
 (rule
  (alias runtest)
  (deps nested_instance_field_resolution.t.exe)
  (action (run ./nested_instance_field_resolution.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedInstanceFieldResolution.vo)
+ (action (progn)))

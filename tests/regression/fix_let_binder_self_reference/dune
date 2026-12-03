@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_let_binder_self_reference.cpp fix_let_binder_self_reference.h)
+ (deps FixLetBinderSelfReference.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_let_binder_self_reference.cpp fix_let_binder_self_reference.h)))
+(rule
  (targets fix_let_binder_self_reference.t.exe)
- (deps FixLetBinderSelfReference.vo fix_let_binder_self_reference.t.cpp (source_tree .))
+ (deps fix_let_binder_self_reference.t.cpp fix_let_binder_self_reference.cpp fix_let_binder_self_reference.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_let_binder_self_reference.t.exe fix_let_binder_self_reference.t.cpp fix_let_binder_self_reference.cpp)))
 (rule
  (alias runtest)
  (deps fix_let_binder_self_reference.t.exe)
  (action (run ./fix_let_binder_self_reference.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixLetBinderSelfReference.vo)
+ (action (progn)))

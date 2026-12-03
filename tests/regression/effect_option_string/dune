@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_option_string.cpp effect_option_string.h)
+ (deps EffectOptionString.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_option_string.cpp effect_option_string.h)))
+(rule
  (targets effect_option_string.t.exe)
- (deps EffectOptionString.vo effect_option_string.t.cpp (source_tree .))
+ (deps effect_option_string.t.cpp effect_option_string.cpp effect_option_string.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_option_string.t.exe effect_option_string.t.cpp effect_option_string.cpp)))
 (rule
  (alias runtest)
  (deps effect_option_string.t.exe)
  (action (run ./effect_option_string.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectOptionString.vo)
+ (action (progn)))

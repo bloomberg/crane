@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cps_continuation_copy.cpp cps_continuation_copy.h)
+ (deps CpsContinuationCopy.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cps_continuation_copy.cpp cps_continuation_copy.h)))
+(rule
  (targets cps_continuation_copy.t.exe)
- (deps CpsContinuationCopy.vo cps_continuation_copy.t.cpp (source_tree .))
+ (deps cps_continuation_copy.t.cpp cps_continuation_copy.cpp cps_continuation_copy.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cps_continuation_copy.t.exe cps_continuation_copy.t.cpp cps_continuation_copy.cpp)))
 (rule
  (alias runtest)
  (deps cps_continuation_copy.t.exe)
  (action (run ./cps_continuation_copy.t.exe)))
+(rule
+ (alias runtest)
+ (deps CpsContinuationCopy.vo)
+ (action (progn)))

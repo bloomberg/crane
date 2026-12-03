@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dependent_return_unit_probe.cpp dependent_return_unit_probe.h)
+ (deps DependentReturnUnitProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dependent_return_unit_probe.cpp dependent_return_unit_probe.h)))
+(rule
  (targets dependent_return_unit_probe.t.exe)
- (deps DependentReturnUnitProbe.vo dependent_return_unit_probe.t.cpp (source_tree .))
+ (deps dependent_return_unit_probe.t.cpp dependent_return_unit_probe.cpp dependent_return_unit_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_return_unit_probe.t.exe dependent_return_unit_probe.t.cpp dependent_return_unit_probe.cpp)))
 (rule
  (alias runtest)
  (deps dependent_return_unit_probe.t.exe)
  (action (run ./dependent_return_unit_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps DependentReturnUnitProbe.vo)
+ (action (progn)))

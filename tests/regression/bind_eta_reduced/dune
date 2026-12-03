@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bind_eta_reduced.cpp bind_eta_reduced.h)
+ (deps BindEtaReduced.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bind_eta_reduced.cpp bind_eta_reduced.h)))
+(rule
  (targets bind_eta_reduced.t.exe)
- (deps BindEtaReduced.vo bind_eta_reduced.t.cpp (source_tree .))
+ (deps bind_eta_reduced.t.cpp bind_eta_reduced.cpp bind_eta_reduced.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bind_eta_reduced.t.exe bind_eta_reduced.t.cpp bind_eta_reduced.cpp)))
 (rule
  (alias runtest)
  (deps bind_eta_reduced.t.exe)
  (action (run ./bind_eta_reduced.t.exe)))
+(rule
+ (alias runtest)
+ (deps BindEtaReduced.vo)
+ (action (progn)))

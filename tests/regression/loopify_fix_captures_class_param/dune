@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_fix_captures_class_param.cpp loopify_fix_captures_class_param.h)
+ (deps LoopifyFixCapturesClassParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_fix_captures_class_param.cpp loopify_fix_captures_class_param.h)))
+(rule
  (targets loopify_fix_captures_class_param.t.exe)
- (deps LoopifyFixCapturesClassParam.vo loopify_fix_captures_class_param.t.cpp (source_tree .))
+ (deps loopify_fix_captures_class_param.t.cpp loopify_fix_captures_class_param.cpp loopify_fix_captures_class_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_fix_captures_class_param.t.exe loopify_fix_captures_class_param.t.cpp loopify_fix_captures_class_param.cpp)))
 (rule
  (alias runtest)
  (deps loopify_fix_captures_class_param.t.exe)
  (action (run ./loopify_fix_captures_class_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyFixCapturesClassParam.vo)
+ (action (progn)))

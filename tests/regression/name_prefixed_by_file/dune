@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets name_prefixed_by_file.cpp name_prefixed_by_file.h)
+ (deps EOU.vo Use.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} name_prefixed_by_file.cpp name_prefixed_by_file.h)))
+(rule
  (targets name_prefixed_by_file.t.exe)
- (deps EOU.vo name_prefixed_by_file.t.cpp (source_tree .))
+ (deps name_prefixed_by_file.t.cpp name_prefixed_by_file.cpp name_prefixed_by_file.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} name_prefixed_by_file.t.exe name_prefixed_by_file.t.cpp name_prefixed_by_file.cpp)))
 (rule
  (alias runtest)
  (deps name_prefixed_by_file.t.exe)
  (action (run ./name_prefixed_by_file.t.exe)))
+(rule
+ (alias runtest)
+ (deps EOU.vo Use.vo)
+ (action (progn)))

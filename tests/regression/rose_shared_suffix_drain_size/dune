@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rose_shared_suffix_drain_size.cpp rose_shared_suffix_drain_size.h)
+ (deps RoseSharedSuffixDrainSize.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rose_shared_suffix_drain_size.cpp rose_shared_suffix_drain_size.h)))
+(rule
  (targets rose_shared_suffix_drain_size.t.exe)
- (deps RoseSharedSuffixDrainSize.vo rose_shared_suffix_drain_size.t.cpp (source_tree .))
+ (deps rose_shared_suffix_drain_size.t.cpp rose_shared_suffix_drain_size.cpp rose_shared_suffix_drain_size.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rose_shared_suffix_drain_size.t.exe rose_shared_suffix_drain_size.t.cpp rose_shared_suffix_drain_size.cpp)))
 (rule
  (alias runtest)
  (deps rose_shared_suffix_drain_size.t.exe)
  (action (run ./rose_shared_suffix_drain_size.t.exe)))
+(rule
+ (alias runtest)
+ (deps RoseSharedSuffixDrainSize.vo)
+ (action (progn)))

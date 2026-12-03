@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_mixed_fields.cpp reuse_mixed_fields.h)
+ (deps ReuseMixedFields.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_mixed_fields.cpp reuse_mixed_fields.h)))
+(rule
  (targets reuse_mixed_fields.t.exe)
- (deps ReuseMixedFields.vo reuse_mixed_fields.t.cpp (source_tree .))
+ (deps reuse_mixed_fields.t.cpp reuse_mixed_fields.cpp reuse_mixed_fields.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_mixed_fields.t.exe reuse_mixed_fields.t.cpp reuse_mixed_fields.cpp)))
 (rule
  (alias runtest)
  (deps reuse_mixed_fields.t.exe)
  (action (run ./reuse_mixed_fields.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseMixedFields.vo)
+ (action (progn)))

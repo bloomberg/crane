@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets region_patch_write.cpp region_patch_write.h)
+ (deps RegionPatchWrite.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} region_patch_write.cpp region_patch_write.h)))
+(rule
  (targets region_patch_write.t.exe)
- (deps RegionPatchWrite.vo region_patch_write.t.cpp (source_tree .))
+ (deps region_patch_write.t.cpp region_patch_write.cpp region_patch_write.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} region_patch_write.t.exe region_patch_write.t.cpp region_patch_write.cpp)))
 (rule
  (alias runtest)
  (deps region_patch_write.t.exe)
  (action (run ./region_patch_write.t.exe)))
+(rule
+ (alias runtest)
+ (deps RegionPatchWrite.vo)
+ (action (progn)))

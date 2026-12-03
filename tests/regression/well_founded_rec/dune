@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets well_founded_rec.cpp well_founded_rec.h)
+ (deps WellFoundedRec.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} well_founded_rec.cpp well_founded_rec.h)))
+(rule
  (targets well_founded_rec.t.exe)
- (deps WellFoundedRec.vo well_founded_rec.t.cpp (source_tree .))
+ (deps well_founded_rec.t.cpp well_founded_rec.cpp well_founded_rec.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} well_founded_rec.t.exe well_founded_rec.t.cpp well_founded_rec.cpp)))
 (rule
  (alias runtest)
  (deps well_founded_rec.t.exe)
  (action (run ./well_founded_rec.t.exe)))
+(rule
+ (alias runtest)
+ (deps WellFoundedRec.vo)
+ (action (progn)))

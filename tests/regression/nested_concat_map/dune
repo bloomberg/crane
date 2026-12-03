@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_concat_map.cpp nested_concat_map.h)
+ (deps NestedConcatMap.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_concat_map.cpp nested_concat_map.h)))
+(rule
  (targets nested_concat_map.t.exe)
- (deps NestedConcatMap.vo nested_concat_map.t.cpp (source_tree .))
+ (deps nested_concat_map.t.cpp nested_concat_map.cpp nested_concat_map.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_concat_map.t.exe nested_concat_map.t.cpp nested_concat_map.cpp)))
 (rule
  (alias runtest)
  (deps nested_concat_map.t.exe)
  (action (run ./nested_concat_map.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedConcatMap.vo)
+ (action (progn)))

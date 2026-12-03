@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bool_dec_std.cpp bool_dec_std.h)
+ (deps BoolDecStd.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bool_dec_std.cpp bool_dec_std.h)))
+(rule
  (targets bool_dec_std.t.exe)
- (deps BoolDecStd.vo bool_dec_std.t.cpp (source_tree .))
+ (deps bool_dec_std.t.cpp bool_dec_std.cpp bool_dec_std.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bool_dec_std.t.exe bool_dec_std.t.cpp bool_dec_std.cpp)))
 (rule
  (alias runtest)
  (deps bool_dec_std.t.exe)
  (action (run ./bool_dec_std.t.exe)))
+(rule
+ (alias runtest)
+ (deps BoolDecStd.vo)
+ (action (progn)))

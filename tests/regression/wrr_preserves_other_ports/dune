@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets wrr_preserves_other_ports.cpp wrr_preserves_other_ports.h)
+ (deps WrrPreservesOtherPorts.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} wrr_preserves_other_ports.cpp wrr_preserves_other_ports.h)))
+(rule
  (targets wrr_preserves_other_ports.t.exe)
- (deps WrrPreservesOtherPorts.vo wrr_preserves_other_ports.t.cpp (source_tree .))
+ (deps wrr_preserves_other_ports.t.cpp wrr_preserves_other_ports.cpp wrr_preserves_other_ports.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} wrr_preserves_other_ports.t.exe wrr_preserves_other_ports.t.cpp wrr_preserves_other_ports.cpp)))
 (rule
  (alias runtest)
  (deps wrr_preserves_other_ports.t.exe)
  (action (run ./wrr_preserves_other_ports.t.exe)))
+(rule
+ (alias runtest)
+ (deps WrrPreservesOtherPorts.vo)
+ (action (progn)))

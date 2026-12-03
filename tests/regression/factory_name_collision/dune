@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets factory_name_collision.cpp factory_name_collision.h)
+ (deps FactoryNameCollision.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} factory_name_collision.cpp factory_name_collision.h)))
+(rule
  (targets factory_name_collision.t.exe)
- (deps FactoryNameCollision.vo factory_name_collision.t.cpp (source_tree .))
+ (deps factory_name_collision.t.cpp factory_name_collision.cpp factory_name_collision.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} factory_name_collision.t.exe factory_name_collision.t.cpp factory_name_collision.cpp)))
 (rule
  (alias runtest)
  (deps factory_name_collision.t.exe)
  (action (run ./factory_name_collision.t.exe)))
+(rule
+ (alias runtest)
+ (deps FactoryNameCollision.vo)
+ (action (progn)))

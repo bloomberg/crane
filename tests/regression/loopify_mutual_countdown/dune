@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_mutual_countdown.cpp loopify_mutual_countdown.h)
+ (deps LoopifyMutualCountdown.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_mutual_countdown.cpp loopify_mutual_countdown.h)))
+(rule
  (targets loopify_mutual_countdown.t.exe)
- (deps LoopifyMutualCountdown.vo loopify_mutual_countdown.t.cpp (source_tree .))
+ (deps loopify_mutual_countdown.t.cpp loopify_mutual_countdown.cpp loopify_mutual_countdown.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_mutual_countdown.t.exe loopify_mutual_countdown.t.cpp loopify_mutual_countdown.cpp)))
 (rule
  (alias runtest)
  (deps loopify_mutual_countdown.t.exe)
  (action (run ./loopify_mutual_countdown.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMutualCountdown.vo)
+ (action (progn)))

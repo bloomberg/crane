@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets AnyCastDanglingPairRef.cpp AnyCastDanglingPairRef.h Datatypes.cpp Datatypes.h)
+ (deps AnyCastDanglingPairRef.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} AnyCastDanglingPairRef.cpp AnyCastDanglingPairRef.h Datatypes.cpp Datatypes.h)))
+(rule
  (targets any_cast_dangling_pair_ref.t.exe)
- (deps AnyCastDanglingPairRef.vo any_cast_dangling_pair_ref.t.cpp (source_tree .))
+ (deps any_cast_dangling_pair_ref.t.cpp AnyCastDanglingPairRef.cpp AnyCastDanglingPairRef.h Datatypes.cpp Datatypes.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} any_cast_dangling_pair_ref.t.exe any_cast_dangling_pair_ref.t.cpp AnyCastDanglingPairRef.cpp)))
 (rule
  (alias runtest)
  (deps any_cast_dangling_pair_ref.t.exe)
  (action (run ./any_cast_dangling_pair_ref.t.exe)))
+(rule
+ (alias runtest)
+ (deps AnyCastDanglingPairRef.vo)
+ (action (progn)))

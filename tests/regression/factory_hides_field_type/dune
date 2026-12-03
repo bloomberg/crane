@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets factory_hides_field_type.cpp factory_hides_field_type.h)
+ (deps FactoryHidesFieldType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} factory_hides_field_type.cpp factory_hides_field_type.h)))
+(rule
  (targets factory_hides_field_type.t.exe)
- (deps FactoryHidesFieldType.vo factory_hides_field_type.t.cpp (source_tree .))
+ (deps factory_hides_field_type.t.cpp factory_hides_field_type.cpp factory_hides_field_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} factory_hides_field_type.t.exe factory_hides_field_type.t.cpp factory_hides_field_type.cpp)))
 (rule
  (alias runtest)
  (deps factory_hides_field_type.t.exe)
  (action (run ./factory_hides_field_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps FactoryHidesFieldType.vo)
+ (action (progn)))

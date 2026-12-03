@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets collision_struct_concept_names_inductive.cpp collision_struct_concept_names_inductive.h)
+ (deps CollisionStructConceptNamesInductive.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} collision_struct_concept_names_inductive.cpp collision_struct_concept_names_inductive.h)))
+(rule
  (targets collision_struct_concept_names_inductive.t.exe)
- (deps CollisionStructConceptNamesInductive.vo collision_struct_concept_names_inductive.t.cpp (source_tree .))
+ (deps collision_struct_concept_names_inductive.t.cpp collision_struct_concept_names_inductive.cpp collision_struct_concept_names_inductive.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} collision_struct_concept_names_inductive.t.exe collision_struct_concept_names_inductive.t.cpp collision_struct_concept_names_inductive.cpp)))
 (rule
  (alias runtest)
  (deps collision_struct_concept_names_inductive.t.exe)
  (action (run ./collision_struct_concept_names_inductive.t.exe)))
+(rule
+ (alias runtest)
+ (deps CollisionStructConceptNamesInductive.vo)
+ (action (progn)))

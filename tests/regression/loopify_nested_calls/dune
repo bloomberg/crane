@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_nested_calls.cpp loopify_nested_calls.h)
+ (deps LoopifyNestedCalls.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_nested_calls.cpp loopify_nested_calls.h)))
+(rule
  (targets loopify_nested_calls.t.exe)
- (deps LoopifyNestedCalls.vo loopify_nested_calls.t.cpp (source_tree .))
+ (deps loopify_nested_calls.t.cpp loopify_nested_calls.cpp loopify_nested_calls.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_nested_calls.t.exe loopify_nested_calls.t.cpp loopify_nested_calls.cpp)))
 (rule
  (alias runtest)
  (deps loopify_nested_calls.t.exe)
  (action (run ./loopify_nested_calls.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyNestedCalls.vo)
+ (action (progn)))

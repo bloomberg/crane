@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets type_level_tuple_fixpoint.cpp type_level_tuple_fixpoint.h)
+ (deps TypeLevelTupleFixpoint.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} type_level_tuple_fixpoint.cpp type_level_tuple_fixpoint.h)))
+(rule
  (targets type_level_tuple_fixpoint.t.exe)
- (deps TypeLevelTupleFixpoint.vo type_level_tuple_fixpoint.t.cpp (source_tree .))
+ (deps type_level_tuple_fixpoint.t.cpp type_level_tuple_fixpoint.cpp type_level_tuple_fixpoint.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} type_level_tuple_fixpoint.t.exe type_level_tuple_fixpoint.t.cpp type_level_tuple_fixpoint.cpp)))
 (rule
  (alias runtest)
  (deps type_level_tuple_fixpoint.t.exe)
  (action (run ./type_level_tuple_fixpoint.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypeLevelTupleFixpoint.vo)
+ (action (progn)))

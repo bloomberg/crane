@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets shadow_runtime_nat.cpp shadow_runtime_nat.h)
+ (deps ShadowRuntimeNat.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} shadow_runtime_nat.cpp shadow_runtime_nat.h)))
+(rule
  (targets shadow_runtime_nat.t.exe)
- (deps ShadowRuntimeNat.vo shadow_runtime_nat.t.cpp (source_tree .))
+ (deps shadow_runtime_nat.t.cpp shadow_runtime_nat.cpp shadow_runtime_nat.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} shadow_runtime_nat.t.exe shadow_runtime_nat.t.cpp shadow_runtime_nat.cpp)))
 (rule
  (alias runtest)
  (deps shadow_runtime_nat.t.exe)
  (action (run ./shadow_runtime_nat.t.exe)))
+(rule
+ (alias runtest)
+ (deps ShadowRuntimeNat.vo)
+ (action (progn)))

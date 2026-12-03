@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets translate_ifun_lambda.cpp translate_ifun_lambda.h)
+ (deps TranslateIfunLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} translate_ifun_lambda.cpp translate_ifun_lambda.h)))
+(rule
  (targets translate_ifun_lambda.t.exe)
- (deps TranslateIfunLambda.vo translate_ifun_lambda.t.cpp (source_tree .))
+ (deps translate_ifun_lambda.t.cpp translate_ifun_lambda.cpp translate_ifun_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} translate_ifun_lambda.t.exe translate_ifun_lambda.t.cpp translate_ifun_lambda.cpp)))
 (rule
  (alias runtest)
  (deps translate_ifun_lambda.t.exe)
  (action (run ./translate_ifun_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps TranslateIfunLambda.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets eponymous_record_own_type.cpp eponymous_record_own_type.h)
+ (deps EponymousRecordOwnType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} eponymous_record_own_type.cpp eponymous_record_own_type.h)))
+(rule
  (targets eponymous_record_own_type.t.exe)
- (deps EponymousRecordOwnType.vo eponymous_record_own_type.t.cpp (source_tree .))
+ (deps eponymous_record_own_type.t.cpp eponymous_record_own_type.cpp eponymous_record_own_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} eponymous_record_own_type.t.exe eponymous_record_own_type.t.cpp eponymous_record_own_type.cpp)))
 (rule
  (alias runtest)
  (deps eponymous_record_own_type.t.exe)
  (action (run ./eponymous_record_own_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps EponymousRecordOwnType.vo)
+ (action (progn)))

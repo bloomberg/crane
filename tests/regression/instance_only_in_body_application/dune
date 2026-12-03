@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_only_in_body_application.cpp instance_only_in_body_application.h)
+ (deps InstanceOnlyInBodyApplication.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_only_in_body_application.cpp instance_only_in_body_application.h)))
+(rule
  (targets instance_only_in_body_application.t.exe)
- (deps InstanceOnlyInBodyApplication.vo instance_only_in_body_application.t.cpp (source_tree .))
+ (deps instance_only_in_body_application.t.cpp instance_only_in_body_application.cpp instance_only_in_body_application.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_only_in_body_application.t.exe instance_only_in_body_application.t.cpp instance_only_in_body_application.cpp)))
 (rule
  (alias runtest)
  (deps instance_only_in_body_application.t.exe)
  (action (run ./instance_only_in_body_application.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceOnlyInBodyApplication.vo)
+ (action (progn)))

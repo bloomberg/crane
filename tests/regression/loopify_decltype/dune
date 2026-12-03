@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_decltype.cpp loopify_decltype.h)
+ (deps LoopifyDecltype.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_decltype.cpp loopify_decltype.h)))
+(rule
  (targets loopify_decltype.t.exe)
- (deps LoopifyDecltype.vo loopify_decltype.t.cpp (source_tree .))
+ (deps loopify_decltype.t.cpp loopify_decltype.cpp loopify_decltype.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_decltype.t.exe loopify_decltype.t.cpp loopify_decltype.cpp)))
 (rule
  (alias runtest)
  (deps loopify_decltype.t.exe)
  (action (run ./loopify_decltype.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyDecltype.vo)
+ (action (progn)))

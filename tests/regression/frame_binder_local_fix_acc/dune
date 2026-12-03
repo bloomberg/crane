@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets frame_binder_local_fix_acc.cpp frame_binder_local_fix_acc.h)
+ (deps FrameBinderLocalFixAcc.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} frame_binder_local_fix_acc.cpp frame_binder_local_fix_acc.h)))
+(rule
  (targets frame_binder_local_fix_acc.t.exe)
- (deps FrameBinderLocalFixAcc.vo frame_binder_local_fix_acc.t.cpp (source_tree .))
+ (deps frame_binder_local_fix_acc.t.cpp frame_binder_local_fix_acc.cpp frame_binder_local_fix_acc.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} frame_binder_local_fix_acc.t.exe frame_binder_local_fix_acc.t.cpp frame_binder_local_fix_acc.cpp)))
 (rule
  (alias runtest)
  (deps frame_binder_local_fix_acc.t.exe)
  (action (run ./frame_binder_local_fix_acc.t.exe)))
+(rule
+ (alias runtest)
+ (deps FrameBinderLocalFixAcc.vo)
+ (action (progn)))

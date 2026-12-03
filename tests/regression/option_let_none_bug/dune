@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets option_let_none_bug.cpp option_let_none_bug.h)
+ (deps OptionLetNoneBug.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} option_let_none_bug.cpp option_let_none_bug.h)))
+(rule
  (targets option_let_none_bug.t.exe)
- (deps OptionLetNoneBug.vo option_let_none_bug.t.cpp (source_tree .))
+ (deps option_let_none_bug.t.cpp option_let_none_bug.cpp option_let_none_bug.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} option_let_none_bug.t.exe option_let_none_bug.t.cpp option_let_none_bug.cpp)))
 (rule
  (alias runtest)
  (deps option_let_none_bug.t.exe)
  (action (run ./option_let_none_bug.t.exe)))
+(rule
+ (alias runtest)
+ (deps OptionLetNoneBug.vo)
+ (action (progn)))

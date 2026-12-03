@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets page_address.cpp page_address.h)
+ (deps PageAddress.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} page_address.cpp page_address.h)))
+(rule
  (targets page_address.t.exe)
- (deps PageAddress.vo page_address.t.cpp (source_tree .))
+ (deps page_address.t.cpp page_address.cpp page_address.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} page_address.t.exe page_address.t.cpp page_address.cpp)))
 (rule
  (alias runtest)
  (deps page_address.t.exe)
  (action (run ./page_address.t.exe)))
+(rule
+ (alias runtest)
+ (deps PageAddress.vo)
+ (action (progn)))

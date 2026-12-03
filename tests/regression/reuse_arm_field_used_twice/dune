@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_arm_field_used_twice.cpp reuse_arm_field_used_twice.h)
+ (deps ReuseArmFieldUsedTwice.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_arm_field_used_twice.cpp reuse_arm_field_used_twice.h)))
+(rule
  (targets reuse_arm_field_used_twice.t.exe)
- (deps ReuseArmFieldUsedTwice.vo reuse_arm_field_used_twice.t.cpp (source_tree .))
+ (deps reuse_arm_field_used_twice.t.cpp reuse_arm_field_used_twice.cpp reuse_arm_field_used_twice.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_arm_field_used_twice.t.exe reuse_arm_field_used_twice.t.cpp reuse_arm_field_used_twice.cpp)))
 (rule
  (alias runtest)
  (deps reuse_arm_field_used_twice.t.exe)
  (action (run ./reuse_arm_field_used_twice.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseArmFieldUsedTwice.vo)
+ (action (progn)))

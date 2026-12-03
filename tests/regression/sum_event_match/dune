@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sum_event_match.cpp sum_event_match.h)
+ (deps SumEventMatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sum_event_match.cpp sum_event_match.h)))
+(rule
  (targets sum_event_match.t.exe)
- (deps SumEventMatch.vo sum_event_match.t.cpp (source_tree .))
+ (deps sum_event_match.t.cpp sum_event_match.cpp sum_event_match.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sum_event_match.t.exe sum_event_match.t.cpp sum_event_match.cpp)))
 (rule
  (alias runtest)
  (deps sum_event_match.t.exe)
  (action (run ./sum_event_match.t.exe)))
+(rule
+ (alias runtest)
+ (deps SumEventMatch.vo)
+ (action (progn)))

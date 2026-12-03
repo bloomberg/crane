@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets unit_void_edge2.cpp unit_void_edge2.h)
+ (deps UnitVoidEdge2.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} unit_void_edge2.cpp unit_void_edge2.h)))
+(rule
  (targets unit_void_edge2.t.exe)
- (deps UnitVoidEdge2.vo unit_void_edge2.t.cpp (source_tree .))
+ (deps unit_void_edge2.t.cpp unit_void_edge2.cpp unit_void_edge2.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} unit_void_edge2.t.exe unit_void_edge2.t.cpp unit_void_edge2.cpp)))
 (rule
  (alias runtest)
  (deps unit_void_edge2.t.exe)
  (action (run ./unit_void_edge2.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnitVoidEdge2.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ascii_as_char.cpp ascii_as_char.h)
+ (deps AsciiAsChar.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ascii_as_char.cpp ascii_as_char.h)))
+(rule
  (targets ascii_as_char.t.exe)
- (deps AsciiAsChar.vo ascii_as_char.t.cpp (source_tree .))
+ (deps ascii_as_char.t.cpp ascii_as_char.cpp ascii_as_char.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ascii_as_char.t.exe ascii_as_char.t.cpp ascii_as_char.cpp)))
 (rule
  (alias runtest)
  (deps ascii_as_char.t.exe)
  (action (run ./ascii_as_char.t.exe)))
+(rule
+ (alias runtest)
+ (deps AsciiAsChar.vo)
+ (action (progn)))

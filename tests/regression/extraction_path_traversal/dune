@@ -1,6 +1,7 @@
 (rule
  (targets extraction_path_traversal.t.exe)
- (deps ExtractionPathTraversal.vo extraction_path_traversal.t.cpp (source_tree .))
+ (deps ExtractionPathTraversal.vo extraction_path_traversal.t.cpp (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} extraction_path_traversal.t.exe extraction_path_traversal.t.cpp)))
 (rule

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets div_by_literal_zero_guard.cpp div_by_literal_zero_guard.h)
+ (deps DivByLiteralZeroGuard.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} div_by_literal_zero_guard.cpp div_by_literal_zero_guard.h)))
+(rule
  (targets div_by_literal_zero_guard.t.exe)
- (deps DivByLiteralZeroGuard.vo div_by_literal_zero_guard.t.cpp (source_tree .))
+ (deps div_by_literal_zero_guard.t.cpp div_by_literal_zero_guard.cpp div_by_literal_zero_guard.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} div_by_literal_zero_guard.t.exe div_by_literal_zero_guard.t.cpp div_by_literal_zero_guard.cpp)))
 (rule
  (alias runtest)
  (deps div_by_literal_zero_guard.t.exe)
  (action (run ./div_by_literal_zero_guard.t.exe)))
+(rule
+ (alias runtest)
+ (deps DivByLiteralZeroGuard.vo)
+ (action (progn)))

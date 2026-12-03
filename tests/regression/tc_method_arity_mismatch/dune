@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tc_method_arity_mismatch.cpp tc_method_arity_mismatch.h)
+ (deps TcMethodArityMismatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tc_method_arity_mismatch.cpp tc_method_arity_mismatch.h)))
+(rule
  (targets tc_method_arity_mismatch.t.exe)
- (deps TcMethodArityMismatch.vo tc_method_arity_mismatch.t.cpp (source_tree .))
+ (deps tc_method_arity_mismatch.t.cpp tc_method_arity_mismatch.cpp tc_method_arity_mismatch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tc_method_arity_mismatch.t.exe tc_method_arity_mismatch.t.cpp tc_method_arity_mismatch.cpp)))
 (rule
  (alias runtest)
  (deps tc_method_arity_mismatch.t.exe)
  (action (run ./tc_method_arity_mismatch.t.exe)))
+(rule
+ (alias runtest)
+ (deps TcMethodArityMismatch.vo)
+ (action (progn)))

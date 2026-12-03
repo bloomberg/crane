@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_state_threading.cpp fix_state_threading.h)
+ (deps FixStateThreading.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_state_threading.cpp fix_state_threading.h)))
+(rule
  (targets fix_state_threading.t.exe)
- (deps FixStateThreading.vo fix_state_threading.t.cpp (source_tree .))
+ (deps fix_state_threading.t.cpp fix_state_threading.cpp fix_state_threading.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_state_threading.t.exe fix_state_threading.t.cpp fix_state_threading.cpp)))
 (rule
  (alias runtest)
  (deps fix_state_threading.t.exe)
  (action (run ./fix_state_threading.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixStateThreading.vo)
+ (action (progn)))

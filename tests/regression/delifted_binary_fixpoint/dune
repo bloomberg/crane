@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets delifted_binary_fixpoint.cpp delifted_binary_fixpoint.h)
+ (deps DeliftedBinaryFixpoint.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} delifted_binary_fixpoint.cpp delifted_binary_fixpoint.h)))
+(rule
  (targets delifted_binary_fixpoint.t.exe)
- (deps DeliftedBinaryFixpoint.vo delifted_binary_fixpoint.t.cpp (source_tree .))
+ (deps delifted_binary_fixpoint.t.cpp delifted_binary_fixpoint.cpp delifted_binary_fixpoint.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} delifted_binary_fixpoint.t.exe delifted_binary_fixpoint.t.cpp delifted_binary_fixpoint.cpp)))
 (rule
  (alias runtest)
  (deps delifted_binary_fixpoint.t.exe)
  (action (run ./delifted_binary_fixpoint.t.exe)))
+(rule
+ (alias runtest)
+ (deps DeliftedBinaryFixpoint.vo)
+ (action (progn)))

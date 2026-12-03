@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_gap_nested_fix.cpp loopify_gap_nested_fix.h)
+ (deps LoopifyGapNestedFix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_gap_nested_fix.cpp loopify_gap_nested_fix.h)))
+(rule
  (targets loopify_gap_nested_fix.t.exe)
- (deps LoopifyGapNestedFix.vo loopify_gap_nested_fix.t.cpp (source_tree .))
+ (deps loopify_gap_nested_fix.t.cpp loopify_gap_nested_fix.cpp loopify_gap_nested_fix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_gap_nested_fix.t.exe loopify_gap_nested_fix.t.cpp loopify_gap_nested_fix.cpp)))
 (rule
  (alias runtest)
  (deps loopify_gap_nested_fix.t.exe)
  (action (run ./loopify_gap_nested_fix.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyGapNestedFix.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_st_list_optional_obj.cpp functor_st_list_optional_obj.h)
+ (deps FunctorStListOptionalObj.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_st_list_optional_obj.cpp functor_st_list_optional_obj.h)))
+(rule
  (targets functor_st_list_optional_obj.t.exe)
- (deps FunctorStListOptionalObj.vo functor_st_list_optional_obj.t.cpp (source_tree .))
+ (deps functor_st_list_optional_obj.t.cpp functor_st_list_optional_obj.cpp functor_st_list_optional_obj.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_st_list_optional_obj.t.exe functor_st_list_optional_obj.t.cpp functor_st_list_optional_obj.cpp)))
 (rule
  (alias runtest)
  (deps functor_st_list_optional_obj.t.exe)
  (action (run ./functor_st_list_optional_obj.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorStListOptionalObj.vo)
+ (action (progn)))

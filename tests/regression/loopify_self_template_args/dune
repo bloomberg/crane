@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_self_template_args.cpp loopify_self_template_args.h)
+ (deps LoopifySelfTemplateArgs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_self_template_args.cpp loopify_self_template_args.h)))
+(rule
  (targets loopify_self_template_args.t.exe)
- (deps LoopifySelfTemplateArgs.vo loopify_self_template_args.t.cpp (source_tree .))
+ (deps loopify_self_template_args.t.cpp loopify_self_template_args.cpp loopify_self_template_args.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_self_template_args.t.exe loopify_self_template_args.t.cpp loopify_self_template_args.cpp)))
 (rule
  (alias runtest)
  (deps loopify_self_template_args.t.exe)
  (action (run ./loopify_self_template_args.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifySelfTemplateArgs.vo)
+ (action (progn)))

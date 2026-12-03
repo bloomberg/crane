@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets intrinsic_table_curry.cpp intrinsic_table_curry.h)
+ (deps IntrinsicTableCurry.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} intrinsic_table_curry.cpp intrinsic_table_curry.h)))
+(rule
  (targets intrinsic_table_curry.t.exe)
- (deps IntrinsicTableCurry.vo intrinsic_table_curry.t.cpp (source_tree .))
+ (deps intrinsic_table_curry.t.cpp intrinsic_table_curry.cpp intrinsic_table_curry.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} intrinsic_table_curry.t.exe intrinsic_table_curry.t.cpp intrinsic_table_curry.cpp)))
 (rule
  (alias runtest)
  (deps intrinsic_table_curry.t.exe)
  (action (run ./intrinsic_table_curry.t.exe)))
+(rule
+ (alias runtest)
+ (deps IntrinsicTableCurry.vo)
+ (action (progn)))

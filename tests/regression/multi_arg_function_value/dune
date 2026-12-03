@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets multi_arg_function_value.cpp multi_arg_function_value.h)
+ (deps MultiArgFunctionValue.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} multi_arg_function_value.cpp multi_arg_function_value.h)))
+(rule
  (targets multi_arg_function_value.t.exe)
- (deps MultiArgFunctionValue.vo multi_arg_function_value.t.cpp (source_tree .))
+ (deps multi_arg_function_value.t.cpp multi_arg_function_value.cpp multi_arg_function_value.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} multi_arg_function_value.t.exe multi_arg_function_value.t.cpp multi_arg_function_value.cpp)))
 (rule
  (alias runtest)
  (deps multi_arg_function_value.t.exe)
  (action (run ./multi_arg_function_value.t.exe)))
+(rule
+ (alias runtest)
+ (deps MultiArgFunctionValue.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cofix_nested_eponymous_undefined.cpp cofix_nested_eponymous_undefined.h)
+ (deps CofixNestedEponymousUndefined.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cofix_nested_eponymous_undefined.cpp cofix_nested_eponymous_undefined.h)))
+(rule
  (targets cofix_nested_eponymous_undefined.t.exe)
- (deps CofixNestedEponymousUndefined.vo cofix_nested_eponymous_undefined.t.cpp (source_tree .))
+ (deps cofix_nested_eponymous_undefined.t.cpp cofix_nested_eponymous_undefined.cpp cofix_nested_eponymous_undefined.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cofix_nested_eponymous_undefined.t.exe cofix_nested_eponymous_undefined.t.cpp cofix_nested_eponymous_undefined.cpp)))
 (rule
  (alias runtest)
  (deps cofix_nested_eponymous_undefined.t.exe)
  (action (run ./cofix_nested_eponymous_undefined.t.exe)))
+(rule
+ (alias runtest)
+ (deps CofixNestedEponymousUndefined.vo)
+ (action (progn)))

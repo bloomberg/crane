@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets step_fetch_decode_exec.cpp step_fetch_decode_exec.h)
+ (deps StepFetchDecodeExec.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} step_fetch_decode_exec.cpp step_fetch_decode_exec.h)))
+(rule
  (targets step_fetch_decode_exec.t.exe)
- (deps StepFetchDecodeExec.vo step_fetch_decode_exec.t.cpp (source_tree .))
+ (deps step_fetch_decode_exec.t.cpp step_fetch_decode_exec.cpp step_fetch_decode_exec.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} step_fetch_decode_exec.t.exe step_fetch_decode_exec.t.cpp step_fetch_decode_exec.cpp)))
 (rule
  (alias runtest)
  (deps step_fetch_decode_exec.t.exe)
  (action (run ./step_fetch_decode_exec.t.exe)))
+(rule
+ (alias runtest)
+ (deps StepFetchDecodeExec.vo)
+ (action (progn)))

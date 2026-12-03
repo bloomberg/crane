@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets program_wf.cpp program_wf.h)
+ (deps ProgramWf.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} program_wf.cpp program_wf.h)))
+(rule
  (targets program_wf.t.exe)
- (deps ProgramWf.vo program_wf.t.cpp (source_tree .))
+ (deps program_wf.t.cpp program_wf.cpp program_wf.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} program_wf.t.exe program_wf.t.cpp program_wf.cpp)))
 (rule
  (alias runtest)
  (deps program_wf.t.exe)
  (action (run ./program_wf.t.exe)))
+(rule
+ (alias runtest)
+ (deps ProgramWf.vo)
+ (action (progn)))

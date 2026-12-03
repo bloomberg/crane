@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets phantom_alias_targ_unbound.cpp phantom_alias_targ_unbound.h)
+ (deps PhantomAliasTargUnbound.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} phantom_alias_targ_unbound.cpp phantom_alias_targ_unbound.h)))
+(rule
  (targets phantom_alias_targ_unbound.t.exe)
- (deps PhantomAliasTargUnbound.vo phantom_alias_targ_unbound.t.cpp (source_tree .))
+ (deps phantom_alias_targ_unbound.t.cpp phantom_alias_targ_unbound.cpp phantom_alias_targ_unbound.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} phantom_alias_targ_unbound.t.exe phantom_alias_targ_unbound.t.cpp phantom_alias_targ_unbound.cpp)))
 (rule
  (alias runtest)
  (deps phantom_alias_targ_unbound.t.exe)
  (action (run ./phantom_alias_targ_unbound.t.exe)))
+(rule
+ (alias runtest)
+ (deps PhantomAliasTargUnbound.vo)
+ (action (progn)))

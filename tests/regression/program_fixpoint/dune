@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets program_fixpoint.cpp program_fixpoint.h)
+ (deps ProgFix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} program_fixpoint.cpp program_fixpoint.h)))
+(rule
  (targets program_fixpoint.t.exe)
- (deps ProgFix.vo program_fixpoint.t.cpp (source_tree .))
+ (deps program_fixpoint.t.cpp program_fixpoint.cpp program_fixpoint.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} program_fixpoint.t.exe program_fixpoint.t.cpp program_fixpoint.cpp)))
 (rule
  (alias runtest)
  (deps program_fixpoint.t.exe)
  (action (run ./program_fixpoint.t.exe)))
+(rule
+ (alias runtest)
+ (deps ProgFix.vo)
+ (action (progn)))

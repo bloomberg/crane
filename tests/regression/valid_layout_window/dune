@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets valid_layout_window.cpp valid_layout_window.h)
+ (deps ValidLayoutWindow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} valid_layout_window.cpp valid_layout_window.h)))
+(rule
  (targets valid_layout_window.t.exe)
- (deps ValidLayoutWindow.vo valid_layout_window.t.cpp (source_tree .))
+ (deps valid_layout_window.t.cpp valid_layout_window.cpp valid_layout_window.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} valid_layout_window.t.exe valid_layout_window.t.cpp valid_layout_window.cpp)))
 (rule
  (alias runtest)
  (deps valid_layout_window.t.exe)
  (action (run ./valid_layout_window.t.exe)))
+(rule
+ (alias runtest)
+ (deps ValidLayoutWindow.vo)
+ (action (progn)))

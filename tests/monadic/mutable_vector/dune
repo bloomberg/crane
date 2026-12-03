@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mutable_vector.cpp mutable_vector.h)
+ (deps MutableVectorTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mutable_vector.cpp mutable_vector.h)))
+(rule
  (targets mutable_vector.t.exe)
- (deps MutableVectorTest.vo mutable_vector.t.cpp (source_tree .))
+ (deps mutable_vector.t.cpp mutable_vector.cpp mutable_vector.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mutable_vector.t.exe mutable_vector.t.cpp mutable_vector.cpp)))
 (rule
  (alias runtest)
  (deps mutable_vector.t.exe)
  (action (run ./mutable_vector.t.exe)))
+(rule
+ (alias runtest)
+ (deps MutableVectorTest.vo)
+ (action (progn)))

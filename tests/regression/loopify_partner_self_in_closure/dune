@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_partner_self_in_closure.cpp loopify_partner_self_in_closure.h)
+ (deps LoopifyPartnerSelfInClosure.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_partner_self_in_closure.cpp loopify_partner_self_in_closure.h)))
+(rule
  (targets loopify_partner_self_in_closure.t.exe)
- (deps LoopifyPartnerSelfInClosure.vo loopify_partner_self_in_closure.t.cpp (source_tree .))
+ (deps loopify_partner_self_in_closure.t.cpp loopify_partner_self_in_closure.cpp loopify_partner_self_in_closure.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_partner_self_in_closure.t.exe loopify_partner_self_in_closure.t.cpp loopify_partner_self_in_closure.cpp)))
 (rule
  (alias runtest)
  (deps loopify_partner_self_in_closure.t.exe)
  (action (run ./loopify_partner_self_in_closure.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyPartnerSelfInClosure.vo)
+ (action (progn)))

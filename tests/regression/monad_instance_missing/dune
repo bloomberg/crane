@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets monad_instance_missing.cpp monad_instance_missing.h)
+ (deps MonadInstanceMissing.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} monad_instance_missing.cpp monad_instance_missing.h)))
+(rule
  (targets monad_instance_missing.t.exe)
- (deps MonadInstanceMissing.vo monad_instance_missing.t.cpp (source_tree .))
+ (deps monad_instance_missing.t.cpp monad_instance_missing.cpp monad_instance_missing.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} monad_instance_missing.t.exe monad_instance_missing.t.cpp monad_instance_missing.cpp)))
 (rule
  (alias runtest)
  (deps monad_instance_missing.t.exe)
  (action (run ./monad_instance_missing.t.exe)))
+(rule
+ (alias runtest)
+ (deps MonadInstanceMissing.vo)
+ (action (progn)))

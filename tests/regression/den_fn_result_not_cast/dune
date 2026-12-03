@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets den_fn_result_not_cast.cpp den_fn_result_not_cast.h)
+ (deps DenFnResultNotCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} den_fn_result_not_cast.cpp den_fn_result_not_cast.h)))
+(rule
  (targets den_fn_result_not_cast.t.exe)
- (deps DenFnResultNotCast.vo den_fn_result_not_cast.t.cpp (source_tree .))
+ (deps den_fn_result_not_cast.t.cpp den_fn_result_not_cast.cpp den_fn_result_not_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} den_fn_result_not_cast.t.exe den_fn_result_not_cast.t.cpp den_fn_result_not_cast.cpp)))
 (rule
  (alias runtest)
  (deps den_fn_result_not_cast.t.exe)
  (action (run ./den_fn_result_not_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps DenFnResultNotCast.vo)
+ (action (progn)))

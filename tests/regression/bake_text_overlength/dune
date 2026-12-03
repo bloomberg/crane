@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bake_text_overlength.cpp bake_text_overlength.h)
+ (deps BakeTextOverlength.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bake_text_overlength.cpp bake_text_overlength.h)))
+(rule
  (targets bake_text_overlength.t.exe)
- (deps BakeTextOverlength.vo bake_text_overlength.t.cpp (source_tree .))
+ (deps bake_text_overlength.t.cpp bake_text_overlength.cpp bake_text_overlength.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bake_text_overlength.t.exe bake_text_overlength.t.cpp bake_text_overlength.cpp)))
 (rule
  (alias runtest)
  (deps bake_text_overlength.t.exe)
  (action (run ./bake_text_overlength.t.exe)))
+(rule
+ (alias runtest)
+ (deps BakeTextOverlength.vo)
+ (action (progn)))

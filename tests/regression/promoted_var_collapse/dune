@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets promoted_var_collapse.cpp promoted_var_collapse.h)
+ (deps PromotedVarCollapse.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} promoted_var_collapse.cpp promoted_var_collapse.h)))
+(rule
  (targets promoted_var_collapse.t.exe)
- (deps PromotedVarCollapse.vo promoted_var_collapse.t.cpp (source_tree .))
+ (deps promoted_var_collapse.t.cpp promoted_var_collapse.cpp promoted_var_collapse.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} promoted_var_collapse.t.exe promoted_var_collapse.t.cpp promoted_var_collapse.cpp)))
 (rule
  (alias runtest)
  (deps promoted_var_collapse.t.exe)
  (action (run ./promoted_var_collapse.t.exe)))
+(rule
+ (alias runtest)
+ (deps PromotedVarCollapse.vo)
+ (action (progn)))

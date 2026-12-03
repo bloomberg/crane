@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets jump_targets.cpp jump_targets.h)
+ (deps JumpTargets.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} jump_targets.cpp jump_targets.h)))
+(rule
  (targets jump_targets.t.exe)
- (deps JumpTargets.vo jump_targets.t.cpp (source_tree .))
+ (deps jump_targets.t.cpp jump_targets.cpp jump_targets.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} jump_targets.t.exe jump_targets.t.cpp jump_targets.cpp)))
 (rule
  (alias runtest)
  (deps jump_targets.t.exe)
  (action (run ./jump_targets.t.exe)))
+(rule
+ (alias runtest)
+ (deps JumpTargets.vo)
+ (action (progn)))

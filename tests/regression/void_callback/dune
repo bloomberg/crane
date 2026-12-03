@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets void_callback.cpp void_callback.h)
+ (deps VoidCallback.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} void_callback.cpp void_callback.h)))
+(rule
  (targets void_callback.t.exe)
- (deps VoidCallback.vo void_callback.t.cpp (source_tree .))
+ (deps void_callback.t.cpp void_callback.cpp void_callback.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} void_callback.t.exe void_callback.t.cpp void_callback.cpp)))
 (rule
  (alias runtest)
  (deps void_callback.t.exe)
  (action (run ./void_callback.t.exe)))
+(rule
+ (alias runtest)
+ (deps VoidCallback.vo)
+ (action (progn)))

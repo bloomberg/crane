@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets string_get_high_byte.cpp string_get_high_byte.h)
+ (deps StringGetHighByte.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} string_get_high_byte.cpp string_get_high_byte.h)))
+(rule
  (targets string_get_high_byte.t.exe)
- (deps StringGetHighByte.vo string_get_high_byte.t.cpp (source_tree .))
+ (deps string_get_high_byte.t.cpp string_get_high_byte.cpp string_get_high_byte.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} string_get_high_byte.t.exe string_get_high_byte.t.cpp string_get_high_byte.cpp)))
 (rule
  (alias runtest)
  (deps string_get_high_byte.t.exe)
  (action (run ./string_get_high_byte.t.exe)))
+(rule
+ (alias runtest)
+ (deps StringGetHighByte.vo)
+ (action (progn)))

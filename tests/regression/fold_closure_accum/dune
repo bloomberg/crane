@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fold_closure_accum.cpp fold_closure_accum.h)
+ (deps FoldClosureAccum.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fold_closure_accum.cpp fold_closure_accum.h)))
+(rule
  (targets fold_closure_accum.t.exe)
- (deps FoldClosureAccum.vo fold_closure_accum.t.cpp (source_tree .))
+ (deps fold_closure_accum.t.cpp fold_closure_accum.cpp fold_closure_accum.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fold_closure_accum.t.exe fold_closure_accum.t.cpp fold_closure_accum.cpp)))
 (rule
  (alias runtest)
  (deps fold_closure_accum.t.exe)
  (action (run ./fold_closure_accum.t.exe)))
+(rule
+ (alias runtest)
+ (deps FoldClosureAccum.vo)
+ (action (progn)))

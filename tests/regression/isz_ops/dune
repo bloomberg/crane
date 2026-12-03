@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets isz_ops.cpp isz_ops.h)
+ (deps IszOps.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} isz_ops.cpp isz_ops.h)))
+(rule
  (targets isz_ops.t.exe)
- (deps IszOps.vo isz_ops.t.cpp (source_tree .))
+ (deps isz_ops.t.cpp isz_ops.cpp isz_ops.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} isz_ops.t.exe isz_ops.t.cpp isz_ops.cpp)))
 (rule
  (alias runtest)
  (deps isz_ops.t.exe)
  (action (run ./isz_ops.t.exe)))
+(rule
+ (alias runtest)
+ (deps IszOps.vo)
+ (action (progn)))

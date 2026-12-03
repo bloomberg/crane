@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fn_value_projections.cpp fn_value_projections.h)
+ (deps FnValueProjections.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fn_value_projections.cpp fn_value_projections.h)))
+(rule
  (targets fn_value_projections.t.exe)
- (deps FnValueProjections.vo fn_value_projections.t.cpp (source_tree .))
+ (deps fn_value_projections.t.cpp fn_value_projections.cpp fn_value_projections.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fn_value_projections.t.exe fn_value_projections.t.cpp fn_value_projections.cpp)))
 (rule
  (alias runtest)
  (deps fn_value_projections.t.exe)
  (action (run ./fn_value_projections.t.exe)))
+(rule
+ (alias runtest)
+ (deps FnValueProjections.vo)
+ (action (progn)))

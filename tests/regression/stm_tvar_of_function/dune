@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets stm_tvar_of_function.cpp stm_tvar_of_function.h)
+ (deps STMTvarOfFunction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} stm_tvar_of_function.cpp stm_tvar_of_function.h)))
+(rule
  (targets stm_tvar_of_function.t.exe)
- (deps STMTvarOfFunction.vo stm_tvar_of_function.t.cpp (source_tree .))
+ (deps stm_tvar_of_function.t.cpp stm_tvar_of_function.cpp stm_tvar_of_function.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} stm_tvar_of_function.t.exe stm_tvar_of_function.t.cpp stm_tvar_of_function.cpp)))
 (rule
  (alias runtest)
  (deps stm_tvar_of_function.t.exe)
  (action (run ./stm_tvar_of_function.t.exe)))
+(rule
+ (alias runtest)
+ (deps STMTvarOfFunction.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets double_opposite_witnesses.cpp double_opposite_witnesses.h)
+ (deps DoubleOppositeWitnesses.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} double_opposite_witnesses.cpp double_opposite_witnesses.h)))
+(rule
  (targets double_opposite_witnesses.t.exe)
- (deps DoubleOppositeWitnesses.vo double_opposite_witnesses.t.cpp (source_tree .))
+ (deps double_opposite_witnesses.t.cpp double_opposite_witnesses.cpp double_opposite_witnesses.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} double_opposite_witnesses.t.exe double_opposite_witnesses.t.cpp double_opposite_witnesses.cpp)))
 (rule
  (alias runtest)
  (deps double_opposite_witnesses.t.exe)
  (action (run ./double_opposite_witnesses.t.exe)))
+(rule
+ (alias runtest)
+ (deps DoubleOppositeWitnesses.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets methodified_constraint_tparam.cpp methodified_constraint_tparam.h)
+ (deps MethodifiedConstraintTparam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} methodified_constraint_tparam.cpp methodified_constraint_tparam.h)))
+(rule
  (targets methodified_constraint_tparam.t.exe)
- (deps MethodifiedConstraintTparam.vo methodified_constraint_tparam.t.cpp (source_tree .))
+ (deps methodified_constraint_tparam.t.cpp methodified_constraint_tparam.cpp methodified_constraint_tparam.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} methodified_constraint_tparam.t.exe methodified_constraint_tparam.t.cpp methodified_constraint_tparam.cpp)))
 (rule
  (alias runtest)
  (deps methodified_constraint_tparam.t.exe)
  (action (run ./methodified_constraint_tparam.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodifiedConstraintTparam.vo)
+ (action (progn)))

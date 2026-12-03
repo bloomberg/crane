@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_map_effect_operation.cpp itree_map_effect_operation.h)
+ (deps ITreeMapEffectOperation.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_map_effect_operation.cpp itree_map_effect_operation.h)))
+(rule
  (targets itree_map_effect_operation.t.exe)
- (deps ITreeMapEffectOperation.vo itree_map_effect_operation.t.cpp (source_tree .))
+ (deps itree_map_effect_operation.t.cpp itree_map_effect_operation.cpp itree_map_effect_operation.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_map_effect_operation.t.exe itree_map_effect_operation.t.cpp itree_map_effect_operation.cpp)))
 (rule
  (alias runtest)
  (deps itree_map_effect_operation.t.exe)
  (action (run ./itree_map_effect_operation.t.exe)))
+(rule
+ (alias runtest)
+ (deps ITreeMapEffectOperation.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets method_type_names_module_alias.cpp method_type_names_module_alias.h)
+ (deps MethodTypeNamesModuleAlias.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_type_names_module_alias.cpp method_type_names_module_alias.h)))
+(rule
  (targets method_type_names_module_alias.t.exe)
- (deps MethodTypeNamesModuleAlias.vo method_type_names_module_alias.t.cpp (source_tree .))
+ (deps method_type_names_module_alias.t.cpp method_type_names_module_alias.cpp method_type_names_module_alias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} method_type_names_module_alias.t.exe method_type_names_module_alias.t.cpp method_type_names_module_alias.cpp)))
 (rule
  (alias runtest)
  (deps method_type_names_module_alias.t.exe)
  (action (run ./method_type_names_module_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodTypeNamesModuleAlias.vo)
+ (action (progn)))

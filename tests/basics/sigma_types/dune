@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigma_types.cpp sigma_types.h)
+ (deps SigmaTypes.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigma_types.cpp sigma_types.h)))
+(rule
  (targets sigma_types.t.exe)
- (deps SigmaTypes.vo sigma_types.t.cpp (source_tree .))
+ (deps sigma_types.t.cpp sigma_types.cpp sigma_types.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigma_types.t.exe sigma_types.t.cpp sigma_types.cpp)))
 (rule
  (alias runtest)
  (deps sigma_types.t.exe)
  (action (run ./sigma_types.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigmaTypes.vo)
+ (action (progn)))

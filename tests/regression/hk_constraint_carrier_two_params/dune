@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hk_constraint_carrier_two_params.cpp hk_constraint_carrier_two_params.h)
+ (deps HkConstraintCarrierTwoParams.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hk_constraint_carrier_two_params.cpp hk_constraint_carrier_two_params.h)))
+(rule
  (targets hk_constraint_carrier_two_params.t.exe)
- (deps HkConstraintCarrierTwoParams.vo hk_constraint_carrier_two_params.t.cpp (source_tree .))
+ (deps hk_constraint_carrier_two_params.t.cpp hk_constraint_carrier_two_params.cpp hk_constraint_carrier_two_params.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hk_constraint_carrier_two_params.t.exe hk_constraint_carrier_two_params.t.cpp hk_constraint_carrier_two_params.cpp)))
 (rule
  (alias runtest)
  (deps hk_constraint_carrier_two_params.t.exe)
  (action (run ./hk_constraint_carrier_two_params.t.exe)))
+(rule
+ (alias runtest)
+ (deps HkConstraintCarrierTwoParams.vo)
+ (action (progn)))

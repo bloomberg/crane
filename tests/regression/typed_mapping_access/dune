@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets typed_mapping_access.cpp typed_mapping_access.h)
+ (deps TypedMappingAccess.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typed_mapping_access.cpp typed_mapping_access.h)))
+(rule
  (targets typed_mapping_access.t.exe)
- (deps TypedMappingAccess.vo typed_mapping_access.t.cpp (source_tree .))
+ (deps typed_mapping_access.t.cpp typed_mapping_access.cpp typed_mapping_access.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_access.t.exe typed_mapping_access.t.cpp typed_mapping_access.cpp)))
 (rule
  (alias runtest)
  (deps typed_mapping_access.t.exe)
  (action (run ./typed_mapping_access.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypedMappingAccess.vo)
+ (action (progn)))

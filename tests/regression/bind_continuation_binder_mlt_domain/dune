@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bind_continuation_binder_mlt_domain.cpp bind_continuation_binder_mlt_domain.h)
+ (deps BindContinuationBinderMltDomain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bind_continuation_binder_mlt_domain.cpp bind_continuation_binder_mlt_domain.h)))
+(rule
  (targets bind_continuation_binder_mlt_domain.t.exe)
- (deps BindContinuationBinderMltDomain.vo bind_continuation_binder_mlt_domain.t.cpp (source_tree .))
+ (deps bind_continuation_binder_mlt_domain.t.cpp bind_continuation_binder_mlt_domain.cpp bind_continuation_binder_mlt_domain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bind_continuation_binder_mlt_domain.t.exe bind_continuation_binder_mlt_domain.t.cpp bind_continuation_binder_mlt_domain.cpp)))
 (rule
  (alias runtest)
  (deps bind_continuation_binder_mlt_domain.t.exe)
  (action (run ./bind_continuation_binder_mlt_domain.t.exe)))
+(rule
+ (alias runtest)
+ (deps BindContinuationBinderMltDomain.vo)
+ (action (progn)))

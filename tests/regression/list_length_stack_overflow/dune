@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets list_length_stack_overflow.cpp list_length_stack_overflow.h)
+ (deps ListLengthStackOverflow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} list_length_stack_overflow.cpp list_length_stack_overflow.h)))
+(rule
  (targets list_length_stack_overflow.t.exe)
- (deps ListLengthStackOverflow.vo list_length_stack_overflow.t.cpp (source_tree .))
+ (deps list_length_stack_overflow.t.cpp list_length_stack_overflow.cpp list_length_stack_overflow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} list_length_stack_overflow.t.exe list_length_stack_overflow.t.cpp list_length_stack_overflow.cpp)))
 (rule
  (alias runtest)
  (deps list_length_stack_overflow.t.exe)
  (action (run ./list_length_stack_overflow.t.exe)))
+(rule
+ (alias runtest)
+ (deps ListLengthStackOverflow.vo)
+ (action (progn)))

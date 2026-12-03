@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_arg_callable_spelled_std_function.cpp erased_arg_callable_spelled_std_function.h)
+ (deps ErasedArgCallableSpelledStdFunction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_arg_callable_spelled_std_function.cpp erased_arg_callable_spelled_std_function.h)))
+(rule
  (targets erased_arg_callable_spelled_std_function.t.exe)
- (deps ErasedArgCallableSpelledStdFunction.vo erased_arg_callable_spelled_std_function.t.cpp (source_tree .))
+ (deps erased_arg_callable_spelled_std_function.t.cpp erased_arg_callable_spelled_std_function.cpp erased_arg_callable_spelled_std_function.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_arg_callable_spelled_std_function.t.exe erased_arg_callable_spelled_std_function.t.cpp erased_arg_callable_spelled_std_function.cpp)))
 (rule
  (alias runtest)
  (deps erased_arg_callable_spelled_std_function.t.exe)
  (action (run ./erased_arg_callable_spelled_std_function.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedArgCallableSpelledStdFunction.vo)
+ (action (progn)))

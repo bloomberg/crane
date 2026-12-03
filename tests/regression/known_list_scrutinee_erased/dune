@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets known_list_scrutinee_erased.cpp known_list_scrutinee_erased.h)
+ (deps KnownListScrutineeErased.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} known_list_scrutinee_erased.cpp known_list_scrutinee_erased.h)))
+(rule
  (targets known_list_scrutinee_erased.t.exe)
- (deps KnownListScrutineeErased.vo known_list_scrutinee_erased.t.cpp (source_tree .))
+ (deps known_list_scrutinee_erased.t.cpp known_list_scrutinee_erased.cpp known_list_scrutinee_erased.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} known_list_scrutinee_erased.t.exe known_list_scrutinee_erased.t.cpp known_list_scrutinee_erased.cpp)))
 (rule
  (alias runtest)
  (deps known_list_scrutinee_erased.t.exe)
  (action (run ./known_list_scrutinee_erased.t.exe)))
+(rule
+ (alias runtest)
+ (deps KnownListScrutineeErased.vo)
+ (action (progn)))

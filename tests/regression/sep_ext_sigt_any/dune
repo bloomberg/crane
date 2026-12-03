@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets SepExtSigtAny.cpp SepExtSigtAny.h Specif.cpp Specif.h)
+ (deps SepExtSigtAny.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} SepExtSigtAny.cpp SepExtSigtAny.h Specif.cpp Specif.h)))
+(rule
  (targets sep_ext_sigt_any.t.exe)
- (deps SepExtSigtAny.vo sep_ext_sigt_any.t.cpp (source_tree .))
+ (deps sep_ext_sigt_any.t.cpp SepExtSigtAny.cpp SepExtSigtAny.h Specif.cpp Specif.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_sigt_any.t.exe sep_ext_sigt_any.t.cpp SepExtSigtAny.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_sigt_any.t.exe)
  (action (run ./sep_ext_sigt_any.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtSigtAny.vo)
+ (action (progn)))

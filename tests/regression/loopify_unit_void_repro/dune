@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_unit_void_repro.cpp loopify_unit_void_repro.h)
+ (deps LoopifyUnitVoidRepro.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_unit_void_repro.cpp loopify_unit_void_repro.h)))
+(rule
  (targets loopify_unit_void_repro.t.exe)
- (deps LoopifyUnitVoidRepro.vo loopify_unit_void_repro.t.cpp (source_tree .))
+ (deps loopify_unit_void_repro.t.cpp loopify_unit_void_repro.cpp loopify_unit_void_repro.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_unit_void_repro.t.exe loopify_unit_void_repro.t.cpp loopify_unit_void_repro.cpp)))
 (rule
  (alias runtest)
  (deps loopify_unit_void_repro.t.exe)
  (action (run ./loopify_unit_void_repro.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyUnitVoidRepro.vo)
+ (action (progn)))

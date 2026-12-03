@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bcd_digit_upper_bound.cpp bcd_digit_upper_bound.h)
+ (deps BcdDigitUpperBound.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bcd_digit_upper_bound.cpp bcd_digit_upper_bound.h)))
+(rule
  (targets bcd_digit_upper_bound.t.exe)
- (deps BcdDigitUpperBound.vo bcd_digit_upper_bound.t.cpp (source_tree .))
+ (deps bcd_digit_upper_bound.t.cpp bcd_digit_upper_bound.cpp bcd_digit_upper_bound.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bcd_digit_upper_bound.t.exe bcd_digit_upper_bound.t.cpp bcd_digit_upper_bound.cpp)))
 (rule
  (alias runtest)
  (deps bcd_digit_upper_bound.t.exe)
  (action (run ./bcd_digit_upper_bound.t.exe)))
+(rule
+ (alias runtest)
+ (deps BcdDigitUpperBound.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets temp_file.cpp temp_file.h)
+ (deps TempFile.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} temp_file.cpp temp_file.h)))
+(rule
  (targets temp_file.t.exe)
- (deps TempFile.vo temp_file.t.cpp (source_tree .))
+ (deps temp_file.t.cpp temp_file.cpp temp_file.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} temp_file.t.exe temp_file.t.cpp temp_file.cpp)))
 (rule
  (alias runtest)
  (deps temp_file.t.exe)
  (action (run ./temp_file.t.exe)))
+(rule
+ (alias runtest)
+ (deps TempFile.vo)
+ (action (progn)))

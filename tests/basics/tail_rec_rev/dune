@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tail_rec_rev.cpp tail_rec_rev.h)
+ (deps TailRecRev.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tail_rec_rev.cpp tail_rec_rev.h)))
+(rule
  (targets tail_rec_rev.t.exe)
- (deps TailRecRev.vo tail_rec_rev.t.cpp (source_tree .))
+ (deps tail_rec_rev.t.cpp tail_rec_rev.cpp tail_rec_rev.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tail_rec_rev.t.exe tail_rec_rev.t.cpp tail_rec_rev.cpp)))
 (rule
  (alias runtest)
  (deps tail_rec_rev.t.exe)
  (action (run ./tail_rec_rev.t.exe)))
+(rule
+ (alias runtest)
+ (deps TailRecRev.vo)
+ (action (progn)))

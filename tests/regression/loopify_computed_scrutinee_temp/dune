@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_computed_scrutinee_temp.cpp loopify_computed_scrutinee_temp.h)
+ (deps LoopifyComputedScrutineeTemp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_computed_scrutinee_temp.cpp loopify_computed_scrutinee_temp.h)))
+(rule
  (targets loopify_computed_scrutinee_temp.t.exe)
- (deps LoopifyComputedScrutineeTemp.vo loopify_computed_scrutinee_temp.t.cpp (source_tree .))
+ (deps loopify_computed_scrutinee_temp.t.cpp loopify_computed_scrutinee_temp.cpp loopify_computed_scrutinee_temp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_computed_scrutinee_temp.t.exe loopify_computed_scrutinee_temp.t.cpp loopify_computed_scrutinee_temp.cpp)))
 (rule
  (alias runtest)
  (deps loopify_computed_scrutinee_temp.t.exe)
  (action (run ./loopify_computed_scrutinee_temp.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyComputedScrutineeTemp.vo)
+ (action (progn)))

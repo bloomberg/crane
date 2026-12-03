@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets poly_nil_pair_type_erased.cpp poly_nil_pair_type_erased.h)
+ (deps PolyNilPairTypeErased.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} poly_nil_pair_type_erased.cpp poly_nil_pair_type_erased.h)))
+(rule
  (targets poly_nil_pair_type_erased.t.exe)
- (deps PolyNilPairTypeErased.vo poly_nil_pair_type_erased.t.cpp (source_tree .))
+ (deps poly_nil_pair_type_erased.t.cpp poly_nil_pair_type_erased.cpp poly_nil_pair_type_erased.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} poly_nil_pair_type_erased.t.exe poly_nil_pair_type_erased.t.cpp poly_nil_pair_type_erased.cpp)))
 (rule
  (alias runtest)
  (deps poly_nil_pair_type_erased.t.exe)
  (action (run ./poly_nil_pair_type_erased.t.exe)))
+(rule
+ (alias runtest)
+ (deps PolyNilPairTypeErased.vo)
+ (action (progn)))

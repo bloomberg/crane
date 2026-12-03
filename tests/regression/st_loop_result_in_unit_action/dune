@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_loop_result_in_unit_action.cpp st_loop_result_in_unit_action.h)
+ (deps STLoopResultInUnitAction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_loop_result_in_unit_action.cpp st_loop_result_in_unit_action.h)))
+(rule
  (targets st_loop_result_in_unit_action.t.exe)
- (deps STLoopResultInUnitAction.vo st_loop_result_in_unit_action.t.cpp (source_tree .))
+ (deps st_loop_result_in_unit_action.t.cpp st_loop_result_in_unit_action.cpp st_loop_result_in_unit_action.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_loop_result_in_unit_action.t.exe st_loop_result_in_unit_action.t.cpp st_loop_result_in_unit_action.cpp)))
 (rule
  (alias runtest)
  (deps st_loop_result_in_unit_action.t.exe)
  (action (run ./st_loop_result_in_unit_action.t.exe)))
+(rule
+ (alias runtest)
+ (deps STLoopResultInUnitAction.vo)
+ (action (progn)))

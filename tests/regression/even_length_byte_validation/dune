@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets even_length_byte_validation.cpp even_length_byte_validation.h)
+ (deps EvenLengthByteValidation.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} even_length_byte_validation.cpp even_length_byte_validation.h)))
+(rule
  (targets even_length_byte_validation.t.exe)
- (deps EvenLengthByteValidation.vo even_length_byte_validation.t.cpp (source_tree .))
+ (deps even_length_byte_validation.t.cpp even_length_byte_validation.cpp even_length_byte_validation.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} even_length_byte_validation.t.exe even_length_byte_validation.t.cpp even_length_byte_validation.cpp)))
 (rule
  (alias runtest)
  (deps even_length_byte_validation.t.exe)
  (action (run ./even_length_byte_validation.t.exe)))
+(rule
+ (alias runtest)
+ (deps EvenLengthByteValidation.vo)
+ (action (progn)))

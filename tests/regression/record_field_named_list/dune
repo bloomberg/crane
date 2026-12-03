@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_field_named_list.cpp record_field_named_list.h)
+ (deps RecordFieldNamedList.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_field_named_list.cpp record_field_named_list.h)))
+(rule
  (targets record_field_named_list.t.exe)
- (deps RecordFieldNamedList.vo record_field_named_list.t.cpp (source_tree .))
+ (deps record_field_named_list.t.cpp record_field_named_list.cpp record_field_named_list.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_field_named_list.t.exe record_field_named_list.t.cpp record_field_named_list.cpp)))
 (rule
  (alias runtest)
  (deps record_field_named_list.t.exe)
  (action (run ./record_field_named_list.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordFieldNamedList.vo)
+ (action (progn)))

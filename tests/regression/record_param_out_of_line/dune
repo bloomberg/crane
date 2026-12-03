@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_param_out_of_line.cpp record_param_out_of_line.h)
+ (deps RecordParamOutOfLine.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_param_out_of_line.cpp record_param_out_of_line.h)))
+(rule
  (targets record_param_out_of_line.t.exe)
- (deps RecordParamOutOfLine.vo record_param_out_of_line.t.cpp (source_tree .))
+ (deps record_param_out_of_line.t.cpp record_param_out_of_line.cpp record_param_out_of_line.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_param_out_of_line.t.exe record_param_out_of_line.t.cpp record_param_out_of_line.cpp)))
 (rule
  (alias runtest)
  (deps record_param_out_of_line.t.exe)
  (action (run ./record_param_out_of_line.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordParamOutOfLine.vo)
+ (action (progn)))

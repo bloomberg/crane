@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tmc_value_root.cpp tmc_value_root.h)
+ (deps TmcValueRoot.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tmc_value_root.cpp tmc_value_root.h)))
+(rule
  (targets tmc_value_root.t.exe)
- (deps TmcValueRoot.vo tmc_value_root.t.cpp (source_tree .))
+ (deps tmc_value_root.t.cpp tmc_value_root.cpp tmc_value_root.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tmc_value_root.t.exe tmc_value_root.t.cpp tmc_value_root.cpp)))
 (rule
  (alias runtest)
  (deps tmc_value_root.t.exe)
  (action (run ./tmc_value_root.t.exe)))
+(rule
+ (alias runtest)
+ (deps TmcValueRoot.vo)
+ (action (progn)))

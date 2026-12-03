@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_array_loops.cpp st_array_loops.h)
+ (deps STArrayLoops.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_array_loops.cpp st_array_loops.h)))
+(rule
  (targets st_array_loops.t.exe)
- (deps STArrayLoops.vo st_array_loops.t.cpp (source_tree .))
+ (deps st_array_loops.t.cpp st_array_loops.cpp st_array_loops.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_array_loops.t.exe st_array_loops.t.cpp st_array_loops.cpp)))
 (rule
  (alias runtest)
  (deps st_array_loops.t.exe)
  (action (run ./st_array_loops.t.exe)))
+(rule
+ (alias runtest)
+ (deps STArrayLoops.vo)
+ (action (progn)))

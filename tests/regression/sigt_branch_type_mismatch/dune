@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_branch_type_mismatch.cpp sigt_branch_type_mismatch.h)
+ (deps SigtBranchTypeMismatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_branch_type_mismatch.cpp sigt_branch_type_mismatch.h)))
+(rule
  (targets sigt_branch_type_mismatch.t.exe)
- (deps SigtBranchTypeMismatch.vo sigt_branch_type_mismatch.t.cpp (source_tree .))
+ (deps sigt_branch_type_mismatch.t.cpp sigt_branch_type_mismatch.cpp sigt_branch_type_mismatch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_branch_type_mismatch.t.exe sigt_branch_type_mismatch.t.cpp sigt_branch_type_mismatch.cpp)))
 (rule
  (alias runtest)
  (deps sigt_branch_type_mismatch.t.exe)
  (action (run ./sigt_branch_type_mismatch.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtBranchTypeMismatch.vo)
+ (action (progn)))

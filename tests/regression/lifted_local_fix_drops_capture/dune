@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_local_fix_drops_capture.cpp lifted_local_fix_drops_capture.h)
+ (deps LiftedLocalFixDropsCapture.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_local_fix_drops_capture.cpp lifted_local_fix_drops_capture.h)))
+(rule
  (targets lifted_local_fix_drops_capture.t.exe)
- (deps LiftedLocalFixDropsCapture.vo lifted_local_fix_drops_capture.t.cpp (source_tree .))
+ (deps lifted_local_fix_drops_capture.t.cpp lifted_local_fix_drops_capture.cpp lifted_local_fix_drops_capture.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_local_fix_drops_capture.t.exe lifted_local_fix_drops_capture.t.cpp lifted_local_fix_drops_capture.cpp)))
 (rule
  (alias runtest)
  (deps lifted_local_fix_drops_capture.t.exe)
  (action (run ./lifted_local_fix_drops_capture.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedLocalFixDropsCapture.vo)
+ (action (progn)))

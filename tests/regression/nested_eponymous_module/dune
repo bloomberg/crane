@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_eponymous_module.cpp nested_eponymous_module.h)
+ (deps NestedEponymousModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_eponymous_module.cpp nested_eponymous_module.h)))
+(rule
  (targets nested_eponymous_module.t.exe)
- (deps NestedEponymousModule.vo nested_eponymous_module.t.cpp (source_tree .))
+ (deps nested_eponymous_module.t.cpp nested_eponymous_module.cpp nested_eponymous_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_eponymous_module.t.exe nested_eponymous_module.t.cpp nested_eponymous_module.cpp)))
 (rule
  (alias runtest)
  (deps nested_eponymous_module.t.exe)
  (action (run ./nested_eponymous_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedEponymousModule.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_arm_field_order.cpp reuse_arm_field_order.h)
+ (deps ReuseArmFieldOrder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_arm_field_order.cpp reuse_arm_field_order.h)))
+(rule
  (targets reuse_arm_field_order.t.exe)
- (deps ReuseArmFieldOrder.vo reuse_arm_field_order.t.cpp (source_tree .))
+ (deps reuse_arm_field_order.t.cpp reuse_arm_field_order.cpp reuse_arm_field_order.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_arm_field_order.t.exe reuse_arm_field_order.t.cpp reuse_arm_field_order.cpp)))
 (rule
  (alias runtest)
  (deps reuse_arm_field_order.t.exe)
  (action (run ./reuse_arm_field_order.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseArmFieldOrder.vo)
+ (action (progn)))

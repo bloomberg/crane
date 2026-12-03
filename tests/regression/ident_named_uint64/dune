@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ident_named_uint64.cpp ident_named_uint64.h)
+ (deps IdentNamedUint64.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ident_named_uint64.cpp ident_named_uint64.h)))
+(rule
  (targets ident_named_uint64.t.exe)
- (deps IdentNamedUint64.vo ident_named_uint64.t.cpp (source_tree .))
+ (deps ident_named_uint64.t.cpp ident_named_uint64.cpp ident_named_uint64.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ident_named_uint64.t.exe ident_named_uint64.t.cpp ident_named_uint64.cpp)))
 (rule
  (alias runtest)
  (deps ident_named_uint64.t.exe)
  (action (run ./ident_named_uint64.t.exe)))
+(rule
+ (alias runtest)
+ (deps IdentNamedUint64.vo)
+ (action (progn)))

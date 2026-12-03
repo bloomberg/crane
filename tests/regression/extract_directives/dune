@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets extract_directives.cpp extract_directives.h)
+ (deps ExtractDirectives.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} extract_directives.cpp extract_directives.h)))
+(rule
  (targets extract_directives.t.exe)
- (deps ExtractDirectives.vo extract_directives.t.cpp (source_tree .))
+ (deps extract_directives.t.cpp extract_directives.cpp extract_directives.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} extract_directives.t.exe extract_directives.t.cpp extract_directives.cpp)))
 (rule
  (alias runtest)
  (deps extract_directives.t.exe)
  (action (run ./extract_directives.t.exe)))
+(rule
+ (alias runtest)
+ (deps ExtractDirectives.vo)
+ (action (progn)))

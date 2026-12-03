@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets prim_proj.cpp prim_proj.h)
+ (deps PrimProj.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} prim_proj.cpp prim_proj.h)))
+(rule
  (targets prim_proj.t.exe)
- (deps PrimProj.vo prim_proj.t.cpp (source_tree .))
+ (deps prim_proj.t.cpp prim_proj.cpp prim_proj.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} prim_proj.t.exe prim_proj.t.cpp prim_proj.cpp)))
 (rule
  (alias runtest)
  (deps prim_proj.t.exe)
  (action (run ./prim_proj.t.exe)))
+(rule
+ (alias runtest)
+ (deps PrimProj.vo)
+ (action (progn)))

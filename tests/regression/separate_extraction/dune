@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets SeparateExtraction.cpp SeparateExtraction.h)
+ (deps SeparateExtraction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} SeparateExtraction.cpp SeparateExtraction.h)))
+(rule
  (targets separate_extraction.t.exe)
- (deps SeparateExtraction.vo separate_extraction.t.cpp (source_tree .))
+ (deps separate_extraction.t.cpp SeparateExtraction.cpp SeparateExtraction.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} separate_extraction.t.exe separate_extraction.t.cpp SeparateExtraction.cpp)))
 (rule
  (alias runtest)
  (deps separate_extraction.t.exe)
  (action (run ./separate_extraction.t.exe)))
+(rule
+ (alias runtest)
+ (deps SeparateExtraction.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets module_type_inside_functor.cpp module_type_inside_functor.h)
+ (deps ModuleTypeInsideFunctor.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} module_type_inside_functor.cpp module_type_inside_functor.h)))
+(rule
  (targets module_type_inside_functor.t.exe)
- (deps ModuleTypeInsideFunctor.vo module_type_inside_functor.t.cpp (source_tree .))
+ (deps module_type_inside_functor.t.cpp module_type_inside_functor.cpp module_type_inside_functor.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} module_type_inside_functor.t.exe module_type_inside_functor.t.cpp module_type_inside_functor.cpp)))
 (rule
  (alias runtest)
  (deps module_type_inside_functor.t.exe)
  (action (run ./module_type_inside_functor.t.exe)))
+(rule
+ (alias runtest)
+ (deps ModuleTypeInsideFunctor.vo)
+ (action (progn)))

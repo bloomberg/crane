@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_fibonacci.cpp st_fibonacci.h)
+ (deps STFibonacci.vo STFibonacciProofs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_fibonacci.cpp st_fibonacci.h)))
+(rule
  (targets st_fibonacci.t.exe)
- (deps STFibonacci.vo STFibonacciProofs.vo st_fibonacci.t.cpp (source_tree .))
+ (deps st_fibonacci.t.cpp st_fibonacci.cpp st_fibonacci.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_fibonacci.t.exe st_fibonacci.t.cpp st_fibonacci.cpp)))
 (rule
  (alias runtest)
  (deps st_fibonacci.t.exe)
  (action (run ./st_fibonacci.t.exe)))
+(rule
+ (alias runtest)
+ (deps STFibonacci.vo STFibonacciProofs.vo)
+ (action (progn)))

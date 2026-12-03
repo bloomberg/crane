@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inlined_local_fix_param_type.cpp inlined_local_fix_param_type.h)
+ (deps InlinedLocalFixParamType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inlined_local_fix_param_type.cpp inlined_local_fix_param_type.h)))
+(rule
  (targets inlined_local_fix_param_type.t.exe)
- (deps InlinedLocalFixParamType.vo inlined_local_fix_param_type.t.cpp (source_tree .))
+ (deps inlined_local_fix_param_type.t.cpp inlined_local_fix_param_type.cpp inlined_local_fix_param_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inlined_local_fix_param_type.t.exe inlined_local_fix_param_type.t.cpp inlined_local_fix_param_type.cpp)))
 (rule
  (alias runtest)
  (deps inlined_local_fix_param_type.t.exe)
  (action (run ./inlined_local_fix_param_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps InlinedLocalFixParamType.vo)
+ (action (progn)))

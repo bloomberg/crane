@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets case_of_case_coercion.cpp case_of_case_coercion.h)
+ (deps CaseOfCaseCoercion.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} case_of_case_coercion.cpp case_of_case_coercion.h)))
+(rule
  (targets case_of_case_coercion.t.exe)
- (deps CaseOfCaseCoercion.vo case_of_case_coercion.t.cpp (source_tree .))
+ (deps case_of_case_coercion.t.cpp case_of_case_coercion.cpp case_of_case_coercion.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} case_of_case_coercion.t.exe case_of_case_coercion.t.cpp case_of_case_coercion.cpp)))
 (rule
  (alias runtest)
  (deps case_of_case_coercion.t.exe)
  (action (run ./case_of_case_coercion.t.exe)))
+(rule
+ (alias runtest)
+ (deps CaseOfCaseCoercion.vo)
+ (action (progn)))

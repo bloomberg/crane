@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pattern_lambda_through_instance.cpp pattern_lambda_through_instance.h)
+ (deps PatternLambdaThroughInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pattern_lambda_through_instance.cpp pattern_lambda_through_instance.h)))
+(rule
  (targets pattern_lambda_through_instance.t.exe)
- (deps PatternLambdaThroughInstance.vo pattern_lambda_through_instance.t.cpp (source_tree .))
+ (deps pattern_lambda_through_instance.t.cpp pattern_lambda_through_instance.cpp pattern_lambda_through_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pattern_lambda_through_instance.t.exe pattern_lambda_through_instance.t.cpp pattern_lambda_through_instance.cpp)))
 (rule
  (alias runtest)
  (deps pattern_lambda_through_instance.t.exe)
  (action (run ./pattern_lambda_through_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps PatternLambdaThroughInstance.vo)
+ (action (progn)))

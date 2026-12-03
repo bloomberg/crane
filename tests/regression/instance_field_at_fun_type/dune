@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_field_at_fun_type.cpp instance_field_at_fun_type.h)
+ (deps InstanceFieldAtFunType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_field_at_fun_type.cpp instance_field_at_fun_type.h)))
+(rule
  (targets instance_field_at_fun_type.t.exe)
- (deps InstanceFieldAtFunType.vo instance_field_at_fun_type.t.cpp (source_tree .))
+ (deps instance_field_at_fun_type.t.cpp instance_field_at_fun_type.cpp instance_field_at_fun_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_field_at_fun_type.t.exe instance_field_at_fun_type.t.cpp instance_field_at_fun_type.cpp)))
 (rule
  (alias runtest)
  (deps instance_field_at_fun_type.t.exe)
  (action (run ./instance_field_at_fun_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceFieldAtFunType.vo)
+ (action (progn)))

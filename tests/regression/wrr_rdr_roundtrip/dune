@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets wrr_rdr_roundtrip.cpp wrr_rdr_roundtrip.h)
+ (deps WrrRdrRoundtrip.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} wrr_rdr_roundtrip.cpp wrr_rdr_roundtrip.h)))
+(rule
  (targets wrr_rdr_roundtrip.t.exe)
- (deps WrrRdrRoundtrip.vo wrr_rdr_roundtrip.t.cpp (source_tree .))
+ (deps wrr_rdr_roundtrip.t.cpp wrr_rdr_roundtrip.cpp wrr_rdr_roundtrip.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} wrr_rdr_roundtrip.t.exe wrr_rdr_roundtrip.t.cpp wrr_rdr_roundtrip.cpp)))
 (rule
  (alias runtest)
  (deps wrr_rdr_roundtrip.t.exe)
  (action (run ./wrr_rdr_roundtrip.t.exe)))
+(rule
+ (alias runtest)
+ (deps WrrRdrRoundtrip.vo)
+ (action (progn)))

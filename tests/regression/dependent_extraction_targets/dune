@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dependent_extraction_targets.cpp dependent_extraction_targets.h dependent_extraction_targets_a.cpp dependent_extraction_targets_a.h dependent_extraction_targets_b.cpp dependent_extraction_targets_b.h dependent_extraction_targets_inner.cpp dependent_extraction_targets_inner.h dependent_extraction_targets_rep.cpp dependent_extraction_targets_rep.h)
+ (deps DependentExtractionTargets.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dependent_extraction_targets.cpp dependent_extraction_targets.h dependent_extraction_targets_a.cpp dependent_extraction_targets_a.h dependent_extraction_targets_b.cpp dependent_extraction_targets_b.h dependent_extraction_targets_inner.cpp dependent_extraction_targets_inner.h dependent_extraction_targets_rep.cpp dependent_extraction_targets_rep.h)))
+(rule
  (targets dependent_extraction_targets.t.exe)
- (deps DependentExtractionTargets.vo dependent_extraction_targets.t.cpp (source_tree .))
+ (deps dependent_extraction_targets.t.cpp dependent_extraction_targets.cpp dependent_extraction_targets.h dependent_extraction_targets_a.cpp dependent_extraction_targets_a.h dependent_extraction_targets_b.cpp dependent_extraction_targets_b.h dependent_extraction_targets_inner.cpp dependent_extraction_targets_inner.h dependent_extraction_targets_rep.cpp dependent_extraction_targets_rep.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_extraction_targets.t.exe dependent_extraction_targets.t.cpp dependent_extraction_targets.cpp)))
 (rule
  (alias runtest)
  (deps dependent_extraction_targets.t.exe)
  (action (run ./dependent_extraction_targets.t.exe)))
+(rule
+ (alias runtest)
+ (deps DependentExtractionTargets.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_via_simple_lambda.cpp fix_via_simple_lambda.h)
+ (deps FixViaSimpleLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_via_simple_lambda.cpp fix_via_simple_lambda.h)))
+(rule
  (targets fix_via_simple_lambda.t.exe)
- (deps FixViaSimpleLambda.vo fix_via_simple_lambda.t.cpp (source_tree .))
+ (deps fix_via_simple_lambda.t.cpp fix_via_simple_lambda.cpp fix_via_simple_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_via_simple_lambda.t.exe fix_via_simple_lambda.t.cpp fix_via_simple_lambda.cpp)))
 (rule
  (alias runtest)
  (deps fix_via_simple_lambda.t.exe)
  (action (run ./fix_via_simple_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixViaSimpleLambda.vo)
+ (action (progn)))

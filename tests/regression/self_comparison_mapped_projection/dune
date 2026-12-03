@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets self_comparison_mapped_projection.cpp self_comparison_mapped_projection.h)
+ (deps SelfComparisonMappedProjection.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} self_comparison_mapped_projection.cpp self_comparison_mapped_projection.h)))
+(rule
  (targets self_comparison_mapped_projection.t.exe)
- (deps SelfComparisonMappedProjection.vo self_comparison_mapped_projection.t.cpp (source_tree .))
+ (deps self_comparison_mapped_projection.t.cpp self_comparison_mapped_projection.cpp self_comparison_mapped_projection.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} self_comparison_mapped_projection.t.exe self_comparison_mapped_projection.t.cpp self_comparison_mapped_projection.cpp)))
 (rule
  (alias runtest)
  (deps self_comparison_mapped_projection.t.exe)
  (action (run ./self_comparison_mapped_projection.t.exe)))
+(rule
+ (alias runtest)
+ (deps SelfComparisonMappedProjection.vo)
+ (action (progn)))

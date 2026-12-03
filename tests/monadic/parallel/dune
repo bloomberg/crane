@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets parallel.cpp parallel.h)
+ (deps ParallelTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} parallel.cpp parallel.h)))
+(rule
  (targets parallel.t.exe)
- (deps ParallelTest.vo parallel.t.cpp (source_tree .))
+ (deps parallel.t.cpp parallel.cpp parallel.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} parallel.t.exe parallel.t.cpp parallel.cpp)))
 (rule
  (alias runtest)
  (deps parallel.t.exe)
  (action (run ./parallel.t.exe)))
+(rule
+ (alias runtest)
+ (deps ParallelTest.vo)
+ (action (progn)))

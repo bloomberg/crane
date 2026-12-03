@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cofix_ctor_outside_eponymous.cpp cofix_ctor_outside_eponymous.h)
+ (deps CofixCtorOutsideEponymous.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cofix_ctor_outside_eponymous.cpp cofix_ctor_outside_eponymous.h)))
+(rule
  (targets cofix_ctor_outside_eponymous.t.exe)
- (deps CofixCtorOutsideEponymous.vo cofix_ctor_outside_eponymous.t.cpp (source_tree .))
+ (deps cofix_ctor_outside_eponymous.t.cpp cofix_ctor_outside_eponymous.cpp cofix_ctor_outside_eponymous.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cofix_ctor_outside_eponymous.t.exe cofix_ctor_outside_eponymous.t.cpp cofix_ctor_outside_eponymous.cpp)))
 (rule
  (alias runtest)
  (deps cofix_ctor_outside_eponymous.t.exe)
  (action (run ./cofix_ctor_outside_eponymous.t.exe)))
+(rule
+ (alias runtest)
+ (deps CofixCtorOutsideEponymous.vo)
+ (action (progn)))

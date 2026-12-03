@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets count_down.cpp count_down.h)
+ (deps CountDown.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} count_down.cpp count_down.h)))
+(rule
  (targets count_down.t.exe)
- (deps CountDown.vo count_down.t.cpp (source_tree .))
+ (deps count_down.t.cpp count_down.cpp count_down.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} count_down.t.exe count_down.t.cpp count_down.cpp)))
 (rule
  (alias runtest)
  (deps count_down.t.exe)
  (action (run ./count_down.t.exe)))
+(rule
+ (alias runtest)
+ (deps CountDown.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets assoc_type_any_cast.cpp assoc_type_any_cast.h)
+ (deps AssocTypeAnyCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} assoc_type_any_cast.cpp assoc_type_any_cast.h)))
+(rule
  (targets assoc_type_any_cast.t.exe)
- (deps AssocTypeAnyCast.vo assoc_type_any_cast.t.cpp (source_tree .))
+ (deps assoc_type_any_cast.t.cpp assoc_type_any_cast.cpp assoc_type_any_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} assoc_type_any_cast.t.exe assoc_type_any_cast.t.cpp assoc_type_any_cast.cpp)))
 (rule
  (alias runtest)
  (deps assoc_type_any_cast.t.exe)
  (action (run ./assoc_type_any_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps AssocTypeAnyCast.vo)
+ (action (progn)))

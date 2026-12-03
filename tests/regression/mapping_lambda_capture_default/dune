@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mapping_lambda_capture_default.cpp mapping_lambda_capture_default.h)
+ (deps MappingLambdaCaptureDefault.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mapping_lambda_capture_default.cpp mapping_lambda_capture_default.h)))
+(rule
  (targets mapping_lambda_capture_default.t.exe)
- (deps MappingLambdaCaptureDefault.vo mapping_lambda_capture_default.t.cpp (source_tree .))
+ (deps mapping_lambda_capture_default.t.cpp mapping_lambda_capture_default.cpp mapping_lambda_capture_default.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mapping_lambda_capture_default.t.exe mapping_lambda_capture_default.t.cpp mapping_lambda_capture_default.cpp)))
 (rule
  (alias runtest)
  (deps mapping_lambda_capture_default.t.exe)
  (action (run ./mapping_lambda_capture_default.t.exe)))
+(rule
+ (alias runtest)
+ (deps MappingLambdaCaptureDefault.vo)
+ (action (progn)))

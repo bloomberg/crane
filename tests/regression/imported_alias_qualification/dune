@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets imported_alias_qualification.cpp imported_alias_qualification.h)
+ (deps AliasSource.vo ImportedAliasQualification.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} imported_alias_qualification.cpp imported_alias_qualification.h)))
+(rule
  (targets imported_alias_qualification.t.exe)
- (deps AliasSource.vo imported_alias_qualification.t.cpp (source_tree .))
+ (deps imported_alias_qualification.t.cpp imported_alias_qualification.cpp imported_alias_qualification.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} imported_alias_qualification.t.exe imported_alias_qualification.t.cpp imported_alias_qualification.cpp)))
 (rule
  (alias runtest)
  (deps imported_alias_qualification.t.exe)
  (action (run ./imported_alias_qualification.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasSource.vo ImportedAliasQualification.vo)
+ (action (progn)))

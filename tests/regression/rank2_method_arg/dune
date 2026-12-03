@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_method_arg.cpp rank2_method_arg.h)
+ (deps Rank2MethodArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_method_arg.cpp rank2_method_arg.h)))
+(rule
  (targets rank2_method_arg.t.exe)
- (deps Rank2MethodArg.vo rank2_method_arg.t.cpp (source_tree .))
+ (deps rank2_method_arg.t.cpp rank2_method_arg.cpp rank2_method_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_method_arg.t.exe rank2_method_arg.t.cpp rank2_method_arg.cpp)))
 (rule
  (alias runtest)
  (deps rank2_method_arg.t.exe)
  (action (run ./rank2_method_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2MethodArg.vo)
+ (action (progn)))

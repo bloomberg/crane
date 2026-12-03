@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lowercase_eponymous_record.cpp lowercase_eponymous_record.h)
+ (deps LowercaseEponymousRecord.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lowercase_eponymous_record.cpp lowercase_eponymous_record.h)))
+(rule
  (targets lowercase_eponymous_record.t.exe)
- (deps LowercaseEponymousRecord.vo lowercase_eponymous_record.t.cpp (source_tree .))
+ (deps lowercase_eponymous_record.t.cpp lowercase_eponymous_record.cpp lowercase_eponymous_record.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lowercase_eponymous_record.t.exe lowercase_eponymous_record.t.cpp lowercase_eponymous_record.cpp)))
 (rule
  (alias runtest)
  (deps lowercase_eponymous_record.t.exe)
  (action (run ./lowercase_eponymous_record.t.exe)))
+(rule
+ (alias runtest)
+ (deps LowercaseEponymousRecord.vo)
+ (action (progn)))

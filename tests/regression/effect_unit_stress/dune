@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_unit_stress.cpp effect_unit_stress.h)
+ (deps EffectUnitStress.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_unit_stress.cpp effect_unit_stress.h)))
+(rule
  (targets effect_unit_stress.t.exe)
- (deps EffectUnitStress.vo effect_unit_stress.t.cpp (source_tree .))
+ (deps effect_unit_stress.t.cpp effect_unit_stress.cpp effect_unit_stress.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_unit_stress.t.exe effect_unit_stress.t.cpp effect_unit_stress.cpp)))
 (rule
  (alias runtest)
  (deps effect_unit_stress.t.exe)
  (action (run ./effect_unit_stress.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectUnitStress.vo)
+ (action (progn)))

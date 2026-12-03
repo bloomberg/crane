@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_member_own_calls.cpp loopify_member_own_calls.h)
+ (deps LoopifyMemberOwnCalls.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_member_own_calls.cpp loopify_member_own_calls.h)))
+(rule
  (targets loopify_member_own_calls.t.exe)
- (deps LoopifyMemberOwnCalls.vo loopify_member_own_calls.t.cpp (source_tree .))
+ (deps loopify_member_own_calls.t.cpp loopify_member_own_calls.cpp loopify_member_own_calls.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_member_own_calls.t.exe loopify_member_own_calls.t.cpp loopify_member_own_calls.cpp)))
 (rule
  (alias runtest)
  (deps loopify_member_own_calls.t.exe)
  (action (run ./loopify_member_own_calls.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMemberOwnCalls.vo)
+ (action (progn)))

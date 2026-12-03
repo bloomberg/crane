@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets collision_wrapper_drops_child_module.cpp collision_wrapper_drops_child_module.h)
+ (deps AstLike.vo Cls.vo User.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} collision_wrapper_drops_child_module.cpp collision_wrapper_drops_child_module.h)))
+(rule
  (targets collision_wrapper_drops_child_module.t.exe)
- (deps AstLike.vo collision_wrapper_drops_child_module.t.cpp (source_tree .))
+ (deps collision_wrapper_drops_child_module.t.cpp collision_wrapper_drops_child_module.cpp collision_wrapper_drops_child_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} collision_wrapper_drops_child_module.t.exe collision_wrapper_drops_child_module.t.cpp collision_wrapper_drops_child_module.cpp)))
 (rule
  (alias runtest)
  (deps collision_wrapper_drops_child_module.t.exe)
  (action (run ./collision_wrapper_drops_child_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps AstLike.vo Cls.vo User.vo)
+ (action (progn)))

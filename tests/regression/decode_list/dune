@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets decode_list.cpp decode_list.h)
+ (deps DecodeList.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} decode_list.cpp decode_list.h)))
+(rule
  (targets decode_list.t.exe)
- (deps DecodeList.vo decode_list.t.cpp (source_tree .))
+ (deps decode_list.t.cpp decode_list.cpp decode_list.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} decode_list.t.exe decode_list.t.cpp decode_list.cpp)))
 (rule
  (alias runtest)
  (deps decode_list.t.exe)
  (action (run ./decode_list.t.exe)))
+(rule
+ (alias runtest)
+ (deps DecodeList.vo)
+ (action (progn)))

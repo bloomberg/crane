@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets class_instance_at_function_type.cpp class_instance_at_function_type.h)
+ (deps ClassInstanceAtFunctionType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} class_instance_at_function_type.cpp class_instance_at_function_type.h)))
+(rule
  (targets class_instance_at_function_type.t.exe)
- (deps ClassInstanceAtFunctionType.vo class_instance_at_function_type.t.cpp (source_tree .))
+ (deps class_instance_at_function_type.t.cpp class_instance_at_function_type.cpp class_instance_at_function_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} class_instance_at_function_type.t.exe class_instance_at_function_type.t.cpp class_instance_at_function_type.cpp)))
 (rule
  (alias runtest)
  (deps class_instance_at_function_type.t.exe)
  (action (run ./class_instance_at_function_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClassInstanceAtFunctionType.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets translate_alias_source.cpp translate_alias_source.h)
+ (deps TranslateAliasSource.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} translate_alias_source.cpp translate_alias_source.h)))
+(rule
  (targets translate_alias_source.t.exe)
- (deps TranslateAliasSource.vo translate_alias_source.t.cpp (source_tree .))
+ (deps translate_alias_source.t.cpp translate_alias_source.cpp translate_alias_source.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} translate_alias_source.t.exe translate_alias_source.t.cpp translate_alias_source.cpp)))
 (rule
  (alias runtest)
  (deps translate_alias_source.t.exe)
  (action (run ./translate_alias_source.t.exe)))
+(rule
+ (alias runtest)
+ (deps TranslateAliasSource.vo)
+ (action (progn)))

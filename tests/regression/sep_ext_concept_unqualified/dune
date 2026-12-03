@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ParamsDef.cpp ParamsDef.h SepExtConceptUnqualified.cpp SepExtConceptUnqualified.h)
+ (deps ParamsDef.vo SepExtConceptUnqualified.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ParamsDef.cpp ParamsDef.h SepExtConceptUnqualified.cpp SepExtConceptUnqualified.h)))
+(rule
  (targets sep_ext_concept_unqualified.t.exe)
- (deps ParamsDef.vo SepExtConceptUnqualified.vo sep_ext_concept_unqualified.t.cpp (source_tree .))
+ (deps sep_ext_concept_unqualified.t.cpp ParamsDef.cpp ParamsDef.h SepExtConceptUnqualified.cpp SepExtConceptUnqualified.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_concept_unqualified.t.exe sep_ext_concept_unqualified.t.cpp ParamsDef.cpp SepExtConceptUnqualified.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_concept_unqualified.t.exe)
  (action (run ./sep_ext_concept_unqualified.t.exe)))
+(rule
+ (alias runtest)
+ (deps ParamsDef.vo SepExtConceptUnqualified.vo)
+ (action (progn)))

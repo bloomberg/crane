@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets implicit_args.cpp implicit_args.h)
+ (deps ImplicitArgs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} implicit_args.cpp implicit_args.h)))
+(rule
  (targets implicit_args.t.exe)
- (deps ImplicitArgs.vo implicit_args.t.cpp (source_tree .))
+ (deps implicit_args.t.cpp implicit_args.cpp implicit_args.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} implicit_args.t.exe implicit_args.t.cpp implicit_args.cpp)))
 (rule
  (alias runtest)
  (deps implicit_args.t.exe)
  (action (run ./implicit_args.t.exe)))
+(rule
+ (alias runtest)
+ (deps ImplicitArgs.vo)
+ (action (progn)))

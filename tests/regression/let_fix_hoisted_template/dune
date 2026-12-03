@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_fix_hoisted_template.cpp let_fix_hoisted_template.h)
+ (deps LetFixHoistedTemplate.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_fix_hoisted_template.cpp let_fix_hoisted_template.h)))
+(rule
  (targets let_fix_hoisted_template.t.exe)
- (deps LetFixHoistedTemplate.vo let_fix_hoisted_template.t.cpp (source_tree .))
+ (deps let_fix_hoisted_template.t.cpp let_fix_hoisted_template.cpp let_fix_hoisted_template.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_hoisted_template.t.exe let_fix_hoisted_template.t.cpp let_fix_hoisted_template.cpp)))
 (rule
  (alias runtest)
  (deps let_fix_hoisted_template.t.exe)
  (action (run ./let_fix_hoisted_template.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetFixHoistedTemplate.vo)
+ (action (progn)))

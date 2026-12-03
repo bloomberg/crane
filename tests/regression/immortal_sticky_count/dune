@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets immortal_sticky_count.cpp immortal_sticky_count.h)
+ (deps ImmortalStickyCount.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} immortal_sticky_count.cpp immortal_sticky_count.h)))
+(rule
  (targets immortal_sticky_count.t.exe)
- (deps ImmortalStickyCount.vo immortal_sticky_count.t.cpp (source_tree .))
+ (deps immortal_sticky_count.t.cpp immortal_sticky_count.cpp immortal_sticky_count.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} immortal_sticky_count.t.exe immortal_sticky_count.t.cpp immortal_sticky_count.cpp)))
 (rule
  (alias runtest)
  (deps immortal_sticky_count.t.exe)
  (action (run ./immortal_sticky_count.t.exe)))
+(rule
+ (alias runtest)
+ (deps ImmortalStickyCount.vo)
+ (action (progn)))

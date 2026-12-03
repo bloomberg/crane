@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_method_param_at_class_carrier.cpp instance_method_param_at_class_carrier.h)
+ (deps InstanceMethodParamAtClassCarrier.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_method_param_at_class_carrier.cpp instance_method_param_at_class_carrier.h)))
+(rule
  (targets instance_method_param_at_class_carrier.t.exe)
- (deps InstanceMethodParamAtClassCarrier.vo instance_method_param_at_class_carrier.t.cpp (source_tree .))
+ (deps instance_method_param_at_class_carrier.t.cpp instance_method_param_at_class_carrier.cpp instance_method_param_at_class_carrier.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_method_param_at_class_carrier.t.exe instance_method_param_at_class_carrier.t.cpp instance_method_param_at_class_carrier.cpp)))
 (rule
  (alias runtest)
  (deps instance_method_param_at_class_carrier.t.exe)
  (action (run ./instance_method_param_at_class_carrier.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceMethodParamAtClassCarrier.vo)
+ (action (progn)))

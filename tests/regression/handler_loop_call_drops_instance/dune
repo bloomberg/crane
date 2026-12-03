@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets handler_loop_call_drops_instance.cpp handler_loop_call_drops_instance.h)
+ (deps HandlerLoopCallDropsInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} handler_loop_call_drops_instance.cpp handler_loop_call_drops_instance.h)))
+(rule
  (targets handler_loop_call_drops_instance.t.exe)
- (deps HandlerLoopCallDropsInstance.vo handler_loop_call_drops_instance.t.cpp (source_tree .))
+ (deps handler_loop_call_drops_instance.t.cpp handler_loop_call_drops_instance.cpp handler_loop_call_drops_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} handler_loop_call_drops_instance.t.exe handler_loop_call_drops_instance.t.cpp handler_loop_call_drops_instance.cpp)))
 (rule
  (alias runtest)
  (deps handler_loop_call_drops_instance.t.exe)
  (action (run ./handler_loop_call_drops_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps HandlerLoopCallDropsInstance.vo)
+ (action (progn)))

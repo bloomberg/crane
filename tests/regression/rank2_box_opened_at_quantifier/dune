@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_box_opened_at_quantifier.cpp rank2_box_opened_at_quantifier.h)
+ (deps Rank2BoxOpenedAtQuantifier.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_box_opened_at_quantifier.cpp rank2_box_opened_at_quantifier.h)))
+(rule
  (targets rank2_box_opened_at_quantifier.t.exe)
- (deps Rank2BoxOpenedAtQuantifier.vo rank2_box_opened_at_quantifier.t.cpp (source_tree .))
+ (deps rank2_box_opened_at_quantifier.t.cpp rank2_box_opened_at_quantifier.cpp rank2_box_opened_at_quantifier.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_box_opened_at_quantifier.t.exe rank2_box_opened_at_quantifier.t.cpp rank2_box_opened_at_quantifier.cpp)))
 (rule
  (alias runtest)
  (deps rank2_box_opened_at_quantifier.t.exe)
  (action (run ./rank2_box_opened_at_quantifier.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2BoxOpenedAtQuantifier.vo)
+ (action (progn)))

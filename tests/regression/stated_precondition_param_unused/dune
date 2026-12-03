@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets stated_precondition_param_unused.cpp stated_precondition_param_unused.h)
+ (deps StatedPreconditionParamUnused.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} stated_precondition_param_unused.cpp stated_precondition_param_unused.h)))
+(rule
  (targets stated_precondition_param_unused.t.exe)
- (deps StatedPreconditionParamUnused.vo stated_precondition_param_unused.t.cpp (source_tree .))
+ (deps stated_precondition_param_unused.t.cpp stated_precondition_param_unused.cpp stated_precondition_param_unused.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} stated_precondition_param_unused.t.exe stated_precondition_param_unused.t.cpp stated_precondition_param_unused.cpp)))
 (rule
  (alias runtest)
  (deps stated_precondition_param_unused.t.exe)
  (action (run ./stated_precondition_param_unused.t.exe)))
+(rule
+ (alias runtest)
+ (deps StatedPreconditionParamUnused.vo)
+ (action (progn)))

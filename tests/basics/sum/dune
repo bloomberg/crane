@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sum.cpp sum.h)
+ (deps Sum.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sum.cpp sum.h)))
+(rule
  (targets sum.t.exe)
- (deps Sum.vo sum.t.cpp (source_tree .))
+ (deps sum.t.cpp sum.cpp sum.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sum.t.exe sum.t.cpp sum.cpp)))
 (rule
  (alias runtest)
  (deps sum.t.exe)
  (action (run ./sum.t.exe)))
+(rule
+ (alias runtest)
+ (deps Sum.vo)
+ (action (progn)))

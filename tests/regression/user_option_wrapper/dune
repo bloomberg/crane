@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets user_option_wrapper.cpp user_option_wrapper.h)
+ (deps UserOptionWrapper.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} user_option_wrapper.cpp user_option_wrapper.h)))
+(rule
  (targets user_option_wrapper.t.exe)
- (deps UserOptionWrapper.vo user_option_wrapper.t.cpp (source_tree .))
+ (deps user_option_wrapper.t.cpp user_option_wrapper.cpp user_option_wrapper.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} user_option_wrapper.t.exe user_option_wrapper.t.cpp user_option_wrapper.cpp)))
 (rule
  (alias runtest)
  (deps user_option_wrapper.t.exe)
  (action (run ./user_option_wrapper.t.exe)))
+(rule
+ (alias runtest)
+ (deps UserOptionWrapper.vo)
+ (action (progn)))

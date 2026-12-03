@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets run_bot_handle_existential.cpp run_bot_handle_existential.h)
+ (deps RunBotHandleExistential.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} run_bot_handle_existential.cpp run_bot_handle_existential.h)))
+(rule
  (targets run_bot_handle_existential.t.exe)
- (deps RunBotHandleExistential.vo run_bot_handle_existential.t.cpp (source_tree .))
+ (deps run_bot_handle_existential.t.cpp run_bot_handle_existential.cpp run_bot_handle_existential.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} run_bot_handle_existential.t.exe run_bot_handle_existential.t.cpp run_bot_handle_existential.cpp)))
 (rule
  (alias runtest)
  (deps run_bot_handle_existential.t.exe)
  (action (run ./run_bot_handle_existential.t.exe)))
+(rule
+ (alias runtest)
+ (deps RunBotHandleExistential.vo)
+ (action (progn)))

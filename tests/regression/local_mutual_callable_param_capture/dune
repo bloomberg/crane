@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_mutual_callable_param_capture.cpp local_mutual_callable_param_capture.h)
+ (deps LocalMutualCallableParamCapture.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_mutual_callable_param_capture.cpp local_mutual_callable_param_capture.h)))
+(rule
  (targets local_mutual_callable_param_capture.t.exe)
- (deps LocalMutualCallableParamCapture.vo local_mutual_callable_param_capture.t.cpp (source_tree .))
+ (deps local_mutual_callable_param_capture.t.cpp local_mutual_callable_param_capture.cpp local_mutual_callable_param_capture.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_mutual_callable_param_capture.t.exe local_mutual_callable_param_capture.t.cpp local_mutual_callable_param_capture.cpp)))
 (rule
  (alias runtest)
  (deps local_mutual_callable_param_capture.t.exe)
  (action (run ./local_mutual_callable_param_capture.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalMutualCallableParamCapture.vo)
+ (action (progn)))

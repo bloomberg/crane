@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_fix_nested_clone.cpp let_fix_nested_clone.h)
+ (deps LetFixNestedClone.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_fix_nested_clone.cpp let_fix_nested_clone.h)))
+(rule
  (targets let_fix_nested_clone.t.exe)
- (deps LetFixNestedClone.vo let_fix_nested_clone.t.cpp (source_tree .))
+ (deps let_fix_nested_clone.t.cpp let_fix_nested_clone.cpp let_fix_nested_clone.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_nested_clone.t.exe let_fix_nested_clone.t.cpp let_fix_nested_clone.cpp)))
 (rule
  (alias runtest)
  (deps let_fix_nested_clone.t.exe)
  (action (run ./let_fix_nested_clone.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetFixNestedClone.vo)
+ (action (progn)))

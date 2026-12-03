@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nonatomic_rc_stm_shared.cpp nonatomic_rc_stm_shared.h)
+ (deps NonatomicRcSTMShared.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nonatomic_rc_stm_shared.cpp nonatomic_rc_stm_shared.h)))
+(rule
  (targets nonatomic_rc_stm_shared.t.exe)
- (deps NonatomicRcSTMShared.vo nonatomic_rc_stm_shared.t.cpp (source_tree .))
+ (deps nonatomic_rc_stm_shared.t.cpp nonatomic_rc_stm_shared.cpp nonatomic_rc_stm_shared.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nonatomic_rc_stm_shared.t.exe nonatomic_rc_stm_shared.t.cpp nonatomic_rc_stm_shared.cpp)))
 (rule
  (alias runtest)
  (deps nonatomic_rc_stm_shared.t.exe)
  (action (run ./nonatomic_rc_stm_shared.t.exe)))
+(rule
+ (alias runtest)
+ (deps NonatomicRcSTMShared.vo)
+ (action (progn)))

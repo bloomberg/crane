@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lambda.cpp lambda.h)
+ (deps Lambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lambda.cpp lambda.h)))
+(rule
  (targets lambda.t.exe)
- (deps Lambda.vo lambda.t.cpp (source_tree .))
+ (deps lambda.t.cpp lambda.cpp lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lambda.t.exe lambda.t.cpp lambda.cpp)))
 (rule
  (alias runtest)
  (deps lambda.t.exe)
  (action (run ./lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps Lambda.vo)
+ (action (progn)))

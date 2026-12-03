@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets missing_inductive_pos_mask.cpp missing_inductive_pos_mask.h)
+ (deps MissingInductivePosMask.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} missing_inductive_pos_mask.cpp missing_inductive_pos_mask.h)))
+(rule
  (targets missing_inductive_pos_mask.t.exe)
- (deps MissingInductivePosMask.vo missing_inductive_pos_mask.t.cpp (source_tree .))
+ (deps missing_inductive_pos_mask.t.cpp missing_inductive_pos_mask.cpp missing_inductive_pos_mask.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} missing_inductive_pos_mask.t.exe missing_inductive_pos_mask.t.cpp missing_inductive_pos_mask.cpp)))
 (rule
  (alias runtest)
  (deps missing_inductive_pos_mask.t.exe)
  (action (run ./missing_inductive_pos_mask.t.exe)))
+(rule
+ (alias runtest)
+ (deps MissingInductivePosMask.vo)
+ (action (progn)))

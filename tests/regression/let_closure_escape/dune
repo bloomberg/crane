@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_closure_escape.cpp let_closure_escape.h)
+ (deps LetClosureEscape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_closure_escape.cpp let_closure_escape.h)))
+(rule
  (targets let_closure_escape.t.exe)
- (deps LetClosureEscape.vo let_closure_escape.t.cpp (source_tree .))
+ (deps let_closure_escape.t.cpp let_closure_escape.cpp let_closure_escape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_closure_escape.t.exe let_closure_escape.t.cpp let_closure_escape.cpp)))
 (rule
  (alias runtest)
  (deps let_closure_escape.t.exe)
  (action (run ./let_closure_escape.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetClosureEscape.vo)
+ (action (progn)))

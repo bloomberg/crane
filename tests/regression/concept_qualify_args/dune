@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets concept_qualify_args.cpp concept_qualify_args.h)
+ (deps ConceptQualifyArgs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} concept_qualify_args.cpp concept_qualify_args.h)))
+(rule
  (targets concept_qualify_args.t.exe)
- (deps ConceptQualifyArgs.vo concept_qualify_args.t.cpp (source_tree .))
+ (deps concept_qualify_args.t.cpp concept_qualify_args.cpp concept_qualify_args.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} concept_qualify_args.t.exe concept_qualify_args.t.cpp concept_qualify_args.cpp)))
 (rule
  (alias runtest)
  (deps concept_qualify_args.t.exe)
  (action (run ./concept_qualify_args.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConceptQualifyArgs.vo)
+ (action (progn)))

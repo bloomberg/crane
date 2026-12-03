@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fast_variant.cpp fast_variant.h)
+ (deps FastVariant.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fast_variant.cpp fast_variant.h)))
+(rule
  (targets fast_variant.t.exe)
- (deps FastVariant.vo fast_variant.t.cpp (source_tree .))
+ (deps fast_variant.t.cpp fast_variant.cpp fast_variant.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fast_variant.t.exe fast_variant.t.cpp fast_variant.cpp)))
 (rule
  (alias runtest)
  (deps fast_variant.t.exe)
  (action (run ./fast_variant.t.exe)))
+(rule
+ (alias runtest)
+ (deps FastVariant.vo)
+ (action (progn)))

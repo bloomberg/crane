@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_polymorphic_erased_helper.cpp todo_polymorphic_erased_helper.h)
+ (deps TodoPolymorphicErasedHelper.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_polymorphic_erased_helper.cpp todo_polymorphic_erased_helper.h)))
+(rule
  (targets todo_polymorphic_erased_helper.t.exe)
- (deps TodoPolymorphicErasedHelper.vo todo_polymorphic_erased_helper.t.cpp (source_tree .))
+ (deps todo_polymorphic_erased_helper.t.cpp todo_polymorphic_erased_helper.cpp todo_polymorphic_erased_helper.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_polymorphic_erased_helper.t.exe todo_polymorphic_erased_helper.t.cpp todo_polymorphic_erased_helper.cpp)))
 (rule
  (alias runtest)
  (deps todo_polymorphic_erased_helper.t.exe)
  (action (run ./todo_polymorphic_erased_helper.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoPolymorphicErasedHelper.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets SepExtConceptInclude.cpp SepExtConceptInclude.h)
+ (deps SepExtConceptInclude.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} SepExtConceptInclude.cpp SepExtConceptInclude.h)))
+(rule
  (targets sep_ext_concept_include.t.exe)
- (deps SepExtConceptInclude.vo sep_ext_concept_include.t.cpp (source_tree .))
+ (deps sep_ext_concept_include.t.cpp SepExtConceptInclude.cpp SepExtConceptInclude.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_concept_include.t.exe sep_ext_concept_include.t.cpp SepExtConceptInclude.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_concept_include.t.exe)
  (action (run ./sep_ext_concept_include.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtConceptInclude.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets poly_local_fix_normal_form.cpp poly_local_fix_normal_form.h)
+ (deps PolyLocalFixNormalForm.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} poly_local_fix_normal_form.cpp poly_local_fix_normal_form.h)))
+(rule
  (targets poly_local_fix_normal_form.t.exe)
- (deps PolyLocalFixNormalForm.vo poly_local_fix_normal_form.t.cpp (source_tree .))
+ (deps poly_local_fix_normal_form.t.cpp poly_local_fix_normal_form.cpp poly_local_fix_normal_form.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} poly_local_fix_normal_form.t.exe poly_local_fix_normal_form.t.cpp poly_local_fix_normal_form.cpp)))
 (rule
  (alias runtest)
  (deps poly_local_fix_normal_form.t.exe)
  (action (run ./poly_local_fix_normal_form.t.exe)))
+(rule
+ (alias runtest)
+ (deps PolyLocalFixNormalForm.vo)
+ (action (progn)))

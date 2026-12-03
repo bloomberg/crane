@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets n_to_nat_representation.cpp n_to_nat_representation.h)
+ (deps NToNatRepresentation.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} n_to_nat_representation.cpp n_to_nat_representation.h)))
+(rule
  (targets n_to_nat_representation.t.exe)
- (deps NToNatRepresentation.vo n_to_nat_representation.t.cpp (source_tree .))
+ (deps n_to_nat_representation.t.cpp n_to_nat_representation.cpp n_to_nat_representation.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} n_to_nat_representation.t.exe n_to_nat_representation.t.cpp n_to_nat_representation.cpp)))
 (rule
  (alias runtest)
  (deps n_to_nat_representation.t.exe)
  (action (run ./n_to_nat_representation.t.exe)))
+(rule
+ (alias runtest)
+ (deps NToNatRepresentation.vo)
+ (action (progn)))

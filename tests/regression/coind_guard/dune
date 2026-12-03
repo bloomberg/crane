@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets coind_guard.cpp coind_guard.h)
+ (deps CoindGuard.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} coind_guard.cpp coind_guard.h)))
+(rule
  (targets coind_guard.t.exe)
- (deps CoindGuard.vo coind_guard.t.cpp (source_tree .))
+ (deps coind_guard.t.cpp coind_guard.cpp coind_guard.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} coind_guard.t.exe coind_guard.t.cpp coind_guard.cpp)))
 (rule
  (alias runtest)
  (deps coind_guard.t.exe)
  (action (run ./coind_guard.t.exe)))
+(rule
+ (alias runtest)
+ (deps CoindGuard.vo)
+ (action (progn)))

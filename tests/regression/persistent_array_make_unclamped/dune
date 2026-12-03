@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets persistent_array_make_unclamped.cpp persistent_array_make_unclamped.h)
+ (deps PersistentArrayMakeUnclamped.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} persistent_array_make_unclamped.cpp persistent_array_make_unclamped.h)))
+(rule
  (targets persistent_array_make_unclamped.t.exe)
- (deps PersistentArrayMakeUnclamped.vo persistent_array_make_unclamped.t.cpp (source_tree .))
+ (deps persistent_array_make_unclamped.t.cpp persistent_array_make_unclamped.cpp persistent_array_make_unclamped.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} persistent_array_make_unclamped.t.exe persistent_array_make_unclamped.t.cpp persistent_array_make_unclamped.cpp)))
 (rule
  (alias runtest)
  (deps persistent_array_make_unclamped.t.exe)
  (action (run ./persistent_array_make_unclamped.t.exe)))
+(rule
+ (alias runtest)
+ (deps PersistentArrayMakeUnclamped.vo)
+ (action (progn)))

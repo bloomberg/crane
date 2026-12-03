@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets concept_name_shadows_param.cpp concept_name_shadows_param.h)
+ (deps ConceptNameShadowsParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} concept_name_shadows_param.cpp concept_name_shadows_param.h)))
+(rule
  (targets concept_name_shadows_param.t.exe)
- (deps ConceptNameShadowsParam.vo concept_name_shadows_param.t.cpp (source_tree .))
+ (deps concept_name_shadows_param.t.cpp concept_name_shadows_param.cpp concept_name_shadows_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} concept_name_shadows_param.t.exe concept_name_shadows_param.t.cpp concept_name_shadows_param.cpp)))
 (rule
  (alias runtest)
  (deps concept_name_shadows_param.t.exe)
  (action (run ./concept_name_shadows_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConceptNameShadowsParam.vo)
+ (action (progn)))

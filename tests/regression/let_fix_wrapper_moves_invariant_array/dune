@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_fix_wrapper_moves_invariant_array.cpp let_fix_wrapper_moves_invariant_array.h)
+ (deps LetFixWrapperMovesInvariantArray.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_fix_wrapper_moves_invariant_array.cpp let_fix_wrapper_moves_invariant_array.h)))
+(rule
  (targets let_fix_wrapper_moves_invariant_array.t.exe)
- (deps LetFixWrapperMovesInvariantArray.vo let_fix_wrapper_moves_invariant_array.t.cpp (source_tree .))
+ (deps let_fix_wrapper_moves_invariant_array.t.cpp let_fix_wrapper_moves_invariant_array.cpp let_fix_wrapper_moves_invariant_array.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_wrapper_moves_invariant_array.t.exe let_fix_wrapper_moves_invariant_array.t.cpp let_fix_wrapper_moves_invariant_array.cpp)))
 (rule
  (alias runtest)
  (deps let_fix_wrapper_moves_invariant_array.t.exe)
  (action (run ./let_fix_wrapper_moves_invariant_array.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetFixWrapperMovesInvariantArray.vo)
+ (action (progn)))

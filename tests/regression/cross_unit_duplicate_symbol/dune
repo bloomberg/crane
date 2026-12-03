@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cross_unit_duplicate_symbol.cpp cross_unit_duplicate_symbol.h cross_unit_duplicate_symbol_lib.cpp cross_unit_duplicate_symbol_lib.h)
+ (deps Lib.vo Use.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cross_unit_duplicate_symbol.cpp cross_unit_duplicate_symbol.h cross_unit_duplicate_symbol_lib.cpp cross_unit_duplicate_symbol_lib.h)))
+(rule
  (targets cross_unit_duplicate_symbol.t.exe)
- (deps Lib.vo cross_unit_duplicate_symbol.t.cpp (source_tree .))
+ (deps cross_unit_duplicate_symbol.t.cpp cross_unit_duplicate_symbol.cpp cross_unit_duplicate_symbol.h cross_unit_duplicate_symbol_lib.cpp cross_unit_duplicate_symbol_lib.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cross_unit_duplicate_symbol.t.exe cross_unit_duplicate_symbol.t.cpp cross_unit_duplicate_symbol_lib.cpp cross_unit_duplicate_symbol.cpp)))
 (rule
  (alias runtest)
  (deps cross_unit_duplicate_symbol.t.exe)
  (action (run ./cross_unit_duplicate_symbol.t.exe)))
+(rule
+ (alias runtest)
+ (deps Lib.vo Use.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pathological_record.cpp pathological_record.h)
+ (deps PathologicalRecord.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pathological_record.cpp pathological_record.h)))
+(rule
  (targets pathological_record.t.exe)
- (deps PathologicalRecord.vo pathological_record.t.cpp (source_tree .))
+ (deps pathological_record.t.cpp pathological_record.cpp pathological_record.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pathological_record.t.exe pathological_record.t.cpp pathological_record.cpp)))
 (rule
  (alias runtest)
  (deps pathological_record.t.exe)
  (action (run ./pathological_record.t.exe)))
+(rule
+ (alias runtest)
+ (deps PathologicalRecord.vo)
+ (action (progn)))

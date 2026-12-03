@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets shadowed_prim_int.cpp shadowed_prim_int.h)
+ (deps ShadowedPrimInt.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} shadowed_prim_int.cpp shadowed_prim_int.h)))
+(rule
  (targets shadowed_prim_int.t.exe)
- (deps ShadowedPrimInt.vo shadowed_prim_int.t.cpp (source_tree .))
+ (deps shadowed_prim_int.t.cpp shadowed_prim_int.cpp shadowed_prim_int.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} shadowed_prim_int.t.exe shadowed_prim_int.t.cpp shadowed_prim_int.cpp)))
 (rule
  (alias runtest)
  (deps shadowed_prim_int.t.exe)
  (action (run ./shadowed_prim_int.t.exe)))
+(rule
+ (alias runtest)
+ (deps ShadowedPrimInt.vo)
+ (action (progn)))

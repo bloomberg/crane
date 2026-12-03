@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_pair_fn_call.cpp erased_pair_fn_call.h)
+ (deps ErasedPairFnCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_pair_fn_call.cpp erased_pair_fn_call.h)))
+(rule
  (targets erased_pair_fn_call.t.exe)
- (deps ErasedPairFnCall.vo erased_pair_fn_call.t.cpp (source_tree .))
+ (deps erased_pair_fn_call.t.cpp erased_pair_fn_call.cpp erased_pair_fn_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_pair_fn_call.t.exe erased_pair_fn_call.t.cpp erased_pair_fn_call.cpp)))
 (rule
  (alias runtest)
  (deps erased_pair_fn_call.t.exe)
  (action (run ./erased_pair_fn_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedPairFnCall.vo)
+ (action (progn)))

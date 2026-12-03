@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tfunctor_alias_carrier.cpp tfunctor_alias_carrier.h)
+ (deps TfunctorAliasCarrier.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tfunctor_alias_carrier.cpp tfunctor_alias_carrier.h)))
+(rule
  (targets tfunctor_alias_carrier.t.exe)
- (deps TfunctorAliasCarrier.vo tfunctor_alias_carrier.t.cpp (source_tree .))
+ (deps tfunctor_alias_carrier.t.cpp tfunctor_alias_carrier.cpp tfunctor_alias_carrier.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tfunctor_alias_carrier.t.exe tfunctor_alias_carrier.t.cpp tfunctor_alias_carrier.cpp)))
 (rule
  (alias runtest)
  (deps tfunctor_alias_carrier.t.exe)
  (action (run ./tfunctor_alias_carrier.t.exe)))
+(rule
+ (alias runtest)
+ (deps TfunctorAliasCarrier.vo)
+ (action (progn)))

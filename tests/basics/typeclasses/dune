@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets typeclasses.cpp typeclasses.h)
+ (deps Typeclasses.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typeclasses.cpp typeclasses.h)))
+(rule
  (targets typeclasses.t.exe)
- (deps Typeclasses.vo typeclasses.t.cpp (source_tree .))
+ (deps typeclasses.t.cpp typeclasses.cpp typeclasses.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} typeclasses.t.exe typeclasses.t.cpp typeclasses.cpp)))
 (rule
  (alias runtest)
  (deps typeclasses.t.exe)
  (action (run ./typeclasses.t.exe)))
+(rule
+ (alias runtest)
+ (deps Typeclasses.vo)
+ (action (progn)))

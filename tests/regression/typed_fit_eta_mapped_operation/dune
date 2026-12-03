@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets typed_fit_eta_mapped_operation.cpp typed_fit_eta_mapped_operation.h)
+ (deps TypedFitEtaMappedOperation.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typed_fit_eta_mapped_operation.cpp typed_fit_eta_mapped_operation.h)))
+(rule
  (targets typed_fit_eta_mapped_operation.t.exe)
- (deps TypedFitEtaMappedOperation.vo typed_fit_eta_mapped_operation.t.cpp (source_tree .))
+ (deps typed_fit_eta_mapped_operation.t.cpp typed_fit_eta_mapped_operation.cpp typed_fit_eta_mapped_operation.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} typed_fit_eta_mapped_operation.t.exe typed_fit_eta_mapped_operation.t.cpp typed_fit_eta_mapped_operation.cpp)))
 (rule
  (alias runtest)
  (deps typed_fit_eta_mapped_operation.t.exe)
  (action (run ./typed_fit_eta_mapped_operation.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypedFitEtaMappedOperation.vo)
+ (action (progn)))

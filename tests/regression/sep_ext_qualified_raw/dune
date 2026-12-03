@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets SepExtQualifiedRaw.cpp SepExtQualifiedRaw.h)
+ (deps SepExtQualifiedRaw.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} SepExtQualifiedRaw.cpp SepExtQualifiedRaw.h)))
+(rule
  (targets sep_ext_qualified_raw.t.exe)
- (deps SepExtQualifiedRaw.vo sep_ext_qualified_raw.t.cpp (source_tree .))
+ (deps sep_ext_qualified_raw.t.cpp SepExtQualifiedRaw.cpp SepExtQualifiedRaw.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_qualified_raw.t.exe sep_ext_qualified_raw.t.cpp SepExtQualifiedRaw.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_qualified_raw.t.exe)
  (action (run ./sep_ext_qualified_raw.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtQualifiedRaw.vo)
+ (action (progn)))

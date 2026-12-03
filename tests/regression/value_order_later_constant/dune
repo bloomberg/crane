@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets value_order_later_constant.cpp value_order_later_constant.h)
+ (deps ValueOrderLaterConstant.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} value_order_later_constant.cpp value_order_later_constant.h)))
+(rule
  (targets value_order_later_constant.t.exe)
- (deps ValueOrderLaterConstant.vo value_order_later_constant.t.cpp (source_tree .))
+ (deps value_order_later_constant.t.cpp value_order_later_constant.cpp value_order_later_constant.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} value_order_later_constant.t.exe value_order_later_constant.t.cpp value_order_later_constant.cpp)))
 (rule
  (alias runtest)
  (deps value_order_later_constant.t.exe)
  (action (run ./value_order_later_constant.t.exe)))
+(rule
+ (alias runtest)
+ (deps ValueOrderLaterConstant.vo)
+ (action (progn)))

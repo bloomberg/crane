@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets clock.cpp clock.h)
+ (deps Clock.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} clock.cpp clock.h)))
+(rule
  (targets clock.t.exe)
- (deps Clock.vo clock.t.cpp (source_tree .))
+ (deps clock.t.cpp clock.cpp clock.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} clock.t.exe clock.t.cpp clock.cpp)))
 (rule
  (alias runtest)
  (deps clock.t.exe)
  (action (run ./clock.t.exe)))
+(rule
+ (alias runtest)
+ (deps Clock.vo)
+ (action (progn)))

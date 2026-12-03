@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets holder_inside_holder_body.cpp holder_inside_holder_body.h)
+ (deps HolderInsideHolderBody.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} holder_inside_holder_body.cpp holder_inside_holder_body.h)))
+(rule
  (targets holder_inside_holder_body.t.exe)
- (deps HolderInsideHolderBody.vo holder_inside_holder_body.t.cpp (source_tree .))
+ (deps holder_inside_holder_body.t.cpp holder_inside_holder_body.cpp holder_inside_holder_body.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} holder_inside_holder_body.t.exe holder_inside_holder_body.t.cpp holder_inside_holder_body.cpp)))
 (rule
  (alias runtest)
  (deps holder_inside_holder_body.t.exe)
  (action (run ./holder_inside_holder_body.t.exe)))
+(rule
+ (alias runtest)
+ (deps HolderInsideHolderBody.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets port_write_nibble_mask.cpp port_write_nibble_mask.h)
+ (deps PortWriteNibbleMask.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} port_write_nibble_mask.cpp port_write_nibble_mask.h)))
+(rule
  (targets port_write_nibble_mask.t.exe)
- (deps PortWriteNibbleMask.vo port_write_nibble_mask.t.cpp (source_tree .))
+ (deps port_write_nibble_mask.t.cpp port_write_nibble_mask.cpp port_write_nibble_mask.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} port_write_nibble_mask.t.exe port_write_nibble_mask.t.cpp port_write_nibble_mask.cpp)))
 (rule
  (alias runtest)
  (deps port_write_nibble_mask.t.exe)
  (action (run ./port_write_nibble_mask.t.exe)))
+(rule
+ (alias runtest)
+ (deps PortWriteNibbleMask.vo)
+ (action (progn)))

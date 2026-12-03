@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets region_membership_bounds.cpp region_membership_bounds.h)
+ (deps RegionMembershipBounds.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} region_membership_bounds.cpp region_membership_bounds.h)))
+(rule
  (targets region_membership_bounds.t.exe)
- (deps RegionMembershipBounds.vo region_membership_bounds.t.cpp (source_tree .))
+ (deps region_membership_bounds.t.cpp region_membership_bounds.cpp region_membership_bounds.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} region_membership_bounds.t.exe region_membership_bounds.t.cpp region_membership_bounds.cpp)))
 (rule
  (alias runtest)
  (deps region_membership_bounds.t.exe)
  (action (run ./region_membership_bounds.t.exe)))
+(rule
+ (alias runtest)
+ (deps RegionMembershipBounds.vo)
+ (action (progn)))

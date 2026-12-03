@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets env.cpp env.h)
+ (deps Env.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} env.cpp env.h)))
+(rule
  (targets env.t.exe)
- (deps Env.vo env.t.cpp (source_tree .))
+ (deps env.t.cpp env.cpp env.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} env.t.exe env.t.cpp env.cpp)))
 (rule
  (alias runtest)
  (deps env.t.exe)
  (action (run ./env.t.exe)))
+(rule
+ (alias runtest)
+ (deps Env.vo)
+ (action (progn)))

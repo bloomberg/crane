@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inductive_field_at_section_class_field.cpp inductive_field_at_section_class_field.h)
+ (deps InductiveFieldAtSectionClassField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inductive_field_at_section_class_field.cpp inductive_field_at_section_class_field.h)))
+(rule
  (targets inductive_field_at_section_class_field.t.exe)
- (deps InductiveFieldAtSectionClassField.vo inductive_field_at_section_class_field.t.cpp (source_tree .))
+ (deps inductive_field_at_section_class_field.t.cpp inductive_field_at_section_class_field.cpp inductive_field_at_section_class_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inductive_field_at_section_class_field.t.exe inductive_field_at_section_class_field.t.cpp inductive_field_at_section_class_field.cpp)))
 (rule
  (alias runtest)
  (deps inductive_field_at_section_class_field.t.exe)
  (action (run ./inductive_field_at_section_class_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps InductiveFieldAtSectionClassField.vo)
+ (action (progn)))

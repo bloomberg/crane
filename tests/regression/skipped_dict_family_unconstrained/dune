@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets skipped_dict_family_unconstrained.cpp skipped_dict_family_unconstrained.h)
+ (deps SkippedDictFamilyUnconstrained.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} skipped_dict_family_unconstrained.cpp skipped_dict_family_unconstrained.h)))
+(rule
  (targets skipped_dict_family_unconstrained.t.exe)
- (deps SkippedDictFamilyUnconstrained.vo skipped_dict_family_unconstrained.t.cpp (source_tree .))
+ (deps skipped_dict_family_unconstrained.t.cpp skipped_dict_family_unconstrained.cpp skipped_dict_family_unconstrained.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} skipped_dict_family_unconstrained.t.exe skipped_dict_family_unconstrained.t.cpp skipped_dict_family_unconstrained.cpp)))
 (rule
  (alias runtest)
  (deps skipped_dict_family_unconstrained.t.exe)
  (action (run ./skipped_dict_family_unconstrained.t.exe)))
+(rule
+ (alias runtest)
+ (deps SkippedDictFamilyUnconstrained.vo)
+ (action (progn)))

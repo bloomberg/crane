@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets impossible_branch_thunk_call.cpp impossible_branch_thunk_call.h)
+ (deps ImpossibleBranchThunkCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} impossible_branch_thunk_call.cpp impossible_branch_thunk_call.h)))
+(rule
  (targets impossible_branch_thunk_call.t.exe)
- (deps ImpossibleBranchThunkCall.vo impossible_branch_thunk_call.t.cpp (source_tree .))
+ (deps impossible_branch_thunk_call.t.cpp impossible_branch_thunk_call.cpp impossible_branch_thunk_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} impossible_branch_thunk_call.t.exe impossible_branch_thunk_call.t.cpp impossible_branch_thunk_call.cpp)))
 (rule
  (alias runtest)
  (deps impossible_branch_thunk_call.t.exe)
  (action (run ./impossible_branch_thunk_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps ImpossibleBranchThunkCall.vo)
+ (action (progn)))

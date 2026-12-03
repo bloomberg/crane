@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets value_family_over_mapped_container.cpp value_family_over_mapped_container.h)
+ (deps ValueFamilyOverMappedContainer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} value_family_over_mapped_container.cpp value_family_over_mapped_container.h)))
+(rule
  (targets value_family_over_mapped_container.t.exe)
- (deps ValueFamilyOverMappedContainer.vo value_family_over_mapped_container.t.cpp (source_tree .))
+ (deps value_family_over_mapped_container.t.cpp value_family_over_mapped_container.cpp value_family_over_mapped_container.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} value_family_over_mapped_container.t.exe value_family_over_mapped_container.t.cpp value_family_over_mapped_container.cpp)))
 (rule
  (alias runtest)
  (deps value_family_over_mapped_container.t.exe)
  (action (run ./value_family_over_mapped_container.t.exe)))
+(rule
+ (alias runtest)
+ (deps ValueFamilyOverMappedContainer.vo)
+ (action (progn)))

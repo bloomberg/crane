@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loop_helper_param_redeclared_by_frame.cpp loop_helper_param_redeclared_by_frame.h)
+ (deps LoopHelperParamRedeclaredByFrame.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loop_helper_param_redeclared_by_frame.cpp loop_helper_param_redeclared_by_frame.h)))
+(rule
  (targets loop_helper_param_redeclared_by_frame.t.exe)
- (deps LoopHelperParamRedeclaredByFrame.vo loop_helper_param_redeclared_by_frame.t.cpp (source_tree .))
+ (deps loop_helper_param_redeclared_by_frame.t.cpp loop_helper_param_redeclared_by_frame.cpp loop_helper_param_redeclared_by_frame.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loop_helper_param_redeclared_by_frame.t.exe loop_helper_param_redeclared_by_frame.t.cpp loop_helper_param_redeclared_by_frame.cpp)))
 (rule
  (alias runtest)
  (deps loop_helper_param_redeclared_by_frame.t.exe)
  (action (run ./loop_helper_param_redeclared_by_frame.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopHelperParamRedeclaredByFrame.vo)
+ (action (progn)))

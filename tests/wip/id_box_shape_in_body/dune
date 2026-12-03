@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets id_box_shape_in_body.cpp id_box_shape_in_body.h)
+ (deps IdBoxShapeInBody.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} id_box_shape_in_body.cpp id_box_shape_in_body.h)))
+(rule
  (targets id_box_shape_in_body.t.exe)
- (deps IdBoxShapeInBody.vo id_box_shape_in_body.t.cpp (source_tree .))
+ (deps id_box_shape_in_body.t.cpp id_box_shape_in_body.cpp id_box_shape_in_body.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} id_box_shape_in_body.t.exe id_box_shape_in_body.t.cpp id_box_shape_in_body.cpp)))
 (rule
  (alias runtest)
  (deps id_box_shape_in_body.t.exe)
  (action (run ./id_box_shape_in_body.t.exe)))
+(rule
+ (alias runtest)
+ (deps IdBoxShapeInBody.vo)
+ (action (progn)))

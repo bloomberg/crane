@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets existential_erased_apply_bad_cpp.cpp existential_erased_apply_bad_cpp.h)
+ (deps ExistentialErasedApplyBadCpp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} existential_erased_apply_bad_cpp.cpp existential_erased_apply_bad_cpp.h)))
+(rule
  (targets existential_erased_apply_bad_cpp.t.exe)
- (deps ExistentialErasedApplyBadCpp.vo existential_erased_apply_bad_cpp.t.cpp (source_tree .))
+ (deps existential_erased_apply_bad_cpp.t.cpp existential_erased_apply_bad_cpp.cpp existential_erased_apply_bad_cpp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} existential_erased_apply_bad_cpp.t.exe existential_erased_apply_bad_cpp.t.cpp existential_erased_apply_bad_cpp.cpp)))
 (rule
  (alias runtest)
  (deps existential_erased_apply_bad_cpp.t.exe)
  (action (run ./existential_erased_apply_bad_cpp.t.exe)))
+(rule
+ (alias runtest)
+ (deps ExistentialErasedApplyBadCpp.vo)
+ (action (progn)))

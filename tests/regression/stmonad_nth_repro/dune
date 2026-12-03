@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets stmonad_nth_repro.cpp stmonad_nth_repro.h)
+ (deps STMonadNthRepro.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} stmonad_nth_repro.cpp stmonad_nth_repro.h)))
+(rule
  (targets stmonad_nth_repro.t.exe)
- (deps STMonadNthRepro.vo stmonad_nth_repro.t.cpp (source_tree .))
+ (deps stmonad_nth_repro.t.cpp stmonad_nth_repro.cpp stmonad_nth_repro.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} stmonad_nth_repro.t.exe stmonad_nth_repro.t.cpp stmonad_nth_repro.cpp)))
 (rule
  (alias runtest)
  (deps stmonad_nth_repro.t.exe)
  (action (run ./stmonad_nth_repro.t.exe)))
+(rule
+ (alias runtest)
+ (deps STMonadNthRepro.vo)
+ (action (progn)))

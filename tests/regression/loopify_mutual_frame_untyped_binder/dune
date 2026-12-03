@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_mutual_frame_untyped_binder.cpp loopify_mutual_frame_untyped_binder.h)
+ (deps LoopifyMutualFrameUntypedBinder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_mutual_frame_untyped_binder.cpp loopify_mutual_frame_untyped_binder.h)))
+(rule
  (targets loopify_mutual_frame_untyped_binder.t.exe)
- (deps LoopifyMutualFrameUntypedBinder.vo loopify_mutual_frame_untyped_binder.t.cpp (source_tree .))
+ (deps loopify_mutual_frame_untyped_binder.t.cpp loopify_mutual_frame_untyped_binder.cpp loopify_mutual_frame_untyped_binder.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_mutual_frame_untyped_binder.t.exe loopify_mutual_frame_untyped_binder.t.cpp loopify_mutual_frame_untyped_binder.cpp)))
 (rule
  (alias runtest)
  (deps loopify_mutual_frame_untyped_binder.t.exe)
  (action (run ./loopify_mutual_frame_untyped_binder.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMutualFrameUntypedBinder.vo)
+ (action (progn)))

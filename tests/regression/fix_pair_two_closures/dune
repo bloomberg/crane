@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_pair_two_closures.cpp fix_pair_two_closures.h)
+ (deps FixPairTwoClosures.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_pair_two_closures.cpp fix_pair_two_closures.h)))
+(rule
  (targets fix_pair_two_closures.t.exe)
- (deps FixPairTwoClosures.vo fix_pair_two_closures.t.cpp (source_tree .))
+ (deps fix_pair_two_closures.t.cpp fix_pair_two_closures.cpp fix_pair_two_closures.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_pair_two_closures.t.exe fix_pair_two_closures.t.cpp fix_pair_two_closures.cpp)))
 (rule
  (alias runtest)
  (deps fix_pair_two_closures.t.exe)
  (action (run ./fix_pair_two_closures.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixPairTwoClosures.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_statet_ret_type.cpp nested_statet_ret_type.h)
+ (deps NestedStatetRetType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_statet_ret_type.cpp nested_statet_ret_type.h)))
+(rule
  (targets nested_statet_ret_type.t.exe)
- (deps NestedStatetRetType.vo nested_statet_ret_type.t.cpp (source_tree .))
+ (deps nested_statet_ret_type.t.cpp nested_statet_ret_type.cpp nested_statet_ret_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_statet_ret_type.t.exe nested_statet_ret_type.t.cpp nested_statet_ret_type.cpp)))
 (rule
  (alias runtest)
  (deps nested_statet_ret_type.t.exe)
  (action (run ./nested_statet_ret_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedStatetRetType.vo)
+ (action (progn)))

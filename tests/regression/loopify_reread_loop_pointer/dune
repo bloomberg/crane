@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_reread_loop_pointer.cpp loopify_reread_loop_pointer.h)
+ (deps LoopifyRereadLoopPointer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_reread_loop_pointer.cpp loopify_reread_loop_pointer.h)))
+(rule
  (targets loopify_reread_loop_pointer.t.exe)
- (deps LoopifyRereadLoopPointer.vo loopify_reread_loop_pointer.t.cpp (source_tree .))
+ (deps loopify_reread_loop_pointer.t.cpp loopify_reread_loop_pointer.cpp loopify_reread_loop_pointer.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_reread_loop_pointer.t.exe loopify_reread_loop_pointer.t.cpp loopify_reread_loop_pointer.cpp)))
 (rule
  (alias runtest)
  (deps loopify_reread_loop_pointer.t.exe)
  (action (run ./loopify_reread_loop_pointer.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyRereadLoopPointer.vo)
+ (action (progn)))

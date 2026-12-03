@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_structures.cpp loopify_structures.h)
+ (deps LoopifyStructures.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_structures.cpp loopify_structures.h)))
+(rule
  (targets loopify_structures.t.exe)
- (deps LoopifyStructures.vo loopify_structures.t.cpp (source_tree .))
+ (deps loopify_structures.t.cpp loopify_structures.cpp loopify_structures.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_structures.t.exe loopify_structures.t.cpp loopify_structures.cpp)))
 (rule
  (alias runtest)
  (deps loopify_structures.t.exe)
  (action (run ./loopify_structures.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyStructures.vo)
+ (action (progn)))

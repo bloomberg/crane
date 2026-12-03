@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_field_forwards_to_param.cpp functor_field_forwards_to_param.h)
+ (deps FunctorFieldForwardsToParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_field_forwards_to_param.cpp functor_field_forwards_to_param.h)))
+(rule
  (targets functor_field_forwards_to_param.t.exe)
- (deps FunctorFieldForwardsToParam.vo functor_field_forwards_to_param.t.cpp (source_tree .))
+ (deps functor_field_forwards_to_param.t.cpp functor_field_forwards_to_param.cpp functor_field_forwards_to_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_field_forwards_to_param.t.exe functor_field_forwards_to_param.t.cpp functor_field_forwards_to_param.cpp)))
 (rule
  (alias runtest)
  (deps functor_field_forwards_to_param.t.exe)
  (action (run ./functor_field_forwards_to_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorFieldForwardsToParam.vo)
+ (action (progn)))

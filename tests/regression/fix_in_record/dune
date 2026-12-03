@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_in_record.cpp fix_in_record.h)
+ (deps FixInRecord.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_in_record.cpp fix_in_record.h)))
+(rule
  (targets fix_in_record.t.exe)
- (deps FixInRecord.vo fix_in_record.t.cpp (source_tree .))
+ (deps fix_in_record.t.cpp fix_in_record.cpp fix_in_record.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_in_record.t.exe fix_in_record.t.cpp fix_in_record.cpp)))
 (rule
  (alias runtest)
  (deps fix_in_record.t.exe)
  (action (run ./fix_in_record.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixInRecord.vo)
+ (action (progn)))

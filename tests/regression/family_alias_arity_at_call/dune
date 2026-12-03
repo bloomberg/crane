@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets family_alias_arity_at_call.cpp family_alias_arity_at_call.h)
+ (deps FamilyAliasArityAtCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} family_alias_arity_at_call.cpp family_alias_arity_at_call.h)))
+(rule
  (targets family_alias_arity_at_call.t.exe)
- (deps FamilyAliasArityAtCall.vo family_alias_arity_at_call.t.cpp (source_tree .))
+ (deps family_alias_arity_at_call.t.cpp family_alias_arity_at_call.cpp family_alias_arity_at_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} family_alias_arity_at_call.t.exe family_alias_arity_at_call.t.cpp family_alias_arity_at_call.cpp)))
 (rule
  (alias runtest)
  (deps family_alias_arity_at_call.t.exe)
  (action (run ./family_alias_arity_at_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps FamilyAliasArityAtCall.vo)
+ (action (progn)))

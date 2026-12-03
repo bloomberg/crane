@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_unused_array_view_header.cpp st_unused_array_view_header.h)
+ (deps StUnusedArrayViewHeader.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_unused_array_view_header.cpp st_unused_array_view_header.h)))
+(rule
  (targets st_unused_array_view_header.t.exe)
- (deps StUnusedArrayViewHeader.vo st_unused_array_view_header.t.cpp (source_tree .))
+ (deps st_unused_array_view_header.t.cpp st_unused_array_view_header.cpp st_unused_array_view_header.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_unused_array_view_header.t.exe st_unused_array_view_header.t.cpp st_unused_array_view_header.cpp)))
 (rule
  (alias runtest)
  (deps st_unused_array_view_header.t.exe)
  (action (run ./st_unused_array_view_header.t.exe)))
+(rule
+ (alias runtest)
+ (deps StUnusedArrayViewHeader.vo)
+ (action (progn)))

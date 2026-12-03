@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_more_trees.cpp loopify_more_trees.h)
+ (deps LoopifyMoreTrees.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_more_trees.cpp loopify_more_trees.h)))
+(rule
  (targets loopify_more_trees.t.exe)
- (deps LoopifyMoreTrees.vo loopify_more_trees.t.cpp (source_tree .))
+ (deps loopify_more_trees.t.cpp loopify_more_trees.cpp loopify_more_trees.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_more_trees.t.exe loopify_more_trees.t.cpp loopify_more_trees.cpp)))
 (rule
  (alias runtest)
  (deps loopify_more_trees.t.exe)
  (action (run ./loopify_more_trees.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMoreTrees.vo)
+ (action (progn)))

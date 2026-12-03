@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_custom_ctor_field_type.cpp nested_custom_ctor_field_type.h)
+ (deps NestedCustomCtorFieldType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_custom_ctor_field_type.cpp nested_custom_ctor_field_type.h)))
+(rule
  (targets nested_custom_ctor_field_type.t.exe)
- (deps NestedCustomCtorFieldType.vo nested_custom_ctor_field_type.t.cpp (source_tree .))
+ (deps nested_custom_ctor_field_type.t.cpp nested_custom_ctor_field_type.cpp nested_custom_ctor_field_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_custom_ctor_field_type.t.exe nested_custom_ctor_field_type.t.cpp nested_custom_ctor_field_type.cpp)))
 (rule
  (alias runtest)
  (deps nested_custom_ctor_field_type.t.exe)
  (action (run ./nested_custom_ctor_field_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedCustomCtorFieldType.vo)
+ (action (progn)))

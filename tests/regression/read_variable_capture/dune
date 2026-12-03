@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets read_variable_capture.cpp read_variable_capture.h)
+ (deps ReadVariableCapture.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} read_variable_capture.cpp read_variable_capture.h)))
+(rule
  (targets read_variable_capture.t.exe)
- (deps ReadVariableCapture.vo read_variable_capture.t.cpp (source_tree .))
+ (deps read_variable_capture.t.cpp read_variable_capture.cpp read_variable_capture.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} read_variable_capture.t.exe read_variable_capture.t.cpp read_variable_capture.cpp)))
 (rule
  (alias runtest)
  (deps read_variable_capture.t.exe)
  (action (run ./read_variable_capture.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReadVariableCapture.vo)
+ (action (progn)))

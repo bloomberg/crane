@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets double_typename.cpp double_typename.h)
+ (deps DoubleTypename.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} double_typename.cpp double_typename.h)))
+(rule
  (targets double_typename.t.exe)
- (deps DoubleTypename.vo double_typename.t.cpp (source_tree .))
+ (deps double_typename.t.cpp double_typename.cpp double_typename.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} double_typename.t.exe double_typename.t.cpp double_typename.cpp)))
 (rule
  (alias runtest)
  (deps double_typename.t.exe)
  (action (run ./double_typename.t.exe)))
+(rule
+ (alias runtest)
+ (deps DoubleTypename.vo)
+ (action (progn)))

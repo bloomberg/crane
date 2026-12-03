@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inline_polymorphic_function_as_element.cpp inline_polymorphic_function_as_element.h)
+ (deps InlinePolymorphicFunctionAsElement.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inline_polymorphic_function_as_element.cpp inline_polymorphic_function_as_element.h)))
+(rule
  (targets inline_polymorphic_function_as_element.t.exe)
- (deps InlinePolymorphicFunctionAsElement.vo inline_polymorphic_function_as_element.t.cpp (source_tree .))
+ (deps inline_polymorphic_function_as_element.t.cpp inline_polymorphic_function_as_element.cpp inline_polymorphic_function_as_element.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inline_polymorphic_function_as_element.t.exe inline_polymorphic_function_as_element.t.cpp inline_polymorphic_function_as_element.cpp)))
 (rule
  (alias runtest)
  (deps inline_polymorphic_function_as_element.t.exe)
  (action (run ./inline_polymorphic_function_as_element.t.exe)))
+(rule
+ (alias runtest)
+ (deps InlinePolymorphicFunctionAsElement.vo)
+ (action (progn)))

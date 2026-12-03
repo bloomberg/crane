@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_cross_module.cpp effect_cross_module.h)
+ (deps EffectCrossModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_cross_module.cpp effect_cross_module.h)))
+(rule
  (targets effect_cross_module.t.exe)
- (deps EffectCrossModule.vo effect_cross_module.t.cpp (source_tree .))
+ (deps effect_cross_module.t.cpp effect_cross_module.cpp effect_cross_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_cross_module.t.exe effect_cross_module.t.cpp effect_cross_module.cpp)))
 (rule
  (alias runtest)
  (deps effect_cross_module.t.exe)
  (action (run ./effect_cross_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectCrossModule.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets scrutinee_list_return_type.cpp scrutinee_list_return_type.h)
+ (deps ScrutineeListReturnType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} scrutinee_list_return_type.cpp scrutinee_list_return_type.h)))
+(rule
  (targets scrutinee_list_return_type.t.exe)
- (deps ScrutineeListReturnType.vo scrutinee_list_return_type.t.cpp (source_tree .))
+ (deps scrutinee_list_return_type.t.cpp scrutinee_list_return_type.cpp scrutinee_list_return_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} scrutinee_list_return_type.t.exe scrutinee_list_return_type.t.cpp scrutinee_list_return_type.cpp)))
 (rule
  (alias runtest)
  (deps scrutinee_list_return_type.t.exe)
  (action (run ./scrutinee_list_return_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps ScrutineeListReturnType.vo)
+ (action (progn)))

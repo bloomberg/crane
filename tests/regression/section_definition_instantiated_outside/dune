@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets section_definition_instantiated_outside.cpp section_definition_instantiated_outside.h)
+ (deps SectionDefinitionInstantiatedOutside.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} section_definition_instantiated_outside.cpp section_definition_instantiated_outside.h)))
+(rule
  (targets section_definition_instantiated_outside.t.exe)
- (deps SectionDefinitionInstantiatedOutside.vo section_definition_instantiated_outside.t.cpp (source_tree .))
+ (deps section_definition_instantiated_outside.t.cpp section_definition_instantiated_outside.cpp section_definition_instantiated_outside.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} section_definition_instantiated_outside.t.exe section_definition_instantiated_outside.t.cpp section_definition_instantiated_outside.cpp)))
 (rule
  (alias runtest)
  (deps section_definition_instantiated_outside.t.exe)
  (action (run ./section_definition_instantiated_outside.t.exe)))
+(rule
+ (alias runtest)
+ (deps SectionDefinitionInstantiatedOutside.vo)
+ (action (progn)))

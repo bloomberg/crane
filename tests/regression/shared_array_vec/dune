@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets shared_array_vec.cpp shared_array_vec.h)
+ (deps SharedArrayVec.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} shared_array_vec.cpp shared_array_vec.h)))
+(rule
  (targets shared_array_vec.t.exe)
- (deps SharedArrayVec.vo shared_array_vec.t.cpp (source_tree .))
+ (deps shared_array_vec.t.cpp shared_array_vec.cpp shared_array_vec.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} shared_array_vec.t.exe shared_array_vec.t.cpp shared_array_vec.cpp)))
 (rule
  (alias runtest)
  (deps shared_array_vec.t.exe)
  (action (run ./shared_array_vec.t.exe)))
+(rule
+ (alias runtest)
+ (deps SharedArrayVec.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets frame_push_moves_scrutinee_field.cpp frame_push_moves_scrutinee_field.h)
+ (deps FramePushMovesScrutineeField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} frame_push_moves_scrutinee_field.cpp frame_push_moves_scrutinee_field.h)))
+(rule
  (targets frame_push_moves_scrutinee_field.t.exe)
- (deps FramePushMovesScrutineeField.vo frame_push_moves_scrutinee_field.t.cpp (source_tree .))
+ (deps frame_push_moves_scrutinee_field.t.cpp frame_push_moves_scrutinee_field.cpp frame_push_moves_scrutinee_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} frame_push_moves_scrutinee_field.t.exe frame_push_moves_scrutinee_field.t.cpp frame_push_moves_scrutinee_field.cpp)))
 (rule
  (alias runtest)
  (deps frame_push_moves_scrutinee_field.t.exe)
  (action (run ./frame_push_moves_scrutinee_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps FramePushMovesScrutineeField.vo)
+ (action (progn)))

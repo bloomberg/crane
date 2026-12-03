@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_ret_family_from_result.cpp itree_ret_family_from_result.h)
+ (deps ItreeRetFamilyFromResult.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_ret_family_from_result.cpp itree_ret_family_from_result.h)))
+(rule
  (targets itree_ret_family_from_result.t.exe)
- (deps ItreeRetFamilyFromResult.vo itree_ret_family_from_result.t.cpp (source_tree .))
+ (deps itree_ret_family_from_result.t.cpp itree_ret_family_from_result.cpp itree_ret_family_from_result.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_ret_family_from_result.t.exe itree_ret_family_from_result.t.cpp itree_ret_family_from_result.cpp)))
 (rule
  (alias runtest)
  (deps itree_ret_family_from_result.t.exe)
  (action (run ./itree_ret_family_from_result.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeRetFamilyFromResult.vo)
+ (action (progn)))

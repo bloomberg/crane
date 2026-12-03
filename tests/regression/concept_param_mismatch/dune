@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets concept_param_mismatch.cpp concept_param_mismatch.h)
+ (deps ConceptParamMismatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} concept_param_mismatch.cpp concept_param_mismatch.h)))
+(rule
  (targets concept_param_mismatch.t.exe)
- (deps ConceptParamMismatch.vo concept_param_mismatch.t.cpp (source_tree .))
+ (deps concept_param_mismatch.t.cpp concept_param_mismatch.cpp concept_param_mismatch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} concept_param_mismatch.t.exe concept_param_mismatch.t.cpp concept_param_mismatch.cpp)))
 (rule
  (alias runtest)
  (deps concept_param_mismatch.t.exe)
  (action (run ./concept_param_mismatch.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConceptParamMismatch.vo)
+ (action (progn)))

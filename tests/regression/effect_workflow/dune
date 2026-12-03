@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_workflow.cpp effect_workflow.h)
+ (deps EffectWorkflow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_workflow.cpp effect_workflow.h)))
+(rule
  (targets effect_workflow.t.exe)
- (deps EffectWorkflow.vo effect_workflow.t.cpp (source_tree .))
+ (deps effect_workflow.t.cpp effect_workflow.cpp effect_workflow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_workflow.t.exe effect_workflow.t.cpp effect_workflow.cpp)))
 (rule
  (alias runtest)
  (deps effect_workflow.t.exe)
  (action (run ./effect_workflow.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectWorkflow.vo)
+ (action (progn)))

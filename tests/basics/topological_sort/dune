@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets topological_sort.cpp topological_sort.h)
+ (deps TopologicalSort.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} topological_sort.cpp topological_sort.h)))
+(rule
  (targets topological_sort.t.exe)
- (deps TopologicalSort.vo topological_sort.t.cpp (source_tree .))
+ (deps topological_sort.t.cpp topological_sort.cpp topological_sort.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} topological_sort.t.exe topological_sort.t.cpp topological_sort.cpp)))
 (rule
  (alias runtest)
  (deps topological_sort.t.exe)
  (action (run ./topological_sort.t.exe)))
+(rule
+ (alias runtest)
+ (deps TopologicalSort.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets int63_zero_div.cpp int63_zero_div.h)
+ (deps Int63ZeroDiv.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} int63_zero_div.cpp int63_zero_div.h)))
+(rule
  (targets int63_zero_div.t.exe)
- (deps Int63ZeroDiv.vo int63_zero_div.t.cpp (source_tree .))
+ (deps int63_zero_div.t.cpp int63_zero_div.cpp int63_zero_div.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} int63_zero_div.t.exe int63_zero_div.t.cpp int63_zero_div.cpp)))
 (rule
  (alias runtest)
  (deps int63_zero_div.t.exe)
  (action (run ./int63_zero_div.t.exe)))
+(rule
+ (alias runtest)
+ (deps Int63ZeroDiv.vo)
+ (action (progn)))

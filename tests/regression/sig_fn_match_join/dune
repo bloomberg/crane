@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sig_fn_match_join.cpp sig_fn_match_join.h)
+ (deps SigFnMatchJoin.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sig_fn_match_join.cpp sig_fn_match_join.h)))
+(rule
  (targets sig_fn_match_join.t.exe)
- (deps SigFnMatchJoin.vo sig_fn_match_join.t.cpp (source_tree .))
+ (deps sig_fn_match_join.t.cpp sig_fn_match_join.cpp sig_fn_match_join.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sig_fn_match_join.t.exe sig_fn_match_join.t.cpp sig_fn_match_join.cpp)))
 (rule
  (alias runtest)
  (deps sig_fn_match_join.t.exe)
  (action (run ./sig_fn_match_join.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigFnMatchJoin.vo)
+ (action (progn)))

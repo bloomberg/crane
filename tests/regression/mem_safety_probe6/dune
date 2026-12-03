@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mem_safety_probe6.cpp mem_safety_probe6.h)
+ (deps MemSafetyProbe6.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mem_safety_probe6.cpp mem_safety_probe6.h)))
+(rule
  (targets mem_safety_probe6.t.exe)
- (deps MemSafetyProbe6.vo mem_safety_probe6.t.cpp (source_tree .))
+ (deps mem_safety_probe6.t.cpp mem_safety_probe6.cpp mem_safety_probe6.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mem_safety_probe6.t.exe mem_safety_probe6.t.cpp mem_safety_probe6.cpp)))
 (rule
  (alias runtest)
  (deps mem_safety_probe6.t.exe)
  (action (run ./mem_safety_probe6.t.exe)))
+(rule
+ (alias runtest)
+ (deps MemSafetyProbe6.vo)
+ (action (progn)))

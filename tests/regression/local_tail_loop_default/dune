@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_tail_loop_default.cpp local_tail_loop_default.h)
+ (deps LocalTailLoopDefault.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_tail_loop_default.cpp local_tail_loop_default.h)))
+(rule
  (targets local_tail_loop_default.t.exe)
- (deps LocalTailLoopDefault.vo local_tail_loop_default.t.cpp (source_tree .))
+ (deps local_tail_loop_default.t.cpp local_tail_loop_default.cpp local_tail_loop_default.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_tail_loop_default.t.exe local_tail_loop_default.t.cpp local_tail_loop_default.cpp)))
 (rule
  (alias runtest)
  (deps local_tail_loop_default.t.exe)
  (action (run ./local_tail_loop_default.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalTailLoopDefault.vo)
+ (action (progn)))

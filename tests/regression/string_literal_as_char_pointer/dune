@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets string_literal_as_char_pointer.cpp string_literal_as_char_pointer.h)
+ (deps StringLiteralAsCharPointer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} string_literal_as_char_pointer.cpp string_literal_as_char_pointer.h)))
+(rule
  (targets string_literal_as_char_pointer.t.exe)
- (deps StringLiteralAsCharPointer.vo string_literal_as_char_pointer.t.cpp (source_tree .))
+ (deps string_literal_as_char_pointer.t.cpp string_literal_as_char_pointer.cpp string_literal_as_char_pointer.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} string_literal_as_char_pointer.t.exe string_literal_as_char_pointer.t.cpp string_literal_as_char_pointer.cpp)))
 (rule
  (alias runtest)
  (deps string_literal_as_char_pointer.t.exe)
  (action (run ./string_literal_as_char_pointer.t.exe)))
+(rule
+ (alias runtest)
+ (deps StringLiteralAsCharPointer.vo)
+ (action (progn)))

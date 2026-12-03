@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets twice_composed_fn_destination.cpp twice_composed_fn_destination.h)
+ (deps TwiceComposedFnDestination.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} twice_composed_fn_destination.cpp twice_composed_fn_destination.h)))
+(rule
  (targets twice_composed_fn_destination.t.exe)
- (deps TwiceComposedFnDestination.vo twice_composed_fn_destination.t.cpp (source_tree .))
+ (deps twice_composed_fn_destination.t.cpp twice_composed_fn_destination.cpp twice_composed_fn_destination.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} twice_composed_fn_destination.t.exe twice_composed_fn_destination.t.cpp twice_composed_fn_destination.cpp)))
 (rule
  (alias runtest)
  (deps twice_composed_fn_destination.t.exe)
  (action (run ./twice_composed_fn_destination.t.exe)))
+(rule
+ (alias runtest)
+ (deps TwiceComposedFnDestination.vo)
+ (action (progn)))

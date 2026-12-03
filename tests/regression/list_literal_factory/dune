@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets list_literal_factory.cpp list_literal_factory.h)
+ (deps ListLiteralFactory.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} list_literal_factory.cpp list_literal_factory.h)))
+(rule
  (targets list_literal_factory.t.exe)
- (deps ListLiteralFactory.vo list_literal_factory.t.cpp (source_tree .))
+ (deps list_literal_factory.t.cpp list_literal_factory.cpp list_literal_factory.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} list_literal_factory.t.exe list_literal_factory.t.cpp list_literal_factory.cpp)))
 (rule
  (alias runtest)
  (deps list_literal_factory.t.exe)
  (action (run ./list_literal_factory.t.exe)))
+(rule
+ (alias runtest)
+ (deps ListLiteralFactory.vo)
+ (action (progn)))

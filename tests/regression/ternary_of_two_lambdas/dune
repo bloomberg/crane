@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ternary_of_two_lambdas.cpp ternary_of_two_lambdas.h)
+ (deps TernaryOfTwoLambdas.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ternary_of_two_lambdas.cpp ternary_of_two_lambdas.h)))
+(rule
  (targets ternary_of_two_lambdas.t.exe)
- (deps TernaryOfTwoLambdas.vo ternary_of_two_lambdas.t.cpp (source_tree .))
+ (deps ternary_of_two_lambdas.t.cpp ternary_of_two_lambdas.cpp ternary_of_two_lambdas.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ternary_of_two_lambdas.t.exe ternary_of_two_lambdas.t.cpp ternary_of_two_lambdas.cpp)))
 (rule
  (alias runtest)
  (deps ternary_of_two_lambdas.t.exe)
  (action (run ./ternary_of_two_lambdas.t.exe)))
+(rule
+ (alias runtest)
+ (deps TernaryOfTwoLambdas.vo)
+ (action (progn)))

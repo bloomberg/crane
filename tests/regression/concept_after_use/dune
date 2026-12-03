@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets concept_after_use.cpp concept_after_use.h)
+ (deps ConceptAfterUse.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} concept_after_use.cpp concept_after_use.h)))
+(rule
  (targets concept_after_use.t.exe)
- (deps ConceptAfterUse.vo concept_after_use.t.cpp (source_tree .))
+ (deps concept_after_use.t.cpp concept_after_use.cpp concept_after_use.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} concept_after_use.t.exe concept_after_use.t.cpp concept_after_use.cpp)))
 (rule
  (alias runtest)
  (deps concept_after_use.t.exe)
  (action (run ./concept_after_use.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConceptAfterUse.vo)
+ (action (progn)))

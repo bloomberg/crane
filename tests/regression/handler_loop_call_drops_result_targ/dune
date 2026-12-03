@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets handler_loop_call_drops_result_targ.cpp handler_loop_call_drops_result_targ.h)
+ (deps HandlerLoopCallDropsResultTarg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} handler_loop_call_drops_result_targ.cpp handler_loop_call_drops_result_targ.h)))
+(rule
  (targets handler_loop_call_drops_result_targ.t.exe)
- (deps HandlerLoopCallDropsResultTarg.vo handler_loop_call_drops_result_targ.t.cpp (source_tree .))
+ (deps handler_loop_call_drops_result_targ.t.cpp handler_loop_call_drops_result_targ.cpp handler_loop_call_drops_result_targ.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} handler_loop_call_drops_result_targ.t.exe handler_loop_call_drops_result_targ.t.cpp handler_loop_call_drops_result_targ.cpp)))
 (rule
  (alias runtest)
  (deps handler_loop_call_drops_result_targ.t.exe)
  (action (run ./handler_loop_call_drops_result_targ.t.exe)))
+(rule
+ (alias runtest)
+ (deps HandlerLoopCallDropsResultTarg.vo)
+ (action (progn)))

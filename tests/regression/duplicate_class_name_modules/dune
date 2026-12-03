@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets duplicate_class_name_modules.cpp duplicate_class_name_modules.h)
+ (deps DuplicateClassNameModules.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} duplicate_class_name_modules.cpp duplicate_class_name_modules.h)))
+(rule
  (targets duplicate_class_name_modules.t.exe)
- (deps DuplicateClassNameModules.vo duplicate_class_name_modules.t.cpp (source_tree .))
+ (deps duplicate_class_name_modules.t.cpp duplicate_class_name_modules.cpp duplicate_class_name_modules.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} duplicate_class_name_modules.t.exe duplicate_class_name_modules.t.cpp duplicate_class_name_modules.cpp)))
 (rule
  (alias runtest)
  (deps duplicate_class_name_modules.t.exe)
  (action (run ./duplicate_class_name_modules.t.exe)))
+(rule
+ (alias runtest)
+ (deps DuplicateClassNameModules.vo)
+ (action (progn)))

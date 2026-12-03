@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nat_mod_zero.cpp nat_mod_zero.h)
+ (deps NatModZero.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nat_mod_zero.cpp nat_mod_zero.h)))
+(rule
  (targets nat_mod_zero.t.exe)
- (deps NatModZero.vo nat_mod_zero.t.cpp (source_tree .))
+ (deps nat_mod_zero.t.cpp nat_mod_zero.cpp nat_mod_zero.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nat_mod_zero.t.exe nat_mod_zero.t.cpp nat_mod_zero.cpp)))
 (rule
  (alias runtest)
  (deps nat_mod_zero.t.exe)
  (action (run ./nat_mod_zero.t.exe)))
+(rule
+ (alias runtest)
+ (deps NatModZero.vo)
+ (action (progn)))

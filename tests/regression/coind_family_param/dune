@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets coind_family_param.cpp coind_family_param.h)
+ (deps CoindFamilyParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} coind_family_param.cpp coind_family_param.h)))
+(rule
  (targets coind_family_param.t.exe)
- (deps CoindFamilyParam.vo coind_family_param.t.cpp (source_tree .))
+ (deps coind_family_param.t.cpp coind_family_param.cpp coind_family_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} coind_family_param.t.exe coind_family_param.t.cpp coind_family_param.cpp)))
 (rule
  (alias runtest)
  (deps coind_family_param.t.exe)
  (action (run ./coind_family_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps CoindFamilyParam.vo)
+ (action (progn)))

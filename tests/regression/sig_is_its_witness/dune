@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sig_is_its_witness.cpp sig_is_its_witness.h)
+ (deps SigIsItsWitness.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sig_is_its_witness.cpp sig_is_its_witness.h)))
+(rule
  (targets sig_is_its_witness.t.exe)
- (deps SigIsItsWitness.vo sig_is_its_witness.t.cpp (source_tree .))
+ (deps sig_is_its_witness.t.cpp sig_is_its_witness.cpp sig_is_its_witness.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sig_is_its_witness.t.exe sig_is_its_witness.t.cpp sig_is_its_witness.cpp)))
 (rule
  (alias runtest)
  (deps sig_is_its_witness.t.exe)
  (action (run ./sig_is_its_witness.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigIsItsWitness.vo)
+ (action (progn)))

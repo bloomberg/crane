@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets z_int64_min_literal.cpp z_int64_min_literal.h)
+ (deps ZInt64MinLiteral.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} z_int64_min_literal.cpp z_int64_min_literal.h)))
+(rule
  (targets z_int64_min_literal.t.exe)
- (deps ZInt64MinLiteral.vo z_int64_min_literal.t.cpp (source_tree .))
+ (deps z_int64_min_literal.t.cpp z_int64_min_literal.cpp z_int64_min_literal.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} z_int64_min_literal.t.exe z_int64_min_literal.t.cpp z_int64_min_literal.cpp)))
 (rule
  (alias runtest)
  (deps z_int64_min_literal.t.exe)
  (action (run ./z_int64_min_literal.t.exe)))
+(rule
+ (alias runtest)
+ (deps ZInt64MinLiteral.vo)
+ (action (progn)))

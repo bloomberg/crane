@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets unused_pair_binding_redefinition.cpp unused_pair_binding_redefinition.h)
+ (deps UnusedPairBindingRedefinition.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} unused_pair_binding_redefinition.cpp unused_pair_binding_redefinition.h)))
+(rule
  (targets unused_pair_binding_redefinition.t.exe)
- (deps UnusedPairBindingRedefinition.vo unused_pair_binding_redefinition.t.cpp (source_tree .))
+ (deps unused_pair_binding_redefinition.t.cpp unused_pair_binding_redefinition.cpp unused_pair_binding_redefinition.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} unused_pair_binding_redefinition.t.exe unused_pair_binding_redefinition.t.cpp unused_pair_binding_redefinition.cpp)))
 (rule
  (alias runtest)
  (deps unused_pair_binding_redefinition.t.exe)
  (action (run ./unused_pair_binding_redefinition.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnusedPairBindingRedefinition.vo)
+ (action (progn)))

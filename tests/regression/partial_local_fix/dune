@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets partial_local_fix.cpp partial_local_fix.h)
+ (deps PartialLocalFix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} partial_local_fix.cpp partial_local_fix.h)))
+(rule
  (targets partial_local_fix.t.exe)
- (deps PartialLocalFix.vo partial_local_fix.t.cpp (source_tree .))
+ (deps partial_local_fix.t.cpp partial_local_fix.cpp partial_local_fix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} partial_local_fix.t.exe partial_local_fix.t.cpp partial_local_fix.cpp)))
 (rule
  (alias runtest)
  (deps partial_local_fix.t.exe)
  (action (run ./partial_local_fix.t.exe)))
+(rule
+ (alias runtest)
+ (deps PartialLocalFix.vo)
+ (action (progn)))

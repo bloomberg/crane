@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deep_sum1_match.cpp deep_sum1_match.h)
+ (deps DeepSum1Match.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deep_sum1_match.cpp deep_sum1_match.h)))
+(rule
  (targets deep_sum1_match.t.exe)
- (deps DeepSum1Match.vo deep_sum1_match.t.cpp (source_tree .))
+ (deps deep_sum1_match.t.cpp deep_sum1_match.cpp deep_sum1_match.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deep_sum1_match.t.exe deep_sum1_match.t.cpp deep_sum1_match.cpp)))
 (rule
  (alias runtest)
  (deps deep_sum1_match.t.exe)
  (action (run ./deep_sum1_match.t.exe)))
+(rule
+ (alias runtest)
+ (deps DeepSum1Match.vo)
+ (action (progn)))

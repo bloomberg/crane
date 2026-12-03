@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_comparators.cpp loopify_comparators.h)
+ (deps LoopifyComparators.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_comparators.cpp loopify_comparators.h)))
+(rule
  (targets loopify_comparators.t.exe)
- (deps LoopifyComparators.vo loopify_comparators.t.cpp (source_tree .))
+ (deps loopify_comparators.t.cpp loopify_comparators.cpp loopify_comparators.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_comparators.t.exe loopify_comparators.t.cpp loopify_comparators.cpp)))
 (rule
  (alias runtest)
  (deps loopify_comparators.t.exe)
  (action (run ./loopify_comparators.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyComparators.vo)
+ (action (progn)))

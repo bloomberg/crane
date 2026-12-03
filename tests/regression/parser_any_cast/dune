@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Ascii.cpp Ascii.h Datatypes.cpp Datatypes.h List.cpp List.h ListDef.cpp ListDef.h ParserAnyCast.cpp ParserAnyCast.h Specif.cpp Specif.h String_.cpp String_.h)
+ (deps ParserAnyCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Ascii.cpp Ascii.h Datatypes.cpp Datatypes.h List.cpp List.h ListDef.cpp ListDef.h ParserAnyCast.cpp ParserAnyCast.h Specif.cpp Specif.h String_.cpp String_.h)))
+(rule
  (targets parser_any_cast.t.exe)
- (deps ParserAnyCast.vo parser_any_cast.t.cpp (source_tree .))
+ (deps parser_any_cast.t.cpp Ascii.cpp Ascii.h Datatypes.cpp Datatypes.h List.cpp List.h ListDef.cpp ListDef.h ParserAnyCast.cpp ParserAnyCast.h Specif.cpp Specif.h String_.cpp String_.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} parser_any_cast.t.exe parser_any_cast.t.cpp ParserAnyCast.cpp)))
 (rule
  (alias runtest)
  (deps parser_any_cast.t.exe)
  (action (run ./parser_any_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps ParserAnyCast.vo)
+ (action (progn)))

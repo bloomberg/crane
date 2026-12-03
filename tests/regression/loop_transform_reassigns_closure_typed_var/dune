@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loop_transform_reassigns_closure_typed_var.cpp loop_transform_reassigns_closure_typed_var.h)
+ (deps LoopTransformReassignsClosureTypedVar.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loop_transform_reassigns_closure_typed_var.cpp loop_transform_reassigns_closure_typed_var.h)))
+(rule
  (targets loop_transform_reassigns_closure_typed_var.t.exe)
- (deps LoopTransformReassignsClosureTypedVar.vo loop_transform_reassigns_closure_typed_var.t.cpp (source_tree .))
+ (deps loop_transform_reassigns_closure_typed_var.t.cpp loop_transform_reassigns_closure_typed_var.cpp loop_transform_reassigns_closure_typed_var.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loop_transform_reassigns_closure_typed_var.t.exe loop_transform_reassigns_closure_typed_var.t.cpp loop_transform_reassigns_closure_typed_var.cpp)))
 (rule
  (alias runtest)
  (deps loop_transform_reassigns_closure_typed_var.t.exe)
  (action (run ./loop_transform_reassigns_closure_typed_var.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopTransformReassignsClosureTypedVar.vo)
+ (action (progn)))

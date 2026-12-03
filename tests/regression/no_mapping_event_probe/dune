@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets no_mapping_event_probe.cpp no_mapping_event_probe.h)
+ (deps NoMappingEventProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} no_mapping_event_probe.cpp no_mapping_event_probe.h)))
+(rule
  (targets no_mapping_event_probe.t.exe)
- (deps NoMappingEventProbe.vo no_mapping_event_probe.t.cpp (source_tree .))
+ (deps no_mapping_event_probe.t.cpp no_mapping_event_probe.cpp no_mapping_event_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} no_mapping_event_probe.t.exe no_mapping_event_probe.t.cpp no_mapping_event_probe.cpp)))
 (rule
  (alias runtest)
  (deps no_mapping_event_probe.t.exe)
  (action (run ./no_mapping_event_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps NoMappingEventProbe.vo)
+ (action (progn)))

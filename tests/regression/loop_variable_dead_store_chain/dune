@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loop_variable_dead_store_chain.cpp loop_variable_dead_store_chain.h)
+ (deps LoopVariableDeadStoreChain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loop_variable_dead_store_chain.cpp loop_variable_dead_store_chain.h)))
+(rule
  (targets loop_variable_dead_store_chain.t.exe)
- (deps LoopVariableDeadStoreChain.vo loop_variable_dead_store_chain.t.cpp (source_tree .))
+ (deps loop_variable_dead_store_chain.t.cpp loop_variable_dead_store_chain.cpp loop_variable_dead_store_chain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loop_variable_dead_store_chain.t.exe loop_variable_dead_store_chain.t.cpp loop_variable_dead_store_chain.cpp)))
 (rule
  (alias runtest)
  (deps loop_variable_dead_store_chain.t.exe)
  (action (run ./loop_variable_dead_store_chain.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopVariableDeadStoreChain.vo)
+ (action (progn)))

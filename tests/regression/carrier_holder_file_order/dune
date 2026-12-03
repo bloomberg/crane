@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets carrier_holder_file_order.cpp carrier_holder_file_order.h)
+ (deps CarrierHolderFileOrder.vo HoEvents.vo HoStack.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} carrier_holder_file_order.cpp carrier_holder_file_order.h)))
+(rule
  (targets carrier_holder_file_order.t.exe)
- (deps CarrierHolderFileOrder.vo carrier_holder_file_order.t.cpp (source_tree .))
+ (deps carrier_holder_file_order.t.cpp carrier_holder_file_order.cpp carrier_holder_file_order.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} carrier_holder_file_order.t.exe carrier_holder_file_order.t.cpp carrier_holder_file_order.cpp)))
 (rule
  (alias runtest)
  (deps carrier_holder_file_order.t.exe)
  (action (run ./carrier_holder_file_order.t.exe)))
+(rule
+ (alias runtest)
+ (deps CarrierHolderFileOrder.vo HoEvents.vo HoStack.vo)
+ (action (progn)))

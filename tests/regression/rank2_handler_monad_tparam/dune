@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_handler_monad_tparam.cpp rank2_handler_monad_tparam.h)
+ (deps Rank2HandlerMonadTparam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_handler_monad_tparam.cpp rank2_handler_monad_tparam.h)))
+(rule
  (targets rank2_handler_monad_tparam.t.exe)
- (deps Rank2HandlerMonadTparam.vo rank2_handler_monad_tparam.t.cpp (source_tree .))
+ (deps rank2_handler_monad_tparam.t.cpp rank2_handler_monad_tparam.cpp rank2_handler_monad_tparam.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_handler_monad_tparam.t.exe rank2_handler_monad_tparam.t.cpp rank2_handler_monad_tparam.cpp)))
 (rule
  (alias runtest)
  (deps rank2_handler_monad_tparam.t.exe)
  (action (run ./rank2_handler_monad_tparam.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2HandlerMonadTparam.vo)
+ (action (progn)))

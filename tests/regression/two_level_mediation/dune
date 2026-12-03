@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets two_level_mediation.cpp two_level_mediation.h)
+ (deps TwoLevelMediation.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} two_level_mediation.cpp two_level_mediation.h)))
+(rule
  (targets two_level_mediation.t.exe)
- (deps TwoLevelMediation.vo two_level_mediation.t.cpp (source_tree .))
+ (deps two_level_mediation.t.cpp two_level_mediation.cpp two_level_mediation.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} two_level_mediation.t.exe two_level_mediation.t.cpp two_level_mediation.cpp)))
 (rule
  (alias runtest)
  (deps two_level_mediation.t.exe)
  (action (run ./two_level_mediation.t.exe)))
+(rule
+ (alias runtest)
+ (deps TwoLevelMediation.vo)
+ (action (progn)))

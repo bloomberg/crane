@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_effects.cpp itree_effects.h)
+ (deps ITreeEffects.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_effects.cpp itree_effects.h)))
+(rule
  (targets itree_effects.t.exe)
- (deps ITreeEffects.vo itree_effects.t.cpp (source_tree .))
+ (deps itree_effects.t.cpp itree_effects.cpp itree_effects.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_effects.t.exe itree_effects.t.cpp itree_effects.cpp)))
 (rule
  (alias runtest)
  (deps itree_effects.t.exe)
  (action (run ./itree_effects.t.exe)))
+(rule
+ (alias runtest)
+ (deps ITreeEffects.vo)
+ (action (progn)))

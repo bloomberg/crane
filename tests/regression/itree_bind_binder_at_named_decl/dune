@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_bind_binder_at_named_decl.cpp itree_bind_binder_at_named_decl.h)
+ (deps ItreeBindBinderAtNamedDecl.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_bind_binder_at_named_decl.cpp itree_bind_binder_at_named_decl.h)))
+(rule
  (targets itree_bind_binder_at_named_decl.t.exe)
- (deps ItreeBindBinderAtNamedDecl.vo itree_bind_binder_at_named_decl.t.cpp (source_tree .))
+ (deps itree_bind_binder_at_named_decl.t.cpp itree_bind_binder_at_named_decl.cpp itree_bind_binder_at_named_decl.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_bind_binder_at_named_decl.t.exe itree_bind_binder_at_named_decl.t.cpp itree_bind_binder_at_named_decl.cpp)))
 (rule
  (alias runtest)
  (deps itree_bind_binder_at_named_decl.t.exe)
  (action (run ./itree_bind_binder_at_named_decl.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeBindBinderAtNamedDecl.vo)
+ (action (progn)))

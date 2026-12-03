@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ret_hole.cpp ret_hole.h)
+ (deps RetHole.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ret_hole.cpp ret_hole.h)))
+(rule
  (targets ret_hole.t.exe)
- (deps RetHole.vo ret_hole.t.cpp (source_tree .))
+ (deps ret_hole.t.cpp ret_hole.cpp ret_hole.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ret_hole.t.exe ret_hole.t.cpp ret_hole.cpp)))
 (rule
  (alias runtest)
  (deps ret_hole.t.exe)
  (action (run ./ret_hole.t.exe)))
+(rule
+ (alias runtest)
+ (deps RetHole.vo)
+ (action (progn)))

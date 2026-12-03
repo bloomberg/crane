@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets same_named_file_modules.cpp same_named_file_modules.h)
+ (deps SameNamedFileModules.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} same_named_file_modules.cpp same_named_file_modules.h)))
+(rule
  (targets same_named_file_modules.t.exe)
- (deps SameNamedFileModules.vo same_named_file_modules.t.cpp (source_tree .))
+ (deps same_named_file_modules.t.cpp same_named_file_modules.cpp same_named_file_modules.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} same_named_file_modules.t.exe same_named_file_modules.t.cpp same_named_file_modules.cpp)))
 (rule
  (alias runtest)
  (deps same_named_file_modules.t.exe)
  (action (run ./same_named_file_modules.t.exe)))
+(rule
+ (alias runtest)
+ (deps SameNamedFileModules.vo)
+ (action (progn)))

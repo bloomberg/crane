@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets identifier_escape_param.cpp identifier_escape_param.h)
+ (deps IdentifierEscapeParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} identifier_escape_param.cpp identifier_escape_param.h)))
+(rule
  (targets identifier_escape_param.t.exe)
- (deps IdentifierEscapeParam.vo identifier_escape_param.t.cpp (source_tree .))
+ (deps identifier_escape_param.t.cpp identifier_escape_param.cpp identifier_escape_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} identifier_escape_param.t.exe identifier_escape_param.t.cpp identifier_escape_param.cpp)))
 (rule
  (alias runtest)
  (deps identifier_escape_param.t.exe)
  (action (run ./identifier_escape_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps IdentifierEscapeParam.vo)
+ (action (progn)))

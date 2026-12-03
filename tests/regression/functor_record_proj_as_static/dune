@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_record_proj_as_static.cpp functor_record_proj_as_static.h)
+ (deps FunctorRecordProjAsStatic.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_record_proj_as_static.cpp functor_record_proj_as_static.h)))
+(rule
  (targets functor_record_proj_as_static.t.exe)
- (deps FunctorRecordProjAsStatic.vo functor_record_proj_as_static.t.cpp (source_tree .))
+ (deps functor_record_proj_as_static.t.cpp functor_record_proj_as_static.cpp functor_record_proj_as_static.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_record_proj_as_static.t.exe functor_record_proj_as_static.t.cpp functor_record_proj_as_static.cpp)))
 (rule
  (alias runtest)
  (deps functor_record_proj_as_static.t.exe)
  (action (run ./functor_record_proj_as_static.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorRecordProjAsStatic.vo)
+ (action (progn)))

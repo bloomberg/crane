@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets applied_typename_not_hk.cpp applied_typename_not_hk.h)
+ (deps AppliedTypenameNotHk.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} applied_typename_not_hk.cpp applied_typename_not_hk.h)))
+(rule
  (targets applied_typename_not_hk.t.exe)
- (deps AppliedTypenameNotHk.vo applied_typename_not_hk.t.cpp (source_tree .))
+ (deps applied_typename_not_hk.t.cpp applied_typename_not_hk.cpp applied_typename_not_hk.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} applied_typename_not_hk.t.exe applied_typename_not_hk.t.cpp applied_typename_not_hk.cpp)))
 (rule
  (alias runtest)
  (deps applied_typename_not_hk.t.exe)
  (action (run ./applied_typename_not_hk.t.exe)))
+(rule
+ (alias runtest)
+ (deps AppliedTypenameNotHk.vo)
+ (action (progn)))

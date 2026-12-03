@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets z_gmp.cpp z_gmp.h)
+ (deps ZGMPTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} z_gmp.cpp z_gmp.h)))
+(rule
  (targets z_gmp.t.exe)
- (deps ZGMPTest.vo z_gmp.t.cpp (source_tree .))
+ (deps z_gmp.t.cpp z_gmp.cpp z_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
  (action
   (run %{project_root}/scripts/compile-gmp.sh %{project_root} z_gmp.t.exe z_gmp.t.cpp z_gmp.cpp)))
 (rule
  (alias runtest)
  (deps z_gmp.t.exe)
  (action (run ./z_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps ZGMPTest.vo)
+ (action (progn)))

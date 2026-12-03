@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets move_safety.cpp move_safety.h)
+ (deps MoveSafety.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} move_safety.cpp move_safety.h)))
+(rule
  (targets move_safety.t.exe)
- (deps MoveSafety.vo move_safety.t.cpp (source_tree .))
+ (deps move_safety.t.cpp move_safety.cpp move_safety.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} move_safety.t.exe move_safety.t.cpp move_safety.cpp)))
 (rule
  (alias runtest)
  (deps move_safety.t.exe)
  (action (run ./move_safety.t.exe)))
+(rule
+ (alias runtest)
+ (deps MoveSafety.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets global_arrays.cpp global_arrays.h)
+ (deps GlobalArrays.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} global_arrays.cpp global_arrays.h)))
+(rule
  (targets global_arrays.t.exe)
- (deps GlobalArrays.vo global_arrays.t.cpp (source_tree .))
+ (deps global_arrays.t.cpp global_arrays.cpp global_arrays.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} global_arrays.t.exe global_arrays.t.cpp global_arrays.cpp)))
 (rule
  (alias runtest)
  (deps global_arrays.t.exe)
  (action (run ./global_arrays.t.exe)))
+(rule
+ (alias runtest)
+ (deps GlobalArrays.vo)
+ (action (progn)))

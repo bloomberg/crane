@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets real_mapping_get_d.cpp real_mapping_get_d.h)
+ (deps RealMappingGetD.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} real_mapping_get_d.cpp real_mapping_get_d.h)))
+(rule
  (targets real_mapping_get_d.t.exe)
- (deps RealMappingGetD.vo real_mapping_get_d.t.cpp (source_tree .))
+ (deps real_mapping_get_d.t.cpp real_mapping_get_d.cpp real_mapping_get_d.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} real_mapping_get_d.t.exe real_mapping_get_d.t.cpp real_mapping_get_d.cpp)))
 (rule
  (alias runtest)
  (deps real_mapping_get_d.t.exe)
  (action (run ./real_mapping_get_d.t.exe)))
+(rule
+ (alias runtest)
+ (deps RealMappingGetD.vo)
+ (action (progn)))

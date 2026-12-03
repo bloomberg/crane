@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets void1_lambda_result_erased.cpp void1_lambda_result_erased.h)
+ (deps Void1LambdaResultErased.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} void1_lambda_result_erased.cpp void1_lambda_result_erased.h)))
+(rule
  (targets void1_lambda_result_erased.t.exe)
- (deps Void1LambdaResultErased.vo void1_lambda_result_erased.t.cpp (source_tree .))
+ (deps void1_lambda_result_erased.t.cpp void1_lambda_result_erased.cpp void1_lambda_result_erased.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} void1_lambda_result_erased.t.exe void1_lambda_result_erased.t.cpp void1_lambda_result_erased.cpp)))
 (rule
  (alias runtest)
  (deps void1_lambda_result_erased.t.exe)
  (action (run ./void1_lambda_result_erased.t.exe)))
+(rule
+ (alias runtest)
+ (deps Void1LambdaResultErased.vo)
+ (action (progn)))

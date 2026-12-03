@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets macro_named_constructor.cpp macro_named_constructor.h)
+ (deps MacroNamedConstructor.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} macro_named_constructor.cpp macro_named_constructor.h)))
+(rule
  (targets macro_named_constructor.t.exe)
- (deps MacroNamedConstructor.vo macro_named_constructor.t.cpp (source_tree .))
+ (deps macro_named_constructor.t.cpp macro_named_constructor.cpp macro_named_constructor.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} macro_named_constructor.t.exe macro_named_constructor.t.cpp macro_named_constructor.cpp)))
 (rule
  (alias runtest)
  (deps macro_named_constructor.t.exe)
  (action (run ./macro_named_constructor.t.exe)))
+(rule
+ (alias runtest)
+ (deps MacroNamedConstructor.vo)
+ (action (progn)))

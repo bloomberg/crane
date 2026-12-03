@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_generalizable_approx.cpp todo_generalizable_approx.h)
+ (deps TodoGeneralizableApprox.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_generalizable_approx.cpp todo_generalizable_approx.h)))
+(rule
  (targets todo_generalizable_approx.t.exe)
- (deps TodoGeneralizableApprox.vo todo_generalizable_approx.t.cpp (source_tree .))
+ (deps todo_generalizable_approx.t.cpp todo_generalizable_approx.cpp todo_generalizable_approx.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_generalizable_approx.t.exe todo_generalizable_approx.t.cpp todo_generalizable_approx.cpp)))
 (rule
  (alias runtest)
  (deps todo_generalizable_approx.t.exe)
  (action (run ./todo_generalizable_approx.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoGeneralizableApprox.vo)
+ (action (progn)))

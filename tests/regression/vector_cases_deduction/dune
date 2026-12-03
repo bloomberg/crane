@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets vector_cases_deduction.cpp vector_cases_deduction.h)
+ (deps VectorCasesDeduction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} vector_cases_deduction.cpp vector_cases_deduction.h)))
+(rule
  (targets vector_cases_deduction.t.exe)
- (deps VectorCasesDeduction.vo vector_cases_deduction.t.cpp (source_tree .))
+ (deps vector_cases_deduction.t.cpp vector_cases_deduction.cpp vector_cases_deduction.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} vector_cases_deduction.t.exe vector_cases_deduction.t.cpp vector_cases_deduction.cpp)))
 (rule
  (alias runtest)
  (deps vector_cases_deduction.t.exe)
  (action (run ./vector_cases_deduction.t.exe)))
+(rule
+ (alias runtest)
+ (deps VectorCasesDeduction.vo)
+ (action (progn)))

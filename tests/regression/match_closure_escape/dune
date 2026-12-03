@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets match_closure_escape.cpp match_closure_escape.h)
+ (deps MatchClosureEscape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} match_closure_escape.cpp match_closure_escape.h)))
+(rule
  (targets match_closure_escape.t.exe)
- (deps MatchClosureEscape.vo match_closure_escape.t.cpp (source_tree .))
+ (deps match_closure_escape.t.cpp match_closure_escape.cpp match_closure_escape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} match_closure_escape.t.exe match_closure_escape.t.cpp match_closure_escape.cpp)))
 (rule
  (alias runtest)
  (deps match_closure_escape.t.exe)
  (action (run ./match_closure_escape.t.exe)))
+(rule
+ (alias runtest)
+ (deps MatchClosureEscape.vo)
+ (action (progn)))

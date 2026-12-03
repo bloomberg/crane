@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets self_comparison_folded_division.cpp self_comparison_folded_division.h)
+ (deps SelfComparisonFoldedDivision.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} self_comparison_folded_division.cpp self_comparison_folded_division.h)))
+(rule
  (targets self_comparison_folded_division.t.exe)
- (deps SelfComparisonFoldedDivision.vo self_comparison_folded_division.t.cpp (source_tree .))
+ (deps self_comparison_folded_division.t.cpp self_comparison_folded_division.cpp self_comparison_folded_division.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} self_comparison_folded_division.t.exe self_comparison_folded_division.t.cpp self_comparison_folded_division.cpp)))
 (rule
  (alias runtest)
  (deps self_comparison_folded_division.t.exe)
  (action (run ./self_comparison_folded_division.t.exe)))
+(rule
+ (alias runtest)
+ (deps SelfComparisonFoldedDivision.vo)
+ (action (progn)))

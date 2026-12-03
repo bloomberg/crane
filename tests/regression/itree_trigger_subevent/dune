@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_trigger_subevent.cpp itree_trigger_subevent.h)
+ (deps ItreeTriggerSubevent.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_trigger_subevent.cpp itree_trigger_subevent.h)))
+(rule
  (targets itree_trigger_subevent.t.exe)
- (deps ItreeTriggerSubevent.vo itree_trigger_subevent.t.cpp (source_tree .))
+ (deps itree_trigger_subevent.t.cpp itree_trigger_subevent.cpp itree_trigger_subevent.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_trigger_subevent.t.exe itree_trigger_subevent.t.cpp itree_trigger_subevent.cpp)))
 (rule
  (alias runtest)
  (deps itree_trigger_subevent.t.exe)
  (action (run ./itree_trigger_subevent.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeTriggerSubevent.vo)
+ (action (progn)))

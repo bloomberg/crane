@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets template_merge_outlined_member.cpp template_merge_outlined_member.h)
+ (deps A.vo Aux.vo BoxDec.vo Use.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} template_merge_outlined_member.cpp template_merge_outlined_member.h)))
+(rule
  (targets template_merge_outlined_member.t.exe)
- (deps A.vo template_merge_outlined_member.t.cpp (source_tree .))
+ (deps template_merge_outlined_member.t.cpp template_merge_outlined_member.cpp template_merge_outlined_member.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} template_merge_outlined_member.t.exe template_merge_outlined_member.t.cpp template_merge_outlined_member.cpp)))
 (rule
  (alias runtest)
  (deps template_merge_outlined_member.t.exe)
  (action (run ./template_merge_outlined_member.t.exe)))
+(rule
+ (alias runtest)
+ (deps A.vo Aux.vo BoxDec.vo Use.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets n_modulo_by_zero.cpp n_modulo_by_zero.h)
+ (deps NModuloByZero.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} n_modulo_by_zero.cpp n_modulo_by_zero.h)))
+(rule
  (targets n_modulo_by_zero.t.exe)
- (deps NModuloByZero.vo n_modulo_by_zero.t.cpp (source_tree .))
+ (deps n_modulo_by_zero.t.cpp n_modulo_by_zero.cpp n_modulo_by_zero.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} n_modulo_by_zero.t.exe n_modulo_by_zero.t.cpp n_modulo_by_zero.cpp)))
 (rule
  (alias runtest)
  (deps n_modulo_by_zero.t.exe)
  (action (run ./n_modulo_by_zero.t.exe)))
+(rule
+ (alias runtest)
+ (deps NModuloByZero.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_nested_module_type.cpp todo_nested_module_type.h)
+ (deps TodoNestedModuleType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_nested_module_type.cpp todo_nested_module_type.h)))
+(rule
  (targets todo_nested_module_type.t.exe)
- (deps TodoNestedModuleType.vo todo_nested_module_type.t.cpp (source_tree .))
+ (deps todo_nested_module_type.t.cpp todo_nested_module_type.cpp todo_nested_module_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_nested_module_type.t.exe todo_nested_module_type.t.cpp todo_nested_module_type.cpp)))
 (rule
  (alias runtest)
  (deps todo_nested_module_type.t.exe)
  (action (run ./todo_nested_module_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoNestedModuleType.vo)
+ (action (progn)))

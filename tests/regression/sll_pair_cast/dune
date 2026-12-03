@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h SllPairCast.cpp SllPairCast.h)
+ (deps SllPairCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h SllPairCast.cpp SllPairCast.h)))
+(rule
  (targets sll_pair_cast.t.exe)
- (deps SllPairCast.vo sll_pair_cast.t.cpp (source_tree .))
+ (deps sll_pair_cast.t.cpp Datatypes.cpp Datatypes.h SllPairCast.cpp SllPairCast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sll_pair_cast.t.exe sll_pair_cast.t.cpp SllPairCast.cpp)))
 (rule
  (alias runtest)
  (deps sll_pair_cast.t.exe)
  (action (run ./sll_pair_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps SllPairCast.vo)
+ (action (progn)))

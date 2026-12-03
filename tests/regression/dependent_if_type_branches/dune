@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dependent_if_type_branches.cpp dependent_if_type_branches.h)
+ (deps DependentIfTypeBranches.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dependent_if_type_branches.cpp dependent_if_type_branches.h)))
+(rule
  (targets dependent_if_type_branches.t.exe)
- (deps DependentIfTypeBranches.vo dependent_if_type_branches.t.cpp (source_tree .))
+ (deps dependent_if_type_branches.t.cpp dependent_if_type_branches.cpp dependent_if_type_branches.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_if_type_branches.t.exe dependent_if_type_branches.t.cpp dependent_if_type_branches.cpp)))
 (rule
  (alias runtest)
  (deps dependent_if_type_branches.t.exe)
  (action (run ./dependent_if_type_branches.t.exe)))
+(rule
+ (alias runtest)
+ (deps DependentIfTypeBranches.vo)
+ (action (progn)))

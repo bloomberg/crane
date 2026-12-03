@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_family_param.cpp instance_family_param.h)
+ (deps InstanceFamilyParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_family_param.cpp instance_family_param.h)))
+(rule
  (targets instance_family_param.t.exe)
- (deps InstanceFamilyParam.vo instance_family_param.t.cpp (source_tree .))
+ (deps instance_family_param.t.cpp instance_family_param.cpp instance_family_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_family_param.t.exe instance_family_param.t.cpp instance_family_param.cpp)))
 (rule
  (alias runtest)
  (deps instance_family_param.t.exe)
  (action (run ./instance_family_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceFamilyParam.vo)
+ (action (progn)))

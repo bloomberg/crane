@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets z_abs_min.cpp z_abs_min.h)
+ (deps ZAbsMin.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} z_abs_min.cpp z_abs_min.h)))
+(rule
  (targets z_abs_min.t.exe)
- (deps ZAbsMin.vo z_abs_min.t.cpp (source_tree .))
+ (deps z_abs_min.t.cpp z_abs_min.cpp z_abs_min.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} z_abs_min.t.exe z_abs_min.t.cpp z_abs_min.cpp)))
 (rule
  (alias runtest)
  (deps z_abs_min.t.exe)
  (action (run ./z_abs_min.t.exe)))
+(rule
+ (alias runtest)
+ (deps ZAbsMin.vo)
+ (action (progn)))

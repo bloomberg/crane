@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets jms_bbl_roundtrip.cpp jms_bbl_roundtrip.h)
+ (deps JmsBblRoundtrip.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} jms_bbl_roundtrip.cpp jms_bbl_roundtrip.h)))
+(rule
  (targets jms_bbl_roundtrip.t.exe)
- (deps JmsBblRoundtrip.vo jms_bbl_roundtrip.t.cpp (source_tree .))
+ (deps jms_bbl_roundtrip.t.cpp jms_bbl_roundtrip.cpp jms_bbl_roundtrip.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} jms_bbl_roundtrip.t.exe jms_bbl_roundtrip.t.cpp jms_bbl_roundtrip.cpp)))
 (rule
  (alias runtest)
  (deps jms_bbl_roundtrip.t.exe)
  (action (run ./jms_bbl_roundtrip.t.exe)))
+(rule
+ (alias runtest)
+ (deps JmsBblRoundtrip.vo)
+ (action (progn)))

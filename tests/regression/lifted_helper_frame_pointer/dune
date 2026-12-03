@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_helper_frame_pointer.cpp lifted_helper_frame_pointer.h)
+ (deps LiftedHelperFramePointer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_helper_frame_pointer.cpp lifted_helper_frame_pointer.h)))
+(rule
  (targets lifted_helper_frame_pointer.t.exe)
- (deps LiftedHelperFramePointer.vo lifted_helper_frame_pointer.t.cpp (source_tree .))
+ (deps lifted_helper_frame_pointer.t.cpp lifted_helper_frame_pointer.cpp lifted_helper_frame_pointer.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_helper_frame_pointer.t.exe lifted_helper_frame_pointer.t.cpp lifted_helper_frame_pointer.cpp)))
 (rule
  (alias runtest)
  (deps lifted_helper_frame_pointer.t.exe)
  (action (run ./lifted_helper_frame_pointer.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedHelperFramePointer.vo)
+ (action (progn)))

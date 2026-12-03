@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h NestedTypeScope.cpp NestedTypeScope.h)
+ (deps NestedTypeScope.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h NestedTypeScope.cpp NestedTypeScope.h)))
+(rule
  (targets nested_type_scope.t.exe)
- (deps NestedTypeScope.vo nested_type_scope.t.cpp (source_tree .))
+ (deps nested_type_scope.t.cpp Datatypes.cpp Datatypes.h NestedTypeScope.cpp NestedTypeScope.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_type_scope.t.exe nested_type_scope.t.cpp NestedTypeScope.cpp)))
 (rule
  (alias runtest)
  (deps nested_type_scope.t.exe)
  (action (run ./nested_type_scope.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedTypeScope.vo)
+ (action (progn)))

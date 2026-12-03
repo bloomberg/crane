@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nat_literal_overflow.cpp nat_literal_overflow.h)
+ (deps NatLiteralOverflow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nat_literal_overflow.cpp nat_literal_overflow.h)))
+(rule
  (targets nat_literal_overflow.t.exe)
- (deps NatLiteralOverflow.vo nat_literal_overflow.t.cpp (source_tree .))
+ (deps nat_literal_overflow.t.cpp nat_literal_overflow.cpp nat_literal_overflow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nat_literal_overflow.t.exe nat_literal_overflow.t.cpp nat_literal_overflow.cpp)))
 (rule
  (alias runtest)
  (deps nat_literal_overflow.t.exe)
  (action (run ./nat_literal_overflow.t.exe)))
+(rule
+ (alias runtest)
+ (deps NatLiteralOverflow.vo)
+ (action (progn)))

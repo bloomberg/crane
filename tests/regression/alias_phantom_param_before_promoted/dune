@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_phantom_param_before_promoted.cpp alias_phantom_param_before_promoted.h)
+ (deps AliasPhantomParamBeforePromoted.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_phantom_param_before_promoted.cpp alias_phantom_param_before_promoted.h)))
+(rule
  (targets alias_phantom_param_before_promoted.t.exe)
- (deps AliasPhantomParamBeforePromoted.vo alias_phantom_param_before_promoted.t.cpp (source_tree .))
+ (deps alias_phantom_param_before_promoted.t.cpp alias_phantom_param_before_promoted.cpp alias_phantom_param_before_promoted.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} alias_phantom_param_before_promoted.t.exe alias_phantom_param_before_promoted.t.cpp alias_phantom_param_before_promoted.cpp)))
 (rule
  (alias runtest)
  (deps alias_phantom_param_before_promoted.t.exe)
  (action (run ./alias_phantom_param_before_promoted.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasPhantomParamBeforePromoted.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets imp_while.cpp imp_while.h)
+ (deps ImpWhile.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} imp_while.cpp imp_while.h)))
+(rule
  (targets imp_while.t.exe)
- (deps ImpWhile.vo imp_while.t.cpp (source_tree .))
+ (deps imp_while.t.cpp imp_while.cpp imp_while.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} imp_while.t.exe imp_while.t.cpp imp_while.cpp)))
 (rule
  (alias runtest)
  (deps imp_while.t.exe)
  (action (run ./imp_while.t.exe)))
+(rule
+ (alias runtest)
+ (deps ImpWhile.vo)
+ (action (progn)))

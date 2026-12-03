@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_reified.cpp itree_reified.h)
+ (deps ITreeReified.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_reified.cpp itree_reified.h)))
+(rule
  (targets itree_reified.t.exe)
- (deps ITreeReified.vo itree_reified.t.cpp (source_tree .))
+ (deps itree_reified.t.cpp itree_reified.cpp itree_reified.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_reified.t.exe itree_reified.t.cpp itree_reified.cpp)))
 (rule
  (alias runtest)
  (deps itree_reified.t.exe)
  (action (run ./itree_reified.t.exe)))
+(rule
+ (alias runtest)
+ (deps ITreeReified.vo)
+ (action (progn)))

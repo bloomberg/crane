@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h PairIndexedInductiveAnyCast.cpp PairIndexedInductiveAnyCast.h)
+ (deps PairIndexedInductiveAnyCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h PairIndexedInductiveAnyCast.cpp PairIndexedInductiveAnyCast.h)))
+(rule
  (targets pair_indexed_inductive_any_cast.t.exe)
- (deps PairIndexedInductiveAnyCast.vo pair_indexed_inductive_any_cast.t.cpp (source_tree .))
+ (deps pair_indexed_inductive_any_cast.t.cpp Datatypes.cpp Datatypes.h PairIndexedInductiveAnyCast.cpp PairIndexedInductiveAnyCast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pair_indexed_inductive_any_cast.t.exe pair_indexed_inductive_any_cast.t.cpp PairIndexedInductiveAnyCast.cpp)))
 (rule
  (alias runtest)
  (deps pair_indexed_inductive_any_cast.t.exe)
  (action (run ./pair_indexed_inductive_any_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps PairIndexedInductiveAnyCast.vo)
+ (action (progn)))

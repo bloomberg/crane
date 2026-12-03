@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets double_invoke_move.cpp double_invoke_move.h)
+ (deps DoubleInvokeMove.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} double_invoke_move.cpp double_invoke_move.h)))
+(rule
  (targets double_invoke_move.t.exe)
- (deps DoubleInvokeMove.vo double_invoke_move.t.cpp (source_tree .))
+ (deps double_invoke_move.t.cpp double_invoke_move.cpp double_invoke_move.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} double_invoke_move.t.exe double_invoke_move.t.cpp double_invoke_move.cpp)))
 (rule
  (alias runtest)
  (deps double_invoke_move.t.exe)
  (action (run ./double_invoke_move.t.exe)))
+(rule
+ (alias runtest)
+ (deps DoubleInvokeMove.vo)
+ (action (progn)))

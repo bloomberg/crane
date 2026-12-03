@@ -1,6 +1,15 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets frame_box_pointer_scope.cpp frame_box_pointer_scope.h)
+ (deps FrameBoxPointerScope.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} frame_box_pointer_scope.cpp frame_box_pointer_scope.h)))
+(rule
  (targets frame_box_pointer_scope.t.exe)
- (deps FrameBoxPointerScope.vo frame_box_pointer_scope.t.cpp (source_tree .))
+ (deps frame_box_pointer_scope.t.cpp frame_box_pointer_scope.cpp frame_box_pointer_scope.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (setenv CRANE_CPP_SANITIZE address,undefined
    (run %{project_root}/scripts/compile-std.sh %{project_root} frame_box_pointer_scope.t.exe frame_box_pointer_scope.t.cpp frame_box_pointer_scope.cpp))))
@@ -8,3 +17,7 @@
  (alias runtest)
  (deps frame_box_pointer_scope.t.exe)
  (action (run ./frame_box_pointer_scope.t.exe)))
+(rule
+ (alias runtest)
+ (deps FrameBoxPointerScope.vo)
+ (action (progn)))

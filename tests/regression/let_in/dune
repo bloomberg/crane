@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bench_let_in.cpp bench_let_in.h let_in.cpp let_in.h)
+ (deps BenchLetIn.vo LetIn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bench_let_in.cpp bench_let_in.h let_in.cpp let_in.h)))
+(rule
  (targets let_in.t.exe)
- (deps BenchLetIn.vo let_in.t.cpp (source_tree .))
+ (deps let_in.t.cpp bench_let_in.cpp bench_let_in.h let_in.cpp let_in.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_in.t.exe let_in.t.cpp let_in.cpp)))
 (rule
  (alias runtest)
  (deps let_in.t.exe)
  (action (run ./let_in.t.exe)))
+(rule
+ (alias runtest)
+ (deps BenchLetIn.vo LetIn.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets curried_value_in_container.cpp curried_value_in_container.h)
+ (deps CurriedValueInContainer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} curried_value_in_container.cpp curried_value_in_container.h)))
+(rule
  (targets curried_value_in_container.t.exe)
- (deps CurriedValueInContainer.vo curried_value_in_container.t.cpp (source_tree .))
+ (deps curried_value_in_container.t.cpp curried_value_in_container.cpp curried_value_in_container.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} curried_value_in_container.t.exe curried_value_in_container.t.cpp curried_value_in_container.cpp)))
 (rule
  (alias runtest)
  (deps curried_value_in_container.t.exe)
  (action (run ./curried_value_in_container.t.exe)))
+(rule
+ (alias runtest)
+ (deps CurriedValueInContainer.vo)
+ (action (progn)))

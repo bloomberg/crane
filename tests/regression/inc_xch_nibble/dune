@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inc_xch_nibble.cpp inc_xch_nibble.h)
+ (deps IncXchNibble.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inc_xch_nibble.cpp inc_xch_nibble.h)))
+(rule
  (targets inc_xch_nibble.t.exe)
- (deps IncXchNibble.vo inc_xch_nibble.t.cpp (source_tree .))
+ (deps inc_xch_nibble.t.cpp inc_xch_nibble.cpp inc_xch_nibble.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inc_xch_nibble.t.exe inc_xch_nibble.t.cpp inc_xch_nibble.cpp)))
 (rule
  (alias runtest)
  (deps inc_xch_nibble.t.exe)
  (action (run ./inc_xch_nibble.t.exe)))
+(rule
+ (alias runtest)
+ (deps IncXchNibble.vo)
+ (action (progn)))

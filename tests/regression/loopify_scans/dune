@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_scans.cpp loopify_scans.h)
+ (deps LoopifyScans.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_scans.cpp loopify_scans.h)))
+(rule
  (targets loopify_scans.t.exe)
- (deps LoopifyScans.vo loopify_scans.t.cpp (source_tree .))
+ (deps loopify_scans.t.cpp loopify_scans.cpp loopify_scans.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_scans.t.exe loopify_scans.t.cpp loopify_scans.cpp)))
 (rule
  (alias runtest)
  (deps loopify_scans.t.exe)
  (action (run ./loopify_scans.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyScans.vo)
+ (action (progn)))

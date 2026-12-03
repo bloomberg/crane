@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets all_args_erased_call.cpp all_args_erased_call.h)
+ (deps AllArgsErasedCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} all_args_erased_call.cpp all_args_erased_call.h)))
+(rule
  (targets all_args_erased_call.t.exe)
- (deps AllArgsErasedCall.vo all_args_erased_call.t.cpp (source_tree .))
+ (deps all_args_erased_call.t.cpp all_args_erased_call.cpp all_args_erased_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} all_args_erased_call.t.exe all_args_erased_call.t.cpp all_args_erased_call.cpp)))
 (rule
  (alias runtest)
  (deps all_args_erased_call.t.exe)
  (action (run ./all_args_erased_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps AllArgsErasedCall.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets placeholder_binding_bde.cpp placeholder_binding_bde.h)
+ (deps PlaceholderBindingBde.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} placeholder_binding_bde.cpp placeholder_binding_bde.h)))
+(rule
  (targets placeholder_binding_bde.t.exe)
- (deps PlaceholderBindingBde.vo placeholder_binding_bde.t.cpp (source_tree .))
+ (deps placeholder_binding_bde.t.cpp placeholder_binding_bde.cpp placeholder_binding_bde.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-bde.sh)
  (action
   (run %{project_root}/scripts/compile-bde.sh %{project_root} placeholder_binding_bde.t.exe placeholder_binding_bde.t.cpp placeholder_binding_bde.cpp)))
 (rule
  (alias runtest)
  (deps placeholder_binding_bde.t.exe)
  (action (run ./placeholder_binding_bde.t.exe)))
+(rule
+ (alias runtest)
+ (deps PlaceholderBindingBde.vo)
+ (action (progn)))

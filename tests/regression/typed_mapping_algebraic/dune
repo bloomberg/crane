@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets typed_mapping_algebraic.cpp typed_mapping_algebraic.h)
+ (deps TypedMappingAlgebraic.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typed_mapping_algebraic.cpp typed_mapping_algebraic.h)))
+(rule
  (targets typed_mapping_algebraic.t.exe)
- (deps TypedMappingAlgebraic.vo typed_mapping_algebraic.t.cpp (source_tree .))
+ (deps typed_mapping_algebraic.t.cpp typed_mapping_algebraic.cpp typed_mapping_algebraic.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_algebraic.t.exe typed_mapping_algebraic.t.cpp typed_mapping_algebraic.cpp)))
 (rule
  (alias runtest)
  (deps typed_mapping_algebraic.t.exe)
  (action (run ./typed_mapping_algebraic.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypedMappingAlgebraic.vo)
+ (action (progn)))

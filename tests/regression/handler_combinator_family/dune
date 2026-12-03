@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets handler_combinator_family.cpp handler_combinator_family.h)
+ (deps HandlerCombinatorFamily.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} handler_combinator_family.cpp handler_combinator_family.h)))
+(rule
  (targets handler_combinator_family.t.exe)
- (deps HandlerCombinatorFamily.vo handler_combinator_family.t.cpp (source_tree .))
+ (deps handler_combinator_family.t.cpp handler_combinator_family.cpp handler_combinator_family.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} handler_combinator_family.t.exe handler_combinator_family.t.cpp handler_combinator_family.cpp)))
 (rule
  (alias runtest)
  (deps handler_combinator_family.t.exe)
  (action (run ./handler_combinator_family.t.exe)))
+(rule
+ (alias runtest)
+ (deps HandlerCombinatorFamily.vo)
+ (action (progn)))

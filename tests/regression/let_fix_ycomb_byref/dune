@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_fix_ycomb_byref.cpp let_fix_ycomb_byref.h)
+ (deps LetFixYcombByref.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_fix_ycomb_byref.cpp let_fix_ycomb_byref.h)))
+(rule
  (targets let_fix_ycomb_byref.t.exe)
- (deps LetFixYcombByref.vo let_fix_ycomb_byref.t.cpp (source_tree .))
+ (deps let_fix_ycomb_byref.t.cpp let_fix_ycomb_byref.cpp let_fix_ycomb_byref.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_ycomb_byref.t.exe let_fix_ycomb_byref.t.cpp let_fix_ycomb_byref.cpp)))
 (rule
  (alias runtest)
  (deps let_fix_ycomb_byref.t.exe)
  (action (run ./let_fix_ycomb_byref.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetFixYcombByref.vo)
+ (action (progn)))

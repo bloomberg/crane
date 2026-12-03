@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dep_match_unit_fun.cpp dep_match_unit_fun.h)
+ (deps DepMatchUnitFun.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dep_match_unit_fun.cpp dep_match_unit_fun.h)))
+(rule
  (targets dep_match_unit_fun.t.exe)
- (deps DepMatchUnitFun.vo dep_match_unit_fun.t.cpp (source_tree .))
+ (deps dep_match_unit_fun.t.cpp dep_match_unit_fun.cpp dep_match_unit_fun.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dep_match_unit_fun.t.exe dep_match_unit_fun.t.cpp dep_match_unit_fun.cpp)))
 (rule
  (alias runtest)
  (deps dep_match_unit_fun.t.exe)
  (action (run ./dep_match_unit_fun.t.exe)))
+(rule
+ (alias runtest)
+ (deps DepMatchUnitFun.vo)
+ (action (progn)))

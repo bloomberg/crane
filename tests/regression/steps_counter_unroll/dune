@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets steps_counter_unroll.cpp steps_counter_unroll.h)
+ (deps StepsCounterUnroll.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} steps_counter_unroll.cpp steps_counter_unroll.h)))
+(rule
  (targets steps_counter_unroll.t.exe)
- (deps StepsCounterUnroll.vo steps_counter_unroll.t.cpp (source_tree .))
+ (deps steps_counter_unroll.t.cpp steps_counter_unroll.cpp steps_counter_unroll.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} steps_counter_unroll.t.exe steps_counter_unroll.t.cpp steps_counter_unroll.cpp)))
 (rule
  (alias runtest)
  (deps steps_counter_unroll.t.exe)
  (action (run ./steps_counter_unroll.t.exe)))
+(rule
+ (alias runtest)
+ (deps StepsCounterUnroll.vo)
+ (action (progn)))

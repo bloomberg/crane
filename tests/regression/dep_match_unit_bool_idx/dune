@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dep_match_unit_bool_idx.cpp dep_match_unit_bool_idx.h)
+ (deps DepMatchUnitBoolIdx.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dep_match_unit_bool_idx.cpp dep_match_unit_bool_idx.h)))
+(rule
  (targets dep_match_unit_bool_idx.t.exe)
- (deps DepMatchUnitBoolIdx.vo dep_match_unit_bool_idx.t.cpp (source_tree .))
+ (deps dep_match_unit_bool_idx.t.cpp dep_match_unit_bool_idx.cpp dep_match_unit_bool_idx.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dep_match_unit_bool_idx.t.exe dep_match_unit_bool_idx.t.cpp dep_match_unit_bool_idx.cpp)))
 (rule
  (alias runtest)
  (deps dep_match_unit_bool_idx.t.exe)
  (action (run ./dep_match_unit_bool_idx.t.exe)))
+(rule
+ (alias runtest)
+ (deps DepMatchUnitBoolIdx.vo)
+ (action (progn)))

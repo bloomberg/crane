@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets eta_partial_app_wrong_argument.cpp eta_partial_app_wrong_argument.h)
+ (deps EtaPartialAppWrongArgument.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} eta_partial_app_wrong_argument.cpp eta_partial_app_wrong_argument.h)))
+(rule
  (targets eta_partial_app_wrong_argument.t.exe)
- (deps EtaPartialAppWrongArgument.vo eta_partial_app_wrong_argument.t.cpp (source_tree .))
+ (deps eta_partial_app_wrong_argument.t.cpp eta_partial_app_wrong_argument.cpp eta_partial_app_wrong_argument.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} eta_partial_app_wrong_argument.t.exe eta_partial_app_wrong_argument.t.cpp eta_partial_app_wrong_argument.cpp)))
 (rule
  (alias runtest)
  (deps eta_partial_app_wrong_argument.t.exe)
  (action (run ./eta_partial_app_wrong_argument.t.exe)))
+(rule
+ (alias runtest)
+ (deps EtaPartialAppWrongArgument.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_case_body.cpp record_case_body.h)
+ (deps RecordCaseBody.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_case_body.cpp record_case_body.h)))
+(rule
  (targets record_case_body.t.exe)
- (deps RecordCaseBody.vo record_case_body.t.cpp (source_tree .))
+ (deps record_case_body.t.cpp record_case_body.cpp record_case_body.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_case_body.t.exe record_case_body.t.cpp record_case_body.cpp)))
 (rule
  (alias runtest)
  (deps record_case_body.t.exe)
  (action (run ./record_case_body.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordCaseBody.vo)
+ (action (progn)))

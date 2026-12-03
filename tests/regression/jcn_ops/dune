@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets jcn_ops.cpp jcn_ops.h)
+ (deps JcnOps.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} jcn_ops.cpp jcn_ops.h)))
+(rule
  (targets jcn_ops.t.exe)
- (deps JcnOps.vo jcn_ops.t.cpp (source_tree .))
+ (deps jcn_ops.t.cpp jcn_ops.cpp jcn_ops.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} jcn_ops.t.exe jcn_ops.t.cpp jcn_ops.cpp)))
 (rule
  (alias runtest)
  (deps jcn_ops.t.exe)
  (action (run ./jcn_ops.t.exe)))
+(rule
+ (alias runtest)
+ (deps JcnOps.vo)
+ (action (progn)))

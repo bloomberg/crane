@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_patterns.cpp loopify_patterns.h)
+ (deps LoopifyPatterns.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_patterns.cpp loopify_patterns.h)))
+(rule
  (targets loopify_patterns.t.exe)
- (deps LoopifyPatterns.vo loopify_patterns.t.cpp (source_tree .))
+ (deps loopify_patterns.t.cpp loopify_patterns.cpp loopify_patterns.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_patterns.t.exe loopify_patterns.t.cpp loopify_patterns.cpp)))
 (rule
  (alias runtest)
  (deps loopify_patterns.t.exe)
  (action (run ./loopify_patterns.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyPatterns.vo)
+ (action (progn)))

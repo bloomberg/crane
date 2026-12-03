@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets higher_rank_argument_probe.cpp higher_rank_argument_probe.h)
+ (deps HigherRankArgumentProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} higher_rank_argument_probe.cpp higher_rank_argument_probe.h)))
+(rule
  (targets higher_rank_argument_probe.t.exe)
- (deps HigherRankArgumentProbe.vo higher_rank_argument_probe.t.cpp (source_tree .))
+ (deps higher_rank_argument_probe.t.cpp higher_rank_argument_probe.cpp higher_rank_argument_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} higher_rank_argument_probe.t.exe higher_rank_argument_probe.t.cpp higher_rank_argument_probe.cpp)))
 (rule
  (alias runtest)
  (deps higher_rank_argument_probe.t.exe)
  (action (run ./higher_rank_argument_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps HigherRankArgumentProbe.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_fix_parameter_names.cpp local_fix_parameter_names.h)
+ (deps LocalFixParameterNames.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_fix_parameter_names.cpp local_fix_parameter_names.h)))
+(rule
  (targets local_fix_parameter_names.t.exe)
- (deps LocalFixParameterNames.vo local_fix_parameter_names.t.cpp (source_tree .))
+ (deps local_fix_parameter_names.t.cpp local_fix_parameter_names.cpp local_fix_parameter_names.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_fix_parameter_names.t.exe local_fix_parameter_names.t.cpp local_fix_parameter_names.cpp)))
 (rule
  (alias runtest)
  (deps local_fix_parameter_names.t.exe)
  (action (run ./local_fix_parameter_names.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalFixParameterNames.vo)
+ (action (progn)))

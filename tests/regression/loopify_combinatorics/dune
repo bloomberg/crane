@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_combinatorics.cpp loopify_combinatorics.h)
+ (deps LoopifyCombinatorics.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_combinatorics.cpp loopify_combinatorics.h)))
+(rule
  (targets loopify_combinatorics.t.exe)
- (deps LoopifyCombinatorics.vo loopify_combinatorics.t.cpp (source_tree .))
+ (deps loopify_combinatorics.t.cpp loopify_combinatorics.cpp loopify_combinatorics.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_combinatorics.t.exe loopify_combinatorics.t.cpp loopify_combinatorics.cpp)))
 (rule
  (alias runtest)
  (deps loopify_combinatorics.t.exe)
  (action (run ./loopify_combinatorics.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyCombinatorics.vo)
+ (action (progn)))

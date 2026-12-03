@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_type_witness_container.cpp sigt_type_witness_container.h)
+ (deps SigtTypeWitnessContainer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_type_witness_container.cpp sigt_type_witness_container.h)))
+(rule
  (targets sigt_type_witness_container.t.exe)
- (deps SigtTypeWitnessContainer.vo sigt_type_witness_container.t.cpp (source_tree .))
+ (deps sigt_type_witness_container.t.cpp sigt_type_witness_container.cpp sigt_type_witness_container.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_type_witness_container.t.exe sigt_type_witness_container.t.cpp sigt_type_witness_container.cpp)))
 (rule
  (alias runtest)
  (deps sigt_type_witness_container.t.exe)
  (action (run ./sigt_type_witness_container.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtTypeWitnessContainer.vo)
+ (action (progn)))

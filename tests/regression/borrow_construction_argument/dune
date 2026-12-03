@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets borrow_construction_argument.cpp borrow_construction_argument.h)
+ (deps BorrowConstructionArgument.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} borrow_construction_argument.cpp borrow_construction_argument.h)))
+(rule
  (targets borrow_construction_argument.t.exe)
- (deps BorrowConstructionArgument.vo borrow_construction_argument.t.cpp (source_tree .))
+ (deps borrow_construction_argument.t.cpp borrow_construction_argument.cpp borrow_construction_argument.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} borrow_construction_argument.t.exe borrow_construction_argument.t.cpp borrow_construction_argument.cpp)))
 (rule
  (alias runtest)
  (deps borrow_construction_argument.t.exe)
  (action (run ./borrow_construction_argument.t.exe)))
+(rule
+ (alias runtest)
+ (deps BorrowConstructionArgument.vo)
+ (action (progn)))

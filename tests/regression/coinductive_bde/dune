@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets coinductive_bde.cpp coinductive_bde.h)
+ (deps CoinductiveBde.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} coinductive_bde.cpp coinductive_bde.h)))
+(rule
  (targets coinductive_bde.t.exe)
- (deps CoinductiveBde.vo coinductive_bde.t.cpp (source_tree .))
+ (deps coinductive_bde.t.cpp coinductive_bde.cpp coinductive_bde.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-bde.sh)
  (action
   (run %{project_root}/scripts/compile-bde.sh %{project_root} coinductive_bde.t.exe coinductive_bde.t.cpp coinductive_bde.cpp)))
 (rule
  (alias runtest)
  (deps coinductive_bde.t.exe)
  (action (run ./coinductive_bde.t.exe)))
+(rule
+ (alias runtest)
+ (deps CoinductiveBde.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets twice_curried_slot_flat_args.cpp twice_curried_slot_flat_args.h)
+ (deps TwiceCurriedSlotFlatArgs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} twice_curried_slot_flat_args.cpp twice_curried_slot_flat_args.h)))
+(rule
  (targets twice_curried_slot_flat_args.t.exe)
- (deps TwiceCurriedSlotFlatArgs.vo twice_curried_slot_flat_args.t.cpp (source_tree .))
+ (deps twice_curried_slot_flat_args.t.cpp twice_curried_slot_flat_args.cpp twice_curried_slot_flat_args.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} twice_curried_slot_flat_args.t.exe twice_curried_slot_flat_args.t.cpp twice_curried_slot_flat_args.cpp)))
 (rule
  (alias runtest)
  (deps twice_curried_slot_flat_args.t.exe)
  (action (run ./twice_curried_slot_flat_args.t.exe)))
+(rule
+ (alias runtest)
+ (deps TwiceCurriedSlotFlatArgs.vo)
+ (action (progn)))

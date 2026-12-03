@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets wrapper_collision_pos.cpp wrapper_collision_pos.h)
+ (deps WrapperCollisionPos.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} wrapper_collision_pos.cpp wrapper_collision_pos.h)))
+(rule
  (targets wrapper_collision_pos.t.exe)
- (deps WrapperCollisionPos.vo wrapper_collision_pos.t.cpp (source_tree .))
+ (deps wrapper_collision_pos.t.cpp wrapper_collision_pos.cpp wrapper_collision_pos.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} wrapper_collision_pos.t.exe wrapper_collision_pos.t.cpp wrapper_collision_pos.cpp)))
 (rule
  (alias runtest)
  (deps wrapper_collision_pos.t.exe)
  (action (run ./wrapper_collision_pos.t.exe)))
+(rule
+ (alias runtest)
+ (deps WrapperCollisionPos.vo)
+ (action (progn)))

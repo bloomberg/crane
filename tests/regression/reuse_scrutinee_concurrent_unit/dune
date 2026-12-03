@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_scrutinee_concurrent_unit.cpp reuse_scrutinee_concurrent_unit.h)
+ (deps ReuseScrutineeConcurrentUnit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_scrutinee_concurrent_unit.cpp reuse_scrutinee_concurrent_unit.h)))
+(rule
  (targets reuse_scrutinee_concurrent_unit.t.exe)
- (deps ReuseScrutineeConcurrentUnit.vo reuse_scrutinee_concurrent_unit.t.cpp (source_tree .))
+ (deps reuse_scrutinee_concurrent_unit.t.cpp reuse_scrutinee_concurrent_unit.cpp reuse_scrutinee_concurrent_unit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_scrutinee_concurrent_unit.t.exe reuse_scrutinee_concurrent_unit.t.cpp reuse_scrutinee_concurrent_unit.cpp)))
 (rule
  (alias runtest)
  (deps reuse_scrutinee_concurrent_unit.t.exe)
  (action (run ./reuse_scrutinee_concurrent_unit.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseScrutineeConcurrentUnit.vo)
+ (action (progn)))

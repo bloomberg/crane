@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ind_shadows_generated_members.cpp ind_shadows_generated_members.h)
+ (deps IndShadowsGeneratedMembers.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ind_shadows_generated_members.cpp ind_shadows_generated_members.h)))
+(rule
  (targets ind_shadows_generated_members.t.exe)
- (deps IndShadowsGeneratedMembers.vo ind_shadows_generated_members.t.cpp (source_tree .))
+ (deps ind_shadows_generated_members.t.cpp ind_shadows_generated_members.cpp ind_shadows_generated_members.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ind_shadows_generated_members.t.exe ind_shadows_generated_members.t.cpp ind_shadows_generated_members.cpp)))
 (rule
  (alias runtest)
  (deps ind_shadows_generated_members.t.exe)
  (action (run ./ind_shadows_generated_members.t.exe)))
+(rule
+ (alias runtest)
+ (deps IndShadowsGeneratedMembers.vo)
+ (action (progn)))

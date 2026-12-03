@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets qualified_shadow_ascii.cpp qualified_shadow_ascii.h)
+ (deps QualifiedShadowAscii.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} qualified_shadow_ascii.cpp qualified_shadow_ascii.h)))
+(rule
  (targets qualified_shadow_ascii.t.exe)
- (deps QualifiedShadowAscii.vo qualified_shadow_ascii.t.cpp (source_tree .))
+ (deps qualified_shadow_ascii.t.cpp qualified_shadow_ascii.cpp qualified_shadow_ascii.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} qualified_shadow_ascii.t.exe qualified_shadow_ascii.t.cpp qualified_shadow_ascii.cpp)))
 (rule
  (alias runtest)
  (deps qualified_shadow_ascii.t.exe)
  (action (run ./qualified_shadow_ascii.t.exe)))
+(rule
+ (alias runtest)
+ (deps QualifiedShadowAscii.vo)
+ (action (progn)))

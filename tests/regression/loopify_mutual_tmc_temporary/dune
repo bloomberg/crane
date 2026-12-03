@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_mutual_tmc_temporary.cpp loopify_mutual_tmc_temporary.h)
+ (deps LoopifyMutualTmcTemporary.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_mutual_tmc_temporary.cpp loopify_mutual_tmc_temporary.h)))
+(rule
  (targets loopify_mutual_tmc_temporary.t.exe)
- (deps LoopifyMutualTmcTemporary.vo loopify_mutual_tmc_temporary.t.cpp (source_tree .))
+ (deps loopify_mutual_tmc_temporary.t.cpp loopify_mutual_tmc_temporary.cpp loopify_mutual_tmc_temporary.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_mutual_tmc_temporary.t.exe loopify_mutual_tmc_temporary.t.cpp loopify_mutual_tmc_temporary.cpp)))
 (rule
  (alias runtest)
  (deps loopify_mutual_tmc_temporary.t.exe)
  (action (run ./loopify_mutual_tmc_temporary.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMutualTmcTemporary.vo)
+ (action (progn)))

@@ -10,4 +10,4 @@
    Stdlib
    Crane
    ITree Equations ExtLib Paco)
- (flags (:standard -output-directory ../../tests/wip)))
+ (flags (:standard -output-directory ../.extracted/tests/wip)))

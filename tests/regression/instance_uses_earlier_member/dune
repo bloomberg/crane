@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_uses_earlier_member.cpp instance_uses_earlier_member.h)
+ (deps InstanceUsesEarlierMember.vo IuMemIface.vo IuMemImpl.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_uses_earlier_member.cpp instance_uses_earlier_member.h)))
+(rule
  (targets instance_uses_earlier_member.t.exe)
- (deps InstanceUsesEarlierMember.vo instance_uses_earlier_member.t.cpp (source_tree .))
+ (deps instance_uses_earlier_member.t.cpp instance_uses_earlier_member.cpp instance_uses_earlier_member.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_uses_earlier_member.t.exe instance_uses_earlier_member.t.cpp instance_uses_earlier_member.cpp)))
 (rule
  (alias runtest)
  (deps instance_uses_earlier_member.t.exe)
  (action (run ./instance_uses_earlier_member.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceUsesEarlierMember.vo IuMemIface.vo IuMemImpl.vo)
+ (action (progn)))

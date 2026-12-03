@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets global_state.cpp global_state.h)
+ (deps GlobalStateExamples.vo GlobalStateExtractionTests.vo GlobalStateFunctionalTests.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} global_state.cpp global_state.h)))
+(rule
  (targets global_state.t.exe)
- (deps GlobalStateExtractionTests.vo GlobalStateFunctionalTests.vo global_state.t.cpp (source_tree .))
+ (deps global_state.t.cpp global_state.cpp global_state.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} global_state.t.exe global_state.t.cpp global_state.cpp)))
 (rule
  (alias runtest)
  (deps global_state.t.exe)
  (action (run ./global_state.t.exe)))
+(rule
+ (alias runtest)
+ (deps GlobalStateExamples.vo GlobalStateExtractionTests.vo GlobalStateFunctionalTests.vo)
+ (action (progn)))

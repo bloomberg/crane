@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deque_alias_function_elements.cpp deque_alias_function_elements.h)
+ (deps DequeAliasFunctionElements.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deque_alias_function_elements.cpp deque_alias_function_elements.h)))
+(rule
  (targets deque_alias_function_elements.t.exe)
- (deps DequeAliasFunctionElements.vo deque_alias_function_elements.t.cpp (source_tree .))
+ (deps deque_alias_function_elements.t.cpp deque_alias_function_elements.cpp deque_alias_function_elements.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deque_alias_function_elements.t.exe deque_alias_function_elements.t.cpp deque_alias_function_elements.cpp)))
 (rule
  (alias runtest)
  (deps deque_alias_function_elements.t.exe)
  (action (run ./deque_alias_function_elements.t.exe)))
+(rule
+ (alias runtest)
+ (deps DequeAliasFunctionElements.vo)
+ (action (progn)))

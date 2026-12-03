@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_gap_ackermann.cpp loopify_gap_ackermann.h)
+ (deps LoopifyGapAckermann.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_gap_ackermann.cpp loopify_gap_ackermann.h)))
+(rule
  (targets loopify_gap_ackermann.t.exe)
- (deps LoopifyGapAckermann.vo loopify_gap_ackermann.t.cpp (source_tree .))
+ (deps loopify_gap_ackermann.t.cpp loopify_gap_ackermann.cpp loopify_gap_ackermann.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_gap_ackermann.t.exe loopify_gap_ackermann.t.cpp loopify_gap_ackermann.cpp)))
 (rule
  (alias runtest)
  (deps loopify_gap_ackermann.t.exe)
  (action (run ./loopify_gap_ackermann.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyGapAckermann.vo)
+ (action (progn)))

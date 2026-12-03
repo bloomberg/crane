@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hkt_curried_pure_arity.cpp hkt_curried_pure_arity.h)
+ (deps HktCurriedPureArity.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hkt_curried_pure_arity.cpp hkt_curried_pure_arity.h)))
+(rule
  (targets hkt_curried_pure_arity.t.exe)
- (deps HktCurriedPureArity.vo hkt_curried_pure_arity.t.cpp (source_tree .))
+ (deps hkt_curried_pure_arity.t.cpp hkt_curried_pure_arity.cpp hkt_curried_pure_arity.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hkt_curried_pure_arity.t.exe hkt_curried_pure_arity.t.cpp hkt_curried_pure_arity.cpp)))
 (rule
  (alias runtest)
  (deps hkt_curried_pure_arity.t.exe)
  (action (run ./hkt_curried_pure_arity.t.exe)))
+(rule
+ (alias runtest)
+ (deps HktCurriedPureArity.vo)
+ (action (progn)))

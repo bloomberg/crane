@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets recursive_under_option.cpp recursive_under_option.h)
+ (deps RecursiveUnderOption.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} recursive_under_option.cpp recursive_under_option.h)))
+(rule
  (targets recursive_under_option.t.exe)
- (deps RecursiveUnderOption.vo recursive_under_option.t.cpp (source_tree .))
+ (deps recursive_under_option.t.cpp recursive_under_option.cpp recursive_under_option.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} recursive_under_option.t.exe recursive_under_option.t.cpp recursive_under_option.cpp)))
 (rule
  (alias runtest)
  (deps recursive_under_option.t.exe)
  (action (run ./recursive_under_option.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecursiveUnderOption.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets interp_chain_perf.cpp interp_chain_perf.h)
+ (deps InterpChainPerf.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} interp_chain_perf.cpp interp_chain_perf.h)))
+(rule
  (targets interp_chain_perf.t.exe)
- (deps InterpChainPerf.vo interp_chain_perf.t.cpp (source_tree .))
+ (deps interp_chain_perf.t.cpp interp_chain_perf.cpp interp_chain_perf.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} interp_chain_perf.t.exe interp_chain_perf.t.cpp interp_chain_perf.cpp)))
 (rule
  (alias runtest)
  (deps interp_chain_perf.t.exe)
  (action (run ./interp_chain_perf.t.exe)))
+(rule
+ (alias runtest)
+ (deps InterpChainPerf.vo)
+ (action (progn)))

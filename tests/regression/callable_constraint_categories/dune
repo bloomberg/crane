@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets callable_constraint_categories.cpp callable_constraint_categories.h)
+ (deps CallableConstraintCategories.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} callable_constraint_categories.cpp callable_constraint_categories.h)))
+(rule
  (targets callable_constraint_categories.t.exe)
- (deps CallableConstraintCategories.vo callable_constraint_categories.t.cpp (source_tree .))
+ (deps callable_constraint_categories.t.cpp callable_constraint_categories.cpp callable_constraint_categories.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} callable_constraint_categories.t.exe callable_constraint_categories.t.cpp callable_constraint_categories.cpp)))
 (rule
  (alias runtest)
  (deps callable_constraint_categories.t.exe)
  (action (run ./callable_constraint_categories.t.exe)))
+(rule
+ (alias runtest)
+ (deps CallableConstraintCategories.vo)
+ (action (progn)))

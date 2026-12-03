@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets closure_copy_shares.cpp closure_copy_shares.h)
+ (deps ClosureCopyShares.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} closure_copy_shares.cpp closure_copy_shares.h)))
+(rule
  (targets closure_copy_shares.t.exe)
- (deps ClosureCopyShares.vo closure_copy_shares.t.cpp (source_tree .))
+ (deps closure_copy_shares.t.cpp closure_copy_shares.cpp closure_copy_shares.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} closure_copy_shares.t.exe closure_copy_shares.t.cpp closure_copy_shares.cpp)))
 (rule
  (alias runtest)
  (deps closure_copy_shares.t.exe)
  (action (run ./closure_copy_shares.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClosureCopyShares.vo)
+ (action (progn)))

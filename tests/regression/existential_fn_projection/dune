@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets existential_fn_projection.cpp existential_fn_projection.h)
+ (deps ExistentialFnProjection.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} existential_fn_projection.cpp existential_fn_projection.h)))
+(rule
  (targets existential_fn_projection.t.exe)
- (deps ExistentialFnProjection.vo existential_fn_projection.t.cpp (source_tree .))
+ (deps existential_fn_projection.t.cpp existential_fn_projection.cpp existential_fn_projection.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} existential_fn_projection.t.exe existential_fn_projection.t.cpp existential_fn_projection.cpp)))
 (rule
  (alias runtest)
  (deps existential_fn_projection.t.exe)
  (action (run ./existential_fn_projection.t.exe)))
+(rule
+ (alias runtest)
+ (deps ExistentialFnProjection.vo)
+ (action (progn)))

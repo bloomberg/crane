@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fin_operates_on_pairs.cpp fin_operates_on_pairs.h)
+ (deps FinOperatesOnPairs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fin_operates_on_pairs.cpp fin_operates_on_pairs.h)))
+(rule
  (targets fin_operates_on_pairs.t.exe)
- (deps FinOperatesOnPairs.vo fin_operates_on_pairs.t.cpp (source_tree .))
+ (deps fin_operates_on_pairs.t.cpp fin_operates_on_pairs.cpp fin_operates_on_pairs.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fin_operates_on_pairs.t.exe fin_operates_on_pairs.t.cpp fin_operates_on_pairs.cpp)))
 (rule
  (alias runtest)
  (deps fin_operates_on_pairs.t.exe)
  (action (run ./fin_operates_on_pairs.t.exe)))
+(rule
+ (alias runtest)
+ (deps FinOperatesOnPairs.vo)
+ (action (progn)))

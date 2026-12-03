@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets arena_non_atomic_rc.cpp arena_non_atomic_rc.h)
+ (deps ArenaNonAtomicRc.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} arena_non_atomic_rc.cpp arena_non_atomic_rc.h)))
+(rule
  (targets arena_non_atomic_rc.t.exe)
- (deps ArenaNonAtomicRc.vo arena_non_atomic_rc.t.cpp (source_tree .))
+ (deps arena_non_atomic_rc.t.cpp arena_non_atomic_rc.cpp arena_non_atomic_rc.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} arena_non_atomic_rc.t.exe arena_non_atomic_rc.t.cpp arena_non_atomic_rc.cpp)))
 (rule
  (alias runtest)
  (deps arena_non_atomic_rc.t.exe)
  (action (run ./arena_non_atomic_rc.t.exe)))
+(rule
+ (alias runtest)
+ (deps ArenaNonAtomicRc.vo)
+ (action (progn)))

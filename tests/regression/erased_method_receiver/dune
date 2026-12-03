@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_method_receiver.cpp erased_method_receiver.h)
+ (deps ErasedMethodReceiver.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_method_receiver.cpp erased_method_receiver.h)))
+(rule
  (targets erased_method_receiver.t.exe)
- (deps ErasedMethodReceiver.vo erased_method_receiver.t.cpp (source_tree .))
+ (deps erased_method_receiver.t.cpp erased_method_receiver.cpp erased_method_receiver.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_method_receiver.t.exe erased_method_receiver.t.cpp erased_method_receiver.cpp)))
 (rule
  (alias runtest)
  (deps erased_method_receiver.t.exe)
  (action (run ./erased_method_receiver.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedMethodReceiver.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets map_over_partial_app.cpp map_over_partial_app.h)
+ (deps MapOverPartialApp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} map_over_partial_app.cpp map_over_partial_app.h)))
+(rule
  (targets map_over_partial_app.t.exe)
- (deps MapOverPartialApp.vo map_over_partial_app.t.cpp (source_tree .))
+ (deps map_over_partial_app.t.cpp map_over_partial_app.cpp map_over_partial_app.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} map_over_partial_app.t.exe map_over_partial_app.t.cpp map_over_partial_app.cpp)))
 (rule
  (alias runtest)
  (deps map_over_partial_app.t.exe)
  (action (run ./map_over_partial_app.t.exe)))
+(rule
+ (alias runtest)
+ (deps MapOverPartialApp.vo)
+ (action (progn)))

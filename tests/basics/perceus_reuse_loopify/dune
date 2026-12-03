@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets perceus_reuse_loopify.cpp perceus_reuse_loopify.h)
+ (deps ReuseLoopify.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} perceus_reuse_loopify.cpp perceus_reuse_loopify.h)))
+(rule
  (targets perceus_reuse_loopify.t.exe)
- (deps ReuseLoopify.vo perceus_reuse_loopify.t.cpp (source_tree .))
+ (deps perceus_reuse_loopify.t.cpp perceus_reuse_loopify.cpp perceus_reuse_loopify.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} perceus_reuse_loopify.t.exe perceus_reuse_loopify.t.cpp perceus_reuse_loopify.cpp)))
 (rule
  (alias runtest)
  (deps perceus_reuse_loopify.t.exe)
  (action (run ./perceus_reuse_loopify.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseLoopify.vo)
+ (action (progn)))

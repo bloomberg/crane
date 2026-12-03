@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets large_mutual.cpp large_mutual.h)
+ (deps LargeMutual.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} large_mutual.cpp large_mutual.h)))
+(rule
  (targets large_mutual.t.exe)
- (deps LargeMutual.vo large_mutual.t.cpp (source_tree .))
+ (deps large_mutual.t.cpp large_mutual.cpp large_mutual.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} large_mutual.t.exe large_mutual.t.cpp large_mutual.cpp)))
 (rule
  (alias runtest)
  (deps large_mutual.t.exe)
  (action (run ./large_mutual.t.exe)))
+(rule
+ (alias runtest)
+ (deps LargeMutual.vo)
+ (action (progn)))

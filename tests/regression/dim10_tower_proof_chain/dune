@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets dim10_tower_proof_chain.cpp dim10_tower_proof_chain.h)
+ (deps Dim10TowerProofChain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dim10_tower_proof_chain.cpp dim10_tower_proof_chain.h)))
+(rule
  (targets dim10_tower_proof_chain.t.exe)
- (deps Dim10TowerProofChain.vo dim10_tower_proof_chain.t.cpp (source_tree .))
+ (deps dim10_tower_proof_chain.t.cpp dim10_tower_proof_chain.cpp dim10_tower_proof_chain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} dim10_tower_proof_chain.t.exe dim10_tower_proof_chain.t.cpp dim10_tower_proof_chain.cpp)))
 (rule
  (alias runtest)
  (deps dim10_tower_proof_chain.t.exe)
  (action (run ./dim10_tower_proof_chain.t.exe)))
+(rule
+ (alias runtest)
+ (deps Dim10TowerProofChain.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mutual_fix_escape.cpp mutual_fix_escape.h)
+ (deps MutualFixEscape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mutual_fix_escape.cpp mutual_fix_escape.h)))
+(rule
  (targets mutual_fix_escape.t.exe)
- (deps MutualFixEscape.vo mutual_fix_escape.t.cpp (source_tree .))
+ (deps mutual_fix_escape.t.cpp mutual_fix_escape.cpp mutual_fix_escape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_fix_escape.t.exe mutual_fix_escape.t.cpp mutual_fix_escape.cpp)))
 (rule
  (alias runtest)
  (deps mutual_fix_escape.t.exe)
  (action (run ./mutual_fix_escape.t.exe)))
+(rule
+ (alias runtest)
+ (deps MutualFixEscape.vo)
+ (action (progn)))

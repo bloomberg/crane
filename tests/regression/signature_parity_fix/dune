@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets signature_parity_fix.cpp signature_parity_fix.h)
+ (deps SignatureParityFix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} signature_parity_fix.cpp signature_parity_fix.h)))
+(rule
  (targets signature_parity_fix.t.exe)
- (deps SignatureParityFix.vo signature_parity_fix.t.cpp (source_tree .))
+ (deps signature_parity_fix.t.cpp signature_parity_fix.cpp signature_parity_fix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} signature_parity_fix.t.exe signature_parity_fix.t.cpp signature_parity_fix.cpp)))
 (rule
  (alias runtest)
  (deps signature_parity_fix.t.exe)
  (action (run ./signature_parity_fix.t.exe)))
+(rule
+ (alias runtest)
+ (deps SignatureParityFix.vo)
+ (action (progn)))

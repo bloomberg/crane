@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_mrec.cpp itree_mrec.h)
+ (deps ItreeMrec.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_mrec.cpp itree_mrec.h)))
+(rule
  (targets itree_mrec.t.exe)
- (deps ItreeMrec.vo itree_mrec.t.cpp (source_tree .))
+ (deps itree_mrec.t.cpp itree_mrec.cpp itree_mrec.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_mrec.t.exe itree_mrec.t.cpp itree_mrec.cpp)))
 (rule
  (alias runtest)
  (deps itree_mrec.t.exe)
  (action (run ./itree_mrec.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeMrec.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_promoted_field_slot.cpp rank2_promoted_field_slot.h)
+ (deps Rank2PromotedFieldSlot.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_promoted_field_slot.cpp rank2_promoted_field_slot.h)))
+(rule
  (targets rank2_promoted_field_slot.t.exe)
- (deps Rank2PromotedFieldSlot.vo rank2_promoted_field_slot.t.cpp (source_tree .))
+ (deps rank2_promoted_field_slot.t.cpp rank2_promoted_field_slot.cpp rank2_promoted_field_slot.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_promoted_field_slot.t.exe rank2_promoted_field_slot.t.cpp rank2_promoted_field_slot.cpp)))
 (rule
  (alias runtest)
  (deps rank2_promoted_field_slot.t.exe)
  (action (run ./rank2_promoted_field_slot.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2PromotedFieldSlot.vo)
+ (action (progn)))

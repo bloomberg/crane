@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_field_dangle.cpp erased_field_dangle.h)
+ (deps ErasedFieldDangle.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_field_dangle.cpp erased_field_dangle.h)))
+(rule
  (targets erased_field_dangle.t.exe)
- (deps ErasedFieldDangle.vo erased_field_dangle.t.cpp (source_tree .))
+ (deps erased_field_dangle.t.cpp erased_field_dangle.cpp erased_field_dangle.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_field_dangle.t.exe erased_field_dangle.t.cpp erased_field_dangle.cpp)))
 (rule
  (alias runtest)
  (deps erased_field_dangle.t.exe)
  (action (run ./erased_field_dangle.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedFieldDangle.vo)
+ (action (progn)))

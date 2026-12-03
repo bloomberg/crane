@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mapped_op_curried_element.cpp mapped_op_curried_element.h)
+ (deps MappedOpCurriedElement.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mapped_op_curried_element.cpp mapped_op_curried_element.h)))
+(rule
  (targets mapped_op_curried_element.t.exe)
- (deps MappedOpCurriedElement.vo mapped_op_curried_element.t.cpp (source_tree .))
+ (deps mapped_op_curried_element.t.cpp mapped_op_curried_element.cpp mapped_op_curried_element.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mapped_op_curried_element.t.exe mapped_op_curried_element.t.cpp mapped_op_curried_element.cpp)))
 (rule
  (alias runtest)
  (deps mapped_op_curried_element.t.exe)
  (action (run ./mapped_op_curried_element.t.exe)))
+(rule
+ (alias runtest)
+ (deps MappedOpCurriedElement.vo)
+ (action (progn)))

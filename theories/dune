@@ -5,15 +5,28 @@
  (plugins rocq-crane.plugin)
  (theories Stdlib ITree ExtLib Paco))
 
-; The runtime headers' digest, which Crane.Extraction requires: see
-; scripts/runtime-headers-digest.sh.
+; Digests that Crane.Extraction requires, so that every file loading Crane is
+; rebuilt when the runtime headers or the plugin change: see
+; scripts/digest-definition.sh.
 (rule
  (targets RuntimeHeaders.v)
  (deps
-  %{project_root}/scripts/runtime-headers-digest.sh
+  %{project_root}/scripts/digest-definition.sh
   (source_tree cpp)
   (source_tree cpp_bde))
  (action
   (with-stdout-to
    %{targets}
-   (run sh %{project_root}/scripts/runtime-headers-digest.sh))))
+   (run sh %{project_root}/scripts/digest-definition.sh runtime_headers
+    "Crane's C++ runtime headers (theories/cpp, theories/cpp_bde)" cpp cpp_bde))))
+
+(rule
+ (targets PluginBuild.v)
+ (deps
+  %{project_root}/scripts/digest-definition.sh
+  %{project_root}/src/crane_plugin.cmxs)
+ (action
+  (with-stdout-to
+   %{targets}
+   (run sh %{project_root}/scripts/digest-definition.sh crane_plugin
+    "the Crane plugin (src)" %{project_root}/src/crane_plugin.cmxs))))

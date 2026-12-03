@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets func_only_submodule_ab.cpp func_only_submodule_ab.h)
+ (deps FuncOnlySubmoduleAb.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} func_only_submodule_ab.cpp func_only_submodule_ab.h)))
+(rule
  (targets func_only_submodule_ab.t.exe)
- (deps FuncOnlySubmoduleAb.vo func_only_submodule_ab.t.cpp (source_tree .))
+ (deps func_only_submodule_ab.t.cpp func_only_submodule_ab.cpp func_only_submodule_ab.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} func_only_submodule_ab.t.exe func_only_submodule_ab.t.cpp func_only_submodule_ab.cpp)))
 (rule
  (alias runtest)
  (deps func_only_submodule_ab.t.exe)
  (action (run ./func_only_submodule_ab.t.exe)))
+(rule
+ (alias runtest)
+ (deps FuncOnlySubmoduleAb.vo)
+ (action (progn)))

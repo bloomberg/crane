@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bake_mapped_values.cpp bake_mapped_values.h)
+ (deps BakeMappedValues.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bake_mapped_values.cpp bake_mapped_values.h)))
+(rule
  (targets bake_mapped_values.t.exe)
- (deps BakeMappedValues.vo bake_mapped_values.t.cpp (source_tree .))
+ (deps bake_mapped_values.t.cpp bake_mapped_values.cpp bake_mapped_values.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bake_mapped_values.t.exe bake_mapped_values.t.cpp bake_mapped_values.cpp)))
 (rule
  (alias runtest)
  (deps bake_mapped_values.t.exe)
  (action (run ./bake_mapped_values.t.exe)))
+(rule
+ (alias runtest)
+ (deps BakeMappedValues.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_record_field.cpp sigt_record_field.h)
+ (deps SigtRecordField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_record_field.cpp sigt_record_field.h)))
+(rule
  (targets sigt_record_field.t.exe)
- (deps SigtRecordField.vo sigt_record_field.t.cpp (source_tree .))
+ (deps sigt_record_field.t.cpp sigt_record_field.cpp sigt_record_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_record_field.t.exe sigt_record_field.t.cpp sigt_record_field.cpp)))
 (rule
  (alias runtest)
  (deps sigt_record_field.t.exe)
  (action (run ./sigt_record_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtRecordField.vo)
+ (action (progn)))

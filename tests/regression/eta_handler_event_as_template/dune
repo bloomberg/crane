@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets eta_handler_event_as_template.cpp eta_handler_event_as_template.h)
+ (deps EtaHandlerEventAsTemplate.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} eta_handler_event_as_template.cpp eta_handler_event_as_template.h)))
+(rule
  (targets eta_handler_event_as_template.t.exe)
- (deps EtaHandlerEventAsTemplate.vo eta_handler_event_as_template.t.cpp (source_tree .))
+ (deps eta_handler_event_as_template.t.cpp eta_handler_event_as_template.cpp eta_handler_event_as_template.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} eta_handler_event_as_template.t.exe eta_handler_event_as_template.t.cpp eta_handler_event_as_template.cpp)))
 (rule
  (alias runtest)
  (deps eta_handler_event_as_template.t.exe)
  (action (run ./eta_handler_event_as_template.t.exe)))
+(rule
+ (alias runtest)
+ (deps EtaHandlerEventAsTemplate.vo)
+ (action (progn)))

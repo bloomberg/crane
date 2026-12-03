@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets concept_name_with_prime.cpp concept_name_with_prime.h)
+ (deps ConceptNameWithPrime.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} concept_name_with_prime.cpp concept_name_with_prime.h)))
+(rule
  (targets concept_name_with_prime.t.exe)
- (deps ConceptNameWithPrime.vo concept_name_with_prime.t.cpp (source_tree .))
+ (deps concept_name_with_prime.t.cpp concept_name_with_prime.cpp concept_name_with_prime.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} concept_name_with_prime.t.exe concept_name_with_prime.t.cpp concept_name_with_prime.cpp)))
 (rule
  (alias runtest)
  (deps concept_name_with_prime.t.exe)
  (action (run ./concept_name_with_prime.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConceptNameWithPrime.vo)
+ (action (progn)))

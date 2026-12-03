@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_instance_qualified.cpp lifted_instance_qualified.h)
+ (deps Other.vo StringUtil.vo Use.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_instance_qualified.cpp lifted_instance_qualified.h)))
+(rule
  (targets lifted_instance_qualified.t.exe)
- (deps Other.vo lifted_instance_qualified.t.cpp (source_tree .))
+ (deps lifted_instance_qualified.t.cpp lifted_instance_qualified.cpp lifted_instance_qualified.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_instance_qualified.t.exe lifted_instance_qualified.t.cpp lifted_instance_qualified.cpp)))
 (rule
  (alias runtest)
  (deps lifted_instance_qualified.t.exe)
  (action (run ./lifted_instance_qualified.t.exe)))
+(rule
+ (alias runtest)
+ (deps Other.vo StringUtil.vo Use.vo)
+ (action (progn)))

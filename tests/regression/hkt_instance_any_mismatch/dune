@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hkt_instance_any_mismatch.cpp hkt_instance_any_mismatch.h)
+ (deps HktInstanceAnyMismatch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hkt_instance_any_mismatch.cpp hkt_instance_any_mismatch.h)))
+(rule
  (targets hkt_instance_any_mismatch.t.exe)
- (deps HktInstanceAnyMismatch.vo hkt_instance_any_mismatch.t.cpp (source_tree .))
+ (deps hkt_instance_any_mismatch.t.cpp hkt_instance_any_mismatch.cpp hkt_instance_any_mismatch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hkt_instance_any_mismatch.t.exe hkt_instance_any_mismatch.t.cpp hkt_instance_any_mismatch.cpp)))
 (rule
  (alias runtest)
  (deps hkt_instance_any_mismatch.t.exe)
  (action (run ./hkt_instance_any_mismatch.t.exe)))
+(rule
+ (alias runtest)
+ (deps HktInstanceAnyMismatch.vo)
+ (action (progn)))

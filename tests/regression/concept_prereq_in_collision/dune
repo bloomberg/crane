@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets concept_prereq_in_collision.cpp concept_prereq_in_collision.h)
+ (deps AstLike.vo Cls.vo User.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} concept_prereq_in_collision.cpp concept_prereq_in_collision.h)))
+(rule
  (targets concept_prereq_in_collision.t.exe)
- (deps User.vo concept_prereq_in_collision.t.cpp (source_tree .))
+ (deps concept_prereq_in_collision.t.cpp concept_prereq_in_collision.cpp concept_prereq_in_collision.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} concept_prereq_in_collision.t.exe concept_prereq_in_collision.t.cpp concept_prereq_in_collision.cpp)))
 (rule
  (alias runtest)
  (deps concept_prereq_in_collision.t.exe)
  (action (run ./concept_prereq_in_collision.t.exe)))
+(rule
+ (alias runtest)
+ (deps AstLike.vo Cls.vo User.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets st_quicksort.cpp st_quicksort.h)
+ (deps STQuicksort.vo STQuicksortProofs.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_quicksort.cpp st_quicksort.h)))
+(rule
  (targets st_quicksort.t.exe)
- (deps STQuicksort.vo STQuicksortProofs.vo st_quicksort.t.cpp (source_tree .))
+ (deps st_quicksort.t.cpp st_quicksort.cpp st_quicksort.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} st_quicksort.t.exe st_quicksort.t.cpp st_quicksort.cpp)))
 (rule
  (alias runtest)
  (deps st_quicksort.t.exe)
  (action (run ./st_quicksort.t.exe)))
+(rule
+ (alias runtest)
+ (deps STQuicksort.vo STQuicksortProofs.vo)
+ (action (progn)))

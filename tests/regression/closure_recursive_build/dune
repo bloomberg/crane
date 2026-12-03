@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets closure_recursive_build.cpp closure_recursive_build.h)
+ (deps ClosureRecursiveBuild.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} closure_recursive_build.cpp closure_recursive_build.h)))
+(rule
  (targets closure_recursive_build.t.exe)
- (deps ClosureRecursiveBuild.vo closure_recursive_build.t.cpp (source_tree .))
+ (deps closure_recursive_build.t.cpp closure_recursive_build.cpp closure_recursive_build.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} closure_recursive_build.t.exe closure_recursive_build.t.cpp closure_recursive_build.cpp)))
 (rule
  (alias runtest)
  (deps closure_recursive_build.t.exe)
  (action (run ./closure_recursive_build.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClosureRecursiveBuild.vo)
+ (action (progn)))

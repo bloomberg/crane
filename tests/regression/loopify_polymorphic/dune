@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_polymorphic.cpp loopify_polymorphic.h)
+ (deps LoopifyPolymorphic.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_polymorphic.cpp loopify_polymorphic.h)))
+(rule
  (targets loopify_polymorphic.t.exe)
- (deps LoopifyPolymorphic.vo loopify_polymorphic.t.cpp (source_tree .))
+ (deps loopify_polymorphic.t.cpp loopify_polymorphic.cpp loopify_polymorphic.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_polymorphic.t.exe loopify_polymorphic.t.cpp loopify_polymorphic.cpp)))
 (rule
  (alias runtest)
  (deps loopify_polymorphic.t.exe)
  (action (run ./loopify_polymorphic.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyPolymorphic.vo)
+ (action (progn)))

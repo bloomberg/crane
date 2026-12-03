@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets boxed_partial_alias_arrow.cpp boxed_partial_alias_arrow.h)
+ (deps BoxedPartialAliasArrow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} boxed_partial_alias_arrow.cpp boxed_partial_alias_arrow.h)))
+(rule
  (targets boxed_partial_alias_arrow.t.exe)
- (deps BoxedPartialAliasArrow.vo boxed_partial_alias_arrow.t.cpp (source_tree .))
+ (deps boxed_partial_alias_arrow.t.cpp boxed_partial_alias_arrow.cpp boxed_partial_alias_arrow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_partial_alias_arrow.t.exe boxed_partial_alias_arrow.t.cpp boxed_partial_alias_arrow.cpp)))
 (rule
  (alias runtest)
  (deps boxed_partial_alias_arrow.t.exe)
  (action (run ./boxed_partial_alias_arrow.t.exe)))
+(rule
+ (alias runtest)
+ (deps BoxedPartialAliasArrow.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets assoc_type_two_swapped.cpp assoc_type_two_swapped.h)
+ (deps AssocTypeTwoSwapped.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} assoc_type_two_swapped.cpp assoc_type_two_swapped.h)))
+(rule
  (targets assoc_type_two_swapped.t.exe)
- (deps AssocTypeTwoSwapped.vo assoc_type_two_swapped.t.cpp (source_tree .))
+ (deps assoc_type_two_swapped.t.cpp assoc_type_two_swapped.cpp assoc_type_two_swapped.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} assoc_type_two_swapped.t.exe assoc_type_two_swapped.t.cpp assoc_type_two_swapped.cpp)))
 (rule
  (alias runtest)
  (deps assoc_type_two_swapped.t.exe)
  (action (run ./assoc_type_two_swapped.t.exe)))
+(rule
+ (alias runtest)
+ (deps AssocTypeTwoSwapped.vo)
+ (action (progn)))

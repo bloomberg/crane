@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_two_self_calls.cpp itree_two_self_calls.h)
+ (deps ItreeTwoSelfCalls.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_two_self_calls.cpp itree_two_self_calls.h)))
+(rule
  (targets itree_two_self_calls.t.exe)
- (deps ItreeTwoSelfCalls.vo itree_two_self_calls.t.cpp (source_tree .))
+ (deps itree_two_self_calls.t.cpp itree_two_self_calls.cpp itree_two_self_calls.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} itree_two_self_calls.t.exe itree_two_self_calls.t.cpp itree_two_self_calls.cpp)))
 (rule
  (alias runtest)
  (deps itree_two_self_calls.t.exe)
  (action (run ./itree_two_self_calls.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeTwoSelfCalls.vo)
+ (action (progn)))

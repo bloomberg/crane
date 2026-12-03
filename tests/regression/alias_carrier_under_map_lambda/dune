@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_carrier_under_map_lambda.cpp alias_carrier_under_map_lambda.h)
+ (deps AliasCarrierUnderMapLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_carrier_under_map_lambda.cpp alias_carrier_under_map_lambda.h)))
+(rule
  (targets alias_carrier_under_map_lambda.t.exe)
- (deps AliasCarrierUnderMapLambda.vo alias_carrier_under_map_lambda.t.cpp (source_tree .))
+ (deps alias_carrier_under_map_lambda.t.cpp alias_carrier_under_map_lambda.cpp alias_carrier_under_map_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} alias_carrier_under_map_lambda.t.exe alias_carrier_under_map_lambda.t.cpp alias_carrier_under_map_lambda.cpp)))
 (rule
  (alias runtest)
  (deps alias_carrier_under_map_lambda.t.exe)
  (action (run ./alias_carrier_under_map_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasCarrierUnderMapLambda.vo)
+ (action (progn)))

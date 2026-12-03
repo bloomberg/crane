@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sprop.cpp sprop.h)
+ (deps SProp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sprop.cpp sprop.h)))
+(rule
  (targets sprop.t.exe)
- (deps SProp.vo sprop.t.cpp (source_tree .))
+ (deps sprop.t.cpp sprop.cpp sprop.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sprop.t.exe sprop.t.cpp sprop.cpp)))
 (rule
  (alias runtest)
  (deps sprop.t.exe)
  (action (run ./sprop.t.exe)))
+(rule
+ (alias runtest)
+ (deps SProp.vo)
+ (action (progn)))

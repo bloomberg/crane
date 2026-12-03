@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets eta_expanded_class_method_param_erased.cpp eta_expanded_class_method_param_erased.h)
+ (deps Cls.vo Impl.vo Use.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} eta_expanded_class_method_param_erased.cpp eta_expanded_class_method_param_erased.h)))
+(rule
  (targets eta_expanded_class_method_param_erased.t.exe)
- (deps Cls.vo eta_expanded_class_method_param_erased.t.cpp (source_tree .))
+ (deps eta_expanded_class_method_param_erased.t.cpp eta_expanded_class_method_param_erased.cpp eta_expanded_class_method_param_erased.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} eta_expanded_class_method_param_erased.t.exe eta_expanded_class_method_param_erased.t.cpp eta_expanded_class_method_param_erased.cpp)))
 (rule
  (alias runtest)
  (deps eta_expanded_class_method_param_erased.t.exe)
  (action (run ./eta_expanded_class_method_param_erased.t.exe)))
+(rule
+ (alias runtest)
+ (deps Cls.vo Impl.vo Use.vo)
+ (action (progn)))

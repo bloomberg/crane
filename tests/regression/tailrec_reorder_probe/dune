@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tailrec_reorder_probe.cpp tailrec_reorder_probe.h)
+ (deps TailrecReorderProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tailrec_reorder_probe.cpp tailrec_reorder_probe.h)))
+(rule
  (targets tailrec_reorder_probe.t.exe)
- (deps TailrecReorderProbe.vo tailrec_reorder_probe.t.cpp (source_tree .))
+ (deps tailrec_reorder_probe.t.cpp tailrec_reorder_probe.cpp tailrec_reorder_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tailrec_reorder_probe.t.exe tailrec_reorder_probe.t.cpp tailrec_reorder_probe.cpp)))
 (rule
  (alias runtest)
  (deps tailrec_reorder_probe.t.exe)
  (action (run ./tailrec_reorder_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps TailrecReorderProbe.vo)
+ (action (progn)))

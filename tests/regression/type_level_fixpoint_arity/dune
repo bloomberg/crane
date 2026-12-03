@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets type_level_fixpoint_arity.cpp type_level_fixpoint_arity.h)
+ (deps TypeLevelFixpointArity.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} type_level_fixpoint_arity.cpp type_level_fixpoint_arity.h)))
+(rule
  (targets type_level_fixpoint_arity.t.exe)
- (deps TypeLevelFixpointArity.vo type_level_fixpoint_arity.t.cpp (source_tree .))
+ (deps type_level_fixpoint_arity.t.cpp type_level_fixpoint_arity.cpp type_level_fixpoint_arity.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} type_level_fixpoint_arity.t.exe type_level_fixpoint_arity.t.cpp type_level_fixpoint_arity.cpp)))
 (rule
  (alias runtest)
  (deps type_level_fixpoint_arity.t.exe)
  (action (run ./type_level_fixpoint_arity.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypeLevelFixpointArity.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_method_type_abstraction.cpp rank2_method_type_abstraction.h)
+ (deps Rank2MethodTypeAbstraction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_method_type_abstraction.cpp rank2_method_type_abstraction.h)))
+(rule
  (targets rank2_method_type_abstraction.t.exe)
- (deps Rank2MethodTypeAbstraction.vo rank2_method_type_abstraction.t.cpp (source_tree .))
+ (deps rank2_method_type_abstraction.t.cpp rank2_method_type_abstraction.cpp rank2_method_type_abstraction.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_method_type_abstraction.t.exe rank2_method_type_abstraction.t.cpp rank2_method_type_abstraction.cpp)))
 (rule
  (alias runtest)
  (deps rank2_method_type_abstraction.t.exe)
  (action (run ./rank2_method_type_abstraction.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2MethodTypeAbstraction.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets RetypeErrorExtract.cpp RetypeErrorExtract.h)
+ (deps RetypeErrorExtract.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} RetypeErrorExtract.cpp RetypeErrorExtract.h)))
+(rule
  (targets retype_error_extract.t.exe)
- (deps RetypeErrorExtract.vo retype_error_extract.t.cpp (source_tree .))
+ (deps retype_error_extract.t.cpp RetypeErrorExtract.cpp RetypeErrorExtract.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} retype_error_extract.t.exe retype_error_extract.t.cpp RetypeErrorExtract.cpp)))
 (rule
  (alias runtest)
  (deps retype_error_extract.t.exe)
  (action (run ./retype_error_extract.t.exe)))
+(rule
+ (alias runtest)
+ (deps RetypeErrorExtract.vo)
+ (action (progn)))

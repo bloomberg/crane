@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets hof_tree_loopify.cpp hof_tree_loopify.h)
+ (deps HofTreeLoopify.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} hof_tree_loopify.cpp hof_tree_loopify.h)))
+(rule
  (targets hof_tree_loopify.t.exe)
- (deps HofTreeLoopify.vo hof_tree_loopify.t.cpp (source_tree .))
+ (deps hof_tree_loopify.t.cpp hof_tree_loopify.cpp hof_tree_loopify.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} hof_tree_loopify.t.exe hof_tree_loopify.t.cpp hof_tree_loopify.cpp)))
 (rule
  (alias runtest)
  (deps hof_tree_loopify.t.exe)
  (action (run ./hof_tree_loopify.t.exe)))
+(rule
+ (alias runtest)
+ (deps HofTreeLoopify.vo)
+ (action (progn)))

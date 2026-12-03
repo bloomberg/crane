@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_prod_fn_any_lit.cpp sigt_prod_fn_any_lit.h)
+ (deps SigtProdFnAnyLit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_prod_fn_any_lit.cpp sigt_prod_fn_any_lit.h)))
+(rule
  (targets sigt_prod_fn_any_lit.t.exe)
- (deps SigtProdFnAnyLit.vo sigt_prod_fn_any_lit.t.cpp (source_tree .))
+ (deps sigt_prod_fn_any_lit.t.cpp sigt_prod_fn_any_lit.cpp sigt_prod_fn_any_lit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_prod_fn_any_lit.t.exe sigt_prod_fn_any_lit.t.cpp sigt_prod_fn_any_lit.cpp)))
 (rule
  (alias runtest)
  (deps sigt_prod_fn_any_lit.t.exe)
  (action (run ./sigt_prod_fn_any_lit.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtProdFnAnyLit.vo)
+ (action (progn)))

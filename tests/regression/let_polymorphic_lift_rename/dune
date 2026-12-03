@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets let_polymorphic_lift_rename.cpp let_polymorphic_lift_rename.h)
+ (deps LetPolymorphicLiftRename.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_polymorphic_lift_rename.cpp let_polymorphic_lift_rename.h)))
+(rule
  (targets let_polymorphic_lift_rename.t.exe)
- (deps LetPolymorphicLiftRename.vo let_polymorphic_lift_rename.t.cpp (source_tree .))
+ (deps let_polymorphic_lift_rename.t.cpp let_polymorphic_lift_rename.cpp let_polymorphic_lift_rename.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} let_polymorphic_lift_rename.t.exe let_polymorphic_lift_rename.t.cpp let_polymorphic_lift_rename.cpp)))
 (rule
  (alias runtest)
  (deps let_polymorphic_lift_rename.t.exe)
  (action (run ./let_polymorphic_lift_rename.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetPolymorphicLiftRename.vo)
+ (action (progn)))

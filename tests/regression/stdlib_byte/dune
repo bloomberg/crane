@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets stdlib_byte.cpp stdlib_byte.h)
+ (deps StdlibByte.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} stdlib_byte.cpp stdlib_byte.h)))
+(rule
  (targets stdlib_byte.t.exe)
- (deps StdlibByte.vo stdlib_byte.t.cpp (source_tree .))
+ (deps stdlib_byte.t.cpp stdlib_byte.cpp stdlib_byte.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} stdlib_byte.t.exe stdlib_byte.t.cpp stdlib_byte.cpp)))
 (rule
  (alias runtest)
  (deps stdlib_byte.t.exe)
  (action (run ./stdlib_byte.t.exe)))
+(rule
+ (alias runtest)
+ (deps StdlibByte.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets single_use_beside_moving_lambda.cpp single_use_beside_moving_lambda.h)
+ (deps SingleUseBesideMovingLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} single_use_beside_moving_lambda.cpp single_use_beside_moving_lambda.h)))
+(rule
  (targets single_use_beside_moving_lambda.t.exe)
- (deps SingleUseBesideMovingLambda.vo single_use_beside_moving_lambda.t.cpp (source_tree .))
+ (deps single_use_beside_moving_lambda.t.cpp single_use_beside_moving_lambda.cpp single_use_beside_moving_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} single_use_beside_moving_lambda.t.exe single_use_beside_moving_lambda.t.cpp single_use_beside_moving_lambda.cpp)))
 (rule
  (alias runtest)
  (deps single_use_beside_moving_lambda.t.exe)
  (action (run ./single_use_beside_moving_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps SingleUseBesideMovingLambda.vo)
+ (action (progn)))

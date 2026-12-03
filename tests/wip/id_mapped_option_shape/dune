@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets id_mapped_option_shape.cpp id_mapped_option_shape.h)
+ (deps IdMappedOptionShape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} id_mapped_option_shape.cpp id_mapped_option_shape.h)))
+(rule
  (targets id_mapped_option_shape.t.exe)
- (deps IdMappedOptionShape.vo id_mapped_option_shape.t.cpp (source_tree .))
+ (deps id_mapped_option_shape.t.cpp id_mapped_option_shape.cpp id_mapped_option_shape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} id_mapped_option_shape.t.exe id_mapped_option_shape.t.cpp id_mapped_option_shape.cpp)))
 (rule
  (alias runtest)
  (deps id_mapped_option_shape.t.exe)
  (action (run ./id_mapped_option_shape.t.exe)))
+(rule
+ (alias runtest)
+ (deps IdMappedOptionShape.vo)
+ (action (progn)))

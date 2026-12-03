@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mutual_record.cpp mutual_record.h)
+ (deps MutualRecord.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mutual_record.cpp mutual_record.h)))
+(rule
  (targets mutual_record.t.exe)
- (deps MutualRecord.vo mutual_record.t.cpp (source_tree .))
+ (deps mutual_record.t.cpp mutual_record.cpp mutual_record.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_record.t.exe mutual_record.t.cpp mutual_record.cpp)))
 (rule
  (alias runtest)
  (deps mutual_record.t.exe)
  (action (run ./mutual_record.t.exe)))
+(rule
+ (alias runtest)
+ (deps MutualRecord.vo)
+ (action (progn)))

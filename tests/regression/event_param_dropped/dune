@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets event_param_dropped.cpp event_param_dropped.h)
+ (deps EventParamDropped.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} event_param_dropped.cpp event_param_dropped.h)))
+(rule
  (targets event_param_dropped.t.exe)
- (deps EventParamDropped.vo event_param_dropped.t.cpp (source_tree .))
+ (deps event_param_dropped.t.cpp event_param_dropped.cpp event_param_dropped.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} event_param_dropped.t.exe event_param_dropped.t.cpp event_param_dropped.cpp)))
 (rule
  (alias runtest)
  (deps event_param_dropped.t.exe)
  (action (run ./event_param_dropped.t.exe)))
+(rule
+ (alias runtest)
+ (deps EventParamDropped.vo)
+ (action (progn)))

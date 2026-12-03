@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_destructure_once.cpp record_destructure_once.h)
+ (deps RecordDestructureOnce.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_destructure_once.cpp record_destructure_once.h)))
+(rule
  (targets record_destructure_once.t.exe)
- (deps RecordDestructureOnce.vo record_destructure_once.t.cpp (source_tree .))
+ (deps record_destructure_once.t.cpp record_destructure_once.cpp record_destructure_once.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_destructure_once.t.exe record_destructure_once.t.cpp record_destructure_once.cpp)))
 (rule
  (alias runtest)
  (deps record_destructure_once.t.exe)
  (action (run ./record_destructure_once.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordDestructureOnce.vo)
+ (action (progn)))

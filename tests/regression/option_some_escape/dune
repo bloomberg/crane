@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets option_some_escape.cpp option_some_escape.h)
+ (deps OptionSomeEscape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} option_some_escape.cpp option_some_escape.h)))
+(rule
  (targets option_some_escape.t.exe)
- (deps OptionSomeEscape.vo option_some_escape.t.cpp (source_tree .))
+ (deps option_some_escape.t.cpp option_some_escape.cpp option_some_escape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} option_some_escape.t.exe option_some_escape.t.cpp option_some_escape.cpp)))
 (rule
  (alias runtest)
  (deps option_some_escape.t.exe)
  (action (run ./option_some_escape.t.exe)))
+(rule
+ (alias runtest)
+ (deps OptionSomeEscape.vo)
+ (action (progn)))

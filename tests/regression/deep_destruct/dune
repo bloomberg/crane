@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deep_destruct.cpp deep_destruct.h)
+ (deps DeepDestruct.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deep_destruct.cpp deep_destruct.h)))
+(rule
  (targets deep_destruct.t.exe)
- (deps DeepDestruct.vo deep_destruct.t.cpp (source_tree .))
+ (deps deep_destruct.t.cpp deep_destruct.cpp deep_destruct.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deep_destruct.t.exe deep_destruct.t.cpp deep_destruct.cpp)))
 (rule
  (alias runtest)
  (deps deep_destruct.t.exe)
  (action (run ./deep_destruct.t.exe)))
+(rule
+ (alias runtest)
+ (deps DeepDestruct.vo)
+ (action (progn)))

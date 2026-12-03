@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets assoc_type_erased_at_call_site.cpp assoc_type_erased_at_call_site.h)
+ (deps AssocTypeErasedAtCallSite.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} assoc_type_erased_at_call_site.cpp assoc_type_erased_at_call_site.h)))
+(rule
  (targets assoc_type_erased_at_call_site.t.exe)
- (deps AssocTypeErasedAtCallSite.vo assoc_type_erased_at_call_site.t.cpp (source_tree .))
+ (deps assoc_type_erased_at_call_site.t.cpp assoc_type_erased_at_call_site.cpp assoc_type_erased_at_call_site.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} assoc_type_erased_at_call_site.t.exe assoc_type_erased_at_call_site.t.cpp assoc_type_erased_at_call_site.cpp)))
 (rule
  (alias runtest)
  (deps assoc_type_erased_at_call_site.t.exe)
  (action (run ./assoc_type_erased_at_call_site.t.exe)))
+(rule
+ (alias runtest)
+ (deps AssocTypeErasedAtCallSite.vo)
+ (action (progn)))

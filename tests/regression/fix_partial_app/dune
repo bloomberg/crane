@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_partial_app.cpp fix_partial_app.h)
+ (deps FixPartialApp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_partial_app.cpp fix_partial_app.h)))
+(rule
  (targets fix_partial_app.t.exe)
- (deps FixPartialApp.vo fix_partial_app.t.cpp (source_tree .))
+ (deps fix_partial_app.t.cpp fix_partial_app.cpp fix_partial_app.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_partial_app.t.exe fix_partial_app.t.cpp fix_partial_app.cpp)))
 (rule
  (alias runtest)
  (deps fix_partial_app.t.exe)
  (action (run ./fix_partial_app.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixPartialApp.vo)
+ (action (progn)))

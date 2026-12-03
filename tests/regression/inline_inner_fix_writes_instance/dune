@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inline_inner_fix_writes_instance.cpp inline_inner_fix_writes_instance.h)
+ (deps InlineInnerFixWritesInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inline_inner_fix_writes_instance.cpp inline_inner_fix_writes_instance.h)))
+(rule
  (targets inline_inner_fix_writes_instance.t.exe)
- (deps InlineInnerFixWritesInstance.vo inline_inner_fix_writes_instance.t.cpp (source_tree .))
+ (deps inline_inner_fix_writes_instance.t.cpp inline_inner_fix_writes_instance.cpp inline_inner_fix_writes_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inline_inner_fix_writes_instance.t.exe inline_inner_fix_writes_instance.t.cpp inline_inner_fix_writes_instance.cpp)))
 (rule
  (alias runtest)
  (deps inline_inner_fix_writes_instance.t.exe)
  (action (run ./inline_inner_fix_writes_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps InlineInnerFixWritesInstance.vo)
+ (action (progn)))

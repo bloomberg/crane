@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets action_container_cast.cpp action_container_cast.h)
+ (deps ActionContainerCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} action_container_cast.cpp action_container_cast.h)))
+(rule
  (targets action_container_cast.t.exe)
- (deps ActionContainerCast.vo action_container_cast.t.cpp (source_tree .))
+ (deps action_container_cast.t.cpp action_container_cast.cpp action_container_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} action_container_cast.t.exe action_container_cast.t.cpp action_container_cast.cpp)))
 (rule
  (alias runtest)
  (deps action_container_cast.t.exe)
  (action (run ./action_container_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps ActionContainerCast.vo)
+ (action (progn)))

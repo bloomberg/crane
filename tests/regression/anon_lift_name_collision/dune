@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets anon_lift_name_collision.cpp anon_lift_name_collision.h)
+ (deps AnonLiftNameCollision.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} anon_lift_name_collision.cpp anon_lift_name_collision.h)))
+(rule
  (targets anon_lift_name_collision.t.exe)
- (deps AnonLiftNameCollision.vo anon_lift_name_collision.t.cpp (source_tree .))
+ (deps anon_lift_name_collision.t.cpp anon_lift_name_collision.cpp anon_lift_name_collision.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} anon_lift_name_collision.t.exe anon_lift_name_collision.t.cpp anon_lift_name_collision.cpp)))
 (rule
  (alias runtest)
  (deps anon_lift_name_collision.t.exe)
  (action (run ./anon_lift_name_collision.t.exe)))
+(rule
+ (alias runtest)
+ (deps AnonLiftNameCollision.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets stateT_dict_arg_dropped.cpp stateT_dict_arg_dropped.h)
+ (deps StateTDictArgDropped.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} stateT_dict_arg_dropped.cpp stateT_dict_arg_dropped.h)))
+(rule
  (targets stateT_dict_arg_dropped.t.exe)
- (deps StateTDictArgDropped.vo stateT_dict_arg_dropped.t.cpp (source_tree .))
+ (deps stateT_dict_arg_dropped.t.cpp stateT_dict_arg_dropped.cpp stateT_dict_arg_dropped.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} stateT_dict_arg_dropped.t.exe stateT_dict_arg_dropped.t.cpp stateT_dict_arg_dropped.cpp)))
 (rule
  (alias runtest)
  (deps stateT_dict_arg_dropped.t.exe)
  (action (run ./stateT_dict_arg_dropped.t.exe)))
+(rule
+ (alias runtest)
+ (deps StateTDictArgDropped.vo)
+ (action (progn)))

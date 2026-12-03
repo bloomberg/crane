@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_frame_declval.cpp loopify_frame_declval.h)
+ (deps LoopifyFrameDeclval.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_frame_declval.cpp loopify_frame_declval.h)))
+(rule
  (targets loopify_frame_declval.t.exe)
- (deps LoopifyFrameDeclval.vo loopify_frame_declval.t.cpp (source_tree .))
+ (deps loopify_frame_declval.t.cpp loopify_frame_declval.cpp loopify_frame_declval.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_frame_declval.t.exe loopify_frame_declval.t.cpp loopify_frame_declval.cpp)))
 (rule
  (alias runtest)
  (deps loopify_frame_declval.t.exe)
  (action (run ./loopify_frame_declval.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyFrameDeclval.vo)
+ (action (progn)))

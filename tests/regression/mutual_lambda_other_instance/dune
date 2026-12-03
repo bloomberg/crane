@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mutual_lambda_other_instance.cpp mutual_lambda_other_instance.h)
+ (deps MutualLambdaOtherInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mutual_lambda_other_instance.cpp mutual_lambda_other_instance.h)))
+(rule
  (targets mutual_lambda_other_instance.t.exe)
- (deps MutualLambdaOtherInstance.vo mutual_lambda_other_instance.t.cpp (source_tree .))
+ (deps mutual_lambda_other_instance.t.cpp mutual_lambda_other_instance.cpp mutual_lambda_other_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_lambda_other_instance.t.exe mutual_lambda_other_instance.t.cpp mutual_lambda_other_instance.cpp)))
 (rule
  (alias runtest)
  (deps mutual_lambda_other_instance.t.exe)
  (action (run ./mutual_lambda_other_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps MutualLambdaOtherInstance.vo)
+ (action (progn)))

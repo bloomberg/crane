@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_accumulator_read_elsewhere.cpp loopify_accumulator_read_elsewhere.h)
+ (deps LoopifyAccumulatorReadElsewhere.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_accumulator_read_elsewhere.cpp loopify_accumulator_read_elsewhere.h)))
+(rule
  (targets loopify_accumulator_read_elsewhere.t.exe)
- (deps LoopifyAccumulatorReadElsewhere.vo loopify_accumulator_read_elsewhere.t.cpp (source_tree .))
+ (deps loopify_accumulator_read_elsewhere.t.cpp loopify_accumulator_read_elsewhere.cpp loopify_accumulator_read_elsewhere.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_accumulator_read_elsewhere.t.exe loopify_accumulator_read_elsewhere.t.cpp loopify_accumulator_read_elsewhere.cpp)))
 (rule
  (alias runtest)
  (deps loopify_accumulator_read_elsewhere.t.exe)
  (action (run ./loopify_accumulator_read_elsewhere.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyAccumulatorReadElsewhere.vo)
+ (action (progn)))

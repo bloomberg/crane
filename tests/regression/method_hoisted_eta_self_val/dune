@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets method_hoisted_eta_self_val.cpp method_hoisted_eta_self_val.h)
+ (deps MethodHoistedEtaSelfVal.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_hoisted_eta_self_val.cpp method_hoisted_eta_self_val.h)))
+(rule
  (targets method_hoisted_eta_self_val.t.exe)
- (deps MethodHoistedEtaSelfVal.vo method_hoisted_eta_self_val.t.cpp (source_tree .))
+ (deps method_hoisted_eta_self_val.t.cpp method_hoisted_eta_self_val.cpp method_hoisted_eta_self_val.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} method_hoisted_eta_self_val.t.exe method_hoisted_eta_self_val.t.cpp method_hoisted_eta_self_val.cpp)))
 (rule
  (alias runtest)
  (deps method_hoisted_eta_self_val.t.exe)
  (action (run ./method_hoisted_eta_self_val.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodHoistedEtaSelfVal.vo)
+ (action (progn)))

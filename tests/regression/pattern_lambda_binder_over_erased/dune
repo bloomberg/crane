@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pattern_lambda_binder_over_erased.cpp pattern_lambda_binder_over_erased.h)
+ (deps PatternLambdaBinderOverErased.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pattern_lambda_binder_over_erased.cpp pattern_lambda_binder_over_erased.h)))
+(rule
  (targets pattern_lambda_binder_over_erased.t.exe)
- (deps PatternLambdaBinderOverErased.vo pattern_lambda_binder_over_erased.t.cpp (source_tree .))
+ (deps pattern_lambda_binder_over_erased.t.cpp pattern_lambda_binder_over_erased.cpp pattern_lambda_binder_over_erased.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pattern_lambda_binder_over_erased.t.exe pattern_lambda_binder_over_erased.t.cpp pattern_lambda_binder_over_erased.cpp)))
 (rule
  (alias runtest)
  (deps pattern_lambda_binder_over_erased.t.exe)
  (action (run ./pattern_lambda_binder_over_erased.t.exe)))
+(rule
+ (alias runtest)
+ (deps PatternLambdaBinderOverErased.vo)
+ (action (progn)))

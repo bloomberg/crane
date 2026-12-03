@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_erased_proof_fields.cpp record_erased_proof_fields.h)
+ (deps RecordErasedProofFields.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_erased_proof_fields.cpp record_erased_proof_fields.h)))
+(rule
  (targets record_erased_proof_fields.t.exe)
- (deps RecordErasedProofFields.vo record_erased_proof_fields.t.cpp (source_tree .))
+ (deps record_erased_proof_fields.t.cpp record_erased_proof_fields.cpp record_erased_proof_fields.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_erased_proof_fields.t.exe record_erased_proof_fields.t.cpp record_erased_proof_fields.cpp)))
 (rule
  (alias runtest)
  (deps record_erased_proof_fields.t.exe)
  (action (run ./record_erased_proof_fields.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordErasedProofFields.vo)
+ (action (progn)))

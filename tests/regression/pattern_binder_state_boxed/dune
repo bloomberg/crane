@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets pattern_binder_state_boxed.cpp pattern_binder_state_boxed.h)
+ (deps PatternBinderStateBoxed.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} pattern_binder_state_boxed.cpp pattern_binder_state_boxed.h)))
+(rule
  (targets pattern_binder_state_boxed.t.exe)
- (deps PatternBinderStateBoxed.vo pattern_binder_state_boxed.t.cpp (source_tree .))
+ (deps pattern_binder_state_boxed.t.cpp pattern_binder_state_boxed.cpp pattern_binder_state_boxed.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} pattern_binder_state_boxed.t.exe pattern_binder_state_boxed.t.cpp pattern_binder_state_boxed.cpp)))
 (rule
  (alias runtest)
  (deps pattern_binder_state_boxed.t.exe)
  (action (run ./pattern_binder_state_boxed.t.exe)))
+(rule
+ (alias runtest)
+ (deps PatternBinderStateBoxed.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets grammar_action_pairlist_crash.cpp grammar_action_pairlist_crash.h)
+ (deps GrammarActionPairlistCrash.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} grammar_action_pairlist_crash.cpp grammar_action_pairlist_crash.h)))
+(rule
  (targets grammar_action_pairlist_crash.t.exe)
- (deps GrammarActionPairlistCrash.vo grammar_action_pairlist_crash.t.cpp (source_tree .))
+ (deps grammar_action_pairlist_crash.t.cpp grammar_action_pairlist_crash.cpp grammar_action_pairlist_crash.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} grammar_action_pairlist_crash.t.exe grammar_action_pairlist_crash.t.cpp grammar_action_pairlist_crash.cpp)))
 (rule
  (alias runtest)
  (deps grammar_action_pairlist_crash.t.exe)
  (action (run ./grammar_action_pairlist_crash.t.exe)))
+(rule
+ (alias runtest)
+ (deps GrammarActionPairlistCrash.vo)
+ (action (progn)))

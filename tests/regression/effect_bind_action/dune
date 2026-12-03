@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_bind_action.cpp effect_bind_action.h)
+ (deps EffectBindAction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_bind_action.cpp effect_bind_action.h)))
+(rule
  (targets effect_bind_action.t.exe)
- (deps EffectBindAction.vo effect_bind_action.t.cpp (source_tree .))
+ (deps effect_bind_action.t.cpp effect_bind_action.cpp effect_bind_action.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_bind_action.t.exe effect_bind_action.t.cpp effect_bind_action.cpp)))
 (rule
  (alias runtest)
  (deps effect_bind_action.t.exe)
  (action (run ./effect_bind_action.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectBindAction.vo)
+ (action (progn)))

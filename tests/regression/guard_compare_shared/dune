@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets guard_compare_shared.cpp guard_compare_shared.h)
+ (deps GuardCompareShared.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} guard_compare_shared.cpp guard_compare_shared.h)))
+(rule
  (targets guard_compare_shared.t.exe)
- (deps GuardCompareShared.vo guard_compare_shared.t.cpp (source_tree .))
+ (deps guard_compare_shared.t.cpp guard_compare_shared.cpp guard_compare_shared.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} guard_compare_shared.t.exe guard_compare_shared.t.cpp guard_compare_shared.cpp)))
 (rule
  (alias runtest)
  (deps guard_compare_shared.t.exe)
  (action (run ./guard_compare_shared.t.exe)))
+(rule
+ (alias runtest)
+ (deps GuardCompareShared.vo)
+ (action (progn)))

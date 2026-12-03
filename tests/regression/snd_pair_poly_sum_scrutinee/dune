@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets snd_pair_poly_sum_scrutinee.cpp snd_pair_poly_sum_scrutinee.h)
+ (deps SndPairPolySumScrutinee.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} snd_pair_poly_sum_scrutinee.cpp snd_pair_poly_sum_scrutinee.h)))
+(rule
  (targets snd_pair_poly_sum_scrutinee.t.exe)
- (deps SndPairPolySumScrutinee.vo snd_pair_poly_sum_scrutinee.t.cpp (source_tree .))
+ (deps snd_pair_poly_sum_scrutinee.t.cpp snd_pair_poly_sum_scrutinee.cpp snd_pair_poly_sum_scrutinee.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} snd_pair_poly_sum_scrutinee.t.exe snd_pair_poly_sum_scrutinee.t.cpp snd_pair_poly_sum_scrutinee.cpp)))
 (rule
  (alias runtest)
  (deps snd_pair_poly_sum_scrutinee.t.exe)
  (action (run ./snd_pair_poly_sum_scrutinee.t.exe)))
+(rule
+ (alias runtest)
+ (deps SndPairPolySumScrutinee.vo)
+ (action (progn)))

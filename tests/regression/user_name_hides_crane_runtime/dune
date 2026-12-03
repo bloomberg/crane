@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets user_name_hides_crane_runtime.cpp user_name_hides_crane_runtime.h)
+ (deps UserNameHidesCraneRuntime.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} user_name_hides_crane_runtime.cpp user_name_hides_crane_runtime.h)))
+(rule
  (targets user_name_hides_crane_runtime.t.exe)
- (deps UserNameHidesCraneRuntime.vo user_name_hides_crane_runtime.t.cpp (source_tree .))
+ (deps user_name_hides_crane_runtime.t.cpp user_name_hides_crane_runtime.cpp user_name_hides_crane_runtime.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} user_name_hides_crane_runtime.t.exe user_name_hides_crane_runtime.t.cpp user_name_hides_crane_runtime.cpp)))
 (rule
  (alias runtest)
  (deps user_name_hides_crane_runtime.t.exe)
  (action (run ./user_name_hides_crane_runtime.t.exe)))
+(rule
+ (alias runtest)
+ (deps UserNameHidesCraneRuntime.vo)
+ (action (progn)))

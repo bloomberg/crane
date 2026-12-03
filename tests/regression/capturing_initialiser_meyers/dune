@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets capturing_initialiser_meyers.cpp capturing_initialiser_meyers.h)
+ (deps CapturingInitialiserMeyers.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} capturing_initialiser_meyers.cpp capturing_initialiser_meyers.h)))
+(rule
  (targets capturing_initialiser_meyers.t.exe)
- (deps CapturingInitialiserMeyers.vo capturing_initialiser_meyers.t.cpp (source_tree .))
+ (deps capturing_initialiser_meyers.t.cpp capturing_initialiser_meyers.cpp capturing_initialiser_meyers.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} capturing_initialiser_meyers.t.exe capturing_initialiser_meyers.t.cpp capturing_initialiser_meyers.cpp)))
 (rule
  (alias runtest)
  (deps capturing_initialiser_meyers.t.exe)
  (action (run ./capturing_initialiser_meyers.t.exe)))
+(rule
+ (alias runtest)
+ (deps CapturingInitialiserMeyers.vo)
+ (action (progn)))

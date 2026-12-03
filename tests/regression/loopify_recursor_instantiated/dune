@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_recursor_instantiated.cpp loopify_recursor_instantiated.h)
+ (deps LoopifyRecursorInstantiated.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_recursor_instantiated.cpp loopify_recursor_instantiated.h)))
+(rule
  (targets loopify_recursor_instantiated.t.exe)
- (deps LoopifyRecursorInstantiated.vo loopify_recursor_instantiated.t.cpp (source_tree .))
+ (deps loopify_recursor_instantiated.t.cpp loopify_recursor_instantiated.cpp loopify_recursor_instantiated.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_recursor_instantiated.t.exe loopify_recursor_instantiated.t.cpp loopify_recursor_instantiated.cpp)))
 (rule
  (alias runtest)
  (deps loopify_recursor_instantiated.t.exe)
  (action (run ./loopify_recursor_instantiated.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyRecursorInstantiated.vo)
+ (action (progn)))

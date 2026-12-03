@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets class_value_ctor_drops_promoted.cpp class_value_ctor_drops_promoted.h)
+ (deps ClassValueCtorDropsPromoted.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} class_value_ctor_drops_promoted.cpp class_value_ctor_drops_promoted.h)))
+(rule
  (targets class_value_ctor_drops_promoted.t.exe)
- (deps ClassValueCtorDropsPromoted.vo class_value_ctor_drops_promoted.t.cpp (source_tree .))
+ (deps class_value_ctor_drops_promoted.t.cpp class_value_ctor_drops_promoted.cpp class_value_ctor_drops_promoted.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} class_value_ctor_drops_promoted.t.exe class_value_ctor_drops_promoted.t.cpp class_value_ctor_drops_promoted.cpp)))
 (rule
  (alias runtest)
  (deps class_value_ctor_drops_promoted.t.exe)
  (action (run ./class_value_ctor_drops_promoted.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClassValueCtorDropsPromoted.vo)
+ (action (progn)))

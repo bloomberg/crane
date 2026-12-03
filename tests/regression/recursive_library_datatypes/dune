@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h Decimal.cpp Decimal.h Hexadecimal.cpp Hexadecimal.h Logic.cpp Logic.h Nat.cpp Nat.h Number.cpp Number.h Specif.cpp Specif.h Src.cpp Src.h)
+ (deps Lib.vo Src.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h Decimal.cpp Decimal.h Hexadecimal.cpp Hexadecimal.h Logic.cpp Logic.h Nat.cpp Nat.h Number.cpp Number.h Specif.cpp Specif.h Src.cpp Src.h)))
+(rule
  (targets recursive_library_datatypes.t.exe)
- (deps Lib.vo recursive_library_datatypes.t.cpp (source_tree .))
+ (deps recursive_library_datatypes.t.cpp Datatypes.cpp Datatypes.h Decimal.cpp Decimal.h Hexadecimal.cpp Hexadecimal.h Logic.cpp Logic.h Nat.cpp Nat.h Number.cpp Number.h Specif.cpp Specif.h Src.cpp Src.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} recursive_library_datatypes.t.exe recursive_library_datatypes.t.cpp Datatypes.cpp Decimal.cpp Hexadecimal.cpp Logic.cpp Nat.cpp Number.cpp Specif.cpp Src.cpp)))
 (rule
  (alias runtest)
  (deps recursive_library_datatypes.t.exe)
  (action (run ./recursive_library_datatypes.t.exe)))
+(rule
+ (alias runtest)
+ (deps Lib.vo Src.vo)
+ (action (progn)))

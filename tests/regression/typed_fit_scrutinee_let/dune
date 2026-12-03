@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets typed_fit_scrutinee_let.cpp typed_fit_scrutinee_let.h)
+ (deps TypedFitScrutineeLet.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typed_fit_scrutinee_let.cpp typed_fit_scrutinee_let.h)))
+(rule
  (targets typed_fit_scrutinee_let.t.exe)
- (deps TypedFitScrutineeLet.vo typed_fit_scrutinee_let.t.cpp (source_tree .))
+ (deps typed_fit_scrutinee_let.t.cpp typed_fit_scrutinee_let.cpp typed_fit_scrutinee_let.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} typed_fit_scrutinee_let.t.exe typed_fit_scrutinee_let.t.cpp typed_fit_scrutinee_let.cpp)))
 (rule
  (alias runtest)
  (deps typed_fit_scrutinee_let.t.exe)
  (action (run ./typed_fit_scrutinee_let.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypedFitScrutineeLet.vo)
+ (action (progn)))

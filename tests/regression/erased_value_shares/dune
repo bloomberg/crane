@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_value_shares.cpp erased_value_shares.h)
+ (deps ErasedValueShares.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_value_shares.cpp erased_value_shares.h)))
+(rule
  (targets erased_value_shares.t.exe)
- (deps ErasedValueShares.vo erased_value_shares.t.cpp (source_tree .))
+ (deps erased_value_shares.t.cpp erased_value_shares.cpp erased_value_shares.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_value_shares.t.exe erased_value_shares.t.cpp erased_value_shares.cpp)))
 (rule
  (alias runtest)
  (deps erased_value_shares.t.exe)
  (action (run ./erased_value_shares.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedValueShares.vo)
+ (action (progn)))

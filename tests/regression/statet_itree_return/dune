@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets statet_itree_return.cpp statet_itree_return.h)
+ (deps StatetItreeReturn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} statet_itree_return.cpp statet_itree_return.h)))
+(rule
  (targets statet_itree_return.t.exe)
- (deps StatetItreeReturn.vo statet_itree_return.t.cpp (source_tree .))
+ (deps statet_itree_return.t.cpp statet_itree_return.cpp statet_itree_return.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} statet_itree_return.t.exe statet_itree_return.t.cpp statet_itree_return.cpp)))
 (rule
  (alias runtest)
  (deps statet_itree_return.t.exe)
  (action (run ./statet_itree_return.t.exe)))
+(rule
+ (alias runtest)
+ (deps StatetItreeReturn.vo)
+ (action (progn)))

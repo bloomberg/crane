@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sub_self_guard_werror.cpp sub_self_guard_werror.h)
+ (deps SubSelfGuardWerror.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sub_self_guard_werror.cpp sub_self_guard_werror.h)))
+(rule
  (targets sub_self_guard_werror.t.exe)
- (deps SubSelfGuardWerror.vo sub_self_guard_werror.t.cpp (source_tree .))
+ (deps sub_self_guard_werror.t.cpp sub_self_guard_werror.cpp sub_self_guard_werror.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sub_self_guard_werror.t.exe sub_self_guard_werror.t.cpp sub_self_guard_werror.cpp)))
 (rule
  (alias runtest)
  (deps sub_self_guard_werror.t.exe)
  (action (run ./sub_self_guard_werror.t.exe)))
+(rule
+ (alias runtest)
+ (deps SubSelfGuardWerror.vo)
+ (action (progn)))

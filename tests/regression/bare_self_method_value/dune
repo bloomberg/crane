@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bare_self_method_value.cpp bare_self_method_value.h)
+ (deps BareSelfMethodValue.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bare_self_method_value.cpp bare_self_method_value.h)))
+(rule
  (targets bare_self_method_value.t.exe)
- (deps BareSelfMethodValue.vo bare_self_method_value.t.cpp (source_tree .))
+ (deps bare_self_method_value.t.cpp bare_self_method_value.cpp bare_self_method_value.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bare_self_method_value.t.exe bare_self_method_value.t.cpp bare_self_method_value.cpp)))
 (rule
  (alias runtest)
  (deps bare_self_method_value.t.exe)
  (action (run ./bare_self_method_value.t.exe)))
+(rule
+ (alias runtest)
+ (deps BareSelfMethodValue.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets concept_mentions_alias_and_module_type.cpp concept_mentions_alias_and_module_type.h)
+ (deps ConceptMentionsAliasAndModuleType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} concept_mentions_alias_and_module_type.cpp concept_mentions_alias_and_module_type.h)))
+(rule
  (targets concept_mentions_alias_and_module_type.t.exe)
- (deps ConceptMentionsAliasAndModuleType.vo concept_mentions_alias_and_module_type.t.cpp (source_tree .))
+ (deps concept_mentions_alias_and_module_type.t.cpp concept_mentions_alias_and_module_type.cpp concept_mentions_alias_and_module_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} concept_mentions_alias_and_module_type.t.exe concept_mentions_alias_and_module_type.t.cpp concept_mentions_alias_and_module_type.cpp)))
 (rule
  (alias runtest)
  (deps concept_mentions_alias_and_module_type.t.exe)
  (action (run ./concept_mentions_alias_and_module_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConceptMentionsAliasAndModuleType.vo)
+ (action (progn)))

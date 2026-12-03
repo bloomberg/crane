@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets list_option_drain.cpp list_option_drain.h)
+ (deps ListOptionDrain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} list_option_drain.cpp list_option_drain.h)))
+(rule
  (targets list_option_drain.t.exe)
- (deps ListOptionDrain.vo list_option_drain.t.cpp (source_tree .))
+ (deps list_option_drain.t.cpp list_option_drain.cpp list_option_drain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} list_option_drain.t.exe list_option_drain.t.cpp list_option_drain.cpp)))
 (rule
  (alias runtest)
  (deps list_option_drain.t.exe)
  (action (run ./list_option_drain.t.exe)))
+(rule
+ (alias runtest)
+ (deps ListOptionDrain.vo)
+ (action (progn)))

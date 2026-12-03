@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets local_fix_function_result_inlined.cpp local_fix_function_result_inlined.h)
+ (deps LocalFixFunctionResultInlined.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_fix_function_result_inlined.cpp local_fix_function_result_inlined.h)))
+(rule
  (targets local_fix_function_result_inlined.t.exe)
- (deps LocalFixFunctionResultInlined.vo local_fix_function_result_inlined.t.cpp (source_tree .))
+ (deps local_fix_function_result_inlined.t.cpp local_fix_function_result_inlined.cpp local_fix_function_result_inlined.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} local_fix_function_result_inlined.t.exe local_fix_function_result_inlined.t.cpp local_fix_function_result_inlined.cpp)))
 (rule
  (alias runtest)
  (deps local_fix_function_result_inlined.t.exe)
  (action (run ./local_fix_function_result_inlined.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalFixFunctionResultInlined.vo)
+ (action (progn)))

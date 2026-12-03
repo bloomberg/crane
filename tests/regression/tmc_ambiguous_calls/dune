@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tmc_ambiguous_calls.cpp tmc_ambiguous_calls.h)
+ (deps TmcAmbiguousCalls.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tmc_ambiguous_calls.cpp tmc_ambiguous_calls.h)))
+(rule
  (targets tmc_ambiguous_calls.t.exe)
- (deps TmcAmbiguousCalls.vo tmc_ambiguous_calls.t.cpp (source_tree .))
+ (deps tmc_ambiguous_calls.t.cpp tmc_ambiguous_calls.cpp tmc_ambiguous_calls.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tmc_ambiguous_calls.t.exe tmc_ambiguous_calls.t.cpp tmc_ambiguous_calls.cpp)))
 (rule
  (alias runtest)
  (deps tmc_ambiguous_calls.t.exe)
  (action (run ./tmc_ambiguous_calls.t.exe)))
+(rule
+ (alias runtest)
+ (deps TmcAmbiguousCalls.vo)
+ (action (progn)))

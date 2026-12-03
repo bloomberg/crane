@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets indexed_family_deep_destructor.cpp indexed_family_deep_destructor.h)
+ (deps IndexedFamilyDeepDestructor.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} indexed_family_deep_destructor.cpp indexed_family_deep_destructor.h)))
+(rule
  (targets indexed_family_deep_destructor.t.exe)
- (deps IndexedFamilyDeepDestructor.vo indexed_family_deep_destructor.t.cpp (source_tree .))
+ (deps indexed_family_deep_destructor.t.cpp indexed_family_deep_destructor.cpp indexed_family_deep_destructor.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} indexed_family_deep_destructor.t.exe indexed_family_deep_destructor.t.cpp indexed_family_deep_destructor.cpp)))
 (rule
  (alias runtest)
  (deps indexed_family_deep_destructor.t.exe)
  (action (run ./indexed_family_deep_destructor.t.exe)))
+(rule
+ (alias runtest)
+ (deps IndexedFamilyDeepDestructor.vo)
+ (action (progn)))

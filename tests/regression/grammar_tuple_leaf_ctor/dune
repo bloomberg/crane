@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets grammar_tuple_leaf_ctor.cpp grammar_tuple_leaf_ctor.h)
+ (deps GrammarTupleLeafCtor.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} grammar_tuple_leaf_ctor.cpp grammar_tuple_leaf_ctor.h)))
+(rule
  (targets grammar_tuple_leaf_ctor.t.exe)
- (deps GrammarTupleLeafCtor.vo grammar_tuple_leaf_ctor.t.cpp (source_tree .))
+ (deps grammar_tuple_leaf_ctor.t.cpp grammar_tuple_leaf_ctor.cpp grammar_tuple_leaf_ctor.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} grammar_tuple_leaf_ctor.t.exe grammar_tuple_leaf_ctor.t.cpp grammar_tuple_leaf_ctor.cpp)))
 (rule
  (alias runtest)
  (deps grammar_tuple_leaf_ctor.t.exe)
  (action (run ./grammar_tuple_leaf_ctor.t.exe)))
+(rule
+ (alias runtest)
+ (deps GrammarTupleLeafCtor.vo)
+ (action (progn)))

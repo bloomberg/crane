@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets modtype_local_type_ref.cpp modtype_local_type_ref.h)
+ (deps ModtypeLocalTypeRef.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} modtype_local_type_ref.cpp modtype_local_type_ref.h)))
+(rule
  (targets modtype_local_type_ref.t.exe)
- (deps ModtypeLocalTypeRef.vo modtype_local_type_ref.t.cpp (source_tree .))
+ (deps modtype_local_type_ref.t.cpp modtype_local_type_ref.cpp modtype_local_type_ref.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} modtype_local_type_ref.t.exe modtype_local_type_ref.t.cpp modtype_local_type_ref.cpp)))
 (rule
  (alias runtest)
  (deps modtype_local_type_ref.t.exe)
  (action (run ./modtype_local_type_ref.t.exe)))
+(rule
+ (alias runtest)
+ (deps ModtypeLocalTypeRef.vo)
+ (action (progn)))

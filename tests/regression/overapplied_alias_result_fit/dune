@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets overapplied_alias_result_fit.cpp overapplied_alias_result_fit.h)
+ (deps OverappliedAliasResultFit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} overapplied_alias_result_fit.cpp overapplied_alias_result_fit.h)))
+(rule
  (targets overapplied_alias_result_fit.t.exe)
- (deps OverappliedAliasResultFit.vo overapplied_alias_result_fit.t.cpp (source_tree .))
+ (deps overapplied_alias_result_fit.t.cpp overapplied_alias_result_fit.cpp overapplied_alias_result_fit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} overapplied_alias_result_fit.t.exe overapplied_alias_result_fit.t.cpp overapplied_alias_result_fit.cpp)))
 (rule
  (alias runtest)
  (deps overapplied_alias_result_fit.t.exe)
  (action (run ./overapplied_alias_result_fit.t.exe)))
+(rule
+ (alias runtest)
+ (deps OverappliedAliasResultFit.vo)
+ (action (progn)))

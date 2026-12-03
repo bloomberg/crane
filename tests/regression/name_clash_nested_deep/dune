@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets name_clash_nested_deep.cpp name_clash_nested_deep.h)
+ (deps NameClashNestedDeep.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} name_clash_nested_deep.cpp name_clash_nested_deep.h)))
+(rule
  (targets name_clash_nested_deep.t.exe)
- (deps NameClashNestedDeep.vo name_clash_nested_deep.t.cpp (source_tree .))
+ (deps name_clash_nested_deep.t.cpp name_clash_nested_deep.cpp name_clash_nested_deep.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} name_clash_nested_deep.t.exe name_clash_nested_deep.t.cpp name_clash_nested_deep.cpp)))
 (rule
  (alias runtest)
  (deps name_clash_nested_deep.t.exe)
  (action (run ./name_clash_nested_deep.t.exe)))
+(rule
+ (alias runtest)
+ (deps NameClashNestedDeep.vo)
+ (action (progn)))

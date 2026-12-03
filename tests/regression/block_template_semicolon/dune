@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets block_template_semicolon.cpp block_template_semicolon.h)
+ (deps BlockTemplateSemicolon.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} block_template_semicolon.cpp block_template_semicolon.h)))
+(rule
  (targets block_template_semicolon.t.exe)
- (deps BlockTemplateSemicolon.vo block_template_semicolon.t.cpp (source_tree .))
+ (deps block_template_semicolon.t.cpp block_template_semicolon.cpp block_template_semicolon.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} block_template_semicolon.t.exe block_template_semicolon.t.cpp block_template_semicolon.cpp)))
 (rule
  (alias runtest)
  (deps block_template_semicolon.t.exe)
  (action (run ./block_template_semicolon.t.exe)))
+(rule
+ (alias runtest)
+ (deps BlockTemplateSemicolon.vo)
+ (action (progn)))

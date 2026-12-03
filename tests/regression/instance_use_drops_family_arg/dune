@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_use_drops_family_arg.cpp instance_use_drops_family_arg.h)
+ (deps InstanceUseDropsFamilyArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_use_drops_family_arg.cpp instance_use_drops_family_arg.h)))
+(rule
  (targets instance_use_drops_family_arg.t.exe)
- (deps InstanceUseDropsFamilyArg.vo instance_use_drops_family_arg.t.cpp (source_tree .))
+ (deps instance_use_drops_family_arg.t.cpp instance_use_drops_family_arg.cpp instance_use_drops_family_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_use_drops_family_arg.t.exe instance_use_drops_family_arg.t.cpp instance_use_drops_family_arg.cpp)))
 (rule
  (alias runtest)
  (deps instance_use_drops_family_arg.t.exe)
  (action (run ./instance_use_drops_family_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceUseDropsFamilyArg.vo)
+ (action (progn)))

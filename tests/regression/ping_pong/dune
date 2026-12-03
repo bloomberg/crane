@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ping_pong.cpp ping_pong.h)
+ (deps PingPong.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ping_pong.cpp ping_pong.h)))
+(rule
  (targets ping_pong.t.exe)
- (deps PingPong.vo ping_pong.t.cpp (source_tree .))
+ (deps ping_pong.t.cpp ping_pong.cpp ping_pong.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ping_pong.t.exe ping_pong.t.cpp ping_pong.cpp)))
 (rule
  (alias runtest)
  (deps ping_pong.t.exe)
  (action (run ./ping_pong.t.exe)))
+(rule
+ (alias runtest)
+ (deps PingPong.vo)
+ (action (progn)))

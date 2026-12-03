@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_method_ignores_arg.cpp instance_method_ignores_arg.h)
+ (deps InstanceMethodIgnoresArg.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_method_ignores_arg.cpp instance_method_ignores_arg.h)))
+(rule
  (targets instance_method_ignores_arg.t.exe)
- (deps InstanceMethodIgnoresArg.vo instance_method_ignores_arg.t.cpp (source_tree .))
+ (deps instance_method_ignores_arg.t.cpp instance_method_ignores_arg.cpp instance_method_ignores_arg.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_method_ignores_arg.t.exe instance_method_ignores_arg.t.cpp instance_method_ignores_arg.cpp)))
 (rule
  (alias runtest)
  (deps instance_method_ignores_arg.t.exe)
  (action (run ./instance_method_ignores_arg.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceMethodIgnoresArg.vo)
+ (action (progn)))

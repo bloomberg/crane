@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets two_instances_disagree_on_promoted_name.cpp two_instances_disagree_on_promoted_name.h)
+ (deps TwoInstancesDisagreeOnPromotedName.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} two_instances_disagree_on_promoted_name.cpp two_instances_disagree_on_promoted_name.h)))
+(rule
  (targets two_instances_disagree_on_promoted_name.t.exe)
- (deps TwoInstancesDisagreeOnPromotedName.vo two_instances_disagree_on_promoted_name.t.cpp (source_tree .))
+ (deps two_instances_disagree_on_promoted_name.t.cpp two_instances_disagree_on_promoted_name.cpp two_instances_disagree_on_promoted_name.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} two_instances_disagree_on_promoted_name.t.exe two_instances_disagree_on_promoted_name.t.cpp two_instances_disagree_on_promoted_name.cpp)))
 (rule
  (alias runtest)
  (deps two_instances_disagree_on_promoted_name.t.exe)
  (action (run ./two_instances_disagree_on_promoted_name.t.exe)))
+(rule
+ (alias runtest)
+ (deps TwoInstancesDisagreeOnPromotedName.vo)
+ (action (progn)))

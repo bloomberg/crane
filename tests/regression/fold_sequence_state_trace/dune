@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fold_sequence_state_trace.cpp fold_sequence_state_trace.h)
+ (deps FoldSequenceStateTrace.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fold_sequence_state_trace.cpp fold_sequence_state_trace.h)))
+(rule
  (targets fold_sequence_state_trace.t.exe)
- (deps FoldSequenceStateTrace.vo fold_sequence_state_trace.t.cpp (source_tree .))
+ (deps fold_sequence_state_trace.t.cpp fold_sequence_state_trace.cpp fold_sequence_state_trace.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fold_sequence_state_trace.t.exe fold_sequence_state_trace.t.cpp fold_sequence_state_trace.cpp)))
 (rule
  (alias runtest)
  (deps fold_sequence_state_trace.t.exe)
  (action (run ./fold_sequence_state_trace.t.exe)))
+(rule
+ (alias runtest)
+ (deps FoldSequenceStateTrace.vo)
+ (action (progn)))

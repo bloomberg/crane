@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets event_match_untyped.cpp event_match_untyped.h)
+ (deps EventMatchUntyped.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} event_match_untyped.cpp event_match_untyped.h)))
+(rule
  (targets event_match_untyped.t.exe)
- (deps EventMatchUntyped.vo event_match_untyped.t.cpp (source_tree .))
+ (deps event_match_untyped.t.cpp event_match_untyped.cpp event_match_untyped.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} event_match_untyped.t.exe event_match_untyped.t.cpp event_match_untyped.cpp)))
 (rule
  (alias runtest)
  (deps event_match_untyped.t.exe)
  (action (run ./event_match_untyped.t.exe)))
+(rule
+ (alias runtest)
+ (deps EventMatchUntyped.vo)
+ (action (progn)))

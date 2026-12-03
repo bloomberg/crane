@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets type_indexed_inductive_probe.cpp type_indexed_inductive_probe.h)
+ (deps TypeIndexedInductiveProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} type_indexed_inductive_probe.cpp type_indexed_inductive_probe.h)))
+(rule
  (targets type_indexed_inductive_probe.t.exe)
- (deps TypeIndexedInductiveProbe.vo type_indexed_inductive_probe.t.cpp (source_tree .))
+ (deps type_indexed_inductive_probe.t.cpp type_indexed_inductive_probe.cpp type_indexed_inductive_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} type_indexed_inductive_probe.t.exe type_indexed_inductive_probe.t.cpp type_indexed_inductive_probe.cpp)))
 (rule
  (alias runtest)
  (deps type_indexed_inductive_probe.t.exe)
  (action (run ./type_indexed_inductive_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypeIndexedInductiveProbe.vo)
+ (action (progn)))

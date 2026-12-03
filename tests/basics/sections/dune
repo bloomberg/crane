@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sections.cpp sections.h)
+ (deps Sections.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sections.cpp sections.h)))
+(rule
  (targets sections.t.exe)
- (deps Sections.vo sections.t.cpp (source_tree .))
+ (deps sections.t.cpp sections.cpp sections.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sections.t.exe sections.t.cpp sections.cpp)))
 (rule
  (alias runtest)
  (deps sections.t.exe)
  (action (run ./sections.t.exe)))
+(rule
+ (alias runtest)
+ (deps Sections.vo)
+ (action (progn)))

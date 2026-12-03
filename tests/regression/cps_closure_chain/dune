@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cps_closure_chain.cpp cps_closure_chain.h)
+ (deps CpsClosureChain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cps_closure_chain.cpp cps_closure_chain.h)))
+(rule
  (targets cps_closure_chain.t.exe)
- (deps CpsClosureChain.vo cps_closure_chain.t.cpp (source_tree .))
+ (deps cps_closure_chain.t.cpp cps_closure_chain.cpp cps_closure_chain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cps_closure_chain.t.exe cps_closure_chain.t.cpp cps_closure_chain.cpp)))
 (rule
  (alias runtest)
  (deps cps_closure_chain.t.exe)
  (action (run ./cps_closure_chain.t.exe)))
+(rule
+ (alias runtest)
+ (deps CpsClosureChain.vo)
+ (action (progn)))

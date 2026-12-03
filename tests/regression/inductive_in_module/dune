@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inductive_in_module.cpp inductive_in_module.h)
+ (deps InductiveInModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inductive_in_module.cpp inductive_in_module.h)))
+(rule
  (targets inductive_in_module.t.exe)
- (deps InductiveInModule.vo inductive_in_module.t.cpp (source_tree .))
+ (deps inductive_in_module.t.cpp inductive_in_module.cpp inductive_in_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inductive_in_module.t.exe inductive_in_module.t.cpp inductive_in_module.cpp)))
 (rule
  (alias runtest)
  (deps inductive_in_module.t.exe)
  (action (run ./inductive_in_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps InductiveInModule.vo)
+ (action (progn)))

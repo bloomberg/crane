@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets wpm_ops.cpp wpm_ops.h)
+ (deps WpmOps.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} wpm_ops.cpp wpm_ops.h)))
+(rule
  (targets wpm_ops.t.exe)
- (deps WpmOps.vo wpm_ops.t.cpp (source_tree .))
+ (deps wpm_ops.t.cpp wpm_ops.cpp wpm_ops.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} wpm_ops.t.exe wpm_ops.t.cpp wpm_ops.cpp)))
 (rule
  (alias runtest)
  (deps wpm_ops.t.exe)
  (action (run ./wpm_ops.t.exe)))
+(rule
+ (alias runtest)
+ (deps WpmOps.vo)
+ (action (progn)))

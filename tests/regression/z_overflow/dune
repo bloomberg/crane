@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets z_overflow.cpp z_overflow.h)
+ (deps ZOverflow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} z_overflow.cpp z_overflow.h)))
+(rule
  (targets z_overflow.t.exe)
- (deps ZOverflow.vo z_overflow.t.cpp (source_tree .))
+ (deps z_overflow.t.cpp z_overflow.cpp z_overflow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} z_overflow.t.exe z_overflow.t.cpp z_overflow.cpp)))
 (rule
  (alias runtest)
  (deps z_overflow.t.exe)
  (action (run ./z_overflow.t.exe)))
+(rule
+ (alias runtest)
+ (deps ZOverflow.vo)
+ (action (progn)))

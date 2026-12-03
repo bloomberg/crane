@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_self_cycle.cpp reuse_self_cycle.h)
+ (deps ReuseSelfCycle.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_self_cycle.cpp reuse_self_cycle.h)))
+(rule
  (targets reuse_self_cycle.t.exe)
- (deps ReuseSelfCycle.vo reuse_self_cycle.t.cpp (source_tree .))
+ (deps reuse_self_cycle.t.cpp reuse_self_cycle.cpp reuse_self_cycle.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_self_cycle.t.exe reuse_self_cycle.t.cpp reuse_self_cycle.cpp)))
 (rule
  (alias runtest)
  (deps reuse_self_cycle.t.exe)
  (action (run ./reuse_self_cycle.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseSelfCycle.vo)
+ (action (progn)))

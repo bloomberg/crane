@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets src_wrr_updates_rom_port.cpp src_wrr_updates_rom_port.h)
+ (deps SrcWrrUpdatesRomPort.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} src_wrr_updates_rom_port.cpp src_wrr_updates_rom_port.h)))
+(rule
  (targets src_wrr_updates_rom_port.t.exe)
- (deps SrcWrrUpdatesRomPort.vo src_wrr_updates_rom_port.t.cpp (source_tree .))
+ (deps src_wrr_updates_rom_port.t.cpp src_wrr_updates_rom_port.cpp src_wrr_updates_rom_port.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} src_wrr_updates_rom_port.t.exe src_wrr_updates_rom_port.t.cpp src_wrr_updates_rom_port.cpp)))
 (rule
  (alias runtest)
  (deps src_wrr_updates_rom_port.t.exe)
  (action (run ./src_wrr_updates_rom_port.t.exe)))
+(rule
+ (alias runtest)
+ (deps SrcWrrUpdatesRomPort.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inplace_fix_saved_in_frame.cpp inplace_fix_saved_in_frame.h)
+ (deps InplaceFixSavedInFrame.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inplace_fix_saved_in_frame.cpp inplace_fix_saved_in_frame.h)))
+(rule
  (targets inplace_fix_saved_in_frame.t.exe)
- (deps InplaceFixSavedInFrame.vo inplace_fix_saved_in_frame.t.cpp (source_tree .))
+ (deps inplace_fix_saved_in_frame.t.cpp inplace_fix_saved_in_frame.cpp inplace_fix_saved_in_frame.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inplace_fix_saved_in_frame.t.exe inplace_fix_saved_in_frame.cpp inplace_fix_saved_in_frame.t.cpp)))
 (rule
  (alias runtest)
  (deps inplace_fix_saved_in_frame.t.exe)
  (action (run ./inplace_fix_saved_in_frame.t.exe)))
+(rule
+ (alias runtest)
+ (deps InplaceFixSavedInFrame.vo)
+ (action (progn)))

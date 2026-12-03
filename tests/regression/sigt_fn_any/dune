@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_fn_any.cpp sigt_fn_any.h)
+ (deps SigtFnAny.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_fn_any.cpp sigt_fn_any.h)))
+(rule
  (targets sigt_fn_any.t.exe)
- (deps SigtFnAny.vo sigt_fn_any.t.cpp (source_tree .))
+ (deps sigt_fn_any.t.cpp sigt_fn_any.cpp sigt_fn_any.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_fn_any.t.exe sigt_fn_any.t.cpp sigt_fn_any.cpp)))
 (rule
  (alias runtest)
  (deps sigt_fn_any.t.exe)
  (action (run ./sigt_fn_any.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtFnAny.vo)
+ (action (progn)))

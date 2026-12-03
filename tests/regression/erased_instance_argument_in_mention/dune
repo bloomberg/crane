@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_instance_argument_in_mention.cpp erased_instance_argument_in_mention.h)
+ (deps ErasedInstanceArgumentInMention.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_instance_argument_in_mention.cpp erased_instance_argument_in_mention.h)))
+(rule
  (targets erased_instance_argument_in_mention.t.exe)
- (deps ErasedInstanceArgumentInMention.vo erased_instance_argument_in_mention.t.cpp (source_tree .))
+ (deps erased_instance_argument_in_mention.t.cpp erased_instance_argument_in_mention.cpp erased_instance_argument_in_mention.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_instance_argument_in_mention.t.exe erased_instance_argument_in_mention.t.cpp erased_instance_argument_in_mention.cpp)))
 (rule
  (alias runtest)
  (deps erased_instance_argument_in_mention.t.exe)
  (action (run ./erased_instance_argument_in_mention.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedInstanceArgumentInMention.vo)
+ (action (progn)))

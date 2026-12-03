@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fmap_erased_lambda_param.cpp fmap_erased_lambda_param.h)
+ (deps FmapErasedLambdaParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fmap_erased_lambda_param.cpp fmap_erased_lambda_param.h)))
+(rule
  (targets fmap_erased_lambda_param.t.exe)
- (deps FmapErasedLambdaParam.vo fmap_erased_lambda_param.t.cpp (source_tree .))
+ (deps fmap_erased_lambda_param.t.cpp fmap_erased_lambda_param.cpp fmap_erased_lambda_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fmap_erased_lambda_param.t.exe fmap_erased_lambda_param.t.cpp fmap_erased_lambda_param.cpp)))
 (rule
  (alias runtest)
  (deps fmap_erased_lambda_param.t.exe)
  (action (run ./fmap_erased_lambda_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps FmapErasedLambdaParam.vo)
+ (action (progn)))

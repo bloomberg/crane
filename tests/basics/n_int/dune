@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets n_int.cpp n_int.h)
+ (deps NIntTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} n_int.cpp n_int.h)))
+(rule
  (targets n_int.t.exe)
- (deps NIntTest.vo n_int.t.cpp (source_tree .))
+ (deps n_int.t.cpp n_int.cpp n_int.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} n_int.t.exe n_int.t.cpp n_int.cpp)))
 (rule
  (alias runtest)
  (deps n_int.t.exe)
  (action (run ./n_int.t.exe)))
+(rule
+ (alias runtest)
+ (deps NIntTest.vo)
+ (action (progn)))

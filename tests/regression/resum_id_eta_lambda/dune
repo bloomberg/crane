@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets resum_id_eta_lambda.cpp resum_id_eta_lambda.h)
+ (deps ResumIdEtaLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} resum_id_eta_lambda.cpp resum_id_eta_lambda.h)))
+(rule
  (targets resum_id_eta_lambda.t.exe)
- (deps ResumIdEtaLambda.vo resum_id_eta_lambda.t.cpp (source_tree .))
+ (deps resum_id_eta_lambda.t.cpp resum_id_eta_lambda.cpp resum_id_eta_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} resum_id_eta_lambda.t.exe resum_id_eta_lambda.t.cpp resum_id_eta_lambda.cpp)))
 (rule
  (alias runtest)
  (deps resum_id_eta_lambda.t.exe)
  (action (run ./resum_id_eta_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps ResumIdEtaLambda.vo)
+ (action (progn)))

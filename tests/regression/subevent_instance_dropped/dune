@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets subevent_instance_dropped.cpp subevent_instance_dropped.h)
+ (deps SubeventInstanceDropped.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} subevent_instance_dropped.cpp subevent_instance_dropped.h)))
+(rule
  (targets subevent_instance_dropped.t.exe)
- (deps SubeventInstanceDropped.vo subevent_instance_dropped.t.cpp (source_tree .))
+ (deps subevent_instance_dropped.t.cpp subevent_instance_dropped.cpp subevent_instance_dropped.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} subevent_instance_dropped.t.exe subevent_instance_dropped.t.cpp subevent_instance_dropped.cpp)))
 (rule
  (alias runtest)
  (deps subevent_instance_dropped.t.exe)
  (action (run ./subevent_instance_dropped.t.exe)))
+(rule
+ (alias runtest)
+ (deps SubeventInstanceDropped.vo)
+ (action (progn)))

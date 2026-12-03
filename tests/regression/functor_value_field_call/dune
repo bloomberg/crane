@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_value_field_call.cpp functor_value_field_call.h)
+ (deps FunctorValueFieldCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_value_field_call.cpp functor_value_field_call.h)))
+(rule
  (targets functor_value_field_call.t.exe)
- (deps FunctorValueFieldCall.vo functor_value_field_call.t.cpp (source_tree .))
+ (deps functor_value_field_call.t.cpp functor_value_field_call.cpp functor_value_field_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} functor_value_field_call.t.exe functor_value_field_call.t.cpp functor_value_field_call.cpp)))
 (rule
  (alias runtest)
  (deps functor_value_field_call.t.exe)
  (action (run ./functor_value_field_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorValueFieldCall.vo)
+ (action (progn)))

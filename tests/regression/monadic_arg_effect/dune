@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets monadic_arg_effect.cpp monadic_arg_effect.h)
+ (deps MonadicArgEffect.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} monadic_arg_effect.cpp monadic_arg_effect.h)))
+(rule
  (targets monadic_arg_effect.t.exe)
- (deps MonadicArgEffect.vo monadic_arg_effect.t.cpp (source_tree .))
+ (deps monadic_arg_effect.t.cpp monadic_arg_effect.cpp monadic_arg_effect.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} monadic_arg_effect.t.exe monadic_arg_effect.t.cpp monadic_arg_effect.cpp)))
 (rule
  (alias runtest)
  (deps monadic_arg_effect.t.exe)
  (action (run ./monadic_arg_effect.t.exe)))
+(rule
+ (alias runtest)
+ (deps MonadicArgEffect.vo)
+ (action (progn)))

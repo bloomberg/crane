@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rank1_polymorphic_definition.cpp rank1_polymorphic_definition.h)
+ (deps Rank1PolymorphicDefinition.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank1_polymorphic_definition.cpp rank1_polymorphic_definition.h)))
+(rule
  (targets rank1_polymorphic_definition.t.exe)
- (deps Rank1PolymorphicDefinition.vo rank1_polymorphic_definition.t.cpp (source_tree .))
+ (deps rank1_polymorphic_definition.t.cpp rank1_polymorphic_definition.cpp rank1_polymorphic_definition.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rank1_polymorphic_definition.t.exe rank1_polymorphic_definition.t.cpp rank1_polymorphic_definition.cpp)))
 (rule
  (alias runtest)
  (deps rank1_polymorphic_definition.t.exe)
  (action (run ./rank1_polymorphic_definition.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank1PolymorphicDefinition.vo)
+ (action (progn)))

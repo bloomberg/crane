@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets forall_list.cpp forall_list.h)
+ (deps ForallList.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} forall_list.cpp forall_list.h)))
+(rule
  (targets forall_list.t.exe)
- (deps ForallList.vo forall_list.t.cpp (source_tree .))
+ (deps forall_list.t.cpp forall_list.cpp forall_list.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} forall_list.t.exe forall_list.t.cpp forall_list.cpp)))
 (rule
  (alias runtest)
  (deps forall_list.t.exe)
  (action (run ./forall_list.t.exe)))
+(rule
+ (alias runtest)
+ (deps ForallList.vo)
+ (action (progn)))

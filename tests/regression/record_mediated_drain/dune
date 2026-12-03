@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_mediated_drain.cpp record_mediated_drain.h)
+ (deps RecordMediatedDrain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_mediated_drain.cpp record_mediated_drain.h)))
+(rule
  (targets record_mediated_drain.t.exe)
- (deps RecordMediatedDrain.vo record_mediated_drain.t.cpp (source_tree .))
+ (deps record_mediated_drain.t.cpp record_mediated_drain.cpp record_mediated_drain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_mediated_drain.t.exe record_mediated_drain.t.cpp record_mediated_drain.cpp)))
 (rule
  (alias runtest)
  (deps record_mediated_drain.t.exe)
  (action (run ./record_mediated_drain.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordMediatedDrain.vo)
+ (action (progn)))

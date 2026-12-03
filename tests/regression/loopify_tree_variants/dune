@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_tree_variants.cpp loopify_tree_variants.h)
+ (deps LoopifyTreeVariants.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_tree_variants.cpp loopify_tree_variants.h)))
+(rule
  (targets loopify_tree_variants.t.exe)
- (deps LoopifyTreeVariants.vo loopify_tree_variants.t.cpp (source_tree .))
+ (deps loopify_tree_variants.t.cpp loopify_tree_variants.cpp loopify_tree_variants.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_tree_variants.t.exe loopify_tree_variants.t.cpp loopify_tree_variants.cpp)))
 (rule
  (alias runtest)
  (deps loopify_tree_variants.t.exe)
  (action (run ./loopify_tree_variants.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyTreeVariants.vo)
+ (action (progn)))

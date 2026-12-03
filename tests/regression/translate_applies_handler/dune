@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets translate_applies_handler.cpp translate_applies_handler.h)
+ (deps TranslateAppliesHandler.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} translate_applies_handler.cpp translate_applies_handler.h)))
+(rule
  (targets translate_applies_handler.t.exe)
- (deps TranslateAppliesHandler.vo translate_applies_handler.t.cpp (source_tree .))
+ (deps translate_applies_handler.t.cpp translate_applies_handler.cpp translate_applies_handler.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} translate_applies_handler.t.exe translate_applies_handler.t.cpp translate_applies_handler.cpp)))
 (rule
  (alias runtest)
  (deps translate_applies_handler.t.exe)
  (action (run ./translate_applies_handler.t.exe)))
+(rule
+ (alias runtest)
+ (deps TranslateAppliesHandler.vo)
+ (action (progn)))

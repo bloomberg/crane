@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_nested_io.cpp effect_nested_io.h)
+ (deps EffectNestedIo.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_nested_io.cpp effect_nested_io.h)))
+(rule
  (targets effect_nested_io.t.exe)
- (deps EffectNestedIo.vo effect_nested_io.t.cpp (source_tree .))
+ (deps effect_nested_io.t.cpp effect_nested_io.cpp effect_nested_io.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} effect_nested_io.t.exe effect_nested_io.t.cpp effect_nested_io.cpp)))
 (rule
  (alias runtest)
  (deps effect_nested_io.t.exe)
  (action (run ./effect_nested_io.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectNestedIo.vo)
+ (action (progn)))

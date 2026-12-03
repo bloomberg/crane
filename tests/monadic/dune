@@ -7,4 +7,4 @@
  (synopsis "Tests for the rocq-crane plugin")
  (modules :standard)
  (theories Stdlib Crane ITree Equations ExtLib Paco)
- (flags (:standard -output-directory %{project_root}/tests/monadic)))
+ (flags (:standard -output-directory ../.extracted/tests/monadic)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_class_concept_scope.cpp nested_class_concept_scope.h)
+ (deps NestedClassConceptScope.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_class_concept_scope.cpp nested_class_concept_scope.h)))
+(rule
  (targets nested_class_concept_scope.t.exe)
- (deps NestedClassConceptScope.vo nested_class_concept_scope.t.cpp (source_tree .))
+ (deps nested_class_concept_scope.t.cpp nested_class_concept_scope.cpp nested_class_concept_scope.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_class_concept_scope.t.exe nested_class_concept_scope.t.cpp nested_class_concept_scope.cpp)))
 (rule
  (alias runtest)
  (deps nested_class_concept_scope.t.exe)
  (action (run ./nested_class_concept_scope.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedClassConceptScope.vo)
+ (action (progn)))

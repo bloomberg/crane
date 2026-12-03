@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets load_program_head_write.cpp load_program_head_write.h)
+ (deps LoadProgramHeadWrite.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} load_program_head_write.cpp load_program_head_write.h)))
+(rule
  (targets load_program_head_write.t.exe)
- (deps LoadProgramHeadWrite.vo load_program_head_write.t.cpp (source_tree .))
+ (deps load_program_head_write.t.cpp load_program_head_write.cpp load_program_head_write.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} load_program_head_write.t.exe load_program_head_write.t.cpp load_program_head_write.cpp)))
 (rule
  (alias runtest)
  (deps load_program_head_write.t.exe)
  (action (run ./load_program_head_write.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoadProgramHeadWrite.vo)
+ (action (progn)))

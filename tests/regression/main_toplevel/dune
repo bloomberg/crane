@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets main_toplevel.cpp main_toplevel.h)
+ (deps MainToplevel.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} main_toplevel.cpp main_toplevel.h)))
+(rule
  (targets main_toplevel.t.exe)
- (deps MainToplevel.vo main_toplevel.t.cpp (source_tree .))
+ (deps main_toplevel.t.cpp main_toplevel.cpp main_toplevel.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} main_toplevel.t.exe main_toplevel.t.cpp main_toplevel.cpp)))
 (rule
  (alias runtest)
  (deps main_toplevel.t.exe)
  (action (run ./main_toplevel.t.exe)))
+(rule
+ (alias runtest)
+ (deps MainToplevel.vo)
+ (action (progn)))

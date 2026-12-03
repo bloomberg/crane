@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cofix_thunk_dangling_capture.cpp cofix_thunk_dangling_capture.h)
+ (deps CofixThunkDanglingCapture.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cofix_thunk_dangling_capture.cpp cofix_thunk_dangling_capture.h)))
+(rule
  (targets cofix_thunk_dangling_capture.t.exe)
- (deps CofixThunkDanglingCapture.vo cofix_thunk_dangling_capture.t.cpp (source_tree .))
+ (deps cofix_thunk_dangling_capture.t.cpp cofix_thunk_dangling_capture.cpp cofix_thunk_dangling_capture.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cofix_thunk_dangling_capture.t.exe cofix_thunk_dangling_capture.t.cpp cofix_thunk_dangling_capture.cpp)))
 (rule
  (alias runtest)
  (deps cofix_thunk_dangling_capture.t.exe)
  (action (run ./cofix_thunk_dangling_capture.t.exe)))
+(rule
+ (alias runtest)
+ (deps CofixThunkDanglingCapture.vo)
+ (action (progn)))

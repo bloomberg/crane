@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_constraint_only_binder.cpp instance_constraint_only_binder.h)
+ (deps InstanceConstraintOnlyBinder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_constraint_only_binder.cpp instance_constraint_only_binder.h)))
+(rule
  (targets instance_constraint_only_binder.t.exe)
- (deps InstanceConstraintOnlyBinder.vo instance_constraint_only_binder.t.cpp (source_tree .))
+ (deps instance_constraint_only_binder.t.cpp instance_constraint_only_binder.cpp instance_constraint_only_binder.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instance_constraint_only_binder.t.exe instance_constraint_only_binder.t.cpp instance_constraint_only_binder.cpp)))
 (rule
  (alias runtest)
  (deps instance_constraint_only_binder.t.exe)
  (action (run ./instance_constraint_only_binder.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceConstraintOnlyBinder.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets where_clause.cpp where_clause.h)
+ (deps WhereClause.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} where_clause.cpp where_clause.h)))
+(rule
  (targets where_clause.t.exe)
- (deps WhereClause.vo where_clause.t.cpp (source_tree .))
+ (deps where_clause.t.cpp where_clause.cpp where_clause.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} where_clause.t.exe where_clause.t.cpp where_clause.cpp)))
 (rule
  (alias runtest)
  (deps where_clause.t.exe)
  (action (run ./where_clause.t.exe)))
+(rule
+ (alias runtest)
+ (deps WhereClause.vo)
+ (action (progn)))

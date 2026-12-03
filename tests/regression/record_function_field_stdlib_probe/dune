@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_function_field_stdlib_probe.cpp record_function_field_stdlib_probe.h)
+ (deps RecordFunctionFieldStdlibProbe.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_function_field_stdlib_probe.cpp record_function_field_stdlib_probe.h)))
+(rule
  (targets record_function_field_stdlib_probe.t.exe)
- (deps RecordFunctionFieldStdlibProbe.vo record_function_field_stdlib_probe.t.cpp (source_tree .))
+ (deps record_function_field_stdlib_probe.t.cpp record_function_field_stdlib_probe.cpp record_function_field_stdlib_probe.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_function_field_stdlib_probe.t.exe record_function_field_stdlib_probe.t.cpp record_function_field_stdlib_probe.cpp)))
 (rule
  (alias runtest)
  (deps record_function_field_stdlib_probe.t.exe)
  (action (run ./record_function_field_stdlib_probe.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordFunctionFieldStdlibProbe.vo)
+ (action (progn)))

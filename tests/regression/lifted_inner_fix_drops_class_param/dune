@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lifted_inner_fix_drops_class_param.cpp lifted_inner_fix_drops_class_param.h)
+ (deps LiftedInnerFixDropsClassParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lifted_inner_fix_drops_class_param.cpp lifted_inner_fix_drops_class_param.h)))
+(rule
  (targets lifted_inner_fix_drops_class_param.t.exe)
- (deps LiftedInnerFixDropsClassParam.vo lifted_inner_fix_drops_class_param.t.cpp (source_tree .))
+ (deps lifted_inner_fix_drops_class_param.t.cpp lifted_inner_fix_drops_class_param.cpp lifted_inner_fix_drops_class_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_inner_fix_drops_class_param.t.exe lifted_inner_fix_drops_class_param.t.cpp lifted_inner_fix_drops_class_param.cpp)))
 (rule
  (alias runtest)
  (deps lifted_inner_fix_drops_class_param.t.exe)
  (action (run ./lifted_inner_fix_drops_class_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps LiftedInnerFixDropsClassParam.vo)
+ (action (progn)))

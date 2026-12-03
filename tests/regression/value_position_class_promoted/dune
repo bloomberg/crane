@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets value_position_class_promoted.cpp value_position_class_promoted.h)
+ (deps ValuePositionClassPromoted.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} value_position_class_promoted.cpp value_position_class_promoted.h)))
+(rule
  (targets value_position_class_promoted.t.exe)
- (deps ValuePositionClassPromoted.vo value_position_class_promoted.t.cpp (source_tree .))
+ (deps value_position_class_promoted.t.cpp value_position_class_promoted.cpp value_position_class_promoted.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} value_position_class_promoted.t.exe value_position_class_promoted.t.cpp value_position_class_promoted.cpp)))
 (rule
  (alias runtest)
  (deps value_position_class_promoted.t.exe)
  (action (run ./value_position_class_promoted.t.exe)))
+(rule
+ (alias runtest)
+ (deps ValuePositionClassPromoted.vo)
+ (action (progn)))

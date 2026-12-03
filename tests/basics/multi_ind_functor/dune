@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets multi_ind_functor.cpp multi_ind_functor.h)
+ (deps MultiIndFunctor.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} multi_ind_functor.cpp multi_ind_functor.h)))
+(rule
  (targets multi_ind_functor.t.exe)
- (deps MultiIndFunctor.vo multi_ind_functor.t.cpp (source_tree .))
+ (deps multi_ind_functor.t.cpp multi_ind_functor.cpp multi_ind_functor.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} multi_ind_functor.t.exe multi_ind_functor.t.cpp multi_ind_functor.cpp)))
 (rule
  (alias runtest)
  (deps multi_ind_functor.t.exe)
  (action (run ./multi_ind_functor.t.exe)))
+(rule
+ (alias runtest)
+ (deps MultiIndFunctor.vo)
+ (action (progn)))

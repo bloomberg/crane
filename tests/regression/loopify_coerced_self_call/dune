@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_coerced_self_call.cpp loopify_coerced_self_call.h)
+ (deps LoopifyCoercedSelfCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_coerced_self_call.cpp loopify_coerced_self_call.h)))
+(rule
  (targets loopify_coerced_self_call.t.exe)
- (deps LoopifyCoercedSelfCall.vo loopify_coerced_self_call.t.cpp (source_tree .))
+ (deps loopify_coerced_self_call.t.cpp loopify_coerced_self_call.cpp loopify_coerced_self_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_coerced_self_call.t.exe loopify_coerced_self_call.t.cpp loopify_coerced_self_call.cpp)))
 (rule
  (alias runtest)
  (deps loopify_coerced_self_call.t.exe)
  (action (run ./loopify_coerced_self_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyCoercedSelfCall.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets mutual_st_frame_plan_binder.cpp mutual_st_frame_plan_binder.h)
+ (deps MutualStFramePlanBinder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mutual_st_frame_plan_binder.cpp mutual_st_frame_plan_binder.h)))
+(rule
  (targets mutual_st_frame_plan_binder.t.exe)
- (deps MutualStFramePlanBinder.vo mutual_st_frame_plan_binder.t.cpp (source_tree .))
+ (deps mutual_st_frame_plan_binder.t.cpp mutual_st_frame_plan_binder.cpp mutual_st_frame_plan_binder.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_st_frame_plan_binder.t.exe mutual_st_frame_plan_binder.t.cpp mutual_st_frame_plan_binder.cpp)))
 (rule
  (alias runtest)
  (deps mutual_st_frame_plan_binder.t.exe)
  (action (run ./mutual_st_frame_plan_binder.t.exe)))
+(rule
+ (alias runtest)
+ (deps MutualStFramePlanBinder.vo)
+ (action (progn)))

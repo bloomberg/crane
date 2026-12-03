@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_list_shapes.cpp reuse_list_shapes.h)
+ (deps ReuseListShapes.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_list_shapes.cpp reuse_list_shapes.h)))
+(rule
  (targets reuse_list_shapes.t.exe)
- (deps ReuseListShapes.vo reuse_list_shapes.t.cpp (source_tree .))
+ (deps reuse_list_shapes.t.cpp reuse_list_shapes.cpp reuse_list_shapes.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_list_shapes.t.exe reuse_list_shapes.t.cpp reuse_list_shapes.cpp)))
 (rule
  (alias runtest)
  (deps reuse_list_shapes.t.exe)
  (action (run ./reuse_list_shapes.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseListShapes.vo)
+ (action (progn)))

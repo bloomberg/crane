@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ram_write.cpp ram_write.h)
+ (deps RamWrite.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ram_write.cpp ram_write.h)))
+(rule
  (targets ram_write.t.exe)
- (deps RamWrite.vo ram_write.t.cpp (source_tree .))
+ (deps ram_write.t.cpp ram_write.cpp ram_write.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ram_write.t.exe ram_write.t.cpp ram_write.cpp)))
 (rule
  (alias runtest)
  (deps ram_write.t.exe)
  (action (run ./ram_write.t.exe)))
+(rule
+ (alias runtest)
+ (deps RamWrite.vo)
+ (action (progn)))

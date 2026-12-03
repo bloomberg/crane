@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_mutual_inline_temp.cpp loopify_mutual_inline_temp.h)
+ (deps LoopifyMutualInlineTemp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_mutual_inline_temp.cpp loopify_mutual_inline_temp.h)))
+(rule
  (targets loopify_mutual_inline_temp.t.exe)
- (deps LoopifyMutualInlineTemp.vo loopify_mutual_inline_temp.t.cpp (source_tree .))
+ (deps loopify_mutual_inline_temp.t.cpp loopify_mutual_inline_temp.cpp loopify_mutual_inline_temp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_mutual_inline_temp.t.exe loopify_mutual_inline_temp.t.cpp loopify_mutual_inline_temp.cpp)))
 (rule
  (alias runtest)
  (deps loopify_mutual_inline_temp.t.exe)
  (action (run ./loopify_mutual_inline_temp.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMutualInlineTemp.vo)
+ (action (progn)))

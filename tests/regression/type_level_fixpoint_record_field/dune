@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets type_level_fixpoint_record_field.cpp type_level_fixpoint_record_field.h)
+ (deps TypeLevelFixpointRecordField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} type_level_fixpoint_record_field.cpp type_level_fixpoint_record_field.h)))
+(rule
  (targets type_level_fixpoint_record_field.t.exe)
- (deps TypeLevelFixpointRecordField.vo type_level_fixpoint_record_field.t.cpp (source_tree .))
+ (deps type_level_fixpoint_record_field.t.cpp type_level_fixpoint_record_field.cpp type_level_fixpoint_record_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} type_level_fixpoint_record_field.t.exe type_level_fixpoint_record_field.t.cpp type_level_fixpoint_record_field.cpp)))
 (rule
  (alias runtest)
  (deps type_level_fixpoint_record_field.t.exe)
  (action (run ./type_level_fixpoint_record_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypeLevelFixpointRecordField.vo)
+ (action (progn)))

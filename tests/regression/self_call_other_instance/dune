@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets self_call_other_instance.cpp self_call_other_instance.h)
+ (deps SelfCallOtherInstance.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} self_call_other_instance.cpp self_call_other_instance.h)))
+(rule
  (targets self_call_other_instance.t.exe)
- (deps SelfCallOtherInstance.vo self_call_other_instance.t.cpp (source_tree .))
+ (deps self_call_other_instance.t.cpp self_call_other_instance.cpp self_call_other_instance.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} self_call_other_instance.t.exe self_call_other_instance.t.cpp self_call_other_instance.cpp)))
 (rule
  (alias runtest)
  (deps self_call_other_instance.t.exe)
  (action (run ./self_call_other_instance.t.exe)))
+(rule
+ (alias runtest)
+ (deps SelfCallOtherInstance.vo)
+ (action (progn)))

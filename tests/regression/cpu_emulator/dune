@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets cpu_emulator.cpp cpu_emulator.h)
+ (deps CpuEmulator.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} cpu_emulator.cpp cpu_emulator.h)))
+(rule
  (targets cpu_emulator.t.exe)
- (deps CpuEmulator.vo cpu_emulator.t.cpp (source_tree .))
+ (deps cpu_emulator.t.cpp cpu_emulator.cpp cpu_emulator.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} cpu_emulator.t.exe cpu_emulator.t.cpp cpu_emulator.cpp)))
 (rule
  (alias runtest)
  (deps cpu_emulator.t.exe)
  (action (run ./cpu_emulator.t.exe)))
+(rule
+ (alias runtest)
+ (deps CpuEmulator.vo)
+ (action (progn)))

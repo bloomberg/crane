@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets instruction_classifiers.cpp instruction_classifiers.h)
+ (deps InstructionClassifiers.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instruction_classifiers.cpp instruction_classifiers.h)))
+(rule
  (targets instruction_classifiers.t.exe)
- (deps InstructionClassifiers.vo instruction_classifiers.t.cpp (source_tree .))
+ (deps instruction_classifiers.t.cpp instruction_classifiers.cpp instruction_classifiers.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} instruction_classifiers.t.exe instruction_classifiers.t.cpp instruction_classifiers.cpp)))
 (rule
  (alias runtest)
  (deps instruction_classifiers.t.exe)
  (action (run ./instruction_classifiers.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstructionClassifiers.vo)
+ (action (progn)))

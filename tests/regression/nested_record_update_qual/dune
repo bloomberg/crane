@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_record_update_qual.cpp nested_record_update_qual.h)
+ (deps NestedRecordUpdateQual.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_record_update_qual.cpp nested_record_update_qual.h)))
+(rule
  (targets nested_record_update_qual.t.exe)
- (deps NestedRecordUpdateQual.vo nested_record_update_qual.t.cpp (source_tree .))
+ (deps nested_record_update_qual.t.cpp nested_record_update_qual.cpp nested_record_update_qual.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_record_update_qual.t.exe nested_record_update_qual.t.cpp nested_record_update_qual.cpp)))
 (rule
  (alias runtest)
  (deps nested_record_update_qual.t.exe)
  (action (run ./nested_record_update_qual.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedRecordUpdateQual.vo)
+ (action (progn)))

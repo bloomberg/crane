@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets Num.cpp Num.h NumDec.cpp NumDec.h NumOps.cpp NumOps.h SepExtCrossFileMethod.cpp SepExtCrossFileMethod.h)
+ (deps Num.vo NumDec.vo NumOps.vo SepExtCrossFileMethod.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Num.cpp Num.h NumDec.cpp NumDec.h NumOps.cpp NumOps.h SepExtCrossFileMethod.cpp SepExtCrossFileMethod.h)))
+(rule
  (targets sep_ext_cross_file_method.t.exe)
- (deps Num.vo NumOps.vo NumDec.vo SepExtCrossFileMethod.vo sep_ext_cross_file_method.t.cpp (source_tree .))
+ (deps sep_ext_cross_file_method.t.cpp Num.cpp Num.h NumDec.cpp NumDec.h NumOps.cpp NumOps.h SepExtCrossFileMethod.cpp SepExtCrossFileMethod.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_cross_file_method.t.exe sep_ext_cross_file_method.t.cpp Num.cpp NumOps.cpp NumDec.cpp SepExtCrossFileMethod.cpp)))
 (rule
  (alias runtest)
  (deps sep_ext_cross_file_method.t.exe)
  (action (run ./sep_ext_cross_file_method.t.exe)))
+(rule
+ (alias runtest)
+ (deps Num.vo NumDec.vo NumOps.vo SepExtCrossFileMethod.vo)
+ (action (progn)))

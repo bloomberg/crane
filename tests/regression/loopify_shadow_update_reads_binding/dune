@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_shadow_update_reads_binding.cpp loopify_shadow_update_reads_binding.h)
+ (deps LoopifyShadowUpdateReadsBinding.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_shadow_update_reads_binding.cpp loopify_shadow_update_reads_binding.h)))
+(rule
  (targets loopify_shadow_update_reads_binding.t.exe)
- (deps LoopifyShadowUpdateReadsBinding.vo loopify_shadow_update_reads_binding.t.cpp (source_tree .))
+ (deps loopify_shadow_update_reads_binding.t.cpp loopify_shadow_update_reads_binding.cpp loopify_shadow_update_reads_binding.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_shadow_update_reads_binding.t.exe loopify_shadow_update_reads_binding.t.cpp loopify_shadow_update_reads_binding.cpp)))
 (rule
  (alias runtest)
  (deps loopify_shadow_update_reads_binding.t.exe)
  (action (run ./loopify_shadow_update_reads_binding.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyShadowUpdateReadsBinding.vo)
+ (action (progn)))

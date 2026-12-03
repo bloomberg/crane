@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets prod_fst_projection.cpp prod_fst_projection.h)
+ (deps ProdFstProjection.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} prod_fst_projection.cpp prod_fst_projection.h)))
+(rule
  (targets prod_fst_projection.t.exe)
- (deps ProdFstProjection.vo prod_fst_projection.t.cpp (source_tree .))
+ (deps prod_fst_projection.t.cpp prod_fst_projection.cpp prod_fst_projection.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} prod_fst_projection.t.exe prod_fst_projection.t.cpp prod_fst_projection.cpp)))
 (rule
  (alias runtest)
  (deps prod_fst_projection.t.exe)
  (action (run ./prod_fst_projection.t.exe)))
+(rule
+ (alias runtest)
+ (deps ProdFstProjection.vo)
+ (action (progn)))

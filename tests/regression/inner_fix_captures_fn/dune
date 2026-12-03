@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets inner_fix_captures_fn.cpp inner_fix_captures_fn.h)
+ (deps InnerFixCapturesFn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inner_fix_captures_fn.cpp inner_fix_captures_fn.h)))
+(rule
  (targets inner_fix_captures_fn.t.exe)
- (deps InnerFixCapturesFn.vo inner_fix_captures_fn.t.cpp (source_tree .))
+ (deps inner_fix_captures_fn.t.cpp inner_fix_captures_fn.cpp inner_fix_captures_fn.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} inner_fix_captures_fn.t.exe inner_fix_captures_fn.t.cpp inner_fix_captures_fn.cpp)))
 (rule
  (alias runtest)
  (deps inner_fix_captures_fn.t.exe)
  (action (run ./inner_fix_captures_fn.t.exe)))
+(rule
+ (alias runtest)
+ (deps InnerFixCapturesFn.vo)
+ (action (progn)))

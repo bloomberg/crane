@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_tmc_library_inductive.cpp loopify_tmc_library_inductive.h)
+ (deps LoopifyTmcLibraryInductive.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_tmc_library_inductive.cpp loopify_tmc_library_inductive.h)))
+(rule
  (targets loopify_tmc_library_inductive.t.exe)
- (deps LoopifyTmcLibraryInductive.vo loopify_tmc_library_inductive.t.cpp (source_tree .))
+ (deps loopify_tmc_library_inductive.t.cpp loopify_tmc_library_inductive.cpp loopify_tmc_library_inductive.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_tmc_library_inductive.t.exe loopify_tmc_library_inductive.t.cpp loopify_tmc_library_inductive.cpp)))
 (rule
  (alias runtest)
  (deps loopify_tmc_library_inductive.t.exe)
  (action (run ./loopify_tmc_library_inductive.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyTmcLibraryInductive.vo)
+ (action (progn)))

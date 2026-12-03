@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets ctor_family_index_any.cpp ctor_family_index_any.h)
+ (deps CtorFamilyIndexAny.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ctor_family_index_any.cpp ctor_family_index_any.h)))
+(rule
  (targets ctor_family_index_any.t.exe)
- (deps CtorFamilyIndexAny.vo ctor_family_index_any.t.cpp (source_tree .))
+ (deps ctor_family_index_any.t.cpp ctor_family_index_any.cpp ctor_family_index_any.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} ctor_family_index_any.t.exe ctor_family_index_any.t.cpp ctor_family_index_any.cpp)))
 (rule
  (alias runtest)
  (deps ctor_family_index_any.t.exe)
  (action (run ./ctor_family_index_any.t.exe)))
+(rule
+ (alias runtest)
+ (deps CtorFamilyIndexAny.vo)
+ (action (progn)))

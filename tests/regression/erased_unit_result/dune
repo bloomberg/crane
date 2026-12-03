@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets erased_unit_result.cpp erased_unit_result.h)
+ (deps ErasedUnitResult.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} erased_unit_result.cpp erased_unit_result.h)))
+(rule
  (targets erased_unit_result.t.exe)
- (deps ErasedUnitResult.vo erased_unit_result.t.cpp (source_tree .))
+ (deps erased_unit_result.t.cpp erased_unit_result.cpp erased_unit_result.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} erased_unit_result.t.exe erased_unit_result.t.cpp erased_unit_result.cpp)))
 (rule
  (alias runtest)
  (deps erased_unit_result.t.exe)
  (action (run ./erased_unit_result.t.exe)))
+(rule
+ (alias runtest)
+ (deps ErasedUnitResult.vo)
+ (action (progn)))

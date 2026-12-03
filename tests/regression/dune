@@ -14,4 +14,4 @@
    Crane
    Equations
    ITree ExtLib Paco)
- (flags (:standard -output-directory %{project_root}/tests/regression)))
+ (flags (:standard -output-directory ../.extracted/tests/regression)))

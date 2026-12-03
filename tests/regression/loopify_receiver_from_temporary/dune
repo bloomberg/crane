@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_receiver_from_temporary.cpp loopify_receiver_from_temporary.h)
+ (deps LoopifyReceiverFromTemporary.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_receiver_from_temporary.cpp loopify_receiver_from_temporary.h)))
+(rule
  (targets loopify_receiver_from_temporary.t.exe)
- (deps LoopifyReceiverFromTemporary.vo loopify_receiver_from_temporary.t.cpp (source_tree .))
+ (deps loopify_receiver_from_temporary.t.cpp loopify_receiver_from_temporary.cpp loopify_receiver_from_temporary.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_receiver_from_temporary.t.exe loopify_receiver_from_temporary.t.cpp loopify_receiver_from_temporary.cpp)))
 (rule
  (alias runtest)
  (deps loopify_receiver_from_temporary.t.exe)
  (action (run ./loopify_receiver_from_temporary.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyReceiverFromTemporary.vo)
+ (action (progn)))

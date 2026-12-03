@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets lazy_conversion_origin.cpp lazy_conversion_origin.h)
+ (deps LazyConversionOrigin.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lazy_conversion_origin.cpp lazy_conversion_origin.h)))
+(rule
  (targets lazy_conversion_origin.t.exe)
- (deps LazyConversionOrigin.vo lazy_conversion_origin.t.cpp (source_tree .))
+ (deps lazy_conversion_origin.t.cpp lazy_conversion_origin.cpp lazy_conversion_origin.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} lazy_conversion_origin.t.exe lazy_conversion_origin.t.cpp lazy_conversion_origin.cpp)))
 (rule
  (alias runtest)
  (deps lazy_conversion_origin.t.exe)
  (action (run ./lazy_conversion_origin.t.exe)))
+(rule
+ (alias runtest)
+ (deps LazyConversionOrigin.vo)
+ (action (progn)))

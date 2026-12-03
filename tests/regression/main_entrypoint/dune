@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets main_entrypoint.cpp main_entrypoint.h)
+ (deps MainEntrypoint.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} main_entrypoint.cpp main_entrypoint.h)))
+(rule
  (targets main_entrypoint.t.exe)
- (deps MainEntrypoint.vo main_entrypoint.t.cpp (source_tree .))
+ (deps main_entrypoint.t.cpp main_entrypoint.cpp main_entrypoint.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} main_entrypoint.t.exe main_entrypoint.t.cpp main_entrypoint.cpp)))
 (rule
  (alias runtest)
  (deps main_entrypoint.t.exe)
  (action (run ./main_entrypoint.t.exe)))
+(rule
+ (alias runtest)
+ (deps MainEntrypoint.vo)
+ (action (progn)))

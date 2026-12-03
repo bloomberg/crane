@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_closure_escape.cpp record_closure_escape.h)
+ (deps RecordClosureEscape.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_closure_escape.cpp record_closure_escape.h)))
+(rule
  (targets record_closure_escape.t.exe)
- (deps RecordClosureEscape.vo record_closure_escape.t.cpp (source_tree .))
+ (deps record_closure_escape.t.cpp record_closure_escape.cpp record_closure_escape.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_closure_escape.t.exe record_closure_escape.t.cpp record_closure_escape.cpp)))
 (rule
  (alias runtest)
  (deps record_closure_escape.t.exe)
  (action (run ./record_closure_escape.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordClosureEscape.vo)
+ (action (progn)))

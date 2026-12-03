@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tyarg_implicit_type_binder.cpp tyarg_implicit_type_binder.h)
+ (deps TyargImplicitTypeBinder.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tyarg_implicit_type_binder.cpp tyarg_implicit_type_binder.h)))
+(rule
  (targets tyarg_implicit_type_binder.t.exe)
- (deps TyargImplicitTypeBinder.vo tyarg_implicit_type_binder.t.cpp (source_tree .))
+ (deps tyarg_implicit_type_binder.t.cpp tyarg_implicit_type_binder.cpp tyarg_implicit_type_binder.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tyarg_implicit_type_binder.t.exe tyarg_implicit_type_binder.t.cpp tyarg_implicit_type_binder.cpp)))
 (rule
  (alias runtest)
  (deps tyarg_implicit_type_binder.t.exe)
  (action (run ./tyarg_implicit_type_binder.t.exe)))
+(rule
+ (alias runtest)
+ (deps TyargImplicitTypeBinder.vo)
+ (action (progn)))

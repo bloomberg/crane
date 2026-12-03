@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets deep_literal_nesting.cpp deep_literal_nesting.h)
+ (deps DeepLiteralNesting.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deep_literal_nesting.cpp deep_literal_nesting.h)))
+(rule
  (targets deep_literal_nesting.t.exe)
- (deps DeepLiteralNesting.vo deep_literal_nesting.t.cpp (source_tree .))
+ (deps deep_literal_nesting.t.cpp deep_literal_nesting.cpp deep_literal_nesting.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} deep_literal_nesting.t.exe deep_literal_nesting.t.cpp deep_literal_nesting.cpp)))
 (rule
  (alias runtest)
  (deps deep_literal_nesting.t.exe)
  (action (run ./deep_literal_nesting.t.exe)))
+(rule
+ (alias runtest)
+ (deps DeepLiteralNesting.vo)
+ (action (progn)))

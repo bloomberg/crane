@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_reuse_cursor_reads_field.cpp loopify_reuse_cursor_reads_field.h)
+ (deps LoopifyReuseCursorReadsField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_reuse_cursor_reads_field.cpp loopify_reuse_cursor_reads_field.h)))
+(rule
  (targets loopify_reuse_cursor_reads_field.t.exe)
- (deps LoopifyReuseCursorReadsField.vo loopify_reuse_cursor_reads_field.t.cpp (source_tree .))
+ (deps loopify_reuse_cursor_reads_field.t.cpp loopify_reuse_cursor_reads_field.cpp loopify_reuse_cursor_reads_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_reuse_cursor_reads_field.t.exe loopify_reuse_cursor_reads_field.t.cpp loopify_reuse_cursor_reads_field.cpp)))
 (rule
  (alias runtest)
  (deps loopify_reuse_cursor_reads_field.t.exe)
  (action (run ./loopify_reuse_cursor_reads_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyReuseCursorReadsField.vo)
+ (action (progn)))

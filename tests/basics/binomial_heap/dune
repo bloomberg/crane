@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets binomial_heap.cpp binomial_heap.h)
+ (deps BinomialHeap.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} binomial_heap.cpp binomial_heap.h)))
+(rule
  (targets binomial_heap.t.exe)
- (deps BinomialHeap.vo binomial_heap.t.cpp (source_tree .))
+ (deps binomial_heap.t.cpp binomial_heap.cpp binomial_heap.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} binomial_heap.t.exe binomial_heap.t.cpp binomial_heap.cpp)))
 (rule
  (alias runtest)
  (deps binomial_heap.t.exe)
  (action (run ./binomial_heap.t.exe)))
+(rule
+ (alias runtest)
+ (deps BinomialHeap.vo)
+ (action (progn)))

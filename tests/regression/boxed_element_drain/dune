@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets boxed_element_drain.cpp boxed_element_drain.h)
+ (deps BoxedElementDrain.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} boxed_element_drain.cpp boxed_element_drain.h)))
+(rule
  (targets boxed_element_drain.t.exe)
- (deps BoxedElementDrain.vo boxed_element_drain.t.cpp (source_tree .))
+ (deps boxed_element_drain.t.cpp boxed_element_drain.cpp boxed_element_drain.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_element_drain.t.exe boxed_element_drain.t.cpp boxed_element_drain.cpp)))
 (rule
  (alias runtest)
  (deps boxed_element_drain.t.exe)
  (action (run ./boxed_element_drain.t.exe)))
+(rule
+ (alias runtest)
+ (deps BoxedElementDrain.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets reuse_map_type_change.cpp reuse_map_type_change.h)
+ (deps ReuseMapTypeChange.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} reuse_map_type_change.cpp reuse_map_type_change.h)))
+(rule
  (targets reuse_map_type_change.t.exe)
- (deps ReuseMapTypeChange.vo reuse_map_type_change.t.cpp (source_tree .))
+ (deps reuse_map_type_change.t.cpp reuse_map_type_change.cpp reuse_map_type_change.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_map_type_change.t.exe reuse_map_type_change.t.cpp reuse_map_type_change.cpp)))
 (rule
  (alias runtest)
  (deps reuse_map_type_change.t.exe)
  (action (run ./reuse_map_type_change.t.exe)))
+(rule
+ (alias runtest)
+ (deps ReuseMapTypeChange.vo)
+ (action (progn)))

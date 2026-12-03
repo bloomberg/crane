@@ -1,6 +1,15 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets noloopify_method.cpp noloopify_method.h)
+ (deps NoloopifyMethod.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} noloopify_method.cpp noloopify_method.h)))
+(rule
  (targets noloopify_method.t.exe)
- (deps NoloopifyMethod.vo noloopify_method.t.cpp (source_tree .))
+ (deps noloopify_method.t.cpp noloopify_method.cpp noloopify_method.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} noloopify_method.t.exe noloopify_method.t.cpp noloopify_method.cpp)))
 (rule
@@ -10,3 +19,7 @@
   (progn
    (run ./noloopify_method.t.exe)
    (system "! grep -q 'Loopified size' noloopify_method.h"))))
+(rule
+ (alias runtest)
+ (deps NoloopifyMethod.vo)
+ (action (progn)))

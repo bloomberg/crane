@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets runtime_block_invariants.cpp runtime_block_invariants.h)
+ (deps RuntimeBlockInvariants.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} runtime_block_invariants.cpp runtime_block_invariants.h)))
+(rule
  (targets runtime_block_invariants.t.exe)
- (deps RuntimeBlockInvariants.vo runtime_block_invariants.t.cpp (source_tree .))
+ (deps runtime_block_invariants.t.cpp runtime_block_invariants.cpp runtime_block_invariants.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} runtime_block_invariants.t.exe runtime_block_invariants.t.cpp runtime_block_invariants.cpp)))
 (rule
  (alias runtest)
  (deps runtime_block_invariants.t.exe)
  (action (run ./runtime_block_invariants.t.exe)))
+(rule
+ (alias runtest)
+ (deps RuntimeBlockInvariants.vo)
+ (action (progn)))

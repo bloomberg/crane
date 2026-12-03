@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets block_template_types.cpp block_template_types.h)
+ (deps BlockTemplateTypes.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} block_template_types.cpp block_template_types.h)))
+(rule
  (targets block_template_types.t.exe)
- (deps BlockTemplateTypes.vo block_template_types.t.cpp (source_tree .))
+ (deps block_template_types.t.cpp block_template_types.cpp block_template_types.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} block_template_types.t.exe block_template_types.t.cpp block_template_types.cpp)))
 (rule
  (alias runtest)
  (deps block_template_types.t.exe)
  (action (run ./block_template_types.t.exe)))
+(rule
+ (alias runtest)
+ (deps BlockTemplateTypes.vo)
+ (action (progn)))

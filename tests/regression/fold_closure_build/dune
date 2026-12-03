@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fold_closure_build.cpp fold_closure_build.h)
+ (deps FoldClosureBuild.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fold_closure_build.cpp fold_closure_build.h)))
+(rule
  (targets fold_closure_build.t.exe)
- (deps FoldClosureBuild.vo fold_closure_build.t.cpp (source_tree .))
+ (deps fold_closure_build.t.cpp fold_closure_build.cpp fold_closure_build.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fold_closure_build.t.exe fold_closure_build.t.cpp fold_closure_build.cpp)))
 (rule
  (alias runtest)
  (deps fold_closure_build.t.exe)
  (action (run ./fold_closure_build.t.exe)))
+(rule
+ (alias runtest)
+ (deps FoldClosureBuild.vo)
+ (action (progn)))

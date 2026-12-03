@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_pair_fn_payload.cpp sigt_pair_fn_payload.h)
+ (deps SigtPairFnPayload.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_pair_fn_payload.cpp sigt_pair_fn_payload.h)))
+(rule
  (targets sigt_pair_fn_payload.t.exe)
- (deps SigtPairFnPayload.vo sigt_pair_fn_payload.t.cpp (source_tree .))
+ (deps sigt_pair_fn_payload.t.cpp sigt_pair_fn_payload.cpp sigt_pair_fn_payload.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_pair_fn_payload.t.exe sigt_pair_fn_payload.t.cpp sigt_pair_fn_payload.cpp)))
 (rule
  (alias runtest)
  (deps sigt_pair_fn_payload.t.exe)
  (action (run ./sigt_pair_fn_payload.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtPairFnPayload.vo)
+ (action (progn)))

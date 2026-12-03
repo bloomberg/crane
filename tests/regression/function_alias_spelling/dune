@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets function_alias_spelling.cpp function_alias_spelling.h)
+ (deps FunctionAliasSpelling.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} function_alias_spelling.cpp function_alias_spelling.h)))
+(rule
  (targets function_alias_spelling.t.exe)
- (deps FunctionAliasSpelling.vo function_alias_spelling.t.cpp (source_tree .))
+ (deps function_alias_spelling.t.cpp function_alias_spelling.cpp function_alias_spelling.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} function_alias_spelling.t.exe function_alias_spelling.t.cpp function_alias_spelling.cpp)))
 (rule
  (alias runtest)
  (deps function_alias_spelling.t.exe)
  (action (run ./function_alias_spelling.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctionAliasSpelling.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_local_cofix.cpp loopify_local_cofix.h)
+ (deps LoopifyLocalCofix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_local_cofix.cpp loopify_local_cofix.h)))
+(rule
  (targets loopify_local_cofix.t.exe)
- (deps LoopifyLocalCofix.vo loopify_local_cofix.t.cpp (source_tree .))
+ (deps loopify_local_cofix.t.cpp loopify_local_cofix.cpp loopify_local_cofix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_local_cofix.t.exe loopify_local_cofix.t.cpp loopify_local_cofix.cpp)))
 (rule
  (alias runtest)
  (deps loopify_local_cofix.t.exe)
  (action (run ./loopify_local_cofix.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyLocalCofix.vo)
+ (action (progn)))

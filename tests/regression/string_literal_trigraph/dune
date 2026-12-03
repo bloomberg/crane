@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets string_literal_trigraph.cpp string_literal_trigraph.h)
+ (deps StringLiteralTrigraph.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} string_literal_trigraph.cpp string_literal_trigraph.h)))
+(rule
  (targets string_literal_trigraph.t.exe)
- (deps StringLiteralTrigraph.vo string_literal_trigraph.t.cpp (source_tree .))
+ (deps string_literal_trigraph.t.cpp string_literal_trigraph.cpp string_literal_trigraph.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} string_literal_trigraph.t.exe string_literal_trigraph.t.cpp string_literal_trigraph.cpp)))
 (rule
  (alias runtest)
  (deps string_literal_trigraph.t.exe)
  (action (run ./string_literal_trigraph.t.exe)))
+(rule
+ (alias runtest)
+ (deps StringLiteralTrigraph.vo)
+ (action (progn)))

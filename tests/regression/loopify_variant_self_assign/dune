@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_variant_self_assign.cpp loopify_variant_self_assign.h)
+ (deps LoopifyVariantSelfAssign.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_variant_self_assign.cpp loopify_variant_self_assign.h)))
+(rule
  (targets loopify_variant_self_assign.t.exe)
- (deps LoopifyVariantSelfAssign.vo loopify_variant_self_assign.t.cpp (source_tree .))
+ (deps loopify_variant_self_assign.t.cpp loopify_variant_self_assign.cpp loopify_variant_self_assign.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_variant_self_assign.t.exe loopify_variant_self_assign.t.cpp loopify_variant_self_assign.cpp)))
 (rule
  (alias runtest)
  (deps loopify_variant_self_assign.t.exe)
  (action (run ./loopify_variant_self_assign.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyVariantSelfAssign.vo)
+ (action (progn)))

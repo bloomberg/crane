@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets poly_instance_curried_fn.cpp poly_instance_curried_fn.h)
+ (deps PolyInstanceCurriedFn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} poly_instance_curried_fn.cpp poly_instance_curried_fn.h)))
+(rule
  (targets poly_instance_curried_fn.t.exe)
- (deps PolyInstanceCurriedFn.vo poly_instance_curried_fn.t.cpp (source_tree .))
+ (deps poly_instance_curried_fn.t.cpp poly_instance_curried_fn.cpp poly_instance_curried_fn.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} poly_instance_curried_fn.t.exe poly_instance_curried_fn.t.cpp poly_instance_curried_fn.cpp)))
 (rule
  (alias runtest)
  (deps poly_instance_curried_fn.t.exe)
  (action (run ./poly_instance_curried_fn.t.exe)))
+(rule
+ (alias runtest)
+ (deps PolyInstanceCurriedFn.vo)
+ (action (progn)))

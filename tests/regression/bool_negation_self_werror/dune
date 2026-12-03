@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets bool_negation_self_werror.cpp bool_negation_self_werror.h)
+ (deps BoolNegationSelfWerror.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bool_negation_self_werror.cpp bool_negation_self_werror.h)))
+(rule
  (targets bool_negation_self_werror.t.exe)
- (deps BoolNegationSelfWerror.vo bool_negation_self_werror.t.cpp (source_tree .))
+ (deps bool_negation_self_werror.t.cpp bool_negation_self_werror.cpp bool_negation_self_werror.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} bool_negation_self_werror.t.exe bool_negation_self_werror.t.cpp bool_negation_self_werror.cpp)))
 (rule
  (alias runtest)
  (deps bool_negation_self_werror.t.exe)
  (action (run ./bool_negation_self_werror.t.exe)))
+(rule
+ (alias runtest)
+ (deps BoolNegationSelfWerror.vo)
+ (action (progn)))

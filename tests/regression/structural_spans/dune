@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets structural_spans.cpp structural_spans.h)
+ (deps StructuralSpans.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} structural_spans.cpp structural_spans.h)))
+(rule
  (targets structural_spans.t.exe)
- (deps StructuralSpans.vo structural_spans.t.cpp (source_tree .))
+ (deps structural_spans.t.cpp structural_spans.cpp structural_spans.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} structural_spans.t.exe structural_spans.t.cpp structural_spans.cpp)))
 (rule
  (alias runtest)
  (deps structural_spans.t.exe)
  (action (run ./structural_spans.t.exe)))
+(rule
+ (alias runtest)
+ (deps StructuralSpans.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets disassemble_ops.cpp disassemble_ops.h)
+ (deps DisassembleOps.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} disassemble_ops.cpp disassemble_ops.h)))
+(rule
  (targets disassemble_ops.t.exe)
- (deps DisassembleOps.vo disassemble_ops.t.cpp (source_tree .))
+ (deps disassemble_ops.t.cpp disassemble_ops.cpp disassemble_ops.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} disassemble_ops.t.exe disassemble_ops.t.cpp disassemble_ops.cpp)))
 (rule
  (alias runtest)
  (deps disassemble_ops.t.exe)
  (action (run ./disassemble_ops.t.exe)))
+(rule
+ (alias runtest)
+ (deps DisassembleOps.vo)
+ (action (progn)))

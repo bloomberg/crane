@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets n_gmp.cpp n_gmp.h)
+ (deps NGMPTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} n_gmp.cpp n_gmp.h)))
+(rule
  (targets n_gmp.t.exe)
- (deps NGMPTest.vo n_gmp.t.cpp (source_tree .))
+ (deps n_gmp.t.cpp n_gmp.cpp n_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
  (action
   (run %{project_root}/scripts/compile-gmp.sh %{project_root} n_gmp.t.exe n_gmp.t.cpp n_gmp.cpp)))
 (rule
  (alias runtest)
  (deps n_gmp.t.exe)
  (action (run ./n_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps NGMPTest.vo)
+ (action (progn)))

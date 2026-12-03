@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets prim_string_make_compare.cpp prim_string_make_compare.h)
+ (deps PrimStringMakeCompare.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} prim_string_make_compare.cpp prim_string_make_compare.h)))
+(rule
  (targets prim_string_make_compare.t.exe)
- (deps PrimStringMakeCompare.vo prim_string_make_compare.t.cpp (source_tree .))
+ (deps prim_string_make_compare.t.cpp prim_string_make_compare.cpp prim_string_make_compare.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} prim_string_make_compare.t.exe prim_string_make_compare.t.cpp prim_string_make_compare.cpp)))
 (rule
  (alias runtest)
  (deps prim_string_make_compare.t.exe)
  (action (run ./prim_string_make_compare.t.exe)))
+(rule
+ (alias runtest)
+ (deps PrimStringMakeCompare.vo)
+ (action (progn)))

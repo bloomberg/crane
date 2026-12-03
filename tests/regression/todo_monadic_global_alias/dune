@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets todo_monadic_global_alias.cpp todo_monadic_global_alias.h)
+ (deps TodoMonadicGlobalAlias.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} todo_monadic_global_alias.cpp todo_monadic_global_alias.h)))
+(rule
  (targets todo_monadic_global_alias.t.exe)
- (deps TodoMonadicGlobalAlias.vo todo_monadic_global_alias.t.cpp (source_tree .))
+ (deps todo_monadic_global_alias.t.cpp todo_monadic_global_alias.cpp todo_monadic_global_alias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} todo_monadic_global_alias.t.exe todo_monadic_global_alias.t.cpp todo_monadic_global_alias.cpp)))
 (rule
  (alias runtest)
  (deps todo_monadic_global_alias.t.exe)
  (action (run ./todo_monadic_global_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps TodoMonadicGlobalAlias.vo)
+ (action (progn)))

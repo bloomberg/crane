@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_mod.cpp nested_mod.h)
+ (deps NestedMod.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_mod.cpp nested_mod.h)))
+(rule
  (targets nested_mod.t.exe)
- (deps NestedMod.vo nested_mod.t.cpp (source_tree .))
+ (deps nested_mod.t.cpp nested_mod.cpp nested_mod.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_mod.t.exe nested_mod.t.cpp nested_mod.cpp)))
 (rule
  (alias runtest)
  (deps nested_mod.t.exe)
  (action (run ./nested_mod.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedMod.vo)
+ (action (progn)))

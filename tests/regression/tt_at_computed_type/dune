@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets tt_at_computed_type.cpp tt_at_computed_type.h)
+ (deps TtAtComputedType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tt_at_computed_type.cpp tt_at_computed_type.h)))
+(rule
  (targets tt_at_computed_type.t.exe)
- (deps TtAtComputedType.vo tt_at_computed_type.t.cpp (source_tree .))
+ (deps tt_at_computed_type.t.cpp tt_at_computed_type.cpp tt_at_computed_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} tt_at_computed_type.t.exe tt_at_computed_type.t.cpp tt_at_computed_type.cpp)))
 (rule
  (alias runtest)
  (deps tt_at_computed_type.t.exe)
  (action (run ./tt_at_computed_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps TtAtComputedType.vo)
+ (action (progn)))

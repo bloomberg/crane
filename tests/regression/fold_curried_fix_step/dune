@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fold_curried_fix_step.cpp fold_curried_fix_step.h)
+ (deps FoldCurriedFixStep.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fold_curried_fix_step.cpp fold_curried_fix_step.h)))
+(rule
  (targets fold_curried_fix_step.t.exe)
- (deps FoldCurriedFixStep.vo fold_curried_fix_step.t.cpp (source_tree .))
+ (deps fold_curried_fix_step.t.cpp fold_curried_fix_step.cpp fold_curried_fix_step.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fold_curried_fix_step.t.exe fold_curried_fix_step.t.cpp fold_curried_fix_step.cpp)))
 (rule
  (alias runtest)
  (deps fold_curried_fix_step.t.exe)
  (action (run ./fold_curried_fix_step.t.exe)))
+(rule
+ (alias runtest)
+ (deps FoldCurriedFixStep.vo)
+ (action (progn)))

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets frame_stack_bde.cpp frame_stack_bde.h)
+ (deps FrameStackBde.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} frame_stack_bde.cpp frame_stack_bde.h)))
+(rule
  (targets frame_stack_bde.t.exe)
- (deps FrameStackBde.vo frame_stack_bde.t.cpp (source_tree .))
+ (deps frame_stack_bde.t.cpp frame_stack_bde.cpp frame_stack_bde.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-bde.sh)
  (action
   (run %{project_root}/scripts/compile-bde.sh %{project_root} frame_stack_bde.t.exe frame_stack_bde.t.cpp frame_stack_bde.cpp)))
 (rule
  (alias runtest)
  (deps frame_stack_bde.t.exe)
  (action (run ./frame_stack_bde.t.exe)))
+(rule
+ (alias runtest)
+ (deps FrameStackBde.vo)
+ (action (progn)))

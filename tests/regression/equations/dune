@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets equations.cpp equations.h)
+ (deps Equations.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} equations.cpp equations.h)))
+(rule
  (targets equations.t.exe)
- (deps Equations.vo equations.t.cpp (source_tree .))
+ (deps equations.t.cpp equations.cpp equations.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} equations.t.exe equations.t.cpp equations.cpp)))
 (rule
  (alias runtest)
  (deps equations.t.exe)
  (action (run ./equations.t.exe)))
+(rule
+ (alias runtest)
+ (deps Equations.vo)
+ (action (progn)))

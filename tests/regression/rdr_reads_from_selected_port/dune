@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets rdr_reads_from_selected_port.cpp rdr_reads_from_selected_port.h)
+ (deps RdrReadsFromSelectedPort.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rdr_reads_from_selected_port.cpp rdr_reads_from_selected_port.h)))
+(rule
  (targets rdr_reads_from_selected_port.t.exe)
- (deps RdrReadsFromSelectedPort.vo rdr_reads_from_selected_port.t.cpp (source_tree .))
+ (deps rdr_reads_from_selected_port.t.cpp rdr_reads_from_selected_port.cpp rdr_reads_from_selected_port.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} rdr_reads_from_selected_port.t.exe rdr_reads_from_selected_port.t.cpp rdr_reads_from_selected_port.cpp)))
 (rule
  (alias runtest)
  (deps rdr_reads_from_selected_port.t.exe)
  (action (run ./rdr_reads_from_selected_port.t.exe)))
+(rule
+ (alias runtest)
+ (deps RdrReadsFromSelectedPort.vo)
+ (action (progn)))

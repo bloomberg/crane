@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_shared_ptr_field.cpp fix_shared_ptr_field.h)
+ (deps FixSharedPtrField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_shared_ptr_field.cpp fix_shared_ptr_field.h)))
+(rule
  (targets fix_shared_ptr_field.t.exe)
- (deps FixSharedPtrField.vo fix_shared_ptr_field.t.cpp (source_tree .))
+ (deps fix_shared_ptr_field.t.cpp fix_shared_ptr_field.cpp fix_shared_ptr_field.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} fix_shared_ptr_field.t.exe fix_shared_ptr_field.t.cpp fix_shared_ptr_field.cpp)))
 (rule
  (alias runtest)
  (deps fix_shared_ptr_field.t.exe)
  (action (run ./fix_shared_ptr_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixSharedPtrField.vo)
+ (action (progn)))

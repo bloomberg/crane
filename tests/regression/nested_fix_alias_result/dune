@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_fix_alias_result.cpp nested_fix_alias_result.h)
+ (deps NestedFixAliasResult.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_fix_alias_result.cpp nested_fix_alias_result.h)))
+(rule
  (targets nested_fix_alias_result.t.exe)
- (deps NestedFixAliasResult.vo nested_fix_alias_result.t.cpp (source_tree .))
+ (deps nested_fix_alias_result.t.cpp nested_fix_alias_result.cpp nested_fix_alias_result.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} nested_fix_alias_result.t.exe nested_fix_alias_result.t.cpp nested_fix_alias_result.cpp)))
 (rule
  (alias runtest)
  (deps nested_fix_alias_result.t.exe)
  (action (run ./nested_fix_alias_result.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedFixAliasResult.vo)
+ (action (progn)))

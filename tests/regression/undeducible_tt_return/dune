@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets undeducible_tt_return.cpp undeducible_tt_return.h)
+ (deps Handler.vo Sum.vo UndeducibleTtReturn.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} undeducible_tt_return.cpp undeducible_tt_return.h)))
+(rule
  (targets undeducible_tt_return.t.exe)
- (deps Handler.vo undeducible_tt_return.t.cpp (source_tree .))
+ (deps undeducible_tt_return.t.cpp undeducible_tt_return.cpp undeducible_tt_return.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} undeducible_tt_return.t.exe undeducible_tt_return.t.cpp undeducible_tt_return.cpp)))
 (rule
  (alias runtest)
  (deps undeducible_tt_return.t.exe)
  (action (run ./undeducible_tt_return.t.exe)))
+(rule
+ (alias runtest)
+ (deps Handler.vo Sum.vo UndeducibleTtReturn.vo)
+ (action (progn)))

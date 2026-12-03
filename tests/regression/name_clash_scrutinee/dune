@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets name_clash_scrutinee.cpp name_clash_scrutinee.h)
+ (deps NameClashScrutinee.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} name_clash_scrutinee.cpp name_clash_scrutinee.h)))
+(rule
  (targets name_clash_scrutinee.t.exe)
- (deps NameClashScrutinee.vo name_clash_scrutinee.t.cpp (source_tree .))
+ (deps name_clash_scrutinee.t.cpp name_clash_scrutinee.cpp name_clash_scrutinee.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} name_clash_scrutinee.t.exe name_clash_scrutinee.t.cpp name_clash_scrutinee.cpp)))
 (rule
  (alias runtest)
  (deps name_clash_scrutinee.t.exe)
  (action (run ./name_clash_scrutinee.t.exe)))
+(rule
+ (alias runtest)
+ (deps NameClashScrutinee.vo)
+ (action (progn)))

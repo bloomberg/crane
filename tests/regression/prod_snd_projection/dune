@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets prod_snd_projection.cpp prod_snd_projection.h)
+ (deps ProdSndProjection.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} prod_snd_projection.cpp prod_snd_projection.h)))
+(rule
  (targets prod_snd_projection.t.exe)
- (deps ProdSndProjection.vo prod_snd_projection.t.cpp (source_tree .))
+ (deps prod_snd_projection.t.cpp prod_snd_projection.cpp prod_snd_projection.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} prod_snd_projection.t.exe prod_snd_projection.t.cpp prod_snd_projection.cpp)))
 (rule
  (alias runtest)
  (deps prod_snd_projection.t.exe)
  (action (run ./prod_snd_projection.t.exe)))
+(rule
+ (alias runtest)
+ (deps ProdSndProjection.vo)
+ (action (progn)))

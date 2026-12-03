@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets record_field_patterns.cpp record_field_patterns.h)
+ (deps RecordFieldPatterns.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_field_patterns.cpp record_field_patterns.h)))
+(rule
  (targets record_field_patterns.t.exe)
- (deps RecordFieldPatterns.vo record_field_patterns.t.cpp (source_tree .))
+ (deps record_field_patterns.t.cpp record_field_patterns.cpp record_field_patterns.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} record_field_patterns.t.exe record_field_patterns.t.cpp record_field_patterns.cpp)))
 (rule
  (alias runtest)
  (deps record_field_patterns.t.exe)
  (action (run ./record_field_patterns.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordFieldPatterns.vo)
+ (action (progn)))

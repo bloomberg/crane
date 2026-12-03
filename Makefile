@@ -1,5 +1,9 @@
 .PHONY: build install clean test test-quick test-verbose test-sequential test-raw test-one test-one-verbose test-folder test-folder-verbose test-list check-headers check-doxygen loopify-compile-census theories plugin all extract format
 
+# A test's extracted C++ is moved out of the build by its collect rule; a .vo
+# restored from dune's cache did not extract, so builds here run uncached.
+export DUNE_CACHE := disabled
+
 # Default target: build plugin and theories only (not tests)
 build: plugin theories
 
@@ -14,25 +18,16 @@ all: extract
 # Builds all .vo files in a single dune invocation for maximum parallelism
 extract: build
 	@echo "Extracting all tests..."
-	@vo_targets=""; \
-	for vfile in tests/*/*/*.v; do \
-		if [ -f "$$vfile" ]; then \
-			vo_target=$$(echo "$$vfile" | sed 's/\.v$$/.vo/'); \
-			vo_targets="$$vo_targets $$vo_target"; \
-		fi; \
-	done; \
-	if [ -n "$$vo_targets" ]; then \
-		mkdir -p _build; \
-		dune build $$vo_targets 2> _build/extract-errors.log || true; \
-		n=$$(grep -c '^Error' _build/extract-errors.log || true); \
-		if [ "$$n" != 0 ]; then \
-			echo "Extraction: $$n errors, see _build/extract-errors.log"; \
-			grep -B1 '^Error' _build/extract-errors.log | grep '^File' || true; \
-			grep '^Error: Crane IR check' _build/extract-errors.log || true; \
-		fi; \
+	@mkdir -p _build; \
+	dune build @tests/extracted $$(ls tests/*/*/*.v | sed 's/\.v$$/.vo/') 2> _build/extract-errors.log || true; \
+	n=$$(grep -c '^Error' _build/extract-errors.log || true); \
+	if [ "$$n" != 0 ]; then \
+		echo "Extraction: $$n errors, see _build/extract-errors.log"; \
+		grep -B1 '^Error' _build/extract-errors.log | grep '^File' || true; \
+		grep '^Error: Crane IR check' _build/extract-errors.log || true; \
 	fi
+	@scripts/check-extracted.sh
 
-# Build just the plugin
 plugin:
 	dune build src
 

@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets coind_projection_borrow.cpp coind_projection_borrow.h)
+ (deps CoindProjectionBorrow.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} coind_projection_borrow.cpp coind_projection_borrow.h)))
+(rule
  (targets coind_projection_borrow.t.exe)
- (deps CoindProjectionBorrow.vo coind_projection_borrow.t.cpp (source_tree .))
+ (deps coind_projection_borrow.t.cpp coind_projection_borrow.cpp coind_projection_borrow.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} coind_projection_borrow.t.exe coind_projection_borrow.t.cpp coind_projection_borrow.cpp)))
 (rule
  (alias runtest)
  (deps coind_projection_borrow.t.exe)
  (action (run ./coind_projection_borrow.t.exe)))
+(rule
+ (alias runtest)
+ (deps CoindProjectionBorrow.vo)
+ (action (progn)))
