@@ -101,6 +101,23 @@ let rec split_struct ?(body_only = false) ?enclosing ~(names : GlobRef.t -> bool
     (Struct {s with fields}, List.rev !defs)
   | _ -> (d, [])
 
+(** [declared_only d] is [d] with the body of every member it declares and
+    defines out of line dropped: what writing [d] itself, rather than its
+    out-of-line definitions, names. *)
+let rec declared_only (d : decl) : decl =
+  match d with
+  | Template (tps, cstr, inner) -> Template (tps, cstr, declared_only inner)
+  | Namespace (r, decls) -> Namespace (r, List.map declared_only decls)
+  | Struct s ->
+    let declared ((f, vis, tag) as m : member) : member =
+      match f with
+      | Out_of_line_declaration (Method m) -> (Out_of_line_declaration (Method {m with body = []}), vis, tag)
+      | Out_of_line_declaration (Destructor _) -> (Out_of_line_declaration (Destructor []), vis, tag)
+      | _ -> m
+    in
+    Struct {s with fields = List.map declared s.fields}
+  | _ -> d
+
 (** [split_named ?body_only ~names decls] is [decls] with every member that
     names a global satisfying [names] left as a declaration, its definition
     written after all of them. *)

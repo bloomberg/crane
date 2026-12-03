@@ -260,15 +260,6 @@ struct Monad0 {
 
 template <typename A> using EOUP = Sum<Nat, A>;
 
-struct MemoryBytes {
-  template <Monad MonadI, typename A, typename B>
-  static typename MonadI::template m<List<B>> map_monad(
-      const std::type_identity_t<crane::fn<typename MonadI::template m<B>(A)>> &f,
-      const List<A> &l);
-  static Nat helper0(Nat n);
-  static EOUP<List<Nat>> bump_all(const List<Nat> &bs);
-};
-
 struct EOUP_Monad {
   template <typename A0> using m = Sum<Nat, A0>;
 
@@ -289,6 +280,15 @@ struct EOUP_Monad {
 };
 
 static_assert(Monad<EOUP_Monad>);
+
+struct MemoryBytes {
+  template <Monad MonadI, typename A, typename B>
+  static typename MonadI::template m<List<B>> map_monad(
+      const std::type_identity_t<crane::fn<typename MonadI::template m<B>(A)>> &f,
+      const List<A> &l);
+  static Nat helper0(Nat n);
+  static EOUP<List<Nat>> bump_all(const List<Nat> &bs);
+};
 
 struct InstanceHoistedOverQualified {
   static std::pair<Nat, EOUP<List<Nat>>> use(const List<Nat> &bs);

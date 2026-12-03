@@ -159,12 +159,14 @@ module Ir = struct
     decl [] d
 
   (** The structs and scoped enums [d] defines, each as its definition is
-      named. *)
+      named, and the struct whose member it defines out of line, which it
+      names as that struct's definition does. *)
   let rec defined_types (d : decl) =
     match d with
     | Template (_, _, inner) -> defined_types inner
     | Namespace (_, ds) -> List.concat_map defined_types ds
     | Struct s -> [Unit_plan.Cpp_resolution.Definition (Struct_definition, s.ref_)]
+    | Member_definition m -> [Unit_plan.Cpp_resolution.Definition (Struct_definition, m.owner)]
     | Enum e -> [Unit_plan.Cpp_resolution.Definition (Enum_definition, e.ref_)]
     | _ -> []
 

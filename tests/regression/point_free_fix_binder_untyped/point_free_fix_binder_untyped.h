@@ -260,6 +260,26 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+struct option_monad {
+  template <typename A0> using m = std::optional<A0>;
+
+  template <typename A0> static std::optional<A0> ret(A0 x) {
+    return std::make_optional<A0>(std::move(x));
+  }
+
+  template <typename A0, typename A1>
+  static std::optional<A1> bind(std::optional<A0> o,
+                                crane::fn<std::optional<A1>(A0)> f) {
+    if (o.has_value()) {
+      const A0 &x = *o;
+      return f(x);
+    }
+    return std::optional<A1>();
+  }
+};
+
+static_assert(Monad<option_monad>);
+
 struct Denote {
   template <Monad MonadI, typename A>
   static typename MonadI::template m<A> ret(const A &x);
@@ -281,26 +301,6 @@ struct Denote {
   static std::optional<Tree<typename ParamsI::base>>
   freeze(const Tree<typename ParamsI::base> &t);
 };
-
-struct option_monad {
-  template <typename A0> using m = std::optional<A0>;
-
-  template <typename A0> static std::optional<A0> ret(A0 x) {
-    return std::make_optional<A0>(std::move(x));
-  }
-
-  template <typename A0, typename A1>
-  static std::optional<A1> bind(std::optional<A0> o,
-                                crane::fn<std::optional<A1>(A0)> f) {
-    if (o.has_value()) {
-      const A0 &x = *o;
-      return f(x);
-    }
-    return std::optional<A1>();
-  }
-};
-
-static_assert(Monad<option_monad>);
 
 struct nat_params {
   using base = Nat;

@@ -1253,12 +1253,71 @@ let same_generated (a : generated) (b : generated) =
       List.equal Id.equal ids ids' && Id.Set.equal avoid avoid' && compare d d' = 0 )
     a b
 
+(** Whether the header writes [r] after the struct of the wrapper module
+    [module_], or inside it: a function or constant of the module, which is
+    a member of its struct, an inductive of the module written inside that
+    struct rather than merged with it, or one of [helpers], which follow
+    the struct.  Not a type alias or an instance of the module, which are
+    at namespace scope ({!Core_plan.Module_plan.is_global_scope_type}), nor
+    a function promoted to a method of some datatype, or a projection
+    written as a member of its record, which are written with that type. *)
+let written_with_wrapper cx ~module_ ~helpers r =
+  let u = Core_to_cpp.Lowering_state.unit_context cx in
+  List.exists (fun h -> Option.equal GlobRef.CanOrd.equal (Cpp_ir.Globrefs.declared h) (Some r)) helpers
+  || ModPath.equal (modpath_of_r r) module_
+     &&
+     match r with
+     | GlobRef.ConstRef _ ->
+       (not (Core_plan.Module_plan.is_global_scope_type u.modules r))
+       && is_registered_method r = None
+       && not (is_suppressed_projection ~higher_order:(Core_to_cpp.Lowering_state.is_higher_order_projection cx) r)
+     | GlobRef.IndRef _ | GlobRef.ConstructRef _ -> Unit_plan.Cpp_state.in_unmerged_wrapper u r
+     | GlobRef.VarRef _ -> false
+
+(** Whether the declarations [ds] of an instance lifted out of the wrapper
+    module [module_] name anything written inside or after the module's
+    struct ({!written_with_wrapper}).  The members a forward declaration
+    answers for -- a method's body, defined out of line -- are not asked:
+    only what the struct itself needs complete. *)
+let names_wrapper cx ~module_ ~helpers (ds : generated) =
+  let found = ref false in
+  List.iter
+    (fun (_, d) ->
+      match (d : Cpp_ir.Lowered.Decl.t) with
+      | Member_definition _ -> ()
+      | d ->
+        Cpp_ir.Globrefs.iter
+          (fun r -> if written_with_wrapper cx ~module_ ~helpers r then found := true)
+          (Member_hoist.declared_only d) )
+    ds;
+  !found
+
+(** An instance lifted out of the wrapper module [module_] is written ahead
+    of the module's struct, so that the module's functions can name its
+    members -- [static uint64_t f(const E<i::T> &x);] needs [i] complete,
+    which a forward declaration is not -- as an instance declared inside a
+    module is nested in the module's struct ahead of the functions after it.
+    A method whose body calls one of the module's functions, or a helper
+    lifted out of it, is then left as a declaration in the struct and
+    defined after the module's ({!Member_hoist.split_named}).  When even
+    that leaves the struct naming something written with the module, the
+    instance stays after the module's struct, whole: the struct writes
+    nothing out of line then. *)
+let ahead_of_wrapper cx ~module_ ~helpers (ds : generated) : generated =
+  let structs, defs =
+    Member_hoist.split_named ~body_only:true ~names:(written_with_wrapper cx ~module_ ~helpers) ds
+  in
+  if names_wrapper cx ~module_ ~helpers structs then ds else structs @ defs
+
+let precedes_wrapper cx ~module_ ~helpers ds = not (names_wrapper cx ~module_ ~helpers ds)
+
 (** [instance_entity r a t] is the instance [r], of body [a] and type [t],
     generated ({!instance_decls}) and recorded as the entity [r], with the
     helpers lifted out of its methods, which come before it.  It is
     generated ahead of the files, like a function ({!generated_once}), and
-    taken from there by the header. *)
-let instance_entity cx ~module_ r a t =
+    taken from there by the header.  [lifted] when the instance is lifted
+    out of a wrapper module's struct ({!ahead_of_wrapper}). *)
+let instance_entity ?(lifted = false) cx ~module_ r a t =
   let recorded, record = in_node_table instances_generated a in
   ahead_once cx ~module_
     ~what:(fun () -> Pp.(str "the instance " ++ GlobRef.print r))
@@ -1270,7 +1329,9 @@ let instance_entity cx ~module_ r a t =
       ignore (record_entity r (instance_ids r ds) helpers);
       (ds, helpers) )
     ~peek:(fun ((ds, _) as v) -> (ds, planned_claim v))
-    (fun () -> Core_to_cpp.Lowering_state.collecting_lifted cx (fun () -> instance_decls cx r a t))
+    (fun () ->
+      let ds, helpers = Core_to_cpp.Lowering_state.collecting_lifted cx (fun () -> instance_decls cx r a t) in
+      ((if lifted then ahead_of_wrapper cx ~module_ ~helpers ds else ds), helpers) )
 
 (** {2 The header's scope of a module} *)
 

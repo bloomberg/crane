@@ -85,6 +85,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+struct sized_pair {
+  static uint64_t size(std::pair<List<uint64_t>, List<bool>> p);
+};
+
+static_assert(Sized<sized_pair, std::pair<List<uint64_t>, List<bool>>>);
+
 template <typename T1> uint64_t sized_pair_crane_len(const List<T1> xs) {
   if (std::holds_alternative<typename List<T1>::Nil>(xs.v())) {
     return 0;
@@ -93,14 +99,10 @@ template <typename T1> uint64_t sized_pair_crane_len(const List<T1> xs) {
   return sized_pair_crane_len<T1>(*r) + 1;
 }
 
-struct sized_pair {
-  static uint64_t size(std::pair<List<uint64_t>, List<bool>> p) {
-    return sized_pair_crane_len(std::move(p.first)) +
-           sized_pair_crane_len(std::move(p.second));
-  }
-};
-
-static_assert(Sized<sized_pair, std::pair<List<uint64_t>, List<bool>>>);
+inline uint64_t sized_pair::size(std::pair<List<uint64_t>, List<bool>> p) {
+  return sized_pair_crane_len(std::move(p.first)) +
+         sized_pair_crane_len(std::move(p.second));
+}
 
 struct WrapperInstanceLiftedHelper {
   static inline const uint64_t use = sized_pair::size(std::make_pair(

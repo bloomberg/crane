@@ -166,6 +166,15 @@ public:
 /// One bucket: the entries whose keys share a bucket, at most one per key.
 template <typename K, typename A> using bucket = List<std::pair<K, A>>;
 
+/// A natural number is its own hash.
+struct hashable_nat {
+  static constexpr uint64_t hash(uint64_t n) { return n; }
+
+  static constexpr bool eqb(uint64_t n, uint64_t m) { return n == m; }
+};
+
+static_assert(Hashable<hashable_nat, uint64_t>);
+
 struct HashTableDefs {
   /// The bucket of @p k among @p n buckets; @p n is never `0`.
   template <typename HashableI, typename K>
@@ -191,15 +200,6 @@ struct HashTableDefs {
   /// The number of buckets of a table that `new` makes.
   static constexpr uint64_t default_capacity = 8;
 };
-
-/// A natural number is its own hash.
-struct hashable_nat {
-  static constexpr uint64_t hash(uint64_t n) { return n; }
-
-  static constexpr bool eqb(uint64_t n, uint64_t m) { return n == m; }
-};
-
-static_assert(Hashable<hashable_nat, uint64_t>);
 
 struct ST {
   /// The elements of @p arr below position @p i, in order, in front of @p acc:

@@ -199,12 +199,6 @@ struct Other {
       String::emptystring());
 };
 
-struct StringUtil {
-  [[gnu::used]] static inline const String banner = String::string0(
-      Ascii::ascii0(true, false, true, false, true, true, true, false),
-      String::emptystring());
-};
-
 struct showN {
   static String show(Nat) {
     return String::string0(
@@ -221,3 +215,9 @@ struct showN {
 };
 
 static_assert(Show<showN, Nat>);
+
+struct StringUtil {
+  [[gnu::used]] static inline const String banner = String::string0(
+      Ascii::ascii0(true, false, true, false, true, true, true, false),
+      String::emptystring());
+};

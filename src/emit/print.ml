@@ -3000,7 +3000,7 @@ and pp_leaf_decl ctx env (d : decl) =
         let own = declared_name ctx Type dm_owner in
         (own, nspace_wrapper_name ctx w.ref_ ^ "::" ^ own)
       | _ ->
-        let own = String.capitalize_ascii (declared_name ctx Type dm_owner) in
+        let own = Pp.string_of_ppcmds (struct_definition_name ctx dm_owner) in
         (own, own)
     in
     let sname = str sname in

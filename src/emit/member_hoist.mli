@@ -44,3 +44,8 @@ val split_named :
   names:(Names.GlobRef.t -> bool) ->
   ('a * Cpp_ir.Lowered.Decl.t) list ->
   ('a * Cpp_ir.Lowered.Decl.t) list * ('a * Cpp_ir.Lowered.Decl.t) list
+
+(** [declared_only d] is [d] with the body of each member it leaves as an
+    [Out_of_line_declaration] dropped: what writing [d] names, as opposed to
+    what the definitions written after it name. *)
+val declared_only : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

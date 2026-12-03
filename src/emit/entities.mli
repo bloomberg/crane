@@ -112,6 +112,14 @@ val instance_jobs : Names.GlobRef.t -> generated -> Cpp_passes.Unit_program.job 
 val instance_placed :
   Names.GlobRef.t -> generated -> Cpp_ir.Lowered.Decl.t list -> (Cpp_passes.Unit_program.id * Cpp_ir.Lowered.Decl.t) list
 
+(** [precedes_wrapper ~module_ ~helpers ds] is whether [ds], the
+    declarations of an instance lifted out of the wrapper module [module_]
+    ({!instance_entity}), with [helpers] lifted out of its methods, are
+    written ahead of the module's struct: all but the member definitions
+    among them, which follow it.  Otherwise they all follow it. *)
+val precedes_wrapper :
+  Core_to_cpp.Lowering_state.t -> module_:Names.ModPath.t -> helpers:Cpp_ir.Lowered.Decl.t list -> generated -> bool
+
 (** [concept_id r] is the id of the concept of the class [r]. *)
 val concept_id : Names.GlobRef.t -> Cpp_passes.Unit_program.id
 
@@ -414,8 +422,15 @@ val record_funs : fallback:Names.GlobRef.t -> Core_to_cpp.Lower_decl.generated_f
     ({!instance_decls}), recorded as the entity [r], with the helpers lifted
     out of its methods, which come before it.  Generated ahead of the files
     ({!generating_ahead}) and taken from there by the header; that it was
-    not is an anomaly.  [CRANE_CHECK_IR] regenerates and checks. *)
+    not is an anomaly.  [CRANE_CHECK_IR] regenerates and checks.
+
+    [lifted] when it is lifted out of the struct of the wrapper module
+    [module_]: then a method whose body names something written with the
+    module's struct is declared in the instance's struct and defined after
+    it, so that the struct can be written ahead of the module's
+    ({!precedes_wrapper}). *)
 val instance_entity :
+  ?lifted:bool ->
   Core_to_cpp.Lowering_state.t -> module_:Names.ModPath.t -> Names.GlobRef.t -> Core.Expr.t -> Core.Type.t -> generated
     * Cpp_ir.Lowered.Decl.t list
 

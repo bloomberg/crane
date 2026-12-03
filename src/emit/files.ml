@@ -1253,35 +1253,49 @@ let wrapper_element cx ~module_ se =
     @param func_sels   The [(label, structure_elem)] pairs from the wrapper
                        that contain function declarations ([Core.Decl.Value], [Core.Decl.Recursive_group]).
     @param mp          The wrapper module.
-    @return A quadruple [(specs, defs_pp, lifted_pp, lifted_specs_pp)] where
-            [specs] is the header pass's body of the module's struct, each
+    @return A quintuple [(specs, defs_pp, ahead_pp, lifted_pp, lifted_specs_pp)]
+            where [specs] is the header pass's body of the module's struct, each
             element's declarations a member of it, and nothing in the
             implementation, which writes no struct, [defs_pp] the
-            implementation-pass definition block, [lifted_pp] any top-level
+            implementation-pass definition block, [ahead_pp] the instance
+            structs written ahead of the module's struct, [lifted_pp] any top-level
             declarations that were lifted out of local function bodies during
             translation, and [lifted_specs_pp] the forward declarations of the
             functions among those, which are due before the struct rather than
             after it. *)
 let pp_wrapper_module_dual cx ~is_header ctx mp func_sels =
+  (* Each element's functions, what it lifts out to follow the struct, and
+     what it lifts out ahead of the struct. *)
   let process_sel (_l, se) =
     match wrapper_element cx ~module_:mp se with
-    | Wrapper_nothing -> ([], [])
-    | Wrapper_instance _ when not is_header -> ([], [])
+    | Wrapper_nothing -> ([], [], [])
+    | Wrapper_instance _ when not is_header -> ([], [], [])
     | Wrapper_instance (r, a, t) ->
       (* The helpers lifted out of its methods come first: the instance
-         struct calls them. *)
-      let ds, helpers = Entities.instance_entity cx ~module_:mp r a t in
-      ([], Entities.instance_placed r ds helpers)
+         struct calls them.  Its struct goes ahead of the module's when it
+         can ({!Entities.precedes_wrapper}), and the methods it defines out
+         of line follow the helpers. *)
+      let ds, helpers = Entities.instance_entity ~lifted:true cx ~module_:mp r a t in
+      let placed = Entities.instance_placed r ds helpers in
+      if Entities.precedes_wrapper cx ~module_:mp ~helpers ds then
+        let follows (_, (d : Cpp_ir.Lowered.Decl.t)) =
+          Option.has_some (Cpp_passes.Unit_program.helper d)
+          || match d with Member_definition _ -> true | _ -> false
+        in
+        let after, ahead = List.partition follows placed in
+        ([], after, ahead)
+      else ([], placed, [])
     | Wrapper_functions (fallback, generate) ->
       let gs = generate () in
       record_funs ~fallback gs;
       let lifted = List.concat_map (fun g -> g.lifted) gs in
       List.iter (dbg_lifted cx ~site:"wrapper-dterm" ~module_:mp) lifted;
-      (with_fallback fallback gs, Entities.helpers_placed lifted)
+      (with_fallback fallback gs, Entities.helpers_placed lifted, [])
   in
   let generated = List.map process_sel func_sels in
-  let all_results = file_views cx ~is_header (List.map fst generated) in
-  let all_lifted = List.concat_map snd generated in
+  let all_results = file_views cx ~is_header (List.map (fun (fs, _, _) -> fs) generated) in
+  let all_lifted = List.concat_map (fun (_, l, _) -> l) generated in
+  let all_ahead = List.concat_map (fun (_, _, l) -> l) generated in
   (* The declarations of its functions are members of its struct -- its
      own, or one an inductive of its name writes -- and everything else it
      writes is an element of it, all printed as the tree spells them. *)
@@ -1309,8 +1323,11 @@ let pp_wrapper_module_dual cx ~is_header ctx mp func_sels =
   in
   let lifted_pp = joined (fun (def, _) -> element (empty_env ()) def) lifted_split in
   let lifted_specs_pp = joined (element (empty_env ())) (List.filter_map snd lifted_split) in
+  let ahead_pp =
+    joined (fun h -> element (empty_env ()) (fst (lifted_views cx ~module_:mp h))) (if is_header then all_ahead else [])
+  in
   let elements = Cpp_ast.elements ~source:mp in
-  (specs, elements defs_pp, elements lifted_pp, elements lifted_specs_pp)
+  (specs, elements defs_pp, elements ahead_pp, elements lifted_pp, elements lifted_specs_pp)
 
 (** The analysis of the structure being rendered, as the backend's plans
     for the unit hold it ({!Unit_plan.Cpp_state.plans}).
@@ -1901,7 +1918,7 @@ let generate_ahead cx u ~prunable s =
           wrapper_functions := (fallback, generate ()) :: !wrapper_functions
         | Wrapper_instance (r, a, t) ->
           (* Lifted out of the wrapper whole, after its helpers. *)
-          let ds, hs = Entities.instance_entity cx ~module_ r a t in
+          let ds, hs = Entities.instance_entity ~lifted:true cx ~module_ r a t in
           later
             { Entities.nothing_ahead with
               entities = [Entities.entity r (Entities.instance_ids r ds) hs];
@@ -1950,7 +1967,7 @@ let generate_ahead cx u ~prunable s =
           match wrapper_element cx ~module_ se with
           | Wrapper_functions (_, generate) -> ignore (generate () : Core_to_cpp.Lower_decl.generated_fun list)
           | Wrapper_instance (r, a, t) ->
-            ignore (Entities.instance_entity cx ~module_ r a t : Entities.generated * Cpp_ir.Lowered.Decl.t list)
+            ignore (Entities.instance_entity ~lifted:true cx ~module_ r a t : Entities.generated * Cpp_ir.Lowered.Decl.t list)
           | Wrapper_nothing -> () )
         | Core.Module.Structure_item.Declaration d -> Entities.regenerate_ahead cx ~module_ d
         | _ -> ())
@@ -2090,7 +2107,7 @@ let plan_file_layout cx (u : Unit_plan.Context.t) s =
     match wrapper_element cx ~module_ se with
     | Wrapper_nothing -> []
     | Wrapper_instance (r, a, t) ->
-      let ds, helpers = Entities.instance_entity cx ~module_ r a t in
+      let ds, helpers = Entities.instance_entity ~lifted:true cx ~module_ r a t in
       Entities.instance_placed r ds helpers
     | Wrapper_functions (_, generate) ->
       Entities.helpers_placed (List.concat_map (fun (g : Core_to_cpp.Lower_decl.generated_fun) -> g.lifted) (generate ()))
@@ -2210,7 +2227,7 @@ let plan_ctor_aliases cx s =
       | Wrapper_nothing -> ()
       | Wrapper_instance (r, a, t) ->
         if header then
-          let ds, hs = Entities.instance_entity cx ~module_ r a t in
+          let ds, hs = Entities.instance_entity ~lifted:true cx ~module_ r a t in
           helpers at ~module_ (Entities.instance_placed r ds hs)
       | Wrapper_functions (fallback, generate) ->
         let gs = generate () in
@@ -3040,6 +3057,9 @@ let pp_wrapper_struct name specs =
     one of its own at the module's turn, or one of the same name around an
     inductive, as planned ({!file_layout}).
     [defs] are the out-of-line definitions, which follow the whole file.
+    [ahead] are the instance structs lifted out of the module that are
+    written in front of its struct, which its functions may name
+    ({!Entities.precedes_wrapper}).
     [lifted] is a declaration lifted out of the module -- an instance struct,
     whose concept argument is a type no module owns -- and is due at the
     module's own place in the topological order, because a later module's
@@ -3055,6 +3075,7 @@ module Wrapper_render = struct
     name : string;
     specs : Cpp_ast.body;
     defs : Cpp_ast.t;
+    ahead : Cpp_ast.t;
     lifted : Cpp_ast.t;
     lifted_specs : Cpp_ast.t;
   }
@@ -3515,7 +3536,7 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
             let func_sels = List.filter is_func_decl sel in
             let old_decls = !current_structure_decls in
             current_structure_decls := sel;
-            let p_specs, p_defs, p_lifted, p_lifted_specs =
+            let p_specs, p_defs, p_ahead, p_lifted, p_lifted_specs =
               pp_wrapper_module_dual cx ~is_header top mp func_sels
             in
             current_structure_decls := old_decls;
@@ -3532,6 +3553,7 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
                 Wrapper_render.name = name;
                 specs = p_specs;
                 defs = p_defs;
+                ahead = p_ahead;
                 lifted = p_lifted;
                 lifted_specs = p_lifted_specs;
               } )
@@ -3577,18 +3599,19 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
           (* A declaration lifted out of this module -- an instance struct -- is
              due at the same point, and for the same reason: a later module's
              constant may be initialised from it. *)
-          let lifted_pp =
+          let ahead_pp, lifted_pp =
             match List.find_opt (fun (w : Wrapper_render.t) -> ModPath.equal w.module_ mp) wrapper_parts with
-            | Some w -> w.lifted
-            | None -> Cpp_ast.empty
+            | Some w -> (w.ahead, w.lifted)
+            | None -> (Cpp_ast.empty, Cpp_ast.empty)
           in
           (* The wrapper struct and what was lifted out of it are elements of
              their own, assembled here rather than by [f]: an alias they spell
              goes in front of them, not in front of the whole section they end
              up in (see {!Cpp_ast.schedule}). *)
+          let ahead_pp = Cpp_ast.top_level ahead_pp in
           let wrapper_pp = Cpp_ast.top_level wrapper_pp in
           let lifted_pp = Cpp_ast.top_level lifted_pp in
-          (Cpp_ast.joined [type_pp; wrapper_pp; lifted_pp], moved_together [type_moved; wrapper_moved])
+          (Cpp_ast.joined [type_pp; ahead_pp; wrapper_pp; lifted_pp], moved_together [type_moved; wrapper_moved])
         | None ->
           (* Which children a name collision forces inside a wrapper struct is
              layout, decided by {!Core_plan.Structure} before any rendering began;

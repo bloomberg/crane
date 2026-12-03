@@ -241,7 +241,15 @@ template <typename ptr> struct St {
   List<ptr> mem;
 };
 
-template <Params ParamsI> struct StateV;
+template <Params ParamsI> struct StateV {
+  using ptr = typename ParamsI::ptr;
+  using state = St<typename ParamsI::ptr>;
+  static St<typename ParamsI::ptr> initial_state();
+
+  static Nat size_of(St<typename ParamsI::ptr> s) {
+    return std::move(s).mem.length();
+  }
+};
 
 struct IuMemImpl {
   template <Params ParamsI> static St<typename ParamsI::ptr> empty_st();
@@ -251,18 +259,10 @@ struct IuMemImpl {
   static memM<typename StateV<ParamsI>::state, Nat> get_size2();
 };
 
-template <Params ParamsI> struct StateV {
-  using ptr = typename ParamsI::ptr;
-  using state = St<typename ParamsI::ptr>;
-
-  static St<typename ParamsI::ptr> initial_state() {
-    return IuMemImpl::template empty_st<ParamsI>();
-  }
-
-  static Nat size_of(St<typename ParamsI::ptr> s) {
-    return std::move(s).mem.length();
-  }
-};
+template <Params ParamsI>
+St<typename ParamsI::ptr> StateV<ParamsI>::initial_state() {
+  return IuMemImpl::template empty_st<ParamsI>();
+}
 
 struct natParams {
   using ptr = Nat;

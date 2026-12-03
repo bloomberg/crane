@@ -124,6 +124,14 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+template <Monad MonadI> struct Functor_Monad {
+  template <typename A0> using m = typename MonadI::template m<A0>;
+  template <typename A0> using F = typename MonadI::template m<A0>;
+  static typename MonadI::template m<crane::obj>
+  fmap(crane::fn<crane::obj(crane::obj)> a0,
+       typename MonadI::template m<crane::obj> a1);
+};
+
 struct Monad0 {
   template <Monad MonadI, typename T>
   static typename MonadI::template m<T> ret(const T &x);
@@ -136,17 +144,13 @@ struct Monad0 {
         typename MonadI::template m<T> x);
 };
 
-template <Monad MonadI> struct Functor_Monad {
-  template <typename A0> using m = typename MonadI::template m<A0>;
-  template <typename A0> using F = typename MonadI::template m<A0>;
-
-  static typename MonadI::template m<crane::obj>
-  fmap(crane::fn<crane::obj(crane::obj)> a0,
-       typename MonadI::template m<crane::obj> a1) {
-    return Monad0::template liftM<MonadI, crane::obj, crane::obj>(a0,
-                                                                  std::move(a1));
-  }
-};
+template <Monad MonadI>
+typename MonadI::template m<crane::obj>
+Functor_Monad<MonadI>::fmap(crane::fn<crane::obj(crane::obj)> a0,
+                            typename MonadI::template m<crane::obj> a1) {
+  return Monad0::template liftM<MonadI, crane::obj, crane::obj>(a0,
+                                                                std::move(a1));
+}
 
 struct Monad_option {
   template <typename A0> using m = std::optional<A0>;

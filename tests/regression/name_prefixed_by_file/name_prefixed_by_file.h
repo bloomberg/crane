@@ -151,11 +151,6 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-struct EOU0 {
-  template <typename X>
-  static EOU<X> option_ub(const Nat &s, const std::optional<X> &x);
-};
-
 struct EOU_monad {
   template <typename A0> using m = EOU<A0>;
 
@@ -176,6 +171,11 @@ struct EOU_monad {
 };
 
 static_assert(Monad<EOU_monad>);
+
+struct EOU0 {
+  template <typename X>
+  static EOU<X> option_ub(const Nat &s, const std::optional<X> &x);
+};
 
 template <Monad MonadI, typename T>
 typename MonadI::template m<T> Monad0::ret(const T &x) {
