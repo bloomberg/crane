@@ -17452,3 +17452,14 @@
   (alias runtest)
   (deps st_loop_returns_array.t.exe)
   (action (run ./st_loop_returns_array.t.exe))))
+
+(subdir st_bind_conditional_in_unit_action
+ (rule
+  (targets st_bind_conditional_in_unit_action.t.exe)
+  (deps STBindConditionalInUnitAction.vo st_bind_conditional_in_unit_action.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} st_bind_conditional_in_unit_action.t.exe st_bind_conditional_in_unit_action.t.cpp st_bind_conditional_in_unit_action.cpp)))
+ (rule
+  (alias runtest)
+  (deps st_bind_conditional_in_unit_action.t.exe)
+  (action (run ./st_bind_conditional_in_unit_action.t.exe))))

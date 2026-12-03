@@ -3,7 +3,10 @@
     branches are a lambda declared [-> uint64_t] invoked in place, but its
     [Ret]s were lowered against the enclosing action's [void] result,
     [return;] (non-void block should return a value).  Pre-existing on
-    main.  Ephyra round 43.  Expected: [t] is 2. *)
+    main.  Ephyra round 43.
+
+    Fixed: a bind's action is lowered against its own result type.
+    Expected: [t] is 1 ([z] is 4, even). *)
 
 From Stdlib Require Import PrimString.
 From ITree Require Import ITree Events.Exception.

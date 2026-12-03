@@ -84,7 +84,18 @@ let gen_bind_stmts cx (slot : Slot.slot) env (k : Destination.t) (ast : Core.Exp
   else begin
     (* Sequential mode: desugar bind into sequential statements. *)
     let a_core, f = Base.Common.last_two (a1 :: a2 :: l) in
-    let action = Knot.gen_expr_typed cx (Slot.at ~ret ()) env a_core in
+    (* The action's [ret]s return its result, not the enclosing body's: a
+       conditional of two actions is a lambda invoked in place returning
+       it, though the body may return nothing. *)
+    let action_ret =
+      match action_result_ty with
+      | Some t when not (core_type_is_unit t) -> (
+        match Types.cpp_of_core cx env t with
+        | c when Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any c -> ret
+        | c -> Some c )
+      | _ -> ret
+    in
+    let action = Knot.gen_expr_typed cx (Slot.at ~ret:action_ret ()) env a_core in
     (* Run in place, the action yields its result: the monad's last type
        argument. *)
     let rec value_type (t : Core.Type.t) =
