@@ -25,13 +25,13 @@ struct ModuleLocalReturnType {
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    static P t_rect(F &&f, const t &t0) {
+    static P t_rect(F &&c, const t &t0) {
       const auto &[n] = t0;
-      return f(n);
+      return c(n);
     }
 
-    template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
-      return t_rect<P>(f, t0);
+    template <typename P, typename F> static P t_rec(F &&c, const t &t0) {
+      return t_rect<P>(c, t0);
     }
   };
 

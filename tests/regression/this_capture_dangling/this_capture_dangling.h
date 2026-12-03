@@ -164,11 +164,11 @@ struct ThisCaptureDangling {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -200,7 +200,7 @@ struct ThisCaptureDangling {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -220,7 +220,7 @@ struct ThisCaptureDangling {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -240,14 +240,14 @@ struct ThisCaptureDangling {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const tree &>
-  static P wrapper_rect(F &&f, const wrapper &w) {
+  static P wrapper_rect(F &&wrap, const wrapper &w) {
     const auto &[t] = w;
-    return f(t);
+    return wrap(t);
   }
 
   template <typename P, typename F>
-  static P wrapper_rec(F &&f, const wrapper &w) {
-    return wrapper_rect<P>(f, w);
+  static P wrapper_rec(F &&wrap, const wrapper &w) {
+    return wrapper_rect<P>(wrap, w);
   }
 
   /// test1: Call `ThisCaptureDangling::get_fn` on a temporary tree with sum=42.

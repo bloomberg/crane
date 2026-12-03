@@ -23,15 +23,15 @@ struct WrapperNestedRecursionNoDrain {
     // CREATORS
     static box<A> box0(A a0) { return {std::move(a0)}; }
 
-    template <typename T1, typename F> T1 box_rec(F &&f) const {
-      return this->template box_rect<T1>(f);
+    template <typename T1, typename F> T1 box_rec(F &&box0) const {
+      return this->template box_rect<T1>(box0);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &>
-    T1 box_rect(F &&f) const {
+    T1 box_rect(F &&box0) const {
       const auto &[a] = *this;
-      return f(a);
+      return box0(a);
     }
   };
 
@@ -118,19 +118,19 @@ struct WrapperNestedRecursionNoDrain {
     const variant_t &v() const { return v_; }
 
     template <typename P, typename F, typename G>
-    P rose_rec(F &&f, G &&f0) const {
-      return this->template rose_rect<P>(f, f0);
+    P rose_rec(F &&rLeaf, G &&rNode) const {
+      return this->template rose_rect<P>(rLeaf, rNode);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P rose_rect(F &&f, G &&f0) const {
+    P rose_rect(F &&rLeaf, G &&rNode) const {
       if (std::holds_alternative<RLeaf>(this->v())) {
         const auto &[n] = std::get<RLeaf>(this->v());
-        return f(n);
+        return rLeaf(n);
       } else {
         const auto &[b] = std::get<RNode>(this->v());
-        return f0(*b);
+        return rNode(*b);
       }
     }
   };

@@ -244,22 +244,22 @@ struct FamilyCallResultDeepShape {
   };
 
   template <typename P, typename F, typename G>
-  static P ty_rect(P f, F &&f0, G &&f1, const ty &t) {
+  static P ty_rect(P tNat, F &&tPair, G &&tList, const ty &t) {
     if (std::holds_alternative<ty::TNat>(t.v())) {
-      return f;
+      return tNat;
     } else if (std::holds_alternative<ty::TPair>(t.v())) {
       const auto &[t0, t1] = std::get<ty::TPair>(t.v());
-      return f0(*t0, ty_rect<P>(f, f0, f1, *t0), *t1,
-                ty_rect<P>(f, f0, f1, *t1));
+      return tPair(*t0, ty_rect<P>(tNat, tPair, tList, *t0), *t1,
+                   ty_rect<P>(tNat, tPair, tList, *t1));
     } else {
       const auto &[t0] = std::get<ty::TList>(t.v());
-      return f1(*t0, ty_rect<P>(std::move(f), f0, f1, *t0));
+      return tList(*t0, ty_rect<P>(std::move(tNat), tPair, tList, *t0));
     }
   }
 
   template <typename P, typename F, typename G>
-  static P ty_rec(P f, F &&f0, G &&f1, const ty &t) {
-    return ty_rect<P>(std::move(f), f0, f1, t);
+  static P ty_rec(P tNat, F &&tPair, G &&tList, const ty &t) {
+    return ty_rect<P>(std::move(tNat), tPair, tList, t);
   }
 
   using den = crane::obj;

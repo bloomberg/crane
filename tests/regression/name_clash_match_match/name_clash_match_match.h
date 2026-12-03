@@ -91,37 +91,38 @@ struct NameClashMatchMatch {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t) {
+  static P tree_rect(P leaf, F &&node, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
-      return f;
+      return leaf;
     }
     const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
+    return node(*t0, tree_rect<P>(leaf, node, *t0), n, *t1,
+                tree_rect<P>(leaf, node, *t1));
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t) {
-    return tree_rect<P>(std::move(f), f0, t);
+  static P tree_rec(P leaf, F &&node, const tree &t) {
+    return tree_rect<P>(std::move(leaf), node, t);
   }
 
   /// Returns a subtree based on a direction.
   enum class Dir { GOLEFT, GORIGHT };
 
-  template <typename P> static P dir_rect(P f, P f0, Dir d) {
+  template <typename P> static P dir_rect(P goLeft, P goRight, Dir d) {
     switch (d) {
     case Dir::GOLEFT: {
-      return f;
+      return goLeft;
     }
     case Dir::GORIGHT: {
-      return f0;
+      return goRight;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P dir_rec(P f, P f0, Dir d) {
-    return dir_rect<P>(std::move(f), std::move(f0), d);
+  template <typename P> static P dir_rec(P goLeft, P goRight, Dir d) {
+    return dir_rect<P>(std::move(goLeft), std::move(goRight), d);
   }
 
   static tree choose_subtree(Dir d, const tree &t);

@@ -431,19 +431,19 @@ struct ReuseListShapes {
   };
 
   template <typename P, typename F, typename G>
-  static P frames_rect(F &&f, G &&f0, const frames &f1) {
-    if (crane::holds_alternative<frames::Single>(f1.v())) {
-      const auto &[l] = crane::get<frames::Single>(f1.v());
-      return f(*l);
+  static P frames_rect(F &&single, G &&push, const frames &f) {
+    if (crane::holds_alternative<frames::Single>(f.v())) {
+      const auto &[l] = crane::get<frames::Single>(f.v());
+      return single(*l);
     } else {
-      const auto &[l, f2] = crane::get<frames::Push>(f1.v());
-      return f0(*l, *f2, frames_rect<P>(f, f0, *f2));
+      const auto &[l, f0] = crane::get<frames::Push>(f.v());
+      return push(*l, *f0, frames_rect<P>(single, push, *f0));
     }
   }
 
   template <typename P, typename F, typename G>
-  static P frames_rec(F &&f, G &&f0, const frames &f1) {
-    return frames_rect<P>(f, f0, f1);
+  static P frames_rec(F &&single, G &&push, const frames &f) {
+    return frames_rect<P>(single, push, f);
   }
 
   struct mem {

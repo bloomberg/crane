@@ -86,28 +86,29 @@ struct RecordErasedProofFieldsCase {
   enum class ItemKind { KINDA, KINDB, KINDC, KINDD, KINDE, KINDF, KINDG };
 
   template <typename P>
-  static P ItemKind_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, ItemKind i) {
+  static P ItemKind_rect(P kindA, P kindB, P kindC, P kindD, P kindE, P kindF,
+                         P kindG, ItemKind i) {
     switch (i) {
     case ItemKind::KINDA: {
-      return f;
+      return kindA;
     }
     case ItemKind::KINDB: {
-      return f0;
+      return kindB;
     }
     case ItemKind::KINDC: {
-      return f1;
+      return kindC;
     }
     case ItemKind::KINDD: {
-      return f2;
+      return kindD;
     }
     case ItemKind::KINDE: {
-      return f3;
+      return kindE;
     }
     case ItemKind::KINDF: {
-      return f4;
+      return kindF;
     }
     case ItemKind::KINDG: {
-      return f5;
+      return kindG;
     }
     default:
       std::unreachable();
@@ -115,10 +116,11 @@ struct RecordErasedProofFieldsCase {
   }
 
   template <typename P>
-  static P ItemKind_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, ItemKind i) {
-    return ItemKind_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                            std::move(f2), std::move(f3), std::move(f4),
-                            std::move(f5), i);
+  static P ItemKind_rec(P kindA, P kindB, P kindC, P kindD, P kindE, P kindF,
+                        P kindG, ItemKind i) {
+    return ItemKind_rect<P>(
+        std::move(kindA), std::move(kindB), std::move(kindC), std::move(kindD),
+        std::move(kindE), std::move(kindF), std::move(kindG), i);
   }
 
   struct StoredTag {
@@ -163,34 +165,35 @@ struct RecordErasedProofFieldsCase {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const ItemKind &> &&
              std::is_invocable_r_v<P, G &, const ItemKind &>
-  static P StoredTag_rect(F &&f, G &&f0, const StoredTag &s) {
+  static P StoredTag_rect(F &&tagPrimary, G &&tagSecondary,
+                          const StoredTag &s) {
     if (std::holds_alternative<StoredTag::TagPrimary>(s.v())) {
       const auto &[i] = std::get<StoredTag::TagPrimary>(s.v());
-      return f(i);
+      return tagPrimary(i);
     } else {
       const auto &[i] = std::get<StoredTag::TagSecondary>(s.v());
-      return f0(i);
+      return tagSecondary(i);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P StoredTag_rec(F &&f, G &&f0, const StoredTag &s) {
-    return StoredTag_rect<P>(f, f0, s);
+  static P StoredTag_rec(F &&tagPrimary, G &&tagSecondary, const StoredTag &s) {
+    return StoredTag_rect<P>(tagPrimary, tagSecondary, s);
   }
 
   enum class TraceBucket { BUCKETA, BUCKETB, BUCKETC };
 
   template <typename P>
-  static P TraceBucket_rect(P f, P f0, P f1, TraceBucket t) {
+  static P TraceBucket_rect(P bucketA, P bucketB, P bucketC, TraceBucket t) {
     switch (t) {
     case TraceBucket::BUCKETA: {
-      return f;
+      return bucketA;
     }
     case TraceBucket::BUCKETB: {
-      return f0;
+      return bucketB;
     }
     case TraceBucket::BUCKETC: {
-      return f1;
+      return bucketC;
     }
     default:
       std::unreachable();
@@ -198,8 +201,9 @@ struct RecordErasedProofFieldsCase {
   }
 
   template <typename P>
-  static P TraceBucket_rec(P f, P f0, P f1, TraceBucket t) {
-    return TraceBucket_rect<P>(std::move(f), std::move(f0), std::move(f1), t);
+  static P TraceBucket_rec(P bucketA, P bucketB, P bucketC, TraceBucket t) {
+    return TraceBucket_rect<P>(std::move(bucketA), std::move(bucketB),
+                               std::move(bucketC), t);
   }
 
   struct PrimaryRecord {

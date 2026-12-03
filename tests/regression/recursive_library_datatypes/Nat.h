@@ -15,6 +15,8 @@
 #include "Number.h"
 
 namespace Nat {
+struct NumberNotations {};
+
 /// This file is meant to be used as a whole module, without importing it,
 /// leading to qualified definitions (e.g. Nat.pred).
 using t = uint64_t;

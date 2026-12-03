@@ -1328,7 +1328,7 @@ template <Int I, OrderedType X> struct Raw {
   };
 
   template <typename T1, typename T2, typename F>
-  static T2 tree_rect(T2 f, F &&f0, const tree<T1> &t0) {
+  static T2 tree_rect(T2 leaf, F &&node0, const tree<T1> &t0) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *t0;
@@ -1337,7 +1337,7 @@ template <Int I, OrderedType X> struct Raw {
     struct _after_first_tree_rect {
       std::shared_ptr<tree<T1>> t1;
       typename X::t k;
-      T1 y;
+      T1 e;
       const tree<T1> *t2;
       typename I::t t3;
     };
@@ -1345,7 +1345,7 @@ template <Int I, OrderedType X> struct Raw {
     struct _after_second_tree_rect {
       std::shared_ptr<tree<T1>> t1;
       typename X::t k;
-      T1 y;
+      T1 e;
       const tree<T1> *t2;
       typename I::t t3;
       T2 tree_rect_result;
@@ -1362,37 +1362,37 @@ template <Int I, OrderedType X> struct Raw {
         const tree<T1> &t0 = *std::get<_call>(_popped).t0;
         _stack.pop_back();
         if (std::holds_alternative<typename tree<T1>::Leaf>(t0.v())) {
-          _result = f;
+          _result = leaf;
         } else {
-          const auto &[t1, k, y, t2, t3] =
+          const auto &[t1, k, e, t2, t3] =
               std::get<typename tree<T1>::Node>(t0.v());
-          _stack.emplace_back(_after_first_tree_rect{t1, k, y, t2.get(), t3});
+          _stack.emplace_back(_after_first_tree_rect{t1, k, e, t2.get(), t3});
           _stack.emplace_back(_call{t1.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
         const tree<T1> &t2 = *std::get<_after_first_tree_rect>(_popped).t2;
-        auto [t1, k, y, _, t3] =
+        auto [t1, k, e, _, t3] =
             std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
         _stack.emplace_back(
-            _after_second_tree_rect{std::move(t1), std::move(k), std::move(y),
+            _after_second_tree_rect{std::move(t1), std::move(k), std::move(e),
                                     &t2, std::move(t3), std::move(_result)});
         _stack.emplace_back(_call{&t2});
       } else {
         const tree<T1> &t2 = *std::get<_after_second_tree_rect>(_popped).t2;
-        auto [t1, k, y, _, t3, tree_rect_result] =
+        auto [t1, k, e, _, t3, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*t1, std::move(tree_rect_result), k, y, t2,
-                     std::move(_result), t3);
+        _result = node0(*t1, std::move(tree_rect_result), k, e, t2,
+                        std::move(_result), t3);
       }
     }
     return _result;
   }
 
   template <typename T1, typename T2, typename F>
-  static T2 tree_rec(T2 f, F &&f0, const tree<T1> &t0) {
-    return tree_rect<T1, T2>(std::move(f), f0, t0);
+  static T2 tree_rec(T2 leaf, F &&node0, const tree<T1> &t0) {
+    return tree_rect<T1, T2>(std::move(leaf), node0, t0);
   }
 
   template <typename T1> static typename I::t height(const tree<T1> &m) {
@@ -2085,7 +2085,7 @@ template <Int I, OrderedType X> struct Raw {
   };
 
   template <typename T1, typename T2, typename F>
-  static T2 enumeration_rect(T2 f, F &&f0, const enumeration<T1> &e) {
+  static T2 enumeration_rect(T2 end, F &&more, const enumeration<T1> &e) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const enumeration<T1> *e;
@@ -2108,7 +2108,7 @@ template <Int I, OrderedType X> struct Raw {
         const enumeration<T1> &e = *std::get<_call>(_popped).e;
         _stack.pop_back();
         if (std::holds_alternative<typename enumeration<T1>::End>(e.v())) {
-          _result = f;
+          _result = end;
         } else {
           const auto &[k, e0, t0, e1] =
               std::get<typename enumeration<T1>::More>(e.v());
@@ -2119,15 +2119,15 @@ template <Int I, OrderedType X> struct Raw {
         auto [k, e0, t0, e1] =
             std::move(std::get<_after_enumeration_rect>(_popped));
         _stack.pop_back();
-        _result = f0(k, e0, t0, *e1, std::move(_result));
+        _result = more(k, e0, t0, *e1, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename T1, typename T2, typename F>
-  static T2 enumeration_rec(T2 f, F &&f0, const enumeration<T1> &e) {
-    return enumeration_rect<T1, T2>(std::move(f), f0, e);
+  static T2 enumeration_rec(T2 end, F &&more, const enumeration<T1> &e) {
+    return enumeration_rect<T1, T2>(std::move(end), more, e);
   }
 
   /// `cons m e` adds the elements of tree @p m on the head of enumeration @p e.

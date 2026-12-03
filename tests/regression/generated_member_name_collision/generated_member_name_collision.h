@@ -33,15 +33,15 @@ struct GeneratedMemberNameCollision {
       return a + b0;
     }
 
-    template <typename P, typename F> P boxed_rec(F &&f) const {
-      return this->template boxed_rect<P>(f);
+    template <typename P, typename F> P boxed_rec(F &&box) const {
+      return this->template boxed_rect<P>(box);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
-    P boxed_rect(F &&f) const {
+    P boxed_rect(F &&box) const {
       const auto &[clone, v_mut] = *this;
-      return f(clone, v_mut);
+      return box(clone, v_mut);
     }
   };
 
@@ -60,15 +60,15 @@ struct GeneratedMemberNameCollision {
       return n;
     }
 
-    template <typename P, typename F> P clone_rec(F &&f) const {
-      return this->template clone_rect<P>(f);
+    template <typename P, typename F> P clone_rec(F &&dup) const {
+      return this->template clone_rect<P>(dup);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P clone_rect(F &&f) const {
+    P clone_rect(F &&dup) const {
       const auto &[n] = *this;
-      return f(n);
+      return dup(n);
     }
   };
 

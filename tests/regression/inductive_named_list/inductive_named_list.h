@@ -69,17 +69,17 @@ struct InductiveNamedList {
   };
 
   template <typename P, typename F>
-  static P List_rect(P f, F &&f0, const List_ &l) {
+  static P List_rect(P lNil, F &&lCons, const List_ &l) {
     if (std::holds_alternative<List_::LNil>(l.v())) {
-      return f;
+      return lNil;
     }
     const auto &[n, l0] = std::get<List_::LCons>(l.v());
-    return f0(n, *l0, List_rect<P>(std::move(f), f0, *l0));
+    return lCons(n, *l0, List_rect<P>(std::move(lNil), lCons, *l0));
   }
 
   template <typename P, typename F>
-  static P List_rec(P f, F &&f0, const List_ &l) {
-    return List_rect<P>(std::move(f), f0, l);
+  static P List_rec(P lNil, F &&lCons, const List_ &l) {
+    return List_rect<P>(std::move(lNil), lCons, l);
   }
 
   static uint64_t len(const List_ &l);

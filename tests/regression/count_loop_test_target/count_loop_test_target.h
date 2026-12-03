@@ -45,17 +45,17 @@ struct CountLoopTestTarget {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
-  static P instruction_rect(F &&f, P f0, const instruction &i) {
+  static P instruction_rect(F &&iSZ, P nOP, const instruction &i) {
     if (std::holds_alternative<instruction::NOP>(i.v())) {
-      return f0;
+      return nOP;
     }
     const auto &[n, n0] = std::get<instruction::ISZ>(i.v());
-    return f(n, n0);
+    return iSZ(n, n0);
   }
 
   template <typename P, typename F>
-  static P instruction_rec(F &&f, P f0, const instruction &i) {
-    return instruction_rect<P>(f, std::move(f0), i);
+  static P instruction_rec(F &&iSZ, P nOP, const instruction &i) {
+    return instruction_rect<P>(iSZ, std::move(nOP), i);
   }
 
   static instruction count_loop_test(uint64_t loop_addr);

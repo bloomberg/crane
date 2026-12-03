@@ -22,13 +22,13 @@ struct ModuleTypeNameClashProbe {
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const Bool_ &>
-    static P t_rect(F &&f, const t &t0) {
-      const auto &[b] = t0;
-      return f(b);
+    static P t_rect(F &&t0, const t &t1) {
+      const auto &[b] = t1;
+      return t0(b);
     }
 
-    template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
-      return t_rect<P>(f, t0);
+    template <typename P, typename F> static P t_rec(F &&t0, const t &t1) {
+      return t_rect<P>(t0, t1);
     }
   };
 
@@ -45,13 +45,13 @@ struct ModuleTypeNameClashProbe {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const Bool_ &>
-  static P M_rect(F &&f, const M &m) {
+  static P M_rect(F &&mkM, const M &m) {
     const auto &[b] = m;
-    return f(b);
+    return mkM(b);
   }
 
-  template <typename P, typename F> static P M_rec(F &&f, const M &m) {
-    return M_rect<P>(f, m);
+  template <typename P, typename F> static P M_rec(F &&mkM, const M &m) {
+    return M_rect<P>(mkM, m);
   }
 
   static constexpr Bool_ sample = Bool_::TRUE_;

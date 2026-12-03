@@ -160,18 +160,18 @@ struct SharedVariantBasic {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t) {
+  static P tree_rect(P leaf, F &&node, const tree &t) {
     if (crane::holds_alternative<tree::Leaf>(t.v())) {
-      return f;
+      return leaf;
     }
     const auto &[t2, n, n0, t3] = crane::get<tree::Node>(t.v());
-    return f0(*t2, tree_rect<P>(f, f0, *t2), n, n0, *t3,
-              tree_rect<P>(f, f0, *t3));
+    return node(*t2, tree_rect<P>(leaf, node, *t2), n, n0, *t3,
+                tree_rect<P>(leaf, node, *t3));
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t) {
-    return tree_rect<P>(std::move(f), f0, t);
+  static P tree_rec(P leaf, F &&node, const tree &t) {
+    return tree_rect<P>(std::move(leaf), node, t);
   }
 
   static tree insert(uint64_t k, uint64_t v, const tree &t);

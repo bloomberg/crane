@@ -56,19 +56,19 @@ struct IndParam {
     template <typename T1, typename F, typename G>
       requires std::is_invocable_r_v<T1, F &, const typename C::t &> &&
                std::is_invocable_r_v<T1, G &, const uint64_t &>
-    static T1 result_rect(F &&f, G &&f0, const result &r) {
+    static T1 result_rect(F &&ok, G &&err, const result &r) {
       if (std::holds_alternative<typename result::Ok>(r.v())) {
         const auto &[t0] = std::get<typename result::Ok>(r.v());
-        return f(t0);
+        return ok(t0);
       } else {
         const auto &[n] = std::get<typename result::Err>(r.v());
-        return f0(n);
+        return err(n);
       }
     }
 
     template <typename T1, typename F, typename G>
-    static T1 result_rec(F &&f, G &&f0, const result &r) {
-      return result_rect<T1>(f, f0, r);
+    static T1 result_rec(F &&ok, G &&err, const result &r) {
+      return result_rect<T1>(ok, err, r);
     }
 
     static result make_single(typename C::elem e) {
@@ -148,21 +148,21 @@ struct IndParam {
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
-    static P t_rect(P f, F &&f0, G &&f1, const t &t0) {
+    static P t_rect(P empty, F &&single, G &&pair, const t &t0) {
       if (std::holds_alternative<t::Empty>(t0.v())) {
-        return f;
+        return empty;
       } else if (std::holds_alternative<t::Single>(t0.v())) {
         const auto &[e] = std::get<t::Single>(t0.v());
-        return f0(e);
+        return single(e);
       } else {
         const auto &[e, e0] = std::get<t::Pair>(t0.v());
-        return f1(e, e0);
+        return pair(e, e0);
       }
     }
 
     template <typename P, typename F, typename G>
-    static P t_rec(P f, F &&f0, G &&f1, const t &t0) {
-      return t_rect<P>(std::move(f), f0, f1, t0);
+    static P t_rec(P empty, F &&single, G &&pair, const t &t0) {
+      return t_rect<P>(std::move(empty), single, pair, t0);
     }
 
     static uint64_t size(const t &c);

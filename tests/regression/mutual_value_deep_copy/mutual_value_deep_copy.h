@@ -164,25 +164,27 @@ struct MutualValueDeepCopy {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P a_rect(P f, F &&f0, const a &a0) {
+  template <typename P, typename F>
+  static P a_rect(P aEnd, F &&aNode, const a &a0) {
     if (std::holds_alternative<a::AEnd>(a0.v())) {
-      return f;
+      return aEnd;
     }
     const auto &[b0, b1] = std::get<a::ANode>(a0.v());
-    return f0(b0, *b1);
+    return aNode(b0, *b1);
   }
 
-  template <typename P, typename F> static P a_rec(P f, F &&f0, const a &a0) {
-    return a_rect<P>(std::move(f), f0, a0);
+  template <typename P, typename F>
+  static P a_rec(P aEnd, F &&aNode, const a &a0) {
+    return a_rect<P>(std::move(aEnd), aNode, a0);
   }
 
-  template <typename P, typename F> static P b_rect(F &&f, const b &b0) {
+  template <typename P, typename F> static P b_rect(F &&bNode, const b &b0) {
     const auto &[a0] = std::get<b::BNode>(b0.v());
-    return f(*a0);
+    return bNode(*a0);
   }
 
-  template <typename P, typename F> static P b_rec(F &&f, const b &b0) {
-    return b_rect<P>(f, b0);
+  template <typename P, typename F> static P b_rec(F &&bNode, const b &b0) {
+    return b_rect<P>(bNode, b0);
   }
 
   static bool reaches_end_a(const a &x);

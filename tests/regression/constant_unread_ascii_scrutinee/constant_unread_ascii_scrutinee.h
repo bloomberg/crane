@@ -240,19 +240,20 @@ struct ConstantUnreadAsciiScrutinee {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P term_rect(F &&f, G &&f0, const term &t0) {
+  static P term_rect(F &&lit, G &&add, const term &t0) {
     if (std::holds_alternative<term::Lit>(t0.v())) {
       const auto &[n] = std::get<term::Lit>(t0.v());
-      return f(n);
+      return lit(n);
     } else {
       const auto &[t1, t2] = std::get<term::Add>(t0.v());
-      return f0(*t1, term_rect<P>(f, f0, *t1), *t2, term_rect<P>(f, f0, *t2));
+      return add(*t1, term_rect<P>(lit, add, *t1), *t2,
+                 term_rect<P>(lit, add, *t2));
     }
   }
 
   template <typename P, typename F, typename G>
-  static P term_rec(F &&f, G &&f0, const term &t0) {
-    return term_rect<P>(f, f0, t0);
+  static P term_rec(F &&lit, G &&add, const term &t0) {
+    return term_rect<P>(lit, add, t0);
   }
 
   static inline const uint64_t t = []() {

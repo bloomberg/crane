@@ -147,23 +147,25 @@ struct DisassembleOps {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &>
-  static P instruction_rect(P f, P f0, F &&f1, G &&f2, const instruction &i) {
+  static P instruction_rect(P nOP, P nOP2, F &&lDM, G &&lDM2,
+                            const instruction &i) {
     if (std::holds_alternative<instruction::NOP>(i.v())) {
-      return f;
+      return nOP;
     } else if (std::holds_alternative<instruction::NOP2>(i.v())) {
-      return f0;
+      return nOP2;
     } else if (std::holds_alternative<instruction::LDM>(i.v())) {
       const auto &[n] = std::get<instruction::LDM>(i.v());
-      return f1(n);
+      return lDM(n);
     } else {
       const auto &[n] = std::get<instruction::LDM2>(i.v());
-      return f2(n);
+      return lDM2(n);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P instruction_rec(P f, P f0, F &&f1, G &&f2, const instruction &i) {
-    return instruction_rect<P>(std::move(f), std::move(f0), f1, f2, i);
+  static P instruction_rec(P nOP, P nOP2, F &&lDM, G &&lDM2,
+                           const instruction &i) {
+    return instruction_rect<P>(std::move(nOP), std::move(nOP2), lDM, lDM2, i);
   }
 
   static instruction decode1(uint64_t b1, uint64_t b2);

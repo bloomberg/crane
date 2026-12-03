@@ -150,22 +150,23 @@ struct JumpTargets {
     }
 
     template <typename P, typename F, typename G>
-    P instr_collection_rec(F &&f, G &&f0, P f1) const {
-      return this->template instr_collection_rect<P>(f, f0, std::move(f1));
+    P instr_collection_rec(F &&jUN_coll, G &&jMS_coll, P nOP_coll) const {
+      return this->template instr_collection_rect<P>(jUN_coll, jMS_coll,
+                                                     std::move(nOP_coll));
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P instr_collection_rect(F &&f, G &&f0, P f1) const {
+    P instr_collection_rect(F &&jUN_coll, G &&jMS_coll, P nOP_coll) const {
       if (std::holds_alternative<JUN_coll>(this->v())) {
         const auto &[n] = std::get<JUN_coll>(this->v());
-        return f(n);
+        return jUN_coll(n);
       } else if (std::holds_alternative<JMS_coll>(this->v())) {
         const auto &[n] = std::get<JMS_coll>(this->v());
-        return f0(n);
+        return jMS_coll(n);
       } else {
-        return f1;
+        return nOP_coll;
       }
     }
   };
@@ -235,22 +236,23 @@ struct JumpTargets {
     }
 
     template <typename P, typename F, typename G>
-    P instr_region_rec(F &&f, G &&f0, P f1) const {
-      return this->template instr_region_rect<P>(f, f0, std::move(f1));
+    P instr_region_rec(F &&jUN_reg, G &&jMS_reg, P nOP_reg) const {
+      return this->template instr_region_rect<P>(jUN_reg, jMS_reg,
+                                                 std::move(nOP_reg));
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P instr_region_rect(F &&f, G &&f0, P f1) const {
+    P instr_region_rect(F &&jUN_reg, G &&jMS_reg, P nOP_reg) const {
       if (std::holds_alternative<JUN_reg>(this->v())) {
         const auto &[n] = std::get<JUN_reg>(this->v());
-        return f(n);
+        return jUN_reg(n);
       } else if (std::holds_alternative<JMS_reg>(this->v())) {
         const auto &[n] = std::get<JMS_reg>(this->v());
-        return f0(n);
+        return jMS_reg(n);
       } else {
-        return f1;
+        return nOP_reg;
       }
     }
   };
@@ -318,22 +320,23 @@ struct JumpTargets {
     }
 
     template <typename P, typename F, typename G>
-    P instr_jms_rec(F &&f, G &&f0, P f1) const {
-      return this->template instr_jms_rect<P>(f, f0, std::move(f1));
+    P instr_jms_rec(F &&jUN_jms, G &&jMS_jms, P nOP_jms) const {
+      return this->template instr_jms_rect<P>(jUN_jms, jMS_jms,
+                                              std::move(nOP_jms));
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P instr_jms_rect(F &&f, G &&f0, P f1) const {
+    P instr_jms_rect(F &&jUN_jms, G &&jMS_jms, P nOP_jms) const {
       if (std::holds_alternative<JUN_jms>(this->v())) {
         const auto &[n] = std::get<JUN_jms>(this->v());
-        return f(n);
+        return jUN_jms(n);
       } else if (std::holds_alternative<JMS_jms>(this->v())) {
         const auto &[n] = std::get<JMS_jms>(this->v());
-        return f0(n);
+        return jMS_jms(n);
       } else {
-        return f1;
+        return nOP_jms;
       }
     }
   };
@@ -395,22 +398,23 @@ struct JumpTargets {
     }
 
     template <typename P, typename F, typename G>
-    P instr_jun_rec(F &&f, G &&f0, P f1) const {
-      return this->template instr_jun_rect<P>(f, f0, std::move(f1));
+    P instr_jun_rec(F &&jUN_jun, G &&jMS_jun, P nOP_jun) const {
+      return this->template instr_jun_rect<P>(jUN_jun, jMS_jun,
+                                              std::move(nOP_jun));
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P instr_jun_rect(F &&f, G &&f0, P f1) const {
+    P instr_jun_rect(F &&jUN_jun, G &&jMS_jun, P nOP_jun) const {
       if (std::holds_alternative<JUN_jun>(this->v())) {
         const auto &[n] = std::get<JUN_jun>(this->v());
-        return f(n);
+        return jUN_jun(n);
       } else if (std::holds_alternative<JMS_jun>(this->v())) {
         const auto &[n] = std::get<JMS_jun>(this->v());
-        return f0(n);
+        return jMS_jun(n);
       } else {
-        return f1;
+        return nOP_jun;
       }
     }
   };

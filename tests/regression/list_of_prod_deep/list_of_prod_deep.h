@@ -68,11 +68,11 @@ struct ListOfProdDeep {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F> T1 lst_rec(T1 f, F &&f0) const {
-      return this->template lst_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F> T1 lst_rec(T1 lnil0, F &&lcons0) const {
+      return this->template lst_rect<T1>(std::move(lnil0), lcons0);
     }
 
-    template <typename T1, typename F> T1 lst_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F> T1 lst_rect(T1 lnil0, F &&lcons0) const {
       const lst<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -81,7 +81,7 @@ struct ListOfProdDeep {
       };
 
       struct _after_lst_rect {
-        A y;
+        A a;
         std::shared_ptr<lst<A>> l0;
       };
 
@@ -95,16 +95,16 @@ struct ListOfProdDeep {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Lnil>(_self->v())) {
-            _result = f;
+            _result = lnil0;
           } else {
-            const auto &[y, l0] = std::get<Lcons>(_self->v());
-            _stack.emplace_back(_after_lst_rect{y, l0});
+            const auto &[a, l0] = std::get<Lcons>(_self->v());
+            _stack.emplace_back(_after_lst_rect{a, l0});
             _stack.emplace_back(_call{l0.get()});
           }
         } else {
-          auto [y, l0] = std::move(std::get<_after_lst_rect>(_popped));
+          auto [a, l0] = std::move(std::get<_after_lst_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *l0, std::move(_result));
+          _result = lcons0(a, *l0, std::move(_result));
         }
       }
       return _result;
@@ -194,13 +194,13 @@ struct ListOfProdDeep {
           std::make_pair(*this, k), lst<std::pair<t, uint64_t>>::lnil()));
     }
 
-    template <typename P, typename F> P t_rec(F &&f) const {
-      return this->template t_rect<P>(f);
+    template <typename P, typename F> P t_rec(F &&node0) const {
+      return this->template t_rect<P>(node0);
     }
 
-    template <typename P, typename F> P t_rect(F &&f) const {
+    template <typename P, typename F> P t_rect(F &&node0) const {
       const auto &[l] = std::get<Node>(this->v());
-      return f(*l);
+      return node0(*l);
     }
   };
 

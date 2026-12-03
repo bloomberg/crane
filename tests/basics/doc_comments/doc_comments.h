@@ -84,17 +84,17 @@ struct DocComments {
   };
 
   template <typename A, typename P, typename F>
-  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
+  static P mylist_rect(P mynil0, F &&mycons0, const mylist<A> &m) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
-      return f;
+      return mynil0;
     }
-    const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
-    return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
+    const auto &[a, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+    return mycons0(a, *m0, mylist_rect<A, P>(std::move(mynil0), mycons0, *m0));
   }
 
   template <typename A, typename P, typename F>
-  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
-    return mylist_rect<A, P>(std::move(f), f0, m);
+  static P mylist_rec(P mynil0, F &&mycons0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(mynil0), mycons0, m);
   }
 
   static uint64_t no_doc_comment(uint64_t x);
@@ -111,23 +111,25 @@ struct DocComments {
     BLUE ///< Blue color.
   };
 
-  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
+  template <typename P>
+  static P color_rect(P red0, P green0, P blue0, Color c) {
     switch (c) {
     case Color::RED: {
-      return f;
+      return red0;
     }
     case Color::GREEN: {
-      return f0;
+      return green0;
     }
     case Color::BLUE: {
-      return f1;
+      return blue0;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
-    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P red0, P green0, P blue0, Color c) {
+    return color_rect<P>(std::move(red0), std::move(green0), std::move(blue0),
+                         c);
   }
 };

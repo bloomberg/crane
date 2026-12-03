@@ -162,19 +162,19 @@ struct LocalTailLoopCallsBack {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P tree_rect(F &&f, G &&f0, const tree &t) {
+  static P tree_rect(F &&leaf, G &&node, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       const auto &[n] = std::get<tree::Leaf>(t.v());
-      return f(n);
+      return leaf(n);
     } else {
       const auto &[ts] = std::get<tree::Node>(t.v());
-      return f0(*ts);
+      return node(*ts);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P tree_rec(F &&f, G &&f0, const tree &t) {
-    return tree_rect<P>(f, f0, t);
+  static P tree_rec(F &&leaf, G &&node, const tree &t) {
+    return tree_rect<P>(leaf, node, t);
   }
 
   static std::optional<uint64_t> find(const tree &t, uint64_t k);

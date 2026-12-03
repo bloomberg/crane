@@ -13,21 +13,21 @@ struct CaseInsensitiveCollision {
   static constexpr uint64_t Foo = 2;
   enum class Bar { B1, B2 };
 
-  template <typename P> static P bar_rect(P f, P f0, Bar b) {
+  template <typename P> static P bar_rect(P b1, P b2, Bar b) {
     switch (b) {
     case Bar::B1: {
-      return f;
+      return b1;
     }
     case Bar::B2: {
-      return f0;
+      return b2;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P bar_rec(P f, P f0, Bar b) {
-    return bar_rect<P>(std::move(f), std::move(f0), b);
+  template <typename P> static P bar_rec(P b1, P b2, Bar b) {
+    return bar_rect<P>(std::move(b1), std::move(b2), b);
   }
 
   static uint64_t Bar0(Bar b);

@@ -15,24 +15,26 @@ struct TypeclassEnumEq {
   /// to a C++ `enum class`.
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
+  template <typename P>
+  static P color_rect(P red0, P green0, P blue0, Color c) {
     switch (c) {
     case Color::RED: {
-      return f;
+      return red0;
     }
     case Color::GREEN: {
-      return f0;
+      return green0;
     }
     case Color::BLUE: {
-      return f1;
+      return blue0;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
-    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P red0, P green0, P blue0, Color c) {
+    return color_rect<P>(std::move(red0), std::move(green0), std::move(blue0),
+                         c);
   }
 
   /// Returns `true` when @p x and @p y are the same colour.

@@ -26,15 +26,15 @@ struct NameMatchesModule {
         return n;
       }
 
-      template <typename P, typename F> P Inner_rec(F &&f) const {
-        return this->template Inner_rect<P>(f);
+      template <typename P, typename F> P Inner_rec(F &&i) const {
+        return this->template Inner_rect<P>(i);
       }
 
       template <typename P, typename F>
         requires std::is_invocable_r_v<P, F &, const uint64_t &>
-      P Inner_rect(F &&f) const {
+      P Inner_rect(F &&i) const {
         const auto &[n] = *this;
-        return f(n);
+        return i(n);
       }
     };
   };

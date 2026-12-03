@@ -94,11 +94,11 @@ struct DenFnResultNotCast {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F> P ty_rec(P f, F &&f0) const {
-      return this->template ty_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P ty_rec(P tNat, F &&tFun) const {
+      return this->template ty_rect<P>(std::move(tNat), tFun);
     }
 
-    template <typename P, typename F> P ty_rect(P f, F &&f0) const {
+    template <typename P, typename F> P ty_rect(P tNat, F &&tFun) const {
       const ty *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -128,7 +128,7 @@ struct DenFnResultNotCast {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<TNat>(_self->v())) {
-            _result = f;
+            _result = tNat;
           } else {
             const auto &[t0, t1] = std::get<TFun>(_self->v());
             _stack.emplace_back(_after_first_ty_rect{t0, t1.get()});
@@ -147,7 +147,8 @@ struct DenFnResultNotCast {
           auto [t0, _, ty_rect_result] =
               std::move(std::get<_after_second_ty_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*t0, std::move(ty_rect_result), t1, std::move(_result));
+          _result =
+              tFun(*t0, std::move(ty_rect_result), t1, std::move(_result));
         }
       }
       return _result;
@@ -186,13 +187,13 @@ struct DenFnResultNotCast {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const ty &, const den &>
-  static P val_rect(F &&f, const val &v) {
-    const auto &[t, d] = v;
-    return f(t, d);
+  static P val_rect(F &&v, const val &v0) {
+    const auto &[t, d] = v0;
+    return v(t, d);
   }
 
-  template <typename P, typename F> static P val_rec(F &&f, const val &v) {
-    return val_rect<P>(f, v);
+  template <typename P, typename F> static P val_rec(F &&v, const val &v0) {
+    return val_rect<P>(v, v0);
   }
 
   static inline const uint64_t result =

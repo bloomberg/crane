@@ -1197,6 +1197,20 @@ struct Pos {
   static unsigned int ldiff(unsigned int p, unsigned int q);
   /// `xor`.
   static unsigned int lxor(unsigned int p, unsigned int q);
+
+  template <typename A, typename F>
+  static A iter_op(F &&op, unsigned int p, A a) {
+    if (p == 1u) {
+      return a;
+    }
+    if (p % 2u != 0u) {
+      unsigned int p0 = (p - 1u) / 2u;
+      return op(a, iter_op<A>(op, p0, op(a, a)));
+    } else {
+      unsigned int p0 = p / 2u;
+      return iter_op<A>(op, p0, op(a, a));
+    }
+  }
 };
 
 /// Every definitions and early properties about positive numbers are placed in
@@ -1339,6 +1353,16 @@ struct N {
     }
     unsigned int p = n;
     return Pos::iter<A>(f0, x, p);
+  }
+
+  /// Iteration of an associative operator.
+  template <typename A, typename F>
+  static A iter_op(F &&op, A z, A x, unsigned int n) {
+    if (n == 0u) {
+      return z;
+    }
+    unsigned int p = n;
+    return Pos::iter_op<A>(op, p, std::move(x));
   }
 
   /// Conversion with a decimal representation for printing/parsing.
@@ -1627,18 +1651,18 @@ struct ModuleAliasTargetHandling {
         return n;
       }
 
-      template <typename P, typename F> P T_rec(P f0, F &&f1) const {
-        return this->template T_rect<P>(std::move(f0), f1);
+      template <typename P, typename F> P T_rec(P a, F &&b) const {
+        return this->template T_rect<P>(std::move(a), b);
       }
 
       template <typename P, typename F>
         requires std::is_invocable_r_v<P, F &, const uint64_t &>
-      P T_rect(P f0, F &&f1) const {
+      P T_rect(P a, F &&b) const {
         if (std::holds_alternative<A>(this->v())) {
-          return f0;
+          return a;
         }
         const auto &[n] = std::get<B>(this->v());
-        return f1(n);
+        return b(n);
       }
     };
   };

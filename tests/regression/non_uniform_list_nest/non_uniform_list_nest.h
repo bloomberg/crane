@@ -152,26 +152,19 @@ struct NonUniformListNest {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const crane::obj &>
-  static P n2_rect(F &&f, G &&f0, const n2 &n) {
+  static P n2_rect(F &&z2, G &&s2, const n2 &n) {
     if (std::holds_alternative<n2::Z2>(n.v())) {
-      const auto &[y] = std::get<n2::Z2>(n.v());
-      return crane_any_cast<P>(f(y));
+      const auto &[a] = std::get<n2::Z2>(n.v());
+      return crane_any_cast<P>(z2(a));
     } else {
       const auto &[n0] = std::get<n2::S2>(n.v());
-      return crane_any_cast<P>(f0(*n0, n2_rect<P>(f, f0, *n0)));
+      return crane_any_cast<P>(s2(*n0, n2_rect<P>(z2, s2, *n0)));
     }
   }
 
   template <typename P, typename F, typename G>
-    requires std::is_invocable_r_v<P, F &, const crane::obj &>
-  static P n2_rec(F &&f, G &&f0, const n2 &n) {
-    if (std::holds_alternative<n2::Z2>(n.v())) {
-      const auto &[y] = std::get<n2::Z2>(n.v());
-      return crane_any_cast<P>(f(y));
-    } else {
-      const auto &[n0] = std::get<n2::S2>(n.v());
-      return crane_any_cast<P>(f0(*n0, n2_rec<P>(f, f0, *n0)));
-    }
+  static P n2_rec(F &&z2, G &&s2, const n2 &n) {
+    return n2_rect<P>(z2, s2, n);
   }
 
   static uint64_t depth(const n2 &x);

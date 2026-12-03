@@ -162,14 +162,14 @@ struct ErasedFnInRecursiveContainer {
   };
 
   template <typename A, typename P, typename F>
-  static P rose_rect(F &&f, const rose<A> &r) {
+  static P rose_rect(F &&node0, const rose<A> &r) {
     const auto &[a, l] = std::get<typename rose<A>::Node>(r.v());
-    return f(a, *l);
+    return node0(a, *l);
   }
 
   template <typename A, typename P, typename F>
-  static P rose_rec(F &&f, const rose<A> &r) {
-    return rose_rect<A, P>(f, r);
+  static P rose_rec(F &&node0, const rose<A> &r) {
+    return rose_rect<A, P>(node0, r);
   }
 
   template <typename A> static uint64_t size(const rose<A> &x) {

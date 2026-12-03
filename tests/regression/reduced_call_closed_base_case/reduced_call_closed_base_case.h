@@ -617,17 +617,18 @@ struct ReducedCallClosedBaseCase {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t0) {
+  static P tree_rect(P leaf, F &&node, const tree &t0) {
     if (std::holds_alternative<tree::Leaf>(t0.v())) {
-      return f;
+      return leaf;
     }
     const auto &[t1, n, t2] = std::get<tree::Node>(t0.v());
-    return f0(*t1, tree_rect<P>(f, f0, *t1), n, *t2, tree_rect<P>(f, f0, *t2));
+    return node(*t1, tree_rect<P>(leaf, node, *t1), n, *t2,
+                tree_rect<P>(leaf, node, *t2));
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t0) {
-    return tree_rect<P>(std::move(f), f0, t0);
+  static P tree_rec(P leaf, F &&node, const tree &t0) {
+    return tree_rect<P>(std::move(leaf), node, t0);
   }
 
   struct pt {
@@ -812,33 +813,33 @@ struct ReducedCallClosedBaseCase {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P mterm_rect(F &&f, G &&f0, const mterm &m) {
+  static P mterm_rect(F &&mLit, G &&mAdd, const mterm &m) {
     if (std::holds_alternative<mterm::MLit>(m.v())) {
       const auto &[n] = std::get<mterm::MLit>(m.v());
-      return f(n);
+      return mLit(n);
     } else {
       const auto &[m0, m1] = std::get<mterm::MAdd>(m.v());
-      return f0(*m0, mterm_rect<P>(f, f0, *m0), *m1);
+      return mAdd(*m0, mterm_rect<P>(mLit, mAdd, *m0), *m1);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P mterm_rec(F &&f, G &&f0, const mterm &m) {
-    return mterm_rect<P>(f, f0, m);
+  static P mterm_rec(F &&mLit, G &&mAdd, const mterm &m) {
+    return mterm_rect<P>(mLit, mAdd, m);
   }
 
   template <typename P, typename F>
-  static P mlist_rect(P f, F &&f0, const mlist &m) {
+  static P mlist_rect(P mNil, F &&mCons, const mlist &m) {
     if (std::holds_alternative<mlist::MNil>(m.v())) {
-      return f;
+      return mNil;
     }
     const auto &[m0, m1] = std::get<mlist::MCons>(m.v());
-    return f0(*m0, *m1, mlist_rect<P>(std::move(f), f0, *m1));
+    return mCons(*m0, *m1, mlist_rect<P>(std::move(mNil), mCons, *m1));
   }
 
   template <typename P, typename F>
-  static P mlist_rec(P f, F &&f0, const mlist &m) {
-    return mlist_rect<P>(std::move(f), f0, m);
+  static P mlist_rec(P mNil, F &&mCons, const mlist &m) {
+    return mlist_rect<P>(std::move(mNil), mCons, m);
   }
 
   static uint64_t mt_obs(const mterm &t0);

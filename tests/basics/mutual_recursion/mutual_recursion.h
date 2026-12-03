@@ -218,33 +218,33 @@ struct MutualRecursion {
 
   template <typename A, typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const A &>
-  static P tree_rect(F &&f, G &&f0, const tree<A> &t) {
+  static P tree_rect(F &&leaf, G &&node, const tree<A> &t) {
     if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
       const auto &[a] = std::get<typename tree<A>::Leaf>(t.v());
-      return f(a);
+      return leaf(a);
     } else {
-      const auto &[f1] = std::get<typename tree<A>::Node>(t.v());
-      return f0(*f1);
+      const auto &[f] = std::get<typename tree<A>::Node>(t.v());
+      return node(*f);
     }
   }
 
   template <typename A, typename P, typename F, typename G>
-  static P tree_rec(F &&f, G &&f0, const tree<A> &t) {
-    return tree_rect<A, P>(f, f0, t);
+  static P tree_rec(F &&leaf, G &&node, const tree<A> &t) {
+    return tree_rect<A, P>(leaf, node, t);
   }
 
   template <typename A, typename P, typename F>
-  static P forest_rect(P f, F &&f0, const forest<A> &f1) {
-    if (std::holds_alternative<typename forest<A>::Empty>(f1.v())) {
-      return f;
+  static P forest_rect(P empty, F &&trees, const forest<A> &f) {
+    if (std::holds_alternative<typename forest<A>::Empty>(f.v())) {
+      return empty;
     }
-    const auto &[t, f2] = std::get<typename forest<A>::Trees>(f1.v());
-    return f0(*t, *f2, forest_rect<A, P>(std::move(f), f0, *f2));
+    const auto &[t, f0] = std::get<typename forest<A>::Trees>(f.v());
+    return trees(*t, *f0, forest_rect<A, P>(std::move(empty), trees, *f0));
   }
 
   template <typename A, typename P, typename F>
-  static P forest_rec(P f, F &&f0, const forest<A> &f1) {
-    return forest_rect<A, P>(std::move(f), f0, f1);
+  static P forest_rec(P empty, F &&trees, const forest<A> &f) {
+    return forest_rect<A, P>(std::move(empty), trees, f);
   }
 
   template <typename A> static uint64_t tree_size(const tree<A> &t) {

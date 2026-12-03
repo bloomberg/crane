@@ -77,21 +77,21 @@ struct RecordParamOutOfLine {
     bool full;
     enum class Kind { SMALL, LARGE };
 
-    template <typename P> static P kind_rect(P f, P f0, Kind k) {
+    template <typename P> static P kind_rect(P small, P large0, Kind k) {
       switch (k) {
       case Kind::SMALL: {
-        return f;
+        return small;
       }
       case Kind::LARGE: {
-        return f0;
+        return large0;
       }
       default:
         std::unreachable();
       }
     }
 
-    template <typename P> static P kind_rec(P f, P f0, Kind k) {
-      return kind_rect(std::move(f), std::move(f0), k);
+    template <typename P> static P kind_rec(P small, P large0, Kind k) {
+      return kind_rect(std::move(small), std::move(large0), k);
     }
 
     static Kind classify(const Bag &b);

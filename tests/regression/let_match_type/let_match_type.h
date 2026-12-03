@@ -30,19 +30,19 @@ struct LetMatchType {
   enum class Direction { NORTH, SOUTH, EAST, WEST };
 
   template <typename P>
-  static P direction_rect(P f, P f0, P f1, P f2, Direction d) {
+  static P direction_rect(P north, P south, P east, P west, Direction d) {
     switch (d) {
     case Direction::NORTH: {
-      return f;
+      return north;
     }
     case Direction::SOUTH: {
-      return f0;
+      return south;
     }
     case Direction::EAST: {
-      return f1;
+      return east;
     }
     case Direction::WEST: {
-      return f2;
+      return west;
     }
     default:
       std::unreachable();
@@ -50,9 +50,9 @@ struct LetMatchType {
   }
 
   template <typename P>
-  static P direction_rec(P f, P f0, P f1, P f2, Direction d) {
-    return direction_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                             std::move(f2), d);
+  static P direction_rec(P north, P south, P east, P west, Direction d) {
+    return direction_rect<P>(std::move(north), std::move(south),
+                             std::move(east), std::move(west), d);
   }
 
   static std::pair<uint64_t, uint64_t> direction_offset(Direction d);

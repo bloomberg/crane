@@ -29,31 +29,33 @@ enum class Float_class {
 struct MacroNamedConstructor {
   enum class Num { NAN_, INFINITY_, EOF_, NULL_, ERRNO };
 
-  template <typename P> static P num_rect(P f, P f0, P f1, P f2, P f3, Num n) {
+  template <typename P>
+  static P num_rect(P nAN, P iNFINITY, P eOF, P nULL, P errno_0, Num n) {
     switch (n) {
     case Num::NAN_: {
-      return f;
+      return nAN;
     }
     case Num::INFINITY_: {
-      return f0;
+      return iNFINITY;
     }
     case Num::EOF_: {
-      return f1;
+      return eOF;
     }
     case Num::NULL_: {
-      return f2;
+      return nULL;
     }
     case Num::ERRNO: {
-      return f3;
+      return errno_0;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P num_rec(P f, P f0, P f1, P f2, P f3, Num n) {
-    return num_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                       std::move(f2), std::move(f3), n);
+  template <typename P>
+  static P num_rec(P nAN, P iNFINITY, P eOF, P nULL, P errno_0, Num n) {
+    return num_rect<P>(std::move(nAN), std::move(iNFINITY), std::move(eOF),
+                       std::move(nULL), std::move(errno_0), n);
   }
 
   static uint64_t code(Num n);

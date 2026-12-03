@@ -136,18 +136,18 @@ public:
 
 struct BakedConstants {
   template <typename A, typename P, typename F>
-  static P vec_rect(P f, F &&f0, const crane::shared_array<A> &v) {
+  static P vec_rect(P vnil, F &&vcons, const crane::shared_array<A> &v) {
     if (v.empty()) {
-      return f;
+      return vnil;
     }
     const A &a = v.front();
     crane::shared_array<A> v0 = v.drop(1);
-    return f0(a, v0, vec_rect<A, P>(std::move(f), f0, v0));
+    return vcons(a, v0, vec_rect<A, P>(std::move(vnil), vcons, v0));
   }
 
   template <typename A, typename P, typename F>
-  static P vec_rec(P f, F &&f0, const crane::shared_array<A> &v) {
-    return vec_rect<A, P>(std::move(f), f0, v);
+  static P vec_rec(P vnil, F &&vcons, const crane::shared_array<A> &v) {
+    return vec_rect<A, P>(std::move(vnil), vcons, v);
   }
 
   template <typename A>
@@ -198,17 +198,18 @@ struct BakedConstants {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t) {
+  static P tree_rect(P leaf, F &&node, const tree &t) {
     if (crane::holds_alternative<tree::Leaf>(t.v())) {
-      return f;
+      return leaf;
     }
     const auto &[l, x, r] = crane::get<tree::Node>(t.v());
-    return f0(*l, tree_rect<P>(f, f0, *l), x, *r, tree_rect<P>(f, f0, *r));
+    return node(*l, tree_rect<P>(leaf, node, *l), x, *r,
+                tree_rect<P>(leaf, node, *r));
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t) {
-    return tree_rect<P>(std::move(f), f0, t);
+  static P tree_rec(P leaf, F &&node, const tree &t) {
+    return tree_rect<P>(std::move(leaf), node, t);
   }
 
   /// `build n` has `2^n - 1` nodes, but only @p n distinct ones: each node's

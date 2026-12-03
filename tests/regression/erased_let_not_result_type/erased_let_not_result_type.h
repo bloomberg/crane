@@ -76,22 +76,24 @@ struct ErasedLetNotResultType {
 
     template <typename T1, typename F, typename G, typename H>
       requires std::is_invocable_r_v<T1, H &, const uint64_t &>
-    static T1 result_rect(uint64_t, F &&f, G &&f0, H &&f1, const result &r) {
+    static T1 result_rect(uint64_t, F &&unique, G &&ambig, H &&reject,
+                          const result &r) {
       if (std::holds_alternative<typename result::Unique>(r.v())) {
         const auto &[s] = std::get<typename result::Unique>(r.v());
-        return crane_call_erased(f, s);
+        return crane_call_erased(unique, s);
       } else if (std::holds_alternative<typename result::Ambig>(r.v())) {
         const auto &[s] = std::get<typename result::Ambig>(r.v());
-        return crane_call_erased(f0, s);
+        return crane_call_erased(ambig, s);
       } else {
         const auto &[n] = std::get<typename result::Reject>(r.v());
-        return f1(n);
+        return reject(n);
       }
     }
 
     template <typename T1, typename F, typename G, typename H>
-    static T1 result_rec(uint64_t _x, F &&f, G &&f0, H &&f1, const result &r) {
-      return result_rect<T1>(_x, f, f0, f1, r);
+    static T1 result_rec(uint64_t _x, F &&unique, G &&ambig, H &&reject,
+                         const result &r) {
+      return result_rect<T1>(_x, unique, ambig, reject, r);
     }
 
     static result finish(uint64_t x, uint64_t x_, bool un, crane::obj v_) {

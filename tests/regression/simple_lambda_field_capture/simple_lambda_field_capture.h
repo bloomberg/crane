@@ -136,11 +136,13 @@ struct SimpleLambdaFieldCapture {
       return _result;
     }
 
-    template <typename P, typename F> P mylist_rec(P f, F &&f0) const {
-      return this->template mylist_rect<P>(std::move(f), f0);
+    template <typename P, typename F>
+    P mylist_rec(P mynil0, F &&mycons0) const {
+      return this->template mylist_rect<P>(std::move(mynil0), mycons0);
     }
 
-    template <typename P, typename F> P mylist_rect(P f, F &&f0) const {
+    template <typename P, typename F>
+    P mylist_rect(P mynil0, F &&mycons0) const {
       const mylist *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -163,7 +165,7 @@ struct SimpleLambdaFieldCapture {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Mynil>(_self->v())) {
-            _result = f;
+            _result = mynil0;
           } else {
             const auto &[n, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{n, m0});
@@ -172,7 +174,7 @@ struct SimpleLambdaFieldCapture {
         } else {
           auto [n, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, *m0, std::move(_result));
+          _result = mycons0(n, *m0, std::move(_result));
         }
       }
       return _result;
@@ -190,15 +192,15 @@ struct SimpleLambdaFieldCapture {
     // CREATORS
     static tag mktag(uint64_t a0) { return {a0}; }
 
-    template <typename P, typename F> P tag_rec(F &&f) const {
-      return this->template tag_rect<P>(f);
+    template <typename P, typename F> P tag_rec(F &&mkTag) const {
+      return this->template tag_rect<P>(mkTag);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P tag_rect(F &&f) const {
+    P tag_rect(F &&mkTag) const {
       const auto &[n] = *this;
-      return f(n);
+      return mkTag(n);
     }
   };
 

@@ -103,7 +103,7 @@ struct LiftedHelperFramePointer {
   };
 
   template <typename A, typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree<A> &t) {
+  static P tree_rect(P leaf, F &&node, const tree<A> &t) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<A> *t;
@@ -111,13 +111,13 @@ struct LiftedHelperFramePointer {
 
     struct _after_first_tree_rect {
       std::shared_ptr<tree<A>> t0;
-      A y;
+      A a;
       const tree<A> *t1;
     };
 
     struct _after_second_tree_rect {
       std::shared_ptr<tree<A>> t0;
-      A y;
+      A a;
       const tree<A> *t1;
       P tree_rect_result;
     };
@@ -133,34 +133,34 @@ struct LiftedHelperFramePointer {
         const tree<A> &t = *std::get<_call>(_popped).t;
         _stack.pop_back();
         if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
-          _result = f;
+          _result = leaf;
         } else {
-          const auto &[t0, y, t1] = std::get<typename tree<A>::Node>(t.v());
-          _stack.emplace_back(_after_first_tree_rect{t0, y, t1.get()});
+          const auto &[t0, a, t1] = std::get<typename tree<A>::Node>(t.v());
+          _stack.emplace_back(_after_first_tree_rect{t0, a, t1.get()});
           _stack.emplace_back(_call{t0.get()});
         }
       } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
         const tree<A> &t1 = *std::get<_after_first_tree_rect>(_popped).t1;
-        auto [t0, y, _] = std::move(std::get<_after_first_tree_rect>(_popped));
+        auto [t0, a, _] = std::move(std::get<_after_first_tree_rect>(_popped));
         _stack.pop_back();
-        _stack.emplace_back(_after_second_tree_rect{std::move(t0), std::move(y),
+        _stack.emplace_back(_after_second_tree_rect{std::move(t0), std::move(a),
                                                     &t1, std::move(_result)});
         _stack.emplace_back(_call{&t1});
       } else {
         const tree<A> &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
-        auto [t0, y, _, tree_rect_result] =
+        auto [t0, a, _, tree_rect_result] =
             std::move(std::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
         _result =
-            f0(*t0, std::move(tree_rect_result), y, t1, std::move(_result));
+            node(*t0, std::move(tree_rect_result), a, t1, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename A, typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree<A> &t) {
-    return tree_rect<A, P>(std::move(f), f0, t);
+  static P tree_rec(P leaf, F &&node, const tree<A> &t) {
+    return tree_rect<A, P>(std::move(leaf), node, t);
   }
 
   template <typename B> static uint64_t depth_at(const tree<B> &b) {

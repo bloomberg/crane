@@ -75,13 +75,13 @@ struct BoxedElementDrain {
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &,
                                    const crane::list<crane::box<rose>> &>
-  static P rose_rect(F &&f, const rose &r) {
+  static P rose_rect(F &&node, const rose &r) {
     const auto &[n, kids] = std::get<rose::Node>(r.v());
-    return f(n, kids);
+    return node(n, kids);
   }
 
-  template <typename P, typename F> static P rose_rec(F &&f, const rose &r) {
-    return rose_rect<P>(f, r);
+  template <typename P, typename F> static P rose_rec(F &&node, const rose &r) {
+    return rose_rect<P>(node, r);
   }
 
   static uint64_t total(const rose &r);

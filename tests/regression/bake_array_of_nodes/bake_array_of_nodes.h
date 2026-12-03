@@ -183,17 +183,18 @@ struct BakeArrayOfNodes {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t) {
+  static P tree_rect(P leaf, F &&node, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
-      return f;
+      return leaf;
     }
     const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
+    return node(*t0, tree_rect<P>(leaf, node, *t0), n, *t1,
+                tree_rect<P>(leaf, node, *t1));
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t) {
-    return tree_rect<P>(std::move(f), f0, t);
+  static P tree_rec(P leaf, F &&node, const tree &t) {
+    return tree_rect<P>(std::move(leaf), node, t);
   }
 
   static inline const persistent_array<List<uint64_t>> lists =

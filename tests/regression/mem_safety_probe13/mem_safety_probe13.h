@@ -170,11 +170,11 @@ struct MemSafetyProbe13 {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -206,7 +206,7 @@ struct MemSafetyProbe13 {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -226,7 +226,7 @@ struct MemSafetyProbe13 {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -346,11 +346,13 @@ struct MemSafetyProbe13 {
       return _pending;
     }
 
-    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
-      return this->template mylist_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F>
+    T1 mylist_rec(T1 mynil0, F &&mycons0) const {
+      return this->template mylist_rect<T1>(std::move(mynil0), mycons0);
     }
 
-    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F>
+    T1 mylist_rect(T1 mynil0, F &&mycons0) const {
       const mylist<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -359,7 +361,7 @@ struct MemSafetyProbe13 {
       };
 
       struct _after_mylist_rect {
-        A y;
+        A a;
         std::shared_ptr<mylist<A>> m0;
       };
 
@@ -373,16 +375,16 @@ struct MemSafetyProbe13 {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Mynil>(_self->v())) {
-            _result = f;
+            _result = mynil0;
           } else {
-            const auto &[y, m0] = std::get<Mycons>(_self->v());
-            _stack.emplace_back(_after_mylist_rect{y, m0});
+            const auto &[a, m0] = std::get<Mycons>(_self->v());
+            _stack.emplace_back(_after_mylist_rect{a, m0});
             _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
+          auto [a, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *m0, std::move(_result));
+          _result = mycons0(a, *m0, std::move(_result));
         }
       }
       return _result;
@@ -554,11 +556,11 @@ struct MemSafetyProbe13 {
       return _result;
     }
 
-    template <typename P, typename F> P ftree_rec(P f, F &&f0) const {
-      return this->template ftree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P ftree_rec(P fLeaf, F &&fNode) const {
+      return this->template ftree_rect<P>(std::move(fLeaf), fNode);
     }
 
-    template <typename P, typename F> P ftree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P ftree_rect(P fLeaf, F &&fNode) const {
       const ftree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -567,15 +569,15 @@ struct MemSafetyProbe13 {
       };
 
       struct _after_first_ftree_rect {
-        std::shared_ptr<ftree> f2;
+        std::shared_ptr<ftree> f0;
         crane::fn<uint64_t(uint64_t)> n;
-        const ftree *f3;
+        const ftree *f1;
       };
 
       struct _after_second_ftree_rect {
-        std::shared_ptr<ftree> f2;
+        std::shared_ptr<ftree> f0;
         crane::fn<uint64_t(uint64_t)> n;
-        const ftree *f3;
+        const ftree *f1;
         P ftree_rect_result;
       };
 
@@ -590,27 +592,27 @@ struct MemSafetyProbe13 {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<FLeaf>(_self->v())) {
-            _result = f;
+            _result = fLeaf;
           } else {
-            const auto &[f2, n, f3] = std::get<FNode>(_self->v());
-            _stack.emplace_back(_after_first_ftree_rect{f2, n, f3.get()});
-            _stack.emplace_back(_call{f2.get()});
+            const auto &[f0, n, f1] = std::get<FNode>(_self->v());
+            _stack.emplace_back(_after_first_ftree_rect{f0, n, f1.get()});
+            _stack.emplace_back(_call{f0.get()});
           }
         } else if (std::holds_alternative<_after_first_ftree_rect>(_popped)) {
-          auto [f2, n, f3_ptr] =
+          auto [f0, n, f1_ptr] =
               std::move(std::get<_after_first_ftree_rect>(_popped));
           _stack.pop_back();
-          const ftree &f3 = *f3_ptr;
+          const ftree &f1 = *f1_ptr;
           _stack.emplace_back(_after_second_ftree_rect{
-              std::move(f2), std::move(n), &f3, std::move(_result)});
-          _stack.emplace_back(_call{f3_ptr});
+              std::move(f0), std::move(n), &f1, std::move(_result)});
+          _stack.emplace_back(_call{f1_ptr});
         } else {
-          const ftree &f3 = *std::get<_after_second_ftree_rect>(_popped).f3;
-          auto [f2, n, _, ftree_rect_result] =
+          const ftree &f1 = *std::get<_after_second_ftree_rect>(_popped).f1;
+          auto [f0, n, _, ftree_rect_result] =
               std::move(std::get<_after_second_ftree_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f0(*f2, std::move(ftree_rect_result), n, f3, std::move(_result));
+          _result = fNode(*f0, std::move(ftree_rect_result), n, f1,
+                          std::move(_result));
         }
       }
       return _result;

@@ -120,17 +120,17 @@ struct UniversePoly {
 
   template <typename A, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &>
-  static P poption_rect(P f, F &&f0, const poption<A> &p) {
+  static P poption_rect(P pnone0, F &&psome0, const poption<A> &p) {
     if (std::holds_alternative<typename poption<A>::Pnone>(p.v())) {
-      return f;
+      return pnone0;
     }
     const auto &[a] = std::get<typename poption<A>::Psome>(p.v());
-    return f0(a);
+    return psome0(a);
   }
 
   template <typename A, typename P, typename F>
-  static P poption_rec(P f, F &&f0, const poption<A> &p) {
-    return poption_rect<A, P>(std::move(f), f0, p);
+  static P poption_rec(P pnone0, F &&psome0, const poption<A> &p) {
+    return poption_rect<A, P>(std::move(pnone0), psome0, p);
   }
 
   template <typename A, typename B, typename F>

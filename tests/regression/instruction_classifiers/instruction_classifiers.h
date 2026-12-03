@@ -280,17 +280,17 @@ struct InstructionClassifiers {
 
     template <typename P, typename F, typename G, typename H, typename I,
               typename J, typename K, typename L>
-    P instr_acc_rec(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4, L &&f5, P f6,
-                    P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14, P f15,
-                    P f16, P f17, P f18, P f19, P f20, P f21, P f22, P f23,
-                    P f24) const {
+    P instr_acc_rec(F &&lDM, G &&lD, H &&aDD, I &&sUB, J &&iNC, K &&xCH,
+                    L &&bBL, P sBM, P rDM, P rDR, P aDM, P rD0, P rD1, P rD2,
+                    P rD3, P cLB, P cMA, P iAC, P dAC, P rAL, P rAR, P tCC,
+                    P tCS, P dAA, P kBP, P nOP_acc) const {
       return this->template instr_acc_rect<P>(
-          f, f0, f1, f2, f3, f4, f5, std::move(f6), std::move(f7),
-          std::move(f8), std::move(f9), std::move(f10), std::move(f11),
-          std::move(f12), std::move(f13), std::move(f14), std::move(f15),
-          std::move(f16), std::move(f17), std::move(f18), std::move(f19),
-          std::move(f20), std::move(f21), std::move(f22), std::move(f23),
-          std::move(f24));
+          lDM, lD, aDD, sUB, iNC, xCH, bBL, std::move(sBM), std::move(rDM),
+          std::move(rDR), std::move(aDM), std::move(rD0), std::move(rD1),
+          std::move(rD2), std::move(rD3), std::move(cLB), std::move(cMA),
+          std::move(iAC), std::move(dAC), std::move(rAL), std::move(rAR),
+          std::move(tCC), std::move(tCS), std::move(dAA), std::move(kBP),
+          std::move(nOP_acc));
     }
 
     template <typename P, typename F, typename G, typename H, typename I,
@@ -302,69 +302,69 @@ struct InstructionClassifiers {
                std::is_invocable_r_v<P, J &, const uint64_t &> &&
                std::is_invocable_r_v<P, K &, const uint64_t &> &&
                std::is_invocable_r_v<P, L &, const uint64_t &>
-    P instr_acc_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4, L &&f5,
-                     P f6, P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14,
-                     P f15, P f16, P f17, P f18, P f19, P f20, P f21, P f22,
-                     P f23, P f24) const {
+    P instr_acc_rect(F &&lDM, G &&lD, H &&aDD, I &&sUB, J &&iNC, K &&xCH,
+                     L &&bBL, P sBM, P rDM, P rDR, P aDM, P rD0, P rD1, P rD2,
+                     P rD3, P cLB, P cMA, P iAC, P dAC, P rAL, P rAR, P tCC,
+                     P tCS, P dAA, P kBP, P nOP_acc) const {
       if (std::holds_alternative<LDM>(this->v())) {
         const auto &[n] = std::get<LDM>(this->v());
-        return f(n);
+        return lDM(n);
       } else if (std::holds_alternative<LD>(this->v())) {
         const auto &[n] = std::get<LD>(this->v());
-        return f0(n);
+        return lD(n);
       } else if (std::holds_alternative<ADD>(this->v())) {
         const auto &[n] = std::get<ADD>(this->v());
-        return f1(n);
+        return aDD(n);
       } else if (std::holds_alternative<SUB>(this->v())) {
         const auto &[n] = std::get<SUB>(this->v());
-        return f2(n);
+        return sUB(n);
       } else if (std::holds_alternative<INC>(this->v())) {
         const auto &[n] = std::get<INC>(this->v());
-        return f3(n);
+        return iNC(n);
       } else if (std::holds_alternative<XCH>(this->v())) {
         const auto &[n] = std::get<XCH>(this->v());
-        return f4(n);
+        return xCH(n);
       } else if (std::holds_alternative<BBL>(this->v())) {
         const auto &[n] = std::get<BBL>(this->v());
-        return f5(n);
+        return bBL(n);
       } else if (std::holds_alternative<SBM>(this->v())) {
-        return f6;
+        return sBM;
       } else if (std::holds_alternative<RDM>(this->v())) {
-        return f7;
+        return rDM;
       } else if (std::holds_alternative<RDR>(this->v())) {
-        return f8;
+        return rDR;
       } else if (std::holds_alternative<ADM>(this->v())) {
-        return f9;
+        return aDM;
       } else if (std::holds_alternative<RD0>(this->v())) {
-        return f10;
+        return rD0;
       } else if (std::holds_alternative<RD1>(this->v())) {
-        return f11;
+        return rD1;
       } else if (std::holds_alternative<RD2>(this->v())) {
-        return f12;
+        return rD2;
       } else if (std::holds_alternative<RD3>(this->v())) {
-        return f13;
+        return rD3;
       } else if (std::holds_alternative<CLB>(this->v())) {
-        return f14;
+        return cLB;
       } else if (std::holds_alternative<CMA>(this->v())) {
-        return f15;
+        return cMA;
       } else if (std::holds_alternative<IAC>(this->v())) {
-        return f16;
+        return iAC;
       } else if (std::holds_alternative<DAC>(this->v())) {
-        return f17;
+        return dAC;
       } else if (std::holds_alternative<RAL>(this->v())) {
-        return f18;
+        return rAL;
       } else if (std::holds_alternative<RAR>(this->v())) {
-        return f19;
+        return rAR;
       } else if (std::holds_alternative<TCC>(this->v())) {
-        return f20;
+        return tCC;
       } else if (std::holds_alternative<TCS>(this->v())) {
-        return f21;
+        return tCS;
       } else if (std::holds_alternative<DAA>(this->v())) {
-        return f22;
+        return dAA;
       } else if (std::holds_alternative<KBP>(this->v())) {
-        return f23;
+        return kBP;
       } else {
-        return f24;
+        return nOP_acc;
       }
     }
   };
@@ -455,32 +455,34 @@ struct InstructionClassifiers {
     }
 
     template <typename P, typename F>
-    P instr_ram_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, F &&f6) const {
+    P instr_ram_rec(P wRM, P wMP, P wR0, P wR1, P wR2, P wR3, P nOP_ram,
+                    F &&aDD_ram) const {
       return this->template instr_ram_rect<P>(
-          std::move(f), std::move(f0), std::move(f1), std::move(f2),
-          std::move(f3), std::move(f4), std::move(f5), f6);
+          std::move(wRM), std::move(wMP), std::move(wR0), std::move(wR1),
+          std::move(wR2), std::move(wR3), std::move(nOP_ram), aDD_ram);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P instr_ram_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, F &&f6) const {
+    P instr_ram_rect(P wRM, P wMP, P wR0, P wR1, P wR2, P wR3, P nOP_ram,
+                     F &&aDD_ram) const {
       if (std::holds_alternative<WRM>(this->v())) {
-        return f;
+        return wRM;
       } else if (std::holds_alternative<WMP>(this->v())) {
-        return f0;
+        return wMP;
       } else if (std::holds_alternative<WR0>(this->v())) {
-        return f1;
+        return wR0;
       } else if (std::holds_alternative<WR1>(this->v())) {
-        return f2;
+        return wR1;
       } else if (std::holds_alternative<WR2>(this->v())) {
-        return f3;
+        return wR2;
       } else if (std::holds_alternative<WR3>(this->v())) {
-        return f4;
+        return wR3;
       } else if (std::holds_alternative<NOP_ram>(this->v())) {
-        return f5;
+        return nOP_ram;
       } else {
         const auto &[n] = std::get<ADD_ram>(this->v());
-        return f6(n);
+        return aDD_ram(n);
       }
     }
   };
@@ -582,10 +584,10 @@ struct InstructionClassifiers {
 
     template <typename P, typename F, typename G, typename H, typename I,
               typename J, typename K>
-    P instr_regs_rec(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, P f4,
-                     K &&f5) const {
-      return this->template instr_regs_rect<P>(f, f0, f1, f2, f3, std::move(f4),
-                                               f5);
+    P instr_regs_rec(F &&xCH_regs, G &&iNC_regs, H &&fIM, I &&fIN, J &&iSZ,
+                     P nOP_regs, K &&aDD_regs) const {
+      return this->template instr_regs_rect<P>(
+          xCH_regs, iNC_regs, fIM, fIN, iSZ, std::move(nOP_regs), aDD_regs);
     }
 
     template <typename P, typename F, typename G, typename H, typename I,
@@ -598,28 +600,28 @@ struct InstructionClassifiers {
                std::is_invocable_r_v<P, J &, const uint64_t &,
                                      const uint64_t &> &&
                std::is_invocable_r_v<P, K &, const uint64_t &>
-    P instr_regs_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, P f4,
-                      K &&f5) const {
+    P instr_regs_rect(F &&xCH_regs, G &&iNC_regs, H &&fIM, I &&fIN, J &&iSZ,
+                      P nOP_regs, K &&aDD_regs) const {
       if (std::holds_alternative<XCH_regs>(this->v())) {
         const auto &[n] = std::get<XCH_regs>(this->v());
-        return f(n);
+        return xCH_regs(n);
       } else if (std::holds_alternative<INC_regs>(this->v())) {
         const auto &[n] = std::get<INC_regs>(this->v());
-        return f0(n);
+        return iNC_regs(n);
       } else if (std::holds_alternative<FIM>(this->v())) {
         const auto &[n, n0] = std::get<FIM>(this->v());
-        return f1(n, n0);
+        return fIM(n, n0);
       } else if (std::holds_alternative<FIN>(this->v())) {
         const auto &[n] = std::get<FIN>(this->v());
-        return f2(n);
+        return fIN(n);
       } else if (std::holds_alternative<ISZ>(this->v())) {
         const auto &[n, n0] = std::get<ISZ>(this->v());
-        return f3(n, n0);
+        return iSZ(n, n0);
       } else if (std::holds_alternative<NOP_regs>(this->v())) {
-        return f4;
+        return nOP_regs;
       } else {
         const auto &[n] = std::get<ADD_regs>(this->v());
-        return f5(n);
+        return aDD_regs(n);
       }
     }
   };
@@ -729,10 +731,11 @@ struct InstructionClassifiers {
 
     template <typename P, typename F, typename G, typename H, typename I,
               typename J, typename K, typename L>
-    P instr_jump_rec(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4, L &&f5,
-                     P f6) const {
-      return this->template instr_jump_rect<P>(f, f0, f1, f2, f3, f4, f5,
-                                               std::move(f6));
+    P instr_jump_rec(F &&jCN, G &&jUN, H &&jMS, I &&jIN, J &&bBL_jump,
+                     K &&iSZ_jump, L &&aDD_jump, P nOP_jump) const {
+      return this->template instr_jump_rect<P>(
+          jCN, jUN, jMS, jIN, bBL_jump, iSZ_jump, aDD_jump,
+          std::move(nOP_jump));
     }
 
     template <typename P, typename F, typename G, typename H, typename I,
@@ -746,31 +749,31 @@ struct InstructionClassifiers {
                std::is_invocable_r_v<P, K &, const uint64_t &,
                                      const uint64_t &> &&
                std::is_invocable_r_v<P, L &, const uint64_t &>
-    P instr_jump_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4, L &&f5,
-                      P f6) const {
+    P instr_jump_rect(F &&jCN, G &&jUN, H &&jMS, I &&jIN, J &&bBL_jump,
+                      K &&iSZ_jump, L &&aDD_jump, P nOP_jump) const {
       if (std::holds_alternative<JCN>(this->v())) {
         const auto &[n, n0] = std::get<JCN>(this->v());
-        return f(n, n0);
+        return jCN(n, n0);
       } else if (std::holds_alternative<JUN>(this->v())) {
         const auto &[n] = std::get<JUN>(this->v());
-        return f0(n);
+        return jUN(n);
       } else if (std::holds_alternative<JMS>(this->v())) {
         const auto &[n] = std::get<JMS>(this->v());
-        return f1(n);
+        return jMS(n);
       } else if (std::holds_alternative<JIN>(this->v())) {
         const auto &[n] = std::get<JIN>(this->v());
-        return f2(n);
+        return jIN(n);
       } else if (std::holds_alternative<BBL_jump>(this->v())) {
         const auto &[n] = std::get<BBL_jump>(this->v());
-        return f3(n);
+        return bBL_jump(n);
       } else if (std::holds_alternative<ISZ_jump>(this->v())) {
         const auto &[n, n0] = std::get<ISZ_jump>(this->v());
-        return f4(n, n0);
+        return iSZ_jump(n, n0);
       } else if (std::holds_alternative<ADD_jump>(this->v())) {
         const auto &[n] = std::get<ADD_jump>(this->v());
-        return f5(n);
+        return aDD_jump(n);
       } else {
-        return f6;
+        return nOP_jump;
       }
     }
   };

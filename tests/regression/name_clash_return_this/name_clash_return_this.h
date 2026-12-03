@@ -51,19 +51,19 @@ struct NameClashReturnThis {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
-  static P shape_rect(F &&f, G &&f0, const shape &s) {
+  static P shape_rect(F &&circle, G &&square, const shape &s) {
     if (std::holds_alternative<shape::Circle>(s.v())) {
       const auto &[n] = std::get<shape::Circle>(s.v());
-      return f(n);
+      return circle(n);
     } else {
       const auto &[n, n0] = std::get<shape::Square>(s.v());
-      return f0(n, n0);
+      return square(n, n0);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P shape_rec(F &&f, G &&f0, const shape &s) {
-    return shape_rect<P>(f, f0, s);
+  static P shape_rec(F &&circle, G &&square, const shape &s) {
+    return shape_rect<P>(circle, square, s);
   }
 
   /// Inner match returns shape in all branches, one branch returns the argument

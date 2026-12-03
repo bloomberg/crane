@@ -11,21 +11,21 @@ struct ModuleInductiveSameName {
   struct Color_Mod {
     enum class Color { R, G };
 
-    template <typename P> static P Color_rect(P f, P f0, Color c) {
+    template <typename P> static P Color_rect(P r, P g, Color c) {
       switch (c) {
       case Color::R: {
-        return f;
+        return r;
       }
       case Color::G: {
-        return f0;
+        return g;
       }
       default:
         std::unreachable();
       }
     }
 
-    template <typename P> static P Color_rec(P f, P f0, Color c) {
-      return Color_rect<P>(std::move(f), std::move(f0), c);
+    template <typename P> static P Color_rec(P r, P g, Color c) {
+      return Color_rect<P>(std::move(r), std::move(g), c);
     }
 
     static uint64_t v(Color c);

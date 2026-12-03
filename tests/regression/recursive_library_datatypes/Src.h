@@ -21,13 +21,13 @@ struct T {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  P t_rect(F &&f) const {
+  P t_rect(F &&t0) const {
     const auto &[n] = *this;
-    return f(n);
+    return t0(n);
   }
 
-  template <typename P, typename F> P t_rec(F &&f) const {
-    return this->template t_rect<P>(f);
+  template <typename P, typename F> P t_rec(F &&t0) const {
+    return this->template t_rect<P>(t0);
   }
 
   uint64_t get() const {

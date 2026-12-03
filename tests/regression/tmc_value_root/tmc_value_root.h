@@ -74,7 +74,7 @@ struct TmcValueRoot {
   };
 
   template <typename P, typename F>
-  static P lst_rect(P f, F &&f0, const lst &l) {
+  static P lst_rect(P nil, F &&cons, const lst &l) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const lst *l;
@@ -95,7 +95,7 @@ struct TmcValueRoot {
         const lst &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
         if (std::holds_alternative<lst::Nil>(l.v())) {
-          _result = f;
+          _result = nil;
         } else {
           const auto &[x, l0] = std::get<lst::Cons>(l.v());
           _stack.emplace_back(_after_lst_rect{x, l0});
@@ -104,15 +104,15 @@ struct TmcValueRoot {
       } else {
         auto [x, l0] = std::move(std::get<_after_lst_rect>(_popped));
         _stack.pop_back();
-        _result = f0(x, *l0, std::move(_result));
+        _result = cons(x, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F>
-  static P lst_rec(P f, F &&f0, const lst &l) {
-    return lst_rect<P>(std::move(f), f0, l);
+  static P lst_rec(P nil, F &&cons, const lst &l) {
+    return lst_rect<P>(std::move(nil), cons, l);
   }
 
   static lst range(uint64_t start, uint64_t count);

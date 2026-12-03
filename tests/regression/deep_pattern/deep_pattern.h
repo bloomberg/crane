@@ -340,13 +340,13 @@ struct DeepPattern {
     }
 
     template <typename P, typename F, typename G>
-    P tree_rec(F &&f, G &&f0) const {
-      return this->template tree_rect<P>(f, f0);
+    P tree_rec(F &&leaf, G &&node) const {
+      return this->template tree_rect<P>(leaf, node);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P tree_rect(F &&f, G &&f0) const {
+    P tree_rect(F &&leaf, G &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -377,7 +377,7 @@ struct DeepPattern {
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
             const auto &[n] = std::get<Leaf>(_self->v());
-            _result = f(n);
+            _result = leaf(n);
           } else {
             const auto &[t0, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, t1.get()});
@@ -397,7 +397,7 @@ struct DeepPattern {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), t1, std::move(_result));
         }
       }
       return _result;
@@ -462,11 +462,11 @@ struct DeepPattern {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F> T1 list_rec(T1 f, F &&f0) const {
-      return this->template list_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F> T1 list_rec(T1 nil0, F &&cons0) const {
+      return this->template list_rect<T1>(std::move(nil0), cons0);
     }
 
-    template <typename T1, typename F> T1 list_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F> T1 list_rect(T1 nil0, F &&cons0) const {
       const list<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -475,7 +475,7 @@ struct DeepPattern {
       };
 
       struct _after_list_rect {
-        A y;
+        A a;
         std::shared_ptr<list<A>> l0;
       };
 
@@ -489,16 +489,16 @@ struct DeepPattern {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Nil>(_self->v())) {
-            _result = f;
+            _result = nil0;
           } else {
-            const auto &[y, l0] = std::get<Cons>(_self->v());
-            _stack.emplace_back(_after_list_rect{y, l0});
+            const auto &[a, l0] = std::get<Cons>(_self->v());
+            _stack.emplace_back(_after_list_rect{a, l0});
             _stack.emplace_back(_call{l0.get()});
           }
         } else {
-          auto [y, l0] = std::move(std::get<_after_list_rect>(_popped));
+          auto [a, l0] = std::move(std::get<_after_list_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *l0, std::move(_result));
+          _result = cons0(a, *l0, std::move(_result));
         }
       }
       return _result;

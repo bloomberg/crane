@@ -142,16 +142,16 @@ struct TailCallSameNameOtherModule {
 
       template <typename P, typename F>
         requires std::is_invocable_r_v<P, F &, const Nat &>
-      P t1_rect(P f, F &&f0) const {
+      P t1_rect(P z1, F &&c1) const {
         if (std::holds_alternative<Z1>(this->v())) {
-          return f;
+          return z1;
         }
         const auto &[n] = std::get<C1>(this->v());
-        return f0(n);
+        return c1(n);
       }
 
-      template <typename P, typename F> P t1_rec(P f, F &&f0) const {
-        return this->template t1_rect<P>(std::move(f), f0);
+      template <typename P, typename F> P t1_rec(P z1, F &&c1) const {
+        return this->template t1_rect<P>(std::move(z1), c1);
       }
 
       Nat cmp(const t1 &y) const {
@@ -203,16 +203,16 @@ struct TailCallSameNameOtherModule {
 
       template <typename P, typename F>
         requires std::is_invocable_r_v<P, F &, const Nat &>
-      P t2_rect(P f, F &&f0) const {
+      P t2_rect(P z2, F &&c2) const {
         if (std::holds_alternative<Z2>(this->v())) {
-          return f;
+          return z2;
         }
         const auto &[n] = std::get<C2>(this->v());
-        return f0(n);
+        return c2(n);
       }
 
-      template <typename P, typename F> P t2_rec(P f, F &&f0) const {
-        return this->template t2_rect<P>(std::move(f), f0);
+      template <typename P, typename F> P t2_rec(P z2, F &&c2) const {
+        return this->template t2_rect<P>(std::move(z2), c2);
       }
 
       T1::t1 to1() const {

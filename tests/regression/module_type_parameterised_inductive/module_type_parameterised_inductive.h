@@ -102,18 +102,17 @@ struct ModuleTypeParameterisedInductive {
     };
 
     template <typename A, typename P, typename F>
-    static P tr_rect(P f, F &&f0, const tr<A> &t) {
+    static P tr_rect(P l, F &&n, const tr<A> &t) {
       if (std::holds_alternative<typename tr<A>::L>(t.v())) {
-        return f;
+        return l;
       }
-      const auto &[t0, y, t1] = std::get<typename tr<A>::N>(t.v());
-      return f0(*t0, tr_rect<A, P>(f, f0, *t0), y, *t1,
-                tr_rect<A, P>(f, f0, *t1));
+      const auto &[t0, a, t1] = std::get<typename tr<A>::N>(t.v());
+      return n(*t0, tr_rect<A, P>(l, n, *t0), a, *t1, tr_rect<A, P>(l, n, *t1));
     }
 
     template <typename A, typename P, typename F>
-    static P tr_rec(P f, F &&f0, const tr<A> &t) {
-      return tr_rect<A, P>(std::move(f), f0, t);
+    static P tr_rec(P l, F &&n, const tr<A> &t) {
+      return tr_rect<A, P>(std::move(l), n, t);
     }
 
     template <typename A> struct box {

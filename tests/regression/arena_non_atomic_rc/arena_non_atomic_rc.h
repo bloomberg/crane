@@ -169,17 +169,18 @@ struct ArenaNonAtomicRc {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t) {
+  static P tree_rect(P leaf0, F &&node0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
-      return f;
+      return leaf0;
     }
     const auto &[t0, n, t1] = std::get<tree::Node>(t.v());
-    return f0(*t0, tree_rect<P>(f, f0, *t0), n, *t1, tree_rect<P>(f, f0, *t1));
+    return node0(*t0, tree_rect<P>(leaf0, node0, *t0), n, *t1,
+                 tree_rect<P>(leaf0, node0, *t1));
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t) {
-    return tree_rect<P>(std::move(f), f0, t);
+  static P tree_rec(P leaf0, F &&node0, const tree &t) {
+    return tree_rect<P>(std::move(leaf0), node0, t);
   }
 
   static Nat size(const tree &t);

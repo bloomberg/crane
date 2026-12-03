@@ -24,14 +24,14 @@ struct TodoIotaComplexPattern {
 
   template <typename A, typename B, typename C, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &, const B &, const C &>
-  static P Triple_rect(F &&f, const Triple<A, B, C> &t) {
+  static P Triple_rect(F &&mkTriple, const Triple<A, B, C> &t) {
     const auto &[a, b, c] = t;
-    return f(a, b, c);
+    return mkTriple(a, b, c);
   }
 
   template <typename A, typename B, typename C, typename P, typename F>
-  static P Triple_rec(F &&f, const Triple<A, B, C> &t) {
-    return Triple_rect<A, B, C, P>(f, t);
+  static P Triple_rec(F &&mkTriple, const Triple<A, B, C> &t) {
+    return Triple_rect<A, B, C, P>(mkTriple, t);
   }
 
   static uint64_t sum_triple(const Triple<uint64_t, uint64_t, uint64_t> &t);

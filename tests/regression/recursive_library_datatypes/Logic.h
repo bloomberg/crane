@@ -8,25 +8,54 @@
 namespace Logic {
 struct EqNotations {};
 
-template <typename P> P True_rect(P f) { return f; }
+template <typename P> P True_rect(P i) { return i; }
 
-template <typename P> P True_rec(P f) { return True_rect<P>(std::move(f)); }
+template <typename P> P True_rec(P i) { return True_rect<P>(std::move(i)); }
 
 template <typename P> P False_rect() { throw std::logic_error("absurd case"); }
 
 template <typename T1>
 const T1 False_rec = [](crane::obj) { return False_rect<T1>(); };
 
-template <typename P> P and_rect(const P &f) { return f; }
+template <typename P> P and_rect(const P &conj) { return conj; }
 
-template <typename P> P and_rec(const P &f) { return and_rect<P>(f); }
+template <typename P> P and_rec(const P &conj) { return and_rect<P>(conj); }
 
-template <typename A, typename P> P eq_rect(const A &, P f, const A &) {
-  return f;
+template <typename A, typename P> P eq_rect(const A &, P eq_refl, const A &) {
+  return eq_refl;
 }
 
-template <typename A, typename P> P eq_rec(const A &_x, P f, const A &_x0) {
-  return eq_rect<A, P>(_x, std::move(f), _x0);
+template <typename A, typename P>
+P eq_rec(const A &_x, P eq_refl, const A &_x0) {
+  return eq_rect<A, P>(_x, std::move(eq_refl), _x0);
+}
+
+template <typename A, typename P>
+P eq_rew(const A &_x, P eq_refl, const A &_x0) {
+  return eq_rect<A, P>(_x, std::move(eq_refl), _x0);
+}
+
+template <typename A, typename P>
+P eq_rew_dep(const A &_x, P eq_refl, const A &_x0) {
+  return eq_rect<A, P>(_x, std::move(eq_refl), _x0);
+}
+
+template <typename A, typename P> P eq_rew_fwd_dep(const A &, const A &, P hC) {
+  return hC;
+}
+
+template <typename A, typename P> P eq_rew_r(const A &_x, const A &_x0, P hC) {
+  return eq_rew_fwd_dep<A, P>(_x, _x0, std::move(hC));
+}
+
+template <typename A, typename P>
+P eq_rew_r_dep(const A &_x, const A &_x0, P hC) {
+  return eq_rew_fwd_dep<A, P>(_x, _x0, std::move(hC));
+}
+
+template <typename A, typename P>
+P eq_rew_fwd_r_dep(const A &_x, const A &_x0, P hC) {
+  return eq_rew_fwd_dep<A, P>(_x, _x0, std::move(hC));
 }
 
 template <typename A, typename P> P eq_rec_r(const A &_x, P h, const A &_x0) {

@@ -70,14 +70,14 @@ struct DeepDestruct {
   };
 
   template <typename A, typename P, typename F>
-  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
+  static P mylist_rect(P mynil0, F &&mycons0, const mylist<A> &m) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mylist<A> *m;
     };
 
     struct _after_mylist_rect {
-      A y;
+      A a;
       std::shared_ptr<mylist<A>> m0;
     };
 
@@ -91,24 +91,24 @@ struct DeepDestruct {
         const mylist<A> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
         if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
-          _result = f;
+          _result = mynil0;
         } else {
-          const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
-          _stack.emplace_back(_after_mylist_rect{y, m0});
+          const auto &[a, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+          _stack.emplace_back(_after_mylist_rect{a, m0});
           _stack.emplace_back(_call{m0.get()});
         }
       } else {
-        auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
+        auto [a, m0] = std::move(std::get<_after_mylist_rect>(_popped));
         _stack.pop_back();
-        _result = f0(y, *m0, std::move(_result));
+        _result = mycons0(a, *m0, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename A, typename P, typename F>
-  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
-    return mylist_rect<A, P>(std::move(f), f0, m);
+  static P mylist_rec(P mynil0, F &&mycons0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(mynil0), mycons0, m);
   }
 
   /// Tail-recursive list builder — should compile to a loop.

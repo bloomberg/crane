@@ -417,84 +417,84 @@ struct CpuEmulator {
              std::is_invocable_r_v<P, T &, const uint64_t &,
                                    const uint64_t &> &&
              std::is_invocable_r_v<P, U &, const uint64_t &>
-  static P instr_rect(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4, K &&f5, P f6,
-                      P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14,
-                      P f15, P f16, P f17, P f18, L &&f19, M &&f20, N &&f21,
-                      O &&f22, Q &&f23, R &&f24, S &&f25, T &&f26, U &&f27,
-                      const instr &i) {
+  static P instr_rect(P nOP, F &&lDM, G &&lD, H &&xCH, I &&iNC, J &&aDD,
+                      K &&sUB, P iAC, P dAC, P cLC, P sTC, P cMC, P cMA, P cLB,
+                      P rAL, P rAR, P tCC, P tCS, P dAA, P kBP, L &&jUN,
+                      M &&jMS, N &&jCN, O &&fIM, Q &&sRC, R &&fIN, S &&jIN,
+                      T &&iSZ, U &&bBL, const instr &i) {
     if (std::holds_alternative<instr::NOP>(i.v())) {
-      return f;
+      return nOP;
     } else if (std::holds_alternative<instr::LDM>(i.v())) {
       const auto &[n] = std::get<instr::LDM>(i.v());
-      return f0(n);
+      return lDM(n);
     } else if (std::holds_alternative<instr::LD>(i.v())) {
       const auto &[r] = std::get<instr::LD>(i.v());
-      return f1(r);
+      return lD(r);
     } else if (std::holds_alternative<instr::XCH>(i.v())) {
       const auto &[r] = std::get<instr::XCH>(i.v());
-      return f2(r);
+      return xCH(r);
     } else if (std::holds_alternative<instr::INC>(i.v())) {
       const auto &[r] = std::get<instr::INC>(i.v());
-      return f3(r);
+      return iNC(r);
     } else if (std::holds_alternative<instr::ADD>(i.v())) {
       const auto &[r] = std::get<instr::ADD>(i.v());
-      return f4(r);
+      return aDD(r);
     } else if (std::holds_alternative<instr::SUB>(i.v())) {
       const auto &[r] = std::get<instr::SUB>(i.v());
-      return f5(r);
+      return sUB(r);
     } else if (std::holds_alternative<instr::IAC>(i.v())) {
-      return f6;
+      return iAC;
     } else if (std::holds_alternative<instr::DAC>(i.v())) {
-      return f7;
+      return dAC;
     } else if (std::holds_alternative<instr::CLC>(i.v())) {
-      return f8;
+      return cLC;
     } else if (std::holds_alternative<instr::STC>(i.v())) {
-      return f9;
+      return sTC;
     } else if (std::holds_alternative<instr::CMC>(i.v())) {
-      return f10;
+      return cMC;
     } else if (std::holds_alternative<instr::CMA>(i.v())) {
-      return f11;
+      return cMA;
     } else if (std::holds_alternative<instr::CLB>(i.v())) {
-      return f12;
+      return cLB;
     } else if (std::holds_alternative<instr::RAL>(i.v())) {
-      return f13;
+      return rAL;
     } else if (std::holds_alternative<instr::RAR>(i.v())) {
-      return f14;
+      return rAR;
     } else if (std::holds_alternative<instr::TCC>(i.v())) {
-      return f15;
+      return tCC;
     } else if (std::holds_alternative<instr::TCS>(i.v())) {
-      return f16;
+      return tCS;
     } else if (std::holds_alternative<instr::DAA>(i.v())) {
-      return f17;
+      return dAA;
     } else if (std::holds_alternative<instr::KBP>(i.v())) {
-      return f18;
+      return kBP;
     } else if (std::holds_alternative<instr::JUN>(i.v())) {
       const auto &[a] = std::get<instr::JUN>(i.v());
-      return f19(a);
+      return jUN(a);
     } else if (std::holds_alternative<instr::JMS>(i.v())) {
       const auto &[a] = std::get<instr::JMS>(i.v());
-      return f20(a);
+      return jMS(a);
     } else if (std::holds_alternative<instr::JCN>(i.v())) {
       const auto &[c, a] = std::get<instr::JCN>(i.v());
-      return f21(c, a);
+      return jCN(c, a);
     } else if (std::holds_alternative<instr::FIM>(i.v())) {
       const auto &[r, d] = std::get<instr::FIM>(i.v());
-      return f22(r, d);
+      return fIM(r, d);
     } else if (std::holds_alternative<instr::SRC>(i.v())) {
       const auto &[r] = std::get<instr::SRC>(i.v());
-      return f23(r);
+      return sRC(r);
     } else if (std::holds_alternative<instr::FIN>(i.v())) {
       const auto &[r] = std::get<instr::FIN>(i.v());
-      return f24(r);
+      return fIN(r);
     } else if (std::holds_alternative<instr::JIN>(i.v())) {
       const auto &[r] = std::get<instr::JIN>(i.v());
-      return f25(r);
+      return jIN(r);
     } else if (std::holds_alternative<instr::ISZ>(i.v())) {
       const auto &[r, a] = std::get<instr::ISZ>(i.v());
-      return f26(r, a);
+      return iSZ(r, a);
     } else {
       const auto &[d] = std::get<instr::BBL>(i.v());
-      return f27(d);
+      return bBL(d);
     }
   }
 
@@ -502,17 +502,17 @@ struct CpuEmulator {
             typename J, typename K, typename L, typename M, typename N,
             typename O, typename Q, typename R, typename S, typename T,
             typename U>
-  static P instr_rec(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4, K &&f5, P f6,
-                     P f7, P f8, P f9, P f10, P f11, P f12, P f13, P f14, P f15,
-                     P f16, P f17, P f18, L &&f19, M &&f20, N &&f21, O &&f22,
-                     Q &&f23, R &&f24, S &&f25, T &&f26, U &&f27,
-                     const instr &i) {
-    return instr_rect<P>(std::move(f), f0, f1, f2, f3, f4, f5, std::move(f6),
-                         std::move(f7), std::move(f8), std::move(f9),
-                         std::move(f10), std::move(f11), std::move(f12),
-                         std::move(f13), std::move(f14), std::move(f15),
-                         std::move(f16), std::move(f17), std::move(f18), f19,
-                         f20, f21, f22, f23, f24, f25, f26, f27, i);
+  static P instr_rec(P nOP, F &&lDM, G &&lD, H &&xCH, I &&iNC, J &&aDD, K &&sUB,
+                     P iAC, P dAC, P cLC, P sTC, P cMC, P cMA, P cLB, P rAL,
+                     P rAR, P tCC, P tCS, P dAA, P kBP, L &&jUN, M &&jMS,
+                     N &&jCN, O &&fIM, Q &&sRC, R &&fIN, S &&jIN, T &&iSZ,
+                     U &&bBL, const instr &i) {
+    return instr_rect<P>(
+        std::move(nOP), lDM, lD, xCH, iNC, aDD, sUB, std::move(iAC),
+        std::move(dAC), std::move(cLC), std::move(sTC), std::move(cMC),
+        std::move(cMA), std::move(cLB), std::move(rAL), std::move(rAR),
+        std::move(tCC), std::move(tCS), std::move(dAA), std::move(kBP), jUN,
+        jMS, jCN, fIM, sRC, fIN, jIN, iSZ, bBL, i);
   }
 
   static state execute(const state &s, const instr &i);

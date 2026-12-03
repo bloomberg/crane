@@ -184,66 +184,42 @@ struct RecursorSelfCallNoMotive {
             typename J, typename K>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const bool &>
-  static P expr_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4,
-                     const expr &e) {
+  static P expr_rect(F &&lit0, G &&bl0, H &&succE0, I &&ite0, J &&pairE0,
+                     K &&fstE0, const expr &e) {
     if (std::holds_alternative<expr::Lit>(e.v())) {
       const auto &[n] = std::get<expr::Lit>(e.v());
-      return f(n);
+      return lit0(n);
     } else if (std::holds_alternative<expr::Bl>(e.v())) {
       const auto &[b] = std::get<expr::Bl>(e.v());
-      return f0(b);
+      return bl0(b);
     } else if (std::holds_alternative<expr::SuccE>(e.v())) {
       const auto &[e0] = std::get<expr::SuccE>(e.v());
-      return f1(*e0, expr_rect<P>(f, f0, f1, f2, f3, f4, *e0));
+      return succE0(*e0,
+                    expr_rect<P>(lit0, bl0, succE0, ite0, pairE0, fstE0, *e0));
     } else if (std::holds_alternative<expr::Ite>(e.v())) {
       const auto &[e0, e1, e2] = std::get<expr::Ite>(e.v());
       return crane_any_cast<P>(
-          f2(*e0, expr_rect<P>(f, f0, f1, f2, f3, f4, *e0), *e1,
-             expr_rect<P>(f, f0, f1, f2, f3, f4, *e1), *e2,
-             expr_rect<P>(f, f0, f1, f2, f3, f4, *e2)));
+          ite0(*e0, expr_rect<P>(lit0, bl0, succE0, ite0, pairE0, fstE0, *e0),
+               *e1, expr_rect<P>(lit0, bl0, succE0, ite0, pairE0, fstE0, *e1),
+               *e2, expr_rect<P>(lit0, bl0, succE0, ite0, pairE0, fstE0, *e2)));
     } else if (std::holds_alternative<expr::PairE>(e.v())) {
       const auto &[e0, e1] = std::get<expr::PairE>(e.v());
-      return crane_any_cast<P>(
-          f3(*e0, expr_rect<P>(f, f0, f1, f2, f3, f4, *e0), *e1,
-             expr_rect<P>(f, f0, f1, f2, f3, f4, *e1)));
+      return crane_any_cast<P>(pairE0(
+          *e0, expr_rect<P>(lit0, bl0, succE0, ite0, pairE0, fstE0, *e0), *e1,
+          expr_rect<P>(lit0, bl0, succE0, ite0, pairE0, fstE0, *e1)));
     } else {
       const auto &[e0] = std::get<expr::FstE>(e.v());
       return crane_any_cast<P>(
-          f4(*e0, expr_rect<P>(f, f0, f1, f2, f3, f4, *e0)));
+          fstE0(*e0,
+                expr_rect<P>(lit0, bl0, succE0, ite0, pairE0, fstE0, *e0)));
     }
   }
 
   template <typename P, typename F, typename G, typename H, typename I,
             typename J, typename K>
-    requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
-             std::is_invocable_r_v<P, G &, const bool &>
-  static P expr_rec(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4,
-                    const expr &e) {
-    if (std::holds_alternative<expr::Lit>(e.v())) {
-      const auto &[n] = std::get<expr::Lit>(e.v());
-      return f(n);
-    } else if (std::holds_alternative<expr::Bl>(e.v())) {
-      const auto &[b] = std::get<expr::Bl>(e.v());
-      return f0(b);
-    } else if (std::holds_alternative<expr::SuccE>(e.v())) {
-      const auto &[e0] = std::get<expr::SuccE>(e.v());
-      return f1(*e0, expr_rec<P>(f, f0, f1, f2, f3, f4, *e0));
-    } else if (std::holds_alternative<expr::Ite>(e.v())) {
-      const auto &[e0, e1, e2] = std::get<expr::Ite>(e.v());
-      return crane_any_cast<P>(f2(*e0, expr_rec<P>(f, f0, f1, f2, f3, f4, *e0),
-                                  *e1, expr_rec<P>(f, f0, f1, f2, f3, f4, *e1),
-                                  *e2,
-                                  expr_rec<P>(f, f0, f1, f2, f3, f4, *e2)));
-    } else if (std::holds_alternative<expr::PairE>(e.v())) {
-      const auto &[e0, e1] = std::get<expr::PairE>(e.v());
-      return crane_any_cast<P>(f3(*e0, expr_rec<P>(f, f0, f1, f2, f3, f4, *e0),
-                                  *e1,
-                                  expr_rec<P>(f, f0, f1, f2, f3, f4, *e1)));
-    } else {
-      const auto &[e0] = std::get<expr::FstE>(e.v());
-      return crane_any_cast<P>(f4(*e0,
-                                  expr_rec<P>(f, f0, f1, f2, f3, f4, *e0)));
-    }
+  static P expr_rec(F &&lit0, G &&bl0, H &&succE0, I &&ite0, J &&pairE0,
+                    K &&fstE0, const expr &e) {
+    return expr_rect<P>(lit0, bl0, succE0, ite0, pairE0, fstE0, e);
   }
 
   static inline const expr sample = expr::fste(

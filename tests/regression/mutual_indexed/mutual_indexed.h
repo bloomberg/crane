@@ -162,28 +162,28 @@ struct MutualIndexed {
   };
 
   template <typename P, typename F>
-  static P EvenTree_rect(P f, F &&f0, uint64_t, const EvenTree &e) {
+  static P EvenTree_rect(P eLeaf, F &&eNode, uint64_t, const EvenTree &e) {
     if (std::holds_alternative<EvenTree::ELeaf>(e.v())) {
-      return f;
+      return eLeaf;
     }
-    const auto &[n, n0, o] = std::get<EvenTree::ENode>(e.v());
-    return f0(n, n0, *o);
+    const auto &[n0, n1, o] = std::get<EvenTree::ENode>(e.v());
+    return eNode(n0, n1, *o);
   }
 
   template <typename P, typename F>
-  static P EvenTree_rec(P f, F &&f0, uint64_t _x, const EvenTree &e) {
-    return EvenTree_rect<P>(std::move(f), f0, _x, e);
+  static P EvenTree_rec(P eLeaf, F &&eNode, uint64_t _x, const EvenTree &e) {
+    return EvenTree_rect<P>(std::move(eLeaf), eNode, _x, e);
   }
 
   template <typename P, typename F>
-  static P OddTree_rect(F &&f, uint64_t, const OddTree &o) {
-    const auto &[n, n0, e] = std::get<OddTree::ONode>(o.v());
-    return f(n, n0, *e);
+  static P OddTree_rect(F &&oNode, uint64_t, const OddTree &o) {
+    const auto &[n0, n1, e] = std::get<OddTree::ONode>(o.v());
+    return oNode(n0, n1, *e);
   }
 
   template <typename P, typename F>
-  static P OddTree_rec(F &&f, uint64_t _x, const OddTree &o) {
-    return OddTree_rect<P>(f, _x, o);
+  static P OddTree_rec(F &&oNode, uint64_t _x, const OddTree &o) {
+    return OddTree_rect<P>(oNode, _x, o);
   }
 
   static uint64_t even_val(uint64_t _x, const EvenTree &t);

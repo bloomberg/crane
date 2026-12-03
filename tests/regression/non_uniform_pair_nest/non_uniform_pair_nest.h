@@ -72,26 +72,19 @@ struct NonUniformPairNest {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const crane::obj &>
-  static P nest_rect(F &&f, G &&f0, const nest &n) {
+  static P nest_rect(F &&nZ, G &&nS, const nest &n) {
     if (std::holds_alternative<nest::NZ>(n.v())) {
-      const auto &[y] = std::get<nest::NZ>(n.v());
-      return crane_any_cast<P>(f(y));
+      const auto &[a] = std::get<nest::NZ>(n.v());
+      return crane_any_cast<P>(nZ(a));
     } else {
       const auto &[n0] = std::get<nest::NS>(n.v());
-      return crane_any_cast<P>(f0(*n0, nest_rect<P>(f, f0, *n0)));
+      return crane_any_cast<P>(nS(*n0, nest_rect<P>(nZ, nS, *n0)));
     }
   }
 
   template <typename P, typename F, typename G>
-    requires std::is_invocable_r_v<P, F &, const crane::obj &>
-  static P nest_rec(F &&f, G &&f0, const nest &n) {
-    if (std::holds_alternative<nest::NZ>(n.v())) {
-      const auto &[y] = std::get<nest::NZ>(n.v());
-      return crane_any_cast<P>(f(y));
-    } else {
-      const auto &[n0] = std::get<nest::NS>(n.v());
-      return crane_any_cast<P>(f0(*n0, nest_rec<P>(f, f0, *n0)));
-    }
+  static P nest_rec(F &&nZ, G &&nS, const nest &n) {
+    return nest_rect<P>(nZ, nS, n);
   }
 
   static uint64_t size(const nest &n);

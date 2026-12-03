@@ -125,17 +125,16 @@ struct DependentExtractionTargets {
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    static P t_rect(P f0, F &&f1, const t &t0) {
+    static P t_rect(P a, F &&b, const t &t0) {
       if (std::holds_alternative<t::A>(t0.v())) {
-        return f0;
+        return a;
       }
       const auto &[n] = std::get<t::B>(t0.v());
-      return f1(n);
+      return b(n);
     }
 
-    template <typename P, typename F>
-    static P t_rec(P f0, F &&f1, const t &t0) {
-      return t_rect<P>(std::move(f0), f1, t0);
+    template <typename P, typename F> static P t_rec(P a, F &&b, const t &t0) {
+      return t_rect<P>(std::move(a), b, t0);
     }
 
     static uint64_t f(const t &x);
@@ -159,13 +158,13 @@ struct DependentExtractionTargets {
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    static P t_rect(F &&f0, const t &t0) {
-      const auto &[n] = t0;
-      return f0(n);
+    static P t_rect(F &&t0, const t &t1) {
+      const auto &[n] = t1;
+      return t0(n);
     }
 
-    template <typename P, typename F> static P t_rec(F &&f0, const t &t0) {
-      return t_rect<P>(f0, t0);
+    template <typename P, typename F> static P t_rec(F &&t0, const t &t1) {
+      return t_rect<P>(t0, t1);
     }
 
     static uint64_t get(const t &x);

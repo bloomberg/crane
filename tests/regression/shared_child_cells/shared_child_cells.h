@@ -94,17 +94,18 @@ struct SharedChildCells {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t) {
+  static P tree_rect(P leaf, F &&node, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
-      return f;
+      return leaf;
     }
     const auto &[l, k, r] = std::get<tree::Node>(t.v());
-    return f0(*l, tree_rect<P>(f, f0, *l), k, *r, tree_rect<P>(f, f0, *r));
+    return node(*l, tree_rect<P>(leaf, node, *l), k, *r,
+                tree_rect<P>(leaf, node, *r));
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t) {
-    return tree_rect<P>(std::move(f), f0, t);
+  static P tree_rec(P leaf, F &&node, const tree &t) {
+    return tree_rect<P>(std::move(leaf), node, t);
   }
 
   static tree insert(uint64_t x, const tree &t);

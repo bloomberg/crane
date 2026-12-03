@@ -200,7 +200,7 @@ struct BakeAlternatingTypesQuadratic {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P mterm_rect(F &&f, G &&f0, const mterm &m) {
+  static P mterm_rect(F &&mLit, G &&mAdd, const mterm &m) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mterm *m;
@@ -222,7 +222,7 @@ struct BakeAlternatingTypesQuadratic {
         _stack.pop_back();
         if (std::holds_alternative<mterm::MLit>(m.v())) {
           const auto &[n] = std::get<mterm::MLit>(m.v());
-          _result = f(n);
+          _result = mLit(n);
         } else {
           const auto &[m0, m1] = std::get<mterm::MAdd>(m.v());
           _stack.emplace_back(_after_mterm_rect{m0, m1});
@@ -231,19 +231,19 @@ struct BakeAlternatingTypesQuadratic {
       } else {
         auto [m0, m1] = std::move(std::get<_after_mterm_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*m0, std::move(_result), *m1);
+        _result = mAdd(*m0, std::move(_result), *m1);
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G>
-  static P mterm_rec(F &&f, G &&f0, const mterm &m) {
-    return mterm_rect<P>(f, f0, m);
+  static P mterm_rec(F &&mLit, G &&mAdd, const mterm &m) {
+    return mterm_rect<P>(mLit, mAdd, m);
   }
 
   template <typename P, typename F>
-  static P mlist_rect(P f, F &&f0, const mlist &m) {
+  static P mlist_rect(P mNil, F &&mCons, const mlist &m) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mlist *m;
@@ -264,7 +264,7 @@ struct BakeAlternatingTypesQuadratic {
         const mlist &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
         if (std::holds_alternative<mlist::MNil>(m.v())) {
-          _result = f;
+          _result = mNil;
         } else {
           const auto &[m0, m1] = std::get<mlist::MCons>(m.v());
           _stack.emplace_back(_after_mlist_rect{m0, m1});
@@ -273,15 +273,15 @@ struct BakeAlternatingTypesQuadratic {
       } else {
         auto [m0, m1] = std::move(std::get<_after_mlist_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*m0, *m1, std::move(_result));
+        _result = mCons(*m0, *m1, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F>
-  static P mlist_rec(P f, F &&f0, const mlist &m) {
-    return mlist_rect<P>(std::move(f), f0, m);
+  static P mlist_rec(P mNil, F &&mCons, const mlist &m) {
+    return mlist_rect<P>(std::move(mNil), mCons, m);
   }
 
   static mterm alt(uint64_t n);

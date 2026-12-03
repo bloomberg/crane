@@ -243,19 +243,19 @@ struct TfunctorRecordOptionField {
 
   template <typename T, typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const T &>
-  static P exp_rect(F &&f, G &&f0, const exp<T> &e) {
+  static P exp_rect(F &&lit, G &&neg, const exp<T> &e) {
     if (std::holds_alternative<typename exp<T>::Lit>(e.v())) {
       const auto &[t] = std::get<typename exp<T>::Lit>(e.v());
-      return f(t);
+      return lit(t);
     } else {
       const auto &[e0] = std::get<typename exp<T>::Neg>(e.v());
-      return f0(*e0, exp_rect<T, P>(f, f0, *e0));
+      return neg(*e0, exp_rect<T, P>(lit, neg, *e0));
     }
   }
 
   template <typename T, typename P, typename F, typename G>
-  static P exp_rec(F &&f, G &&f0, const exp<T> &e) {
-    return exp_rect<T, P>(f, f0, e);
+  static P exp_rec(F &&lit, G &&neg, const exp<T> &e) {
+    return exp_rect<T, P>(lit, neg, e);
   }
 
   template <typename T> struct global {

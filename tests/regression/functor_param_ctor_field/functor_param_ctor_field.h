@@ -52,14 +52,14 @@ struct FunctorParamCtorField {
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const std::optional<bool> &,
                                      const uint64_t &>
-    static P frame_rect(F &&f, const frame &f0) {
-      const auto &[lhs, n] = f0;
-      return f(lhs, n);
+    static P frame_rect(F &&fr, const frame &f) {
+      const auto &[lhs, n] = f;
+      return fr(lhs, n);
     }
 
     template <typename P, typename F>
-    static P frame_rec(F &&f, const frame &f0) {
-      return frame_rect<P>(f, f0);
+    static P frame_rec(F &&fr, const frame &f) {
+      return frame_rect<P>(fr, f);
     }
   };
 

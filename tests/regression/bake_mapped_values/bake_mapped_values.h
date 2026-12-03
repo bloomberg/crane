@@ -107,7 +107,7 @@ struct BakeMappedValues {
   };
 
   template <typename P, typename F>
-  static P spine_rect(P f, F &&f0, const spine &s) {
+  static P spine_rect(P root, F &&grow, const spine &s) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const spine *s;
@@ -128,7 +128,7 @@ struct BakeMappedValues {
         const spine &s = *std::get<_call>(_popped).s;
         _stack.pop_back();
         if (std::holds_alternative<spine::Root>(s.v())) {
-          _result = f;
+          _result = root;
         } else {
           const auto &[rest, x] = std::get<spine::Grow>(s.v());
           _stack.emplace_back(_after_spine_rect{rest, x});
@@ -137,15 +137,15 @@ struct BakeMappedValues {
       } else {
         auto [rest, x] = std::move(std::get<_after_spine_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*rest, std::move(_result), x);
+        _result = grow(*rest, std::move(_result), x);
       }
     }
     return _result;
   }
 
   template <typename P, typename F>
-  static P spine_rec(P f, F &&f0, const spine &s) {
-    return spine_rect<P>(std::move(f), f0, s);
+  static P spine_rec(P root, F &&grow, const spine &s) {
+    return spine_rect<P>(std::move(root), grow, s);
   }
 
   static inline const spine deep =

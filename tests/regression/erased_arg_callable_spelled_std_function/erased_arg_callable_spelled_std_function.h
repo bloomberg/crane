@@ -141,8 +141,8 @@ bool forall_dec(const List<A> &l,
   if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
     return true;
   }
-  const auto &[y, l0] = std::get<typename List<A>::Cons>(l.v());
-  bool s = hD(y);
+  const auto &[a, l0] = std::get<typename List<A>::Cons>(l.v());
+  bool s = hD(a);
   if (s) {
     bool s0 = forall_dec<A>(*l0, [=, hD = hD](const A &x) { return hD(x); });
     return s0;

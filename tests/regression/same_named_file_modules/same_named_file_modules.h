@@ -1296,20 +1296,22 @@ struct Coq_Pos {
       }
     }
 
-    template <typename P, typename F> P mask_rec(P f, F &&f0, P f1) const {
-      return this->template mask_rect<P>(std::move(f), f0, std::move(f1));
+    template <typename P, typename F>
+    P mask_rec(P isNul, F &&isPos, P isNeg) const {
+      return this->template mask_rect<P>(std::move(isNul), isPos,
+                                         std::move(isNeg));
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const Positive &>
-    P mask_rect(P f, F &&f0, P f1) const {
+    P mask_rect(P isNul, F &&isPos, P isNeg) const {
       if (std::holds_alternative<IsNul>(this->v())) {
-        return f;
+        return isNul;
       } else if (std::holds_alternative<IsPos>(this->v())) {
         const auto &[p] = std::get<IsPos>(this->v());
-        return f0(p);
+        return isPos(p);
       } else {
-        return f1;
+        return isNeg;
       }
     }
   };
@@ -1638,12 +1640,13 @@ struct Coq_Pos {
     }
 
     template <typename P, typename F>
-    P PeanoView_rec(P f, F &&f0, const Positive &_x) const {
-      return this->template PeanoView_rect<P>(std::move(f), f0, _x);
+    P PeanoView_rec(P peanoOne, F &&peanoSucc, const Positive &_x) const {
+      return this->template PeanoView_rect<P>(std::move(peanoOne), peanoSucc,
+                                              _x);
     }
 
     template <typename P, typename F>
-    P PeanoView_rect(P f, F &&f0, const Positive &_x) const {
+    P PeanoView_rect(P peanoOne, F &&peanoSucc, const Positive &_x) const {
       const PeanoView *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -1653,8 +1656,8 @@ struct Coq_Pos {
       };
 
       struct _after_PeanoView_rect {
-        Positive p;
-        std::shared_ptr<PeanoView> p1;
+        Positive p1;
+        std::shared_ptr<PeanoView> p2;
       };
 
       using _frame = std::variant<_call, _after_PeanoView_rect>;
@@ -1668,16 +1671,16 @@ struct Coq_Pos {
           auto [_self, _] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<PeanoOne>(_self->v())) {
-            _result = f;
+            _result = peanoOne;
           } else {
-            const auto &[p, p1] = std::get<PeanoSucc>(_self->v());
-            _stack.emplace_back(_after_PeanoView_rect{p, p1});
-            _stack.emplace_back(_call{p1.get(), &p});
+            const auto &[p1, p2] = std::get<PeanoSucc>(_self->v());
+            _stack.emplace_back(_after_PeanoView_rect{p1, p2});
+            _stack.emplace_back(_call{p2.get(), &p1});
           }
         } else {
-          auto [p, p1] = std::move(std::get<_after_PeanoView_rect>(_popped));
+          auto [p1, p2] = std::move(std::get<_after_PeanoView_rect>(_popped));
           _stack.pop_back();
-          _result = f0(p, *p1, std::move(_result));
+          _result = peanoSucc(p1, *p2, std::move(_result));
         }
       }
       return _result;

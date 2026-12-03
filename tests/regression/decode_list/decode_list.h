@@ -127,17 +127,17 @@ struct DecodeList {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P instruction_rect(P f, F &&f0, const instruction &i) {
+  static P instruction_rect(P nOP, F &&lDM, const instruction &i) {
     if (std::holds_alternative<instruction::NOP>(i.v())) {
-      return f;
+      return nOP;
     }
     const auto &[n] = std::get<instruction::LDM>(i.v());
-    return f0(n);
+    return lDM(n);
   }
 
   template <typename P, typename F>
-  static P instruction_rec(P f, F &&f0, const instruction &i) {
-    return instruction_rect<P>(std::move(f), f0, i);
+  static P instruction_rec(P nOP, F &&lDM, const instruction &i) {
+    return instruction_rect<P>(std::move(nOP), lDM, i);
   }
 
   static instruction decode(uint64_t b1, uint64_t b2);

@@ -164,11 +164,11 @@ struct OuterMemberShadowedByNested {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f0, F &&f1) const {
-      return this->template tree_rect<P>(std::move(f0), f1);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f0, F &&f1) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -200,7 +200,7 @@ struct OuterMemberShadowedByNested {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f0;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -220,7 +220,7 @@ struct OuterMemberShadowedByNested {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f1(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -239,16 +239,16 @@ struct OuterMemberShadowedByNested {
       return {std::move(a0)};
     }
 
-    template <typename P, typename F> P reader_rec(F &&f0) const {
-      return this->template reader_rect<P>(f0);
+    template <typename P, typename F> P reader_rec(F &&reader0) const {
+      return this->template reader_rect<P>(reader0);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P reader_rect(F &&f0) const {
+    P reader_rect(F &&reader0) const {
       const auto &[n] = *this;
-      return f0(n);
+      return reader0(n);
     }
   };
 

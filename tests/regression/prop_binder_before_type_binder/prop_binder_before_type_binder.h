@@ -133,17 +133,17 @@ struct PropBinderBeforeTypeBinder {
 
   template <typename A, typename P0, typename F>
     requires std::is_invocable_r_v<P0, F &, const A &>
-  static P0 guarded_rect(F &&f, P0 f0, const guarded<A> &g) {
-    if (std::holds_alternative<typename guarded<A>::N>(g.v())) {
-      return f0;
+  static P0 guarded_rect(F &&g, P0 n, const guarded<A> &g0) {
+    if (std::holds_alternative<typename guarded<A>::N>(g0.v())) {
+      return n;
     }
-    const auto &[a] = std::get<typename guarded<A>::G>(g.v());
-    return f(a);
+    const auto &[a] = std::get<typename guarded<A>::G>(g0.v());
+    return g(a);
   }
 
   template <typename A, typename P0, typename F>
-  static P0 guarded_rec(F &&f, P0 f0, const guarded<A> &g) {
-    return guarded_rect<A, P0>(f, std::move(f0), g);
+  static P0 guarded_rec(F &&g, P0 n, const guarded<A> &g0) {
+    return guarded_rect<A, P0>(g, std::move(n), g0);
   }
 
   template <typename A> static A gget(A d, const guarded<A> &g) {

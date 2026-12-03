@@ -202,19 +202,19 @@ template <SYM Ty> struct DefsFn {
   template <typename T1, typename F, typename G>
     requires std::is_invocable_r_v<T1, F &, const typename Ty::terminal &> &&
              std::is_invocable_r_v<T1, G &, const typename Ty::nonterminal &>
-  static T1 symbol_rect(F &&f, G &&f0, const symbol &s) {
+  static T1 symbol_rect(F &&t, G &&nT, const symbol &s) {
     if (std::holds_alternative<typename symbol::T>(s.v())) {
-      const auto &[t] = std::get<typename symbol::T>(s.v());
-      return f(t);
+      const auto &[t0] = std::get<typename symbol::T>(s.v());
+      return t(t0);
     } else {
       const auto &[n] = std::get<typename symbol::NT>(s.v());
-      return f0(n);
+      return nT(n);
     }
   }
 
   template <typename T1, typename F, typename G>
-  static T1 symbol_rec(F &&f, G &&f0, const symbol &s) {
-    return symbol_rect<T1>(f, f0, s);
+  static T1 symbol_rec(F &&t, G &&nT, const symbol &s) {
+    return symbol_rect<T1>(t, nT, s);
   }
 
   static bool symbol_eq_dec(const symbol &s1, const symbol &s2) {
@@ -340,40 +340,40 @@ public:
 struct MySym {
   enum class Term { LBRACE, RBRACE };
 
-  template <typename P> static P term_rect(P f, P f0, Term t) {
+  template <typename P> static P term_rect(P lBRACE, P rBRACE, Term t) {
     switch (t) {
     case Term::LBRACE: {
-      return f;
+      return lBRACE;
     }
     case Term::RBRACE: {
-      return f0;
+      return rBRACE;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P term_rec(P f, P f0, Term t) {
-    return term_rect<P>(std::move(f), std::move(f0), t);
+  template <typename P> static P term_rec(P lBRACE, P rBRACE, Term t) {
+    return term_rect<P>(std::move(lBRACE), std::move(rBRACE), t);
   }
 
   enum class Nt { ELEM, LST };
 
-  template <typename P> static P nt_rect(P f, P f0, Nt n) {
+  template <typename P> static P nt_rect(P eLEM, P lST, Nt n) {
     switch (n) {
     case Nt::ELEM: {
-      return f;
+      return eLEM;
     }
     case Nt::LST: {
-      return f0;
+      return lST;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P nt_rec(P f, P f0, Nt n) {
-    return nt_rect<P>(std::move(f), std::move(f0), n);
+  template <typename P> static P nt_rec(P eLEM, P lST, Nt n) {
+    return nt_rect<P>(std::move(eLEM), std::move(lST), n);
   }
 
   using terminal = Term;

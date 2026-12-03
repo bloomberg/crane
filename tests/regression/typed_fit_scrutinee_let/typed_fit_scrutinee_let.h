@@ -196,16 +196,16 @@ struct TypedFitScrutineeLet {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P t3_rect(P f, F &&f0, const t3 &t) {
+  static P t3_rect(P a, F &&b, const t3 &t) {
     if (std::holds_alternative<t3::A>(t.v())) {
-      return f;
+      return a;
     }
     const auto &[n] = std::get<t3::B>(t.v());
-    return f0(n);
+    return b(n);
   }
 
-  template <typename P, typename F> static P t3_rec(P f, F &&f0, const t3 &t) {
-    return t3_rect<P>(std::move(f), f0, t);
+  template <typename P, typename F> static P t3_rec(P a, F &&b, const t3 &t) {
+    return t3_rect<P>(std::move(a), b, t);
   }
 
   static uint64_t on_t3(bool b, uint64_t n);

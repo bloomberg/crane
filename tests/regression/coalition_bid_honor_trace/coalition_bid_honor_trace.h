@@ -409,48 +409,54 @@ struct BinInt {
 struct CoalitionBidHonorTraceCase {
   enum class Clan { CLANWOLF, CLANJADEFALCON, CLANGHOSTBEAR };
 
-  template <typename P> static P Clan_rect(P f, P f0, P f1, Clan c) {
+  template <typename P>
+  static P Clan_rect(P clanWolf, P clanJadeFalcon, P clanGhostBear, Clan c) {
     switch (c) {
     case Clan::CLANWOLF: {
-      return f;
+      return clanWolf;
     }
     case Clan::CLANJADEFALCON: {
-      return f0;
+      return clanJadeFalcon;
     }
     case Clan::CLANGHOSTBEAR: {
-      return f1;
+      return clanGhostBear;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P Clan_rec(P f, P f0, P f1, Clan c) {
-    return Clan_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P>
+  static P Clan_rec(P clanWolf, P clanJadeFalcon, P clanGhostBear, Clan c) {
+    return Clan_rect<P>(std::move(clanWolf), std::move(clanJadeFalcon),
+                        std::move(clanGhostBear), c);
   }
 
   static bool clan_eq_dec(Clan c1, Clan c2);
   static bool clan_eqb(Clan c1, Clan c2);
   enum class Rank { WARRIOR, STARCAPTAIN, STARCOLONEL };
 
-  template <typename P> static P Rank_rect(P f, P f0, P f1, Rank r) {
+  template <typename P>
+  static P Rank_rect(P warrior, P starCaptain, P starColonel, Rank r) {
     switch (r) {
     case Rank::WARRIOR: {
-      return f;
+      return warrior;
     }
     case Rank::STARCAPTAIN: {
-      return f0;
+      return starCaptain;
     }
     case Rank::STARCOLONEL: {
-      return f1;
+      return starColonel;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P Rank_rec(P f, P f0, P f1, Rank r) {
-    return Rank_rect<P>(std::move(f), std::move(f0), std::move(f1), r);
+  template <typename P>
+  static P Rank_rec(P warrior, P starCaptain, P starColonel, Rank r) {
+    return Rank_rect<P>(std::move(warrior), std::move(starCaptain),
+                        std::move(starColonel), r);
   }
 
   static uint64_t rank_to_nat(Rank r);
@@ -466,39 +472,42 @@ struct CoalitionBidHonorTraceCase {
   static bool may_issue_batchall(const Commander &c);
   enum class UnitClass { OMNIMECH, BATTLEMECH, ELEMENTAL };
 
-  template <typename P> static P UnitClass_rect(P f, P f0, P f1, UnitClass u) {
+  template <typename P>
+  static P UnitClass_rect(P omniMech, P battleMech, P elemental, UnitClass u) {
     switch (u) {
     case UnitClass::OMNIMECH: {
-      return f;
+      return omniMech;
     }
     case UnitClass::BATTLEMECH: {
-      return f0;
+      return battleMech;
     }
     case UnitClass::ELEMENTAL: {
-      return f1;
+      return elemental;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P UnitClass_rec(P f, P f0, P f1, UnitClass u) {
-    return UnitClass_rect<P>(std::move(f), std::move(f0), std::move(f1), u);
+  template <typename P>
+  static P UnitClass_rec(P omniMech, P battleMech, P elemental, UnitClass u) {
+    return UnitClass_rect<P>(std::move(omniMech), std::move(battleMech),
+                             std::move(elemental), u);
   }
 
   enum class WeightClass { LIGHT, HEAVY, ASSAULT };
 
   template <typename P>
-  static P WeightClass_rect(P f, P f0, P f1, WeightClass w) {
+  static P WeightClass_rect(P light, P heavy, P assault, WeightClass w) {
     switch (w) {
     case WeightClass::LIGHT: {
-      return f;
+      return light;
     }
     case WeightClass::HEAVY: {
-      return f0;
+      return heavy;
     }
     case WeightClass::ASSAULT: {
-      return f1;
+      return assault;
     }
     default:
       std::unreachable();
@@ -506,8 +515,9 @@ struct CoalitionBidHonorTraceCase {
   }
 
   template <typename P>
-  static P WeightClass_rec(P f, P f0, P f1, WeightClass w) {
-    return WeightClass_rect<P>(std::move(f), std::move(f0), std::move(f1), w);
+  static P WeightClass_rec(P light, P heavy, P assault, WeightClass w) {
+    return WeightClass_rect<P>(std::move(light), std::move(heavy),
+                               std::move(assault), w);
   }
 
   static uint64_t weight_class_value(WeightClass w);
@@ -550,21 +560,21 @@ struct CoalitionBidHonorTraceCase {
   static bool metrics_total_lt(const ForceMetrics &m1, const ForceMetrics &m2);
   enum class Side { ATTACKER, DEFENDER };
 
-  template <typename P> static P Side_rect(P f, P f0, Side s) {
+  template <typename P> static P Side_rect(P attacker, P defender, Side s) {
     switch (s) {
     case Side::ATTACKER: {
-      return f;
+      return attacker;
     }
     case Side::DEFENDER: {
-      return f0;
+      return defender;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P Side_rec(P f, P f0, Side s) {
-    return Side_rect<P>(std::move(f), std::move(f0), s);
+  template <typename P> static P Side_rec(P attacker, P defender, Side s) {
+    return Side_rect<P>(std::move(attacker), std::move(defender), s);
   }
 
   struct CoalitionMember {
@@ -607,21 +617,26 @@ struct CoalitionBidHonorTraceCase {
                                            const CoalitionMemberBid &cbid);
   enum class TrialType { TRIALOFPOSSESSION, TRIALOFANNIHILATION };
 
-  template <typename P> static P TrialType_rect(P f, P f0, TrialType t) {
+  template <typename P>
+  static P TrialType_rect(P trialOfPossession, P trialOfAnnihilation,
+                          TrialType t) {
     switch (t) {
     case TrialType::TRIALOFPOSSESSION: {
-      return f;
+      return trialOfPossession;
     }
     case TrialType::TRIALOFANNIHILATION: {
-      return f0;
+      return trialOfAnnihilation;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P TrialType_rec(P f, P f0, TrialType t) {
-    return TrialType_rect<P>(std::move(f), std::move(f0), t);
+  template <typename P>
+  static P TrialType_rec(P trialOfPossession, P trialOfAnnihilation,
+                         TrialType t) {
+    return TrialType_rect<P>(std::move(trialOfPossession),
+                             std::move(trialOfAnnihilation), t);
   }
 
   struct Prize {
@@ -658,18 +673,19 @@ struct CoalitionBidHonorTraceCase {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F> P Prize_rec(P f, F &&f0) const {
-      return this->template Prize_rect<P>(std::move(f), f0);
+    template <typename P, typename F>
+    P Prize_rec(P prizeHonor, F &&prizeEnclave) const {
+      return this->template Prize_rect<P>(std::move(prizeHonor), prizeEnclave);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P Prize_rect(P f, F &&f0) const {
+    P Prize_rect(P prizeHonor, F &&prizeEnclave) const {
       if (std::holds_alternative<PrizeHonor>(this->v())) {
-        return f;
+        return prizeHonor;
       }
       const auto &[enclave_id] = std::get<PrizeEnclave>(this->v());
-      return f0(enclave_id);
+      return prizeEnclave(enclave_id);
     }
   };
 
@@ -713,22 +729,22 @@ struct CoalitionBidHonorTraceCase {
     const variant_t &v() const { return v_; }
 
     template <typename P, typename F, typename G>
-    P Location_rec(F &&f, G &&f0) const {
-      return this->template Location_rect<P>(f, f0);
+    P Location_rec(F &&locPlanetSurface, G &&locEnclave) const {
+      return this->template Location_rect<P>(locPlanetSurface, locEnclave);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &,
                                      const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P Location_rect(F &&f, G &&f0) const {
+    P Location_rect(F &&locPlanetSurface, G &&locEnclave) const {
       if (std::holds_alternative<LocPlanetSurface>(this->v())) {
         const auto &[world_id, region_id] =
             std::get<LocPlanetSurface>(this->v());
-        return f(world_id, region_id);
+        return locPlanetSurface(world_id, region_id);
       } else {
         const auto &[enclave_id] = std::get<LocEnclave>(this->v());
-        return f0(enclave_id);
+        return locEnclave(enclave_id);
       }
     }
   };
@@ -793,18 +809,20 @@ struct CoalitionBidHonorTraceCase {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F> P RefusalReason_rec(P f, F &&f0) const {
-      return this->template RefusalReason_rect<P>(std::move(f), f0);
+    template <typename P, typename F>
+    P RefusalReason_rec(P refusalInsufficientRank, F &&refusalOther) const {
+      return this->template RefusalReason_rect<P>(
+          std::move(refusalInsufficientRank), refusalOther);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P RefusalReason_rect(P f, F &&f0) const {
+    P RefusalReason_rect(P refusalInsufficientRank, F &&refusalOther) const {
       if (std::holds_alternative<RefusalInsufficientRank>(this->v())) {
-        return f;
+        return refusalInsufficientRank;
       }
       const auto &[note] = std::get<RefusalOther>(this->v());
-      return f0(note);
+      return refusalOther(note);
     }
   };
 
@@ -925,43 +943,48 @@ struct CoalitionBidHonorTraceCase {
              std::is_invocable_r_v<P, K &, const Side &> &&
              std::is_invocable_r_v<P, L &, const Side &> &&
              std::is_invocable_r_v<P, M &, const Side &>
-  static P ProtocolAction_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4,
-                               P f5, L &&f6, M &&f7, const ProtocolAction &p) {
+  static P ProtocolAction_rect(F &&actChallenge, G &&actRespond, H &&actRefuse,
+                               I &&actBid, J &&actCoalitionBid, K &&actPass,
+                               P actClose, L &&actWithdraw, M &&actBreakBid,
+                               const ProtocolAction &p) {
     if (std::holds_alternative<ProtocolAction::ActChallenge>(p.v())) {
       const auto &[chal] = std::get<ProtocolAction::ActChallenge>(p.v());
-      return f(chal);
+      return actChallenge(chal);
     } else if (std::holds_alternative<ProtocolAction::ActRespond>(p.v())) {
       const auto &[resp] = std::get<ProtocolAction::ActRespond>(p.v());
-      return f0(resp);
+      return actRespond(resp);
     } else if (std::holds_alternative<ProtocolAction::ActRefuse>(p.v())) {
       const auto &[reason] = std::get<ProtocolAction::ActRefuse>(p.v());
-      return f1(reason);
+      return actRefuse(reason);
     } else if (std::holds_alternative<ProtocolAction::ActBid>(p.v())) {
       const auto &[bid] = std::get<ProtocolAction::ActBid>(p.v());
-      return f2(bid);
+      return actBid(bid);
     } else if (std::holds_alternative<ProtocolAction::ActCoalitionBid>(p.v())) {
       const auto &[cbid] = std::get<ProtocolAction::ActCoalitionBid>(p.v());
-      return f3(cbid);
+      return actCoalitionBid(cbid);
     } else if (std::holds_alternative<ProtocolAction::ActPass>(p.v())) {
       const auto &[side] = std::get<ProtocolAction::ActPass>(p.v());
-      return f4(side);
+      return actPass(side);
     } else if (std::holds_alternative<ProtocolAction::ActClose>(p.v())) {
-      return f5;
+      return actClose;
     } else if (std::holds_alternative<ProtocolAction::ActWithdraw>(p.v())) {
       const auto &[side] = std::get<ProtocolAction::ActWithdraw>(p.v());
-      return f6(side);
+      return actWithdraw(side);
     } else {
       const auto &[side] = std::get<ProtocolAction::ActBreakBid>(p.v());
-      return f7(side);
+      return actBreakBid(side);
     }
   }
 
   template <typename P, typename F, typename G, typename H, typename I,
             typename J, typename K, typename L, typename M>
-  static P ProtocolAction_rec(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, K &&f4,
-                              P f5, L &&f6, M &&f7, const ProtocolAction &p) {
-    return ProtocolAction_rect<P>(f, f0, f1, f2, f3, f4, std::move(f5), f6, f7,
-                                  p);
+  static P ProtocolAction_rec(F &&actChallenge, G &&actRespond, H &&actRefuse,
+                              I &&actBid, J &&actCoalitionBid, K &&actPass,
+                              P actClose, L &&actWithdraw, M &&actBreakBid,
+                              const ProtocolAction &p) {
+    return ProtocolAction_rect<P>(actChallenge, actRespond, actRefuse, actBid,
+                                  actCoalitionBid, actPass, std::move(actClose),
+                                  actWithdraw, actBreakBid, p);
   }
 
   enum class ReadyStatus {
@@ -972,19 +995,20 @@ struct CoalitionBidHonorTraceCase {
   };
 
   template <typename P>
-  static P ReadyStatus_rect(P f, P f0, P f1, P f2, ReadyStatus r) {
+  static P ReadyStatus_rect(P neitherReady, P attackerReady, P defenderReady,
+                            P bothReady, ReadyStatus r) {
     switch (r) {
     case ReadyStatus::NEITHERREADY: {
-      return f;
+      return neitherReady;
     }
     case ReadyStatus::ATTACKERREADY: {
-      return f0;
+      return attackerReady;
     }
     case ReadyStatus::DEFENDERREADY: {
-      return f1;
+      return defenderReady;
     }
     case ReadyStatus::BOTHREADY: {
-      return f2;
+      return bothReady;
     }
     default:
       std::unreachable();
@@ -992,9 +1016,11 @@ struct CoalitionBidHonorTraceCase {
   }
 
   template <typename P>
-  static P ReadyStatus_rec(P f, P f0, P f1, P f2, ReadyStatus r) {
-    return ReadyStatus_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                               std::move(f2), r);
+  static P ReadyStatus_rec(P neitherReady, P attackerReady, P defenderReady,
+                           P bothReady, ReadyStatus r) {
+    return ReadyStatus_rect<P>(
+        std::move(neitherReady), std::move(attackerReady),
+        std::move(defenderReady), std::move(bothReady), r);
   }
 
   static bool is_ready(ReadyStatus rs, Side side);
@@ -1240,42 +1266,49 @@ struct CoalitionBidHonorTraceCase {
              std::is_invocable_r_v<P, J &, const BatchallChallenge &,
                                    const RefusalReason &> &&
              std::is_invocable_r_v<P, K &, const ProtocolAction &>
-  static P BatchallPhase_rect(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4,
-                              K &&f5, const BatchallPhase &b) {
+  static P BatchallPhase_rect(P phaseIdle, F &&phaseChallenged,
+                              G &&phaseResponded, H &&phaseBidding,
+                              I &&phaseAgreed, J &&phaseRefused,
+                              K &&phaseAborted, const BatchallPhase &b) {
     if (std::holds_alternative<BatchallPhase::PhaseIdle>(b.v())) {
-      return f;
+      return phaseIdle;
     } else if (std::holds_alternative<BatchallPhase::PhaseChallenged>(b.v())) {
       const auto &[challenge] = std::get<BatchallPhase::PhaseChallenged>(b.v());
-      return f0(challenge);
+      return phaseChallenged(challenge);
     } else if (std::holds_alternative<BatchallPhase::PhaseResponded>(b.v())) {
       const auto &[challenge, response] =
           std::get<BatchallPhase::PhaseResponded>(b.v());
-      return f1(challenge, response);
+      return phaseResponded(challenge, response);
     } else if (std::holds_alternative<BatchallPhase::PhaseBidding>(b.v())) {
       const auto &[challenge, response, attacker_bid, defender_bid,
                    attacker_coalition0, defender_coalition0, bid_history,
                    ready] = std::get<BatchallPhase::PhaseBidding>(b.v());
-      return f2(challenge, response, attacker_bid, defender_bid,
-                attacker_coalition0, defender_coalition0, bid_history, ready);
+      return phaseBidding(challenge, response, attacker_bid, defender_bid,
+                          attacker_coalition0, defender_coalition0, bid_history,
+                          ready);
     } else if (std::holds_alternative<BatchallPhase::PhaseAgreed>(b.v())) {
       const auto &[challenge, response, final_attacker, final_defender] =
           std::get<BatchallPhase::PhaseAgreed>(b.v());
-      return f3(challenge, response, final_attacker, final_defender);
+      return phaseAgreed(challenge, response, final_attacker, final_defender);
     } else if (std::holds_alternative<BatchallPhase::PhaseRefused>(b.v())) {
       const auto &[challenge, reason] =
           std::get<BatchallPhase::PhaseRefused>(b.v());
-      return f4(challenge, reason);
+      return phaseRefused(challenge, reason);
     } else {
       const auto &[reason] = std::get<BatchallPhase::PhaseAborted>(b.v());
-      return f5(reason);
+      return phaseAborted(reason);
     }
   }
 
   template <typename P, typename F, typename G, typename H, typename I,
             typename J, typename K>
-  static P BatchallPhase_rec(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4,
-                             K &&f5, const BatchallPhase &b) {
-    return BatchallPhase_rect<P>(std::move(f), f0, f1, f2, f3, f4, f5, b);
+  static P BatchallPhase_rec(P phaseIdle, F &&phaseChallenged,
+                             G &&phaseResponded, H &&phaseBidding,
+                             I &&phaseAgreed, J &&phaseRefused,
+                             K &&phaseAborted, const BatchallPhase &b) {
+    return BatchallPhase_rect<P>(std::move(phaseIdle), phaseChallenged,
+                                 phaseResponded, phaseBidding, phaseAgreed,
+                                 phaseRefused, phaseAborted, b);
   }
 
   using Honor = Z;

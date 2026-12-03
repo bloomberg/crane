@@ -104,17 +104,18 @@ struct BakeStdOptional {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t) {
+  static P tree_rect(P leaf, F &&node0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
-      return f;
+      return leaf;
     }
     const auto &[l, x, r] = std::get<tree::Node>(t.v());
-    return f0(*l, tree_rect<P>(f, f0, *l), x, *r, tree_rect<P>(f, f0, *r));
+    return node0(*l, tree_rect<P>(leaf, node0, *l), x, *r,
+                 tree_rect<P>(leaf, node0, *r));
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t) {
-    return tree_rect<P>(std::move(f), f0, t);
+  static P tree_rec(P leaf, F &&node0, const tree &t) {
+    return tree_rect<P>(std::move(leaf), node0, t);
   }
 
   static inline const std::optional<uint64_t> num =

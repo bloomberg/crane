@@ -195,14 +195,14 @@ struct LocalFixEscapesByRef {
 
   template <typename A, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &, const A &>
-  static P res_rect(F &&f, const res<A> &r) {
+  static P res_rect(F &&res0, const res<A> &r) {
     const auto &[s, a] = r;
-    return f(s, a);
+    return res0(s, a);
   }
 
   template <typename A, typename P, typename F>
-  static P res_rec(F &&f, const res<A> &r) {
-    return res_rect<A, P>(f, r);
+  static P res_rec(F &&res0, const res<A> &r) {
+    return res_rect<A, P>(res0, r);
   }
 
   template <typename A> struct st {

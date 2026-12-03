@@ -80,19 +80,19 @@ struct FastVariantAssignFromOwnChild {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P chain_rect(F &&f, G &&f0, const chain &c) {
+  static P chain_rect(F &&last, G &&link, const chain &c) {
     if (crane::holds_alternative<chain::Last>(c.v())) {
       const auto &[n] = crane::get<chain::Last>(c.v());
-      return f(n);
+      return last(n);
     } else {
       const auto &[n, c0] = crane::get<chain::Link>(c.v());
-      return f0(n, *c0, chain_rect<P>(f, f0, *c0));
+      return link(n, *c0, chain_rect<P>(last, link, *c0));
     }
   }
 
   template <typename P, typename F, typename G>
-  static P chain_rec(F &&f, G &&f0, const chain &c) {
-    return chain_rect<P>(f, f0, c);
+  static P chain_rec(F &&last, G &&link, const chain &c) {
+    return chain_rect<P>(last, link, c);
   }
 
   static uint64_t total(const chain &c);

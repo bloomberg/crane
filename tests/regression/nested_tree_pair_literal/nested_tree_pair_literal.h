@@ -76,26 +76,19 @@ struct NestedTreePairLiteral {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const crane::obj &>
-  static P tree_rect(F &&f, G &&f0, const tree &t) {
+  static P tree_rect(F &&lf, G &&nd, const tree &t) {
     if (std::holds_alternative<tree::Lf>(t.v())) {
-      const auto &[y] = std::get<tree::Lf>(t.v());
-      return crane_any_cast<P>(f(y));
+      const auto &[a] = std::get<tree::Lf>(t.v());
+      return crane_any_cast<P>(lf(a));
     } else {
       const auto &[t0] = std::get<tree::Nd>(t.v());
-      return crane_any_cast<P>(f0(*t0, tree_rect<P>(f, f0, *t0)));
+      return crane_any_cast<P>(nd(*t0, tree_rect<P>(lf, nd, *t0)));
     }
   }
 
   template <typename P, typename F, typename G>
-    requires std::is_invocable_r_v<P, F &, const crane::obj &>
-  static P tree_rec(F &&f, G &&f0, const tree &t) {
-    if (std::holds_alternative<tree::Lf>(t.v())) {
-      const auto &[y] = std::get<tree::Lf>(t.v());
-      return crane_any_cast<P>(f(y));
-    } else {
-      const auto &[t0] = std::get<tree::Nd>(t.v());
-      return crane_any_cast<P>(f0(*t0, tree_rec<P>(f, f0, *t0)));
-    }
+  static P tree_rec(F &&lf, G &&nd, const tree &t) {
+    return tree_rect<P>(lf, nd, t);
   }
 
   static uint64_t size(const tree &t);

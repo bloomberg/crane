@@ -168,17 +168,17 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F> T1 tree_rect(T1 f, F &&f0) const {
+  template <typename T1, typename F> T1 tree_rect(T1 leaf0, F &&node0) const {
     if (std::holds_alternative<typename Tree<A>::Leaf>(this->v())) {
-      return f;
+      return leaf0;
     }
-    const auto &[t0, y, t1] = std::get<typename Tree<A>::Node>(this->v());
-    return f0(*t0, t0->template tree_rect<T1>(f, f0), y, *t1,
-              t1->template tree_rect<T1>(f, f0));
+    const auto &[t0, a, t1] = std::get<typename Tree<A>::Node>(this->v());
+    return node0(*t0, t0->template tree_rect<T1>(leaf0, node0), a, *t1,
+                 t1->template tree_rect<T1>(leaf0, node0));
   }
 
-  template <typename T1, typename F> T1 tree_rec(T1 f, F &&f0) const {
-    return this->template tree_rect<T1>(std::move(f), f0);
+  template <typename T1, typename F> T1 tree_rec(T1 leaf0, F &&node0) const {
+    return this->template tree_rect<T1>(std::move(leaf0), node0);
   }
 
   Nat size() const {

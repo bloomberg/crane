@@ -328,9 +328,9 @@ public:
             typename J, typename K, typename L, typename M, typename N,
             typename O, typename Q, typename R, typename S, typename T,
             typename U, typename V>
-  P uint_rect(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4, K &&f5, L &&f6,
-              M &&f7, N &&f8, O &&f9, Q &&f10, R &&f11, S &&f12, T &&f13,
-              U &&f14, V &&f15) const {
+  P uint_rect(P nil, F &&d0, G &&d1, H &&d2, I &&d3, J &&d4, K &&d5, L &&d6,
+              M &&d7, N &&d8, O &&d9, Q &&da, R &&db, S &&dc, T &&dd, U &&de,
+              V &&df) const {
     const Uint *_self = this;
 
     // _stack holds the calls still to run and the work left after each.
@@ -418,7 +418,7 @@ public:
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
         if (std::holds_alternative<Nil>(_self->v())) {
-          _result = f;
+          _result = nil;
         } else if (std::holds_alternative<D0>(_self->v())) {
           const auto &[u0] = std::get<D0>(_self->v());
           _stack.emplace_back(_after_uint_rect{u0});
@@ -487,67 +487,67 @@ public:
       } else if (std::holds_alternative<_after_uint_rect>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*u0, std::move(_result));
+        _result = d0(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_D1>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_D1>(_popped));
         _stack.pop_back();
-        _result = f1(*u0, std::move(_result));
+        _result = d1(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_D2>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_D2>(_popped));
         _stack.pop_back();
-        _result = f2(*u0, std::move(_result));
+        _result = d2(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_D3>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_D3>(_popped));
         _stack.pop_back();
-        _result = f3(*u0, std::move(_result));
+        _result = d3(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_D4>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_D4>(_popped));
         _stack.pop_back();
-        _result = f4(*u0, std::move(_result));
+        _result = d4(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_D5>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_D5>(_popped));
         _stack.pop_back();
-        _result = f5(*u0, std::move(_result));
+        _result = d5(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_D6>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_D6>(_popped));
         _stack.pop_back();
-        _result = f6(*u0, std::move(_result));
+        _result = d6(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_D7>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_D7>(_popped));
         _stack.pop_back();
-        _result = f7(*u0, std::move(_result));
+        _result = d7(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_D8>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_D8>(_popped));
         _stack.pop_back();
-        _result = f8(*u0, std::move(_result));
+        _result = d8(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_D9>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_D9>(_popped));
         _stack.pop_back();
-        _result = f9(*u0, std::move(_result));
+        _result = d9(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_Da>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_Da>(_popped));
         _stack.pop_back();
-        _result = f10(*u0, std::move(_result));
+        _result = da(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_Db>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_Db>(_popped));
         _stack.pop_back();
-        _result = f11(*u0, std::move(_result));
+        _result = db(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_Dc>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_Dc>(_popped));
         _stack.pop_back();
-        _result = f12(*u0, std::move(_result));
+        _result = dc(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_Dd>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_Dd>(_popped));
         _stack.pop_back();
-        _result = f13(*u0, std::move(_result));
+        _result = dd(*u0, std::move(_result));
       } else if (std::holds_alternative<_after_uint_rect_in_De>(_popped)) {
         auto [u0] = std::move(std::get<_after_uint_rect_in_De>(_popped));
         _stack.pop_back();
-        _result = f14(*u0, std::move(_result));
+        _result = de(*u0, std::move(_result));
       } else {
         auto [u0] = std::move(std::get<_after_uint_rect_in_Df>(_popped));
         _stack.pop_back();
-        _result = f15(*u0, std::move(_result));
+        _result = df(*u0, std::move(_result));
       }
     }
     return _result;
@@ -557,12 +557,11 @@ public:
             typename J, typename K, typename L, typename M, typename N,
             typename O, typename Q, typename R, typename S, typename T,
             typename U, typename V>
-  P uint_rec(P f, F &&f0, G &&f1, H &&f2, I &&f3, J &&f4, K &&f5, L &&f6,
-             M &&f7, N &&f8, O &&f9, Q &&f10, R &&f11, S &&f12, T &&f13,
-             U &&f14, V &&f15) const {
-    return this->template uint_rect<P>(std::move(f), f0, f1, f2, f3, f4, f5, f6,
-                                       f7, f8, f9, f10, f11, f12, f13, f14,
-                                       f15);
+  P uint_rec(P nil, F &&d0, G &&d1, H &&d2, I &&d3, J &&d4, K &&d5, L &&d6,
+             M &&d7, N &&d8, O &&d9, Q &&da, R &&db, S &&dc, T &&dd, U &&de,
+             V &&df) const {
+    return this->template uint_rect<P>(std::move(nil), d0, d1, d2, d3, d4, d5,
+                                       d6, d7, d8, d9, da, db, dc, dd, de, df);
   }
 
   bool uint_beq(const Uint &y) const {

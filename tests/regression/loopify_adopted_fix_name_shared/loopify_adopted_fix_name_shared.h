@@ -304,22 +304,22 @@ struct LoopifyAdoptedFixNameShared {
 
   template <typename P, typename F, typename G, typename H>
     requires std::is_invocable_r_v<P, F &, const Nat &>
-  static P tree_rect(F &&f0, G &&f1, H &&f2, const tree &t) {
+  static P tree_rect(F &&leaf, G &&node, H &&arr, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       const auto &[n] = std::get<tree::Leaf>(t.v());
-      return f0(n);
+      return leaf(n);
     } else if (std::holds_alternative<tree::Node>(t.v())) {
       const auto &[ts] = std::get<tree::Node>(t.v());
-      return f1(*ts);
+      return node(*ts);
     } else {
       const auto &[ts] = std::get<tree::Arr>(t.v());
-      return f2(*ts);
+      return arr(*ts);
     }
   }
 
   template <typename P, typename F, typename G, typename H>
-  static P tree_rec(F &&f0, G &&f1, H &&f2, const tree &t) {
-    return tree_rect<P>(f0, f1, f2, t);
+  static P tree_rec(F &&leaf, G &&node, H &&arr, const tree &t) {
+    return tree_rect<P>(leaf, node, arr, t);
   }
 
   static std::optional<Nat> f(const tree &t, Nat i);

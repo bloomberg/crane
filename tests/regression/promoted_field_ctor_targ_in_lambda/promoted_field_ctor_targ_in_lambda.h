@@ -324,29 +324,30 @@ struct PromotedFieldCtorTargInLambda {
   };
 
   template <typename S, typename X, typename P>
-  static P memS_rect(const std::type_identity_t<crane::fn<P(X)>> &f,
-                     const std::type_identity_t<crane::fn<P(Nat)>> &f0,
+  static P memS_rect(const std::type_identity_t<crane::fn<P(X)>> &mret,
+                     const std::type_identity_t<crane::fn<P(Nat)>> &mub,
                      const std::type_identity_t<crane::fn<
-                         P(crane::fn<memS<S, X>(S)>, crane::fn<P(S)>)>> &f1,
+                         P(crane::fn<memS<S, X>(S)>, crane::fn<P(S)>)>> &mget,
                      const memS<S, X> &m) {
     if (std::holds_alternative<typename memS<S, X>::Mret>(m.v())) {
-      const auto &[y] = std::get<typename memS<S, X>::Mret>(m.v());
-      return f(y);
+      const auto &[x] = std::get<typename memS<S, X>::Mret>(m.v());
+      return mret(x);
     } else if (std::holds_alternative<typename memS<S, X>::Mub>(m.v())) {
       const auto &[n] = std::get<typename memS<S, X>::Mub>(m.v());
-      return f0(n);
+      return mub(n);
     } else {
       const auto &[m0] = std::get<typename memS<S, X>::Mget>(m.v());
-      return f1(m0, [=, f = f, f0 = f0, f1 = f1, m0 = m0](const S &y) {
-        return memS_rect<S, X, P>(f, f0, f1, m0(y));
-      });
+      return mget(
+          m0, [=, m0 = m0, mget = mget, mret = mret, mub = mub](const S &x) {
+            return memS_rect<S, X, P>(mret, mub, mget, m0(x));
+          });
     }
   }
 
   template <typename S, typename X, typename P, typename F, typename G,
             typename H>
-  static P memS_rec(F &&f, G &&f0, H &&f1, const memS<S, X> &m) {
-    return memS_rect<S, X, P>(f, f0, f1, m);
+  static P memS_rec(F &&mret, G &&mub, H &&mget, const memS<S, X> &m) {
+    return memS_rect<S, X, P>(mret, mub, mget, m);
   }
 
   template <typename S, typename X, typename Y>

@@ -23,14 +23,14 @@ struct TodoEtaExpansionTaxiom {
 
   template <typename A, typename B, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &, const B &>
-  static P Pair_rect(F &&f, const Pair<A, B> &p) {
+  static P Pair_rect(F &&mkPair, const Pair<A, B> &p) {
     const auto &[a, b] = p;
-    return f(a, b);
+    return mkPair(a, b);
   }
 
   template <typename A, typename B, typename P, typename F>
-  static P Pair_rec(F &&f, const Pair<A, B> &p) {
-    return Pair_rect<A, B, P>(f, p);
+  static P Pair_rec(F &&mkPair, const Pair<A, B> &p) {
+    return Pair_rect<A, B, P>(mkPair, p);
   }
 
   template <typename A, typename B>

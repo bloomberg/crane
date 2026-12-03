@@ -26,15 +26,15 @@ struct PolyInductive {
       return x;
     }
 
-    template <typename T1, typename F> T1 pbox_rec(F &&f) const {
-      return this->template pbox_rect<T1>(f);
+    template <typename T1, typename F> T1 pbox_rec(F &&pBox) const {
+      return this->template pbox_rect<T1>(pBox);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &>
-    T1 pbox_rect(F &&f) const {
+    T1 pbox_rect(F &&pBox) const {
       const auto &[a] = *this;
-      return f(a);
+      return pBox(a);
     }
   };
 
@@ -61,15 +61,15 @@ struct PolyInductive {
       return a;
     }
 
-    template <typename T1, typename F> T1 ppair_rec(F &&f) const {
-      return this->template ppair_rect<T1>(f);
+    template <typename T1, typename F> T1 ppair_rec(F &&pPair) const {
+      return this->template ppair_rect<T1>(pPair);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &, const B &>
-    T1 ppair_rect(F &&f) const {
+    T1 ppair_rect(F &&pPair) const {
       const auto &[a, b] = *this;
-      return f(a, b);
+      return pPair(a, b);
     }
   };
 
@@ -123,18 +123,19 @@ struct PolyInductive {
       return pmaybe<T1>::pjust(f(x));
     }
 
-    template <typename T1, typename F> T1 pmaybe_rec(T1 f, F &&f0) const {
-      return this->template pmaybe_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F>
+    T1 pmaybe_rec(T1 pNothing, F &&pJust) const {
+      return this->template pmaybe_rect<T1>(std::move(pNothing), pJust);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &>
-    T1 pmaybe_rect(T1 f, F &&f0) const {
+    T1 pmaybe_rect(T1 pNothing, F &&pJust) const {
       if (std::holds_alternative<PNothing>(this->v())) {
-        return f;
+        return pNothing;
       }
       const auto &[a] = std::get<PJust>(this->v());
-      return f0(a);
+      return pJust(a);
     }
   };
 
@@ -265,13 +266,13 @@ struct PolyInductive {
     }
 
     template <typename T1, typename F, typename G>
-    T1 ptree_rec(F &&f, G &&f0) const {
-      return this->template ptree_rect<T1>(f, f0);
+    T1 ptree_rec(F &&pLeaf, G &&pNode) const {
+      return this->template ptree_rect<T1>(pLeaf, pNode);
     }
 
     template <typename T1, typename F, typename G>
       requires std::is_invocable_r_v<T1, F &, const A &>
-    T1 ptree_rect(F &&f, G &&f0) const {
+    T1 ptree_rect(F &&pLeaf, G &&pNode) const {
       const ptree<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -301,8 +302,8 @@ struct PolyInductive {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<PLeaf>(_self->v())) {
-            const auto &[y] = std::get<PLeaf>(_self->v());
-            _result = f(y);
+            const auto &[a] = std::get<PLeaf>(_self->v());
+            _result = pLeaf(a);
           } else {
             const auto &[p0, p1] = std::get<PNode>(_self->v());
             _stack.emplace_back(_after_first_ptree_rect{p0, p1.get()});
@@ -322,7 +323,7 @@ struct PolyInductive {
               std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*p0, std::move(ptree_rect_result), p1, std::move(_result));
+              pNode(*p0, std::move(ptree_rect_result), p1, std::move(_result));
         }
       }
       return _result;

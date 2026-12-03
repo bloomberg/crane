@@ -94,7 +94,7 @@ struct LoopifyFramePtrEscape {
   };
 
   template <typename P, typename F>
-  static P lst_rect(P f, F &&f0, const lst &l) {
+  static P lst_rect(P nil0, F &&cons0, const lst &l) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const lst *l;
@@ -115,7 +115,7 @@ struct LoopifyFramePtrEscape {
         const lst &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
         if (std::holds_alternative<lst::Nil>(l.v())) {
-          _result = f;
+          _result = nil0;
         } else {
           const auto &[n, l0] = std::get<lst::Cons>(l.v());
           _stack.emplace_back(_after_lst_rect{n, l0});
@@ -124,15 +124,15 @@ struct LoopifyFramePtrEscape {
       } else {
         auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
         _stack.pop_back();
-        _result = f0(n, *l0, std::move(_result));
+        _result = cons0(n, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F>
-  static P lst_rec(P f, F &&f0, const lst &l) {
-    return lst_rect<P>(std::move(f), f0, l);
+  static P lst_rec(P nil0, F &&cons0, const lst &l) {
+    return lst_rect<P>(std::move(nil0), cons0, l);
   }
 
   static uint64_t hd(const lst &l);

@@ -136,11 +136,11 @@ struct CtorArgMoveAlias {
       return _result;
     }
 
-    template <typename P, typename F> P inner_rec(P f, F &&f0) const {
-      return this->template inner_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P inner_rec(P iNil, F &&iCons) const {
+      return this->template inner_rect<P>(std::move(iNil), iCons);
     }
 
-    template <typename P, typename F> P inner_rect(P f, F &&f0) const {
+    template <typename P, typename F> P inner_rect(P iNil, F &&iCons) const {
       const inner *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -163,7 +163,7 @@ struct CtorArgMoveAlias {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<INil>(_self->v())) {
-            _result = f;
+            _result = iNil;
           } else {
             const auto &[n, i0] = std::get<ICons>(_self->v());
             _stack.emplace_back(_after_inner_rect{n, i0});
@@ -172,7 +172,7 @@ struct CtorArgMoveAlias {
         } else {
           auto [n, i0] = std::move(std::get<_after_inner_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, *i0, std::move(_result));
+          _result = iCons(n, *i0, std::move(_result));
         }
       }
       return _result;
@@ -237,11 +237,13 @@ struct CtorArgMoveAlias {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
-      return this->template mylist_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F>
+    T1 mylist_rec(T1 mynil0, F &&mycons0) const {
+      return this->template mylist_rect<T1>(std::move(mynil0), mycons0);
     }
 
-    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F>
+    T1 mylist_rect(T1 mynil0, F &&mycons0) const {
       const mylist<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -250,7 +252,7 @@ struct CtorArgMoveAlias {
       };
 
       struct _after_mylist_rect {
-        A y;
+        A a;
         std::shared_ptr<mylist<A>> m0;
       };
 
@@ -264,16 +266,16 @@ struct CtorArgMoveAlias {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Mynil>(_self->v())) {
-            _result = f;
+            _result = mynil0;
           } else {
-            const auto &[y, m0] = std::get<Mycons>(_self->v());
-            _stack.emplace_back(_after_mylist_rect{y, m0});
+            const auto &[a, m0] = std::get<Mycons>(_self->v());
+            _stack.emplace_back(_after_mylist_rect{a, m0});
             _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
+          auto [a, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *m0, std::move(_result));
+          _result = mycons0(a, *m0, std::move(_result));
         }
       }
       return _result;
@@ -321,19 +323,19 @@ struct CtorArgMoveAlias {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const inner &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const mylist<inner> &>
-  static P pack_rect(F &&f, G &&f0, const pack &p) {
+  static P pack_rect(F &&pack0, G &&pList, const pack &p) {
     if (std::holds_alternative<pack::Pack0>(p.v())) {
       const auto &[i, n] = std::get<pack::Pack0>(p.v());
-      return f(i, n);
+      return pack0(i, n);
     } else {
       const auto &[m] = std::get<pack::PList>(p.v());
-      return f0(m);
+      return pList(m);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P pack_rec(F &&f, G &&f0, const pack &p) {
-    return pack_rect<P>(f, f0, p);
+  static P pack_rec(F &&pack0, G &&pList, const pack &p) {
+    return pack_rect<P>(pack0, pList, p);
   }
 
   static uint64_t osum(const mylist<inner> &o);

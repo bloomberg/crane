@@ -144,14 +144,18 @@ struct WfFixSigmaDomain {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P sw_graph_rect(F &&f, G &&f0, uint64_t, uint64_t, uint64_t,
-                         const sw_graph &s) {
+  static P sw_graph_rect(F &&sw_graph_equation_3, G &&sw_graph_equation_4,
+                         uint64_t, uint64_t, uint64_t, const sw_graph &s) {
     if (std::holds_alternative<sw_graph::Sw_graph_equation_1>(s.v())) {
-      const auto &[b] = std::get<sw_graph::Sw_graph_equation_1>(s.v());
-      return f(b);
+      const auto &[b0] = std::get<sw_graph::Sw_graph_equation_1>(s.v());
+      return sw_graph_equation_3(b0);
     } else {
-      const auto &[a, b, hind] = std::get<sw_graph::Sw_graph_equation_2>(s.v());
-      return f0(a, b, *hind, sw_graph_rect<P>(f, f0, b, a, sw(b, a), *hind));
+      const auto &[a0, b0, hind] =
+          std::get<sw_graph::Sw_graph_equation_2>(s.v());
+      return sw_graph_equation_4(
+          a0, b0, *hind,
+          sw_graph_rect<P>(sw_graph_equation_3, sw_graph_equation_4, b0, a0,
+                           sw(b0, a0), *hind));
     }
   }
 
@@ -161,27 +165,30 @@ struct WfFixSigmaDomain {
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &,
                                    P>
-  static P sw_elim(F &&f, G &&f0, uint64_t a, uint64_t b) {
-    auto f1_impl = [&](auto &_self_f1, uint64_t, uint64_t, uint64_t,
-                       const sw_graph &s) -> P {
+  static P sw_elim(F &&sw_graph_equation_3, G &&sw_graph_equation_4, uint64_t a,
+                   uint64_t b) {
+    auto f_impl = [&](auto &_self_f, uint64_t, uint64_t, uint64_t,
+                      const sw_graph &s) -> P {
       if (std::holds_alternative<sw_graph::Sw_graph_equation_1>(s.v())) {
         const auto &[b0] = std::get<sw_graph::Sw_graph_equation_1>(s.v());
-        return f(b0);
+        return sw_graph_equation_3(b0);
       } else {
         const auto &[a0, b0, hind] =
             std::get<sw_graph::Sw_graph_equation_2>(s.v());
-        return f0(a0, b0, _self_f1(_self_f1, b0, a0, sw(b0, a0), *hind));
+        return sw_graph_equation_4(a0, b0,
+                                   _self_f(_self_f, b0, a0, sw(b0, a0), *hind));
       }
     };
     uint64_t _x2 = sw(a, b);
     const sw_graph &s0 = sw_graph_correct(a, b);
-    return f1_impl(f1_impl, a, b, _x2, s0);
+    return f_impl(f_impl, a, b, _x2, s0);
   }
 
   template <typename F, typename G>
-  static crane::obj FunctionalElimination_sw(F &&f, G &&f0, uint64_t a,
-                                             uint64_t b) {
-    return sw_elim(f, f0, a, b);
+  static crane::obj
+  FunctionalElimination_sw(F &&sw_graph_equation_3, G &&sw_graph_equation_4,
+                           uint64_t a, uint64_t b) {
+    return sw_elim(sw_graph_equation_3, sw_graph_equation_4, a, b);
   }
 
   struct FunctionalInduction_sw {

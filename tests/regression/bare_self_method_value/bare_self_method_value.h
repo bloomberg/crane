@@ -280,7 +280,7 @@ struct BareSelfMethodValue {
     const variant_t &v() const { return v_; }
 
     template <typename P, typename F>
-    P bareSelfMethodValue_rect(P f, F &&f0) const {
+    P bareSelfMethodValue_rect(P leaf, F &&node) const {
       const bareSelfMethodValue *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -312,7 +312,7 @@ struct BareSelfMethodValue {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[b0, n, b1] = std::get<Node>(_self->v());
             _stack.emplace_back(
@@ -335,16 +335,16 @@ struct BareSelfMethodValue {
           auto [b0, n, _, bareSelfMethodValue_rect_result] = std::move(
               std::get<_after_second_bareSelfMethodValue_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*b0, std::move(bareSelfMethodValue_rect_result), n, b1,
-                       std::move(_result));
+          _result = node(*b0, std::move(bareSelfMethodValue_rect_result), n, b1,
+                         std::move(_result));
         }
       }
       return _result;
     }
 
     template <typename P, typename F>
-    P bareSelfMethodValue_rec(P f, F &&f0) const {
-      return this->template bareSelfMethodValue_rect<P>(std::move(f), f0);
+    P bareSelfMethodValue_rec(P leaf, F &&node) const {
+      return this->template bareSelfMethodValue_rect<P>(std::move(leaf), node);
     }
 
     Nat size() const {
@@ -397,21 +397,21 @@ struct BareSelfMethodValue {
 
   enum class Colour { RED, BLACK };
 
-  template <typename P> static P colour_rect(P f, P f0, Colour c) {
+  template <typename P> static P colour_rect(P red, P black, Colour c) {
     switch (c) {
     case Colour::RED: {
-      return f;
+      return red;
     }
     case Colour::BLACK: {
-      return f0;
+      return black;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P colour_rec(P f, P f0, Colour c) {
-    return colour_rect<P>(std::move(f), std::move(f0), c);
+  template <typename P> static P colour_rec(P red, P black, Colour c) {
+    return colour_rect<P>(std::move(red), std::move(black), c);
   }
 
   static List<Nat> sizes(const List<bareSelfMethodValue> &ts);

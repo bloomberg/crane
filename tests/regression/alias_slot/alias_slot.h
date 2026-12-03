@@ -183,7 +183,7 @@ struct AliasSlot {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const String &>
-  static P expr_rect(F &&f, G &&f0, const expr &e) {
+  static P expr_rect(F &&eLit, G &&eAdd, const expr &e) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const expr *e;
@@ -212,7 +212,7 @@ struct AliasSlot {
         _stack.pop_back();
         if (crane::holds_alternative<expr::ELit>(e.v())) {
           const auto &[s] = crane::get<expr::ELit>(e.v());
-          _result = f(s);
+          _result = eLit(s);
         } else {
           const auto &[a, b] = crane::get<expr::EAdd>(e.v());
           _stack.emplace_back(_after_first_expr_rect{a, b.get()});
@@ -230,15 +230,15 @@ struct AliasSlot {
         auto [a, _, expr_rect_result] =
             std::move(crane::get<_after_second_expr_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*a, std::move(expr_rect_result), b, std::move(_result));
+        _result = eAdd(*a, std::move(expr_rect_result), b, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G>
-  static P expr_rec(F &&f, G &&f0, const expr &e) {
-    return expr_rect<P>(f, f0, e);
+  static P expr_rec(F &&eLit, G &&eAdd, const expr &e) {
+    return expr_rect<P>(eLit, eAdd, e);
   }
 
   static parts expr_parts(const expr &e, const List<String> &k);

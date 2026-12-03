@@ -47,17 +47,17 @@ struct GeneratedVariantFactoryNameClash {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const bool &>
-  static P token_rect(P f, F &&f0, const token &t) {
+  static P token_rect(P variant_t, F &&other, const token &t) {
     if (std::holds_alternative<token::Variant_t>(t.v())) {
-      return f;
+      return variant_t;
     }
     const auto &[b] = std::get<token::Other>(t.v());
-    return f0(b);
+    return other(b);
   }
 
   template <typename P, typename F>
-  static P token_rec(P f, F &&f0, const token &t) {
-    return token_rect<P>(std::move(f), f0, t);
+  static P token_rec(P variant_t, F &&other, const token &t) {
+    return token_rect<P>(std::move(variant_t), other, t);
   }
 
   static bool is_variant(const token &t);

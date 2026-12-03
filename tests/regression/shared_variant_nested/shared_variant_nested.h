@@ -143,13 +143,13 @@ struct SharedVariantNested {
                  UINT64_C(0));
     }
 
-    template <typename P, typename F> P rose_rec(F &&f) const {
-      return this->template rose_rect<P>(f);
+    template <typename P, typename F> P rose_rec(F &&rNode) const {
+      return this->template rose_rect<P>(rNode);
     }
 
-    template <typename P, typename F> P rose_rect(F &&f) const {
+    template <typename P, typename F> P rose_rect(F &&rNode) const {
       const auto &[n, l] = crane::get<RNode>(this->v());
-      return f(n, *l);
+      return rNode(n, *l);
     }
   };
 
@@ -208,13 +208,13 @@ struct SharedVariantNested {
       }
     }
 
-    template <typename P, typename F> P chain_rec(F &&f) const {
-      return this->template chain_rect<P>(f);
+    template <typename P, typename F> P chain_rec(F &&link) const {
+      return this->template chain_rect<P>(link);
     }
 
-    template <typename P, typename F> P chain_rect(F &&f) const {
+    template <typename P, typename F> P chain_rect(F &&link) const {
       const auto &[n, o] = crane::get<Link>(this->v());
-      return f(n, *o);
+      return link(n, *o);
     }
   };
 
@@ -325,43 +325,43 @@ struct SharedVariantNested {
   };
 
   template <typename P, typename F, typename G>
-  static P stmt_rect(F &&f, G &&f0, P f1, const stmt &s) {
+  static P stmt_rect(F &&assign, G &&seq, P skip, const stmt &s) {
     if (crane::holds_alternative<stmt::Assign>(s.v())) {
       const auto &[n, e] = crane::get<stmt::Assign>(s.v());
-      return f(n, *e);
+      return assign(n, *e);
     } else if (crane::holds_alternative<stmt::Seq>(s.v())) {
       const auto &[s1, s2] = crane::get<stmt::Seq>(s.v());
-      return f0(*s1, stmt_rect<P>(f, f0, f1, *s1), *s2,
-                stmt_rect<P>(f, f0, f1, *s2));
+      return seq(*s1, stmt_rect<P>(assign, seq, skip, *s1), *s2,
+                 stmt_rect<P>(assign, seq, skip, *s2));
     } else {
-      return f1;
+      return skip;
     }
   }
 
   template <typename P, typename F, typename G>
-  static P stmt_rec(F &&f, G &&f0, P f1, const stmt &s) {
-    return stmt_rect<P>(f, f0, std::move(f1), s);
+  static P stmt_rec(F &&assign, G &&seq, P skip, const stmt &s) {
+    return stmt_rect<P>(assign, seq, std::move(skip), s);
   }
 
   template <typename P, typename F, typename G, typename H>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P expr_rect(F &&f, G &&f0, H &&f1, const expr &e) {
+  static P expr_rect(F &&num, G &&add, H &&block, const expr &e) {
     if (crane::holds_alternative<expr::Num>(e.v())) {
       const auto &[n] = crane::get<expr::Num>(e.v());
-      return f(n);
+      return num(n);
     } else if (crane::holds_alternative<expr::Add>(e.v())) {
       const auto &[e0, e1] = crane::get<expr::Add>(e.v());
-      return f0(*e0, expr_rect<P>(f, f0, f1, *e0), *e1,
-                expr_rect<P>(f, f0, f1, *e1));
+      return add(*e0, expr_rect<P>(num, add, block, *e0), *e1,
+                 expr_rect<P>(num, add, block, *e1));
     } else {
       const auto &[s, e0] = crane::get<expr::Block>(e.v());
-      return f1(*s, *e0, expr_rect<P>(f, f0, f1, *e0));
+      return block(*s, *e0, expr_rect<P>(num, add, block, *e0));
     }
   }
 
   template <typename P, typename F, typename G, typename H>
-  static P expr_rec(F &&f, G &&f0, H &&f1, const expr &e) {
-    return expr_rect<P>(f, f0, f1, e);
+  static P expr_rec(F &&num, G &&add, H &&block, const expr &e) {
+    return expr_rect<P>(num, add, block, e);
   }
 
   static uint64_t ssize(const stmt &s);
@@ -416,19 +416,19 @@ struct SharedVariantNested {
       return a * b * c;
     }
 
-    template <typename P, typename F> P shape_rec(P f, F &&f0) const {
-      return this->template shape_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P shape_rec(P point, F &&box3) const {
+      return this->template shape_rect<P>(std::move(point), box3);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &,
                                      const uint64_t &>
-    P shape_rect(P f, F &&f0) const {
+    P shape_rect(P point, F &&box3) const {
       if (crane::holds_alternative<Point>(this->v())) {
-        return f;
+        return point;
       }
       const auto &[n, n0, n1] = crane::get<Box3>(this->v());
-      return f0(n, n0, n1);
+      return box3(n, n0, n1);
     }
   };
 

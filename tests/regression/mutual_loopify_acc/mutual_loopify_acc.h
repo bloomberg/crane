@@ -175,61 +175,61 @@ struct MutualLoopifyAcc {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P tree_rect(F &&f, G &&f0, const tree &t) {
+  static P tree_rect(F &&leaf0, G &&node0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       const auto &[n] = std::get<tree::Leaf>(t.v());
-      return f(n);
+      return leaf0(n);
     } else {
-      const auto &[f1] = std::get<tree::Node>(t.v());
-      return f0(*f1);
+      const auto &[f] = std::get<tree::Node>(t.v());
+      return node0(*f);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P tree_rec(F &&f, G &&f0, const tree &t) {
-    return tree_rect<P>(f, f0, t);
+  static P tree_rec(F &&leaf0, G &&node0, const tree &t) {
+    return tree_rect<P>(leaf0, node0, t);
   }
 
   template <typename P, typename F>
-  static P forest_rect(P f, F &&f0, const forest &f1) {
+  static P forest_rect(P fnil0, F &&fcons0, const forest &f) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
-      const forest *f1;
+      const forest *f;
     };
 
     struct _after_forest_rect {
       std::shared_ptr<tree> t;
-      std::shared_ptr<forest> f2;
+      std::shared_ptr<forest> f0;
     };
 
     using _frame = std::variant<_call, _after_forest_rect>;
     P _result{};
     crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{&f1});
+    _stack.emplace_back(_call{&f});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        const forest &f1 = *std::get<_call>(_popped).f1;
+        const forest &f = *std::get<_call>(_popped).f;
         _stack.pop_back();
-        if (std::holds_alternative<forest::Fnil>(f1.v())) {
-          _result = f;
+        if (std::holds_alternative<forest::Fnil>(f.v())) {
+          _result = fnil0;
         } else {
-          const auto &[t, f2] = std::get<forest::Fcons>(f1.v());
-          _stack.emplace_back(_after_forest_rect{t, f2});
-          _stack.emplace_back(_call{f2.get()});
+          const auto &[t, f0] = std::get<forest::Fcons>(f.v());
+          _stack.emplace_back(_after_forest_rect{t, f0});
+          _stack.emplace_back(_call{f0.get()});
         }
       } else {
-        auto [t, f2] = std::move(std::get<_after_forest_rect>(_popped));
+        auto [t, f0] = std::move(std::get<_after_forest_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*t, *f2, std::move(_result));
+        _result = fcons0(*t, *f0, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F>
-  static P forest_rec(P f, F &&f0, const forest &f1) {
-    return forest_rect<P>(std::move(f), f0, f1);
+  static P forest_rec(P fnil0, F &&fcons0, const forest &f) {
+    return forest_rect<P>(std::move(fnil0), fcons0, f);
   }
 
   static uint64_t tsum(uint64_t acc, const tree &t);

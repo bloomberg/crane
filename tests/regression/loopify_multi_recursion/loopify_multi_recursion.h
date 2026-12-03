@@ -112,7 +112,7 @@ struct LoopifyMultiRecursion {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P quadtree_rect(F &&f, G &&f0, const quadtree &q) {
+  static P quadtree_rect(F &&qLeaf, G &&qQuad, const quadtree &q) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const quadtree *q;
@@ -165,7 +165,7 @@ struct LoopifyMultiRecursion {
         _stack.pop_back();
         if (std::holds_alternative<quadtree::QLeaf>(q.v())) {
           const auto &[n] = std::get<quadtree::QLeaf>(q.v());
-          _result = f(n);
+          _result = qLeaf(n);
         } else {
           const auto &[q0, q1, q2, q3] = std::get<quadtree::QQuad>(q.v());
           _stack.emplace_back(
@@ -213,17 +213,18 @@ struct LoopifyMultiRecursion {
               quadtree_rect_result_2] =
             std::move(std::get<_after_fourth_quadtree_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*q0, std::move(quadtree_rect_result_0), q1,
-                     std::move(quadtree_rect_result_1), q2,
-                     std::move(quadtree_rect_result_2), q3, std::move(_result));
+        _result =
+            qQuad(*q0, std::move(quadtree_rect_result_0), q1,
+                  std::move(quadtree_rect_result_1), q2,
+                  std::move(quadtree_rect_result_2), q3, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G>
-  static P quadtree_rec(F &&f, G &&f0, const quadtree &q) {
-    return quadtree_rect<P>(f, f0, q);
+  static P quadtree_rec(F &&qLeaf, G &&qQuad, const quadtree &q) {
+    return quadtree_rect<P>(qLeaf, qQuad, q);
   }
 
   static uint64_t quad_count_leaves(const quadtree &t);

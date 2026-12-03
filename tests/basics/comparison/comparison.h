@@ -8,24 +8,24 @@
 struct Comparison {
   enum class Cmp { CMPLT, CMPEQ, CMPGT };
 
-  template <typename P> static P cmp_rect(P f, P f0, P f1, Cmp c) {
+  template <typename P> static P cmp_rect(P cmpLt, P cmpEq, P cmpGt, Cmp c) {
     switch (c) {
     case Cmp::CMPLT: {
-      return f;
+      return cmpLt;
     }
     case Cmp::CMPEQ: {
-      return f0;
+      return cmpEq;
     }
     case Cmp::CMPGT: {
-      return f1;
+      return cmpGt;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P cmp_rec(P f, P f0, P f1, Cmp c) {
-    return cmp_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P cmp_rec(P cmpLt, P cmpEq, P cmpGt, Cmp c) {
+    return cmp_rect<P>(std::move(cmpLt), std::move(cmpEq), std::move(cmpGt), c);
   }
 
   static uint64_t cmp_to_nat(Cmp c);

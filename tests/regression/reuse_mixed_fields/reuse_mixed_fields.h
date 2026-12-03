@@ -53,19 +53,19 @@ struct ReuseMixedFields {
     requires std::is_invocable_r_v<P, F &, const uint64_t &,
                                    const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
-  static P payload_rect(F &&f, G &&f0, const payload &p) {
+  static P payload_rect(F &&asNat, G &&asPair, const payload &p) {
     if (std::holds_alternative<payload::AsNat>(p.v())) {
       const auto &[n, n0] = std::get<payload::AsNat>(p.v());
-      return f(n, n0);
+      return asNat(n, n0);
     } else {
       const auto &[n, n0] = std::get<payload::AsPair>(p.v());
-      return f0(n, n0);
+      return asPair(n, n0);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P payload_rec(F &&f, G &&f0, const payload &p) {
-    return payload_rect<P>(f, f0, p);
+  static P payload_rec(F &&asNat, G &&asPair, const payload &p) {
+    return payload_rect<P>(asNat, asPair, p);
   }
 
   /// Forces d to be owned through the else branch. The match branch has reuse

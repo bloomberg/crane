@@ -88,13 +88,13 @@ struct SiblingModuleSameInductive {
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const Nat &>
-    static P t_rect(F &&f, const t &t0) {
+    static P t_rect(F &&mk0, const t &t0) {
       const auto &[n] = t0;
-      return f(n);
+      return mk0(n);
     }
 
-    template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
-      return t_rect<P>(f, t0);
+    template <typename P, typename F> static P t_rec(F &&mk0, const t &t0) {
+      return t_rect<P>(mk0, t0);
     }
 
     static Nat get(const t &x);
@@ -114,13 +114,13 @@ struct SiblingModuleSameInductive {
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const bool &>
-    static P t_rect(F &&f, const t &t0) {
+    static P t_rect(F &&mk0, const t &t0) {
       const auto &[b] = t0;
-      return f(b);
+      return mk0(b);
     }
 
-    template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
-      return t_rect<P>(f, t0);
+    template <typename P, typename F> static P t_rec(F &&mk0, const t &t0) {
+      return t_rect<P>(mk0, t0);
     }
 
     static bool get(const t &x);

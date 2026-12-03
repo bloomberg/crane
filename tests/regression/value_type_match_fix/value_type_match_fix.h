@@ -29,14 +29,14 @@ struct ValueTypeMatchFix {
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &,
                                    const uint64_t &>
-  static P triple_rect(F &&f, const triple &t) {
+  static P triple_rect(F &&mkTriple, const triple &t) {
     const auto &[n, n0, n1] = t;
-    return f(n, n0, n1);
+    return mkTriple(n, n0, n1);
   }
 
   template <typename P, typename F>
-  static P triple_rec(F &&f, const triple &t) {
-    return triple_rect<P>(f, t);
+  static P triple_rec(F &&mkTriple, const triple &t) {
+    return triple_rect<P>(mkTriple, t);
   }
 
   /// A fixpoint that captures a field from a value-type match.

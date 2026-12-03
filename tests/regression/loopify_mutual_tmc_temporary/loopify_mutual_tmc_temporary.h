@@ -79,7 +79,7 @@ struct LoopifyMutualTmcTemporary {
   };
 
   template <typename P, typename F>
-  static P num_rect(P f, F &&f0, const num &n) {
+  static P num_rect(P z, F &&su, const num &n) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const num *n;
@@ -99,7 +99,7 @@ struct LoopifyMutualTmcTemporary {
         const num &n = *std::get<_call>(_popped).n;
         _stack.pop_back();
         if (std::holds_alternative<num::Z>(n.v())) {
-          _result = f;
+          _result = z;
         } else {
           const auto &[n0] = std::get<num::Su>(n.v());
           _stack.emplace_back(_after_num_rect{n0});
@@ -108,37 +108,37 @@ struct LoopifyMutualTmcTemporary {
       } else {
         auto [n0] = std::move(std::get<_after_num_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*n0, std::move(_result));
+        _result = su(*n0, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F>
-  static P num_rec(P f, F &&f0, const num &n) {
-    return num_rect<P>(std::move(f), f0, n);
+  static P num_rec(P z, F &&su, const num &n) {
+    return num_rect<P>(std::move(z), su, n);
   }
 
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
+  template <typename P> static P color_rect(P red, P green, P blue, Color c) {
     switch (c) {
     case Color::RED: {
-      return f;
+      return red;
     }
     case Color::GREEN: {
-      return f0;
+      return green;
     }
     case Color::BLUE: {
-      return f1;
+      return blue;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
-    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P red, P green, P blue, Color c) {
+    return color_rect<P>(std::move(red), std::move(green), std::move(blue), c);
   }
 
   static num ea(const num &n);

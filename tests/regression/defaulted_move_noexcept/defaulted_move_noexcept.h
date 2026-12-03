@@ -130,17 +130,17 @@ struct DefaultedMoveNoexcept {
   };
 
   template <typename A, typename P, typename F>
-  static P seq_rect(P f, F &&f0, const seq<A> &s) {
+  static P seq_rect(P nil, F &&cons, const seq<A> &s) {
     if (std::holds_alternative<typename seq<A>::Nil>(s.v())) {
-      return f;
+      return nil;
     }
     const auto &[a, s0] = std::get<typename seq<A>::Cons>(s.v());
-    return f0(a, *s0, seq_rect<A, P>(std::move(f), f0, *s0));
+    return cons(a, *s0, seq_rect<A, P>(std::move(nil), cons, *s0));
   }
 
   template <typename A, typename P, typename F>
-  static P seq_rec(P f, F &&f0, const seq<A> &s) {
-    return seq_rect<A, P>(std::move(f), f0, s);
+  static P seq_rec(P nil, F &&cons, const seq<A> &s) {
+    return seq_rect<A, P>(std::move(nil), cons, s);
   }
 
   template <typename A> static Nat len(const seq<A> &s) {

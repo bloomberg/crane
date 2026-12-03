@@ -145,11 +145,11 @@ struct MemSafetyProbe20 {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -181,7 +181,7 @@ struct MemSafetyProbe20 {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -201,7 +201,7 @@ struct MemSafetyProbe20 {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -227,16 +227,16 @@ struct MemSafetyProbe20 {
       return f(x);
     }
 
-    template <typename P, typename F> P wrapped_rec(F &&f) const {
-      return this->template wrapped_rect<P>(f);
+    template <typename P, typename F> P wrapped_rec(F &&wrap) const {
+      return this->template wrapped_rect<P>(wrap);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P wrapped_rect(F &&f) const {
+    P wrapped_rect(F &&wrap) const {
       const auto &[n] = *this;
-      return f(n);
+      return wrap(n);
     }
   };
 
@@ -251,21 +251,21 @@ struct MemSafetyProbe20 {
   /// TEST 2: Return wrapped closure from match on custom type.
   enum class Choice { CLEFT, CRIGHT };
 
-  template <typename P> static P choice_rect(P f, P f0, Choice c) {
+  template <typename P> static P choice_rect(P cLeft, P cRight, Choice c) {
     switch (c) {
     case Choice::CLEFT: {
-      return f;
+      return cLeft;
     }
     case Choice::CRIGHT: {
-      return f0;
+      return cRight;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P choice_rec(P f, P f0, Choice c) {
-    return choice_rect<P>(std::move(f), std::move(f0), c);
+  template <typename P> static P choice_rec(P cLeft, P cRight, Choice c) {
+    return choice_rect<P>(std::move(cLeft), std::move(cRight), c);
   }
 
   static wrapped wrap_match(tree t, Choice c);
@@ -364,11 +364,13 @@ struct MemSafetyProbe20 {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
-      return this->template mylist_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F>
+    T1 mylist_rec(T1 mynil0, F &&mycons0) const {
+      return this->template mylist_rect<T1>(std::move(mynil0), mycons0);
     }
 
-    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F>
+    T1 mylist_rect(T1 mynil0, F &&mycons0) const {
       const mylist<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -377,7 +379,7 @@ struct MemSafetyProbe20 {
       };
 
       struct _after_mylist_rect {
-        A y;
+        A a;
         std::shared_ptr<mylist<A>> m0;
       };
 
@@ -391,16 +393,16 @@ struct MemSafetyProbe20 {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Mynil>(_self->v())) {
-            _result = f;
+            _result = mynil0;
           } else {
-            const auto &[y, m0] = std::get<Mycons>(_self->v());
-            _stack.emplace_back(_after_mylist_rect{y, m0});
+            const auto &[a, m0] = std::get<Mycons>(_self->v());
+            _stack.emplace_back(_after_mylist_rect{a, m0});
             _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
+          auto [a, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *m0, std::move(_result));
+          _result = mycons0(a, *m0, std::move(_result));
         }
       }
       return _result;

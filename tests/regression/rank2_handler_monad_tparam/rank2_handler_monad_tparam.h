@@ -189,33 +189,35 @@ struct Rank2HandlerMonadTparam {
 
   template <typename S, typename X, typename P>
   static P
-  memS_rect(const std::type_identity_t<crane::fn<P(X)>> &f,
+  memS_rect(const std::type_identity_t<crane::fn<P(X)>> &mret,
             const std::type_identity_t<
-                crane::fn<P(crane::fn<memS<S, X>(S)>, crane::fn<P(S)>)>> &f0,
-            const std::type_identity_t<crane::fn<P(S, memS<S, X>, P)>> &f1,
-            P f2, const memS<S, X> &m) {
+                crane::fn<P(crane::fn<memS<S, X>(S)>, crane::fn<P(S)>)>> &mget,
+            const std::type_identity_t<crane::fn<P(S, memS<S, X>, P)>> &mput,
+            P mfail, const memS<S, X> &m) {
     if (std::holds_alternative<typename memS<S, X>::Mret>(m.v())) {
-      const auto &[y] = std::get<typename memS<S, X>::Mret>(m.v());
-      return f(y);
+      const auto &[x] = std::get<typename memS<S, X>::Mret>(m.v());
+      return mret(x);
     } else if (std::holds_alternative<typename memS<S, X>::Mget>(m.v())) {
       const auto &[m0] = std::get<typename memS<S, X>::Mget>(m.v());
-      return f0(
-          m0, [=, f = f, f0 = f0, f1 = f1, m0 = m0, f2 = std::move(f2)](
-                  const S &y) {
-                return memS_rect<S, X, P>(f, f0, f1, f2, m0(y));
+      return mget(
+          m0, [=, m0 = m0, mget = mget, mput = mput, mret = mret,
+               mfail = std::move(mfail)](const S &x) {
+                return memS_rect<S, X, P>(mret, mget, mput, mfail, m0(x));
               });
     } else if (std::holds_alternative<typename memS<S, X>::Mput>(m.v())) {
-      const auto &[y, m0] = std::get<typename memS<S, X>::Mput>(m.v());
-      return f1(y, *m0, memS_rect<S, X, P>(f, f0, f1, std::move(f2), *m0));
+      const auto &[s, m0] = std::get<typename memS<S, X>::Mput>(m.v());
+      return mput(s, *m0,
+                  memS_rect<S, X, P>(mret, mget, mput, std::move(mfail), *m0));
     } else {
-      return f2;
+      return mfail;
     }
   }
 
   template <typename S, typename X, typename P, typename F, typename G,
             typename H>
-  static P memS_rec(F &&f, G &&f0, H &&f1, P f2, const memS<S, X> &m) {
-    return memS_rect<S, X, P>(f, f0, f1, std::move(f2), m);
+  static P memS_rec(F &&mret, G &&mget, H &&mput, P mfail,
+                    const memS<S, X> &m) {
+    return memS_rect<S, X, P>(mret, mget, mput, std::move(mfail), m);
   }
 
   template <typename state, typename X> using memM = memS<state, X>;

@@ -192,15 +192,15 @@ struct PatternLambdaThroughInstance {
     // CREATORS
     static exp<T> lit(T a0) { return {std::move(a0)}; }
 
-    template <typename T1, typename F> T1 exp_rec(F &&f) const {
-      return this->template exp_rect<T1>(f);
+    template <typename T1, typename F> T1 exp_rec(F &&lit) const {
+      return this->template exp_rect<T1>(lit);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const T &>
-    T1 exp_rect(F &&f) const {
+    T1 exp_rect(F &&lit) const {
       const auto &[t] = *this;
-      return f(t);
+      return lit(t);
     }
   };
 
@@ -245,14 +245,14 @@ struct PatternLambdaThroughInstance {
   template <typename T, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const T &,
                                    const List<std::pair<uint64_t, exp<T>>> &>
-  static P phi_rect(F &&f, const phi<T> &p) {
+  static P phi_rect(F &&phi0, const phi<T> &p) {
     const auto &[t, l] = p;
-    return f(t, l);
+    return phi0(t, l);
   }
 
   template <typename T, typename P, typename F>
-  static P phi_rec(F &&f, const phi<T> &p) {
-    return phi_rect<T, P>(f, p);
+  static P phi_rec(F &&phi0, const phi<T> &p) {
+    return phi_rect<T, P>(phi0, p);
   }
 
   template <typename EndoI, TFunctor TFunctorI>

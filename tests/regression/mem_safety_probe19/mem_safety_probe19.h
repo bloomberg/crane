@@ -167,11 +167,11 @@ struct MemSafetyProbe19 {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -203,7 +203,7 @@ struct MemSafetyProbe19 {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -223,7 +223,7 @@ struct MemSafetyProbe19 {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -267,18 +267,19 @@ struct MemSafetyProbe19 {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F> T1 myopt_rec(T1 f, F &&f0) const {
-      return this->template myopt_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F>
+    T1 myopt_rec(T1 mynone0, F &&mysome0) const {
+      return this->template myopt_rect<T1>(std::move(mynone0), mysome0);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &>
-    T1 myopt_rect(T1 f, F &&f0) const {
+    T1 myopt_rect(T1 mynone0, F &&mysome0) const {
       if (std::holds_alternative<Mynone>(this->v())) {
-        return f;
+        return mynone0;
       }
       const auto &[a] = std::get<Mysome>(this->v());
-      return f0(a);
+      return mysome0(a);
     }
   };
 
@@ -290,24 +291,27 @@ struct MemSafetyProbe19 {
   /// TEST 3: Return closure from match on custom 3-constructor type.
   enum class Choice { CLEFT, CRIGHT, CBOTH };
 
-  template <typename P> static P choice_rect(P f, P f0, P f1, Choice c) {
+  template <typename P>
+  static P choice_rect(P cLeft, P cRight, P cBoth, Choice c) {
     switch (c) {
     case Choice::CLEFT: {
-      return f;
+      return cLeft;
     }
     case Choice::CRIGHT: {
-      return f0;
+      return cRight;
     }
     case Choice::CBOTH: {
-      return f1;
+      return cBoth;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P choice_rec(P f, P f0, P f1, Choice c) {
-    return choice_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P>
+  static P choice_rec(P cLeft, P cRight, P cBoth, Choice c) {
+    return choice_rect<P>(std::move(cLeft), std::move(cRight), std::move(cBoth),
+                          c);
   }
 
   static uint64_t choice_fn(const tree &t, Choice c, uint64_t n);

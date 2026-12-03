@@ -77,16 +77,16 @@ struct ProdFstProjection {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P t_rect(P f, F &&f0, const t &t0) {
+  template <typename P, typename F> static P t_rect(P l, F &&n, const t &t0) {
     if (std::holds_alternative<t::L>(t0.v())) {
-      return f;
+      return l;
     }
     const auto &[p] = std::get<t::N>(t0.v());
-    return f0(*p);
+    return n(*p);
   }
 
-  template <typename P, typename F> static P t_rec(P f, F &&f0, const t &t0) {
-    return t_rect<P>(std::move(f), f0, t0);
+  template <typename P, typename F> static P t_rec(P l, F &&n, const t &t0) {
+    return t_rect<P>(std::move(l), n, t0);
   }
 
   static t build(uint64_t n, t acc);

@@ -94,11 +94,11 @@ struct DenFnCtorArgNotWrapped {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F> P ty_rec(P f, F &&f0) const {
-      return this->template ty_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P ty_rec(P tNat, F &&tFun) const {
+      return this->template ty_rect<P>(std::move(tNat), tFun);
     }
 
-    template <typename P, typename F> P ty_rect(P f, F &&f0) const {
+    template <typename P, typename F> P ty_rect(P tNat, F &&tFun) const {
       const ty *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -128,7 +128,7 @@ struct DenFnCtorArgNotWrapped {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<TNat>(_self->v())) {
-            _result = f;
+            _result = tNat;
           } else {
             const auto &[t0, t1] = std::get<TFun>(_self->v());
             _stack.emplace_back(_after_first_ty_rect{t0, t1.get()});
@@ -147,7 +147,8 @@ struct DenFnCtorArgNotWrapped {
           auto [t0, _, ty_rect_result] =
               std::move(std::get<_after_second_ty_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*t0, std::move(ty_rect_result), t1, std::move(_result));
+          _result =
+              tFun(*t0, std::move(ty_rect_result), t1, std::move(_result));
         }
       }
       return _result;
@@ -169,14 +170,14 @@ struct DenFnCtorArgNotWrapped {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const den &>
-  static P box_rect(const ty &, F &&f, const box &b) {
+  static P box_rect(const ty &, F &&box0, const box &b) {
     const auto &[d] = b;
-    return f(d);
+    return box0(d);
   }
 
   template <typename P, typename F>
-  static P box_rec(const ty &_x, F &&f, const box &b) {
-    return box_rect<P>(_x, f, b);
+  static P box_rec(const ty &_x, F &&box0, const box &b) {
+    return box_rect<P>(_x, box0, b);
   }
 
   static den unbox(const ty &_x, const box &b);

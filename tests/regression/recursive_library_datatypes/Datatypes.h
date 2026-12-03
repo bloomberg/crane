@@ -27,31 +27,31 @@ struct Empty_set {
   }
 };
 
-template <typename P> P unit_rect(P f) { return f; }
+template <typename P> P unit_rect(P tt) { return tt; }
 
-template <typename P> P unit_rec(P f) { return unit_rect<P>(std::move(f)); }
+template <typename P> P unit_rec(P tt) { return unit_rect<P>(std::move(tt)); }
 
-template <typename P> P bool_rect(P f, P f0, bool b) {
+template <typename P> P bool_rect(P true_, P false_, bool b) {
   if (b) {
-    return f;
+    return true_;
   }
-  return f0;
+  return false_;
 }
 
-template <typename P> P bool_rec(P f, P f0, bool b) {
-  return bool_rect<P>(std::move(f), std::move(f0), b);
+template <typename P> P bool_rec(P true_, P false_, bool b) {
+  return bool_rect<P>(std::move(true_), std::move(false_), b);
 }
 
 enum class Reflect { REFLECTT, REFLECTF };
 
 template <typename P0>
-P0 reflect_rect(const P0 &f, const P0 &f0, bool, Reflect r) {
+P0 reflect_rect(const P0 &reflectT, const P0 &reflectF, bool, Reflect r) {
   switch (r) {
   case Reflect::REFLECTT: {
-    return f;
+    return reflectT;
   }
   case Reflect::REFLECTF: {
-    return f0;
+    return reflectF;
   }
   default:
     std::unreachable();
@@ -59,49 +59,65 @@ P0 reflect_rect(const P0 &f, const P0 &f0, bool, Reflect r) {
 }
 
 template <typename P0>
-P0 reflect_rec(const P0 &f, const P0 &f0, bool _x, Reflect r) {
-  return reflect_rect<P0>(f, f0, _x, r);
+P0 reflect_rec(const P0 &reflectT, const P0 &reflectF, bool _x, Reflect r) {
+  return reflect_rect<P0>(reflectT, reflectF, _x, r);
 }
 
 bool implb(bool b1, bool b2);
 bool xorb(bool b1, bool b2);
 
-template <typename P> P eq_true_rect(P f, bool) { return f; }
+template <typename P> P eq_true_rect(P is_eq_true, bool) { return is_eq_true; }
 
-template <typename P> P eq_true_rec(P f, bool _x) {
-  return eq_true_rect<P>(std::move(f), _x);
+template <typename P> P eq_true_rec(P is_eq_true, bool _x) {
+  return eq_true_rect<P>(std::move(is_eq_true), _x);
 }
 
-template <typename P> P eq_true_rec_r(bool, P h) { return h; }
+template <typename P> P eq_true_rew(P is_eq_true, bool _x) {
+  return eq_true_rect<P>(std::move(is_eq_true), _x);
+}
+
+template <typename P> P eq_true_rew_dep(P is_eq_true, bool _x) {
+  return eq_true_rect<P>(std::move(is_eq_true), _x);
+}
+
+template <typename P> P eq_true_rew_fwd_dep(bool, P hC) { return hC; }
+
+template <typename P> P eq_true_rew_r(bool _x, P hC) {
+  return eq_true_rew_fwd_dep<P>(_x, std::move(hC));
+}
+
+template <typename P> P eq_true_rec_r(bool _x, P h) {
+  return eq_true_rew_fwd_dep<P>(_x, std::move(h));
+}
 
 template <typename P> P eq_true_rect_r(bool _x, P h) {
-  return eq_true_rec_r<P>(_x, std::move(h));
+  return eq_true_rew_fwd_dep<P>(_x, std::move(h));
 }
 
-template <typename P, typename F> P nat_rect(P f, F &&f0, uint64_t n) {
+template <typename P, typename F> P nat_rect(P o, F &&s, uint64_t n) {
   if (n == 0) {
-    return f;
+    return o;
   }
   uint64_t n0 = n - 1;
-  return f0(n0, nat_rect<P>(std::move(f), f0, n0));
+  return s(n0, nat_rect<P>(std::move(o), s, n0));
 }
 
-template <typename P, typename F> P nat_rec(P f, F &&f0, uint64_t n) {
-  return nat_rect<P>(std::move(f), f0, n);
+template <typename P, typename F> P nat_rec(P o, F &&s, uint64_t n) {
+  return nat_rect<P>(std::move(o), s, n);
 }
 
 template <typename A, typename P, typename F>
-P option_rect(F &&f, P f0, const std::optional<A> &o) {
+P option_rect(F &&some, P none, const std::optional<A> &o) {
   if (o.has_value()) {
     const A &a = *o;
-    return f(a);
+    return some(a);
   }
-  return f0;
+  return none;
 }
 
 template <typename A, typename P, typename F>
-P option_rec(F &&f, P f0, const std::optional<A> &o) {
-  return option_rect<A, P>(f, std::move(f0), o);
+P option_rec(F &&some, P none, const std::optional<A> &o) {
+  return option_rect<A, P>(some, std::move(none), o);
 }
 
 template <typename A, typename B, typename F>
@@ -177,19 +193,19 @@ public:
   template <typename T1, typename F, typename G>
     requires std::is_invocable_r_v<T1, F &, const A &> &&
              std::is_invocable_r_v<T1, G &, const B &>
-  T1 sum_rect(F &&f, G &&f0) const {
+  T1 sum_rect(F &&inl0, G &&inr0) const {
     if (std::holds_alternative<Inl>(this->v())) {
       const auto &[a] = std::get<Inl>(this->v());
-      return f(a);
+      return inl0(a);
     } else {
       const auto &[b] = std::get<Inr>(this->v());
-      return f0(b);
+      return inr0(b);
     }
   }
 
   template <typename T1, typename F, typename G>
-  T1 sum_rec(F &&f, G &&f0) const {
-    return this->template sum_rect<T1>(f, f0);
+  T1 sum_rec(F &&inl0, G &&inr0) const {
+    return this->template sum_rect<T1>(inl0, inr0);
   }
 };
 
@@ -258,31 +274,31 @@ public:
   template <typename T1, typename F, typename G>
     requires std::is_invocable_r_v<T1, F &, const A &> &&
              std::is_invocable_r_v<T1, G &, const E &>
-  T1 result_rect(F &&f, G &&f0) const {
+  T1 result_rect(F &&ok, G &&error) const {
     if (std::holds_alternative<Ok>(this->v())) {
       const auto &[a] = std::get<Ok>(this->v());
-      return f(a);
+      return ok(a);
     } else {
       const auto &[e] = std::get<Error>(this->v());
-      return f0(e);
+      return error(e);
     }
   }
 
   template <typename T1, typename F, typename G>
-  T1 result_rec(F &&f, G &&f0) const {
-    return this->template result_rect<T1>(f, f0);
+  T1 result_rec(F &&ok, G &&error) const {
+    return this->template result_rect<T1>(ok, error);
   }
 };
 
 template <typename A, typename B, typename P, typename F>
-P prod_rect(F &&f, const std::pair<A, B> &p) {
+P prod_rect(F &&pair, const std::pair<A, B> &p) {
   const auto &[a, b] = p;
-  return f(a, b);
+  return pair(a, b);
 }
 
 template <typename A, typename B, typename P, typename F>
-P prod_rec(F &&f, const std::pair<A, B> &p) {
-  return prod_rect<A, B, P>(f, p);
+P prod_rec(F &&pair, const std::pair<A, B> &p) {
+  return prod_rect<A, B, P>(pair, p);
 }
 
 template <typename A, typename B, typename C, typename F>
@@ -384,7 +400,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F> T1 list_rect(T1 f, F &&f0) const {
+  template <typename T1, typename F> T1 list_rect(T1 nil0, F &&cons0) const {
     const List<A> *_self = this;
 
     // _stack holds the calls still to run and the work left after each.
@@ -393,7 +409,7 @@ public:
     };
 
     struct _after_list_rect {
-      A y;
+      A a;
       std::shared_ptr<List<A>> l0;
     };
 
@@ -407,23 +423,23 @@ public:
         auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
         if (std::holds_alternative<Nil>(_self->v())) {
-          _result = f;
+          _result = nil0;
         } else {
-          const auto &[y, l0] = std::get<Cons>(_self->v());
-          _stack.emplace_back(_after_list_rect{y, l0});
+          const auto &[a, l0] = std::get<Cons>(_self->v());
+          _stack.emplace_back(_after_list_rect{a, l0});
           _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto [y, l0] = std::move(std::get<_after_list_rect>(_popped));
+        auto [a, l0] = std::move(std::get<_after_list_rect>(_popped));
         _stack.pop_back();
-        _result = f0(y, *l0, std::move(_result));
+        _result = cons0(a, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F> T1 list_rec(T1 f, F &&f0) const {
-    return this->template list_rect<T1>(std::move(f), f0);
+  template <typename T1, typename F> T1 list_rec(T1 nil0, F &&cons0) const {
+    return this->template list_rect<T1>(std::move(nil0), cons0);
   }
 
   uint64_t length() const {
@@ -462,24 +478,24 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
-template <typename P> P comparison_rect(P f, P f0, P f1, Comparison c) {
+template <typename P> P comparison_rect(P eq, P lt, P gt, Comparison c) {
   switch (c) {
   case Comparison::EQ: {
-    return f;
+    return eq;
   }
   case Comparison::LT: {
-    return f0;
+    return lt;
   }
   case Comparison::GT: {
-    return f1;
+    return gt;
   }
   default:
     std::unreachable();
   }
 }
 
-template <typename P> P comparison_rec(P f, P f0, P f1, Comparison c) {
-  return comparison_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+template <typename P> P comparison_rec(P eq, P lt, P gt, Comparison c) {
+  return comparison_rect<P>(std::move(eq), std::move(lt), std::move(gt), c);
 }
 
 Comparison CompOpp(Comparison r);
@@ -489,17 +505,17 @@ Comparison CompOpp(Comparison r);
 enum class CompareSpecT { COMPEQT, COMPLTT, COMPGTT };
 
 template <typename P>
-P CompareSpecT_rect(const P &f, const P &f0, const P &f1, Comparison,
-                    CompareSpecT c0) {
+P CompareSpecT_rect(const P &compEqT, const P &compLtT, const P &compGtT,
+                    Comparison, CompareSpecT c0) {
   switch (c0) {
   case CompareSpecT::COMPEQT: {
-    return f;
+    return compEqT;
   }
   case CompareSpecT::COMPLTT: {
-    return f0;
+    return compLtT;
   }
   case CompareSpecT::COMPGTT: {
-    return f1;
+    return compGtT;
   }
   default:
     std::unreachable();
@@ -507,9 +523,9 @@ P CompareSpecT_rect(const P &f, const P &f0, const P &f1, Comparison,
 }
 
 template <typename P>
-P CompareSpecT_rec(const P &f, const P &f0, const P &f1, Comparison _x,
-                   CompareSpecT c0) {
-  return CompareSpecT_rect<P>(f, f0, f1, _x, c0);
+P CompareSpecT_rec(const P &compEqT, const P &compLtT, const P &compGtT,
+                   Comparison _x, CompareSpecT c0) {
+  return CompareSpecT_rect<P>(compEqT, compLtT, compGtT, _x, c0);
 }
 
 CompareSpecT CompareSpec2Type(Comparison c);

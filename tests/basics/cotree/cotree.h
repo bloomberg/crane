@@ -293,14 +293,14 @@ struct Cotree {
   };
 
   template <typename T1, typename T2, typename F>
-  static T2 tree_rect(F &&f, const tree<T1> &t) {
+  static T2 tree_rect(F &&node0, const tree<T1> &t) {
     const auto &[a, l] = std::get<typename tree<T1>::Node>(t.v());
-    return f(a, *l);
+    return node0(a, *l);
   }
 
   template <typename T1, typename T2, typename F>
-  static T2 tree_rec(F &&f, const tree<T1> &t) {
-    return tree_rect<T1, T2>(f, t);
+  static T2 tree_rec(F &&node0, const tree<T1> &t) {
+    return tree_rect<T1, T2>(node0, t);
   }
 
   template <typename T1> static T1 tree_root(const tree<T1> &t) {

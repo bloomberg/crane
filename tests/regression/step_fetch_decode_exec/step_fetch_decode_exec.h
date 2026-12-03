@@ -119,17 +119,17 @@ struct StepFetchDecodeExec {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P instruction_rect(P f, F &&f0, const instruction &i) {
+  static P instruction_rect(P nOP, F &&aDD_ACC, const instruction &i) {
     if (std::holds_alternative<instruction::NOP>(i.v())) {
-      return f;
+      return nOP;
     }
     const auto &[n] = std::get<instruction::ADD_ACC>(i.v());
-    return f0(n);
+    return aDD_ACC(n);
   }
 
   template <typename P, typename F>
-  static P instruction_rec(P f, F &&f0, const instruction &i) {
-    return instruction_rect<P>(std::move(f), f0, i);
+  static P instruction_rec(P nOP, F &&aDD_ACC, const instruction &i) {
+    return instruction_rect<P>(std::move(nOP), aDD_ACC, i);
   }
 
   struct state {

@@ -19,13 +19,14 @@ struct IdentNamedUint64 {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P t_rect(F &&f, const t &t0) {
+  static P t_rect(F &&uint64_t_0, const t &t0) {
     const auto &[n] = t0;
-    return f(n);
+    return uint64_t_0(n);
   }
 
-  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
-    return t_rect<P>(f, t0);
+  template <typename P, typename F>
+  static P t_rec(F &&uint64_t_0, const t &t0) {
+    return t_rect<P>(uint64_t_0, t0);
   }
 
   static uint64_t uint64_t_(uint64_t n);

@@ -71,17 +71,18 @@ struct DepMatchUnitVec {
   };
 
   template <typename A, typename P, typename F>
-  static P vec_rect(P f, F &&f0, uint64_t, const vec<A> &v) {
+  static P vec_rect(P vnil0, F &&vcons0, uint64_t, const vec<A> &v) {
     if (std::holds_alternative<typename vec<A>::Vnil>(v.v())) {
-      return f;
+      return vnil0;
     }
-    const auto &[n, y, v0] = std::get<typename vec<A>::Vcons>(v.v());
-    return f0(n, y, *v0, vec_rect<A, P>(std::move(f), f0, n, *v0));
+    const auto &[n0, a, v0] = std::get<typename vec<A>::Vcons>(v.v());
+    return vcons0(n0, a, *v0,
+                  vec_rect<A, P>(std::move(vnil0), vcons0, n0, *v0));
   }
 
   template <typename A, typename P, typename F>
-  static P vec_rec(P f, F &&f0, uint64_t _x, const vec<A> &v) {
-    return vec_rect<A, P>(std::move(f), f0, _x, v);
+  static P vec_rec(P vnil0, F &&vcons0, uint64_t _x, const vec<A> &v) {
+    return vec_rect<A, P>(std::move(vnil0), vcons0, _x, v);
   }
 
   static uint64_t head(uint64_t _x, const vec<uint64_t> &v);

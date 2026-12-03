@@ -103,11 +103,13 @@ struct DepMatchWildcardUnitArm {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F> P ty_rec(P f, P f0, F &&f1) const {
-      return this->template ty_rect<P>(std::move(f), std::move(f0), f1);
+    template <typename P, typename F>
+    P ty_rec(P tNat, P tBool, F &&tArr) const {
+      return this->template ty_rect<P>(std::move(tNat), std::move(tBool), tArr);
     }
 
-    template <typename P, typename F> P ty_rect(P f, P f0, F &&f1) const {
+    template <typename P, typename F>
+    P ty_rect(P tNat, P tBool, F &&tArr) const {
       const ty *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -137,9 +139,9 @@ struct DepMatchWildcardUnitArm {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<TNat>(_self->v())) {
-            _result = f;
+            _result = tNat;
           } else if (std::holds_alternative<TBool>(_self->v())) {
-            _result = f0;
+            _result = tBool;
           } else {
             const auto &[t0, t1] = std::get<TArr>(_self->v());
             _stack.emplace_back(_after_first_ty_rect{t0, t1.get()});
@@ -158,7 +160,8 @@ struct DepMatchWildcardUnitArm {
           auto [t0, _, ty_rect_result] =
               std::move(std::get<_after_second_ty_rect>(_popped));
           _stack.pop_back();
-          _result = f1(*t0, std::move(ty_rect_result), t1, std::move(_result));
+          _result =
+              tArr(*t0, std::move(ty_rect_result), t1, std::move(_result));
         }
       }
       return _result;
@@ -258,22 +261,22 @@ struct DepMatchWildcardUnitArm {
   template <typename P, typename F, typename G, typename H>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const bool &>
-  static P exp_rect(F &&f, G &&f0, H &&f1, const ty &, const exp &e) {
+  static P exp_rect(F &&eLit, G &&eB, H &&eIf, const ty &, const exp &e) {
     if (std::holds_alternative<exp::ELit>(e.v())) {
       const auto &[n] = std::get<exp::ELit>(e.v());
-      return f(n);
+      return eLit(n);
     } else if (std::holds_alternative<exp::EB>(e.v())) {
       const auto &[b] = std::get<exp::EB>(e.v());
-      return f0(b);
+      return eB(b);
     } else {
-      const auto &[t, e0] = std::get<exp::EIf>(e.v());
-      return f1(t, *e0, exp_rect<P>(f, f0, f1, t, *e0));
+      const auto &[t0, e0] = std::get<exp::EIf>(e.v());
+      return eIf(t0, *e0, exp_rect<P>(eLit, eB, eIf, t0, *e0));
     }
   }
 
   template <typename P, typename F, typename G, typename H>
-  static P exp_rec(F &&f, G &&f0, H &&f1, const ty &_x, const exp &e) {
-    return exp_rect<P>(f, f0, f1, _x, e);
+  static P exp_rec(F &&eLit, G &&eB, H &&eIf, const ty &_x, const exp &e) {
+    return exp_rect<P>(eLit, eB, eIf, _x, e);
   }
 
   static constexpr uint64_t result = 4;

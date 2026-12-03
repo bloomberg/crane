@@ -62,17 +62,17 @@ template <Elem E> struct Container {
 
   template <typename T1, typename F>
     requires std::is_invocable_r_v<T1, F &, const uint64_t &>
-  static T1 maybe_rect(T1 f, F &&f0, const maybe &m) {
+  static T1 maybe_rect(T1 nothing, F &&just, const maybe &m) {
     if (std::holds_alternative<typename maybe::Nothing>(m.v())) {
-      return f;
+      return nothing;
     }
     const auto &[n] = std::get<typename maybe::Just>(m.v());
-    return f0(n);
+    return just(n);
   }
 
   template <typename T1, typename F>
-  static T1 maybe_rec(T1 f, F &&f0, const maybe &m) {
-    return maybe_rect<T1>(std::move(f), f0, m);
+  static T1 maybe_rec(T1 nothing, F &&just, const maybe &m) {
+    return maybe_rect<T1>(std::move(nothing), just, m);
   }
 
   struct mlist {
@@ -135,17 +135,17 @@ template <Elem E> struct Container {
   };
 
   template <typename T1, typename F>
-  static T1 mlist_rect(T1 f, F &&f0, const mlist &m) {
+  static T1 mlist_rect(T1 mNil, F &&mCons, const mlist &m) {
     if (std::holds_alternative<typename mlist::MNil>(m.v())) {
-      return f;
+      return mNil;
     }
     const auto &[m0, m1] = std::get<typename mlist::MCons>(m.v());
-    return f0(m0, *m1, mlist_rect<T1>(std::move(f), f0, *m1));
+    return mCons(m0, *m1, mlist_rect<T1>(std::move(mNil), mCons, *m1));
   }
 
   template <typename T1, typename F>
-  static T1 mlist_rec(T1 f, F &&f0, const mlist &m) {
-    return mlist_rect<T1>(std::move(f), f0, m);
+  static T1 mlist_rec(T1 mNil, F &&mCons, const mlist &m) {
+    return mlist_rect<T1>(std::move(mNil), mCons, m);
   }
 
   struct mtree {
@@ -186,19 +186,19 @@ template <Elem E> struct Container {
   template <typename T1, typename F, typename G>
     requires std::is_invocable_r_v<T1, F &, const maybe &> &&
              std::is_invocable_r_v<T1, G &, const mlist &>
-  static T1 mtree_rect(F &&f, G &&f0, const mtree &m) {
+  static T1 mtree_rect(F &&leaf, G &&node, const mtree &m) {
     if (std::holds_alternative<typename mtree::Leaf>(m.v())) {
       const auto &[m0] = std::get<typename mtree::Leaf>(m.v());
-      return f(m0);
+      return leaf(m0);
     } else {
       const auto &[m0] = std::get<typename mtree::Node>(m.v());
-      return f0(m0);
+      return node(m0);
     }
   }
 
   template <typename T1, typename F, typename G>
-  static T1 mtree_rec(F &&f, G &&f0, const mtree &m) {
-    return mtree_rect<T1>(f, f0, m);
+  static T1 mtree_rec(F &&leaf, G &&node, const mtree &m) {
+    return mtree_rect<T1>(leaf, node, m);
   }
 
   static bool is_nothing(const maybe &m) {

@@ -42,17 +42,17 @@ struct MatchFallbackNat {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P maybe_nat_rect(F &&f, P f0, const maybe_nat &m) {
+  static P maybe_nat_rect(F &&someNat, P noneNat, const maybe_nat &m) {
     if (std::holds_alternative<maybe_nat::NoneNat>(m.v())) {
-      return f0;
+      return noneNat;
     }
     const auto &[n] = std::get<maybe_nat::SomeNat>(m.v());
-    return f(n);
+    return someNat(n);
   }
 
   template <typename P, typename F>
-  static P maybe_nat_rec(F &&f, P f0, const maybe_nat &m) {
-    return maybe_nat_rect<P>(f, std::move(f0), m);
+  static P maybe_nat_rec(F &&someNat, P noneNat, const maybe_nat &m) {
+    return maybe_nat_rect<P>(someNat, std::move(noneNat), m);
   }
 
   static uint64_t fallback(const maybe_nat &x);

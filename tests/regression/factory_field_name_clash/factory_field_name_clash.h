@@ -23,13 +23,13 @@ struct FactoryFieldNameClash {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P a_rect(F &&f, const a &a0) {
-    const auto &[n] = a0;
-    return f(n);
+  static P a_rect(F &&a0, const a &a1) {
+    const auto &[n] = a1;
+    return a0(n);
   }
 
-  template <typename P, typename F> static P a_rec(F &&f, const a &a0) {
-    return a_rect<P>(f, a0);
+  template <typename P, typename F> static P a_rec(F &&a0, const a &a1) {
+    return a_rect<P>(a0, a1);
   }
 
   static uint64_t get(const a &x);

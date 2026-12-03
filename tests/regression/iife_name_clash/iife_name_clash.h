@@ -42,17 +42,17 @@ struct IifeNameClash {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P wrapper_rect(F &&f, P f0, const wrapper &w) {
+  static P wrapper_rect(F &&wrap, P empty, const wrapper &w) {
     if (std::holds_alternative<wrapper::Empty>(w.v())) {
-      return f0;
+      return empty;
     }
     const auto &[n] = std::get<wrapper::Wrap>(w.v());
-    return f(n);
+    return wrap(n);
   }
 
   template <typename P, typename F>
-  static P wrapper_rec(F &&f, P f0, const wrapper &w) {
-    return wrapper_rect<P>(f, std::move(f0), w);
+  static P wrapper_rec(F &&wrap, P empty, const wrapper &w) {
+    return wrapper_rect<P>(wrap, std::move(empty), w);
   }
 
   static uint64_t double_get(const wrapper &w1, const wrapper &w2);

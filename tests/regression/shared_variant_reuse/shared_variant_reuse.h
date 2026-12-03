@@ -77,11 +77,11 @@ struct SharedVariantReuse {
       return std::optional<uint64_t>();
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -115,7 +115,7 @@ struct SharedVariantReuse {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
           if (crane::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, n0, t1] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, n0, t1.get()});
@@ -134,8 +134,8 @@ struct SharedVariantReuse {
           auto [t0, n, n0, _, tree_rect_result] =
               std::move(crane::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*t0, std::move(tree_rect_result), n, n0, t1,
-                       std::move(_result));
+          _result = node(*t0, std::move(tree_rect_result), n, n0, t1,
+                         std::move(_result));
         }
       }
       return _result;
@@ -224,11 +224,11 @@ struct SharedVariantReuse {
       return _result;
     }
 
-    template <typename P, typename F> P lst_rec(P f, F &&f0) const {
-      return this->template lst_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P lst_rec(P nil, F &&cons) const {
+      return this->template lst_rect<P>(std::move(nil), cons);
     }
 
-    template <typename P, typename F> P lst_rect(P f, F &&f0) const {
+    template <typename P, typename F> P lst_rect(P nil, F &&cons) const {
       const lst *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -251,7 +251,7 @@ struct SharedVariantReuse {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
           if (crane::holds_alternative<Nil>(_self->v())) {
-            _result = f;
+            _result = nil;
           } else {
             const auto &[n, l0] = crane::get<Cons>(_self->v());
             _stack.emplace_back(_after_lst_rect{n, l0});
@@ -260,7 +260,7 @@ struct SharedVariantReuse {
         } else {
           auto [n, l0] = std::move(crane::get<_after_lst_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, *l0, std::move(_result));
+          _result = cons(n, *l0, std::move(_result));
         }
       }
       return _result;

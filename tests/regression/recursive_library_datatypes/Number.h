@@ -9,6 +9,8 @@
 #include "Hexadecimal.h"
 
 namespace Number {
+struct NumberNotations {};
+
 struct Uint {
   // TYPES
   struct UIntDecimal {

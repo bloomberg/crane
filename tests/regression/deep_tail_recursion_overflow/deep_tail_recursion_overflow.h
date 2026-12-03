@@ -78,7 +78,7 @@ struct DeepTailRecursionOverflow {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P chain_rect(F &&f, G &&f0, const chain &c) {
+  static P chain_rect(F &&end_, G &&link, const chain &c) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const chain *c;
@@ -100,7 +100,7 @@ struct DeepTailRecursionOverflow {
         _stack.pop_back();
         if (std::holds_alternative<chain::End_>(c.v())) {
           const auto &[n] = std::get<chain::End_>(c.v());
-          _result = f(n);
+          _result = end_(n);
         } else {
           const auto &[c0, n] = std::get<chain::Link>(c.v());
           _stack.emplace_back(_after_chain_rect{c0, n});
@@ -109,15 +109,15 @@ struct DeepTailRecursionOverflow {
       } else {
         auto [c0, n] = std::move(std::get<_after_chain_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*c0, std::move(_result), n);
+        _result = link(*c0, std::move(_result), n);
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G>
-  static P chain_rec(F &&f, G &&f0, const chain &c) {
-    return chain_rect<P>(f, f0, c);
+  static P chain_rec(F &&end_, G &&link, const chain &c) {
+    return chain_rect<P>(end_, link, c);
   }
 
   static chain build(uint64_t n, chain acc);

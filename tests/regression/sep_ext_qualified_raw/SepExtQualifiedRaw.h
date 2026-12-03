@@ -101,17 +101,17 @@ template <OrderedType X> struct Make {
   };
 
   template <typename T1, typename T2, typename F>
-  static T2 fmap_rect(T2 f, F &&f0, const Fmap<T1> &f1) {
-    if (std::holds_alternative<typename Fmap<T1>::Empty>(f1.v())) {
-      return f;
+  static T2 fmap_rect(T2 empty, F &&node, const Fmap<T1> &f) {
+    if (std::holds_alternative<typename Fmap<T1>::Empty>(f.v())) {
+      return empty;
     }
-    const auto &[t0, y, f2] = std::get<typename Fmap<T1>::Node>(f1.v());
-    return f0(t0, y, *f2, fmap_rect<T1, T2>(std::move(f), f0, *f2));
+    const auto &[t0, a, f0] = std::get<typename Fmap<T1>::Node>(f.v());
+    return node(t0, a, *f0, fmap_rect<T1, T2>(std::move(empty), node, *f0));
   }
 
   template <typename T1, typename T2, typename F>
-  static T2 fmap_rec(T2 f, F &&f0, const Fmap<T1> &f1) {
-    return fmap_rect<T1, T2>(std::move(f), f0, f1);
+  static T2 fmap_rec(T2 empty, F &&node, const Fmap<T1> &f) {
+    return fmap_rect<T1, T2>(std::move(empty), node, f);
   }
 
   template <typename T1> static bool is_empty(const Fmap<T1> &m) {

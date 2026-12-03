@@ -198,7 +198,7 @@ struct MethodTypeNamesModuleAlias {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+      template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
         const tree *_self = this;
 
         // _stack holds the calls still to run and the work left after each.
@@ -228,7 +228,7 @@ struct MethodTypeNamesModuleAlias {
             auto [_self] = std::move(std::get<_call>(_popped));
             _stack.pop_back();
             if (std::holds_alternative<Leaf>(_self->v())) {
-              _result = f;
+              _result = leaf;
             } else {
               const auto &[l, r] = std::get<Node>(_self->v());
               _stack.emplace_back(_after_first_tree_rect{l, r.get()});
@@ -248,14 +248,14 @@ struct MethodTypeNamesModuleAlias {
                 std::move(std::get<_after_second_tree_rect>(_popped));
             _stack.pop_back();
             _result =
-                f0(*l, std::move(tree_rect_result), r, std::move(_result));
+                node(*l, std::move(tree_rect_result), r, std::move(_result));
           }
         }
         return _result;
       }
 
-      template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-        return this->template tree_rect<P>(std::move(f), f0);
+      template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+        return this->template tree_rect<P>(std::move(leaf), node);
       }
     };
 

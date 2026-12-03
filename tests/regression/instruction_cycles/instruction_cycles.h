@@ -188,18 +188,19 @@ struct InstructionCycles {
       return 8;
     }
 
-    template <typename P, typename F> P instruction1_rec(F &&f, P f0) const {
-      return this->template instruction1_rect<P>(f, std::move(f0));
+    template <typename P, typename F>
+    P instruction1_rec(F &&jCN1, P nOP1) const {
+      return this->template instruction1_rect<P>(jCN1, std::move(nOP1));
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
-    P instruction1_rect(F &&f, P f0) const {
+    P instruction1_rect(F &&jCN1, P nOP1) const {
       if (std::holds_alternative<NOP1>(this->v())) {
-        return f0;
+        return nOP1;
       }
       const auto &[n, n0] = std::get<JCN1>(this->v());
-      return f(n, n0);
+      return jCN1(n, n0);
     }
   };
 
@@ -238,18 +239,19 @@ struct InstructionCycles {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F> P instruction2_rec(F &&f, P f0) const {
-      return this->template instruction2_rect<P>(f, std::move(f0));
+    template <typename P, typename F>
+    P instruction2_rec(F &&jMS2, P nOP2) const {
+      return this->template instruction2_rect<P>(jMS2, std::move(nOP2));
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P instruction2_rect(F &&f, P f0) const {
+    P instruction2_rect(F &&jMS2, P nOP2) const {
       if (std::holds_alternative<NOP2>(this->v())) {
-        return f0;
+        return nOP2;
       }
       const auto &[n] = std::get<JMS2>(this->v());
-      return f(n);
+      return jMS2(n);
     }
   };
 
@@ -273,35 +275,35 @@ struct InstructionCycles {
   };
 
   template <typename P>
-  static P instr3_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
-                       Instr3 i) {
+  static P instr3_rect(P nOP3, P aDD3, P wRM3, P fIM3, P jMS3, P jCNTaken3,
+                       P jCNNotTaken3, P iSZTaken3, P iSZZero3, Instr3 i) {
     switch (i) {
     case Instr3::NOP3: {
-      return f;
+      return nOP3;
     }
     case Instr3::ADD3: {
-      return f0;
+      return aDD3;
     }
     case Instr3::WRM3: {
-      return f1;
+      return wRM3;
     }
     case Instr3::FIM3: {
-      return f2;
+      return fIM3;
     }
     case Instr3::JMS3: {
-      return f3;
+      return jMS3;
     }
     case Instr3::JCNTAKEN3: {
-      return f4;
+      return jCNTaken3;
     }
     case Instr3::JCNNOTTAKEN3: {
-      return f5;
+      return jCNNotTaken3;
     }
     case Instr3::ISZTAKEN3: {
-      return f6;
+      return iSZTaken3;
     }
     case Instr3::ISZZERO3: {
-      return f7;
+      return iSZZero3;
     }
     default:
       std::unreachable();
@@ -309,11 +311,12 @@ struct InstructionCycles {
   }
 
   template <typename P>
-  static P instr3_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
-                      Instr3 i) {
-    return instr3_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                          std::move(f2), std::move(f3), std::move(f4),
-                          std::move(f5), std::move(f6), std::move(f7), i);
+  static P instr3_rec(P nOP3, P aDD3, P wRM3, P fIM3, P jMS3, P jCNTaken3,
+                      P jCNNotTaken3, P iSZTaken3, P iSZZero3, Instr3 i) {
+    return instr3_rect<P>(std::move(nOP3), std::move(aDD3), std::move(wRM3),
+                          std::move(fIM3), std::move(jMS3),
+                          std::move(jCNTaken3), std::move(jCNNotTaken3),
+                          std::move(iSZTaken3), std::move(iSZZero3), i);
   }
 
   static uint64_t cycles_min(Instr3 i);
@@ -336,35 +339,35 @@ struct InstructionCycles {
   };
 
   template <typename P>
-  static P instr4_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
-                       Instr4 i) {
+  static P instr4_rect(P nOP4, P aDD4, P wRM4, P fIM4, P jMS4, P jCNTaken4,
+                       P jCNNotTaken4, P iSZTaken4, P iSZZero4, Instr4 i) {
     switch (i) {
     case Instr4::NOP4: {
-      return f;
+      return nOP4;
     }
     case Instr4::ADD4: {
-      return f0;
+      return aDD4;
     }
     case Instr4::WRM4: {
-      return f1;
+      return wRM4;
     }
     case Instr4::FIM4: {
-      return f2;
+      return fIM4;
     }
     case Instr4::JMS4: {
-      return f3;
+      return jMS4;
     }
     case Instr4::JCNTAKEN4: {
-      return f4;
+      return jCNTaken4;
     }
     case Instr4::JCNNOTTAKEN4: {
-      return f5;
+      return jCNNotTaken4;
     }
     case Instr4::ISZTAKEN4: {
-      return f6;
+      return iSZTaken4;
     }
     case Instr4::ISZZERO4: {
-      return f7;
+      return iSZZero4;
     }
     default:
       std::unreachable();
@@ -372,11 +375,12 @@ struct InstructionCycles {
   }
 
   template <typename P>
-  static P instr4_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
-                      Instr4 i) {
-    return instr4_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                          std::move(f2), std::move(f3), std::move(f4),
-                          std::move(f5), std::move(f6), std::move(f7), i);
+  static P instr4_rec(P nOP4, P aDD4, P wRM4, P fIM4, P jMS4, P jCNTaken4,
+                      P jCNNotTaken4, P iSZTaken4, P iSZZero4, Instr4 i) {
+    return instr4_rect<P>(std::move(nOP4), std::move(aDD4), std::move(wRM4),
+                          std::move(fIM4), std::move(jMS4),
+                          std::move(jCNTaken4), std::move(jCNNotTaken4),
+                          std::move(iSZTaken4), std::move(iSZZero4), i);
   }
 
   static uint64_t cycles_max(Instr4 i);
@@ -458,22 +462,22 @@ struct InstructionCycles {
     }
 
     template <typename P, typename F, typename G>
-    P instruction5_rec(P f, F &&f0, G &&f1) const {
-      return this->template instruction5_rect<P>(std::move(f), f0, f1);
+    P instruction5_rec(P nOP5, F &&jCN5, G &&iNC5) const {
+      return this->template instruction5_rect<P>(std::move(nOP5), jCN5, iNC5);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P instruction5_rect(P f, F &&f0, G &&f1) const {
+    P instruction5_rect(P nOP5, F &&jCN5, G &&iNC5) const {
       if (std::holds_alternative<NOP5>(this->v())) {
-        return f;
+        return nOP5;
       } else if (std::holds_alternative<JCN5>(this->v())) {
         const auto &[n] = std::get<JCN5>(this->v());
-        return f0(n);
+        return jCN5(n);
       } else {
         const auto &[n] = std::get<INC5>(this->v());
-        return f1(n);
+        return iNC5(n);
       }
     }
   };
@@ -486,10 +490,10 @@ struct InstructionCycles {
                                   instruction5::nop5()}));
   enum class Instruction6 { NOP6 };
 
-  template <typename P> static P instruction6_rect(P f) { return f; }
+  template <typename P> static P instruction6_rect(P nOP6) { return nOP6; }
 
-  template <typename P> static P instruction6_rec(P f) {
-    return instruction6_rect<P>(std::move(f));
+  template <typename P> static P instruction6_rec(P nOP6) {
+    return instruction6_rect<P>(std::move(nOP6));
   }
 
   struct state6 {
@@ -509,10 +513,10 @@ struct InstructionCycles {
       std::make_pair(singleton_cycles6, three_nop_cycles6);
   enum class Instruction7 { NOP7 };
 
-  template <typename P> static P instruction7_rect(P f) { return f; }
+  template <typename P> static P instruction7_rect(P nOP7) { return nOP7; }
 
-  template <typename P> static P instruction7_rec(P f) {
-    return instruction7_rect<P>(std::move(f));
+  template <typename P> static P instruction7_rec(P nOP7) {
+    return instruction7_rect<P>(std::move(nOP7));
   }
 
   struct state7 {

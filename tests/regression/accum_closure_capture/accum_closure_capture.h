@@ -82,11 +82,11 @@ struct AccumClosureCapture {
       return init;
     }
 
-    template <typename P, typename F> P fn_list_rec(P f, F &&f0) const {
-      return this->template fn_list_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P fn_list_rec(P fNil, F &&fCons) const {
+      return this->template fn_list_rect<P>(std::move(fNil), fCons);
     }
 
-    template <typename P, typename F> P fn_list_rect(P f, F &&f0) const {
+    template <typename P, typename F> P fn_list_rect(P fNil, F &&fCons) const {
       const fn_list *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -96,7 +96,7 @@ struct AccumClosureCapture {
 
       struct _after_fn_list_rect {
         crane::fn<uint64_t(uint64_t)> n;
-        std::shared_ptr<fn_list> f2;
+        std::shared_ptr<fn_list> f0;
       };
 
       using _frame = std::variant<_call, _after_fn_list_rect>;
@@ -109,16 +109,16 @@ struct AccumClosureCapture {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<FNil>(_self->v())) {
-            _result = f;
+            _result = fNil;
           } else {
-            const auto &[n, f2] = std::get<FCons>(_self->v());
-            _stack.emplace_back(_after_fn_list_rect{n, f2});
-            _stack.emplace_back(_call{f2.get()});
+            const auto &[n, f0] = std::get<FCons>(_self->v());
+            _stack.emplace_back(_after_fn_list_rect{n, f0});
+            _stack.emplace_back(_call{f0.get()});
           }
         } else {
-          auto [n, f2] = std::move(std::get<_after_fn_list_rect>(_popped));
+          auto [n, f0] = std::move(std::get<_after_fn_list_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, *f2, std::move(_result));
+          _result = fCons(n, *f0, std::move(_result));
         }
       }
       return _result;
@@ -272,11 +272,11 @@ struct AccumClosureCapture {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -308,7 +308,7 @@ struct AccumClosureCapture {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -328,7 +328,7 @@ struct AccumClosureCapture {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;

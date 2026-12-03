@@ -96,14 +96,14 @@ struct RecordAtSortTypeField {
 
   template <typename A, typename B, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &, const B &>
-  static P pr_rect(F &&f, const pr<A, B> &p0) {
-    const auto &[a, b] = p0;
-    return f(a, b);
+  static P pr_rect(F &&p0, const pr<A, B> &p1) {
+    const auto &[a, b] = p1;
+    return p0(a, b);
   }
 
   template <typename A, typename B, typename P, typename F>
-  static P pr_rec(F &&f, const pr<A, B> &p0) {
-    return pr_rect<A, B, P>(f, p0);
+  static P pr_rec(F &&p0, const pr<A, B> &p1) {
+    return pr_rect<A, B, P>(p0, p1);
   }
 
   static inline const pr<crane::obj, uint64_t> p =

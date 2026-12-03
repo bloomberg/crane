@@ -96,19 +96,19 @@ struct DequeDeepTreeStackoverflow {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P rose_rect(F &&f, G &&f0, const rose &r) {
+  static P rose_rect(F &&rLeaf, G &&rNode, const rose &r) {
     if (std::holds_alternative<rose::RLeaf>(r.v())) {
       const auto &[n] = std::get<rose::RLeaf>(r.v());
-      return f(n);
+      return rLeaf(n);
     } else {
       const auto &[l] = std::get<rose::RNode>(r.v());
-      return f0(*l);
+      return rNode(*l);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P rose_rec(F &&f, G &&f0, const rose &r) {
-    return rose_rect<P>(f, f0, r);
+  static P rose_rec(F &&rLeaf, G &&rNode, const rose &r) {
+    return rose_rect<P>(rLeaf, rNode, r);
   }
 
   static rose deep_tree(uint64_t depth);

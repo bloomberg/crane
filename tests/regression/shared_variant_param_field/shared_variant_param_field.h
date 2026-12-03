@@ -170,23 +170,23 @@ struct SharedVariantParamField {
     requires std::is_invocable_r_v<P, F &, const A &> &&
              std::is_invocable_r_v<P, G &, const B &> &&
              std::is_invocable_r_v<P, H &, const A &, const B &>
-  static P step_rect(F &&f, G &&f0, H &&f1, const step<A, B> &s) {
+  static P step_rect(F &&done, G &&more, H &&both, const step<A, B> &s) {
     if (crane::holds_alternative<typename step<A, B>::Done>(s.v())) {
       const auto &[a] = crane::get<typename step<A, B>::Done>(s.v());
-      return f(a);
+      return done(a);
     } else if (crane::holds_alternative<typename step<A, B>::More>(s.v())) {
       const auto &[b] = crane::get<typename step<A, B>::More>(s.v());
-      return f0(b);
+      return more(b);
     } else {
       const auto &[a, b] = crane::get<typename step<A, B>::Both>(s.v());
-      return f1(a, b);
+      return both(a, b);
     }
   }
 
   template <typename A, typename B, typename P, typename F, typename G,
             typename H>
-  static P step_rec(F &&f, G &&f0, H &&f1, const step<A, B> &s) {
-    return step_rect<A, B, P>(f, f0, f1, s);
+  static P step_rec(F &&done, G &&more, H &&both, const step<A, B> &s) {
+    return step_rect<A, B, P>(done, more, both, s);
   }
 
   template <typename A, typename B, typename F, typename G>

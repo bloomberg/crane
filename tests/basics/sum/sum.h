@@ -76,20 +76,20 @@ struct Sum {
     }
 
     template <typename T1, typename F, typename G>
-    T1 either_rec(F &&f, G &&f0) const {
-      return this->template either_rect<T1>(f, f0);
+    T1 either_rec(F &&left, G &&right) const {
+      return this->template either_rect<T1>(left, right);
     }
 
     template <typename T1, typename F, typename G>
       requires std::is_invocable_r_v<T1, F &, const A &> &&
                std::is_invocable_r_v<T1, G &, const B &>
-    T1 either_rect(F &&f, G &&f0) const {
+    T1 either_rect(F &&left, G &&right) const {
       if (std::holds_alternative<Left>(this->v())) {
         const auto &[a] = std::get<Left>(this->v());
-        return f(a);
+        return left(a);
       } else {
         const auto &[b] = std::get<Right>(this->v());
-        return f0(b);
+        return right(b);
       }
     }
   };
@@ -149,24 +149,24 @@ struct Sum {
     const variant_t &v() const { return v_; }
 
     template <typename T1, typename F, typename G, typename H>
-    T1 triple_rec(F &&f, G &&f0, H &&f1) const {
-      return this->template triple_rect<T1>(f, f0, f1);
+    T1 triple_rec(F &&first, G &&second, H &&third) const {
+      return this->template triple_rect<T1>(first, second, third);
     }
 
     template <typename T1, typename F, typename G, typename H>
       requires std::is_invocable_r_v<T1, F &, const A &> &&
                std::is_invocable_r_v<T1, G &, const B &> &&
                std::is_invocable_r_v<T1, H &, const C &>
-    T1 triple_rect(F &&f, G &&f0, H &&f1) const {
+    T1 triple_rect(F &&first, G &&second, H &&third) const {
       if (std::holds_alternative<First>(this->v())) {
         const auto &[a] = std::get<First>(this->v());
-        return f(a);
+        return first(a);
       } else if (std::holds_alternative<Second>(this->v())) {
         const auto &[b] = std::get<Second>(this->v());
-        return f0(b);
+        return second(b);
       } else {
         const auto &[c] = std::get<Third>(this->v());
-        return f1(c);
+        return third(c);
       }
     }
   };

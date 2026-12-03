@@ -172,16 +172,16 @@ struct InductiveLetinParams {
       return a;
     }
 
-    template <typename T1, typename F> T1 tri_rec(F &&f) const {
-      return this->template tri_rect<T1>(f);
+    template <typename T1, typename F> T1 tri_rec(F &&tri0) const {
+      return this->template tri_rect<T1>(tri0);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &, const B &,
                                      const List<A> &>
-    T1 tri_rect(F &&f) const {
+    T1 tri_rect(F &&tri0) const {
       const auto &[a, b, l] = *this;
-      return f(a, b, l);
+      return tri0(a, b, l);
     }
   };
 
@@ -310,11 +310,12 @@ struct InductiveLetinParams {
       return std::move(*_root);
     }
 
-    template <typename T1, typename F> T1 tagged_rec(T1 f, F &&f0) const {
-      return this->template tagged_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F> T1 tagged_rec(T1 tnil, F &&tcons) const {
+      return this->template tagged_rect<T1>(std::move(tnil), tcons);
     }
 
-    template <typename T1, typename F> T1 tagged_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F>
+    T1 tagged_rect(T1 tnil, F &&tcons) const {
       const tagged<A, B> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -337,7 +338,7 @@ struct InductiveLetinParams {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Tnil>(_self->v())) {
-            _result = f;
+            _result = tnil;
           } else {
             const auto &[p, t0] = std::get<Tcons>(_self->v());
             _stack.emplace_back(_after_tagged_rect{p, t0});
@@ -346,7 +347,7 @@ struct InductiveLetinParams {
         } else {
           auto [p, t0] = std::move(std::get<_after_tagged_rect>(_popped));
           _stack.pop_back();
-          _result = f0(p, *t0, std::move(_result));
+          _result = tcons(p, *t0, std::move(_result));
         }
       }
       return _result;
@@ -377,14 +378,13 @@ struct InductiveLetinParams {
       return crane_any_cast<T>(x);
     }
 
-    template <typename P, typename T, typename F> P wrap_rec(F &&f) const {
-      const auto &[t] = *this;
-      return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<T>(t)));
+    template <typename P, typename T, typename F> P wrap_rec(F &&wrap0) const {
+      return this->template wrap_rect<P, T>(wrap0);
     }
 
-    template <typename P, typename T, typename F> P wrap_rect(F &&f) const {
+    template <typename P, typename T, typename F> P wrap_rect(F &&wrap0) const {
       const auto &[t] = *this;
-      return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<T>(t)));
+      return crane_any_cast<P>(crane_call_erased(wrap0, crane_any_cast<T>(t)));
     }
   };
 

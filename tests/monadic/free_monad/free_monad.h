@@ -89,55 +89,40 @@ struct FreeMonad {
   };
 
   template <typename P>
-  static P IO_rect(
-      const std::type_identity_t<crane::fn<P(crane::obj)>> &f,
-      const std::type_identity_t<crane::fn<
-          P(IO, P, crane::fn<IO(crane::obj)>, crane::fn<P(crane::obj)>)>> &f0,
-      P f1, const std::type_identity_t<crane::fn<P(std::string)>> &f2,
-      const IO &i) {
+  static P
+  IO_rect(const std::type_identity_t<crane::fn<P(crane::obj)>> &pure0,
+          const std::type_identity_t<crane::fn<
+              P(IO, P, crane::fn<IO(crane::obj)>,
+                crane::fn<P(crane::obj)>)>> &bind0,
+          P get_line0,
+          const std::type_identity_t<crane::fn<P(std::string)>> &print0,
+          const IO &i) {
     if (std::holds_alternative<IO::Pure>(i.v())) {
       const auto &[a] = std::get<IO::Pure>(i.v());
       return crane_any_cast<P>(
-          crane_call_erased(f, crane_any_cast<crane::obj>(a)));
+          crane_call_erased(pure0, crane_any_cast<crane::obj>(a)));
     } else if (std::holds_alternative<IO::Bind>(i.v())) {
       const auto &[i0, i1] = std::get<IO::Bind>(i.v());
-      return crane_any_cast<P>(
-          f0(*i0, IO_rect<P>(crane_erase_fn<P>(f), f0, f1, f2, *i0), i1,
-             [=, f = f, f0 = f0, f2 = f2, i1 = i1](const auto &a) {
-               return IO_rect<P>(crane_erase_fn<P>(f), f0, f1, f2, i1(a));
-             }));
+      return crane_any_cast<P>(bind0(
+          *i0,
+          IO_rect<P>(crane_erase_fn<P>(pure0), bind0, get_line0, print0, *i0),
+          i1, [=, bind0 = bind0, i1 = i1, print0 = print0, pure0 = pure0](
+                  const auto &x) {
+                return IO_rect<P>(crane_erase_fn<P>(pure0), bind0, get_line0,
+                                  print0, i1(x));
+              }));
     } else if (std::holds_alternative<IO::Get_line>(i.v())) {
-      return f1;
+      return get_line0;
     } else {
       const auto &[s] = std::get<IO::Print>(i.v());
-      return f2(s);
+      return print0(s);
     }
   }
 
-  template <typename P>
-  static P IO_rec(
-      const std::type_identity_t<crane::fn<P(crane::obj)>> &f,
-      const std::type_identity_t<crane::fn<
-          P(IO, P, crane::fn<IO(crane::obj)>, crane::fn<P(crane::obj)>)>> &f0,
-      P f1, const std::type_identity_t<crane::fn<P(std::string)>> &f2,
-      const IO &i) {
-    if (std::holds_alternative<IO::Pure>(i.v())) {
-      const auto &[a] = std::get<IO::Pure>(i.v());
-      return crane_any_cast<P>(
-          crane_call_erased(f, crane_any_cast<crane::obj>(a)));
-    } else if (std::holds_alternative<IO::Bind>(i.v())) {
-      const auto &[i0, i1] = std::get<IO::Bind>(i.v());
-      return crane_any_cast<P>(
-          f0(*i0, IO_rec<P>(crane_erase_fn<P>(f), f0, f1, f2, *i0), i1,
-             [=, f = f, f0 = f0, f2 = f2, i1 = i1](const auto &a) {
-               return IO_rec<P>(crane_erase_fn<P>(f), f0, f1, f2, i1(a));
-             }));
-    } else if (std::holds_alternative<IO::Get_line>(i.v())) {
-      return f1;
-    } else {
-      const auto &[s] = std::get<IO::Print>(i.v());
-      return f2(s);
-    }
+  template <typename P, typename F, typename G, typename H>
+  static P IO_rec(F &&pure0, G &&bind0, P get_line0, H &&print0, const IO &i) {
+    return IO_rect<P>(crane_erase_fn<P>(pure0), bind0, std::move(get_line0),
+                      print0, i);
   }
 
   static inline const IO test = IO::pure(Unit::TT);

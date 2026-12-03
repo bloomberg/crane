@@ -111,13 +111,13 @@ struct ErasedEnumSwitch {
     }
   };
 
-  template <typename P, typename F> static P dep_rect(F &&f, const dep &d) {
-    const auto &[a, n] = d;
-    return crane_any_cast<P>(f(a, n));
+  template <typename P, typename F> static P dep_rect(F &&d, const dep &d0) {
+    const auto &[a, n] = d0;
+    return crane_any_cast<P>(d(a, n));
   }
 
-  template <typename P, typename F> static P dep_rec(F &&f, const dep &d) {
-    return dep_rect<P>(f, d);
+  template <typename P, typename F> static P dep_rec(F &&d, const dep &d0) {
+    return dep_rect<P>(d, d0);
   }
 
   static Nat run(const dep &d);

@@ -283,19 +283,19 @@ struct ConceptAfterUse {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const Positive &>
-  static P ty_rect(F &&f, G &&f0, const ty &t) {
+  static P ty_rect(F &&tB, G &&tA, const ty &t) {
     if (std::holds_alternative<ty::TB>(t.v())) {
       const auto &[n] = std::get<ty::TB>(t.v());
-      return f(n);
+      return tB(n);
     } else {
       const auto &[sz0, t0] = std::get<ty::TA>(t.v());
-      return f0(sz0, *t0, ty_rect<P>(f, f0, *t0));
+      return tA(sz0, *t0, ty_rect<P>(tB, tA, *t0));
     }
   }
 
   template <typename P, typename F, typename G>
-  static P ty_rec(F &&f, G &&f0, const ty &t) {
-    return ty_rect<P>(f, f0, t);
+  static P ty_rec(F &&tB, G &&tA, const ty &t) {
+    return ty_rect<P>(tB, tA, t);
   }
 
   template <typename SizeI> static N walk(const ty &t) {

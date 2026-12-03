@@ -50,15 +50,15 @@ struct NameClashBindingReuse {
       return a1 + b1 + a2 + b2;
     }
 
-    template <typename P, typename F> P pair_nat_rec(F &&f) const {
-      return this->template pair_nat_rect<P>(f);
+    template <typename P, typename F> P pair_nat_rec(F &&mkPairNat) const {
+      return this->template pair_nat_rect<P>(mkPairNat);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
-    P pair_nat_rect(F &&f) const {
+    P pair_nat_rect(F &&mkPairNat) const {
       const auto &[n, n0] = *this;
-      return f(n, n0);
+      return mkPairNat(n, n0);
     }
   };
 
@@ -96,16 +96,16 @@ struct NameClashBindingReuse {
       return x + y + z + a + b;
     }
 
-    template <typename P, typename F> P triple_nat_rec(F &&f) const {
-      return this->template triple_nat_rect<P>(f);
+    template <typename P, typename F> P triple_nat_rec(F &&mkTripleNat) const {
+      return this->template triple_nat_rect<P>(mkTripleNat);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &,
                                      const uint64_t &>
-    P triple_nat_rect(F &&f) const {
+    P triple_nat_rect(F &&mkTripleNat) const {
       const auto &[n, n0, n1] = *this;
-      return f(n, n0, n1);
+      return mkTripleNat(n, n0, n1);
     }
   };
 };

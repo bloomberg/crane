@@ -633,11 +633,11 @@ struct LoopifyTrees {
       return _result;
     }
 
-    template <typename T1, typename F> T1 tree_rec(T1 f, F &&f0) const {
-      return this->template tree_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F> T1 tree_rec(T1 leaf, F &&node) const {
+      return this->template tree_rect<T1>(std::move(leaf), node);
     }
 
-    template <typename T1, typename F> T1 tree_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F> T1 tree_rect(T1 leaf, F &&node) const {
       const tree<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -647,13 +647,13 @@ struct LoopifyTrees {
 
       struct _after_first_tree_rect {
         std::shared_ptr<tree<A>> t0;
-        A y;
+        A a;
         const tree<A> *t1;
       };
 
       struct _after_second_tree_rect {
         std::shared_ptr<tree<A>> t0;
-        A y;
+        A a;
         const tree<A> *t1;
         T1 tree_rect_result;
       };
@@ -669,27 +669,27 @@ struct LoopifyTrees {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
-            const auto &[t0, y, t1] = std::get<Node>(_self->v());
-            _stack.emplace_back(_after_first_tree_rect{t0, y, t1.get()});
+            const auto &[t0, a, t1] = std::get<Node>(_self->v());
+            _stack.emplace_back(_after_first_tree_rect{t0, a, t1.get()});
             _stack.emplace_back(_call{t0.get()});
           }
         } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
-          auto [t0, y, t1_ptr] =
+          auto [t0, a, t1_ptr] =
               std::move(std::get<_after_first_tree_rect>(_popped));
           _stack.pop_back();
           const tree<A> &t1 = *t1_ptr;
           _stack.emplace_back(_after_second_tree_rect{
-              std::move(t0), std::move(y), &t1, std::move(_result)});
+              std::move(t0), std::move(a), &t1, std::move(_result)});
           _stack.emplace_back(_call{t1_ptr});
         } else {
           const tree<A> &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
-          auto [t0, y, _, tree_rect_result] =
+          auto [t0, a, _, tree_rect_result] =
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), y, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), a, t1, std::move(_result));
         }
       }
       return _result;
@@ -936,11 +936,11 @@ struct LoopifyTrees {
       return _result;
     }
 
-    template <typename P, typename F> P ternary_rec(P f, F &&f0) const {
-      return this->template ternary_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P ternary_rec(P tLeaf, F &&tNode) const {
+      return this->template ternary_rect<P>(std::move(tLeaf), tNode);
     }
 
-    template <typename P, typename F> P ternary_rect(P f, F &&f0) const {
+    template <typename P, typename F> P ternary_rect(P tLeaf, F &&tNode) const {
       const ternary *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -984,7 +984,7 @@ struct LoopifyTrees {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<TLeaf>(_self->v())) {
-            _result = f;
+            _result = tLeaf;
           } else {
             const auto &[t0, t1, t2, n] = std::get<TNode>(_self->v());
             _stack.emplace_back(
@@ -1016,9 +1016,9 @@ struct LoopifyTrees {
           auto [t0, _, _, n, ternary_rect_result_0, ternary_rect_result_1] =
               std::move(std::get<_after_third_ternary_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f0(*t0, std::move(ternary_rect_result_0), t1,
-                 std::move(ternary_rect_result_1), t2, std::move(_result), n);
+          _result = tNode(*t0, std::move(ternary_rect_result_0), t1,
+                          std::move(ternary_rect_result_1), t2,
+                          std::move(_result), n);
         }
       }
       return _result;
@@ -1120,13 +1120,13 @@ struct LoopifyTrees {
       return x + sum_rose_list_fuel(1000, *children);
     }
 
-    template <typename P, typename F> P rose_rec(F &&f) const {
-      return this->template rose_rect<P>(f);
+    template <typename P, typename F> P rose_rec(F &&rNode) const {
+      return this->template rose_rect<P>(rNode);
     }
 
-    template <typename P, typename F> P rose_rect(F &&f) const {
+    template <typename P, typename F> P rose_rect(F &&rNode) const {
       const auto &[n, l] = std::get<RNode>(this->v());
-      return f(n, *l);
+      return rNode(n, *l);
     }
   };
 
@@ -1559,13 +1559,13 @@ struct LoopifyTrees {
     }
 
     template <typename P, typename F, typename G>
-    P quadtree_rec(F &&f, G &&f0) const {
-      return this->template quadtree_rect<P>(f, f0);
+    P quadtree_rec(F &&qLeaf, G &&quad) const {
+      return this->template quadtree_rect<P>(qLeaf, quad);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P quadtree_rect(F &&f, G &&f0) const {
+    P quadtree_rect(F &&qLeaf, G &&quad) const {
       const quadtree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -1620,7 +1620,7 @@ struct LoopifyTrees {
           _stack.pop_back();
           if (std::holds_alternative<QLeaf>(_self->v())) {
             const auto &[n] = std::get<QLeaf>(_self->v());
-            _result = f(n);
+            _result = qLeaf(n);
           } else {
             const auto &[q0, q1, q2, q3] = std::get<Quad>(_self->v());
             _stack.emplace_back(
@@ -1678,9 +1678,9 @@ struct LoopifyTrees {
               std::move(std::get<_after_fourth_quadtree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*q0, std::move(quadtree_rect_result_0), q1,
-                 std::move(quadtree_rect_result_1), q2,
-                 std::move(quadtree_rect_result_2), q3, std::move(_result));
+              quad(*q0, std::move(quadtree_rect_result_0), q1,
+                   std::move(quadtree_rect_result_1), q2,
+                   std::move(quadtree_rect_result_2), q3, std::move(_result));
         }
       }
       return _result;
@@ -1885,13 +1885,13 @@ struct LoopifyTrees {
     }
 
     template <typename P, typename F, typename G>
-    P simple_tree_rec(F &&f, G &&f0) const {
-      return this->template simple_tree_rect<P>(f, f0);
+    P simple_tree_rec(F &&sLeaf, G &&sNode) const {
+      return this->template simple_tree_rect<P>(sLeaf, sNode);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P simple_tree_rect(F &&f, G &&f0) const {
+    P simple_tree_rect(F &&sLeaf, G &&sNode) const {
       const simple_tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -1922,7 +1922,7 @@ struct LoopifyTrees {
           _stack.pop_back();
           if (std::holds_alternative<SLeaf>(_self->v())) {
             const auto &[n] = std::get<SLeaf>(_self->v());
-            _result = f(n);
+            _result = sLeaf(n);
           } else {
             const auto &[s0, s1] = std::get<SNode>(_self->v());
             _stack.emplace_back(_after_first_simple_tree_rect{s0, s1.get()});
@@ -1944,8 +1944,8 @@ struct LoopifyTrees {
           auto [s0, _, simple_tree_rect_result] =
               std::move(std::get<_after_second_simple_tree_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*s0, std::move(simple_tree_rect_result), s1,
-                       std::move(_result));
+          _result = sNode(*s0, std::move(simple_tree_rect_result), s1,
+                          std::move(_result));
         }
       }
       return _result;

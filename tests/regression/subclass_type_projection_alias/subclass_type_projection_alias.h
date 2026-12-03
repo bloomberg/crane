@@ -549,20 +549,20 @@ struct SubclassTypeProjectionAlias {
   template <Params ParamsI, typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const typename ParamsI::ptr &> &&
              std::is_invocable_r_v<P, G &, const Nat &>
-  static P dv_rect(F &&f, G &&f0, const dv<typename ParamsI::ptr> &d) {
+  static P dv_rect(F &&dV, G &&dN, const dv<typename ParamsI::ptr> &d) {
     if (std::holds_alternative<typename dv<typename ParamsI::ptr>::DV0>(d.v())) {
       const auto &[p] =
           std::get<typename dv<typename ParamsI::ptr>::DV0>(d.v());
-      return f(p);
+      return dV(p);
     } else {
       const auto &[n] = std::get<typename dv<typename ParamsI::ptr>::DN>(d.v());
-      return f0(n);
+      return dN(n);
     }
   }
 
   template <Params ParamsI, typename P, typename F, typename G>
-  static P dv_rec(F &&f, G &&f0, const dv<typename ParamsI::ptr> &d) {
-    return dv_rect<ParamsI, P>(f, f0, d);
+  static P dv_rec(F &&dV, G &&dN, const dv<typename ParamsI::ptr> &d) {
+    return dv_rect<ParamsI, P>(dV, dN, d);
   }
 
   template <typename ptr> using FusedS = std::pair<State<ptr>, List<Nat>>;

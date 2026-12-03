@@ -27,13 +27,13 @@ struct MethodEffectDropped {
 
       template <typename P, typename F>
         requires std::is_invocable_r_v<P, F &, const uint64_t &>
-      P counter_rect(F &&f) const {
+      P counter_rect(F &&make) const {
         const auto &[n] = *this;
-        return f(n);
+        return make(n);
       }
 
-      template <typename P, typename F> P counter_rec(F &&f) const {
-        return this->template counter_rect<P>(f);
+      template <typename P, typename F> P counter_rec(F &&make) const {
+        return this->template counter_rect<P>(make);
       }
 
       /// Prints its label and answers the counter's value.

@@ -40,17 +40,15 @@ struct ErasedMultiIndex {
     }
 
     template <typename P, typename S, typename S0, typename F>
-    P tagged_rec(F &&f) const {
-      const auto &[k, v] = *this;
-      return crane_any_cast<P>(
-          crane_call_erased(f, crane_any_cast<S>(k), crane_any_cast<S0>(v)));
+    P tagged_rec(F &&mkTagged) const {
+      return this->template tagged_rect<P, S, S0>(mkTagged);
     }
 
     template <typename P, typename S, typename S0, typename F>
-    P tagged_rect(F &&f) const {
+    P tagged_rect(F &&mkTagged) const {
       const auto &[k, v] = *this;
-      return crane_any_cast<P>(
-          crane_call_erased(f, crane_any_cast<S>(k), crane_any_cast<S0>(v)));
+      return crane_any_cast<P>(crane_call_erased(mkTagged, crane_any_cast<S>(k),
+                                                 crane_any_cast<S0>(v)));
     }
   };
 
@@ -129,11 +127,11 @@ struct ErasedMultiIndex {
       return _pending;
     }
 
-    template <typename P, typename F> P hlist_rec(P f, F &&f0) const {
-      return this->template hlist_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P hlist_rec(P hNil, F &&hCons) const {
+      return this->template hlist_rect<P>(std::move(hNil), hCons);
     }
 
-    template <typename P, typename F> P hlist_rect(P f, F &&f0) const {
+    template <typename P, typename F> P hlist_rect(P hNil, F &&hCons) const {
       const hlist *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -156,7 +154,7 @@ struct ErasedMultiIndex {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<HNil>(_self->v())) {
-            _result = f;
+            _result = hNil;
           } else {
             const auto &[a, h0] = std::get<HCons>(_self->v());
             _stack.emplace_back(_after_hlist_rect{a, h0});
@@ -165,7 +163,7 @@ struct ErasedMultiIndex {
         } else {
           auto [a, h0] = std::move(std::get<_after_hlist_rect>(_popped));
           _stack.pop_back();
-          _result = crane_any_cast<P>(f0(a, *h0, std::move(_result)));
+          _result = crane_any_cast<P>(hCons(a, *h0, std::move(_result)));
         }
       }
       return _result;

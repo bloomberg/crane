@@ -58,19 +58,19 @@ struct ReuseTagMismatch {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &>
-  static P direction_rect(F &&f, G &&f0, const direction &d) {
+  static P direction_rect(F &&goUp, G &&goDown, const direction &d) {
     if (std::holds_alternative<direction::GoUp>(d.v())) {
       const auto &[n] = std::get<direction::GoUp>(d.v());
-      return f(n);
+      return goUp(n);
     } else {
       const auto &[n] = std::get<direction::GoDown>(d.v());
-      return f0(n);
+      return goDown(n);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P direction_rec(F &&f, G &&f0, const direction &d) {
-    return direction_rect<P>(f, f0, d);
+  static P direction_rec(F &&goUp, G &&goDown, const direction &d) {
+    return direction_rect<P>(goUp, goDown, d);
   }
 
   /// The 'else d' branch causes d to escape (returned in tail position). This

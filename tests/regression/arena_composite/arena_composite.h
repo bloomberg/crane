@@ -278,13 +278,13 @@ struct Comp {
     }
 
     template <typename P, typename F, typename G>
-    P expr_rec(F &&f, G &&f0) const {
-      return this->template expr_rect<P>(f, f0);
+    P expr_rec(F &&lit0, G &&add0) const {
+      return this->template expr_rect<P>(lit0, add0);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const Nat &>
-    P expr_rect(F &&f, G &&f0) const {
+    P expr_rect(F &&lit0, G &&add0) const {
       const expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -315,7 +315,7 @@ struct Comp {
           _stack.pop_back();
           if (std::holds_alternative<Lit>(_self->v())) {
             const auto &[n] = std::get<Lit>(_self->v());
-            _result = f(n);
+            _result = lit0(n);
           } else {
             const auto &[e0, e1] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_expr_rect{e0, e1.get()});
@@ -335,7 +335,7 @@ struct Comp {
               std::move(std::get<_after_second_expr_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*e0, std::move(expr_rect_result), e1, std::move(_result));
+              add0(*e0, std::move(expr_rect_result), e1, std::move(_result));
         }
       }
       return _result;
@@ -627,11 +627,11 @@ struct Comp {
       return h;
     }
 
-    template <typename P, typename F> P avl_rec(P f, F &&f0) const {
-      return this->template avl_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P avl_rec(P leaf0, F &&node0) const {
+      return this->template avl_rect<P>(std::move(leaf0), node0);
     }
 
-    template <typename P, typename F> P avl_rect(P f, F &&f0) const {
+    template <typename P, typename F> P avl_rect(P leaf0, F &&node0) const {
       const avl *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -667,7 +667,7 @@ struct Comp {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf0;
           } else {
             const auto &[a0, n, e, a1, n0] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_avl_rect{a0, n, e, a1.get(), n0});
@@ -687,8 +687,8 @@ struct Comp {
           auto [a0, n, e, _, n0, avl_rect_result] =
               std::move(std::get<_after_second_avl_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*a0, std::move(avl_rect_result), n, e, a1,
-                       std::move(_result), n0);
+          _result = node0(*a0, std::move(avl_rect_result), n, e, a1,
+                          std::move(_result), n0);
         }
       }
       return _result;

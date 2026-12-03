@@ -90,17 +90,18 @@ struct ReuseMoveShadow {
   };
 
   template <typename P, typename F>
-  static P tree_rect(F &&f, P f0, const tree &t) {
+  static P tree_rect(F &&node0, P leaf0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
-      return f0;
+      return leaf0;
     }
     const auto &[n, t0, t1] = std::get<tree::Node>(t.v());
-    return f(n, *t0, tree_rect<P>(f, f0, *t0), *t1, tree_rect<P>(f, f0, *t1));
+    return node0(n, *t0, tree_rect<P>(node0, leaf0, *t0), *t1,
+                 tree_rect<P>(node0, leaf0, *t1));
   }
 
   template <typename P, typename F>
-  static P tree_rec(F &&f, P f0, const tree &t) {
-    return tree_rect<P>(f, std::move(f0), t);
+  static P tree_rec(F &&node0, P leaf0, const tree &t) {
+    return tree_rect<P>(node0, std::move(leaf0), t);
   }
 
   static uint64_t tree_sum(const tree &t);

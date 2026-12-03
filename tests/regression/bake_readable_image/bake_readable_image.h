@@ -35,24 +35,24 @@ struct List {
 struct BakeReadableImage {
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
+  template <typename P> static P color_rect(P red, P green, P blue, Color c) {
     switch (c) {
     case Color::RED: {
-      return f;
+      return red;
     }
     case Color::GREEN: {
-      return f0;
+      return green;
     }
     case Color::BLUE: {
-      return f1;
+      return blue;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
-    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P red, P green, P blue, Color c) {
+    return color_rect<P>(std::move(red), std::move(green), std::move(blue), c);
   }
 
   struct rose {
@@ -90,13 +90,14 @@ struct BakeReadableImage {
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const std::string &, const Color &,
                                    const crane::list<crane::box<rose>> &>
-  static P rose_rect(F &&f, const rose &r) {
+  static P rose_rect(F &&rose0, const rose &r) {
     const auto &[label, shade, kids] = std::get<rose::Rose0>(r.v());
-    return f(label, shade, kids);
+    return rose0(label, shade, kids);
   }
 
-  template <typename P, typename F> static P rose_rec(F &&f, const rose &r) {
-    return rose_rect<P>(f, r);
+  template <typename P, typename F>
+  static P rose_rec(F &&rose0, const rose &r) {
+    return rose_rect<P>(rose0, r);
   }
 
   static rose leaf(const std::string &s, Color c);

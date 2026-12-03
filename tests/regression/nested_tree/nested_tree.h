@@ -232,21 +232,17 @@ struct NestedTree {
   };
 
   template <typename P, typename F>
-  static P tree_rect(const P &f, F &&f0, const tree &t) {
+  static P tree_rect(const P &leaf0, F &&node0, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
-      return f;
+      return leaf0;
     }
-    const auto &[y, t0] = std::get<tree::Node>(t.v());
-    return crane_any_cast<P>(f0(y, *t0, tree_rect(f, f0, *t0)));
+    const auto &[a, t0] = std::get<tree::Node>(t.v());
+    return crane_any_cast<P>(node0(a, *t0, tree_rect(leaf0, node0, *t0)));
   }
 
   template <typename P, typename F>
-  static P tree_rec(const P &f, F &&f0, const tree &t) {
-    if (std::holds_alternative<tree::Leaf>(t.v())) {
-      return f;
-    }
-    const auto &[y, t0] = std::get<tree::Node>(t.v());
-    return crane_any_cast<P>(f0(y, *t0, tree_rec(f, f0, *t0)));
+  static P tree_rec(const P &leaf0, F &&node0, const tree &t) {
+    return tree_rect<P>(leaf0, node0, t);
   }
 
   static inline const tree example1 = tree::node(

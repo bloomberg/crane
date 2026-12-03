@@ -213,7 +213,7 @@ struct LoopifyNestedListLocalFix {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P mterm_rect(F &&f, G &&f0, const mterm &m) {
+  static P mterm_rect(F &&mLit, G &&mAdd, const mterm &m) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mterm *m;
@@ -235,7 +235,7 @@ struct LoopifyNestedListLocalFix {
         _stack.pop_back();
         if (std::holds_alternative<mterm::MLit>(m.v())) {
           const auto &[n] = std::get<mterm::MLit>(m.v());
-          _result = f(n);
+          _result = mLit(n);
         } else {
           const auto &[m0, l] = std::get<mterm::MAdd>(m.v());
           _stack.emplace_back(_after_mterm_rect{m0, l});
@@ -244,15 +244,15 @@ struct LoopifyNestedListLocalFix {
       } else {
         auto [m0, l] = std::move(std::get<_after_mterm_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*m0, std::move(_result), *l);
+        _result = mAdd(*m0, std::move(_result), *l);
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G>
-  static P mterm_rec(F &&f, G &&f0, const mterm &m) {
-    return mterm_rect<P>(f, f0, m);
+  static P mterm_rec(F &&mLit, G &&mAdd, const mterm &m) {
+    return mterm_rect<P>(mLit, mAdd, m);
   }
 
   static mterm h(uint64_t n);

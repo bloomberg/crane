@@ -168,14 +168,17 @@ struct FunctionVernac {
     const variant_t &v() const { return v_; }
 
     template <typename P, typename F, typename G, typename H>
-    P R_div2_rec(F &&f, G &&f0, H &&f1, uint64_t _x, uint64_t _x0) const {
-      return this->template R_div2_rect<P>(f, f0, f1, _x, _x0);
+    P R_div2_rec(F &&r_div2_0, G &&r_div2_1, H &&r_div2_2, uint64_t _x,
+                 uint64_t _x0) const {
+      return this->template R_div2_rect<P>(r_div2_0, r_div2_1, r_div2_2, _x,
+                                           _x0);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P R_div2_rect(F &&f, G &&f0, H &&f1, uint64_t _x, uint64_t _x0) const {
+    P R_div2_rect(F &&r_div2_0, G &&r_div2_1, H &&r_div2_2, uint64_t _x,
+                  uint64_t _x0) const {
       const R_div2 *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -186,7 +189,7 @@ struct FunctionVernac {
       };
 
       struct _after_R_div2_rect {
-        uint64_t n;
+        uint64_t n1;
         uint64_t p;
         uint64_t res_;
         std::shared_ptr<R_div2> r0;
@@ -202,21 +205,21 @@ struct FunctionVernac {
           auto [_self, _x, _x0] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<R_div2_0>(_self->v())) {
-            const auto &[n] = std::get<R_div2_0>(_self->v());
-            _result = f(n);
+            const auto &[n1] = std::get<R_div2_0>(_self->v());
+            _result = r_div2_0(n1);
           } else if (std::holds_alternative<R_div2_1>(_self->v())) {
-            const auto &[n] = std::get<R_div2_1>(_self->v());
-            _result = f0(n);
+            const auto &[n1] = std::get<R_div2_1>(_self->v());
+            _result = r_div2_1(n1);
           } else {
-            const auto &[n, p, res_, r0] = std::get<R_div2_2>(_self->v());
-            _stack.emplace_back(_after_R_div2_rect{n, p, res_, r0});
+            const auto &[n1, p, res_, r0] = std::get<R_div2_2>(_self->v());
+            _stack.emplace_back(_after_R_div2_rect{n1, p, res_, r0});
             _stack.emplace_back(_call{r0.get(), p, res_});
           }
         } else {
-          auto [n, p, res_, r0] =
+          auto [n1, p, res_, r0] =
               std::move(std::get<_after_R_div2_rect>(_popped));
           _stack.pop_back();
-          _result = f1(n, p, res_, *r0, std::move(_result));
+          _result = r_div2_2(n1, p, res_, *r0, std::move(_result));
         }
       }
       return _result;
@@ -224,27 +227,28 @@ struct FunctionVernac {
   };
 
   template <typename P, typename F, typename G, typename H>
-  static P div2_rect(F &&f, G &&f0, H &&f1, uint64_t n) {
-    crane::fn<P(uint64_t, P)> f2 =
-        [=](uint64_t _pa0, P _pa1) { return f1(n, _pa0, _pa1); };
-    P f3 = f0(n);
-    P f4 = f(n);
+  static P div2_rect(F &&r_div2_0, G &&r_div2_1, H &&r_div2_2, uint64_t n) {
+    crane::fn<P(uint64_t, P)> r_div2_3 =
+        [=](uint64_t _pa0, P _pa1) { return r_div2_2(n, _pa0, _pa1); };
+    P r_div2_4 = r_div2_1(n);
+    P r_div2_5 = r_div2_0(n);
     if (n == 0) {
-      return f4;
+      return r_div2_5;
     }
     uint64_t n0 = n - 1;
     if (n0 == 0) {
-      return f3;
+      return r_div2_4;
     }
     uint64_t n1 = n0 - 1;
-    crane::fn<P(P)> f5 =
-        [=, f2 = std::move(f2)](P _pa0) { return f2(n1, _pa0); };
-    return f5(div2_rect<P>(f, f0, f1, n1));
+    crane::fn<P(P)> r_div2_6 = [=, r_div2_3 = std::move(r_div2_3)](P _pa0) {
+      return r_div2_3(n1, _pa0);
+    };
+    return r_div2_6(div2_rect<P>(r_div2_0, r_div2_1, r_div2_2, n1));
   }
 
   template <typename P, typename F, typename G, typename H>
-  static P div2_rec(F &&f, G &&f0, H &&f1, uint64_t n) {
-    return div2_rect<P>(f, f0, f1, n);
+  static P div2_rec(F &&r_div2_0, G &&r_div2_1, H &&r_div2_2, uint64_t n) {
+    return div2_rect<P>(r_div2_0, r_div2_1, r_div2_2, n);
   }
 
   static R_div2 R_div2_correct(uint64_t n, uint64_t res_);
@@ -330,15 +334,16 @@ struct FunctionVernac {
     const variant_t &v() const { return v_; }
 
     template <typename P, typename F, typename G>
-    P R_list_sum_rec(F &&f, G &&f0, const List<uint64_t> &_x,
-                     uint64_t _x0) const {
-      return this->template R_list_sum_rect<P>(f, f0, _x, _x0);
+    P R_list_sum_rec(F &&r_list_sum_0, G &&r_list_sum_1,
+                     const List<uint64_t> &_x, uint64_t _x0) const {
+      return this->template R_list_sum_rect<P>(r_list_sum_0, r_list_sum_1, _x,
+                                               _x0);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const List<uint64_t> &>
-    P R_list_sum_rect(F &&f, G &&f0, const List<uint64_t> &_x,
-                      uint64_t _x0) const {
+    P R_list_sum_rect(F &&r_list_sum_0, G &&r_list_sum_1,
+                      const List<uint64_t> &_x, uint64_t _x0) const {
       const R_list_sum *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -349,7 +354,7 @@ struct FunctionVernac {
       };
 
       struct _after_R_list_sum_rect {
-        List<uint64_t> l;
+        List<uint64_t> l0;
         uint64_t x;
         List<uint64_t> xs;
         uint64_t res_;
@@ -367,19 +372,19 @@ struct FunctionVernac {
           auto [_self, _, _x0] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<R_list_sum_0>(_self->v())) {
-            const auto &[l] = std::get<R_list_sum_0>(_self->v());
-            _result = f(l);
+            const auto &[l0] = std::get<R_list_sum_0>(_self->v());
+            _result = r_list_sum_0(l0);
           } else {
-            const auto &[l, x, xs, res_, r0] =
+            const auto &[l0, x, xs, res_, r0] =
                 std::get<R_list_sum_1>(_self->v());
-            _stack.emplace_back(_after_R_list_sum_rect{l, x, xs, res_, r0});
+            _stack.emplace_back(_after_R_list_sum_rect{l0, x, xs, res_, r0});
             _stack.emplace_back(_call{r0.get(), &xs, res_});
           }
         } else {
-          auto [l, x, xs, res_, r0] =
+          auto [l0, x, xs, res_, r0] =
               std::move(std::get<_after_R_list_sum_rect>(_popped));
           _stack.pop_back();
-          _result = f0(l, x, xs, res_, *r0, std::move(_result));
+          _result = r_list_sum_1(l0, x, xs, res_, *r0, std::move(_result));
         }
       }
       return _result;
@@ -390,26 +395,28 @@ struct FunctionVernac {
     requires std::is_invocable_r_v<P, F &, const List<uint64_t> &> &&
              std::is_invocable_r_v<P, const G &, const List<uint64_t> &,
                                    uint64_t &, List<uint64_t> &, P &>
-  static P list_sum_rect(F &&f, G &&f0, const List<uint64_t> &l) {
-    crane::fn<P(uint64_t, List<uint64_t>, P)> f1 =
+  static P list_sum_rect(F &&r_list_sum_0, G &&r_list_sum_1,
+                         const List<uint64_t> &l) {
+    crane::fn<P(uint64_t, List<uint64_t>, P)> r_list_sum_2 =
         [=, l = l](uint64_t _pa0, List<uint64_t> _pa1, P _pa2) {
-          return f0(l, _pa0, _pa1, _pa2);
+          return r_list_sum_1(l, _pa0, _pa1, _pa2);
         };
-    P f2 = f(l);
+    P r_list_sum_3 = r_list_sum_0(l);
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
-      return f2;
+      return r_list_sum_3;
     }
     const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
     const List<uint64_t> &l0_value = *l0;
-    crane::fn<P(P)> f3 = [=, l0_value = l0_value, f1 = std::move(f1)](P _pa0) {
-      return f1(n, l0_value, _pa0);
-    };
-    return f3(list_sum_rect<P>(f, f0, l0_value));
+    crane::fn<P(P)> r_list_sum_4 = [=, l0_value = l0_value,
+                                    r_list_sum_2 = std::move(r_list_sum_2)](
+        P _pa0) { return r_list_sum_2(n, l0_value, _pa0); };
+    return r_list_sum_4(list_sum_rect<P>(r_list_sum_0, r_list_sum_1, l0_value));
   }
 
   template <typename P, typename F, typename G>
-  static P list_sum_rec(F &&f, G &&f0, const List<uint64_t> &l) {
-    return list_sum_rect<P>(f, f0, l);
+  static P list_sum_rec(F &&r_list_sum_0, G &&r_list_sum_1,
+                        const List<uint64_t> &l) {
+    return list_sum_rect<P>(r_list_sum_0, r_list_sum_1, l);
   }
 
   static R_list_sum R_list_sum_correct(const List<uint64_t> &l, uint64_t res_);

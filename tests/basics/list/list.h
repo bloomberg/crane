@@ -77,16 +77,16 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F> T1 list_rect(T1 f, F &&f0) const {
+  template <typename T1, typename F> T1 list_rect(T1 nil0, F &&cons0) const {
     if (std::holds_alternative<typename List<A>::Nil>(this->v())) {
-      return f;
+      return nil0;
     }
-    const auto &[y, l0] = std::get<typename List<A>::Cons>(this->v());
-    return f0(y, *l0, l0->template list_rect<T1>(std::move(f), f0));
+    const auto &[a, l0] = std::get<typename List<A>::Cons>(this->v());
+    return cons0(a, *l0, l0->template list_rect<T1>(std::move(nil0), cons0));
   }
 
-  template <typename T1, typename F> T1 list_rec(T1 f, F &&f0) const {
-    return this->template list_rect<T1>(std::move(f), f0);
+  template <typename T1, typename F> T1 list_rec(T1 nil0, F &&cons0) const {
+    return this->template list_rect<T1>(std::move(nil0), cons0);
   }
 
   List<A> tl() const {

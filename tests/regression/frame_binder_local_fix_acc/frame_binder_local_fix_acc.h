@@ -376,11 +376,11 @@ struct FrameBinderLocalFixAcc {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -412,7 +412,7 @@ struct FrameBinderLocalFixAcc {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -432,7 +432,7 @@ struct FrameBinderLocalFixAcc {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -711,11 +711,12 @@ struct FrameBinderLocalFixAcc {
       return _result;
     }
 
-    template <typename T1, typename F> T1 ptree_rec(T1 f, F &&f0) const {
-      return this->template ptree_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F> T1 ptree_rec(T1 pLeaf, F &&pNode) const {
+      return this->template ptree_rect<T1>(std::move(pLeaf), pNode);
     }
 
-    template <typename T1, typename F> T1 ptree_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F>
+    T1 ptree_rect(T1 pLeaf, F &&pNode) const {
       const ptree<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -725,13 +726,13 @@ struct FrameBinderLocalFixAcc {
 
       struct _after_first_ptree_rect {
         std::shared_ptr<ptree<A>> p0;
-        A y;
+        A a;
         const ptree<A> *p1;
       };
 
       struct _after_second_ptree_rect {
         std::shared_ptr<ptree<A>> p0;
-        A y;
+        A a;
         const ptree<A> *p1;
         T1 ptree_rect_result;
       };
@@ -747,27 +748,27 @@ struct FrameBinderLocalFixAcc {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<PLeaf>(_self->v())) {
-            _result = f;
+            _result = pLeaf;
           } else {
-            const auto &[p0, y, p1] = std::get<PNode>(_self->v());
-            _stack.emplace_back(_after_first_ptree_rect{p0, y, p1.get()});
+            const auto &[p0, a, p1] = std::get<PNode>(_self->v());
+            _stack.emplace_back(_after_first_ptree_rect{p0, a, p1.get()});
             _stack.emplace_back(_call{p0.get()});
           }
         } else if (std::holds_alternative<_after_first_ptree_rect>(_popped)) {
-          auto [p0, y, p1_ptr] =
+          auto [p0, a, p1_ptr] =
               std::move(std::get<_after_first_ptree_rect>(_popped));
           _stack.pop_back();
           const ptree<A> &p1 = *p1_ptr;
           _stack.emplace_back(_after_second_ptree_rect{
-              std::move(p0), std::move(y), &p1, std::move(_result)});
+              std::move(p0), std::move(a), &p1, std::move(_result)});
           _stack.emplace_back(_call{p1_ptr});
         } else {
           const ptree<A> &p1 = *std::get<_after_second_ptree_rect>(_popped).p1;
-          auto [p0, y, _, ptree_rect_result] =
+          auto [p0, a, _, ptree_rect_result] =
               std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f0(*p0, std::move(ptree_rect_result), y, p1, std::move(_result));
+          _result = pNode(*p0, std::move(ptree_rect_result), a, p1,
+                          std::move(_result));
         }
       }
       return _result;

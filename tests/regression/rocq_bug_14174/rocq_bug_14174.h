@@ -416,15 +416,15 @@ struct RocqBug14174 {
         return a;
       }
 
-      template <typename T1, typename F> T1 sig_rec(F &&f) const {
-        return this->template sig_rect<T1>(f);
+      template <typename T1, typename F> T1 sig_rec(F &&exist0) const {
+        return this->template sig_rect<T1>(exist0);
       }
 
       template <typename T1, typename F>
         requires std::is_invocable_r_v<T1, F &, const A &>
-      T1 sig_rect(F &&f) const {
+      T1 sig_rect(F &&exist0) const {
         const auto &[x] = *this;
-        return f(x);
+        return exist0(x);
       }
     };
 
@@ -504,15 +504,15 @@ struct RocqBug14174 {
         }());
       }
 
-      template <typename T1, typename F> T1 sig2_rec(F &&f) const {
-        return this->template sig2_rect<T1>(f);
+      template <typename T1, typename F> T1 sig2_rec(F &&exist3) const {
+        return this->template sig2_rect<T1>(exist3);
       }
 
       template <typename T1, typename F>
         requires std::is_invocable_r_v<T1, F &, const A &>
-      T1 sig2_rect(F &&f) const {
+      T1 sig2_rect(F &&exist3) const {
         const auto &[x] = *this;
-        return f(x);
+        return exist3(x);
       }
     };
 
@@ -602,15 +602,15 @@ struct RocqBug14174 {
         return a;
       }
 
-      template <typename T1, typename F> T1 sigT_rec(F &&f) const {
-        return this->template sigT_rect<T1>(f);
+      template <typename T1, typename F> T1 sigT_rec(F &&existT0) const {
+        return this->template sigT_rect<T1>(existT0);
       }
 
       template <typename T1, typename F>
         requires std::is_invocable_r_v<T1, F &, const A &, const P &>
-      T1 sigT_rect(F &&f) const {
+      T1 sigT_rect(F &&existT0) const {
         const auto &[x, p] = *this;
-        return f(x, p);
+        return existT0(x, p);
       }
     };
 
@@ -725,15 +725,15 @@ struct RocqBug14174 {
             }());
       }
 
-      template <typename T1, typename F> T1 sigT2_rec(F &&f) const {
-        return this->template sigT2_rect<T1>(f);
+      template <typename T1, typename F> T1 sigT2_rec(F &&existT3) const {
+        return this->template sigT2_rect<T1>(existT3);
       }
 
       template <typename T1, typename F>
         requires std::is_invocable_r_v<T1, F &, const A &, const P &, const Q &>
-      T1 sigT2_rect(F &&f) const {
+      T1 sigT2_rect(F &&existT3) const {
         const auto &[x, p, q] = *this;
-        return f(x, p, q);
+        return existT3(x, p, q);
       }
     };
 
@@ -801,13 +801,13 @@ struct RocqBug14174 {
     enum class Sumbool { LEFT, RIGHT };
 
     template <typename P>
-    static P sumbool_rect(const P &f, const P &f0, Sumbool s) {
+    static P sumbool_rect(const P &left0, const P &right0, Sumbool s) {
       switch (s) {
       case Sumbool::LEFT: {
-        return f;
+        return left0;
       }
       case Sumbool::RIGHT: {
-        return f0;
+        return right0;
       }
       default:
         std::unreachable();
@@ -815,8 +815,8 @@ struct RocqBug14174 {
     }
 
     template <typename P>
-    static P sumbool_rec(const P &f, const P &f0, Sumbool s) {
-      return sumbool_rect<P>(f, f0, s);
+    static P sumbool_rec(const P &left0, const P &right0, Sumbool s) {
+      return sumbool_rect<P>(left0, right0, s);
     }
 
     /// `RocqBug14174::A::sumor` is an option type equipped with the
@@ -873,18 +873,18 @@ struct RocqBug14174 {
       const variant_t &v() const { return v_; }
 
       template <typename T1, typename F>
-      T1 sumor_rec(F &&f, const T1 &f0) const {
-        return this->template sumor_rect<T1>(f, f0);
+      T1 sumor_rec(F &&inleft0, const T1 &inright0) const {
+        return this->template sumor_rect<T1>(inleft0, inright0);
       }
 
       template <typename T1, typename F>
         requires std::is_invocable_r_v<T1, F &, const A &>
-      T1 sumor_rect(F &&f, const T1 &f0) const {
+      T1 sumor_rect(F &&inleft0, const T1 &inright0) const {
         if (std::holds_alternative<Inright>(this->v())) {
-          return f0;
+          return inright0;
         }
         const auto &[a] = std::get<Inleft>(this->v());
-        return f(a);
+        return inleft0(a);
       }
     };
 

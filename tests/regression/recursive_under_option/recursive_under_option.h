@@ -73,13 +73,13 @@ struct RecursiveUnderOption {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P c_rect(F &&f, const c &c0) {
+  template <typename P, typename F> static P c_rect(F &&n, const c &c0) {
     const auto &[o] = std::get<c::N>(c0.v());
-    return f(*o);
+    return n(*o);
   }
 
-  template <typename P, typename F> static P c_rec(F &&f, const c &c0) {
-    return c_rect<P>(f, c0);
+  template <typename P, typename F> static P c_rec(F &&n, const c &c0) {
+    return c_rect<P>(n, c0);
   }
 
   static c build(uint64_t n);

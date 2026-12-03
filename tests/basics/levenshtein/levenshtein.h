@@ -278,9 +278,10 @@ struct Levenshtein {
     const variant_t &v() const { return v_; }
 
     template <typename P, typename F, typename G, typename H>
-    P edit_rec(F &&f, G &&f0, H &&f1, const String &_x,
+    P edit_rec(F &&insertion0, G &&deletion0, H &&update0, const String &_x,
                const String &_x0) const {
-      return this->template edit_rect<P>(f, f0, f1, _x, _x0);
+      return this->template edit_rect<P>(insertion0, deletion0, update0, _x,
+                                         _x0);
     }
 
     template <typename P, typename F, typename G, typename H>
@@ -288,16 +289,17 @@ struct Levenshtein {
                std::is_invocable_r_v<P, G &, const Ascii &, const String &> &&
                std::is_invocable_r_v<P, H &, const Ascii &, const Ascii &,
                                      const String &>
-    P edit_rect(F &&f, G &&f0, H &&f1, const String &, const String &) const {
+    P edit_rect(F &&insertion0, G &&deletion0, H &&update0, const String &,
+                const String &) const {
       if (std::holds_alternative<Insertion>(this->v())) {
-        const auto &[a, s] = std::get<Insertion>(this->v());
-        return f(a, s);
+        const auto &[a, s1] = std::get<Insertion>(this->v());
+        return insertion0(a, s1);
       } else if (std::holds_alternative<Deletion>(this->v())) {
-        const auto &[a, s] = std::get<Deletion>(this->v());
-        return f0(a, s);
+        const auto &[a, s1] = std::get<Deletion>(this->v());
+        return deletion0(a, s1);
       } else {
-        const auto &[a_, a, s] = std::get<Update>(this->v());
-        return f1(a_, a, s);
+        const auto &[a_, a, s1] = std::get<Update>(this->v());
+        return update0(a_, a, s1);
       }
     }
   };
@@ -435,14 +437,15 @@ struct Levenshtein {
     }
 
     template <typename P, typename F, typename G>
-    P chain_rec(P f, F &&f0, G &&f1, const String &_x, const String &_x0,
-                const Nat &_x1) const {
-      return this->template chain_rect<P>(std::move(f), f0, f1, _x, _x0, _x1);
+    P chain_rec(P empty0, F &&skip0, G &&change0, const String &_x,
+                const String &_x0, const Nat &_x1) const {
+      return this->template chain_rect<P>(std::move(empty0), skip0, change0, _x,
+                                          _x0, _x1);
     }
 
     template <typename P, typename F, typename G>
-    P chain_rect(P f, F &&f0, G &&f1, const String &_x, const String &_x0,
-                 const Nat &_x1) const {
+    P chain_rect(P empty0, F &&skip0, G &&change0, const String &_x,
+                 const String &_x0, const Nat &_x1) const {
       const chain *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -455,17 +458,17 @@ struct Levenshtein {
 
       struct _after_chain_rect {
         Ascii a;
-        String s;
+        String s1;
         String t;
-        Nat n;
+        Nat n0;
         std::shared_ptr<chain> c0;
       };
 
       struct _after_chain_rect_in_Change {
-        String s;
+        String s1;
         String t;
         String u;
-        Nat n;
+        Nat n0;
         edit e;
         std::shared_ptr<chain> c0;
       };
@@ -484,26 +487,27 @@ struct Levenshtein {
           auto [_self, _, _, _] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Empty>(_self->v())) {
-            _result = f;
+            _result = empty0;
           } else if (std::holds_alternative<Skip>(_self->v())) {
-            const auto &[a, s, t, n, c0] = std::get<Skip>(_self->v());
-            _stack.emplace_back(_after_chain_rect{a, s, t, n, c0});
-            _stack.emplace_back(_call{c0.get(), &s, &t, &n});
+            const auto &[a, s1, t, n0, c0] = std::get<Skip>(_self->v());
+            _stack.emplace_back(_after_chain_rect{a, s1, t, n0, c0});
+            _stack.emplace_back(_call{c0.get(), &s1, &t, &n0});
           } else {
-            const auto &[s, t, u, n, e, c0] = std::get<Change>(_self->v());
-            _stack.emplace_back(_after_chain_rect_in_Change{s, t, u, n, e, c0});
-            _stack.emplace_back(_call{c0.get(), &t, &u, &n});
+            const auto &[s1, t, u, n0, e, c0] = std::get<Change>(_self->v());
+            _stack.emplace_back(
+                _after_chain_rect_in_Change{s1, t, u, n0, e, c0});
+            _stack.emplace_back(_call{c0.get(), &t, &u, &n0});
           }
         } else if (std::holds_alternative<_after_chain_rect>(_popped)) {
-          auto [a, s, t, n, c0] =
+          auto [a, s1, t, n0, c0] =
               std::move(std::get<_after_chain_rect>(_popped));
           _stack.pop_back();
-          _result = f0(a, s, t, n, *c0, std::move(_result));
+          _result = skip0(a, s1, t, n0, *c0, std::move(_result));
         } else {
-          auto [s, t, u, n, e, c0] =
+          auto [s1, t, u, n0, e, c0] =
               std::move(std::get<_after_chain_rect_in_Change>(_popped));
           _stack.pop_back();
-          _result = f1(s, t, u, n, e, *c0, std::move(_result));
+          _result = change0(s1, t, u, n0, e, *c0, std::move(_result));
         }
       }
       return _result;

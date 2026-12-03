@@ -20,21 +20,21 @@ struct ModuleTypeEnumConcept {
   struct Impl {
     enum class Color { RED, GREEN };
 
-    template <typename P> static P color_rect(P f0, P f1, Color c) {
+    template <typename P> static P color_rect(P red, P green, Color c) {
       switch (c) {
       case Color::RED: {
-        return f0;
+        return red;
       }
       case Color::GREEN: {
-        return f1;
+        return green;
       }
       default:
         std::unreachable();
       }
     }
 
-    template <typename P> static P color_rec(P f0, P f1, Color c) {
-      return color_rect<P>(std::move(f0), std::move(f1), c);
+    template <typename P> static P color_rec(P red, P green, Color c) {
+      return color_rect<P>(std::move(red), std::move(green), c);
     }
   };
 

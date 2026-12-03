@@ -67,19 +67,19 @@ struct EmptyMatch {
   template <typename A, typename B, typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const A &> &&
              std::is_invocable_r_v<P, G &, const B &>
-  static P either_rect(F &&f, G &&f0, const either<A, B> &e) {
+  static P either_rect(F &&left, G &&right, const either<A, B> &e) {
     if (std::holds_alternative<typename either<A, B>::Left>(e.v())) {
       const auto &[a] = std::get<typename either<A, B>::Left>(e.v());
-      return f(a);
+      return left(a);
     } else {
       const auto &[b] = std::get<typename either<A, B>::Right>(e.v());
-      return f0(b);
+      return right(b);
     }
   }
 
   template <typename A, typename B, typename P, typename F, typename G>
-  static P either_rec(F &&f, G &&f0, const either<A, B> &e) {
-    return either_rect<A, B, P>(f, f0, e);
+  static P either_rec(F &&left, G &&right, const either<A, B> &e) {
+    return either_rect<A, B, P>(left, right, e);
   }
 
   template <typename A> static A handle_left(const either<A, empty> &e) {

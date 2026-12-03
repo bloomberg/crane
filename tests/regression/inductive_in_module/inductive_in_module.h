@@ -10,24 +10,25 @@ struct InductiveInModule {
   struct Inner {
     enum class Color { RED, GREEN, BLUE };
 
-    template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
+    template <typename P> static P color_rect(P red, P green, P blue, Color c) {
       switch (c) {
       case Color::RED: {
-        return f;
+        return red;
       }
       case Color::GREEN: {
-        return f0;
+        return green;
       }
       case Color::BLUE: {
-        return f1;
+        return blue;
       }
       default:
         std::unreachable();
       }
     }
 
-    template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
-      return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+    template <typename P> static P color_rec(P red, P green, P blue, Color c) {
+      return color_rect<P>(std::move(red), std::move(green), std::move(blue),
+                           c);
     }
 
     static constexpr Color default_color = Color::RED;
@@ -74,17 +75,17 @@ struct InductiveInModule {
 
       template <typename A, typename P, typename F>
         requires std::is_invocable_r_v<P, F &, const A &>
-      static P option_rect(P f, F &&f0, const option<A> &o) {
+      static P option_rect(P none, F &&some, const option<A> &o) {
         if (std::holds_alternative<typename option<A>::None>(o.v())) {
-          return f;
+          return none;
         }
         const auto &[a] = std::get<typename option<A>::Some>(o.v());
-        return f0(a);
+        return some(a);
       }
 
       template <typename A, typename P, typename F>
-      static P option_rec(P f, F &&f0, const option<A> &o) {
-        return option_rect<A, P>(std::move(f), f0, o);
+      static P option_rec(P none, F &&some, const option<A> &o) {
+        return option_rect<A, P>(std::move(none), some, o);
       }
 
       template <typename A>

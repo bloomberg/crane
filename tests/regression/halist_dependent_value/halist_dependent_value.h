@@ -222,21 +222,21 @@ struct HAList0 {
 struct HalistDependentValue {
   enum class Key { KNAT, KLIST };
 
-  template <typename P> static P key_rect(P f, P f0, Key k) {
+  template <typename P> static P key_rect(P kNat, P kList, Key k) {
     switch (k) {
     case Key::KNAT: {
-      return f;
+      return kNat;
     }
     case Key::KLIST: {
-      return f0;
+      return kList;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P key_rec(P f, P f0, Key k) {
-    return key_rect<P>(std::move(f), std::move(f0), k);
+  template <typename P> static P key_rec(P kNat, P kList, Key k) {
+    return key_rect<P>(std::move(kNat), std::move(kList), k);
   }
 
   using vty = crane::obj;

@@ -182,19 +182,20 @@ struct CPS {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P tree_rect(F &&f, G &&f0, const tree &t) {
+  static P tree_rect(F &&leaf, G &&node, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
       const auto &[n] = std::get<tree::Leaf>(t.v());
-      return f(n);
+      return leaf(n);
     } else {
       const auto &[t0, t1] = std::get<tree::Node>(t.v());
-      return f0(*t0, tree_rect<P>(f, f0, *t0), *t1, tree_rect<P>(f, f0, *t1));
+      return node(*t0, tree_rect<P>(leaf, node, *t0), *t1,
+                  tree_rect<P>(leaf, node, *t1));
     }
   }
 
   template <typename P, typename F, typename G>
-  static P tree_rec(F &&f, G &&f0, const tree &t) {
-    return tree_rect<P>(f, f0, t);
+  static P tree_rec(F &&leaf, G &&node, const tree &t) {
+    return tree_rect<P>(leaf, node, t);
   }
 
   static uint64_t tree_sum_cps(const tree &t,

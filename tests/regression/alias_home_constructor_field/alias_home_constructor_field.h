@@ -291,19 +291,19 @@ struct AliasHomeConstructorField {
                std::is_invocable_r_v<
                    T1, F1 &,
                    const crane::fn<Itree<outerE, std::pair<Nat, Nat>>(Nat)> &>
-    static T1 box_rect(F0 &&f, F1 &&f0, const box &b) {
+    static T1 box_rect(F0 &&mine, F1 &&theirs, const box &b) {
       if (std::holds_alternative<box::Mine>(b.v())) {
         const auto &[s] = std::get<box::Mine>(b.v());
-        return f(s);
+        return mine(s);
       } else {
         const auto &[s] = std::get<box::Theirs>(b.v());
-        return f0(s);
+        return theirs(s);
       }
     }
 
     template <typename T1, typename F0, typename F1>
-    static T1 box_rec(F0 &&f, F1 &&f0, const box &b) {
-      return box_rect<T1>(f, f0, b);
+    static T1 box_rec(F0 &&mine, F1 &&theirs, const box &b) {
+      return box_rect<T1>(mine, theirs, b);
     }
 
     static Nat tag(const box &b);

@@ -24,10 +24,10 @@
 struct FactoryNameCollision {
   enum class Other { ONLY };
 
-  template <typename P> static P other_rect(P f) { return f; }
+  template <typename P> static P other_rect(P only) { return only; }
 
-  template <typename P> static P other_rec(P f) {
-    return other_rect<P>(std::move(f));
+  template <typename P> static P other_rec(P only) {
+    return other_rect<P>(std::move(only));
   }
 
   struct lst {
@@ -98,11 +98,11 @@ struct FactoryNameCollision {
       return x;
     }
 
-    template <typename P, typename F> P lst_rec(P f, F &&f0) const {
-      return this->template lst_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P lst_rec(P nil, F &&cons) const {
+      return this->template lst_rect<P>(std::move(nil), cons);
     }
 
-    template <typename P, typename F> P lst_rect(P f, F &&f0) const {
+    template <typename P, typename F> P lst_rect(P nil, F &&cons) const {
       const lst *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -125,7 +125,7 @@ struct FactoryNameCollision {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Nil>(_self->v())) {
-            _result = f;
+            _result = nil;
           } else {
             const auto &[n, l0] = std::get<Cons>(_self->v());
             _stack.emplace_back(_after_lst_rect{n, l0});
@@ -134,7 +134,7 @@ struct FactoryNameCollision {
         } else {
           auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, *l0, std::move(_result));
+          _result = cons(n, *l0, std::move(_result));
         }
       }
       return _result;
@@ -186,20 +186,20 @@ struct FactoryNameCollision {
     }
 
     template <typename P, typename F, typename G>
-    P cased_rec(F &&f, G &&f0) const {
-      return this->template cased_rect<P>(f, f0);
+    P cased_rec(F &&mk, G &&mK) const {
+      return this->template cased_rect<P>(mk, mK);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P cased_rect(F &&f, G &&f0) const {
+    P cased_rect(F &&mk, G &&mK) const {
       if (std::holds_alternative<Mk>(this->v())) {
         const auto &[n] = std::get<Mk>(this->v());
-        return f(n);
+        return mk(n);
       } else {
         const auto &[n] = std::get<MK0>(this->v());
-        return f0(n);
+        return mK(n);
       }
     }
   };

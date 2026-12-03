@@ -37,6 +37,8 @@ struct Coq_Little {
   static Uint0 succ(const Uint0 &d);
 };
 
+struct NumberNotations {};
+
 struct Bool {
   static Reflect iff_reflect(bool b);
 };
@@ -1247,15 +1249,15 @@ struct Nat {
   static uint64_t lor(uint64_t a, uint64_t b);
   static uint64_t ldiff(uint64_t a, uint64_t b);
   static uint64_t lxor(uint64_t a, uint64_t b);
+  using NumberNotations = NumberNotations;
 
   /// Recursion function.
-  template <typename A, typename F>
-  static A recursion(A x, F &&f0, uint64_t n) {
+  template <typename A, typename F> static A recursion(A x, F &&s, uint64_t n) {
     if (n == 0) {
       return x;
     }
     uint64_t n0 = n - 1;
-    return f0(n0, recursion<A>(std::move(x), f0, n0));
+    return s(n0, recursion<A>(std::move(x), s, n0));
   }
 
   static Decidable Decidable_eq_nat(uint64_t x, uint64_t y);

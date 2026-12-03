@@ -21,16 +21,16 @@ struct ExistentialClosureProbe {
     static wrap wrap0(crane::obj a) { return {std::move(a)}; }
   };
 
-  template <typename P, typename F> static P wrap_rect(F &&f, const wrap &w) {
+  template <typename P, typename F>
+  static P wrap_rect(F &&wrap0, const wrap &w) {
     const auto &[a] = w;
     return crane_any_cast<P>(
-        crane_call_erased(f, crane_any_cast<crane::obj>(a)));
+        crane_call_erased(wrap0, crane_any_cast<crane::obj>(a)));
   }
 
-  template <typename P, typename F> static P wrap_rec(F &&f, const wrap &w) {
-    const auto &[a] = w;
-    return crane_any_cast<P>(
-        crane_call_erased(f, crane_any_cast<crane::obj>(a)));
+  template <typename P, typename F>
+  static P wrap_rec(F &&wrap0, const wrap &w) {
+    return wrap_rect<P>(wrap0, w);
   }
 
   template <typename A> static A unwrap(const wrap &w) {

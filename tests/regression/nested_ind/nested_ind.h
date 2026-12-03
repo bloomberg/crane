@@ -176,11 +176,13 @@ struct NestedInd {
       return _pending;
     }
 
-    template <typename T1, typename F> T1 custom_list_rec(T1 f, F &&f0) const {
-      return this->template custom_list_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F>
+    T1 custom_list_rec(T1 cnil0, F &&ccons0) const {
+      return this->template custom_list_rect<T1>(std::move(cnil0), ccons0);
     }
 
-    template <typename T1, typename F> T1 custom_list_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F>
+    T1 custom_list_rect(T1 cnil0, F &&ccons0) const {
       const custom_list<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -189,7 +191,7 @@ struct NestedInd {
       };
 
       struct _after_custom_list_rect {
-        A y;
+        A a;
         std::shared_ptr<custom_list<A>> c0;
       };
 
@@ -203,16 +205,16 @@ struct NestedInd {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Cnil>(_self->v())) {
-            _result = f;
+            _result = cnil0;
           } else {
-            const auto &[y, c0] = std::get<Ccons>(_self->v());
-            _stack.emplace_back(_after_custom_list_rect{y, c0});
+            const auto &[a, c0] = std::get<Ccons>(_self->v());
+            _stack.emplace_back(_after_custom_list_rect{a, c0});
             _stack.emplace_back(_call{c0.get()});
           }
         } else {
-          auto [y, c0] = std::move(std::get<_after_custom_list_rect>(_popped));
+          auto [a, c0] = std::move(std::get<_after_custom_list_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *c0, std::move(_result));
+          _result = ccons0(a, *c0, std::move(_result));
         }
       }
       return _result;
@@ -301,13 +303,13 @@ struct NestedInd {
       return x;
     }
 
-    template <typename T1, typename F> T1 rose_rec(F &&f) const {
-      return this->template rose_rect<T1>(f);
+    template <typename T1, typename F> T1 rose_rec(F &&node) const {
+      return this->template rose_rect<T1>(node);
     }
 
-    template <typename T1, typename F> T1 rose_rect(F &&f) const {
+    template <typename T1, typename F> T1 rose_rect(F &&node) const {
       const auto &[a, c] = std::get<Node>(this->v());
-      return f(a, *c);
+      return node(a, *c);
     }
   };
 
@@ -621,22 +623,22 @@ struct NestedInd {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P expr_rec(F &&f, G &&f0, H &&f1) const {
-      return this->template expr_rect<P>(f, f0, f1);
+    P expr_rec(F &&lit, G &&add, H &&mul) const {
+      return this->template expr_rect<P>(lit, add, mul);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P expr_rect(F &&f, G &&f0, H &&f1) const {
+    P expr_rect(F &&lit, G &&add, H &&mul) const {
       if (std::holds_alternative<Lit>(this->v())) {
         const auto &[n] = std::get<Lit>(this->v());
-        return f(n);
+        return lit(n);
       } else if (std::holds_alternative<Add>(this->v())) {
         const auto &[l] = std::get<Add>(this->v());
-        return f0(*l);
+        return add(*l);
       } else {
         const auto &[l] = std::get<Mul>(this->v());
-        return f1(*l);
+        return mul(*l);
       }
     }
   };

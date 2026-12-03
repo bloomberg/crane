@@ -26,24 +26,24 @@ struct UnitMonostateErase {
   /// void function.
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
+  template <typename P> static P color_rect(P red, P green, P blue, Color c) {
     switch (c) {
     case Color::RED: {
-      return f;
+      return red;
     }
     case Color::GREEN: {
-      return f0;
+      return green;
     }
     case Color::BLUE: {
-      return f1;
+      return blue;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
-    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P red, P green, P blue, Color c) {
+    return color_rect<P>(std::move(red), std::move(green), std::move(blue), c);
   }
 
   static void match_unit_tail(Color c);

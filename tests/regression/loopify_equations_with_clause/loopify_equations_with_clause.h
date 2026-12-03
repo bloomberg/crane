@@ -340,129 +340,147 @@ struct LoopifyEquationsWithClause {
   };
 
   template <typename P, typename P0, typename F>
-  static P zeros_graph_mut(
-      P f, F &&f0,
-      std::type_identity_t<
-          crane::fn<P0(uint64_t, List<uint64_t>, zeros_graph, P)>> f1,
-      std::type_identity_t<
-          crane::fn<P0(uint64_t, List<uint64_t>, zeros_graph, P)>> f2,
-      const List<uint64_t> &x, uint64_t x0, const zeros_graph &x1) {
-    auto f3_impl = [&](auto &_self_f3, auto &_self_f4, const List<uint64_t> &,
-                       uint64_t, const zeros_graph &z) -> P {
+  static P
+  zeros_graph_mut(P zeros_graph_equation_2, F &&zeros_graph_refinement_3,
+                  std::type_identity_t<
+                      crane::fn<P0(uint64_t, List<uint64_t>, zeros_graph,
+                                   P)>> zeros_clause_2_graph_equation_3,
+                  std::type_identity_t<
+                      crane::fn<P0(uint64_t, List<uint64_t>, zeros_graph,
+                                   P)>> zeros_clause_2_graph_equation_4,
+                  const List<uint64_t> &x, uint64_t x0, const zeros_graph &x1) {
+    auto f_impl = [&](auto &_self_f, auto &_self_f0, const List<uint64_t> &,
+                      uint64_t, const zeros_graph &z) -> P {
       if (std::holds_alternative<zeros_graph::Zeros_graph_equation_1>(z.v())) {
-        return f;
+        return zeros_graph_equation_2;
       } else {
         const auto &[x2, xs, hind] =
             std::get<zeros_graph::Zeros_graph_refinement_2>(z.v());
-        return f0(x2, xs, *hind,
-                  _self_f4(_self_f3, _self_f4, x2, x2 == 0, xs,
-                           zeros_unfold_clause_2(x2, x2 == 0, xs), *hind));
+        return zeros_graph_refinement_3(
+            x2, xs, *hind,
+            _self_f0(_self_f, _self_f0, x2, x2 == 0, xs,
+                     zeros_unfold_clause_2(x2, x2 == 0, xs), *hind));
       }
     };
-    auto f4_impl = [&](auto &_self_f3, auto &_self_f4, uint64_t, bool,
+    auto f0_impl = [&](auto &_self_f, auto &_self_f0, uint64_t, bool,
                        const List<uint64_t> &, uint64_t,
                        const zeros_clause_2_graph &z) -> P0 {
       if (std::holds_alternative<
               zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(z.v())) {
-        const auto &[x2, xs, hind] =
+        const auto &[x2, xs0, hind] =
             std::get<zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
                 z.v());
-        return f1(x2, xs, *hind,
-                  _self_f3(_self_f3, _self_f4, xs, zeros(xs), *hind));
+        return zeros_clause_2_graph_equation_3(
+            x2, xs0, *hind, _self_f(_self_f, _self_f0, xs0, zeros(xs0), *hind));
       } else {
-        const auto &[x2, xs, hind] =
+        const auto &[x2, xs0, hind] =
             std::get<zeros_clause_2_graph::Zeros_clause_2_graph_equation_2>(
                 z.v());
-        return f2(x2, xs, *hind,
-                  _self_f3(_self_f3, _self_f4, xs, zeros(xs), *hind));
+        return zeros_clause_2_graph_equation_4(
+            x2, xs0, *hind, _self_f(_self_f, _self_f0, xs0, zeros(xs0), *hind));
       }
     };
-    auto f3 = [&](const List<uint64_t> &_x, const zeros_graph &z) -> P {
-      return f3_impl(f3_impl, f4_impl, _x, x0, z);
+    auto f = [&](const List<uint64_t> &_x, const zeros_graph &z) -> P {
+      return f_impl(f_impl, f0_impl, _x, x0, z);
     };
-    auto f4 = [&](uint64_t _x, bool _x0, const List<uint64_t> &_x1,
+    auto f0 = [&](uint64_t _x, bool _x0, const List<uint64_t> &_x1,
                   uint64_t _x2,
                   const zeros_clause_2_graph &z) -> P0 {
-      return f4_impl(f3_impl, f4_impl, _x, _x0, _x1, _x2, z);
+      return f0_impl(f_impl, f0_impl, _x, _x0, _x1, _x2, z);
     };
-    return f3(x, x1);
+    return f(x, x1);
   }
 
   template <typename P, typename P0, typename F, typename G, typename H>
-  static P0
-  zeros_clause_2_graph_mut(P f, F &&f0, G &&f1, H &&f2, uint64_t x, bool x0,
-                           const List<uint64_t> &x1, uint64_t x2,
-                           const zeros_clause_2_graph &x3) {
-    auto f3_impl = [&](auto &_self_f3, auto &_self_f4, const List<uint64_t> &,
-                       uint64_t, const zeros_graph &z) -> P {
+  static P0 zeros_clause_2_graph_mut(
+      P zeros_graph_equation_2, F &&zeros_graph_refinement_3,
+      G &&zeros_clause_2_graph_equation_3, H &&zeros_clause_2_graph_equation_4,
+      uint64_t x, bool x0, const List<uint64_t> &x1, uint64_t x2,
+      const zeros_clause_2_graph &x3) {
+    auto f_impl = [&](auto &_self_f, auto &_self_f0, const List<uint64_t> &,
+                      uint64_t, const zeros_graph &z) -> P {
       if (std::holds_alternative<zeros_graph::Zeros_graph_equation_1>(z.v())) {
-        return f;
+        return zeros_graph_equation_2;
       } else {
         const auto &[x4, xs, hind] =
             std::get<zeros_graph::Zeros_graph_refinement_2>(z.v());
-        return f0(x4, xs, *hind,
-                  _self_f4(_self_f3, _self_f4, x4, x4 == 0, xs,
-                           zeros_unfold_clause_2(x4, x4 == 0, xs), *hind));
+        return zeros_graph_refinement_3(
+            x4, xs, *hind,
+            _self_f0(_self_f, _self_f0, x4, x4 == 0, xs,
+                     zeros_unfold_clause_2(x4, x4 == 0, xs), *hind));
       }
     };
-    auto f4_impl = [&](auto &_self_f3, auto &_self_f4, uint64_t, bool,
+    auto f0_impl = [&](auto &_self_f, auto &_self_f0, uint64_t, bool,
                        const List<uint64_t> &, uint64_t,
                        const zeros_clause_2_graph &z) -> P0 {
       if (std::holds_alternative<
               zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(z.v())) {
-        const auto &[x4, xs, hind] =
+        const auto &[x4, xs0, hind] =
             std::get<zeros_clause_2_graph::Zeros_clause_2_graph_equation_1>(
                 z.v());
-        return f1(x4, xs, *hind,
-                  _self_f3(_self_f3, _self_f4, xs, zeros(xs), *hind));
+        return zeros_clause_2_graph_equation_3(
+            x4, xs0, *hind, _self_f(_self_f, _self_f0, xs0, zeros(xs0), *hind));
       } else {
-        const auto &[x4, xs, hind] =
+        const auto &[x4, xs0, hind] =
             std::get<zeros_clause_2_graph::Zeros_clause_2_graph_equation_2>(
                 z.v());
-        return f2(x4, xs, *hind,
-                  _self_f3(_self_f3, _self_f4, xs, zeros(xs), *hind));
+        return zeros_clause_2_graph_equation_4(
+            x4, xs0, *hind, _self_f(_self_f, _self_f0, xs0, zeros(xs0), *hind));
       }
     };
-    auto f3 =
+    auto f =
         [&](const List<uint64_t> &_x, uint64_t _x0, const zeros_graph &z) -> P {
-          return f3_impl(f3_impl, f4_impl, _x, _x0, z);
+          return f_impl(f_impl, f0_impl, _x, _x0, z);
         };
-    return f4_impl(f3_impl, f4_impl, x, x0, x1, x2, x3);
+    return f0_impl(f_impl, f0_impl, x, x0, x1, x2, x3);
   }
 
   template <typename P, typename P0, typename F, typename G, typename H>
-  static P zeros_graph_rect(P f, F &&f0, G &&f1, H &&f2,
-                            const List<uint64_t> &l, uint64_t n,
-                            const zeros_graph &z) {
-    return zeros_graph_mut<P, P0>(std::move(f), f0, f1, f2, l, n, z);
+  static P
+  zeros_graph_rect(P zeros_graph_equation_2, F &&zeros_graph_refinement_3,
+                   G &&zeros_clause_2_graph_equation_3,
+                   H &&zeros_clause_2_graph_equation_4, const List<uint64_t> &l,
+                   uint64_t n, const zeros_graph &z) {
+    return zeros_graph_mut<P, P0>(std::move(zeros_graph_equation_2),
+                                  zeros_graph_refinement_3,
+                                  zeros_clause_2_graph_equation_3,
+                                  zeros_clause_2_graph_equation_4, l, n, z);
   }
 
   static zeros_graph zeros_graph_correct(const List<uint64_t> &x);
 
   template <typename P>
-  static P zeros_elim(
-      P f,
-      const std::type_identity_t<crane::fn<P(uint64_t, List<uint64_t>, P)>> &f1,
-      const std::type_identity_t<crane::fn<P(uint64_t, List<uint64_t>, P)>> &f2,
-      const List<uint64_t> &l) {
+  static P
+  zeros_elim(P zeros_graph_equation_2,
+             const std::type_identity_t<
+                 crane::fn<P(uint64_t, List<uint64_t>,
+                             P)>> &zeros_clause_2_graph_equation_3,
+             const std::type_identity_t<
+                 crane::fn<P(uint64_t, List<uint64_t>,
+                             P)>> &zeros_clause_2_graph_equation_4,
+             const List<uint64_t> &l) {
     return zeros_graph_mut<P, P>(
-        std::move(f),
+        std::move(zeros_graph_equation_2),
         [](uint64_t, List<uint64_t>, zeros_clause_2_graph, const P &x) {
           return x;
         },
-        [=, f1 = f1](uint64_t x, const List<uint64_t> &xs, zeros_graph,
-                     const P &x0) { return f1(x, xs, x0); },
-        [=, f2 = f2](uint64_t x, const List<uint64_t> &xs, zeros_graph,
-                     const P &x0) { return f2(x, xs, x0); },
+        [=, zeros_clause_2_graph_equation_3 = zeros_clause_2_graph_equation_3](
+            uint64_t x, const List<uint64_t> &xs, zeros_graph,
+            const P &x0) { return zeros_clause_2_graph_equation_3(x, xs, x0); },
+        [=, zeros_clause_2_graph_equation_4 = zeros_clause_2_graph_equation_4](
+            uint64_t x, const List<uint64_t> &xs, zeros_graph,
+            const P &x0) { return zeros_clause_2_graph_equation_4(x, xs, x0); },
         l,
         zeros(l),
         zeros_graph_correct(l));
   }
 
   template <typename F, typename G>
-  static crane::obj FunctionalElimination_zeros(crane::obj f, F &&f1, G &&f2,
-                                                const List<uint64_t> &l) {
-    return zeros_elim(f, f1, f2, l);
+  static crane::obj FunctionalElimination_zeros(
+      crane::obj zeros_graph_equation_2, F &&zeros_clause_2_graph_equation_3,
+      G &&zeros_clause_2_graph_equation_4, const List<uint64_t> &l) {
+    return zeros_elim(zeros_graph_equation_2, zeros_clause_2_graph_equation_3,
+                      zeros_clause_2_graph_equation_4, l);
   }
 
   struct FunctionalInduction_zeros {
@@ -554,8 +572,10 @@ struct LoopifyEquationsWithClause {
   };
 
   template <typename P, typename F>
-  static P plain_graph_rect(P f, F &&f0, const List<uint64_t> &_x, uint64_t _x0,
-                            const plain_graph &p) {
+  static P
+  plain_graph_rect(P plain_graph_equation_3, F &&plain_graph_equation_4,
+                   const List<uint64_t> &_x, uint64_t _x0,
+                   const plain_graph &p) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const plain_graph *p;
@@ -581,7 +601,7 @@ struct LoopifyEquationsWithClause {
         auto [_, _x0, _] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
         if (std::holds_alternative<plain_graph::Plain_graph_equation_1>(p.v())) {
-          _result = f;
+          _result = plain_graph_equation_3;
         } else {
           const auto &[x, xs, hind] =
               std::get<plain_graph::Plain_graph_equation_2>(p.v());
@@ -592,7 +612,7 @@ struct LoopifyEquationsWithClause {
         auto [x, xs, hind] =
             std::move(std::get<_after_plain_graph_rect>(_popped));
         _stack.pop_back();
-        _result = f0(x, xs, *hind, std::move(_result));
+        _result = plain_graph_equation_4(x, xs, *hind, std::move(_result));
       }
     }
     return _result;
@@ -602,7 +622,8 @@ struct LoopifyEquationsWithClause {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, uint64_t &, List<uint64_t> &, P &&>
-  static P plain_elim(P f, F &&f0, const List<uint64_t> &l) {
+  static P plain_elim(P plain_graph_equation_3, F &&plain_graph_equation_4,
+                      const List<uint64_t> &l) {
     uint64_t _x0 = plain(l);
     const plain_graph &p = plain_graph_correct(l);
 
@@ -613,12 +634,12 @@ struct LoopifyEquationsWithClause {
       const List<uint64_t> *_x;
     };
 
-    struct _after_f1 {
+    struct _after_f {
       uint64_t x;
       List<uint64_t> xs;
     };
 
-    using _frame = std::variant<_call, _after_f1>;
+    using _frame = std::variant<_call, _after_f>;
     P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&p, _x0, &l});
@@ -630,26 +651,28 @@ struct LoopifyEquationsWithClause {
         auto [_, _x0, _] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
         if (std::holds_alternative<plain_graph::Plain_graph_equation_1>(p.v())) {
-          _result = f;
+          _result = plain_graph_equation_3;
         } else {
           const auto &[x, xs, hind] =
               std::get<plain_graph::Plain_graph_equation_2>(p.v());
-          _stack.emplace_back(_after_f1{x, xs});
+          _stack.emplace_back(_after_f{x, xs});
           _stack.emplace_back(_call{hind.get(), plain(xs), &xs});
         }
       } else {
-        auto [x, xs] = std::move(std::get<_after_f1>(_popped));
+        auto [x, xs] = std::move(std::get<_after_f>(_popped));
         _stack.pop_back();
-        _result = f0(x, xs, std::move(_result));
+        _result = plain_graph_equation_4(x, xs, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename F>
-  static crane::obj FunctionalElimination_plain(crane::obj f, F &&f0,
-                                                const List<uint64_t> &l) {
-    return plain_elim(f, f0, l);
+  static crane::obj
+  FunctionalElimination_plain(crane::obj plain_graph_equation_3,
+                              F &&plain_graph_equation_4,
+                              const List<uint64_t> &l) {
+    return plain_elim(plain_graph_equation_3, plain_graph_equation_4, l);
   }
 
   struct FunctionalInduction_plain {

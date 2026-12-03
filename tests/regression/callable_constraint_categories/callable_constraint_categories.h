@@ -73,17 +73,17 @@ struct CallableConstraintCategories {
   };
 
   template <typename A, typename P, typename F>
-  static P lst_rect(P f, F &&f0, const lst<A> &l) {
+  static P lst_rect(P nil0, F &&cons0, const lst<A> &l) {
     if (std::holds_alternative<typename lst<A>::Nil>(l.v())) {
-      return f;
+      return nil0;
     }
     const auto &[a, l0] = std::get<typename lst<A>::Cons>(l.v());
-    return f0(a, *l0, lst_rect<A, P>(std::move(f), f0, *l0));
+    return cons0(a, *l0, lst_rect<A, P>(std::move(nil0), cons0, *l0));
   }
 
   template <typename A, typename P, typename F>
-  static P lst_rec(P f, F &&f0, const lst<A> &l) {
-    return lst_rect<A, P>(std::move(f), f0, l);
+  static P lst_rec(P nil0, F &&cons0, const lst<A> &l) {
+    return lst_rect<A, P>(std::move(nil0), cons0, l);
   }
 
   template <typename A, typename B, typename C, typename F>

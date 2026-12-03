@@ -239,37 +239,39 @@ struct Matcher {
 
   template <typename P, typename F, typename G, typename H, typename I>
     requires std::is_invocable_r_v<P, F &, const int64_t &>
-  static P regexp_rect(P f, F &&f0, P f1, G &&f2, H &&f3, P f4, I &&f5,
-                       const regexp &r) {
+  static P regexp_rect(P any, F &&char_, P eps, G &&cat, H &&alt, P zero,
+                       I &&star, const regexp &r) {
     if (std::holds_alternative<regexp::Any>(r.v())) {
-      return f;
+      return any;
     } else if (std::holds_alternative<regexp::Char>(r.v())) {
       const auto &[c] = std::get<regexp::Char>(r.v());
-      return f0(c);
+      return char_(c);
     } else if (std::holds_alternative<regexp::Eps>(r.v())) {
-      return f1;
+      return eps;
     } else if (std::holds_alternative<regexp::Cat>(r.v())) {
       const auto &[r2, r3] = std::get<regexp::Cat>(r.v());
-      return f2(*r2, regexp_rect<P>(f, f0, f1, f2, f3, f4, f5, *r2), *r3,
-                regexp_rect<P>(f, f0, f1, f2, f3, f4, f5, *r3));
+      return cat(
+          *r2, regexp_rect<P>(any, char_, eps, cat, alt, zero, star, *r2), *r3,
+          regexp_rect<P>(any, char_, eps, cat, alt, zero, star, *r3));
     } else if (std::holds_alternative<regexp::Alt>(r.v())) {
       const auto &[r2, r3] = std::get<regexp::Alt>(r.v());
-      return f3(*r2, regexp_rect<P>(f, f0, f1, f2, f3, f4, f5, *r2), *r3,
-                regexp_rect<P>(f, f0, f1, f2, f3, f4, f5, *r3));
+      return alt(
+          *r2, regexp_rect<P>(any, char_, eps, cat, alt, zero, star, *r2), *r3,
+          regexp_rect<P>(any, char_, eps, cat, alt, zero, star, *r3));
     } else if (std::holds_alternative<regexp::Zero>(r.v())) {
-      return f4;
+      return zero;
     } else {
       const auto &[r0] = std::get<regexp::Star>(r.v());
-      return f5(*r0, regexp_rect<P>(std::move(f), f0, std::move(f1), f2, f3,
-                                    std::move(f4), f5, *r0));
+      return star(*r0, regexp_rect<P>(std::move(any), char_, std::move(eps),
+                                      cat, alt, std::move(zero), star, *r0));
     }
   }
 
   template <typename P, typename F, typename G, typename H, typename I>
-  static P regexp_rec(P f, F &&f0, P f1, G &&f2, H &&f3, P f4, I &&f5,
-                      const regexp &r) {
-    return regexp_rect<P>(std::move(f), f0, std::move(f1), f2, f3,
-                          std::move(f4), f5, r);
+  static P regexp_rec(P any, F &&char_, P eps, G &&cat, H &&alt, P zero,
+                      I &&star, const regexp &r) {
+    return regexp_rect<P>(std::move(any), char_, std::move(eps), cat, alt,
+                          std::move(zero), star, r);
   }
 
   static bool regexp_eq(const regexp &r, const regexp &x);

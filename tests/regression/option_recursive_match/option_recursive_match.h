@@ -170,13 +170,14 @@ struct OptionRecursiveMatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P chain_rect(F &&f, const chain &c) {
-    const auto &[n, o] = std::get<chain::C>(c.v());
-    return f(n, *o);
+  template <typename P, typename F>
+  static P chain_rect(F &&c, const chain &c0) {
+    const auto &[n, o] = std::get<chain::C>(c0.v());
+    return c(n, *o);
   }
 
-  template <typename P, typename F> static P chain_rec(F &&f, const chain &c) {
-    return chain_rect<P>(f, c);
+  template <typename P, typename F> static P chain_rec(F &&c, const chain &c0) {
+    return chain_rect<P>(c, c0);
   }
 
   static Nat len(const chain &c);

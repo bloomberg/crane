@@ -145,11 +145,11 @@ struct LoopifyMethodVaryingFnArg {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -181,7 +181,7 @@ struct LoopifyMethodVaryingFnArg {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -201,7 +201,7 @@ struct LoopifyMethodVaryingFnArg {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -218,15 +218,16 @@ struct LoopifyMethodVaryingFnArg {
     // CREATORS
     static tagged<A> tag(A x) { return {std::move(x)}; }
 
-    template <typename T1, typename F> T1 tagged_rec(F &&f, const A &_x) const {
-      return this->template tagged_rect<T1>(f, _x);
+    template <typename T1, typename F>
+    T1 tagged_rec(F &&tag, const A &_x) const {
+      return this->template tagged_rect<T1>(tag, _x);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &>
-    T1 tagged_rect(F &&f, const A &) const {
+    T1 tagged_rect(F &&tag, const A &) const {
       const auto &[x] = *this;
-      return f(x);
+      return tag(x);
     }
   };
 

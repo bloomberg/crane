@@ -145,26 +145,26 @@ struct MutualRecord {
   };
 
   template <typename P, typename F>
-  static P department_rect(F &&f, const department &d) {
+  static P department_rect(F &&mk_department0, const department &d) {
     const auto &[n, l] = std::get<department::Mk_department>(d.v());
-    return f(n, *l);
+    return mk_department0(n, *l);
   }
 
   template <typename P, typename F>
-  static P department_rec(F &&f, const department &d) {
-    return department_rect<P>(f, d);
+  static P department_rec(F &&mk_department0, const department &d) {
+    return department_rect<P>(mk_department0, d);
   }
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
-  static P employee_rect(F &&f, const employee &e) {
+  static P employee_rect(F &&mk_employee0, const employee &e) {
     const auto &[n, n0] = std::get<employee::Mk_employee>(e.v());
-    return f(n, n0);
+    return mk_employee0(n, n0);
   }
 
   template <typename P, typename F>
-  static P employee_rec(F &&f, const employee &e) {
-    return employee_rect<P>(f, e);
+  static P employee_rec(F &&mk_employee0, const employee &e) {
+    return employee_rect<P>(mk_employee0, e);
   }
 
   static uint64_t dept_id(const department &d);

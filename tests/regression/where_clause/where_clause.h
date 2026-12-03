@@ -264,13 +264,13 @@ struct WhereClause {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P Expr_rec(F &&f, G &&f0, H &&f1) const {
-      return this->template Expr_rect<P>(f, f0, f1);
+    P Expr_rec(F &&num, G &&plus, H &&times) const {
+      return this->template Expr_rect<P>(num, plus, times);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P Expr_rect(F &&f, G &&f0, H &&f1) const {
+    P Expr_rect(F &&num, G &&plus, H &&times) const {
       const Expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -313,7 +313,7 @@ struct WhereClause {
           _stack.pop_back();
           if (std::holds_alternative<Num>(_self->v())) {
             const auto &[n] = std::get<Num>(_self->v());
-            _result = f(n);
+            _result = num(n);
           } else if (std::holds_alternative<Plus>(_self->v())) {
             const auto &[e0, e1] = std::get<Plus>(_self->v());
             _stack.emplace_back(_after_first_Expr_rect{e0, e1.get()});
@@ -337,7 +337,7 @@ struct WhereClause {
               std::move(std::get<_after_second_Expr_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*e0, std::move(Expr_rect_result), e1, std::move(_result));
+              plus(*e0, std::move(Expr_rect_result), e1, std::move(_result));
         } else if (std::holds_alternative<_after_first_Expr_rect_in_Times>(
                        _popped)) {
           auto [e0, e1_ptr] =
@@ -354,7 +354,7 @@ struct WhereClause {
               std::move(std::get<_after_second_Expr_rect_in_Times>(_popped));
           _stack.pop_back();
           _result =
-              f1(*e0, std::move(Expr_rect_result), e1, std::move(_result));
+              times(*e0, std::move(Expr_rect_result), e1, std::move(_result));
         }
       }
       return _result;
@@ -577,13 +577,13 @@ struct WhereClause {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P BExpr_rec(P f, P f0, F &&f1, G &&f2, H &&f3) const {
-      return this->template BExpr_rect<P>(std::move(f), std::move(f0), f1, f2,
-                                          f3);
+    P BExpr_rec(P bTrue, P bFalse, F &&bAnd, G &&bOr, H &&bNot) const {
+      return this->template BExpr_rect<P>(std::move(bTrue), std::move(bFalse),
+                                          bAnd, bOr, bNot);
     }
 
     template <typename P, typename F, typename G, typename H>
-    P BExpr_rect(P f, P f0, F &&f1, G &&f2, H &&f3) const {
+    P BExpr_rect(P bTrue, P bFalse, F &&bAnd, G &&bOr, H &&bNot) const {
       const BExpr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -630,9 +630,9 @@ struct WhereClause {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<BTrue>(_self->v())) {
-            _result = f;
+            _result = bTrue;
           } else if (std::holds_alternative<BFalse>(_self->v())) {
-            _result = f0;
+            _result = bFalse;
           } else if (std::holds_alternative<BAnd>(_self->v())) {
             const auto &[b0, b1] = std::get<BAnd>(_self->v());
             _stack.emplace_back(_after_first_BExpr_rect{b0, b1.get()});
@@ -660,7 +660,7 @@ struct WhereClause {
               std::move(std::get<_after_second_BExpr_rect>(_popped));
           _stack.pop_back();
           _result =
-              f1(*b0, std::move(BExpr_rect_result), b1, std::move(_result));
+              bAnd(*b0, std::move(BExpr_rect_result), b1, std::move(_result));
         } else if (std::holds_alternative<_after_first_BExpr_rect_in_BOr>(
                        _popped)) {
           auto [b0, b1_ptr] =
@@ -678,11 +678,11 @@ struct WhereClause {
               std::move(std::get<_after_second_BExpr_rect_in_BOr>(_popped));
           _stack.pop_back();
           _result =
-              f2(*b0, std::move(BExpr_rect_result), b1, std::move(_result));
+              bOr(*b0, std::move(BExpr_rect_result), b1, std::move(_result));
         } else {
           auto [b0] = std::move(std::get<_after_BExpr_rect>(_popped));
           _stack.pop_back();
-          _result = f3(*b0, std::move(_result));
+          _result = bNot(*b0, std::move(_result));
         }
       }
       return _result;
@@ -851,13 +851,13 @@ struct WhereClause {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P AExpr_rec(F &&f, G &&f0, H &&f1) const {
-      return this->template AExpr_rect<P>(f, f0, f1);
+    P AExpr_rec(F &&aNum, G &&aPlus, H &&aIf) const {
+      return this->template AExpr_rect<P>(aNum, aPlus, aIf);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P AExpr_rect(F &&f, G &&f0, H &&f1) const {
+    P AExpr_rect(F &&aNum, G &&aPlus, H &&aIf) const {
       const AExpr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -902,7 +902,7 @@ struct WhereClause {
           _stack.pop_back();
           if (std::holds_alternative<ANum>(_self->v())) {
             const auto &[n] = std::get<ANum>(_self->v());
-            _result = f(n);
+            _result = aNum(n);
           } else if (std::holds_alternative<APlus>(_self->v())) {
             const auto &[a0, a1] = std::get<APlus>(_self->v());
             _stack.emplace_back(_after_first_AExpr_rect{a0, a1.get()});
@@ -927,7 +927,7 @@ struct WhereClause {
               std::move(std::get<_after_second_AExpr_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*a0, std::move(AExpr_rect_result), a1, std::move(_result));
+              aPlus(*a0, std::move(AExpr_rect_result), a1, std::move(_result));
         } else if (std::holds_alternative<_after_first_AExpr_rect_in_AIf>(
                        _popped)) {
           auto [b, a0, a1_ptr] =
@@ -944,7 +944,7 @@ struct WhereClause {
               std::move(std::get<_after_second_AExpr_rect_in_AIf>(_popped));
           _stack.pop_back();
           _result =
-              f1(b, *a0, std::move(AExpr_rect_result), a1, std::move(_result));
+              aIf(b, *a0, std::move(AExpr_rect_result), a1, std::move(_result));
         }
       }
       return _result;

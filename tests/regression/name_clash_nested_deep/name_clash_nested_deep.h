@@ -71,17 +71,17 @@ struct NameClashNestedDeep {
   };
 
   template <typename P, typename F>
-  static P mylist_rect(P f, F &&f0, const mylist &m) {
+  static P mylist_rect(P myNil, F &&myCons, const mylist &m) {
     if (std::holds_alternative<mylist::MyNil>(m.v())) {
-      return f;
+      return myNil;
     }
     const auto &[n, m0] = std::get<mylist::MyCons>(m.v());
-    return f0(n, *m0, mylist_rect<P>(std::move(f), f0, *m0));
+    return myCons(n, *m0, mylist_rect<P>(std::move(myNil), myCons, *m0));
   }
 
   template <typename P, typename F>
-  static P mylist_rec(P f, F &&f0, const mylist &m) {
-    return mylist_rect<P>(std::move(f), f0, m);
+  static P mylist_rec(P myNil, F &&myCons, const mylist &m) {
+    return mylist_rect<P>(std::move(myNil), myCons, m);
   }
 
   /// Four levels of nested matching.

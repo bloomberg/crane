@@ -90,14 +90,14 @@ struct PhantomTypeArgNeverEmitted {
 
   template <typename A, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const Nat &>
-  static P phantom_rect(F &&f, const phantom<A> &p) {
+  static P phantom_rect(F &&ph0, const phantom<A> &p) {
     const auto &[n] = p;
-    return f(n);
+    return ph0(n);
   }
 
   template <typename A, typename P, typename F>
-  static P phantom_rec(F &&f, const phantom<A> &p) {
-    return phantom_rect<A, P>(f, p);
+  static P phantom_rec(F &&ph0, const phantom<A> &p) {
+    return phantom_rect<A, P>(ph0, p);
   }
 
   template <typename A> static Nat get(const phantom<A> &p) {

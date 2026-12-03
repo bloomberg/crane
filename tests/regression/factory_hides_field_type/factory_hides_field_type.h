@@ -56,19 +56,19 @@ struct FactoryHidesFieldType {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const pt &> &&
              std::is_invocable_r_v<P, G &, const pt &>
-  static P shape_rect(F &&f, G &&f0, const shape &s) {
+  static P shape_rect(F &&pt0, G &&tag, const shape &s) {
     if (std::holds_alternative<shape::Pt>(s.v())) {
       const auto &[p] = std::get<shape::Pt>(s.v());
-      return f(p);
+      return pt0(p);
     } else {
       const auto &[p] = std::get<shape::Tag>(s.v());
-      return f0(p);
+      return tag(p);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P shape_rec(F &&f, G &&f0, const shape &s) {
-    return shape_rect<P>(f, f0, s);
+  static P shape_rec(F &&pt0, G &&tag, const shape &s) {
+    return shape_rect<P>(pt0, tag, s);
   }
 
   static uint64_t area(const shape &s);

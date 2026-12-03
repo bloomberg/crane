@@ -157,13 +157,15 @@ struct RecursiveRecordIncompleteType {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P cell_rect(F &&f, const cell &c) {
+  template <typename P, typename F>
+  static P cell_rect(F &&mkCell, const cell &c) {
     const auto &[key0, kids0] = std::get<cell::MkCell>(c.v());
-    return f(key0, *kids0);
+    return mkCell(key0, *kids0);
   }
 
-  template <typename P, typename F> static P cell_rec(F &&f, const cell &c) {
-    return cell_rect<P>(f, c);
+  template <typename P, typename F>
+  static P cell_rec(F &&mkCell, const cell &c) {
+    return cell_rect<P>(mkCell, c);
   }
 
   static uint64_t key(const cell &c);

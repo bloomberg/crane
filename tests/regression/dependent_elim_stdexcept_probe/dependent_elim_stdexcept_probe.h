@@ -12,21 +12,23 @@ enum class Bool_ { TRUE_, FALSE_ };
 struct DependentElimStdexceptProbe {
   enum class Avail { PRESENT, ABSENT };
 
-  template <typename P> static P avail_rect(P f, P f0, Bool_, Avail a) {
+  template <typename P>
+  static P avail_rect(P present, P absent, Bool_, Avail a) {
     switch (a) {
     case Avail::PRESENT: {
-      return f;
+      return present;
     }
     case Avail::ABSENT: {
-      return f0;
+      return absent;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P avail_rec(P f, P f0, Bool_ _x, Avail a) {
-    return avail_rect<P>(std::move(f), std::move(f0), _x, a);
+  template <typename P>
+  static P avail_rec(P present, P absent, Bool_ _x, Avail a) {
+    return avail_rect<P>(std::move(present), std::move(absent), _x, a);
   }
 
   static void get_present(Avail a);

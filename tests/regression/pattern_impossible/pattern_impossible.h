@@ -13,24 +13,24 @@
 struct PatternImpossible {
   enum class Three { ONE, TWO, THREE };
 
-  template <typename P> static P three_rect(P f, P f0, P f1, Three t) {
+  template <typename P> static P three_rect(P one, P two, P three0, Three t) {
     switch (t) {
     case Three::ONE: {
-      return f;
+      return one;
     }
     case Three::TWO: {
-      return f0;
+      return two;
     }
     case Three::THREE: {
-      return f1;
+      return three0;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P three_rec(P f, P f0, P f1, Three t) {
-    return three_rect<P>(std::move(f), std::move(f0), std::move(f1), t);
+  template <typename P> static P three_rec(P one, P two, P three0, Three t) {
+    return three_rect<P>(std::move(one), std::move(two), std::move(three0), t);
   }
 
   struct nested {
@@ -113,20 +113,20 @@ struct PatternImpossible {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P nested_rect(F &&f, G &&f0, const nested &n) {
+  static P nested_rect(F &&leaf, G &&node, const nested &n) {
     if (std::holds_alternative<nested::Leaf>(n.v())) {
       const auto &[n0] = std::get<nested::Leaf>(n.v());
-      return f(n0);
+      return leaf(n0);
     } else {
       const auto &[n0, n1] = std::get<nested::Node>(n.v());
-      return f0(*n0, nested_rect<P>(f, f0, *n0), *n1,
-                nested_rect<P>(f, f0, *n1));
+      return node(*n0, nested_rect<P>(leaf, node, *n0), *n1,
+                  nested_rect<P>(leaf, node, *n1));
     }
   }
 
   template <typename P, typename F, typename G>
-  static P nested_rec(F &&f, G &&f0, const nested &n) {
-    return nested_rect<P>(f, f0, n);
+  static P nested_rec(F &&leaf, G &&node, const nested &n) {
+    return nested_rect<P>(leaf, node, n);
   }
 
   static uint64_t complex_match(Three x);

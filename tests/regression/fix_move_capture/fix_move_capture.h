@@ -92,17 +92,17 @@ struct FixMoveCapture {
   };
 
   template <typename P, typename F>
-  static P mylist_rect(P f0, F &&f1, const mylist &m) {
+  static P mylist_rect(P mynil0, F &&mycons0, const mylist &m) {
     if (std::holds_alternative<mylist::Mynil>(m.v())) {
-      return f0;
+      return mynil0;
     }
     const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
-    return f1(n, *m0, mylist_rect<P>(std::move(f0), f1, *m0));
+    return mycons0(n, *m0, mylist_rect<P>(std::move(mynil0), mycons0, *m0));
   }
 
   template <typename P, typename F>
-  static P mylist_rec(P f0, F &&f1, const mylist &m) {
-    return mylist_rect<P>(std::move(f0), f1, m);
+  static P mylist_rec(P mynil0, F &&mycons0, const mylist &m) {
+    return mylist_rect<P>(std::move(mynil0), mycons0, m);
   }
 
   static uint64_t length(const mylist &l);

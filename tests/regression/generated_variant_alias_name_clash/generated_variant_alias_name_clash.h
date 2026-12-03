@@ -48,17 +48,17 @@ struct GeneratedVariantAliasNameClash {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const bool &>
-  static P variant_t_rect(P f, F &&f0, const variant_t0 &v) {
+  static P variant_t_rect(P empty, F &&flag, const variant_t0 &v) {
     if (std::holds_alternative<variant_t0::Empty>(v.v())) {
-      return f;
+      return empty;
     }
     const auto &[b] = std::get<variant_t0::Flag>(v.v());
-    return f0(b);
+    return flag(b);
   }
 
   template <typename P, typename F>
-  static P variant_t_rec(P f, F &&f0, const variant_t0 &v) {
-    return variant_t_rect<P>(std::move(f), f0, v);
+  static P variant_t_rec(P empty, F &&flag, const variant_t0 &v) {
+    return variant_t_rect<P>(std::move(empty), flag, v);
   }
 
   static bool is_flag(const variant_t0 &x);

@@ -276,21 +276,22 @@ public:
   const variant_t &v() const { return v_; }
 
   template <typename P, typename F>
-  P promotedModuleStaticFnUndefined_rect(P f, F &&f0) const {
+  P promotedModuleStaticFnUndefined_rect(P leaf, F &&node) const {
     if (std::holds_alternative<PromotedModuleStaticFnUndefined::Leaf>(this->v())) {
-      return f;
+      return leaf;
     }
     const auto &[p0, n, p1] =
         std::get<PromotedModuleStaticFnUndefined::Node>(this->v());
-    return f0(*p0, p0->template promotedModuleStaticFnUndefined_rect<P>(f, f0),
-              n, *p1,
-              p1->template promotedModuleStaticFnUndefined_rect<P>(f, f0));
+    return node(
+        *p0, p0->template promotedModuleStaticFnUndefined_rect<P>(leaf, node),
+        n, *p1,
+        p1->template promotedModuleStaticFnUndefined_rect<P>(leaf, node));
   }
 
   template <typename P, typename F>
-  P promotedModuleStaticFnUndefined_rec(P f, F &&f0) const {
-    return this->template promotedModuleStaticFnUndefined_rect<P>(std::move(f),
-                                                                  f0);
+  P promotedModuleStaticFnUndefined_rec(P leaf, F &&node) const {
+    return this->template promotedModuleStaticFnUndefined_rect<P>(
+        std::move(leaf), node);
   }
 
   Nat size() const {

@@ -24,15 +24,15 @@ struct NameClashCtorField {
       return a + b;
     }
 
-    template <typename P, typename F> P clash1_rec(F &&f) const {
-      return this->template clash1_rect<P>(f);
+    template <typename P, typename F> P clash1_rec(F &&c1) const {
+      return this->template clash1_rect<P>(c1);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
-    P clash1_rect(F &&f) const {
+    P clash1_rect(F &&c1) const {
       const auto &[d_a0, d_a1] = *this;
-      return f(d_a0, d_a1);
+      return c1(d_a0, d_a1);
     }
   };
 
@@ -82,20 +82,20 @@ struct NameClashCtorField {
     }
 
     template <typename P, typename F, typename G>
-    P clash2_rec(F &&f, G &&f0) const {
-      return this->template clash2_rect<P>(f, f0);
+    P clash2_rec(F &&c2a, G &&c2b) const {
+      return this->template clash2_rect<P>(c2a, c2b);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P clash2_rect(F &&f, G &&f0) const {
+    P clash2_rect(F &&c2a, G &&c2b) const {
       if (std::holds_alternative<C2a>(this->v())) {
         const auto &[v] = std::get<C2a>(this->v());
-        return f(v);
+        return c2a(v);
       } else {
         const auto &[result] = std::get<C2b>(this->v());
-        return f0(result);
+        return c2b(result);
       }
     }
   };
@@ -117,15 +117,15 @@ struct NameClashCtorField {
       return pair_ind::mkpair(b, a);
     }
 
-    template <typename P, typename F> P pair_ind_rec(F &&f) const {
-      return this->template pair_ind_rect<P>(f);
+    template <typename P, typename F> P pair_ind_rec(F &&mkPair) const {
+      return this->template pair_ind_rect<P>(mkPair);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
-    P pair_ind_rect(F &&f) const {
+    P pair_ind_rect(F &&mkPair) const {
       const auto &[n, n0] = *this;
-      return f(n, n0);
+      return mkPair(n, n0);
     }
   };
 
@@ -174,16 +174,16 @@ struct NameClashCtorField {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const pair_ind &>
-  static P box_rect(F &&f, P f0, const box &b) {
+  static P box_rect(F &&box0, P emptyBox, const box &b) {
     if (std::holds_alternative<box::EmptyBox>(b.v())) {
-      return f0;
+      return emptyBox;
     }
     const auto &[p] = std::get<box::Box0>(b.v());
-    return f(p);
+    return box0(p);
   }
 
   template <typename P, typename F>
-  static P box_rec(F &&f, P f0, const box &b) {
-    return box_rect<P>(f, std::move(f0), b);
+  static P box_rec(F &&box0, P emptyBox, const box &b) {
+    return box_rect<P>(box0, std::move(emptyBox), b);
   }
 };

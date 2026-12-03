@@ -83,14 +83,14 @@ struct RocqBug11114 {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P t_rect(const List<uint64_t> &, F &&f, const t &t0) {
-    const auto &[k] = t0;
-    return f(k);
+  static P t_rect(const List<uint64_t> &, F &&t0, const t &t1) {
+    const auto &[k] = t1;
+    return t0(k);
   }
 
   template <typename P, typename F>
-  static P t_rec(const List<uint64_t> &_x, F &&f, const t &t0) {
-    return t_rect<P>(_x, f, t0);
+  static P t_rec(const List<uint64_t> &_x, F &&t0, const t &t1) {
+    return t_rect<P>(_x, t0, t1);
   }
 
   struct pkg {

@@ -78,11 +78,11 @@ struct MethodInvariantReceiver {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F> P lst_rec(P f, F &&f0) const {
-      return this->template lst_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P lst_rec(P nil, F &&cons) const {
+      return this->template lst_rect<P>(std::move(nil), cons);
     }
 
-    template <typename P, typename F> P lst_rect(P f, F &&f0) const {
+    template <typename P, typename F> P lst_rect(P nil, F &&cons) const {
       const lst *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -105,7 +105,7 @@ struct MethodInvariantReceiver {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Nil>(_self->v())) {
-            _result = f;
+            _result = nil;
           } else {
             const auto &[n, l0] = std::get<Cons>(_self->v());
             _stack.emplace_back(_after_lst_rect{n, l0});
@@ -114,7 +114,7 @@ struct MethodInvariantReceiver {
         } else {
           auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, *l0, std::move(_result));
+          _result = cons(n, *l0, std::move(_result));
         }
       }
       return _result;
@@ -220,13 +220,13 @@ struct MethodInvariantReceiver {
     }
 
     template <typename P, typename F, typename G>
-    P wrap_rec(F &&f, G &&f0) const {
-      return this->template wrap_rect<P>(f, f0);
+    P wrap_rec(F &&w, G &&wW) const {
+      return this->template wrap_rect<P>(w, wW);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const lst &>
-    P wrap_rect(F &&f, G &&f0) const {
+    P wrap_rect(F &&w, G &&wW) const {
       const wrap *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -235,7 +235,7 @@ struct MethodInvariantReceiver {
       };
 
       struct _after_wrap_rect {
-        std::shared_ptr<wrap> w0;
+        std::shared_ptr<wrap> w1;
       };
 
       using _frame = std::variant<_call, _after_wrap_rect>;
@@ -249,16 +249,16 @@ struct MethodInvariantReceiver {
           _stack.pop_back();
           if (std::holds_alternative<W>(_self->v())) {
             const auto &[l] = std::get<W>(_self->v());
-            _result = f(l);
+            _result = w(l);
           } else {
-            const auto &[w0] = std::get<WW>(_self->v());
-            _stack.emplace_back(_after_wrap_rect{w0});
-            _stack.emplace_back(_call{w0.get()});
+            const auto &[w1] = std::get<WW>(_self->v());
+            _stack.emplace_back(_after_wrap_rect{w1});
+            _stack.emplace_back(_call{w1.get()});
           }
         } else {
-          auto [w0] = std::move(std::get<_after_wrap_rect>(_popped));
+          auto [w1] = std::move(std::get<_after_wrap_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*w0, std::move(_result));
+          _result = wW(*w1, std::move(_result));
         }
       }
       return _result;

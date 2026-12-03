@@ -92,14 +92,14 @@ struct DoubleTypename {
 
     template <typename T1, typename T2, typename F>
       requires std::is_invocable_r_v<T2, F &, const typename X::t &, const T1 &>
-    static T2 entry_rect(F &&f, const entry<T1> &e) {
+    static T2 entry_rect(F &&entry0, const entry<T1> &e) {
       const auto &[t0, a] = e;
-      return f(t0, a);
+      return entry0(t0, a);
     }
 
     template <typename T1, typename T2, typename F>
-    static T2 entry_rec(F &&f, const entry<T1> &e) {
-      return entry_rect<T1, T2>(f, e);
+    static T2 entry_rec(F &&entry0, const entry<T1> &e) {
+      return entry_rect<T1, T2>(entry0, e);
     }
 
     template <typename T1>

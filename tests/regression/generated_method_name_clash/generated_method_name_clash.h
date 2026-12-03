@@ -53,20 +53,20 @@ struct GeneratedMethodNameClash {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const bool &>
-  static P token_rect(P f, P f0, F &&f1, const token &t) {
+  static P token_rect(P clone, P v, F &&other, const token &t) {
     if (std::holds_alternative<token::Clone>(t.v())) {
-      return f;
+      return clone;
     } else if (std::holds_alternative<token::V>(t.v())) {
-      return f0;
+      return v;
     } else {
       const auto &[b] = std::get<token::Other>(t.v());
-      return f1(b);
+      return other(b);
     }
   }
 
   template <typename P, typename F>
-  static P token_rec(P f, P f0, F &&f1, const token &t) {
-    return token_rect<P>(std::move(f), std::move(f0), f1, t);
+  static P token_rec(P clone, P v, F &&other, const token &t) {
+    return token_rect<P>(std::move(clone), std::move(v), other, t);
   }
 
   static bool is_clone(const token &t);

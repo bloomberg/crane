@@ -147,14 +147,14 @@ struct InstanceFamilyParam {
 
   template <typename E, typename A, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &>
-  static P box_rect(F &&f, const box<E, A> &b0) {
+  static P box_rect(F &&box0, const box<E, A> &b0) {
     const auto &[a] = b0;
-    return f(a);
+    return box0(a);
   }
 
   template <typename E, typename A, typename P, typename F>
-  static P box_rec(F &&f, const box<E, A> &b0) {
-    return box_rect<E, A, P>(f, b0);
+  static P box_rec(F &&box0, const box<E, A> &b0) {
+    return box_rect<E, A, P>(box0, b0);
   }
 
   template <typename T1> struct Functor_box {

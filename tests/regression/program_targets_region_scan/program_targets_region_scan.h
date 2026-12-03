@@ -167,21 +167,21 @@ struct ProgramTargetsRegionScan {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &>
-  static P instruction_rect(F &&f, G &&f0, P f1, const instruction &i) {
+  static P instruction_rect(F &&jUN, G &&jMS, P nOP, const instruction &i) {
     if (std::holds_alternative<instruction::JUN>(i.v())) {
       const auto &[n] = std::get<instruction::JUN>(i.v());
-      return f(n);
+      return jUN(n);
     } else if (std::holds_alternative<instruction::JMS>(i.v())) {
       const auto &[n] = std::get<instruction::JMS>(i.v());
-      return f0(n);
+      return jMS(n);
     } else {
-      return f1;
+      return nOP;
     }
   }
 
   template <typename P, typename F, typename G>
-  static P instruction_rec(F &&f, G &&f0, P f1, const instruction &i) {
-    return instruction_rect<P>(f, f0, std::move(f1), i);
+  static P instruction_rec(F &&jUN, G &&jMS, P nOP, const instruction &i) {
+    return instruction_rect<P>(jUN, jMS, std::move(nOP), i);
   }
 
   struct layout {

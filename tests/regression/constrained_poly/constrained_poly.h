@@ -59,17 +59,17 @@ struct ConstrainedPoly {
 
   template <typename A, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &>
-  static P UOption_rect(F &&f, P f0, const UOption<A> &u) {
+  static P UOption_rect(F &&uSome, P uNone, const UOption<A> &u) {
     if (std::holds_alternative<typename UOption<A>::UNone>(u.v())) {
-      return f0;
+      return uNone;
     }
     const auto &[a] = std::get<typename UOption<A>::USome>(u.v());
-    return f(a);
+    return uSome(a);
   }
 
   template <typename A, typename P, typename F>
-  static P UOption_rec(F &&f, P f0, const UOption<A> &u) {
-    return UOption_rect<A, P>(f, std::move(f0), u);
+  static P UOption_rec(F &&uSome, P uNone, const UOption<A> &u) {
+    return UOption_rect<A, P>(uSome, std::move(uNone), u);
   }
 
   template <typename A, typename B, typename F>

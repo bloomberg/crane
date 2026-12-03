@@ -145,19 +145,19 @@ struct DoxygenDocs {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
-  static P shape_rect(F &&f, G &&f0, const shape &s) {
+  static P shape_rect(F &&circle, G &&rect, const shape &s) {
     if (std::holds_alternative<shape::Circle>(s.v())) {
       const auto &[r] = std::get<shape::Circle>(s.v());
-      return f(r);
+      return circle(r);
     } else {
       const auto &[w, h] = std::get<shape::Rect>(s.v());
-      return f0(w, h);
+      return rect(w, h);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P shape_rec(F &&f, G &&f0, const shape &s) {
-    return shape_rect<P>(f, f0, s);
+  static P shape_rec(F &&circle, G &&rect, const shape &s) {
+    return shape_rect<P>(circle, rect, s);
   }
 
   /// A point in the plane.

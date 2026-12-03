@@ -47,17 +47,17 @@ struct DepMatchUnitFun {
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &,
                                    const crane::fn<uint64_t(uint64_t)> &>
-  static P tg_rect(F &&f, P f0, bool, const tg &t) {
+  static P tg_rect(F &&tF, P tU, bool, const tg &t) {
     if (std::holds_alternative<tg::TU>(t.v())) {
-      return f0;
+      return tU;
     }
     const auto &[n] = std::get<tg::TF>(t.v());
-    return f(n);
+    return tF(n);
   }
 
   template <typename P, typename F>
-  static P tg_rec(F &&f, P f0, bool _x, const tg &t) {
-    return tg_rect<P>(f, std::move(f0), _x, t);
+  static P tg_rec(F &&tF, P tU, bool _x, const tg &t) {
+    return tg_rect<P>(tF, std::move(tU), _x, t);
   }
 
   static uint64_t get(const tg &t, uint64_t x);

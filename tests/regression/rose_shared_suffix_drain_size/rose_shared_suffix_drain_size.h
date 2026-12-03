@@ -144,13 +144,14 @@ struct RoseSharedSuffixDrainSize {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P rose_rect(F &&f, const rose &r) {
+  template <typename P, typename F>
+  static P rose_rect(F &&node, const rose &r) {
     const auto &[n, l] = std::get<rose::Node>(r.v());
-    return f(n, *l);
+    return node(n, *l);
   }
 
-  template <typename P, typename F> static P rose_rec(F &&f, const rose &r) {
-    return rose_rect<P>(f, r);
+  template <typename P, typename F> static P rose_rec(F &&node, const rose &r) {
+    return rose_rect<P>(node, r);
   }
 
   static uint64_t rsize(const rose &t);

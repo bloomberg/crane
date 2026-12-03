@@ -82,15 +82,15 @@ struct TwoLevelMediation {
     // CREATORS
     static w<A> mkw(uint64_t a0, List<A> a1) { return {a0, std::move(a1)}; }
 
-    template <typename T1, typename F> T1 w_rec(F &&f) const {
-      return this->template w_rect<T1>(f);
+    template <typename T1, typename F> T1 w_rec(F &&mkw0) const {
+      return this->template w_rect<T1>(mkw0);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const uint64_t &, const List<A> &>
-    T1 w_rect(F &&f) const {
+    T1 w_rect(F &&mkw0) const {
       const auto &[n, l] = *this;
-      return f(n, l);
+      return mkw0(n, l);
     }
   };
 
@@ -173,13 +173,13 @@ struct TwoLevelMediation {
       return t::node(w<t>::mkw(k, List<t>::cons(*this, List<t>::nil())));
     }
 
-    template <typename P, typename F> P t_rec(F &&f) const {
-      return this->template t_rect<P>(f);
+    template <typename P, typename F> P t_rec(F &&node0) const {
+      return this->template t_rect<P>(node0);
     }
 
-    template <typename P, typename F> P t_rect(F &&f) const {
+    template <typename P, typename F> P t_rect(F &&node0) const {
       const auto &[w0] = std::get<Node>(this->v());
-      return f(*w0);
+      return node0(*w0);
     }
   };
 

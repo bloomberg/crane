@@ -75,14 +75,14 @@ struct LoopifyTmc {
   };
 
   template <typename A, typename P, typename F>
-  static P list_rect(P f, F &&f0, const list<A> &l) {
+  static P list_rect(P nil0, F &&cons0, const list<A> &l) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const list<A> *l;
     };
 
     struct _after_list_rect {
-      A y;
+      A a;
       std::shared_ptr<list<A>> l0;
     };
 
@@ -96,24 +96,24 @@ struct LoopifyTmc {
         const list<A> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
         if (std::holds_alternative<typename list<A>::Nil>(l.v())) {
-          _result = f;
+          _result = nil0;
         } else {
-          const auto &[y, l0] = std::get<typename list<A>::Cons>(l.v());
-          _stack.emplace_back(_after_list_rect{y, l0});
+          const auto &[a, l0] = std::get<typename list<A>::Cons>(l.v());
+          _stack.emplace_back(_after_list_rect{a, l0});
           _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto [y, l0] = std::move(std::get<_after_list_rect>(_popped));
+        auto [a, l0] = std::move(std::get<_after_list_rect>(_popped));
         _stack.pop_back();
-        _result = f0(y, *l0, std::move(_result));
+        _result = cons0(a, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename A, typename P, typename F>
-  static P list_rec(P f, F &&f0, const list<A> &l) {
-    return list_rect<A, P>(std::move(f), f0, l);
+  static P list_rec(P nil0, F &&cons0, const list<A> &l) {
+    return list_rect<A, P>(std::move(nil0), cons0, l);
   }
 
   /// `app l1 l2` appends two lists. Basic TMC pattern: cons head (app tail l2).

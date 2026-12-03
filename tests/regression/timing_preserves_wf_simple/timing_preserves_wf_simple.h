@@ -8,22 +8,22 @@ struct TimingPreservesWfSimple {
   enum class Instr { NOP, ADD, WRM, FIM, JMS };
 
   template <typename P>
-  static P instr_rect(P f, P f0, P f1, P f2, P f3, Instr i) {
+  static P instr_rect(P nOP, P aDD, P wRM, P fIM, P jMS, Instr i) {
     switch (i) {
     case Instr::NOP: {
-      return f;
+      return nOP;
     }
     case Instr::ADD: {
-      return f0;
+      return aDD;
     }
     case Instr::WRM: {
-      return f1;
+      return wRM;
     }
     case Instr::FIM: {
-      return f2;
+      return fIM;
     }
     case Instr::JMS: {
-      return f3;
+      return jMS;
     }
     default:
       std::unreachable();
@@ -31,9 +31,9 @@ struct TimingPreservesWfSimple {
   }
 
   template <typename P>
-  static P instr_rec(P f, P f0, P f1, P f2, P f3, Instr i) {
-    return instr_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                         std::move(f2), std::move(f3), i);
+  static P instr_rec(P nOP, P aDD, P wRM, P fIM, P jMS, Instr i) {
+    return instr_rect<P>(std::move(nOP), std::move(aDD), std::move(wRM),
+                         std::move(fIM), std::move(jMS), i);
   }
 
   struct state {

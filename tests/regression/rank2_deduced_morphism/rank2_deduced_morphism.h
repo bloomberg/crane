@@ -198,14 +198,14 @@ struct Rank2DeducedMorphism {
 
   template <typename A, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &>
-  static P box_rect(F &&f, const box<A> &b) {
+  static P box_rect(F &&box0, const box<A> &b) {
     const auto &[a] = b;
-    return f(a);
+    return box0(a);
   }
 
   template <typename A, typename P, typename F>
-  static P box_rec(F &&f, const box<A> &b) {
-    return box_rect<A, P>(f, b);
+  static P box_rec(F &&box0, const box<A> &b) {
+    return box_rect<A, P>(box0, b);
   }
 
   template <typename X> static X unbox(const box<X> &b) {

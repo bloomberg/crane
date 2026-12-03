@@ -9,24 +9,24 @@
 struct NameClashScrutinee {
   enum class Color { RED, GREEN, BLUE };
 
-  template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
+  template <typename P> static P color_rect(P red, P green, P blue, Color c) {
     switch (c) {
     case Color::RED: {
-      return f;
+      return red;
     }
     case Color::GREEN: {
-      return f0;
+      return green;
     }
     case Color::BLUE: {
-      return f1;
+      return blue;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
-    return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P color_rec(P red, P green, P blue, Color c) {
+    return color_rect<P>(std::move(red), std::move(green), std::move(blue), c);
   }
 
   struct shape {
@@ -131,20 +131,20 @@ struct NameClashScrutinee {
     }
 
     template <typename P, typename F, typename G>
-    P shape_rec(F &&f, G &&f0) const {
-      return this->template shape_rect<P>(f, f0);
+    P shape_rec(F &&circle, G &&square) const {
+      return this->template shape_rect<P>(circle, square);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
-    P shape_rect(F &&f, G &&f0) const {
+    P shape_rect(F &&circle, G &&square) const {
       if (std::holds_alternative<Circle>(this->v())) {
         const auto &[n] = std::get<Circle>(this->v());
-        return f(n);
+        return circle(n);
       } else {
         const auto &[n, n0] = std::get<Square>(this->v());
-        return f0(n, n0);
+        return square(n, n0);
       }
     }
   };
@@ -226,16 +226,16 @@ struct NameClashScrutinee {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const Color &, const shape &>
-  static P wrapper_rect(F &&f, P f0, const wrapper &w) {
+  static P wrapper_rect(F &&wrap, P empty, const wrapper &w) {
     if (std::holds_alternative<wrapper::Empty>(w.v())) {
-      return f0;
+      return empty;
     }
     const auto &[c, s] = std::get<wrapper::Wrap>(w.v());
-    return f(c, s);
+    return wrap(c, s);
   }
 
   template <typename P, typename F>
-  static P wrapper_rec(F &&f, P f0, const wrapper &w) {
-    return wrapper_rect<P>(f, std::move(f0), w);
+  static P wrapper_rec(F &&wrap, P empty, const wrapper &w) {
+    return wrapper_rect<P>(wrap, std::move(empty), w);
   }
 };

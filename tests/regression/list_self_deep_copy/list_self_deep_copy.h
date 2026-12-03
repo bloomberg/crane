@@ -152,17 +152,17 @@ struct ListSelfDeepCopy {
   };
 
   template <typename P, typename F>
-  static P chain_rect(P f, F &&f0, const chain &c) {
+  static P chain_rect(P stop, F &&link, const chain &c) {
     if (std::holds_alternative<chain::Stop>(c.v())) {
-      return f;
+      return stop;
     }
     const auto &[l] = std::get<chain::Link>(c.v());
-    return f0(*l);
+    return link(*l);
   }
 
   template <typename P, typename F>
-  static P chain_rec(P f, F &&f0, const chain &c) {
-    return chain_rect<P>(std::move(f), f0, c);
+  static P chain_rec(P stop, F &&link, const chain &c) {
+    return chain_rect<P>(std::move(stop), link, c);
   }
 
   static std::pair<chain, chain> dup_chain(const chain &c);

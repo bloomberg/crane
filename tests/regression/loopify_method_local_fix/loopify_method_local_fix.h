@@ -75,7 +75,7 @@ struct LoopifyMethodLocalFix {
       // ACCESSORS
       const variant_t &v() const { return v_; }
 
-      template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+      template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
         const tree *_self = this;
 
         // _stack holds the calls still to run and the work left after each.
@@ -98,7 +98,7 @@ struct LoopifyMethodLocalFix {
             auto [_self] = std::move(std::get<_call>(_popped));
             _stack.pop_back();
             if (std::holds_alternative<Leaf>(_self->v())) {
-              _result = f;
+              _result = leaf;
             } else {
               const auto &[t0, n] = std::get<Node>(_self->v());
               _stack.emplace_back(_after_tree_rect{t0, n});
@@ -107,14 +107,14 @@ struct LoopifyMethodLocalFix {
           } else {
             auto [t0, n] = std::move(std::get<_after_tree_rect>(_popped));
             _stack.pop_back();
-            _result = f0(*t0, std::move(_result), n);
+            _result = node(*t0, std::move(_result), n);
           }
         }
         return _result;
       }
 
-      template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-        return this->template tree_rect<P>(std::move(f), f0);
+      template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+        return this->template tree_rect<P>(std::move(leaf), node);
       }
 
       uint64_t drain(uint64_t n) const {

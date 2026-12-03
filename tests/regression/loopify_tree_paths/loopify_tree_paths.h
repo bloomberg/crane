@@ -466,11 +466,11 @@ struct LoopifyTreePaths {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -502,7 +502,7 @@ struct LoopifyTreePaths {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -522,7 +522,7 @@ struct LoopifyTreePaths {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -714,13 +714,13 @@ struct LoopifyTreePaths {
     }
 
     template <typename P, typename F, typename G>
-    P bool_tree_rec(F &&f, G &&f0) const {
-      return this->template bool_tree_rect<P>(f, f0);
+    P bool_tree_rec(F &&bLeaf, G &&bNode) const {
+      return this->template bool_tree_rect<P>(bLeaf, bNode);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P bool_tree_rect(F &&f, G &&f0) const {
+    P bool_tree_rect(F &&bLeaf, G &&bNode) const {
       const bool_tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -751,7 +751,7 @@ struct LoopifyTreePaths {
           _stack.pop_back();
           if (std::holds_alternative<BLeaf>(_self->v())) {
             const auto &[n] = std::get<BLeaf>(_self->v());
-            _result = f(n);
+            _result = bLeaf(n);
           } else {
             const auto &[b0, b1] = std::get<BNode>(_self->v());
             _stack.emplace_back(_after_first_bool_tree_rect{b0, b1.get()});
@@ -771,8 +771,8 @@ struct LoopifyTreePaths {
           auto [b0, _, bool_tree_rect_result] =
               std::move(std::get<_after_second_bool_tree_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f0(*b0, std::move(bool_tree_rect_result), b1, std::move(_result));
+          _result = bNode(*b0, std::move(bool_tree_rect_result), b1,
+                          std::move(_result));
         }
       }
       return _result;

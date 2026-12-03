@@ -151,17 +151,18 @@ struct BinomialHeap {
   };
 
   template <typename P, typename F>
-  static P tree_rect(F &&f, P f0, const tree &t) {
+  static P tree_rect(F &&node, P leaf, const tree &t) {
     if (std::holds_alternative<tree::Leaf>(t.v())) {
-      return f0;
+      return leaf;
     }
     const auto &[k, t0, t1] = std::get<tree::Node>(t.v());
-    return f(k, *t0, tree_rect<P>(f, f0, *t0), *t1, tree_rect<P>(f, f0, *t1));
+    return node(k, *t0, tree_rect<P>(node, leaf, *t0), *t1,
+                tree_rect<P>(node, leaf, *t1));
   }
 
   template <typename P, typename F>
-  static P tree_rec(F &&f, P f0, const tree &t) {
-    return tree_rect<P>(f, std::move(f0), t);
+  static P tree_rec(F &&node, P leaf, const tree &t) {
+    return tree_rect<P>(node, std::move(leaf), t);
   }
 
   using priqueue = List<tree>;

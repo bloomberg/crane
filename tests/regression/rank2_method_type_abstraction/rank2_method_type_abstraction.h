@@ -26,11 +26,11 @@ struct Rank2MethodTypeAbstraction {
     // CREATORS
     static pt<A> pl() { return {}; }
 
-    template <typename T1> T1 pt_rec(T1 f) const {
-      return this->template pt_rect<T1>(std::move(f));
+    template <typename T1> T1 pt_rec(T1 pL) const {
+      return this->template pt_rect<T1>(std::move(pL));
     }
 
-    template <typename T1> T1 pt_rect(T1 f) const { return f; }
+    template <typename T1> T1 pt_rect(T1 pL) const { return pL; }
   };
 
   template <typename A> struct box {
@@ -73,15 +73,15 @@ struct Rank2MethodTypeAbstraction {
       return std::make_optional<A>(x);
     }
 
-    template <typename T1, typename F> T1 box_rec(F &&f) const {
-      return this->template box_rect<T1>(f);
+    template <typename T1, typename F> T1 box_rec(F &&box0) const {
+      return this->template box_rect<T1>(box0);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &>
-    T1 box_rect(F &&f) const {
+    T1 box_rect(F &&box0) const {
       const auto &[a] = *this;
-      return f(a);
+      return box0(a);
     }
   };
 

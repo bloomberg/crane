@@ -45,19 +45,19 @@ struct ForwardSpecAscii {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &>
-  static P node_rect(F &&f, G &&f0, const node &n) {
+  static P node_rect(F &&aNode, G &&bNode, const node &n) {
     if (std::holds_alternative<node::ANode>(n.v())) {
       const auto &[n0] = std::get<node::ANode>(n.v());
-      return f(n0);
+      return aNode(n0);
     } else {
       const auto &[n0] = std::get<node::BNode>(n.v());
-      return f0(n0);
+      return bNode(n0);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P node_rec(F &&f, G &&f0, const node &n) {
-    return node_rect<P>(f, f0, n);
+  static P node_rec(F &&aNode, G &&bNode, const node &n) {
+    return node_rect<P>(aNode, bNode, n);
   }
 
   static uint64_t helper_nat(uint64_t n);

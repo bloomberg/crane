@@ -76,13 +76,13 @@ struct DoubleOptionNest {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P t_rect(F &&f, const t &t0) {
+  template <typename P, typename F> static P t_rect(F &&node0, const t &t0) {
     const auto &[n, o] = std::get<t::Node>(t0.v());
-    return f(n, *o);
+    return node0(n, *o);
   }
 
-  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
-    return t_rect<P>(f, t0);
+  template <typename P, typename F> static P t_rec(F &&node0, const t &t0) {
+    return t_rect<P>(node0, t0);
   }
 
   static t wrap(uint64_t k, const t &acc);

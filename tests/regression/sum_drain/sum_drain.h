@@ -107,13 +107,13 @@ struct SumDrain {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P t_rect(F &&f, const t &t0) {
+  template <typename P, typename F> static P t_rect(F &&n, const t &t0) {
     const auto &[s] = std::get<t::N>(t0.v());
-    return f(*s);
+    return n(*s);
   }
 
-  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
-    return t_rect<P>(f, t0);
+  template <typename P, typename F> static P t_rec(F &&n, const t &t0) {
+    return t_rect<P>(n, t0);
   }
 
   static t build(uint64_t n, t acc);

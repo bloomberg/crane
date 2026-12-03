@@ -134,17 +134,17 @@ struct DependentMatchBranchTypes {
   };
 
   template <typename P, typename F>
-  static P vec_rect(P f, F &&f0, const Nat &, const vec &v) {
+  static P vec_rect(P vnil0, F &&vcons0, const Nat &, const vec &v) {
     if (std::holds_alternative<vec::Vnil>(v.v())) {
-      return f;
+      return vnil0;
     }
-    const auto &[n, n0, v0] = std::get<vec::Vcons>(v.v());
-    return f0(n, n0, *v0, vec_rect<P>(std::move(f), f0, n, *v0));
+    const auto &[n0, n1, v0] = std::get<vec::Vcons>(v.v());
+    return vcons0(n0, n1, *v0, vec_rect<P>(std::move(vnil0), vcons0, n0, *v0));
   }
 
   template <typename P, typename F>
-  static P vec_rec(P f, F &&f0, const Nat &_x, const vec &v) {
-    return vec_rect<P>(std::move(f), f0, _x, v);
+  static P vec_rec(P vnil0, F &&vcons0, const Nat &_x, const vec &v) {
+    return vec_rect<P>(std::move(vnil0), vcons0, _x, v);
   }
 
   static Nat hd(const Nat &_x, const vec &v);

@@ -186,16 +186,16 @@ struct LoopifyOwnedChildPointer {
       return _result;
     }
 
-    template <typename P, typename F> P t_rec(F &&f, P f0) const {
-      return this->template t_rect<P>(f, std::move(f0));
+    template <typename P, typename F> P t_rec(F &&n, P e) const {
+      return this->template t_rect<P>(n, std::move(e));
     }
 
-    template <typename P, typename F> P t_rect(F &&f, P f0) const {
+    template <typename P, typename F> P t_rect(F &&n, P e) const {
       if (crane::holds_alternative<E>(this->v())) {
-        return f0;
+        return e;
       }
-      const auto &[n, p] = crane::get<N>(this->v());
-      return f(n, *p);
+      const auto &[n0, p] = crane::get<N>(this->v());
+      return n(n0, *p);
     }
   };
 
@@ -218,16 +218,16 @@ struct LoopifyOwnedChildPointer {
       return f(k);
     }
 
-    template <typename P, typename F> P reader_rec(F &&f) const {
-      return this->template reader_rect<P>(f);
+    template <typename P, typename F> P reader_rec(F &&reader0) const {
+      return this->template reader_rect<P>(reader0);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P reader_rect(F &&f) const {
+    P reader_rect(F &&reader0) const {
       const auto &[n] = *this;
-      return f(n);
+      return reader0(n);
     }
   };
 
@@ -378,11 +378,11 @@ struct LoopifyOwnedChildPointer {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf0, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf0), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf0, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -414,7 +414,7 @@ struct LoopifyOwnedChildPointer {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
           if (crane::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf0;
           } else {
             const auto &[t2, n, t3] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t2, n, t3.get()});
@@ -434,7 +434,7 @@ struct LoopifyOwnedChildPointer {
               std::move(crane::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t2, std::move(tree_rect_result), n, t3, std::move(_result));
+              node(*t2, std::move(tree_rect_result), n, t3, std::move(_result));
         }
       }
       return _result;

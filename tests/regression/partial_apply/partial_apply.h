@@ -137,14 +137,14 @@ struct PartialApply {
 
   template <typename A, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &, const A &>
-  static P tagged_rect(F &&f, const tagged<A> &t) {
+  static P tagged_rect(F &&tag, const tagged<A> &t) {
     const auto &[n, a] = t;
-    return f(n, a);
+    return tag(n, a);
   }
 
   template <typename A, typename P, typename F>
-  static P tagged_rec(F &&f, const tagged<A> &t) {
-    return tagged_rect<A, P>(f, t);
+  static P tagged_rec(F &&tag, const tagged<A> &t) {
+    return tagged_rect<A, P>(tag, t);
   }
 
   static List<tagged<bool>> tag_with(uint64_t n, const List<bool> &l);

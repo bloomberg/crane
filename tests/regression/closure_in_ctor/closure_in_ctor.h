@@ -46,17 +46,17 @@ struct ClosureInCtor {
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &,
                                    const crane::fn<uint64_t(uint64_t)> &>
-  static P box_rect(F &&f, P f0, const box &b) {
+  static P box_rect(F &&box0, P empty, const box &b) {
     if (std::holds_alternative<box::Empty>(b.v())) {
-      return f0;
+      return empty;
     }
     const auto &[n] = std::get<box::Box0>(b.v());
-    return f(n);
+    return box0(n);
   }
 
   template <typename P, typename F>
-  static P box_rec(F &&f, P f0, const box &b) {
-    return box_rect<P>(f, std::move(f0), b);
+  static P box_rec(F &&box0, P empty, const box &b) {
+    return box_rect<P>(box0, std::move(empty), b);
   }
 
   /// A local fixpoint captures the function parameter @p n and is stored in

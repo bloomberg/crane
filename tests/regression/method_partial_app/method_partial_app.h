@@ -142,11 +142,11 @@ struct MethodPartialApp {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -178,7 +178,7 @@ struct MethodPartialApp {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = std::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -198,7 +198,7 @@ struct MethodPartialApp {
               std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -231,16 +231,16 @@ struct MethodPartialApp {
       return {std::move(a0)};
     }
 
-    template <typename P, typename F> P box_rec(F &&f) const {
-      return this->template box_rect<P>(f);
+    template <typename P, typename F> P box_rec(F &&box0) const {
+      return this->template box_rect<P>(box0);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &,
                                      const crane::fn<uint64_t(uint64_t)> &>
-    P box_rect(F &&f) const {
+    P box_rect(F &&box0) const {
       const auto &[n] = *this;
-      return f(n);
+      return box0(n);
     }
   };
 

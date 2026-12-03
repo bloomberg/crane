@@ -82,13 +82,14 @@ struct DoubleOppositeWitnessesCase {
   };
 
   template <typename A, typename P>
-  static P Path_rect(const A &, P f, const A &, const Path<A> &) {
-    return f;
+  static P Path_rect(const A &, P path_refl0, const A &, const Path<A> &) {
+    return path_refl0;
   }
 
   template <typename A, typename P>
-  static P Path_rec(const A &_x, P f, const A &_x0, const Path<A> &_x1) {
-    return Path_rect<A, P>(_x, std::move(f), _x0, _x1);
+  static P Path_rec(const A &_x, P path_refl0, const A &_x0,
+                    const Path<A> &_x1) {
+    return Path_rect<A, P>(_x, std::move(path_refl0), _x0, _x1);
   }
 
   template <typename A>

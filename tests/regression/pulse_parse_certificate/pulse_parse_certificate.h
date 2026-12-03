@@ -124,21 +124,23 @@ struct PulseParseCertificateCase {
   static uint64_t pulse_base_from_runs(const List<uint64_t> &rs);
   enum class PulseClass { MARKSHORT, MARKLONG };
 
-  template <typename P> static P PulseClass_rect(P f, P f0, PulseClass p) {
+  template <typename P>
+  static P PulseClass_rect(P markShort, P markLong, PulseClass p) {
     switch (p) {
     case PulseClass::MARKSHORT: {
-      return f;
+      return markShort;
     }
     case PulseClass::MARKLONG: {
-      return f0;
+      return markLong;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P PulseClass_rec(P f, P f0, PulseClass p) {
-    return PulseClass_rect<P>(std::move(f), std::move(f0), p);
+  template <typename P>
+  static P PulseClass_rec(P markShort, P markLong, PulseClass p) {
+    return PulseClass_rect<P>(std::move(markShort), std::move(markLong), p);
   }
 
   static PulseClass classify_run_with_base(uint64_t base, uint64_t n);

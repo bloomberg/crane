@@ -376,13 +376,13 @@ struct LoopifyExprVariants {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P cond_expr_rec(F &&f, G &&f0, H &&f1) const {
-      return this->template cond_expr_rect<P>(f, f0, f1);
+    P cond_expr_rec(F &&lit, G &&add, H &&cond) const {
+      return this->template cond_expr_rect<P>(lit, add, cond);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P cond_expr_rect(F &&f, G &&f0, H &&f1) const {
+    P cond_expr_rect(F &&lit, G &&add, H &&cond) const {
       const cond_expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -436,7 +436,7 @@ struct LoopifyExprVariants {
           _stack.pop_back();
           if (std::holds_alternative<Lit>(_self->v())) {
             const auto &[n] = std::get<Lit>(_self->v());
-            _result = f(n);
+            _result = lit(n);
           } else if (std::holds_alternative<Add>(_self->v())) {
             const auto &[c0, c1] = std::get<Add>(_self->v());
             _stack.emplace_back(_after_first_cond_expr_rect{c0, c1.get()});
@@ -462,8 +462,8 @@ struct LoopifyExprVariants {
           auto [c0, _, cond_expr_rect_result] =
               std::move(std::get<_after_second_cond_expr_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f0(*c0, std::move(cond_expr_rect_result), c1, std::move(_result));
+          _result = add(*c0, std::move(cond_expr_rect_result), c1,
+                        std::move(_result));
         } else if (std::holds_alternative<_after_first_cond_expr_rect_in_Cond>(
                        _popped)) {
           const cond_expr &c2 =
@@ -496,8 +496,8 @@ struct LoopifyExprVariants {
               std::move(std::get<_after_third_cond_expr_rect>(_popped));
           _stack.pop_back();
           _result =
-              f1(*c0, std::move(cond_expr_rect_result_0), c1,
-                 std::move(cond_expr_rect_result_1), c2, std::move(_result));
+              cond(*c0, std::move(cond_expr_rect_result_0), c1,
+                   std::move(cond_expr_rect_result_1), c2, std::move(_result));
         }
       }
       return _result;
@@ -846,13 +846,13 @@ struct LoopifyExprVariants {
     }
 
     template <typename P, typename F, typename G, typename H, typename I>
-    P arith_expr_rec(F &&f, G &&f0, H &&f1, I &&f2) const {
-      return this->template arith_expr_rect<P>(f, f0, f1, f2);
+    P arith_expr_rec(F &&aNum, G &&aAdd, H &&aMul, I &&aDiv) const {
+      return this->template arith_expr_rect<P>(aNum, aAdd, aMul, aDiv);
     }
 
     template <typename P, typename F, typename G, typename H, typename I>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P arith_expr_rect(F &&f, G &&f0, H &&f1, I &&f2) const {
+    P arith_expr_rect(F &&aNum, G &&aAdd, H &&aMul, I &&aDiv) const {
       const arith_expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -909,7 +909,7 @@ struct LoopifyExprVariants {
           _stack.pop_back();
           if (std::holds_alternative<ANum>(_self->v())) {
             const auto &[n] = std::get<ANum>(_self->v());
-            _result = f(n);
+            _result = aNum(n);
           } else if (std::holds_alternative<AAdd>(_self->v())) {
             const auto &[a0, a1] = std::get<AAdd>(_self->v());
             _stack.emplace_back(_after_first_arith_expr_rect{a0, a1.get()});
@@ -941,8 +941,8 @@ struct LoopifyExprVariants {
           auto [a0, _, arith_expr_rect_result] =
               std::move(std::get<_after_second_arith_expr_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*a0, std::move(arith_expr_rect_result), a1,
-                       std::move(_result));
+          _result = aAdd(*a0, std::move(arith_expr_rect_result), a1,
+                         std::move(_result));
         } else if (std::holds_alternative<_after_first_arith_expr_rect_in_AMul>(
                        _popped)) {
           auto [a0, a1_ptr] = std::move(
@@ -960,8 +960,8 @@ struct LoopifyExprVariants {
           auto [a0, _, arith_expr_rect_result] = std::move(
               std::get<_after_second_arith_expr_rect_in_AMul>(_popped));
           _stack.pop_back();
-          _result = f1(*a0, std::move(arith_expr_rect_result), a1,
-                       std::move(_result));
+          _result = aMul(*a0, std::move(arith_expr_rect_result), a1,
+                         std::move(_result));
         } else if (std::holds_alternative<_after_first_arith_expr_rect_in_ADiv>(
                        _popped)) {
           auto [a0, a1_ptr] = std::move(
@@ -977,8 +977,8 @@ struct LoopifyExprVariants {
           auto [a0, _, arith_expr_rect_result] = std::move(
               std::get<_after_second_arith_expr_rect_in_ADiv>(_popped));
           _stack.pop_back();
-          _result = f2(*a0, std::move(arith_expr_rect_result), a1,
-                       std::move(_result));
+          _result = aDiv(*a0, std::move(arith_expr_rect_result), a1,
+                         std::move(_result));
         }
       }
       return _result;
@@ -1561,13 +1561,13 @@ struct LoopifyExprVariants {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P bool_expr_rec(P f, P f0, F &&f1, G &&f2, H &&f3) const {
-      return this->template bool_expr_rect<P>(std::move(f), std::move(f0), f1,
-                                              f2, f3);
+    P bool_expr_rec(P bTrue, P bFalse, F &&bAnd, G &&bOr, H &&bNot) const {
+      return this->template bool_expr_rect<P>(
+          std::move(bTrue), std::move(bFalse), bAnd, bOr, bNot);
     }
 
     template <typename P, typename F, typename G, typename H>
-    P bool_expr_rect(P f, P f0, F &&f1, G &&f2, H &&f3) const {
+    P bool_expr_rect(P bTrue, P bFalse, F &&bAnd, G &&bOr, H &&bNot) const {
       const bool_expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -1614,9 +1614,9 @@ struct LoopifyExprVariants {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<BTrue>(_self->v())) {
-            _result = f;
+            _result = bTrue;
           } else if (std::holds_alternative<BFalse>(_self->v())) {
-            _result = f0;
+            _result = bFalse;
           } else if (std::holds_alternative<BAnd>(_self->v())) {
             const auto &[b0, b1] = std::get<BAnd>(_self->v());
             _stack.emplace_back(_after_first_bool_expr_rect{b0, b1.get()});
@@ -1646,8 +1646,8 @@ struct LoopifyExprVariants {
           auto [b0, _, bool_expr_rect_result] =
               std::move(std::get<_after_second_bool_expr_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f1(*b0, std::move(bool_expr_rect_result), b1, std::move(_result));
+          _result = bAnd(*b0, std::move(bool_expr_rect_result), b1,
+                         std::move(_result));
         } else if (std::holds_alternative<_after_first_bool_expr_rect_in_BOr>(
                        _popped)) {
           auto [b0, b1_ptr] =
@@ -1664,12 +1664,12 @@ struct LoopifyExprVariants {
           auto [b0, _, bool_expr_rect_result] =
               std::move(std::get<_after_second_bool_expr_rect_in_BOr>(_popped));
           _stack.pop_back();
-          _result =
-              f2(*b0, std::move(bool_expr_rect_result), b1, std::move(_result));
+          _result = bOr(*b0, std::move(bool_expr_rect_result), b1,
+                        std::move(_result));
         } else {
           auto [b0] = std::move(std::get<_after_bool_expr_rect>(_popped));
           _stack.pop_back();
-          _result = f3(*b0, std::move(_result));
+          _result = bNot(*b0, std::move(_result));
         }
       }
       return _result;
@@ -1913,13 +1913,14 @@ struct LoopifyExprVariants {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P list_expr_rec(P f, F &&f0, G &&f1, H &&f2) const {
-      return this->template list_expr_rect<P>(std::move(f), f0, f1, f2);
+    P list_expr_rec(P lNil, F &&lCons, G &&lAppend, H &&lReplicate) const {
+      return this->template list_expr_rect<P>(std::move(lNil), lCons, lAppend,
+                                              lReplicate);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, H &, const uint64_t &, const uint64_t &>
-    P list_expr_rect(P f, F &&f0, G &&f1, H &&f2) const {
+    P list_expr_rect(P lNil, F &&lCons, G &&lAppend, H &&lReplicate) const {
       const list_expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -1955,7 +1956,7 @@ struct LoopifyExprVariants {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<LNil>(_self->v())) {
-            _result = f;
+            _result = lNil;
           } else if (std::holds_alternative<LCons>(_self->v())) {
             const auto &[n, l0] = std::get<LCons>(_self->v());
             _stack.emplace_back(_after_list_expr_rect{n, l0});
@@ -1966,12 +1967,12 @@ struct LoopifyExprVariants {
             _stack.emplace_back(_call{l0.get()});
           } else {
             const auto &[n, n0] = std::get<LReplicate>(_self->v());
-            _result = f2(n, n0);
+            _result = lReplicate(n, n0);
           }
         } else if (std::holds_alternative<_after_list_expr_rect>(_popped)) {
           auto [n, l0] = std::move(std::get<_after_list_expr_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, *l0, std::move(_result));
+          _result = lCons(n, *l0, std::move(_result));
         } else if (std::holds_alternative<_after_first_list_expr_rect>(_popped)) {
           auto [l0, l1_ptr] =
               std::move(std::get<_after_first_list_expr_rect>(_popped));
@@ -1986,8 +1987,8 @@ struct LoopifyExprVariants {
           auto [l0, _, list_expr_rect_result] =
               std::move(std::get<_after_second_list_expr_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f1(*l0, std::move(list_expr_rect_result), l1, std::move(_result));
+          _result = lAppend(*l0, std::move(list_expr_rect_result), l1,
+                            std::move(_result));
         }
       }
       return _result;

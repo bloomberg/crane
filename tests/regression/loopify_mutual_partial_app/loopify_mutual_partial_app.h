@@ -470,7 +470,7 @@ struct LoopifyMutualPartialApp {
             typename I>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const U &>
-  static P e_rect(F &&f, G &&f0, H &&f1, I &&f2, const e<U> &e0) {
+  static P e_rect(F &&leaf, G &&tag, H &&add, I &&meta, const e<U> &e0) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const e<U> *e0;
@@ -499,17 +499,17 @@ struct LoopifyMutualPartialApp {
         _stack.pop_back();
         if (std::holds_alternative<typename e<U>::Leaf>(e0.v())) {
           const auto &[n] = std::get<typename e<U>::Leaf>(e0.v());
-          _result = f(n);
+          _result = leaf(n);
         } else if (std::holds_alternative<typename e<U>::Tag>(e0.v())) {
           const auto &[u] = std::get<typename e<U>::Tag>(e0.v());
-          _result = f0(u);
+          _result = tag(u);
         } else if (std::holds_alternative<typename e<U>::Add>(e0.v())) {
           const auto &[a, b] = std::get<typename e<U>::Add>(e0.v());
           _stack.emplace_back(_after_first_e_rect{a, b.get()});
           _stack.emplace_back(_call{a.get()});
         } else {
           const auto &[m] = std::get<typename e<U>::Meta>(e0.v());
-          _result = f2(*m);
+          _result = meta(*m);
         }
       } else if (std::holds_alternative<_after_first_e_rect>(_popped)) {
         const e<U> &b = *std::get<_after_first_e_rect>(_popped).b;
@@ -523,7 +523,7 @@ struct LoopifyMutualPartialApp {
         auto [a, _, e_rect_result] =
             std::move(std::get<_after_second_e_rect>(_popped));
         _stack.pop_back();
-        _result = f1(*a, std::move(e_rect_result), b, std::move(_result));
+        _result = add(*a, std::move(e_rect_result), b, std::move(_result));
       }
     }
     return _result;
@@ -531,12 +531,12 @@ struct LoopifyMutualPartialApp {
 
   template <typename U, typename P, typename F, typename G, typename H,
             typename I>
-  static P e_rec(F &&f, G &&f0, H &&f1, I &&f2, const e<U> &e0) {
-    return e_rect<U, P>(f, f0, f1, f2, e0);
+  static P e_rec(F &&leaf, G &&tag, H &&add, I &&meta, const e<U> &e0) {
+    return e_rect<U, P>(leaf, tag, add, meta, e0);
   }
 
   template <typename U, typename P, typename F, typename G, typename H>
-  static P md_rect(P f, F &&f0, G &&f1, H &&f2, const md<U> &m) {
+  static P md_rect(P mNull, F &&mConst, G &&mNode, H &&mPair, const md<U> &m) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const md<U> *m;
@@ -564,13 +564,13 @@ struct LoopifyMutualPartialApp {
         const md<U> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
         if (std::holds_alternative<typename md<U>::MNull>(m.v())) {
-          _result = f;
+          _result = mNull;
         } else if (std::holds_alternative<typename md<U>::MConst>(m.v())) {
           const auto &[u, x] = std::get<typename md<U>::MConst>(m.v());
-          _result = f0(u, *x);
+          _result = mConst(u, *x);
         } else if (std::holds_alternative<typename md<U>::MNode>(m.v())) {
           const auto &[l] = std::get<typename md<U>::MNode>(m.v());
-          _result = f1(*l);
+          _result = mNode(*l);
         } else {
           const auto &[a, b] = std::get<typename md<U>::MPair>(m.v());
           _stack.emplace_back(_after_first_md_rect{a, b.get()});
@@ -588,15 +588,15 @@ struct LoopifyMutualPartialApp {
         auto [a, _, md_rect_result] =
             std::move(std::get<_after_second_md_rect>(_popped));
         _stack.pop_back();
-        _result = f2(*a, std::move(md_rect_result), b, std::move(_result));
+        _result = mPair(*a, std::move(md_rect_result), b, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename U, typename P, typename F, typename G, typename H>
-  static P md_rec(P f, F &&f0, G &&f1, H &&f2, const md<U> &m) {
-    return md_rect<U, P>(std::move(f), f0, f1, f2, m);
+  static P md_rec(P mNull, F &&mConst, G &&mNode, H &&mPair, const md<U> &m) {
+    return md_rect<U, P>(std::move(mNull), mConst, mNode, mPair, m);
   }
 
   template <typename EndoI, typename U, typename V, typename F>

@@ -217,11 +217,12 @@ struct EncodeOps {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P instruction1_rec(P f, P f0, P f1, F &&f2, G &&f3, H &&f4, P f5, P f6,
-                       P f7, P f8, P f9) const {
+    P instruction1_rec(P cLB, P cMC, P dAA, F &&fIM, G &&jUN, H &&lDM1, P nOP1,
+                       P rDM, P tCS, P wPM, P wR0) const {
       return this->template instruction1_rect<P>(
-          std::move(f), std::move(f0), std::move(f1), f2, f3, f4, std::move(f5),
-          std::move(f6), std::move(f7), std::move(f8), std::move(f9));
+          std::move(cLB), std::move(cMC), std::move(dAA), fIM, jUN, lDM1,
+          std::move(nOP1), std::move(rDM), std::move(tCS), std::move(wPM),
+          std::move(wR0));
     }
 
     template <typename P, typename F, typename G, typename H>
@@ -229,33 +230,33 @@ struct EncodeOps {
                                      const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &> &&
                std::is_invocable_r_v<P, H &, const uint64_t &>
-    P instruction1_rect(P f, P f0, P f1, F &&f2, G &&f3, H &&f4, P f5, P f6,
-                        P f7, P f8, P f9) const {
+    P instruction1_rect(P cLB, P cMC, P dAA, F &&fIM, G &&jUN, H &&lDM1, P nOP1,
+                        P rDM, P tCS, P wPM, P wR0) const {
       if (std::holds_alternative<CLB>(this->v())) {
-        return f;
+        return cLB;
       } else if (std::holds_alternative<CMC>(this->v())) {
-        return f0;
+        return cMC;
       } else if (std::holds_alternative<DAA>(this->v())) {
-        return f1;
+        return dAA;
       } else if (std::holds_alternative<FIM>(this->v())) {
         const auto &[n, n0] = std::get<FIM>(this->v());
-        return f2(n, n0);
+        return fIM(n, n0);
       } else if (std::holds_alternative<JUN>(this->v())) {
         const auto &[n] = std::get<JUN>(this->v());
-        return f3(n);
+        return jUN(n);
       } else if (std::holds_alternative<LDM1>(this->v())) {
         const auto &[n] = std::get<LDM1>(this->v());
-        return f4(n);
+        return lDM1(n);
       } else if (std::holds_alternative<NOP1>(this->v())) {
-        return f5;
+        return nOP1;
       } else if (std::holds_alternative<RDM>(this->v())) {
-        return f6;
+        return rDM;
       } else if (std::holds_alternative<TCS>(this->v())) {
-        return f7;
+        return tCS;
       } else if (std::holds_alternative<WPM>(this->v())) {
-        return f8;
+        return wPM;
       } else {
-        return f9;
+        return wR0;
       }
     }
   };
@@ -314,18 +315,19 @@ struct EncodeOps {
       return std::make_pair(UINT64_C(13), n % 16);
     }
 
-    template <typename P, typename F> P instruction2_rec(P f, F &&f0) const {
-      return this->template instruction2_rect<P>(std::move(f), f0);
+    template <typename P, typename F>
+    P instruction2_rec(P nOP2, F &&lDM2) const {
+      return this->template instruction2_rect<P>(std::move(nOP2), lDM2);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P instruction2_rect(P f, F &&f0) const {
+    P instruction2_rect(P nOP2, F &&lDM2) const {
       if (std::holds_alternative<NOP2>(this->v())) {
-        return f;
+        return nOP2;
       }
       const auto &[n] = std::get<LDM2>(this->v());
-      return f0(n);
+      return lDM2(n);
     }
   };
 
@@ -376,18 +378,19 @@ struct EncodeOps {
       return std::make_pair(208 + n % 16, UINT64_C(0));
     }
 
-    template <typename P, typename F> P instruction3_rec(P f, F &&f0) const {
-      return this->template instruction3_rect<P>(std::move(f), f0);
+    template <typename P, typename F>
+    P instruction3_rec(P nOP3, F &&lDM3) const {
+      return this->template instruction3_rect<P>(std::move(nOP3), lDM3);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P instruction3_rect(P f, F &&f0) const {
+    P instruction3_rect(P nOP3, F &&lDM3) const {
       if (std::holds_alternative<NOP3>(this->v())) {
-        return f;
+        return nOP3;
       }
       const auto &[n] = std::get<LDM3>(this->v());
-      return f0(n);
+      return lDM3(n);
     }
   };
 

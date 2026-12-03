@@ -647,97 +647,105 @@ struct LargeMutual {
   };
 
   template <typename P, typename F, typename G, typename H, typename I>
-  static P stmt_rect(F &&f, G &&f0, H &&f1, I &&f2, P f3, const stmt &s) {
+  static P stmt_rect(F &&sAssign, G &&sSeq, H &&sIf, I &&sWhile, P sSkip,
+                     const stmt &s) {
     if (std::holds_alternative<stmt::SAssign>(s.v())) {
       const auto &[n, e] = std::get<stmt::SAssign>(s.v());
-      return f(n, *e);
+      return sAssign(n, *e);
     } else if (std::holds_alternative<stmt::SSeq>(s.v())) {
       const auto &[s0, s1] = std::get<stmt::SSeq>(s.v());
-      return f0(*s0, stmt_rect<P>(f, f0, f1, f2, f3, *s0), *s1,
-                stmt_rect<P>(f, f0, f1, f2, f3, *s1));
+      return sSeq(*s0, stmt_rect<P>(sAssign, sSeq, sIf, sWhile, sSkip, *s0),
+                  *s1, stmt_rect<P>(sAssign, sSeq, sIf, sWhile, sSkip, *s1));
     } else if (std::holds_alternative<stmt::SIf>(s.v())) {
       const auto &[b, s0, s1] = std::get<stmt::SIf>(s.v());
-      return f1(*b, *s0, stmt_rect<P>(f, f0, f1, f2, f3, *s0), *s1,
-                stmt_rect<P>(f, f0, f1, f2, f3, *s1));
+      return sIf(*b, *s0, stmt_rect<P>(sAssign, sSeq, sIf, sWhile, sSkip, *s0),
+                 *s1, stmt_rect<P>(sAssign, sSeq, sIf, sWhile, sSkip, *s1));
     } else if (std::holds_alternative<stmt::SWhile>(s.v())) {
       const auto &[b, s0] = std::get<stmt::SWhile>(s.v());
-      return f2(*b, *s0, stmt_rect<P>(f, f0, f1, f2, std::move(f3), *s0));
+      return sWhile(*b, *s0, stmt_rect<P>(sAssign, sSeq, sIf, sWhile,
+                                          std::move(sSkip), *s0));
     } else {
-      return f3;
+      return sSkip;
     }
   }
 
   template <typename P, typename F, typename G, typename H, typename I>
-  static P stmt_rec(F &&f, G &&f0, H &&f1, I &&f2, P f3, const stmt &s) {
-    return stmt_rect<P>(f, f0, f1, f2, std::move(f3), s);
+  static P stmt_rec(F &&sAssign, G &&sSeq, H &&sIf, I &&sWhile, P sSkip,
+                    const stmt &s) {
+    return stmt_rect<P>(sAssign, sSeq, sIf, sWhile, std::move(sSkip), s);
   }
 
   template <typename P, typename F, typename G, typename H, typename I,
             typename J>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &>
-  static P expr_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, const expr &e) {
+  static P expr_rect(F &&eNum, G &&eVar, H &&eAdd, I &&eMul, J &&eCond,
+                     const expr &e) {
     if (std::holds_alternative<expr::ENum>(e.v())) {
       const auto &[n] = std::get<expr::ENum>(e.v());
-      return f(n);
+      return eNum(n);
     } else if (std::holds_alternative<expr::EVar>(e.v())) {
       const auto &[n] = std::get<expr::EVar>(e.v());
-      return f0(n);
+      return eVar(n);
     } else if (std::holds_alternative<expr::EAdd>(e.v())) {
       const auto &[e0, e1] = std::get<expr::EAdd>(e.v());
-      return f1(*e0, expr_rect<P>(f, f0, f1, f2, f3, *e0), *e1,
-                expr_rect<P>(f, f0, f1, f2, f3, *e1));
+      return eAdd(*e0, expr_rect<P>(eNum, eVar, eAdd, eMul, eCond, *e0), *e1,
+                  expr_rect<P>(eNum, eVar, eAdd, eMul, eCond, *e1));
     } else if (std::holds_alternative<expr::EMul>(e.v())) {
       const auto &[e0, e1] = std::get<expr::EMul>(e.v());
-      return f2(*e0, expr_rect<P>(f, f0, f1, f2, f3, *e0), *e1,
-                expr_rect<P>(f, f0, f1, f2, f3, *e1));
+      return eMul(*e0, expr_rect<P>(eNum, eVar, eAdd, eMul, eCond, *e0), *e1,
+                  expr_rect<P>(eNum, eVar, eAdd, eMul, eCond, *e1));
     } else {
       const auto &[b, e0, e1] = std::get<expr::ECond>(e.v());
-      return f3(*b, *e0, expr_rect<P>(f, f0, f1, f2, f3, *e0), *e1,
-                expr_rect<P>(f, f0, f1, f2, f3, *e1));
+      return eCond(*b, *e0, expr_rect<P>(eNum, eVar, eAdd, eMul, eCond, *e0),
+                   *e1, expr_rect<P>(eNum, eVar, eAdd, eMul, eCond, *e1));
     }
   }
 
   template <typename P, typename F, typename G, typename H, typename I,
             typename J>
-  static P expr_rec(F &&f, G &&f0, H &&f1, I &&f2, J &&f3, const expr &e) {
-    return expr_rect<P>(f, f0, f1, f2, f3, e);
+  static P expr_rec(F &&eNum, G &&eVar, H &&eAdd, I &&eMul, J &&eCond,
+                    const expr &e) {
+    return expr_rect<P>(eNum, eVar, eAdd, eMul, eCond, e);
   }
 
   template <typename P, typename F, typename G, typename H, typename I,
             typename J>
-  static P bexpr_rect(P f, P f0, F &&f1, G &&f2, H &&f3, I &&f4, J &&f5,
-                      const bexpr &b) {
+  static P bexpr_rect(P bTrue, P bFalse, F &&bEq, G &&bLt, H &&bAnd, I &&bOr,
+                      J &&bNot, const bexpr &b) {
     if (std::holds_alternative<bexpr::BTrue>(b.v())) {
-      return f;
+      return bTrue;
     } else if (std::holds_alternative<bexpr::BFalse>(b.v())) {
-      return f0;
+      return bFalse;
     } else if (std::holds_alternative<bexpr::BEq>(b.v())) {
       const auto &[e, e0] = std::get<bexpr::BEq>(b.v());
-      return f1(*e, *e0);
+      return bEq(*e, *e0);
     } else if (std::holds_alternative<bexpr::BLt>(b.v())) {
       const auto &[e, e0] = std::get<bexpr::BLt>(b.v());
-      return f2(*e, *e0);
+      return bLt(*e, *e0);
     } else if (std::holds_alternative<bexpr::BAnd>(b.v())) {
       const auto &[b0, b1] = std::get<bexpr::BAnd>(b.v());
-      return f3(*b0, bexpr_rect<P>(f, f0, f1, f2, f3, f4, f5, *b0), *b1,
-                bexpr_rect<P>(f, f0, f1, f2, f3, f4, f5, *b1));
+      return bAnd(
+          *b0, bexpr_rect<P>(bTrue, bFalse, bEq, bLt, bAnd, bOr, bNot, *b0),
+          *b1, bexpr_rect<P>(bTrue, bFalse, bEq, bLt, bAnd, bOr, bNot, *b1));
     } else if (std::holds_alternative<bexpr::BOr>(b.v())) {
       const auto &[b0, b1] = std::get<bexpr::BOr>(b.v());
-      return f4(*b0, bexpr_rect<P>(f, f0, f1, f2, f3, f4, f5, *b0), *b1,
-                bexpr_rect<P>(f, f0, f1, f2, f3, f4, f5, *b1));
+      return bOr(
+          *b0, bexpr_rect<P>(bTrue, bFalse, bEq, bLt, bAnd, bOr, bNot, *b0),
+          *b1, bexpr_rect<P>(bTrue, bFalse, bEq, bLt, bAnd, bOr, bNot, *b1));
     } else {
       const auto &[b0] = std::get<bexpr::BNot>(b.v());
-      return f5(*b0, bexpr_rect<P>(std::move(f), std::move(f0), f1, f2, f3, f4,
-                                   f5, *b0));
+      return bNot(*b0, bexpr_rect<P>(std::move(bTrue), std::move(bFalse), bEq,
+                                     bLt, bAnd, bOr, bNot, *b0));
     }
   }
 
   template <typename P, typename F, typename G, typename H, typename I,
             typename J>
-  static P bexpr_rec(P f, P f0, F &&f1, G &&f2, H &&f3, I &&f4, J &&f5,
-                     const bexpr &b) {
-    return bexpr_rect<P>(std::move(f), std::move(f0), f1, f2, f3, f4, f5, b);
+  static P bexpr_rec(P bTrue, P bFalse, F &&bEq, G &&bLt, H &&bAnd, I &&bOr,
+                     J &&bNot, const bexpr &b) {
+    return bexpr_rect<P>(std::move(bTrue), std::move(bFalse), bEq, bLt, bAnd,
+                         bOr, bNot, b);
   }
 
   static uint64_t expr_size(const expr &e);

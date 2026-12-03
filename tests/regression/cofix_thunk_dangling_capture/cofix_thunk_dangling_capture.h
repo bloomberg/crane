@@ -242,17 +242,18 @@ struct CofixThunkDanglingCapture {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t0) {
+  static P tree_rect(P leaf, F &&node, const tree &t0) {
     if (std::holds_alternative<tree::Leaf>(t0.v())) {
-      return f;
+      return leaf;
     }
     const auto &[t1, n, t3] = std::get<tree::Node>(t0.v());
-    return f0(*t1, tree_rect<P>(f, f0, *t1), n, *t3, tree_rect<P>(f, f0, *t3));
+    return node(*t1, tree_rect<P>(leaf, node, *t1), n, *t3,
+                tree_rect<P>(leaf, node, *t3));
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t0) {
-    return tree_rect<P>(std::move(f), f0, t0);
+  static P tree_rec(P leaf, F &&node, const tree &t0) {
+    return tree_rect<P>(std::move(leaf), node, t0);
   }
 
   /// Nested local fixpoints, the inner returning the outer's accumulator.

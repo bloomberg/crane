@@ -44,78 +44,78 @@ struct InstanceForwardsDicts {
 
   enum class Tag { A, B };
 
-  template <typename P> static P tag_rect(P f, P f0, Tag t) {
+  template <typename P> static P tag_rect(P a, P b, Tag t) {
     switch (t) {
     case Tag::A: {
-      return f;
+      return a;
     }
     case Tag::B: {
-      return f0;
+      return b;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P tag_rec(P f, P f0, Tag t) {
-    return tag_rect<P>(std::move(f), std::move(f0), t);
+  template <typename P> static P tag_rec(P a, P b, Tag t) {
+    return tag_rect<P>(std::move(a), std::move(b), t);
   }
 
   enum class Op { C, D };
 
-  template <typename P> static P op_rect(P f, P f0, Op o) {
+  template <typename P> static P op_rect(P c, P d, Op o) {
     switch (o) {
     case Op::C: {
-      return f;
+      return c;
     }
     case Op::D: {
-      return f0;
+      return d;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P op_rec(P f, P f0, Op o) {
-    return op_rect<P>(std::move(f), std::move(f0), o);
+  template <typename P> static P op_rec(P c, P d, Op o) {
+    return op_rect<P>(std::move(c), std::move(d), o);
   }
 
   enum class Cmp { E, F };
 
-  template <typename P> static P cmp_rect(P f, P f0, Cmp c) {
+  template <typename P> static P cmp_rect(P e, P f, Cmp c) {
     switch (c) {
     case Cmp::E: {
-      return f;
+      return e;
     }
     case Cmp::F: {
-      return f0;
+      return f;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P cmp_rec(P f, P f0, Cmp c) {
-    return cmp_rect<P>(std::move(f), std::move(f0), c);
+  template <typename P> static P cmp_rec(P e, P f, Cmp c) {
+    return cmp_rect<P>(std::move(e), std::move(f), c);
   }
 
   enum class Flag { G, H };
 
-  template <typename P> static P flag_rect(P f, P f0, Flag f1) {
-    switch (f1) {
+  template <typename P> static P flag_rect(P g, P h, Flag f) {
+    switch (f) {
     case Flag::G: {
-      return f;
+      return g;
     }
     case Flag::H: {
-      return f0;
+      return h;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P flag_rec(P f, P f0, Flag f1) {
-    return flag_rect<P>(std::move(f), std::move(f0), f1);
+  template <typename P> static P flag_rec(P g, P h, Flag f) {
+    return flag_rect<P>(std::move(g), std::move(h), f);
   }
 
   template <typename T> struct exp;
@@ -355,40 +355,40 @@ struct InstanceForwardsDicts {
     requires std::is_invocable_r_v<P, F &, const Tag &, const T &> &&
              std::is_invocable_r_v<P, G &, const Op &, const Cmp &,
                                    const Flag &>
-  static P exp_rect(F &&f, G &&f0, H &&f1, I &&f2, const exp<T> &e) {
+  static P exp_rect(F &&lit, G &&ops, H &&neg, I &&eMeta, const exp<T> &e) {
     if (std::holds_alternative<typename exp<T>::Lit>(e.v())) {
-      const auto &[t, y] = std::get<typename exp<T>::Lit>(e.v());
-      return f(t, y);
+      const auto &[t, t0] = std::get<typename exp<T>::Lit>(e.v());
+      return lit(t, t0);
     } else if (std::holds_alternative<typename exp<T>::Ops>(e.v())) {
-      const auto &[o, c, f3] = std::get<typename exp<T>::Ops>(e.v());
-      return f0(o, c, f3);
+      const auto &[o, c, f] = std::get<typename exp<T>::Ops>(e.v());
+      return ops(o, c, f);
     } else if (std::holds_alternative<typename exp<T>::Neg>(e.v())) {
       const auto &[n, e2] = std::get<typename exp<T>::Neg>(e.v());
-      return f1(n, *e2, exp_rect<T, P>(f, f0, f1, f2, *e2));
+      return neg(n, *e2, exp_rect<T, P>(lit, ops, neg, eMeta, *e2));
     } else {
       const auto &[m] = std::get<typename exp<T>::EMeta>(e.v());
-      return f2(*m);
+      return eMeta(*m);
     }
   }
 
   template <typename T, typename P, typename F, typename G, typename H,
             typename I>
-  static P exp_rec(F &&f, G &&f0, H &&f1, I &&f2, const exp<T> &e) {
-    return exp_rect<T, P>(f, f0, f1, f2, e);
+  static P exp_rec(F &&lit, G &&ops, H &&neg, I &&eMeta, const exp<T> &e) {
+    return exp_rect<T, P>(lit, ops, neg, eMeta, e);
   }
 
   template <typename T, typename P, typename F>
-  static P meta_rect(P f, F &&f0, const meta<T> &m) {
+  static P meta_rect(P mNull, F &&mExp, const meta<T> &m) {
     if (std::holds_alternative<typename meta<T>::MNull>(m.v())) {
-      return f;
+      return mNull;
     }
     const auto &[e] = std::get<typename meta<T>::MExp>(m.v());
-    return f0(*e);
+    return mExp(*e);
   }
 
   template <typename T, typename P, typename F>
-  static P meta_rec(P f, F &&f0, const meta<T> &m) {
-    return meta_rect<T, P>(std::move(f), f0, m);
+  static P meta_rec(P mNull, F &&mExp, const meta<T> &m) {
+    return meta_rect<T, P>(std::move(mNull), mExp, m);
   }
 
   template <typename EndoI, typename EndoI0, typename EndoI1, typename EndoI2,

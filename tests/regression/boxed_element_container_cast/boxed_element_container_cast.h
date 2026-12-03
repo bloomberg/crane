@@ -121,8 +121,8 @@ struct BoxedElementContainerCast {
     const variant_t &v() const { return v_; }
 
     template <typename P, typename F, typename G, typename H>
-    P val_rec(F &&f, G &&f0, P f1, H &&f2) const {
-      return this->template val_rect<P>(f, f0, std::move(f1), f2);
+    P val_rec(F &&vAssoc, G &&vList, P vNull, H &&vStr) const {
+      return this->template val_rect<P>(vAssoc, vList, std::move(vNull), vStr);
     }
 
     template <typename P, typename F, typename G, typename H>
@@ -131,18 +131,18 @@ struct BoxedElementContainerCast {
                std::is_invocable_r_v<P, G &,
                                      const crane::list<crane::box<val>> &> &&
                std::is_invocable_r_v<P, H &, const std::string &>
-    P val_rect(F &&f, G &&f0, P f1, H &&f2) const {
+    P val_rect(F &&vAssoc, G &&vList, P vNull, H &&vStr) const {
       if (std::holds_alternative<VAssoc>(this->v())) {
         const auto &[l] = std::get<VAssoc>(this->v());
-        return f(l);
+        return vAssoc(l);
       } else if (std::holds_alternative<VList>(this->v())) {
         const auto &[l] = std::get<VList>(this->v());
-        return f0(l);
+        return vList(l);
       } else if (std::holds_alternative<VNull>(this->v())) {
-        return f1;
+        return vNull;
       } else {
         const auto &[s] = std::get<VStr>(this->v());
-        return f2(s);
+        return vStr(s);
       }
     }
   };
@@ -152,29 +152,31 @@ struct BoxedElementContainerCast {
     return prs.empty();
   }
 
-  template <typename P> static P terminal_rect(P f) { return f; }
+  template <typename P> static P terminal_rect(P tSTRING) { return tSTRING; }
 
-  template <typename P> static P terminal_rec(P f) {
-    return terminal_rect<P>(std::move(f));
+  template <typename P> static P terminal_rec(P tSTRING) {
+    return terminal_rect<P>(std::move(tSTRING));
   }
 
   enum class Nonterminal { VALUE, OBJ };
 
-  template <typename P> static P nonterminal_rect(P f, P f0, Nonterminal n) {
+  template <typename P>
+  static P nonterminal_rect(P value, P obj, Nonterminal n) {
     switch (n) {
     case Nonterminal::VALUE: {
-      return f;
+      return value;
     }
     case Nonterminal::OBJ: {
-      return f0;
+      return obj;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P nonterminal_rec(P f, P f0, Nonterminal n) {
-    return nonterminal_rect<P>(std::move(f), std::move(f0), n);
+  template <typename P>
+  static P nonterminal_rec(P value, P obj, Nonterminal n) {
+    return nonterminal_rect<P>(std::move(value), std::move(obj), n);
   }
 
   using t_semty = crane::obj;
@@ -212,18 +214,18 @@ struct BoxedElementContainerCast {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F> P symbol_rec(const P &f, F &&f0) const {
-      return this->template symbol_rect<P>(f, f0);
+    template <typename P, typename F> P symbol_rec(const P &t, F &&nT) const {
+      return this->template symbol_rect<P>(t, nT);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const Nonterminal &>
-    P symbol_rect(const P &f, F &&f0) const {
+    P symbol_rect(const P &t, F &&nT) const {
       if (std::holds_alternative<T>(this->v())) {
-        return f;
+        return t;
       }
       const auto &[n] = std::get<NT>(this->v());
-      return f0(n);
+      return nT(n);
     }
   };
 

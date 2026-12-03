@@ -28,21 +28,23 @@
 struct DependentChoiceContinuation {
   enum class MemC { CNEXT_KEY, CFRESH_PROV };
 
-  template <typename P> static P MemC_rect(P f, P f0, MemC m) {
+  template <typename P>
+  static P MemC_rect(P cnext_key0, P cfresh_prov0, MemC m) {
     switch (m) {
     case MemC::CNEXT_KEY: {
-      return f;
+      return cnext_key0;
     }
     case MemC::CFRESH_PROV: {
-      return f0;
+      return cfresh_prov0;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P MemC_rec(P f, P f0, MemC m) {
-    return MemC_rect<P>(std::move(f), std::move(f0), m);
+  template <typename P>
+  static P MemC_rec(P cnext_key0, P cfresh_prov0, MemC m) {
+    return MemC_rect<P>(std::move(cnext_key0), std::move(cfresh_prov0), m);
   }
 
   using memCType = crane::obj;
@@ -106,26 +108,27 @@ struct DependentChoiceContinuation {
   };
 
   template <typename A, typename P>
-  static P MemS_rect(
-      const std::type_identity_t<crane::fn<P(A)>> &f,
-      const std::type_identity_t<crane::fn<
-          P(MemC, crane::fn<MemS<A>(memCType)>, crane::fn<P(memCType)>)>> &f0,
-      const MemS<A> &m) {
+  static P MemS_rect(const std::type_identity_t<crane::fn<P(A)>> &mRet,
+                     const std::type_identity_t<
+                         crane::fn<P(MemC, crane::fn<MemS<A>(memCType)>,
+                                     crane::fn<P(memCType)>)>> &mchoose,
+                     const MemS<A> &m) {
     if (std::holds_alternative<typename MemS<A>::MRet>(m.v())) {
       const auto &[a] = std::get<typename MemS<A>::MRet>(m.v());
-      return f(a);
+      return mRet(a);
     } else {
       const auto &[c, k] = std::get<typename MemS<A>::Mchoose>(m.v());
-      return f0(c, k, [=, f = f, f0 = f0, k = k](memCType m0) {
-        return MemS_rect<A, P>(f, crane_erase_fn<P>(f0),
-                               crane_call_erased(k, std::move(m0)));
-      });
+      return mchoose(
+          c, k, [=, k = k, mRet = mRet, mchoose = mchoose](memCType x) {
+            return MemS_rect<A, P>(mRet, crane_erase_fn<P>(mchoose),
+                                   crane_call_erased(k, std::move(x)));
+          });
     }
   }
 
   template <typename A, typename P, typename F, typename G>
-  static P MemS_rec(F &&f, G &&f0, const MemS<A> &m) {
-    return MemS_rect<A, P>(f, crane_erase_fn<P>(f0), m);
+  static P MemS_rec(F &&mRet, G &&mchoose, const MemS<A> &m) {
+    return MemS_rect<A, P>(mRet, crane_erase_fn<P>(mchoose), m);
   }
 
   template <typename A, typename F> static MemS<A> Mfresh_prov(F &&k) {

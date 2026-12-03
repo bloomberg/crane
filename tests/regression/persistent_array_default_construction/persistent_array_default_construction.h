@@ -58,16 +58,16 @@ struct PersistentArrayDefaultConstruction {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const persistent_array<uint64_t> &>
-  static P t_rect(F &&f, P f0, const t &t0) {
-    if (std::holds_alternative<t::E>(t0.v())) {
-      return f0;
+  static P t_rect(F &&t0, P e, const t &t1) {
+    if (std::holds_alternative<t::E>(t1.v())) {
+      return e;
     }
-    const auto &[a] = std::get<t::T0>(t0.v());
-    return f(a);
+    const auto &[a] = std::get<t::T0>(t1.v());
+    return t0(a);
   }
 
-  template <typename P, typename F> static P t_rec(F &&f, P f0, const t &t0) {
-    return t_rect<P>(f, std::move(f0), t0);
+  template <typename P, typename F> static P t_rec(F &&t0, P e, const t &t1) {
+    return t_rect<P>(t0, std::move(e), t1);
   }
 
   static uint64_t get0(const t &x);

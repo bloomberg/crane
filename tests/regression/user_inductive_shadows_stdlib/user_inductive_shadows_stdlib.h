@@ -16,24 +16,26 @@ struct UserInductiveShadowsStdlib {
   enum class Comparison { LT_, EQ_, GT_ };
 
   template <typename P>
-  static P Comparison_rect(P f, P f0, P f1, Comparison c) {
+  static P Comparison_rect(P lt_0, P eq_0, P gt_0, Comparison c) {
     switch (c) {
     case Comparison::LT_: {
-      return f;
+      return lt_0;
     }
     case Comparison::EQ_: {
-      return f0;
+      return eq_0;
     }
     case Comparison::GT_: {
-      return f1;
+      return gt_0;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P Comparison_rec(P f, P f0, P f1, Comparison c) {
-    return Comparison_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P>
+  static P Comparison_rec(P lt_0, P eq_0, P gt_0, Comparison c) {
+    return Comparison_rect<P>(std::move(lt_0), std::move(eq_0), std::move(gt_0),
+                              c);
   }
 
   static uint64_t mine(Comparison c);

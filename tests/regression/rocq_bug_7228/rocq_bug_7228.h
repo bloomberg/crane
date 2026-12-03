@@ -81,13 +81,14 @@ struct RocqBug7228 {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const crane::obj &>
-  static P data_rect(F &&f, const data &d) {
+  static P data_rect(F &&data0, const data &d) {
     const auto &[t] = d;
-    return crane_any_cast<P>(f(t));
+    return crane_any_cast<P>(data0(t));
   }
 
-  template <typename P, typename F> static P data_rec(F &&f, const data &d) {
-    return data_rect<P>(f, d);
+  template <typename P, typename F>
+  static P data_rec(F &&data0, const data &d) {
+    return data_rect<P>(data0, d);
   }
 
   using t_of = crane::obj;

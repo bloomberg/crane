@@ -90,17 +90,17 @@ struct ImplicitArgs {
   };
 
   template <typename A, typename P, typename F>
-  static P mylist_rect(P f, F &&f0, const mylist<A> &m) {
+  static P mylist_rect(P mynil0, F &&mycons0, const mylist<A> &m) {
     if (std::holds_alternative<typename mylist<A>::Mynil>(m.v())) {
-      return f;
+      return mynil0;
     }
-    const auto &[y, m0] = std::get<typename mylist<A>::Mycons>(m.v());
-    return f0(y, *m0, mylist_rect<A, P>(std::move(f), f0, *m0));
+    const auto &[a, m0] = std::get<typename mylist<A>::Mycons>(m.v());
+    return mycons0(a, *m0, mylist_rect<A, P>(std::move(mynil0), mycons0, *m0));
   }
 
   template <typename A, typename P, typename F>
-  static P mylist_rec(P f, F &&f0, const mylist<A> &m) {
-    return mylist_rect<A, P>(std::move(f), f0, m);
+  static P mylist_rec(P mynil0, F &&mycons0, const mylist<A> &m) {
+    return mylist_rect<A, P>(std::move(mynil0), mycons0, m);
   }
 
   template <typename A> static uint64_t length(const mylist<A> &l) {

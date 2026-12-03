@@ -109,20 +109,20 @@ struct NameClashLetMatch {
     }
 
     template <typename P, typename F, typename G>
-    P either_rec(F &&f, G &&f0) const {
-      return this->template either_rect<P>(f, f0);
+    P either_rec(F &&left, G &&right) const {
+      return this->template either_rect<P>(left, right);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &>
-    P either_rect(F &&f, G &&f0) const {
+    P either_rect(F &&left, G &&right) const {
       if (std::holds_alternative<Left>(this->v())) {
         const auto &[n] = std::get<Left>(this->v());
-        return f(n);
+        return left(n);
       } else {
         const auto &[n] = std::get<Right>(this->v());
-        return f0(n);
+        return right(n);
       }
     }
   };
@@ -156,16 +156,16 @@ struct NameClashLetMatch {
       return a + b + c + from_either;
     }
 
-    template <typename P, typename F> P triple_rec(F &&f) const {
-      return this->template triple_rect<P>(f);
+    template <typename P, typename F> P triple_rec(F &&mkTriple) const {
+      return this->template triple_rect<P>(mkTriple);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &,
                                      const uint64_t &>
-    P triple_rect(F &&f) const {
+    P triple_rect(F &&mkTriple) const {
       const auto &[n, n0, n1] = *this;
-      return f(n, n0, n1);
+      return mkTriple(n, n0, n1);
     }
   };
 

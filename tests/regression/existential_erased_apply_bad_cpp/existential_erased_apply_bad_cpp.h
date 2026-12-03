@@ -133,13 +133,13 @@ struct ExistentialErasedApplyBadCpp {
     }
   };
 
-  template <typename P, typename F> static P dyn_rect(F &&f, const dyn &d) {
+  template <typename P, typename F> static P dyn_rect(F &&dyn0, const dyn &d) {
     const auto &[a, n] = d;
-    return crane_any_cast<P>(f(a, n));
+    return crane_any_cast<P>(dyn0(a, n));
   }
 
-  template <typename P, typename F> static P dyn_rec(F &&f, const dyn &d) {
-    return dyn_rect<P>(f, d);
+  template <typename P, typename F> static P dyn_rec(F &&dyn0, const dyn &d) {
+    return dyn_rect<P>(dyn0, d);
   }
 
   static uint64_t force(const dyn &d);

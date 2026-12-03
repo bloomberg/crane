@@ -417,7 +417,7 @@ struct LoopifySearch {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P btree_rect(F &&f, G &&f0, const btree &b) {
+  static P btree_rect(F &&bLeaf, G &&bNode, const btree &b) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const btree *b;
@@ -446,7 +446,7 @@ struct LoopifySearch {
         _stack.pop_back();
         if (std::holds_alternative<btree::BLeaf>(b.v())) {
           const auto &[n] = std::get<btree::BLeaf>(b.v());
-          _result = f(n);
+          _result = bLeaf(n);
         } else {
           const auto &[b0, b1] = std::get<btree::BNode>(b.v());
           _stack.emplace_back(_after_first_btree_rect{b0, b1.get()});
@@ -464,15 +464,16 @@ struct LoopifySearch {
         auto [b0, _, btree_rect_result] =
             std::move(std::get<_after_second_btree_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*b0, std::move(btree_rect_result), b1, std::move(_result));
+        _result =
+            bNode(*b0, std::move(btree_rect_result), b1, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G>
-  static P btree_rec(F &&f, G &&f0, const btree &b) {
-    return btree_rect<P>(f, f0, b);
+  static P btree_rec(F &&bLeaf, G &&bNode, const btree &b) {
+    return btree_rect<P>(bLeaf, bNode, b);
   }
 
   /// `or_search p t` searches tree with || recursion.

@@ -14,24 +14,28 @@
 namespace Specif {
 struct SigTNotations {};
 
-template <typename A, typename P0, typename F> P0 sig_rect(F &&f, const A &s) {
+template <typename A, typename P0, typename F>
+P0 sig_rect(F &&exist, const A &s) {
   // Precondition: P
   const A &x = s;
-  return f(x);
+  return exist(x);
 }
 
-template <typename A, typename P0, typename F> P0 sig_rec(F &&f, const A &s) {
+template <typename A, typename P0, typename F>
+P0 sig_rec(F &&exist, const A &s) {
   // Precondition: P
-  return sig_rect<A, P0>(f, s);
+  return sig_rect<A, P0>(exist, s);
 }
 
-template <typename A, typename P0, typename F> P0 sig2_rect(F &&f, const A &s) {
+template <typename A, typename P0, typename F>
+P0 sig2_rect(F &&exist2, const A &s) {
   const A &x = s;
-  return f(x);
+  return exist2(x);
 }
 
-template <typename A, typename P0, typename F> P0 sig2_rec(F &&f, const A &s) {
-  return sig2_rect<A, P0>(f, s);
+template <typename A, typename P0, typename F>
+P0 sig2_rec(F &&exist2, const A &s) {
+  return sig2_rect<A, P0>(exist2, s);
 }
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
@@ -68,13 +72,13 @@ template <typename A, typename P> struct SigT {
 
   template <typename T1, typename F>
     requires std::is_invocable_r_v<T1, F &, const A &, const P &>
-  T1 sigT_rect(F &&f) const {
+  T1 sigT_rect(F &&existT0) const {
     const auto &[x, p] = *this;
-    return f(x, p);
+    return existT0(x, p);
   }
 
-  template <typename T1, typename F> T1 sigT_rec(F &&f) const {
-    return this->template sigT_rect<T1>(f);
+  template <typename T1, typename F> T1 sigT_rec(F &&existT0) const {
+    return this->template sigT_rect<T1>(existT0);
   }
 
   A projT1() const {
@@ -176,13 +180,13 @@ template <typename A, typename P, typename Q> struct SigT2 {
 
   template <typename T1, typename F>
     requires std::is_invocable_r_v<T1, F &, const A &, const P &, const Q &>
-  T1 sigT2_rect(F &&f) const {
+  T1 sigT2_rect(F &&existT3) const {
     const auto &[x, p, q] = *this;
-    return f(x, p, q);
+    return existT3(x, p, q);
   }
 
-  template <typename T1, typename F> T1 sigT2_rec(F &&f) const {
-    return this->template sigT2_rect<T1>(f);
+  template <typename T1, typename F> T1 sigT2_rec(F &&existT3) const {
+    return this->template sigT2_rect<T1>(existT3);
   }
 
   /// `sigT2` of a predicate can be projected to a `sigT`.
@@ -386,15 +390,15 @@ R eq_sig2_rec_uncurried(const A &r, const A &f, const R &p) {
   return eq_sig2_rect_uncurried<A, R>(r, f, p);
 }
 
-template <typename P> P sumbool_rect(const P &f, const P &f0, bool s) {
+template <typename P> P sumbool_rect(const P &left, const P &right, bool s) {
   if (s) {
-    return f;
+    return left;
   }
-  return f0;
+  return right;
 }
 
-template <typename P> P sumbool_rec(const P &f, const P &f0, bool s) {
-  return sumbool_rect<P>(f, f0, s);
+template <typename P> P sumbool_rec(const P &left, const P &right, bool s) {
+  return sumbool_rect<P>(left, right, s);
 }
 
 /// `sumor` is an option type equipped with the justification of why it may not
@@ -451,16 +455,17 @@ public:
 
   template <typename T1, typename F>
     requires std::is_invocable_r_v<T1, F &, const A &>
-  T1 sumor_rect(F &&f, const T1 &f0) const {
+  T1 sumor_rect(F &&inleft0, const T1 &inright0) const {
     if (std::holds_alternative<Inright>(this->v())) {
-      return f0;
+      return inright0;
     }
     const auto &[a] = std::get<Inleft>(this->v());
-    return f(a);
+    return inleft0(a);
   }
 
-  template <typename T1, typename F> T1 sumor_rec(F &&f, const T1 &f0) const {
-    return this->template sumor_rect<T1>(f, f0);
+  template <typename T1, typename F>
+  T1 sumor_rec(F &&inleft0, const T1 &inright0) const {
+    return this->template sumor_rect<T1>(inleft0, inright0);
   }
 };
 

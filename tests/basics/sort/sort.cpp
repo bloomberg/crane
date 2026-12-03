@@ -5,21 +5,21 @@ List<uint64_t> Sort::sort_cons_prog(uint64_t a, const List<uint64_t> &,
   if (std::holds_alternative<List<uint64_t>::Nil>(l_.v())) {
     return List<uint64_t>::cons(a, List<uint64_t>::nil());
   }
-  const auto &[y, l] = std::get<List<uint64_t>::Cons>(l_.v());
-  const List<uint64_t> &x = sort_cons_prog(a, *l, *l);
-  bool s0 = a <= y;
+  const auto &[a0, l0] = std::get<List<uint64_t>::Cons>(l_.v());
+  const List<uint64_t> &x = sort_cons_prog(a, *l0, *l0);
+  bool s0 = a <= a0;
   return s0 ? List<uint64_t>::cons(
-                  a, List<uint64_t>::cons(y, crane::shared_child(l)))
-            : List<uint64_t>::cons(y, x);
+                  a, List<uint64_t>::cons(a0, crane::shared_child(l0)))
+            : List<uint64_t>::cons(a0, x);
 }
 
 List<uint64_t> Sort::isort(const List<uint64_t> &l) {
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     return List<uint64_t>::nil();
   }
-  const auto &[y, l0] = std::get<List<uint64_t>::Cons>(l.v());
+  const auto &[a, l0] = std::get<List<uint64_t>::Cons>(l.v());
   const List<uint64_t> &x = isort(*l0);
-  return sort_cons_prog(y, *l0, x);
+  return sort_cons_prog(a, *l0, x);
 }
 
 List<uint64_t> Sort::merge(List<uint64_t> l1, const List<uint64_t> &l2) {

@@ -42,24 +42,24 @@ template <HasTag T> struct RuleMod {
 struct Tags {
   enum class Tag_ { FOO, BAR, BAZ };
 
-  template <typename P> static P Tag_prect(P f, P f0, P f1, Tag_ t) {
+  template <typename P> static P Tag_prect(P foo, P bar, P baz, Tag_ t) {
     switch (t) {
     case Tag_::FOO: {
-      return f;
+      return foo;
     }
     case Tag_::BAR: {
-      return f0;
+      return bar;
     }
     case Tag_::BAZ: {
-      return f1;
+      return baz;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P Tag_prec(P f, P f0, P f1, Tag_ t) {
-    return Tag_prect<P>(std::move(f), std::move(f0), std::move(f1), t);
+  template <typename P> static P Tag_prec(P foo, P bar, P baz, Tag_ t) {
+    return Tag_prect<P>(std::move(foo), std::move(bar), std::move(baz), t);
   }
 
   using Tag = Tag_;

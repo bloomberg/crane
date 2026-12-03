@@ -91,11 +91,13 @@ struct RecRecord {
       return _pending;
     }
 
-    template <typename T1, typename F> T1 rlist_rec(T1 f, F &&f0) const {
-      return this->template rlist_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F>
+    T1 rlist_rec(T1 rnil0, F &&rcons0) const {
+      return this->template rlist_rect<T1>(std::move(rnil0), rcons0);
     }
 
-    template <typename T1, typename F> T1 rlist_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F>
+    T1 rlist_rect(T1 rnil0, F &&rcons0) const {
       const rlist<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -104,7 +106,7 @@ struct RecRecord {
       };
 
       struct _after_rlist_rect {
-        A y;
+        A a;
         std::shared_ptr<rlist<A>> r0;
       };
 
@@ -118,16 +120,16 @@ struct RecRecord {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Rnil>(_self->v())) {
-            _result = f;
+            _result = rnil0;
           } else {
-            const auto &[y, r0] = std::get<Rcons>(_self->v());
-            _stack.emplace_back(_after_rlist_rect{y, r0});
+            const auto &[a, r0] = std::get<Rcons>(_self->v());
+            _stack.emplace_back(_after_rlist_rect{a, r0});
             _stack.emplace_back(_call{r0.get()});
           }
         } else {
-          auto [y, r0] = std::move(std::get<_after_rlist_rect>(_popped));
+          auto [a, r0] = std::move(std::get<_after_rlist_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *r0, std::move(_result));
+          _result = rcons0(a, *r0, std::move(_result));
         }
       }
       return _result;
@@ -216,13 +218,13 @@ struct RecRecord {
       return rn_value0;
     }
 
-    template <typename P, typename F> P RNode_rec(F &&f) const {
-      return this->template RNode_rect<P>(f);
+    template <typename P, typename F> P RNode_rec(F &&mkRNode0) const {
+      return this->template RNode_rect<P>(mkRNode0);
     }
 
-    template <typename P, typename F> P RNode_rect(F &&f) const {
+    template <typename P, typename F> P RNode_rect(F &&mkRNode0) const {
       const auto &[rn_value0, rn_next0] = std::get<MkRNode>(this->v());
-      return f(rn_value0, *rn_next0);
+      return mkRNode0(rn_value0, *rn_next0);
     }
   };
 

@@ -145,21 +145,21 @@ struct Ordered {
   /// parse-a-lot's SLL prediction cache/set comparators.
   enum class T { A, B };
 
-  template <typename P> static P t_rect(P f, P f0, T t0) {
+  template <typename P> static P t_rect(P a, P b, T t0) {
     switch (t0) {
     case T::A: {
-      return f;
+      return a;
     }
     case T::B: {
-      return f0;
+      return b;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P t_rec(P f, P f0, T t0) {
-    return t_rect<P>(std::move(f), std::move(f0), t0);
+  template <typename P> static P t_rec(P a, P b, T t0) {
+    return t_rect<P>(std::move(a), std::move(b), t0);
   }
 
   static Compare<T> compare(T x, T y);

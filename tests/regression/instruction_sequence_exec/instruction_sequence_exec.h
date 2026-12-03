@@ -126,20 +126,22 @@ struct InstructionSequenceExec {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P instruction_rect(P f, P f0, F &&f1, const instruction &i) {
+  static P instruction_rect(P nOP_, P iNC_PC, F &&aDD_ACC,
+                            const instruction &i) {
     if (std::holds_alternative<instruction::NOP_>(i.v())) {
-      return f;
+      return nOP_;
     } else if (std::holds_alternative<instruction::INC_PC>(i.v())) {
-      return f0;
+      return iNC_PC;
     } else {
       const auto &[n] = std::get<instruction::ADD_ACC>(i.v());
-      return f1(n);
+      return aDD_ACC(n);
     }
   }
 
   template <typename P, typename F>
-  static P instruction_rec(P f, P f0, F &&f1, const instruction &i) {
-    return instruction_rect<P>(std::move(f), std::move(f0), f1, i);
+  static P instruction_rec(P nOP_, P iNC_PC, F &&aDD_ACC,
+                           const instruction &i) {
+    return instruction_rect<P>(std::move(nOP_), std::move(iNC_PC), aDD_ACC, i);
   }
 
   static state execute(state s, const instruction &i);

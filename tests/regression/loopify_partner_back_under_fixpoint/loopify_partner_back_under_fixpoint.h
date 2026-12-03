@@ -213,24 +213,25 @@ struct LoopifyPartnerBackUnderFixpoint {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P tree_rect(F &&f, const tree &t) {
+  template <typename P, typename F>
+  static P tree_rect(F &&node, const tree &t) {
     const auto &[n, kids] = std::get<tree::Node>(t.v());
-    return f(n, *kids);
+    return node(n, *kids);
   }
 
-  template <typename P, typename F> static P tree_rec(F &&f, const tree &t) {
-    return tree_rect<P>(f, t);
-  }
-
-  template <typename P, typename F>
-  static P forest_rect(F &&f, const forest &f0) {
-    const auto &[ts] = std::get<forest::Forest0>(f0.v());
-    return f(*ts);
+  template <typename P, typename F> static P tree_rec(F &&node, const tree &t) {
+    return tree_rect<P>(node, t);
   }
 
   template <typename P, typename F>
-  static P forest_rec(F &&f, const forest &f0) {
-    return forest_rect<P>(f, f0);
+  static P forest_rect(F &&forest0, const forest &f) {
+    const auto &[ts] = std::get<forest::Forest0>(f.v());
+    return forest0(*ts);
+  }
+
+  template <typename P, typename F>
+  static P forest_rec(F &&forest0, const forest &f) {
+    return forest_rect<P>(forest0, f);
   }
 
   static uint64_t tree_size(const tree &t);

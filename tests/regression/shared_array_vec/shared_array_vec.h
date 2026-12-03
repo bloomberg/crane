@@ -21,18 +21,18 @@ struct ListDef {
 
 struct SharedArrayVec {
   template <typename X, typename P, typename F>
-  static P vec_rect(P f, F &&f0, const crane::shared_array<X> &v) {
+  static P vec_rect(P vnil, F &&vcons, const crane::shared_array<X> &v) {
     if (v.empty()) {
-      return f;
+      return vnil;
     }
-    const X &y = v.front();
+    const X &x = v.front();
     crane::shared_array<X> v0 = v.drop(1);
-    return f0(y, v0, vec_rect<X, P>(std::move(f), f0, v0));
+    return vcons(x, v0, vec_rect<X, P>(std::move(vnil), vcons, v0));
   }
 
   template <typename X, typename P, typename F>
-  static P vec_rec(P f, F &&f0, const crane::shared_array<X> &v) {
-    return vec_rect<X, P>(std::move(f), f0, v);
+  static P vec_rec(P vnil, F &&vcons, const crane::shared_array<X> &v) {
+    return vec_rect<X, P>(std::move(vnil), vcons, v);
   }
 
   template <typename X>

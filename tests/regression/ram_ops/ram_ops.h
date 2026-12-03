@@ -501,21 +501,21 @@ struct RamOps {
       read_status0(write_status0(sample_nested_bank, 7));
   enum class Item { S_, S_0 };
 
-  template <typename P> static P item_rect(P f, P f0, Item i) {
+  template <typename P> static P item_rect(P s_, P s_0, Item i) {
     switch (i) {
     case Item::S_: {
-      return f;
+      return s_;
     }
     case Item::S_0: {
-      return f0;
+      return s_0;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P item_rec(P f, P f0, Item i) {
-    return item_rect<P>(std::move(f), std::move(f0), i);
+  template <typename P> static P item_rec(P s_, P s_0, Item i) {
+    return item_rect<P>(std::move(s_), std::move(s_0), i);
   }
 
   static uint64_t score(Item x);

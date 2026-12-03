@@ -77,16 +77,18 @@ struct ValueFamilyOverMappedContainer {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P ty_rect(P f, F &&f0, const ty &t) {
+  template <typename P, typename F>
+  static P ty_rect(P tNat, F &&tOpt, const ty &t) {
     if (std::holds_alternative<ty::TNat>(t.v())) {
-      return f;
+      return tNat;
     }
     const auto &[t0] = std::get<ty::TOpt>(t.v());
-    return f0(*t0, ty_rect<P>(std::move(f), f0, *t0));
+    return tOpt(*t0, ty_rect<P>(std::move(tNat), tOpt, *t0));
   }
 
-  template <typename P, typename F> static P ty_rec(P f, F &&f0, const ty &t) {
-    return ty_rect<P>(std::move(f), f0, t);
+  template <typename P, typename F>
+  static P ty_rec(P tNat, F &&tOpt, const ty &t) {
+    return ty_rect<P>(std::move(tNat), tOpt, t);
   }
 
   using den = crane::obj;

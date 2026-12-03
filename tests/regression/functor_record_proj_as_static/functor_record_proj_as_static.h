@@ -1091,18 +1091,18 @@ template <Int I, OrderedType X> struct Raw {
   };
 
   template <typename T1, typename T2, typename F>
-  static T2 tree_rect(T2 f, F &&f0, const tree<T1> &t0) {
+  static T2 tree_rect(T2 leaf, F &&node, const tree<T1> &t0) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(t0.v())) {
-      return f;
+      return leaf;
     }
-    const auto &[t1, k, y, t2, t3] = std::get<typename tree<T1>::Node>(t0.v());
-    return f0(*t1, tree_rect<T1, T2>(f, f0, *t1), k, y, *t2,
-              tree_rect<T1, T2>(f, f0, *t2), t3);
+    const auto &[t1, k, e, t2, t3] = std::get<typename tree<T1>::Node>(t0.v());
+    return node(*t1, tree_rect<T1, T2>(leaf, node, *t1), k, e, *t2,
+                tree_rect<T1, T2>(leaf, node, *t2), t3);
   }
 
   template <typename T1, typename T2, typename F>
-  static T2 tree_rec(T2 f, F &&f0, const tree<T1> &t0) {
-    return tree_rect<T1, T2>(std::move(f), f0, t0);
+  static T2 tree_rec(T2 leaf, F &&node, const tree<T1> &t0) {
+    return tree_rect<T1, T2>(std::move(leaf), node, t0);
   }
 
   template <typename T1> static typename I::t height(const tree<T1> &m) {
@@ -1460,18 +1460,19 @@ template <Int I, OrderedType X> struct Raw {
   };
 
   template <typename T1, typename T2, typename F>
-  static T2 enumeration_rect(T2 f, F &&f0, const enumeration<T1> &e) {
+  static T2 enumeration_rect(T2 end, F &&more, const enumeration<T1> &e) {
     if (std::holds_alternative<typename enumeration<T1>::End>(e.v())) {
-      return f;
+      return end;
     }
     const auto &[k, e0, t0, e1] =
         std::get<typename enumeration<T1>::More>(e.v());
-    return f0(k, e0, t0, *e1, enumeration_rect<T1, T2>(std::move(f), f0, *e1));
+    return more(k, e0, t0, *e1,
+                enumeration_rect<T1, T2>(std::move(end), more, *e1));
   }
 
   template <typename T1, typename T2, typename F>
-  static T2 enumeration_rec(T2 f, F &&f0, const enumeration<T1> &e) {
-    return enumeration_rect<T1, T2>(std::move(f), f0, e);
+  static T2 enumeration_rec(T2 end, F &&more, const enumeration<T1> &e) {
+    return enumeration_rect<T1, T2>(std::move(end), more, e);
   }
 
   /// `cons m e` adds the elements of tree @p m on the head of enumeration @p e.

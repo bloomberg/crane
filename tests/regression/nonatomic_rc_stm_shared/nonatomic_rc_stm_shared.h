@@ -85,17 +85,17 @@ struct NonatomicRcSTMShared {
   };
 
   template <typename P, typename F>
-  static P lst_rect(P f, F &&f0, const lst &l) {
+  static P lst_rect(P nil, F &&cons, const lst &l) {
     if (std::holds_alternative<lst::Nil>(l.v())) {
-      return f;
+      return nil;
     }
     const auto &[n, l0] = std::get<lst::Cons>(l.v());
-    return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
+    return cons(n, *l0, lst_rect<P>(std::move(nil), cons, *l0));
   }
 
   template <typename P, typename F>
-  static P lst_rec(P f, F &&f0, const lst &l) {
-    return lst_rect<P>(std::move(f), f0, l);
+  static P lst_rec(P nil, F &&cons, const lst &l) {
+    return lst_rect<P>(std::move(nil), cons, l);
   }
 
   static uint64_t len(const lst &l);

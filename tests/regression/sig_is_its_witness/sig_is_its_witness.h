@@ -145,16 +145,18 @@ struct SigIsItsWitness {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P rt_rect(P f, F &&f0, const rt &r) {
+  template <typename P, typename F>
+  static P rt_rect(P leaf, F &&node, const rt &r) {
     if (std::holds_alternative<rt::Leaf>(r.v())) {
-      return f;
+      return leaf;
     }
     const auto &[s, n] = std::get<rt::Node>(r.v());
-    return f0(*s, n);
+    return node(*s, n);
   }
 
-  template <typename P, typename F> static P rt_rec(P f, F &&f0, const rt &r) {
-    return rt_rect<P>(std::move(f), f0, r);
+  template <typename P, typename F>
+  static P rt_rec(P leaf, F &&node, const rt &r) {
+    return rt_rect<P>(std::move(leaf), node, r);
   }
 
   static uint64_t rt_sum(const rt &t);

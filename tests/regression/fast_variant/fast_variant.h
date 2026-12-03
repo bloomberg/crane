@@ -354,11 +354,11 @@ struct FastVariant {
       return _result;
     }
 
-    template <typename P, typename F> P tree_rec(P f, F &&f0) const {
-      return this->template tree_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename P, typename F> P tree_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -390,7 +390,7 @@ struct FastVariant {
           auto [_self] = std::move(crane::get<_call>(_popped));
           _stack.pop_back();
           if (crane::holds_alternative<Leaf>(_self->v())) {
-            _result = f;
+            _result = leaf;
           } else {
             const auto &[t0, n, t1] = crane::get<Node>(_self->v());
             _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -410,7 +410,7 @@ struct FastVariant {
               std::move(crane::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -473,22 +473,22 @@ struct FastVariant {
     }
 
     template <typename P, typename F, typename G>
-    P shape_rec(F &&f, G &&f0, P f1) const {
-      return this->template shape_rect<P>(f, f0, std::move(f1));
+    P shape_rec(F &&circle, G &&rect, P empty) const {
+      return this->template shape_rect<P>(circle, rect, std::move(empty));
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
-    P shape_rect(F &&f, G &&f0, P f1) const {
+    P shape_rect(F &&circle, G &&rect, P empty) const {
       if (crane::holds_alternative<Circle>(this->v())) {
         const auto &[n] = crane::get<Circle>(this->v());
-        return f(n);
+        return circle(n);
       } else if (crane::holds_alternative<Rect>(this->v())) {
         const auto &[n, n0] = crane::get<Rect>(this->v());
-        return f0(n, n0);
+        return rect(n, n0);
       } else {
-        return f1;
+        return empty;
       }
     }
   };

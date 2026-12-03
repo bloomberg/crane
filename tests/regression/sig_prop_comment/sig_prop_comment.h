@@ -70,17 +70,17 @@ struct SigSubset {
   };
 
   template <typename P, typename F>
-  static P lst_rect(P f, F &&f0, const lst &l) {
+  static P lst_rect(P nil0, F &&cons0, const lst &l) {
     if (std::holds_alternative<lst::Nil>(l.v())) {
-      return f;
+      return nil0;
     }
     const auto &[n, l0] = std::get<lst::Cons>(l.v());
-    return f0(n, *l0, lst_rect<P>(std::move(f), f0, *l0));
+    return cons0(n, *l0, lst_rect<P>(std::move(nil0), cons0, *l0));
   }
 
   template <typename P, typename F>
-  static P lst_rec(P f, F &&f0, const lst &l) {
-    return lst_rect<P>(std::move(f), f0, l);
+  static P lst_rec(P nil0, F &&cons0, const lst &l) {
+    return lst_rect<P>(std::move(nil0), cons0, l);
   }
 
   static uint64_t head(const lst &p);

@@ -23,44 +23,45 @@ struct LargeEnum {
   };
 
   template <typename P>
-  static P color_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7, P f8,
-                      P f9, P f10, Color c) {
+  static P color_rect(P red, P orange, P yellow, P green, P blue, P indigo,
+                      P violet, P black, P white, P gray, P brown, P pink,
+                      Color c) {
     switch (c) {
     case Color::RED: {
-      return f;
+      return red;
     }
     case Color::ORANGE: {
-      return f0;
+      return orange;
     }
     case Color::YELLOW: {
-      return f1;
+      return yellow;
     }
     case Color::GREEN: {
-      return f2;
+      return green;
     }
     case Color::BLUE: {
-      return f3;
+      return blue;
     }
     case Color::INDIGO: {
-      return f4;
+      return indigo;
     }
     case Color::VIOLET: {
-      return f5;
+      return violet;
     }
     case Color::BLACK: {
-      return f6;
+      return black;
     }
     case Color::WHITE: {
-      return f7;
+      return white;
     }
     case Color::GRAY: {
-      return f8;
+      return gray;
     }
     case Color::BROWN: {
-      return f9;
+      return brown;
     }
     case Color::PINK: {
-      return f10;
+      return pink;
     }
     default:
       std::unreachable();
@@ -68,12 +69,13 @@ struct LargeEnum {
   }
 
   template <typename P>
-  static P color_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7, P f8,
-                     P f9, P f10, Color c) {
-    return color_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                         std::move(f2), std::move(f3), std::move(f4),
-                         std::move(f5), std::move(f6), std::move(f7),
-                         std::move(f8), std::move(f9), std::move(f10), c);
+  static P color_rec(P red, P orange, P yellow, P green, P blue, P indigo,
+                     P violet, P black, P white, P gray, P brown, P pink,
+                     Color c) {
+    return color_rect<P>(std::move(red), std::move(orange), std::move(yellow),
+                         std::move(green), std::move(blue), std::move(indigo),
+                         std::move(violet), std::move(black), std::move(white),
+                         std::move(gray), std::move(brown), std::move(pink), c);
   }
 
   static uint64_t color_to_nat(Color c);
@@ -180,44 +182,46 @@ struct LargeEnum {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &>
-  static P tok_rect(F &&f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7, P f8,
-                    G &&f9, P f10, const tok &t) {
+  static P tok_rect(F &&tNum, P tPlus, P tMinus, P tStar, P tSlash, P tLParen,
+                    P tRParen, P tEq, P tBang, P tSemicolon, G &&tIdent, P tEOF,
+                    const tok &t) {
     if (std::holds_alternative<tok::TNum>(t.v())) {
       const auto &[n] = std::get<tok::TNum>(t.v());
-      return f(n);
+      return tNum(n);
     } else if (std::holds_alternative<tok::TPlus>(t.v())) {
-      return f0;
+      return tPlus;
     } else if (std::holds_alternative<tok::TMinus>(t.v())) {
-      return f1;
+      return tMinus;
     } else if (std::holds_alternative<tok::TStar>(t.v())) {
-      return f2;
+      return tStar;
     } else if (std::holds_alternative<tok::TSlash>(t.v())) {
-      return f3;
+      return tSlash;
     } else if (std::holds_alternative<tok::TLParen>(t.v())) {
-      return f4;
+      return tLParen;
     } else if (std::holds_alternative<tok::TRParen>(t.v())) {
-      return f5;
+      return tRParen;
     } else if (std::holds_alternative<tok::TEq>(t.v())) {
-      return f6;
+      return tEq;
     } else if (std::holds_alternative<tok::TBang>(t.v())) {
-      return f7;
+      return tBang;
     } else if (std::holds_alternative<tok::TSemicolon>(t.v())) {
-      return f8;
+      return tSemicolon;
     } else if (std::holds_alternative<tok::TIdent>(t.v())) {
       const auto &[n] = std::get<tok::TIdent>(t.v());
-      return f9(n);
+      return tIdent(n);
     } else {
-      return f10;
+      return tEOF;
     }
   }
 
   template <typename P, typename F, typename G>
-  static P tok_rec(F &&f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7, P f8,
-                   G &&f9, P f10, const tok &t) {
-    return tok_rect<P>(f, std::move(f0), std::move(f1), std::move(f2),
-                       std::move(f3), std::move(f4), std::move(f5),
-                       std::move(f6), std::move(f7), std::move(f8), f9,
-                       std::move(f10), t);
+  static P tok_rec(F &&tNum, P tPlus, P tMinus, P tStar, P tSlash, P tLParen,
+                   P tRParen, P tEq, P tBang, P tSemicolon, G &&tIdent, P tEOF,
+                   const tok &t) {
+    return tok_rect<P>(tNum, std::move(tPlus), std::move(tMinus),
+                       std::move(tStar), std::move(tSlash), std::move(tLParen),
+                       std::move(tRParen), std::move(tEq), std::move(tBang),
+                       std::move(tSemicolon), tIdent, std::move(tEOF), t);
   }
 
   static uint64_t tok_to_nat(const tok &t);

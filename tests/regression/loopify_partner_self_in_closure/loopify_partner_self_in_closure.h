@@ -303,37 +303,37 @@ struct LoopifyPartnerSelfInClosure {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P e_rect(F &&f, G &&f0, const e &e0) {
+  static P e_rect(F &&leaf, G &&meta, const e &e0) {
     if (std::holds_alternative<e::Leaf>(e0.v())) {
       const auto &[n] = std::get<e::Leaf>(e0.v());
-      return f(n);
+      return leaf(n);
     } else {
       const auto &[m] = std::get<e::Meta>(e0.v());
-      return f0(*m);
+      return meta(*m);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P e_rec(F &&f, G &&f0, const e &e0) {
-    return e_rect<P>(f, f0, e0);
+  static P e_rec(F &&leaf, G &&meta, const e &e0) {
+    return e_rect<P>(leaf, meta, e0);
   }
 
   template <typename P, typename F, typename G>
-  static P md_rect(P f, F &&f0, G &&f1, const md &m) {
+  static P md_rect(P mNil, F &&mNode, G &&mConst, const md &m) {
     if (std::holds_alternative<md::MNil>(m.v())) {
-      return f;
+      return mNil;
     } else if (std::holds_alternative<md::MNode>(m.v())) {
       const auto &[l] = std::get<md::MNode>(m.v());
-      return f0(*l);
+      return mNode(*l);
     } else {
       const auto &[x] = std::get<md::MConst>(m.v());
-      return f1(*x);
+      return mConst(*x);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P md_rec(P f, F &&f0, G &&f1, const md &m) {
-    return md_rect<P>(std::move(f), f0, f1, m);
+  static P md_rec(P mNil, F &&mNode, G &&mConst, const md &m) {
+    return md_rect<P>(std::move(mNil), mNode, mConst, m);
   }
 
   static uint64_t sum_e(const e &x);

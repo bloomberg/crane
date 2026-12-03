@@ -68,11 +68,11 @@ struct MethodifiedMemberNameClash {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F> P other_rec(P f, F &&f0) const {
-      return this->template other_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P other_rec(P o1, F &&o2) const {
+      return this->template other_rect<P>(std::move(o1), o2);
     }
 
-    template <typename P, typename F> P other_rect(P f, F &&f0) const {
+    template <typename P, typename F> P other_rect(P o1, F &&o2) const {
       const other *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -94,7 +94,7 @@ struct MethodifiedMemberNameClash {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<O1>(_self->v())) {
-            _result = f;
+            _result = o1;
           } else {
             const auto &[o0] = std::get<O2>(_self->v());
             _stack.emplace_back(_after_other_rect{o0});
@@ -103,7 +103,7 @@ struct MethodifiedMemberNameClash {
         } else {
           auto [o0] = std::move(std::get<_after_other_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*o0, std::move(_result));
+          _result = o2(*o0, std::move(_result));
         }
       }
       return _result;
@@ -174,13 +174,13 @@ struct MethodifiedMemberNameClash {
     uint64_t v0() const { return 0; }
 
     template <typename P, typename F, typename G>
-    P wrap_rec(F &&f, G &&f0) const {
-      return this->template wrap_rect<P>(f, f0);
+    P wrap_rec(F &&w, G &&wW) const {
+      return this->template wrap_rect<P>(w, wW);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const other &>
-    P wrap_rect(F &&f, G &&f0) const {
+    P wrap_rect(F &&w, G &&wW) const {
       const wrap *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -189,7 +189,7 @@ struct MethodifiedMemberNameClash {
       };
 
       struct _after_wrap_rect {
-        std::shared_ptr<wrap> w0;
+        std::shared_ptr<wrap> w1;
       };
 
       using _frame = std::variant<_call, _after_wrap_rect>;
@@ -203,16 +203,16 @@ struct MethodifiedMemberNameClash {
           _stack.pop_back();
           if (std::holds_alternative<W>(_self->v())) {
             const auto &[o] = std::get<W>(_self->v());
-            _result = f(o);
+            _result = w(o);
           } else {
-            const auto &[w0] = std::get<WW>(_self->v());
-            _stack.emplace_back(_after_wrap_rect{w0});
-            _stack.emplace_back(_call{w0.get()});
+            const auto &[w1] = std::get<WW>(_self->v());
+            _stack.emplace_back(_after_wrap_rect{w1});
+            _stack.emplace_back(_call{w1.get()});
           }
         } else {
-          auto [w0] = std::move(std::get<_after_wrap_rect>(_popped));
+          auto [w1] = std::move(std::get<_after_wrap_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*w0, std::move(_result));
+          _result = wW(*w1, std::move(_result));
         }
       }
       return _result;

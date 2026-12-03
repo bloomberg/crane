@@ -235,37 +235,37 @@ struct DeepPatterns {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, G &, const uint64_t &>
-  static P outer_rect(F &&f, G &&f0, const outer &o) {
+  static P outer_rect(F &&oLeft, G &&oRight, const outer &o) {
     if (std::holds_alternative<outer::OLeft>(o.v())) {
       const auto &[i] = std::get<outer::OLeft>(o.v());
-      return f(*i);
+      return oLeft(*i);
     } else {
       const auto &[n] = std::get<outer::ORight>(o.v());
-      return f0(n);
+      return oRight(n);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P outer_rec(F &&f, G &&f0, const outer &o) {
-    return outer_rect<P>(f, f0, o);
+  static P outer_rec(F &&oLeft, G &&oRight, const outer &o) {
+    return outer_rect<P>(oLeft, oRight, o);
   }
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const bool &>
-  static P inner_rect(F &&f, G &&f0, const inner &i) {
+  static P inner_rect(F &&iLeft, G &&iRight, const inner &i) {
     if (std::holds_alternative<inner::ILeft>(i.v())) {
       const auto &[n] = std::get<inner::ILeft>(i.v());
-      return f(n);
+      return iLeft(n);
     } else {
       const auto &[b] = std::get<inner::IRight>(i.v());
-      return f0(b);
+      return iRight(b);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P inner_rec(F &&f, G &&f0, const inner &i) {
-    return inner_rect<P>(f, f0, i);
+  static P inner_rec(F &&iLeft, G &&iRight, const inner &i) {
+    return inner_rect<P>(iLeft, iRight, i);
   }
 
   static uint64_t deep_sum(const outer &o);
@@ -305,15 +305,15 @@ struct DeepPatterns {
       return {std::move(a0), std::move(a1)};
     }
 
-    template <typename T1, typename F> T1 pair_rec(F &&f) const {
-      return this->template pair_rect<T1>(f);
+    template <typename T1, typename F> T1 pair_rec(F &&pair0) const {
+      return this->template pair_rect<T1>(pair0);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &, const B &>
-    T1 pair_rect(F &&f) const {
+    T1 pair_rect(F &&pair0) const {
       const auto &[a, b] = *this;
-      return f(a, b);
+      return pair0(a, b);
     }
   };
 
@@ -399,11 +399,12 @@ struct DeepPatterns {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
-      return this->template mylist_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F> T1 mylist_rec(T1 nil0, F &&cons0) const {
+      return this->template mylist_rect<T1>(std::move(nil0), cons0);
     }
 
-    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F>
+    T1 mylist_rect(T1 nil0, F &&cons0) const {
       const mylist<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -412,7 +413,7 @@ struct DeepPatterns {
       };
 
       struct _after_mylist_rect {
-        A y;
+        A a;
         std::shared_ptr<mylist<A>> m0;
       };
 
@@ -426,16 +427,16 @@ struct DeepPatterns {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Nil>(_self->v())) {
-            _result = f;
+            _result = nil0;
           } else {
-            const auto &[y, m0] = std::get<Cons>(_self->v());
-            _stack.emplace_back(_after_mylist_rect{y, m0});
+            const auto &[a, m0] = std::get<Cons>(_self->v());
+            _stack.emplace_back(_after_mylist_rect{a, m0});
             _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
+          auto [a, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *m0, std::move(_result));
+          _result = cons0(a, *m0, std::move(_result));
         }
       }
       return _result;

@@ -203,19 +203,19 @@ struct TypeConstructorParamInductive {
     requires std::is_invocable_r_v<P, G &, const crane::rebind_t<F, A> &> &&
              std::is_invocable_r_v<P, H &, const crane::rebind_t<F, A> &,
                                    const crane::rebind_t<F, A> &>
-  static P wrapped_rect(G &&f, H &&f0, const wrapped<F, A> &w) {
+  static P wrapped_rect(G &&wrap, H &&pair2, const wrapped<F, A> &w) {
     if (std::holds_alternative<typename wrapped<F, A>::Wrap>(w.v())) {
-      const auto &[f1] = std::get<typename wrapped<F, A>::Wrap>(w.v());
-      return f(f1);
+      const auto &[f] = std::get<typename wrapped<F, A>::Wrap>(w.v());
+      return wrap(f);
     } else {
-      const auto &[f1, f2] = std::get<typename wrapped<F, A>::Pair2>(w.v());
-      return f0(f1, f2);
+      const auto &[f, f0] = std::get<typename wrapped<F, A>::Pair2>(w.v());
+      return pair2(f, f0);
     }
   }
 
   template <typename F, typename A, typename P, typename G, typename H>
-  static P wrapped_rec(G &&f, H &&f0, const wrapped<F, A> &w) {
-    return wrapped_rect<F, A, P>(f, f0, w);
+  static P wrapped_rec(G &&wrap, H &&pair2, const wrapped<F, A> &w) {
+    return wrapped_rect<F, A, P>(wrap, pair2, w);
   }
 
   static uint64_t size_list(const wrapped<List<crane::obj>, uint64_t> &w);

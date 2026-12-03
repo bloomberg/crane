@@ -73,24 +73,24 @@ public:
 struct LoopifyMatchArg {
   enum class Cell { WALL, EMPTY, DOT };
 
-  template <typename P> static P cell_rect(P f, P f0, P f1, Cell c) {
+  template <typename P> static P cell_rect(P wall, P empty, P dot, Cell c) {
     switch (c) {
     case Cell::WALL: {
-      return f;
+      return wall;
     }
     case Cell::EMPTY: {
-      return f0;
+      return empty;
     }
     case Cell::DOT: {
-      return f1;
+      return dot;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P cell_rec(P f, P f0, P f1, Cell c) {
-    return cell_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+  template <typename P> static P cell_rec(P wall, P empty, P dot, Cell c) {
+    return cell_rect<P>(std::move(wall), std::move(empty), std::move(dot), c);
   }
 
   /// Count the number of `Dot` cells in a list. The match on `c` inside the

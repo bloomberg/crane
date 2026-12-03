@@ -92,13 +92,13 @@ struct RocqBug4844 {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const Sum<ST, ST> &>
-  static P box_rect(F &&f, const box &b) {
+  static P box_rect(F &&box0, const box &b) {
     const auto &[s] = b;
-    return f(s);
+    return box0(s);
   }
 
-  template <typename P, typename F> static P box_rec(F &&f, const box &b) {
-    return box_rect<P>(f, b);
+  template <typename P, typename F> static P box_rec(F &&box0, const box &b) {
+    return box_rect<P>(box0, b);
   }
 
   static inline const box boxed_semilogic = box::box0(semilogic);

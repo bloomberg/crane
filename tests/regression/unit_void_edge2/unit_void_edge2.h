@@ -72,14 +72,14 @@ struct UnitVoidEdge2 {
 
   template <typename A, typename B, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &, const B &>
-  static P pair_rect(F &&f, const pair<A, B> &p) {
+  static P pair_rect(F &&pair0, const pair<A, B> &p) {
     const auto &[a, b] = p;
-    return f(a, b);
+    return pair0(a, b);
   }
 
   template <typename A, typename B, typename P, typename F>
-  static P pair_rec(F &&f, const pair<A, B> &p) {
-    return pair_rect<A, B, P>(f, p);
+  static P pair_rec(F &&pair0, const pair<A, B> &p) {
+    return pair_rect<A, B, P>(pair0, p);
   }
 
   static pair<uint64_t, std::monostate> make_nat_unit_pair(uint64_t n);

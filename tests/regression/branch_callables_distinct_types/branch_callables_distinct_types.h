@@ -189,18 +189,18 @@ struct BranchCallablesDistinctTypes {
   };
 
   template <typename A, typename P, typename F>
-  static P ptree_rect(P f0, F &&f1, const ptree<A> &p) {
+  static P ptree_rect(P pLeaf, F &&pNode, const ptree<A> &p) {
     if (std::holds_alternative<typename ptree<A>::PLeaf>(p.v())) {
-      return f0;
+      return pLeaf;
     }
-    const auto &[p0, y, p1] = std::get<typename ptree<A>::PNode>(p.v());
-    return f1(*p0, ptree_rect<A, P>(f0, f1, *p0), y, *p1,
-              ptree_rect<A, P>(f0, f1, *p1));
+    const auto &[p0, a, p1] = std::get<typename ptree<A>::PNode>(p.v());
+    return pNode(*p0, ptree_rect<A, P>(pLeaf, pNode, *p0), a, *p1,
+                 ptree_rect<A, P>(pLeaf, pNode, *p1));
   }
 
   template <typename A, typename P, typename F>
-  static P ptree_rec(P f0, F &&f1, const ptree<A> &p) {
-    return ptree_rect<A, P>(std::move(f0), f1, p);
+  static P ptree_rec(P pLeaf, F &&pNode, const ptree<A> &p) {
+    return ptree_rect<A, P>(std::move(pLeaf), pNode, p);
   }
 
   static ptree<crane::fn<uint64_t(uint64_t)>> f(bool b, List<uint64_t> l);

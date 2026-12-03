@@ -68,11 +68,11 @@ struct ListOfListDrain {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F> T1 lst_rec(T1 f, F &&f0) const {
-      return this->template lst_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F> T1 lst_rec(T1 nil0, F &&cons0) const {
+      return this->template lst_rect<T1>(std::move(nil0), cons0);
     }
 
-    template <typename T1, typename F> T1 lst_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F> T1 lst_rect(T1 nil0, F &&cons0) const {
       const lst<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -81,7 +81,7 @@ struct ListOfListDrain {
       };
 
       struct _after_lst_rect {
-        A y;
+        A a;
         std::shared_ptr<lst<A>> l0;
       };
 
@@ -95,16 +95,16 @@ struct ListOfListDrain {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Nil>(_self->v())) {
-            _result = f;
+            _result = nil0;
           } else {
-            const auto &[y, l0] = std::get<Cons>(_self->v());
-            _stack.emplace_back(_after_lst_rect{y, l0});
+            const auto &[a, l0] = std::get<Cons>(_self->v());
+            _stack.emplace_back(_after_lst_rect{a, l0});
             _stack.emplace_back(_call{l0.get()});
           }
         } else {
-          auto [y, l0] = std::move(std::get<_after_lst_rect>(_popped));
+          auto [a, l0] = std::move(std::get<_after_lst_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *l0, std::move(_result));
+          _result = cons0(a, *l0, std::move(_result));
         }
       }
       return _result;
@@ -227,13 +227,13 @@ struct ListOfListDrain {
     }
   };
 
-  template <typename P, typename F> static P t_rect(F &&f, const t &t0) {
+  template <typename P, typename F> static P t_rect(F &&node0, const t &t0) {
     const auto &[n, l] = std::get<t::Node>(t0.v());
-    return f(n, *l);
+    return node0(n, *l);
   }
 
-  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
-    return t_rect<P>(f, t0);
+  template <typename P, typename F> static P t_rec(F &&node0, const t &t0) {
+    return t_rect<P>(node0, t0);
   }
 
   static inline const t empty = t::node(0, lst<lst<t>>::nil());

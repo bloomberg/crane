@@ -99,20 +99,20 @@ struct HigherKinded {
 
   template <typename A, typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const A &>
-  static P Tree_rect(F &&f, G &&f0, const Tree<A> &t) {
+  static P Tree_rect(F &&leaf, G &&branch, const Tree<A> &t) {
     if (std::holds_alternative<typename Tree<A>::Leaf>(t.v())) {
-      const auto &[y] = std::get<typename Tree<A>::Leaf>(t.v());
-      return f(y);
+      const auto &[a] = std::get<typename Tree<A>::Leaf>(t.v());
+      return leaf(a);
     } else {
       const auto &[t0, t1] = std::get<typename Tree<A>::Branch>(t.v());
-      return f0(*t0, Tree_rect<A, P>(f, f0, *t0), *t1,
-                Tree_rect<A, P>(f, f0, *t1));
+      return branch(*t0, Tree_rect<A, P>(leaf, branch, *t0), *t1,
+                    Tree_rect<A, P>(leaf, branch, *t1));
     }
   }
 
   template <typename A, typename P, typename F, typename G>
-  static P Tree_rec(F &&f, G &&f0, const Tree<A> &t) {
-    return Tree_rect<A, P>(f, f0, t);
+  static P Tree_rec(F &&leaf, G &&branch, const Tree<A> &t) {
+    return Tree_rect<A, P>(leaf, branch, t);
   }
 
   template <typename A, typename B, typename F>

@@ -82,19 +82,19 @@ struct PairBothRecursive {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P t_rect(F &&f, G &&f0, const t &t0) {
+  static P t_rect(F &&leaf0, G &&br0, const t &t0) {
     if (std::holds_alternative<t::Leaf>(t0.v())) {
       const auto &[n] = std::get<t::Leaf>(t0.v());
-      return f(n);
+      return leaf0(n);
     } else {
       const auto &[p] = std::get<t::Br>(t0.v());
-      return f0(*p);
+      return br0(*p);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P t_rec(F &&f, G &&f0, const t &t0) {
-    return t_rect<P>(f, f0, t0);
+  static P t_rec(F &&leaf0, G &&br0, const t &t0) {
+    return t_rect<P>(leaf0, br0, t0);
   }
 
   static t wrap(const t &acc);

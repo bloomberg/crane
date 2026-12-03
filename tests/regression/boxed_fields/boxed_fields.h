@@ -124,15 +124,15 @@ struct BoxedFields {
       return x;
     }
 
-    template <typename P, typename F> P point_rec(F &&f) const {
-      return this->template point_rect<P>(f);
+    template <typename P, typename F> P point_rec(F &&pt) const {
+      return this->template point_rect<P>(pt);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &>
-    P point_rect(F &&f) const {
+    P point_rect(F &&pt) const {
       const auto &[n, n0] = *this;
-      return f(n, n0);
+      return pt(n, n0);
     }
   };
 
@@ -213,22 +213,22 @@ struct BoxedFields {
   };
 
   template <typename P, typename F, typename G, typename H>
-  static P shape_rect(F &&f, G &&f0, H &&f1, const shape &s) {
+  static P shape_rect(F &&circle, G &&poly, H &&tagged0, const shape &s) {
     if (std::holds_alternative<shape::Circle>(s.v())) {
       const auto &[p, n] = std::get<shape::Circle>(s.v());
-      return f(*p, n);
+      return circle(*p, n);
     } else if (std::holds_alternative<shape::Poly>(s.v())) {
       const auto &[l] = std::get<shape::Poly>(s.v());
-      return f0(*l);
+      return poly(*l);
     } else {
       const auto &[o, p] = std::get<shape::Tagged>(s.v());
-      return f1(*o, *p);
+      return tagged0(*o, *p);
     }
   }
 
   template <typename P, typename F, typename G, typename H>
-  static P shape_rec(F &&f, G &&f0, H &&f1, const shape &s) {
-    return shape_rect<P>(f, f0, f1, s);
+  static P shape_rec(F &&circle, G &&poly, H &&tagged0, const shape &s) {
+    return shape_rect<P>(circle, poly, tagged0, s);
   }
 
   static List<point> shift(uint64_t d, const List<point> &ps);
@@ -380,11 +380,11 @@ struct BoxedFields {
       return _result;
     }
 
-    template <typename P, typename F> P scene_rec(P f, F &&f0) const {
-      return this->template scene_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P scene_rec(P empty, F &&layer) const {
+      return this->template scene_rect<P>(std::move(empty), layer);
     }
 
-    template <typename P, typename F> P scene_rect(P f, F &&f0) const {
+    template <typename P, typename F> P scene_rect(P empty, F &&layer) const {
       const scene *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -407,7 +407,7 @@ struct BoxedFields {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Empty>(_self->v())) {
-            _result = f;
+            _result = empty;
           } else {
             const auto &[s0, s1] = std::get<Layer>(_self->v());
             _stack.emplace_back(_after_scene_rect{s0, s1});
@@ -416,7 +416,7 @@ struct BoxedFields {
         } else {
           auto [s0, s1] = std::move(std::get<_after_scene_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*s0, *s1, std::move(_result));
+          _result = layer(*s0, *s1, std::move(_result));
         }
       }
       return _result;
@@ -454,15 +454,15 @@ struct BoxedFields {
       return crane::unbox(a);
     }
 
-    template <typename T1, typename F> T1 tagged_rec(F &&f) const {
-      return this->template tagged_rect<T1>(f);
+    template <typename T1, typename F> T1 tagged_rec(F &&tag) const {
+      return this->template tagged_rect<T1>(tag);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const uint64_t &, A>
-    T1 tagged_rect(F &&f) const {
+    T1 tagged_rect(F &&tag) const {
       const auto &[n, a] = *this;
-      return f(n, crane::unbox(a));
+      return tag(n, crane::unbox(a));
     }
   };
 

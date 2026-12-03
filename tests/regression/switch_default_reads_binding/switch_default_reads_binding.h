@@ -10,28 +10,30 @@
 struct SwitchDefaultReadsBinding {
   enum class Color { RED, GREEN, BLUE, BLACK };
 
-  template <typename P> static P color_rect(P f, P f0, P f1, P f2, Color c) {
+  template <typename P>
+  static P color_rect(P red, P green, P blue, P black, Color c) {
     switch (c) {
     case Color::RED: {
-      return f;
+      return red;
     }
     case Color::GREEN: {
-      return f0;
+      return green;
     }
     case Color::BLUE: {
-      return f1;
+      return blue;
     }
     case Color::BLACK: {
-      return f2;
+      return black;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P color_rec(P f, P f0, P f1, P f2, Color c) {
-    return color_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                         std::move(f2), c);
+  template <typename P>
+  static P color_rec(P red, P green, P blue, P black, Color c) {
+    return color_rect<P>(std::move(red), std::move(green), std::move(blue),
+                         std::move(black), c);
   }
 
   struct shade {
@@ -48,13 +50,14 @@ struct SwitchDefaultReadsBinding {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const Color &, const Color &>
-  static P shade_rect(F &&f, const shade &s) {
+  static P shade_rect(F &&shade0, const shade &s) {
     const auto &[a, b] = s;
-    return f(a, b);
+    return shade0(a, b);
   }
 
-  template <typename P, typename F> static P shade_rec(F &&f, const shade &s) {
-    return shade_rect<P>(f, s);
+  template <typename P, typename F>
+  static P shade_rec(F &&shade0, const shade &s) {
+    return shade_rect<P>(shade0, s);
   }
 
   static shade pick(Color c);

@@ -8,22 +8,23 @@ struct OpcodeOperandDecode {
   enum class Instruction { NOP_, WRM_, WRR_, RDM_, DCL_ };
 
   template <typename P>
-  static P instruction_rect(P f, P f0, P f1, P f2, P f3, Instruction i) {
+  static P instruction_rect(P nOP_, P wRM_, P wRR_, P rDM_, P dCL_,
+                            Instruction i) {
     switch (i) {
     case Instruction::NOP_: {
-      return f;
+      return nOP_;
     }
     case Instruction::WRM_: {
-      return f0;
+      return wRM_;
     }
     case Instruction::WRR_: {
-      return f1;
+      return wRR_;
     }
     case Instruction::RDM_: {
-      return f2;
+      return rDM_;
     }
     case Instruction::DCL_: {
-      return f3;
+      return dCL_;
     }
     default:
       std::unreachable();
@@ -31,9 +32,11 @@ struct OpcodeOperandDecode {
   }
 
   template <typename P>
-  static P instruction_rec(P f, P f0, P f1, P f2, P f3, Instruction i) {
-    return instruction_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                               std::move(f2), std::move(f3), i);
+  static P instruction_rec(P nOP_, P wRM_, P wRR_, P rDM_, P dCL_,
+                           Instruction i) {
+    return instruction_rect<P>(std::move(nOP_), std::move(wRM_),
+                               std::move(wRR_), std::move(rDM_),
+                               std::move(dCL_), i);
   }
 
   static Instruction decode(uint64_t b1, uint64_t _x);

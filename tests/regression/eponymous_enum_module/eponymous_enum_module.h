@@ -12,16 +12,17 @@ struct EponymousEnumModule {
   enum class eponymousEnumModule { RED, GREEN, BLUE };
 
   template <typename P>
-  static P eponymousEnumModule_rect(P f, P f0, P f1, eponymousEnumModule e) {
+  static P eponymousEnumModule_rect(P red, P green, P blue,
+                                    eponymousEnumModule e) {
     switch (e) {
     case eponymousEnumModule::RED: {
-      return f;
+      return red;
     }
     case eponymousEnumModule::GREEN: {
-      return f0;
+      return green;
     }
     case eponymousEnumModule::BLUE: {
-      return f1;
+      return blue;
     }
     default:
       std::unreachable();
@@ -29,9 +30,10 @@ struct EponymousEnumModule {
   }
 
   template <typename P>
-  static P eponymousEnumModule_rec(P f, P f0, P f1, eponymousEnumModule e) {
-    return eponymousEnumModule_rect<P>(std::move(f), std::move(f0),
-                                       std::move(f1), e);
+  static P eponymousEnumModule_rec(P red, P green, P blue,
+                                   eponymousEnumModule e) {
+    return eponymousEnumModule_rect<P>(std::move(red), std::move(green),
+                                       std::move(blue), e);
   }
 
   static eponymousEnumModule next(eponymousEnumModule c);

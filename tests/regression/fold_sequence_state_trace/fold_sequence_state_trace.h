@@ -116,15 +116,15 @@ struct FoldSequenceStateTraceCase {
       return l;
     }
 
-    template <typename P, typename F> P Fold_rec(F &&f) const {
-      return this->template Fold_rect<P>(f);
+    template <typename P, typename F> P Fold_rec(F &&fold_line_ctor0) const {
+      return this->template Fold_rect<P>(fold_line_ctor0);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const Line &>
-    P Fold_rect(F &&f) const {
+    P Fold_rect(F &&fold_line_ctor0) const {
       const auto &[l] = *this;
-      return f(l);
+      return fold_line_ctor0(l);
     }
   };
 
@@ -219,22 +219,22 @@ struct FoldSequenceStateTraceCase {
                                    const std::pair<Real, Real> &> &&
              std::is_invocable_r_v<P, H &, const std::pair<Real, Real> &,
                                    const Line &>
-  static P FoldStep_rect(F &&f, G &&f0, H &&f1, const FoldStep &f2) {
-    if (std::holds_alternative<FoldStep::FS_O1>(f2.v())) {
-      const auto &[p, p0] = std::get<FoldStep::FS_O1>(f2.v());
-      return f(p, p0);
-    } else if (std::holds_alternative<FoldStep::FS_O2>(f2.v())) {
-      const auto &[p, p0] = std::get<FoldStep::FS_O2>(f2.v());
-      return f0(p, p0);
+  static P FoldStep_rect(F &&fS_O1, G &&fS_O2, H &&fS_O4, const FoldStep &f) {
+    if (std::holds_alternative<FoldStep::FS_O1>(f.v())) {
+      const auto &[p, p0] = std::get<FoldStep::FS_O1>(f.v());
+      return fS_O1(p, p0);
+    } else if (std::holds_alternative<FoldStep::FS_O2>(f.v())) {
+      const auto &[p, p0] = std::get<FoldStep::FS_O2>(f.v());
+      return fS_O2(p, p0);
     } else {
-      const auto &[p, l] = std::get<FoldStep::FS_O4>(f2.v());
-      return f1(p, l);
+      const auto &[p, l] = std::get<FoldStep::FS_O4>(f.v());
+      return fS_O4(p, l);
     }
   }
 
   template <typename P, typename F, typename G, typename H>
-  static P FoldStep_rec(F &&f, G &&f0, H &&f1, const FoldStep &f2) {
-    return FoldStep_rect<P>(f, f0, f1, f2);
+  static P FoldStep_rec(F &&fS_O1, G &&fS_O2, H &&fS_O4, const FoldStep &f) {
+    return FoldStep_rect<P>(fS_O1, fS_O2, fS_O4, f);
   }
 
   using FoldSequence = List<FoldStep>;

@@ -125,18 +125,18 @@ template <S X> struct HashTrie {
   };
 
   template <typename T1, typename T2, typename F>
-  static T2 Trie_rect(T2 f, F &&f0, const Trie<T1> &t0) {
+  static T2 Trie_rect(T2 empty0, F &&node, const Trie<T1> &t0) {
     if (std::holds_alternative<typename Trie<T1>::Empty>(t0.v())) {
-      return f;
+      return empty0;
     }
     const auto &[k, v, left, right] = std::get<typename Trie<T1>::Node>(t0.v());
-    return f0(k, v, *left, Trie_rect<T1, T2>(f, f0, *left), *right,
-              Trie_rect<T1, T2>(f, f0, *right));
+    return node(k, v, *left, Trie_rect<T1, T2>(empty0, node, *left), *right,
+                Trie_rect<T1, T2>(empty0, node, *right));
   }
 
   template <typename T1, typename T2, typename F>
-  static T2 Trie_rec(T2 f, F &&f0, const Trie<T1> &t0) {
-    return Trie_rect<T1, T2>(std::move(f), f0, t0);
+  static T2 Trie_rec(T2 empty0, F &&node, const Trie<T1> &t0) {
+    return Trie_rect<T1, T2>(std::move(empty0), node, t0);
   }
 
   template <typename T1> static const Trie<T1> &empty() {

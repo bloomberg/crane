@@ -20,15 +20,15 @@ struct LoopifyWrapperReceiver {
     // CREATORS
     static box<A> b(A a0) { return {std::move(a0)}; }
 
-    template <typename T1, typename F> T1 box_rec(F &&f) const {
-      return this->template box_rect<T1>(f);
+    template <typename T1, typename F> T1 box_rec(F &&b) const {
+      return this->template box_rect<T1>(b);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &>
-    T1 box_rect(F &&f) const {
+    T1 box_rect(F &&b) const {
       const auto &[a] = *this;
-      return f(a);
+      return b(a);
     }
   };
 
@@ -109,16 +109,16 @@ struct LoopifyWrapperReceiver {
       return *cur;
     }
 
-    template <typename P, typename F> P t_rec(P f, F &&f0) const {
-      return this->template t_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P t_rec(P l, F &&n) const {
+      return this->template t_rect<P>(std::move(l), n);
     }
 
-    template <typename P, typename F> P t_rect(P f, F &&f0) const {
+    template <typename P, typename F> P t_rect(P l, F &&n) const {
       if (std::holds_alternative<L>(this->v())) {
-        return f;
+        return l;
       }
       const auto &[b] = std::get<N>(this->v());
-      return f0(*b);
+      return n(*b);
     }
   };
 

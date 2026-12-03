@@ -78,21 +78,21 @@ struct SuperfluousMoves {
   /// Small mode enum to force a `switch` in the extracted C++.
   enum class Mode { CHASE, FRIGHTENED };
 
-  template <typename P> static P mode_rect(P f, P f0, Mode m) {
+  template <typename P> static P mode_rect(P chase, P frightened, Mode m) {
     switch (m) {
     case Mode::CHASE: {
-      return f;
+      return chase;
     }
     case Mode::FRIGHTENED: {
-      return f0;
+      return frightened;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P mode_rec(P f, P f0, Mode m) {
-    return mode_rect<P>(std::move(f), std::move(f0), m);
+  template <typename P> static P mode_rec(P chase, P frightened, Mode m) {
+    return mode_rect<P>(std::move(chase), std::move(frightened), m);
   }
 
   /// Minimal source state carrying the projected fields that trigger the bug.

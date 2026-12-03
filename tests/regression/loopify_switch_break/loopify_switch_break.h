@@ -78,24 +78,24 @@ public:
 struct LoopifySwitchBreak {
   enum class Tag { ADD, MUL, KEEP };
 
-  template <typename P> static P tag_rect(P f, P f0, P f1, Tag t) {
+  template <typename P> static P tag_rect(P add, P mul, P keep, Tag t) {
     switch (t) {
     case Tag::ADD: {
-      return f;
+      return add;
     }
     case Tag::MUL: {
-      return f0;
+      return mul;
     }
     case Tag::KEEP: {
-      return f1;
+      return keep;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P tag_rec(P f, P f0, P f1, Tag t) {
-    return tag_rect<P>(std::move(f), std::move(f0), std::move(f1), t);
+  template <typename P> static P tag_rec(P add, P mul, P keep, Tag t) {
+    return tag_rect<P>(std::move(add), std::move(mul), std::move(keep), t);
   }
 
   /// `eval_ops ops acc` folds a list of (tag, value) pairs into an accumulator.

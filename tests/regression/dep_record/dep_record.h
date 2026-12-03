@@ -186,21 +186,21 @@ struct DepRecord {
       mfold<nat_mul_monoid>(List<uint64_t>::of({2, 3, 4})));
   enum class Tag { TNAT, TBOOL };
 
-  template <typename P> static P tag_rect(P f, P f0, Tag t) {
+  template <typename P> static P tag_rect(P tNat, P tBool, Tag t) {
     switch (t) {
     case Tag::TNAT: {
-      return f;
+      return tNat;
     }
     case Tag::TBOOL: {
-      return f0;
+      return tBool;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P tag_rec(P f, P f0, Tag t) {
-    return tag_rect<P>(std::move(f), std::move(f0), t);
+  template <typename P> static P tag_rec(P tNat, P tBool, Tag t) {
+    return tag_rect<P>(std::move(tNat), std::move(tBool), t);
   }
 
   using tag_type = crane::obj;

@@ -104,7 +104,7 @@ struct LoopifyVariantSelfAssign {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P lst_rect(P f, F &&f0, G &&f1, const lst &l) {
+  static P lst_rect(P nil0, F &&one0, G &&cons0, const lst &l) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const lst *l;
@@ -125,10 +125,10 @@ struct LoopifyVariantSelfAssign {
         const lst &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
         if (std::holds_alternative<lst::Nil>(l.v())) {
-          _result = f;
+          _result = nil0;
         } else if (std::holds_alternative<lst::One>(l.v())) {
           const auto &[n] = std::get<lst::One>(l.v());
-          _result = f0(n);
+          _result = one0(n);
         } else {
           const auto &[n, l0] = std::get<lst::Cons>(l.v());
           _stack.emplace_back(_after_lst_rect{n, l0});
@@ -137,15 +137,15 @@ struct LoopifyVariantSelfAssign {
       } else {
         auto [n, l0] = std::move(std::get<_after_lst_rect>(_popped));
         _stack.pop_back();
-        _result = f1(n, *l0, std::move(_result));
+        _result = cons0(n, *l0, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G>
-  static P lst_rec(P f, F &&f0, G &&f1, const lst &l) {
-    return lst_rect<P>(std::move(f), f0, f1, l);
+  static P lst_rec(P nil0, F &&one0, G &&cons0, const lst &l) {
+    return lst_rect<P>(std::move(nil0), one0, cons0, l);
   }
 
   static uint64_t drain(uint64_t n, const lst &l, uint64_t s);

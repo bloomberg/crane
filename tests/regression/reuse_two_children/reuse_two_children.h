@@ -104,18 +104,18 @@ struct ReuseTwoChildren {
   };
 
   template <typename A, typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree<A> &t) {
+  static P tree_rect(P leaf, F &&node, const tree<A> &t) {
     if (std::holds_alternative<typename tree<A>::Leaf>(t.v())) {
-      return f;
+      return leaf;
     }
-    const auto &[t2, n, y, t3] = std::get<typename tree<A>::Node>(t.v());
-    return f0(*t2, tree_rect<A, P>(f, f0, *t2), n, crane::unbox(y), *t3,
-              tree_rect<A, P>(f, f0, *t3));
+    const auto &[t2, n, a, t3] = std::get<typename tree<A>::Node>(t.v());
+    return node(*t2, tree_rect<A, P>(leaf, node, *t2), n, crane::unbox(a), *t3,
+                tree_rect<A, P>(leaf, node, *t3));
   }
 
   template <typename A, typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree<A> &t) {
-    return tree_rect<A, P>(std::move(f), f0, t);
+  static P tree_rec(P leaf, F &&node, const tree<A> &t) {
+    return tree_rect<A, P>(std::move(leaf), node, t);
   }
 
   template <typename A>

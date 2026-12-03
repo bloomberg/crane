@@ -294,15 +294,15 @@ struct TfunctorListOfTriples {
     // CREATORS
     static phi<T> phi0(T t) { return {std::move(t)}; }
 
-    template <typename T1, typename F> T1 phi_rec(F &&f) const {
-      return this->template phi_rect<T1>(f);
+    template <typename T1, typename F> T1 phi_rec(F &&phi0) const {
+      return this->template phi_rect<T1>(phi0);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const T &>
-    T1 phi_rect(F &&f) const {
+    T1 phi_rect(F &&phi0) const {
       const auto &[t] = *this;
-      return f(t);
+      return phi0(t);
     }
   };
 
@@ -327,15 +327,15 @@ struct TfunctorListOfTriples {
     // CREATORS
     static metadata<T> md(T t) { return {std::move(t)}; }
 
-    template <typename T1, typename F> T1 metadata_rec(F &&f) const {
-      return this->template metadata_rect<T1>(f);
+    template <typename T1, typename F> T1 metadata_rec(F &&md) const {
+      return this->template metadata_rect<T1>(md);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const T &>
-    T1 metadata_rect(F &&f) const {
+    T1 metadata_rect(F &&md) const {
       const auto &[t] = *this;
-      return f(t);
+      return md(t);
     }
   };
 

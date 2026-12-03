@@ -48,17 +48,17 @@ struct GeneratedStorageFieldNameClash {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const bool &>
-  static P d_v_prect(P f, F &&f0, const d_v_ &d) {
+  static P d_v_prect(P empty, F &&flag, const d_v_ &d) {
     if (std::holds_alternative<d_v_::Empty>(d.v())) {
-      return f;
+      return empty;
     }
     const auto &[b] = std::get<d_v_::Flag>(d.v());
-    return f0(b);
+    return flag(b);
   }
 
   template <typename P, typename F>
-  static P d_v_prec(P f, F &&f0, const d_v_ &d) {
-    return d_v_prect<P>(std::move(f), f0, d);
+  static P d_v_prec(P empty, F &&flag, const d_v_ &d) {
+    return d_v_prect<P>(std::move(empty), flag, d);
   }
 
   static bool is_flag(const d_v_ &x);

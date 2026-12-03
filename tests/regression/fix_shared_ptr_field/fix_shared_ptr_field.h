@@ -169,11 +169,13 @@ struct FixSharedPtrField {
       return _result;
     }
 
-    template <typename P, typename F> P mylist_rec(P f, F &&f0) const {
-      return this->template mylist_rect<P>(std::move(f), f0);
+    template <typename P, typename F>
+    P mylist_rec(P mynil0, F &&mycons0) const {
+      return this->template mylist_rect<P>(std::move(mynil0), mycons0);
     }
 
-    template <typename P, typename F> P mylist_rect(P f, F &&f0) const {
+    template <typename P, typename F>
+    P mylist_rect(P mynil0, F &&mycons0) const {
       const mylist *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -196,7 +198,7 @@ struct FixSharedPtrField {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Mynil>(_self->v())) {
-            _result = f;
+            _result = mynil0;
           } else {
             const auto &[n, m0] = std::get<Mycons>(_self->v());
             _stack.emplace_back(_after_mylist_rect{n, m0});
@@ -205,7 +207,7 @@ struct FixSharedPtrField {
         } else {
           auto [n, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, *m0, std::move(_result));
+          _result = mycons0(n, *m0, std::move(_result));
         }
       }
       return _result;
@@ -226,14 +228,14 @@ struct FixSharedPtrField {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const mylist &>
-  static P wrapper_rect(F &&f, const wrapper &w) {
+  static P wrapper_rect(F &&wrap, const wrapper &w) {
     const auto &[m] = w;
-    return f(m);
+    return wrap(m);
   }
 
   template <typename P, typename F>
-  static P wrapper_rec(F &&f, const wrapper &w) {
-    return wrapper_rect<P>(f, w);
+  static P wrapper_rec(F &&wrap, const wrapper &w) {
+    return wrapper_rect<P>(wrap, w);
   }
 
   /// test1: l = `10, 20, 30`, h=10, t=`20,30`, mylist_sum(t)=50. compute(5) =

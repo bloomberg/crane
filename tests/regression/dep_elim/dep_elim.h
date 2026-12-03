@@ -167,13 +167,13 @@ struct DepElim {
     }
 
     template <typename P, typename F, typename G>
-    P fin_rec(F &&f, G &&f0, uint64_t _x) const {
-      return this->template fin_rect<P>(f, f0, _x);
+    P fin_rec(F &&fZ, G &&fS, uint64_t _x) const {
+      return this->template fin_rect<P>(fZ, fS, _x);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P fin_rect(F &&f, G &&f0, uint64_t _x) const {
+    P fin_rect(F &&fZ, G &&fS, uint64_t _x) const {
       const fin *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -183,8 +183,8 @@ struct DepElim {
       };
 
       struct _after_fin_rect {
-        uint64_t n;
-        std::shared_ptr<fin> f2;
+        uint64_t n0;
+        std::shared_ptr<fin> f0;
       };
 
       using _frame = std::variant<_call, _after_fin_rect>;
@@ -197,17 +197,17 @@ struct DepElim {
           auto [_self, _x] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<FZ>(_self->v())) {
-            const auto &[n] = std::get<FZ>(_self->v());
-            _result = f(n);
+            const auto &[n0] = std::get<FZ>(_self->v());
+            _result = fZ(n0);
           } else {
-            const auto &[n, f2] = std::get<FS>(_self->v());
-            _stack.emplace_back(_after_fin_rect{n, f2});
-            _stack.emplace_back(_call{f2.get(), n});
+            const auto &[n0, f0] = std::get<FS>(_self->v());
+            _stack.emplace_back(_after_fin_rect{n0, f0});
+            _stack.emplace_back(_call{f0.get(), n0});
           }
         } else {
-          auto [n, f2] = std::move(std::get<_after_fin_rect>(_popped));
+          auto [n0, f0] = std::move(std::get<_after_fin_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, *f2, std::move(_result));
+          _result = fS(n0, *f0, std::move(_result));
         }
       }
       return _result;
@@ -360,12 +360,12 @@ struct DepElim {
     }
 
     template <typename T1, typename F>
-    T1 vec_rec(T1 f, F &&f0, uint64_t _x) const {
-      return this->template vec_rect<T1>(std::move(f), f0, _x);
+    T1 vec_rec(T1 vnil0, F &&vcons0, uint64_t _x) const {
+      return this->template vec_rect<T1>(std::move(vnil0), vcons0, _x);
     }
 
     template <typename T1, typename F>
-    T1 vec_rect(T1 f, F &&f0, uint64_t _x) const {
+    T1 vec_rect(T1 vnil0, F &&vcons0, uint64_t _x) const {
       const vec<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -375,8 +375,8 @@ struct DepElim {
       };
 
       struct _after_vec_rect {
-        uint64_t n;
-        A y;
+        uint64_t n0;
+        A a;
         std::shared_ptr<vec<A>> v0;
       };
 
@@ -390,16 +390,16 @@ struct DepElim {
           auto [_self, _x] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Vnil>(_self->v())) {
-            _result = f;
+            _result = vnil0;
           } else {
-            const auto &[n, y, v0] = std::get<Vcons>(_self->v());
-            _stack.emplace_back(_after_vec_rect{n, y, v0});
-            _stack.emplace_back(_call{v0.get(), n});
+            const auto &[n0, a, v0] = std::get<Vcons>(_self->v());
+            _stack.emplace_back(_after_vec_rect{n0, a, v0});
+            _stack.emplace_back(_call{v0.get(), n0});
           }
         } else {
-          auto [n, y, v0] = std::move(std::get<_after_vec_rect>(_popped));
+          auto [n0, a, v0] = std::move(std::get<_after_vec_rect>(_popped));
           _stack.pop_back();
-          _result = f0(n, y, *v0, std::move(_result));
+          _result = vcons0(n0, a, *v0, std::move(_result));
         }
       }
       return _result;
@@ -447,18 +447,19 @@ struct DepElim {
       return n;
     }
 
-    template <typename P, typename F> P avail_rec(F &&f, P f0, bool _x) const {
-      return this->template avail_rect<P>(f, std::move(f0), _x);
+    template <typename P, typename F>
+    P avail_rec(F &&present0, P absent0, bool _x) const {
+      return this->template avail_rect<P>(present0, std::move(absent0), _x);
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P avail_rect(F &&f, P f0, bool) const {
+    P avail_rect(F &&present0, P absent0, bool) const {
       if (std::holds_alternative<Absent>(this->v())) {
-        return f0;
+        return absent0;
       }
       const auto &[n] = std::get<Present>(this->v());
-      return f(n);
+      return present0(n);
     }
   };
 

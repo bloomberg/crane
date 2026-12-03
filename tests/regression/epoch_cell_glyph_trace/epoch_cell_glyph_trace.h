@@ -282,19 +282,20 @@ struct EpochCellGlyphTraceCase {
   enum class LunarPhase { NEWMOON, FIRSTQUARTER, FULLMOON, LASTQUARTER };
 
   template <typename P>
-  static P LunarPhase_rect(P f, P f0, P f1, P f2, LunarPhase l) {
+  static P LunarPhase_rect(P newMoon, P firstQuarter, P fullMoon, P lastQuarter,
+                           LunarPhase l) {
     switch (l) {
     case LunarPhase::NEWMOON: {
-      return f;
+      return newMoon;
     }
     case LunarPhase::FIRSTQUARTER: {
-      return f0;
+      return firstQuarter;
     }
     case LunarPhase::FULLMOON: {
-      return f1;
+      return fullMoon;
     }
     case LunarPhase::LASTQUARTER: {
-      return f2;
+      return lastQuarter;
     }
     default:
       std::unreachable();
@@ -302,9 +303,10 @@ struct EpochCellGlyphTraceCase {
   }
 
   template <typename P>
-  static P LunarPhase_rec(P f, P f0, P f1, P f2, LunarPhase l) {
-    return LunarPhase_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                              std::move(f2), l);
+  static P LunarPhase_rec(P newMoon, P firstQuarter, P fullMoon, P lastQuarter,
+                          LunarPhase l) {
+    return LunarPhase_rect<P>(std::move(newMoon), std::move(firstQuarter),
+                              std::move(fullMoon), std::move(lastQuarter), l);
   }
 
   static uint64_t phase_code(LunarPhase p);
@@ -325,44 +327,45 @@ struct EpochCellGlyphTraceCase {
   };
 
   template <typename P>
-  static P ZodiacSign_rect(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
-                           P f8, P f9, P f10, ZodiacSign z) {
+  static P ZodiacSign_rect(P aries, P taurus, P gemini, P cancer, P leo,
+                           P virgo, P libra, P scorpio, P sagittarius,
+                           P capricorn, P aquarius, P pisces, ZodiacSign z) {
     switch (z) {
     case ZodiacSign::ARIES: {
-      return f;
+      return aries;
     }
     case ZodiacSign::TAURUS: {
-      return f0;
+      return taurus;
     }
     case ZodiacSign::GEMINI: {
-      return f1;
+      return gemini;
     }
     case ZodiacSign::CANCER: {
-      return f2;
+      return cancer;
     }
     case ZodiacSign::LEO: {
-      return f3;
+      return leo;
     }
     case ZodiacSign::VIRGO: {
-      return f4;
+      return virgo;
     }
     case ZodiacSign::LIBRA: {
-      return f5;
+      return libra;
     }
     case ZodiacSign::SCORPIO: {
-      return f6;
+      return scorpio;
     }
     case ZodiacSign::SAGITTARIUS: {
-      return f7;
+      return sagittarius;
     }
     case ZodiacSign::CAPRICORN: {
-      return f8;
+      return capricorn;
     }
     case ZodiacSign::AQUARIUS: {
-      return f9;
+      return aquarius;
     }
     case ZodiacSign::PISCES: {
-      return f10;
+      return pisces;
     }
     default:
       std::unreachable();
@@ -370,12 +373,14 @@ struct EpochCellGlyphTraceCase {
   }
 
   template <typename P>
-  static P ZodiacSign_rec(P f, P f0, P f1, P f2, P f3, P f4, P f5, P f6, P f7,
-                          P f8, P f9, P f10, ZodiacSign z) {
-    return ZodiacSign_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                              std::move(f2), std::move(f3), std::move(f4),
-                              std::move(f5), std::move(f6), std::move(f7),
-                              std::move(f8), std::move(f9), std::move(f10), z);
+  static P ZodiacSign_rec(P aries, P taurus, P gemini, P cancer, P leo, P virgo,
+                          P libra, P scorpio, P sagittarius, P capricorn,
+                          P aquarius, P pisces, ZodiacSign z) {
+    return ZodiacSign_rect<P>(
+        std::move(aries), std::move(taurus), std::move(gemini),
+        std::move(cancer), std::move(leo), std::move(virgo), std::move(libra),
+        std::move(scorpio), std::move(sagittarius), std::move(capricorn),
+        std::move(aquarius), std::move(pisces), z);
   }
 
   static uint64_t zodiac_code(ZodiacSign z);
@@ -426,23 +431,24 @@ struct EpochCellGlyphTraceCase {
   };
 
   template <typename P>
-  static P EclipseCategory_rect(P f, P f0, P f1, P f2, P f3,
-                                EclipseCategory e) {
+  static P EclipseCategory_rect(P eC_TotalLunar, P eC_PartialLunar,
+                                P eC_TotalSolar, P eC_AnnularSolar,
+                                P eC_PartialSolar, EclipseCategory e) {
     switch (e) {
     case EclipseCategory::EC_TOTALLUNAR: {
-      return f;
+      return eC_TotalLunar;
     }
     case EclipseCategory::EC_PARTIALLUNAR: {
-      return f0;
+      return eC_PartialLunar;
     }
     case EclipseCategory::EC_TOTALSOLAR: {
-      return f1;
+      return eC_TotalSolar;
     }
     case EclipseCategory::EC_ANNULARSOLAR: {
-      return f2;
+      return eC_AnnularSolar;
     }
     case EclipseCategory::EC_PARTIALSOLAR: {
-      return f3;
+      return eC_PartialSolar;
     }
     default:
       std::unreachable();
@@ -450,9 +456,13 @@ struct EpochCellGlyphTraceCase {
   }
 
   template <typename P>
-  static P EclipseCategory_rec(P f, P f0, P f1, P f2, P f3, EclipseCategory e) {
-    return EclipseCategory_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                                   std::move(f2), std::move(f3), e);
+  static P EclipseCategory_rec(P eC_TotalLunar, P eC_PartialLunar,
+                               P eC_TotalSolar, P eC_AnnularSolar,
+                               P eC_PartialSolar, EclipseCategory e) {
+    return EclipseCategory_rect<P>(
+        std::move(eC_TotalLunar), std::move(eC_PartialLunar),
+        std::move(eC_TotalSolar), std::move(eC_AnnularSolar),
+        std::move(eC_PartialSolar), e);
   }
 
   static uint64_t eclipse_category_code(EclipseCategory c);
@@ -477,22 +487,23 @@ struct EpochCellGlyphTraceCase {
   };
 
   template <typename P>
-  static P DialGlyph_rect(P f, P f0, P f1, P f2, P f3, DialGlyph d) {
+  static P DialGlyph_rect(P glyph_Sigma, P glyph_Eta, P glyph_SigmaTotal,
+                          P glyph_EtaAnnular, P glyph_Empty, DialGlyph d) {
     switch (d) {
     case DialGlyph::GLYPH_SIGMA: {
-      return f;
+      return glyph_Sigma;
     }
     case DialGlyph::GLYPH_ETA: {
-      return f0;
+      return glyph_Eta;
     }
     case DialGlyph::GLYPH_SIGMATOTAL: {
-      return f1;
+      return glyph_SigmaTotal;
     }
     case DialGlyph::GLYPH_ETAANNULAR: {
-      return f2;
+      return glyph_EtaAnnular;
     }
     case DialGlyph::GLYPH_EMPTY: {
-      return f3;
+      return glyph_Empty;
     }
     default:
       std::unreachable();
@@ -500,9 +511,12 @@ struct EpochCellGlyphTraceCase {
   }
 
   template <typename P>
-  static P DialGlyph_rec(P f, P f0, P f1, P f2, P f3, DialGlyph d) {
-    return DialGlyph_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                             std::move(f2), std::move(f3), d);
+  static P DialGlyph_rec(P glyph_Sigma, P glyph_Eta, P glyph_SigmaTotal,
+                         P glyph_EtaAnnular, P glyph_Empty, DialGlyph d) {
+    return DialGlyph_rect<P>(std::move(glyph_Sigma), std::move(glyph_Eta),
+                             std::move(glyph_SigmaTotal),
+                             std::move(glyph_EtaAnnular),
+                             std::move(glyph_Empty), d);
   }
 
   static uint64_t glyph_code(DialGlyph g);

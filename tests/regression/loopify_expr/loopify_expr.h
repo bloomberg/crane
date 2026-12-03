@@ -1304,14 +1304,14 @@ struct LoopifyExpr {
 
     template <typename P, typename F, typename G, typename H, typename I,
               typename J>
-    P expr_rec(F &&f, G &&f0, H &&f1, I &&f2, J &&f3) const {
-      return this->template expr_rect<P>(f, f0, f1, f2, f3);
+    P expr_rec(F &&val, G &&succ, H &&add, I &&mul, J &&cond) const {
+      return this->template expr_rect<P>(val, succ, add, mul, cond);
     }
 
     template <typename P, typename F, typename G, typename H, typename I,
               typename J>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P expr_rect(F &&f, G &&f0, H &&f1, I &&f2, J &&f3) const {
+    P expr_rect(F &&val, G &&succ, H &&add, I &&mul, J &&cond) const {
       const expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -1381,7 +1381,7 @@ struct LoopifyExpr {
           _stack.pop_back();
           if (std::holds_alternative<Val>(_self->v())) {
             const auto &[n] = std::get<Val>(_self->v());
-            _result = f(n);
+            _result = val(n);
           } else if (std::holds_alternative<Succ>(_self->v())) {
             const auto &[e0] = std::get<Succ>(_self->v());
             _stack.emplace_back(_after_expr_rect{e0});
@@ -1403,7 +1403,7 @@ struct LoopifyExpr {
         } else if (std::holds_alternative<_after_expr_rect>(_popped)) {
           auto [e0] = std::move(std::get<_after_expr_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*e0, std::move(_result));
+          _result = succ(*e0, std::move(_result));
         } else if (std::holds_alternative<_after_first_expr_rect>(_popped)) {
           auto [e0, e1_ptr] =
               std::move(std::get<_after_first_expr_rect>(_popped));
@@ -1418,7 +1418,7 @@ struct LoopifyExpr {
               std::move(std::get<_after_second_expr_rect>(_popped));
           _stack.pop_back();
           _result =
-              f1(*e0, std::move(expr_rect_result), e1, std::move(_result));
+              add(*e0, std::move(expr_rect_result), e1, std::move(_result));
         } else if (std::holds_alternative<_after_first_expr_rect_in_Mul>(
                        _popped)) {
           auto [e0, e1_ptr] =
@@ -1437,7 +1437,7 @@ struct LoopifyExpr {
               std::move(std::get<_after_second_expr_rect_in_Mul>(_popped));
           _stack.pop_back();
           _result =
-              f2(*e0, std::move(expr_rect_result), e1, std::move(_result));
+              mul(*e0, std::move(expr_rect_result), e1, std::move(_result));
         } else if (std::holds_alternative<_after_first_expr_rect_in_Cond>(
                        _popped)) {
           const expr &e2 =
@@ -1467,8 +1467,8 @@ struct LoopifyExpr {
           auto [e0, _, _, expr_rect_result_0, expr_rect_result_1] =
               std::move(std::get<_after_third_expr_rect>(_popped));
           _stack.pop_back();
-          _result = f3(*e0, std::move(expr_rect_result_0), e1,
-                       std::move(expr_rect_result_1), e2, std::move(_result));
+          _result = cond(*e0, std::move(expr_rect_result_0), e1,
+                         std::move(expr_rect_result_1), e2, std::move(_result));
         }
       }
       return _result;
@@ -1759,13 +1759,13 @@ struct LoopifyExpr {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P simple_expr_rec(F &&f, G &&f0, H &&f1) const {
-      return this->template simple_expr_rect<P>(f, f0, f1);
+    P simple_expr_rec(F &&lit, G &&plus, H &&ifPos) const {
+      return this->template simple_expr_rect<P>(lit, plus, ifPos);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P simple_expr_rect(F &&f, G &&f0, H &&f1) const {
+    P simple_expr_rect(F &&lit, G &&plus, H &&ifPos) const {
       const simple_expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -1820,7 +1820,7 @@ struct LoopifyExpr {
           _stack.pop_back();
           if (std::holds_alternative<Lit>(_self->v())) {
             const auto &[n] = std::get<Lit>(_self->v());
-            _result = f(n);
+            _result = lit(n);
           } else if (std::holds_alternative<Plus>(_self->v())) {
             const auto &[s0, s1] = std::get<Plus>(_self->v());
             _stack.emplace_back(_after_first_simple_expr_rect{s0, s1.get()});
@@ -1848,8 +1848,8 @@ struct LoopifyExpr {
           auto [s0, _, simple_expr_rect_result] =
               std::move(std::get<_after_second_simple_expr_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*s0, std::move(simple_expr_rect_result), s1,
-                       std::move(_result));
+          _result = plus(*s0, std::move(simple_expr_rect_result), s1,
+                         std::move(_result));
         } else if (
                 std::holds_alternative<_after_first_simple_expr_rect_in_IfPos>(
                     _popped)) {
@@ -1884,9 +1884,9 @@ struct LoopifyExpr {
                 simple_expr_rect_result_1] =
               std::move(std::get<_after_third_simple_expr_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f1(*s0, std::move(simple_expr_rect_result_0), s1,
-                 std::move(simple_expr_rect_result_1), s2, std::move(_result));
+          _result = ifPos(*s0, std::move(simple_expr_rect_result_0), s1,
+                          std::move(simple_expr_rect_result_1), s2,
+                          std::move(_result));
         }
       }
       return _result;
@@ -1937,24 +1937,24 @@ struct LoopifyExpr {
     const variant_t &v() const { return v_; }
 
     template <typename P, typename F, typename G, typename H>
-    P shape_rec(F &&f, G &&f0, H &&f1) const {
-      return this->template shape_rect<P>(f, f0, f1);
+    P shape_rec(F &&circle, G &&square, H &&triangle) const {
+      return this->template shape_rect<P>(circle, square, triangle);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const uint64_t &> &&
                std::is_invocable_r_v<P, H &, const uint64_t &>
-    P shape_rect(F &&f, G &&f0, H &&f1) const {
+    P shape_rect(F &&circle, G &&square, H &&triangle) const {
       if (std::holds_alternative<Circle>(this->v())) {
         const auto &[n] = std::get<Circle>(this->v());
-        return f(n);
+        return circle(n);
       } else if (std::holds_alternative<Square>(this->v())) {
         const auto &[n] = std::get<Square>(this->v());
-        return f0(n);
+        return square(n);
       } else {
         const auto &[n] = std::get<Triangle>(this->v());
-        return f1(n);
+        return triangle(n);
       }
     }
   };
@@ -2249,13 +2249,13 @@ struct LoopifyExpr {
     }
 
     template <typename P, typename F, typename G, typename H>
-    P cond_expr_rec(F &&f, G &&f0, H &&f1) const {
-      return this->template cond_expr_rect<P>(f, f0, f1);
+    P cond_expr_rec(F &&cLit, G &&cPlus, H &&cCond) const {
+      return this->template cond_expr_rect<P>(cLit, cPlus, cCond);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P cond_expr_rect(F &&f, G &&f0, H &&f1) const {
+    P cond_expr_rect(F &&cLit, G &&cPlus, H &&cCond) const {
       const cond_expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -2309,7 +2309,7 @@ struct LoopifyExpr {
           _stack.pop_back();
           if (std::holds_alternative<CLit>(_self->v())) {
             const auto &[n] = std::get<CLit>(_self->v());
-            _result = f(n);
+            _result = cLit(n);
           } else if (std::holds_alternative<CPlus>(_self->v())) {
             const auto &[c0, c1] = std::get<CPlus>(_self->v());
             _stack.emplace_back(_after_first_cond_expr_rect{c0, c1.get()});
@@ -2335,8 +2335,8 @@ struct LoopifyExpr {
           auto [c0, _, cond_expr_rect_result] =
               std::move(std::get<_after_second_cond_expr_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f0(*c0, std::move(cond_expr_rect_result), c1, std::move(_result));
+          _result = cPlus(*c0, std::move(cond_expr_rect_result), c1,
+                          std::move(_result));
         } else if (std::holds_alternative<_after_first_cond_expr_rect_in_CCond>(
                        _popped)) {
           const cond_expr &c2 =
@@ -2370,8 +2370,8 @@ struct LoopifyExpr {
               std::move(std::get<_after_third_cond_expr_rect>(_popped));
           _stack.pop_back();
           _result =
-              f1(*c0, std::move(cond_expr_rect_result_0), c1,
-                 std::move(cond_expr_rect_result_1), c2, std::move(_result));
+              cCond(*c0, std::move(cond_expr_rect_result_0), c1,
+                    std::move(cond_expr_rect_result_1), c2, std::move(_result));
         }
       }
       return _result;

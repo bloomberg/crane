@@ -15,17 +15,17 @@
 struct AliasMappedInductiveMatch {
   struct M {
     template <typename P, typename F>
-    static P opt_rect(P f, F &&f0, std::optional<uint64_t> o) {
+    static P opt_rect(P no, F &&yes, std::optional<uint64_t> o) {
       if (o.has_value()) {
         const uint64_t &n = *o;
-        return f0(n);
+        return yes(n);
       }
-      return f;
+      return no;
     }
 
     template <typename P, typename F>
-    static P opt_rec(P f, F &&f0, std::optional<uint64_t> o) {
-      return opt_rect<P>(std::move(f), f0, o);
+    static P opt_rec(P no, F &&yes, std::optional<uint64_t> o) {
+      return opt_rect<P>(std::move(no), yes, o);
     }
   };
 

@@ -71,17 +71,17 @@ struct ClosureRecursiveBuild {
   };
 
   template <typename P, typename F>
-  static P fn_list_rect(P f, F &&f0, const fn_list &f1) {
-    if (std::holds_alternative<fn_list::FNil>(f1.v())) {
-      return f;
+  static P fn_list_rect(P fNil, F &&fCons, const fn_list &f) {
+    if (std::holds_alternative<fn_list::FNil>(f.v())) {
+      return fNil;
     }
-    const auto &[n, f2] = std::get<fn_list::FCons>(f1.v());
-    return f0(n, *f2, fn_list_rect<P>(std::move(f), f0, *f2));
+    const auto &[n, f0] = std::get<fn_list::FCons>(f.v());
+    return fCons(n, *f0, fn_list_rect<P>(std::move(fNil), fCons, *f0));
   }
 
   template <typename P, typename F>
-  static P fn_list_rec(P f, F &&f0, const fn_list &f1) {
-    return fn_list_rect<P>(std::move(f), f0, f1);
+  static P fn_list_rec(P fNil, F &&fCons, const fn_list &f) {
+    return fn_list_rect<P>(std::move(fNil), fCons, f);
   }
 
   /// Recursively build a list of fixpoint closures. Each recursive call creates

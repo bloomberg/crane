@@ -120,23 +120,23 @@ struct MutualRecursion {
 
   template <typename P, typename F, typename G, typename H>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P expr_rect(F &&f, G &&f0, H &&f4, const expr &e) {
+  static P expr_rect(F &&val, G &&binOp, H &&unOp, const expr &e) {
     if (std::holds_alternative<expr::Val>(e.v())) {
       const auto &[n] = std::get<expr::Val>(e.v());
-      return f(n);
+      return val(n);
     } else if (std::holds_alternative<expr::BinOp>(e.v())) {
       const auto &[n, e0, e1] = std::get<expr::BinOp>(e.v());
-      return f0(n, *e0, expr_rect<P>(f, f0, f4, *e0), *e1,
-                expr_rect<P>(f, f0, f4, *e1));
+      return binOp(n, *e0, expr_rect<P>(val, binOp, unOp, *e0), *e1,
+                   expr_rect<P>(val, binOp, unOp, *e1));
     } else {
       const auto &[n, e0] = std::get<expr::UnOp>(e.v());
-      return f4(n, *e0, expr_rect<P>(f, f0, f4, *e0));
+      return unOp(n, *e0, expr_rect<P>(val, binOp, unOp, *e0));
     }
   }
 
   template <typename P, typename F, typename G, typename H>
-  static P expr_rec(F &&f, G &&f0, H &&f4, const expr &e) {
-    return expr_rect<P>(f, f0, f4, e);
+  static P expr_rec(F &&val, G &&binOp, H &&unOp, const expr &e) {
+    return expr_rect<P>(val, binOp, unOp, e);
   }
 
   static uint64_t eval_expr(const expr &e);

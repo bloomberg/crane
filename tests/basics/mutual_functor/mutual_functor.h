@@ -193,33 +193,33 @@ template <Elem E> struct MutualTree {
 
   template <typename T1, typename F, typename G>
     requires std::is_invocable_r_v<T1, F &, const uint64_t &>
-  static T1 tree_rect(F &&f, G &&f0, const tree &t0) {
+  static T1 tree_rect(F &&leaf, G &&node, const tree &t0) {
     if (std::holds_alternative<typename tree::Leaf>(t0.v())) {
       const auto &[n] = std::get<typename tree::Leaf>(t0.v());
-      return f(n);
+      return leaf(n);
     } else {
-      const auto &[n, f1] = std::get<typename tree::Node>(t0.v());
-      return f0(n, *f1);
+      const auto &[n, f] = std::get<typename tree::Node>(t0.v());
+      return node(n, *f);
     }
   }
 
   template <typename T1, typename F, typename G>
-  static T1 tree_rec(F &&f, G &&f0, const tree &t0) {
-    return tree_rect<T1>(f, f0, t0);
+  static T1 tree_rec(F &&leaf, G &&node, const tree &t0) {
+    return tree_rect<T1>(leaf, node, t0);
   }
 
   template <typename T1, typename F>
-  static T1 forest_rect(T1 f, F &&f0, const forest &f1) {
-    if (std::holds_alternative<typename forest::FNil>(f1.v())) {
-      return f;
+  static T1 forest_rect(T1 fNil, F &&fCons, const forest &f) {
+    if (std::holds_alternative<typename forest::FNil>(f.v())) {
+      return fNil;
     }
-    const auto &[t0, f2] = std::get<typename forest::FCons>(f1.v());
-    return f0(*t0, *f2, forest_rect<T1>(std::move(f), f0, *f2));
+    const auto &[t0, f0] = std::get<typename forest::FCons>(f.v());
+    return fCons(*t0, *f0, forest_rect<T1>(std::move(fNil), fCons, *f0));
   }
 
   template <typename T1, typename F>
-  static T1 forest_rec(T1 f, F &&f0, const forest &f1) {
-    return forest_rect<T1>(std::move(f), f0, f1);
+  static T1 forest_rec(T1 fNil, F &&fCons, const forest &f) {
+    return forest_rect<T1>(std::move(fNil), fCons, f);
   }
 
   static uint64_t tree_size(const tree &t0) {

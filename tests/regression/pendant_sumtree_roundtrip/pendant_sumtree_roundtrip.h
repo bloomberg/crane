@@ -419,66 +419,68 @@ struct PendantSumtreeRoundtripCase {
   decode_multi(uint64_t n, const List<List<T>> &segments);
   enum class Twist { TS, TZ };
 
-  template <typename P> static P Twist_rect(P f, P f0, Twist t1) {
+  template <typename P> static P Twist_rect(P tS, P tZ, Twist t1) {
     switch (t1) {
     case Twist::TS: {
-      return f;
+      return tS;
     }
     case Twist::TZ: {
-      return f0;
+      return tZ;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P Twist_rec(P f, P f0, Twist t1) {
-    return Twist_rect<P>(std::move(f), std::move(f0), t1);
+  template <typename P> static P Twist_rec(P tS, P tZ, Twist t1) {
+    return Twist_rect<P>(std::move(tS), std::move(tZ), t1);
   }
 
   enum class Fiber { COTTON, CAMELID };
 
-  template <typename P> static P Fiber_rect(P f, P f0, Fiber f1) {
-    switch (f1) {
+  template <typename P> static P Fiber_rect(P cotton, P camelid, Fiber f) {
+    switch (f) {
     case Fiber::COTTON: {
-      return f;
+      return cotton;
     }
     case Fiber::CAMELID: {
-      return f0;
+      return camelid;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P Fiber_rec(P f, P f0, Fiber f1) {
-    return Fiber_rect<P>(std::move(f), std::move(f0), f1);
+  template <typename P> static P Fiber_rec(P cotton, P camelid, Fiber f) {
+    return Fiber_rect<P>(std::move(cotton), std::move(camelid), f);
   }
 
   enum class Color { WHITE, BROWN, RED, BLUE };
 
-  template <typename P> static P Color_rect(P f, P f0, P f1, P f2, Color c) {
+  template <typename P>
+  static P Color_rect(P white, P brown, P red, P blue, Color c) {
     switch (c) {
     case Color::WHITE: {
-      return f;
+      return white;
     }
     case Color::BROWN: {
-      return f0;
+      return brown;
     }
     case Color::RED: {
-      return f1;
+      return red;
     }
     case Color::BLUE: {
-      return f2;
+      return blue;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P Color_rec(P f, P f0, P f1, P f2, Color c) {
-    return Color_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                         std::move(f2), c);
+  template <typename P>
+  static P Color_rec(P white, P brown, P red, P blue, Color c) {
+    return Color_rect<P>(std::move(white), std::move(brown), std::move(red),
+                         std::move(blue), c);
   }
 
   struct CordMeta {
@@ -593,19 +595,20 @@ struct PendantSumtreeRoundtripCase {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const CertifiedPendant &>
-  static P SumTree_rect(uint64_t, F &&f, G &&f0, const SumTree &s) {
+  static P SumTree_rect(uint64_t, F &&sumLeaf, G &&sumNode, const SumTree &s) {
     if (std::holds_alternative<SumTree::SumLeaf>(s.v())) {
       const auto &[c] = std::get<SumTree::SumLeaf>(s.v());
-      return f(c);
+      return sumLeaf(c);
     } else {
       const auto &[c, l] = std::get<SumTree::SumNode>(s.v());
-      return f0(c, *l);
+      return sumNode(c, *l);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P SumTree_rec(uint64_t _x, F &&f, G &&f0, const SumTree &s) {
-    return SumTree_rect<P>(_x, f, f0, s);
+  static P SumTree_rec(uint64_t _x, F &&sumLeaf, G &&sumNode,
+                       const SumTree &s) {
+    return SumTree_rect<P>(_x, sumLeaf, sumNode, s);
   }
 
   static CertifiedPendant sumtree_top(uint64_t _x, const SumTree &st);

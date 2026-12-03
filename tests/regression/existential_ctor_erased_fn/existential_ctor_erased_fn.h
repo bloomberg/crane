@@ -144,14 +144,14 @@ struct ExistentialCtorErasedFn {
   };
 
   template <typename P, typename F>
-  static P dynamic_rect(F &&f, const dynamic &d) {
+  static P dynamic_rect(F &&dyn, const dynamic &d) {
     const auto &[a, n] = d;
-    return crane_any_cast<P>(f(a, n));
+    return crane_any_cast<P>(dyn(a, n));
   }
 
   template <typename P, typename F>
-  static P dynamic_rec(F &&f, const dynamic &d) {
-    return dynamic_rect<P>(f, d);
+  static P dynamic_rec(F &&dyn, const dynamic &d) {
+    return dynamic_rect<P>(dyn, d);
   }
 
   static uint64_t read(const dynamic &d);

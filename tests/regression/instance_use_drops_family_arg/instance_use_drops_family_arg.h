@@ -218,14 +218,14 @@ struct InstanceUseDropsFamilyArg {
 
   template <typename E, typename A, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &>
-  static P box_rect(F &&f, const box<E, A> &b) {
+  static P box_rect(F &&box0, const box<E, A> &b) {
     const auto &[a] = b;
-    return f(a);
+    return box0(a);
   }
 
   template <typename E, typename A, typename P, typename F>
-  static P box_rec(F &&f, const box<E, A> &b) {
-    return box_rect<E, A, P>(f, b);
+  static P box_rec(F &&box0, const box<E, A> &b) {
+    return box_rect<E, A, P>(box0, b);
   }
 
   template <typename T1> struct Monad_box {

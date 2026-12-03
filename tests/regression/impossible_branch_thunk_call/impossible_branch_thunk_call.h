@@ -125,19 +125,19 @@ struct ImpossibleBranchThunkCall {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const List<uint64_t> &>
-  static P tagged_rect(F &&f, G &&f0, bool, const tagged &t) {
+  static P tagged_rect(F &&tN, G &&tL, bool, const tagged &t) {
     if (std::holds_alternative<tagged::TN>(t.v())) {
       const auto &[n] = std::get<tagged::TN>(t.v());
-      return f(n);
+      return tN(n);
     } else {
       const auto &[l] = std::get<tagged::TL>(t.v());
-      return f0(l);
+      return tL(l);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P tagged_rec(F &&f, G &&f0, bool _x, const tagged &t) {
-    return tagged_rect<P>(f, f0, _x, t);
+  static P tagged_rec(F &&tN, G &&tL, bool _x, const tagged &t) {
+    return tagged_rect<P>(tN, tL, _x, t);
   }
 
   static uint64_t val(const tagged &t);

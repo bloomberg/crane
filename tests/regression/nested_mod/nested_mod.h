@@ -10,24 +10,25 @@ struct NestedMod {
   struct Outer {
     enum class Color { RED, GREEN, BLUE };
 
-    template <typename P> static P color_rect(P f, P f0, P f1, Color c) {
+    template <typename P> static P color_rect(P red, P green, P blue, Color c) {
       switch (c) {
       case Color::RED: {
-        return f;
+        return red;
       }
       case Color::GREEN: {
-        return f0;
+        return green;
       }
       case Color::BLUE: {
-        return f1;
+        return blue;
       }
       default:
         std::unreachable();
       }
     }
 
-    template <typename P> static P color_rec(P f, P f0, P f1, Color c) {
-      return color_rect<P>(std::move(f), std::move(f0), std::move(f1), c);
+    template <typename P> static P color_rec(P red, P green, P blue, Color c) {
+      return color_rect<P>(std::move(red), std::move(green), std::move(blue),
+                           c);
     }
 
     struct Inner {
@@ -83,22 +84,23 @@ struct NestedMod {
                  std::is_invocable_r_v<P, G &, const uint64_t &> &&
                  std::is_invocable_r_v<P, H &, const uint64_t &,
                                        const uint64_t &, const uint64_t &>
-      static P shape_rect(F &&f, G &&f0, H &&f1, const shape &s) {
+      static P shape_rect(F &&circle, G &&square, H &&triangle,
+                          const shape &s) {
         if (std::holds_alternative<shape::Circle>(s.v())) {
           const auto &[n] = std::get<shape::Circle>(s.v());
-          return f(n);
+          return circle(n);
         } else if (std::holds_alternative<shape::Square>(s.v())) {
           const auto &[n] = std::get<shape::Square>(s.v());
-          return f0(n);
+          return square(n);
         } else {
           const auto &[n, n0, n1] = std::get<shape::Triangle>(s.v());
-          return f1(n, n0, n1);
+          return triangle(n, n0, n1);
         }
       }
 
       template <typename P, typename F, typename G, typename H>
-      static P shape_rec(F &&f, G &&f0, H &&f1, const shape &s) {
-        return shape_rect<P>(f, f0, f1, s);
+      static P shape_rec(F &&circle, G &&square, H &&triangle, const shape &s) {
+        return shape_rect<P>(circle, square, triangle, s);
       }
 
       static uint64_t area(const shape &s);

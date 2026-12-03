@@ -288,30 +288,30 @@ struct RocqBug13581 {
   };
 
   template <typename T, typename P, typename F>
-  static P I_rect(const T &, const T &, P f, F &&f0, const Nat &,
+  static P I_rect(const T &, const T &, P c0, F &&d0, const Nat &,
                   const I<T> &i) {
     if (std::holds_alternative<typename I<T>::C>(i.v())) {
-      return f;
+      return c0;
     }
     const auto &[j] = std::get<typename I<T>::D>(i.v());
-    return f0(*j);
+    return d0(*j);
   }
 
   template <typename T, typename P, typename F>
-  static P I_rec(const T &_x, const T &_x0, P f, F &&f0, const Nat &_x1,
+  static P I_rec(const T &_x, const T &_x0, P c0, F &&d0, const Nat &_x1,
                  const I<T> &i) {
-    return I_rect<T, P>(_x, _x0, std::move(f), f0, _x1, i);
+    return I_rect<T, P>(_x, _x0, std::move(c0), d0, _x1, i);
   }
 
   template <typename T, typename P, typename F>
-  static P J_rect(const T &, const T &, F &&f, Bool_, const J<T> &j) {
+  static P J_rect(const T &, const T &, F &&e, Bool_, const J<T> &j) {
     const auto &[i] = std::get<typename J<T>::E>(j.v());
-    return f(*i);
+    return e(*i);
   }
 
   template <typename T, typename P, typename F>
-  static P J_rec(const T &_x, const T &_x0, F &&f, Bool_ _x1, const J<T> &j) {
-    return J_rect<T, P>(_x, _x0, f, _x1, j);
+  static P J_rec(const T &_x, const T &_x0, F &&e, Bool_ _x1, const J<T> &j) {
+    return J_rect<T, P>(_x, _x0, e, _x1, j);
   }
 
   static inline const I<Nat> c = I<Nat>::d(J<Nat>::e(I<Nat>::c()));

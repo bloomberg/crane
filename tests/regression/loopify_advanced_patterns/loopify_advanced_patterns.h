@@ -130,22 +130,22 @@ struct LoopifyAdvancedPatterns {
     requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &> &&
              std::is_invocable_r_v<P, H &, const uint64_t &>
-  static P shape_rect(F &&f, G &&f0, H &&f1, const shape &s) {
+  static P shape_rect(F &&circle, G &&square, H &&triangle, const shape &s) {
     if (std::holds_alternative<shape::Circle>(s.v())) {
       const auto &[n] = std::get<shape::Circle>(s.v());
-      return f(n);
+      return circle(n);
     } else if (std::holds_alternative<shape::Square>(s.v())) {
       const auto &[n] = std::get<shape::Square>(s.v());
-      return f0(n);
+      return square(n);
     } else {
       const auto &[n] = std::get<shape::Triangle>(s.v());
-      return f1(n);
+      return triangle(n);
     }
   }
 
   template <typename P, typename F, typename G, typename H>
-  static P shape_rec(F &&f, G &&f0, H &&f1, const shape &s) {
-    return shape_rect<P>(f, f0, f1, s);
+  static P shape_rec(F &&circle, G &&square, H &&triangle, const shape &s) {
+    return shape_rect<P>(circle, square, triangle, s);
   }
 
   static uint64_t extract_value(const shape &s);

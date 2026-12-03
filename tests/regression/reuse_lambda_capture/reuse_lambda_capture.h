@@ -84,17 +84,17 @@ struct ReuseLambdaCapture {
   };
 
   template <typename P, typename F>
-  static P mylist_rect(F &&f, P f0, const mylist &m) {
+  static P mylist_rect(F &&mycons0, P mynil0, const mylist &m) {
     if (std::holds_alternative<mylist::Mynil>(m.v())) {
-      return f0;
+      return mynil0;
     }
     const auto &[n, m0] = std::get<mylist::Mycons>(m.v());
-    return f(n, *m0, mylist_rect<P>(f, std::move(f0), *m0));
+    return mycons0(n, *m0, mylist_rect<P>(mycons0, std::move(mynil0), *m0));
   }
 
   template <typename P, typename F>
-  static P mylist_rec(F &&f, P f0, const mylist &m) {
-    return mylist_rect<P>(f, std::move(f0), m);
+  static P mylist_rec(F &&mycons0, P mynil0, const mylist &m) {
+    return mylist_rect<P>(mycons0, std::move(mynil0), m);
   }
 
   static uint64_t length(const mylist &l);

@@ -195,11 +195,11 @@ struct MemSafetyProbe29 {
       return _result;
     }
 
-    template <typename P, typename F> P inner_rec(P f, F &&f0) const {
-      return this->template inner_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P inner_rec(P iLeaf, F &&iNode) const {
+      return this->template inner_rect<P>(std::move(iLeaf), iNode);
     }
 
-    template <typename P, typename F> P inner_rect(P f, F &&f0) const {
+    template <typename P, typename F> P inner_rect(P iLeaf, F &&iNode) const {
       const inner *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -231,7 +231,7 @@ struct MemSafetyProbe29 {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<ILeaf>(_self->v())) {
-            _result = f;
+            _result = iLeaf;
           } else {
             const auto &[i0, n, i1] = std::get<INode>(_self->v());
             _stack.emplace_back(_after_first_inner_rect{i0, n, i1.get()});
@@ -250,8 +250,8 @@ struct MemSafetyProbe29 {
           auto [i0, n, _, inner_rect_result] =
               std::move(std::get<_after_second_inner_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f0(*i0, std::move(inner_rect_result), n, i1, std::move(_result));
+          _result = iNode(*i0, std::move(inner_rect_result), n, i1,
+                          std::move(_result));
         }
       }
       return _result;
@@ -447,11 +447,11 @@ struct MemSafetyProbe29 {
       return _result;
     }
 
-    template <typename P, typename F> P outer_rec(P f, F &&f0) const {
-      return this->template outer_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P outer_rec(P oLeaf, F &&oNode) const {
+      return this->template outer_rect<P>(std::move(oLeaf), oNode);
     }
 
-    template <typename P, typename F> P outer_rect(P f, F &&f0) const {
+    template <typename P, typename F> P outer_rect(P oLeaf, F &&oNode) const {
       const outer *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -483,7 +483,7 @@ struct MemSafetyProbe29 {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<OLeaf>(_self->v())) {
-            _result = f;
+            _result = oLeaf;
           } else {
             const auto &[o0, i, o1] = std::get<ONode>(_self->v());
             _stack.emplace_back(_after_first_outer_rect{o0, i, o1.get()});
@@ -502,8 +502,8 @@ struct MemSafetyProbe29 {
           auto [o0, i, _, outer_rect_result] =
               std::move(std::get<_after_second_outer_rect>(_popped));
           _stack.pop_back();
-          _result =
-              f0(*o0, std::move(outer_rect_result), i, o1, std::move(_result));
+          _result = oNode(*o0, std::move(outer_rect_result), i, o1,
+                          std::move(_result));
         }
       }
       return _result;
@@ -890,13 +890,13 @@ struct MemSafetyProbe29 {
     }
 
     template <typename P, typename F, typename G, typename H, typename I>
-    P expr_rec(F &&f, G &&f0, H &&f1, I &&f2) const {
-      return this->template expr_rect<P>(f, f0, f1, f2);
+    P expr_rec(F &&lit, G &&neg, H &&add, I &&mul) const {
+      return this->template expr_rect<P>(lit, neg, add, mul);
     }
 
     template <typename P, typename F, typename G, typename H, typename I>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P expr_rect(F &&f, G &&f0, H &&f1, I &&f2) const {
+    P expr_rect(F &&lit, G &&neg, H &&add, I &&mul) const {
       const expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -944,7 +944,7 @@ struct MemSafetyProbe29 {
           _stack.pop_back();
           if (std::holds_alternative<Lit>(_self->v())) {
             const auto &[n] = std::get<Lit>(_self->v());
-            _result = f(n);
+            _result = lit(n);
           } else if (std::holds_alternative<Neg>(_self->v())) {
             const auto &[e0] = std::get<Neg>(_self->v());
             _stack.emplace_back(_after_expr_rect{e0});
@@ -961,7 +961,7 @@ struct MemSafetyProbe29 {
         } else if (std::holds_alternative<_after_expr_rect>(_popped)) {
           auto [e0] = std::move(std::get<_after_expr_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*e0, std::move(_result));
+          _result = neg(*e0, std::move(_result));
         } else if (std::holds_alternative<_after_first_expr_rect>(_popped)) {
           auto [e0, e1_ptr] =
               std::move(std::get<_after_first_expr_rect>(_popped));
@@ -976,7 +976,7 @@ struct MemSafetyProbe29 {
               std::move(std::get<_after_second_expr_rect>(_popped));
           _stack.pop_back();
           _result =
-              f1(*e0, std::move(expr_rect_result), e1, std::move(_result));
+              add(*e0, std::move(expr_rect_result), e1, std::move(_result));
         } else if (std::holds_alternative<_after_first_expr_rect_in_Mul>(
                        _popped)) {
           auto [e0, e1_ptr] =
@@ -994,7 +994,7 @@ struct MemSafetyProbe29 {
               std::move(std::get<_after_second_expr_rect_in_Mul>(_popped));
           _stack.pop_back();
           _result =
-              f2(*e0, std::move(expr_rect_result), e1, std::move(_result));
+              mul(*e0, std::move(expr_rect_result), e1, std::move(_result));
         }
       }
       return _result;
@@ -1154,11 +1154,11 @@ struct MemSafetyProbe29 {
       return _result;
     }
 
-    template <typename P, typename F> P tree3_rec(P f, F &&f0) const {
-      return this->template tree3_rect<P>(std::move(f), f0);
+    template <typename P, typename F> P tree3_rec(P t3Leaf, F &&t3Node) const {
+      return this->template tree3_rect<P>(std::move(t3Leaf), t3Node);
     }
 
-    template <typename P, typename F> P tree3_rect(P f, F &&f0) const {
+    template <typename P, typename F> P tree3_rect(P t3Leaf, F &&t3Node) const {
       const tree3 *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -1202,7 +1202,7 @@ struct MemSafetyProbe29 {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<T3Leaf>(_self->v())) {
-            _result = f;
+            _result = t3Leaf;
           } else {
             const auto &[t0, t1, t2, n] = std::get<T3Node>(_self->v());
             _stack.emplace_back(
@@ -1235,8 +1235,8 @@ struct MemSafetyProbe29 {
               std::move(std::get<_after_third_tree3_rect>(_popped));
           _stack.pop_back();
           _result =
-              f0(*t0, std::move(tree3_rect_result_0), t1,
-                 std::move(tree3_rect_result_1), t2, std::move(_result), n);
+              t3Node(*t0, std::move(tree3_rect_result_0), t1,
+                     std::move(tree3_rect_result_1), t2, std::move(_result), n);
         }
       }
       return _result;

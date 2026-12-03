@@ -191,26 +191,28 @@ struct ValidatedPumpDeliveryTraceCase {
   };
 
   template <typename P>
-  static P ActivityState_rect(P f, P f0, P f1, P f2, P f3, P f4,
-                              ActivityState a) {
+  static P ActivityState_rect(P activity_Normal, P activity_LightExercise,
+                              P activity_ModerateExercise,
+                              P activity_IntenseExercise, P activity_Illness,
+                              P activity_Stress, ActivityState a) {
     switch (a) {
     case ActivityState::ACTIVITY_NORMAL: {
-      return f;
+      return activity_Normal;
     }
     case ActivityState::ACTIVITY_LIGHTEXERCISE: {
-      return f0;
+      return activity_LightExercise;
     }
     case ActivityState::ACTIVITY_MODERATEEXERCISE: {
-      return f1;
+      return activity_ModerateExercise;
     }
     case ActivityState::ACTIVITY_INTENSEEXERCISE: {
-      return f2;
+      return activity_IntenseExercise;
     }
     case ActivityState::ACTIVITY_ILLNESS: {
-      return f3;
+      return activity_Illness;
     }
     case ActivityState::ACTIVITY_STRESS: {
-      return f4;
+      return activity_Stress;
     }
     default:
       std::unreachable();
@@ -218,11 +220,15 @@ struct ValidatedPumpDeliveryTraceCase {
   }
 
   template <typename P>
-  static P ActivityState_rec(P f, P f0, P f1, P f2, P f3, P f4,
-                             ActivityState a) {
-    return ActivityState_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                                 std::move(f2), std::move(f3), std::move(f4),
-                                 a);
+  static P ActivityState_rec(P activity_Normal, P activity_LightExercise,
+                             P activity_ModerateExercise,
+                             P activity_IntenseExercise, P activity_Illness,
+                             P activity_Stress, ActivityState a) {
+    return ActivityState_rect<P>(
+        std::move(activity_Normal), std::move(activity_LightExercise),
+        std::move(activity_ModerateExercise),
+        std::move(activity_IntenseExercise), std::move(activity_Illness),
+        std::move(activity_Stress), a);
   }
 
   static uint64_t isf_activity_modifier(ActivityState state);
@@ -300,25 +306,28 @@ struct ValidatedPumpDeliveryTraceCase {
     }
 
     template <typename P, typename F>
-    P FaultStatus_rec(P f, P f0, F &&f1, P f2, P f3) const {
-      return this->template FaultStatus_rect<P>(std::move(f), std::move(f0), f1,
-                                                std::move(f2), std::move(f3));
+    P FaultStatus_rec(P fault_None, P fault_Occlusion, F &&fault_LowReservoir,
+                      P fault_BatteryLow, P fault_Unknown) const {
+      return this->template FaultStatus_rect<P>(
+          std::move(fault_None), std::move(fault_Occlusion), fault_LowReservoir,
+          std::move(fault_BatteryLow), std::move(fault_Unknown));
     }
 
     template <typename P, typename F>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P FaultStatus_rect(P f, P f0, F &&f1, P f2, P f3) const {
+    P FaultStatus_rect(P fault_None, P fault_Occlusion, F &&fault_LowReservoir,
+                       P fault_BatteryLow, P fault_Unknown) const {
       if (std::holds_alternative<Fault_None>(this->v())) {
-        return f;
+        return fault_None;
       } else if (std::holds_alternative<Fault_Occlusion>(this->v())) {
-        return f0;
+        return fault_Occlusion;
       } else if (std::holds_alternative<Fault_LowReservoir>(this->v())) {
         const auto &[n] = std::get<Fault_LowReservoir>(this->v());
-        return f1(n);
+        return fault_LowReservoir(n);
       } else if (std::holds_alternative<Fault_BatteryLow>(this->v())) {
-        return f2;
+        return fault_BatteryLow;
       } else {
-        return f3;
+        return fault_Unknown;
       }
     }
   };
@@ -326,16 +335,17 @@ struct ValidatedPumpDeliveryTraceCase {
   enum class InsulinType { INSULIN_HUMALOG, INSULIN_ASPART, INSULIN_LISPRO };
 
   template <typename P>
-  static P InsulinType_rect(P f, P f0, P f1, InsulinType i) {
+  static P InsulinType_rect(P insulin_Humalog, P insulin_Aspart,
+                            P insulin_Lispro, InsulinType i) {
     switch (i) {
     case InsulinType::INSULIN_HUMALOG: {
-      return f;
+      return insulin_Humalog;
     }
     case InsulinType::INSULIN_ASPART: {
-      return f0;
+      return insulin_Aspart;
     }
     case InsulinType::INSULIN_LISPRO: {
-      return f1;
+      return insulin_Lispro;
     }
     default:
       std::unreachable();
@@ -343,8 +353,11 @@ struct ValidatedPumpDeliveryTraceCase {
   }
 
   template <typename P>
-  static P InsulinType_rec(P f, P f0, P f1, InsulinType i) {
-    return InsulinType_rect<P>(std::move(f), std::move(f0), std::move(f1), i);
+  static P InsulinType_rec(P insulin_Humalog, P insulin_Aspart,
+                           P insulin_Lispro, InsulinType i) {
+    return InsulinType_rect<P>(std::move(insulin_Humalog),
+                               std::move(insulin_Aspart),
+                               std::move(insulin_Lispro), i);
   }
 
   static Minutes peak_time(InsulinType itype, uint64_t _x);
@@ -428,20 +441,23 @@ struct ValidatedPumpDeliveryTraceCase {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P SuspendDecision_rect(P f, F &&f0, P f1, const SuspendDecision &s) {
+  static P SuspendDecision_rect(P suspend_None, F &&suspend_Reduce,
+                                P suspend_Withhold, const SuspendDecision &s) {
     if (std::holds_alternative<SuspendDecision::Suspend_None>(s.v())) {
-      return f;
+      return suspend_None;
     } else if (std::holds_alternative<SuspendDecision::Suspend_Reduce>(s.v())) {
       const auto &[i] = std::get<SuspendDecision::Suspend_Reduce>(s.v());
-      return f0(i);
+      return suspend_Reduce(i);
     } else {
-      return f1;
+      return suspend_Withhold;
     }
   }
 
   template <typename P, typename F>
-  static P SuspendDecision_rec(P f, F &&f0, P f1, const SuspendDecision &s) {
-    return SuspendDecision_rect<P>(std::move(f), f0, std::move(f1), s);
+  static P SuspendDecision_rec(P suspend_None, F &&suspend_Reduce,
+                               P suspend_Withhold, const SuspendDecision &s) {
+    return SuspendDecision_rect<P>(std::move(suspend_None), suspend_Reduce,
+                                   std::move(suspend_Withhold), s);
   }
 
   static uint64_t predict_bg_drop_tenths(uint64_t iob_twentieths,
@@ -550,19 +566,21 @@ struct ValidatedPumpDeliveryTraceCase {
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &, const bool &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &>
-  static P PrecisionResult_rect(F &&f, G &&f0, const PrecisionResult &p) {
+  static P PrecisionResult_rect(F &&precOK, G &&precError,
+                                const PrecisionResult &p) {
     if (std::holds_alternative<PrecisionResult::PrecOK>(p.v())) {
       const auto &[i, b] = std::get<PrecisionResult::PrecOK>(p.v());
-      return f(i, b);
+      return precOK(i, b);
     } else {
       const auto &[n] = std::get<PrecisionResult::PrecError>(p.v());
-      return f0(n);
+      return precError(n);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P PrecisionResult_rec(F &&f, G &&f0, const PrecisionResult &p) {
-    return PrecisionResult_rect<P>(f, f0, p);
+  static P PrecisionResult_rec(F &&precOK, G &&precError,
+                               const PrecisionResult &p) {
+    return PrecisionResult_rect<P>(precOK, precError, p);
   }
 
   static constexpr uint64_t prec_error_invalid_params = 1;
@@ -601,19 +619,20 @@ struct ValidatedPumpDeliveryTraceCase {
   enum class RoundingMode { ROUNDTWENTIETH, ROUNDTENTH, ROUNDHALF, ROUNDUNIT };
 
   template <typename P>
-  static P RoundingMode_rect(P f, P f0, P f1, P f2, RoundingMode r) {
+  static P RoundingMode_rect(P roundTwentieth, P roundTenth, P roundHalf,
+                             P roundUnit, RoundingMode r) {
     switch (r) {
     case RoundingMode::ROUNDTWENTIETH: {
-      return f;
+      return roundTwentieth;
     }
     case RoundingMode::ROUNDTENTH: {
-      return f0;
+      return roundTenth;
     }
     case RoundingMode::ROUNDHALF: {
-      return f1;
+      return roundHalf;
     }
     case RoundingMode::ROUNDUNIT: {
-      return f2;
+      return roundUnit;
     }
     default:
       std::unreachable();
@@ -621,9 +640,11 @@ struct ValidatedPumpDeliveryTraceCase {
   }
 
   template <typename P>
-  static P RoundingMode_rec(P f, P f0, P f1, P f2, RoundingMode r) {
-    return RoundingMode_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                                std::move(f2), r);
+  static P RoundingMode_rec(P roundTwentieth, P roundTenth, P roundHalf,
+                            P roundUnit, RoundingMode r) {
+    return RoundingMode_rect<P>(std::move(roundTwentieth),
+                                std::move(roundTenth), std::move(roundHalf),
+                                std::move(roundUnit), r);
   }
 
   static uint64_t round_down_to_increment(uint64_t t, uint64_t increment);

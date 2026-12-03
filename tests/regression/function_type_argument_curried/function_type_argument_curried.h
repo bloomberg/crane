@@ -157,13 +157,13 @@ struct FunctionTypeArgumentCurried {
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &, const uint64_t &,
                                    const uint64_t &>
-  static P t_rect(F &&f, const t &t0) {
+  static P t_rect(F &&a, const t &t0) {
     const auto &[n, n0, n1] = t0;
-    return f(n, n0, n1);
+    return a(n, n0, n1);
   }
 
-  template <typename P, typename F> static P t_rec(F &&f, const t &t0) {
-    return t_rect<P>(f, t0);
+  template <typename P, typename F> static P t_rec(F &&a, const t &t0) {
+    return t_rect<P>(a, t0);
   }
 
   static uint64_t ev(const t &x);

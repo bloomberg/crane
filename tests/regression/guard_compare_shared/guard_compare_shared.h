@@ -54,7 +54,7 @@ struct GuardCompareShared {
   };
 
   template <typename P, typename F>
-  static P tree_rect(P f, F &&f0, const tree &t) {
+  static P tree_rect(P leaf, F &&node, const tree &t) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree *t;
@@ -84,7 +84,7 @@ struct GuardCompareShared {
         const tree &t = *crane::get<_call>(_popped).t;
         _stack.pop_back();
         if (crane::holds_alternative<tree::Leaf>(t.v())) {
-          _result = f;
+          _result = leaf;
         } else {
           const auto &[t0, n, t1] = crane::get<tree::Node>(t.v());
           _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
@@ -104,15 +104,15 @@ struct GuardCompareShared {
             std::move(crane::get<_after_second_tree_rect>(_popped));
         _stack.pop_back();
         _result =
-            f0(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
+            node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F>
-  static P tree_rec(P f, F &&f0, const tree &t) {
-    return tree_rect<P>(std::move(f), f0, t);
+  static P tree_rec(P leaf, F &&node, const tree &t) {
+    return tree_rect<P>(std::move(leaf), node, t);
   }
 
   static Comparison tcompare(const tree &a, const tree &b);

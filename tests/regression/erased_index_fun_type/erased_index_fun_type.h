@@ -148,22 +148,18 @@ struct ErasedIndexFunType {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P ty_rect(P f, F &&f0, const ty &t) {
+  template <typename P, typename F>
+  static P ty_rect(P tN, F &&tF, const ty &t) {
     if (std::holds_alternative<ty::TN>(t.v())) {
-      return f;
+      return tN;
     }
     const auto &[t0, t1] = std::get<ty::TF>(t.v());
     return crane_any_cast<P>(
-        f0(*t0, ty_rect(f, f0, *t0), *t1, ty_rect(f, f0, *t1)));
+        tF(*t0, ty_rect(tN, tF, *t0), *t1, ty_rect(tN, tF, *t1)));
   }
 
-  template <typename P, typename F> static P ty_rec(P f, F &&f0, const ty &t) {
-    if (std::holds_alternative<ty::TN>(t.v())) {
-      return f;
-    }
-    const auto &[t0, t1] = std::get<ty::TF>(t.v());
-    return crane_any_cast<P>(
-        f0(*t0, ty_rec(f, f0, *t0), *t1, ty_rec(f, f0, *t1)));
+  template <typename P, typename F> static P ty_rec(P tN, F &&tF, const ty &t) {
+    return ty_rect<P>(std::move(tN), tF, t);
   }
 
   static crane::obj dflt(const ty &t);

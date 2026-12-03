@@ -151,16 +151,19 @@ struct TypeLevelFunApply {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename P, typename F> static P ty_rect(P f, F &&f0, const ty &t) {
+  template <typename P, typename F>
+  static P ty_rect(P tNat, F &&tArr, const ty &t) {
     if (std::holds_alternative<ty::TNat>(t.v())) {
-      return f;
+      return tNat;
     }
     const auto &[t0, t1] = std::get<ty::TArr>(t.v());
-    return f0(*t0, ty_rect<P>(f, f0, *t0), *t1, ty_rect<P>(f, f0, *t1));
+    return tArr(*t0, ty_rect<P>(tNat, tArr, *t0), *t1,
+                ty_rect<P>(tNat, tArr, *t1));
   }
 
-  template <typename P, typename F> static P ty_rec(P f, F &&f0, const ty &t) {
-    return ty_rect<P>(std::move(f), f0, t);
+  template <typename P, typename F>
+  static P ty_rec(P tNat, F &&tArr, const ty &t) {
+    return ty_rect<P>(std::move(tNat), tArr, t);
   }
 
   using sem = crane::obj;

@@ -37,13 +37,13 @@ struct SubSelfUnusedParam {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P box_rect(F &&f, const box &b) {
+  static P box_rect(F &&box0, const box &b) {
     const auto &[n] = b;
-    return f(n);
+    return box0(n);
   }
 
-  template <typename P, typename F> static P box_rec(F &&f, const box &b) {
-    return box_rect<P>(f, b);
+  template <typename P, typename F> static P box_rec(F &&box0, const box &b) {
+    return box_rect<P>(box0, b);
   }
 
   struct stream {

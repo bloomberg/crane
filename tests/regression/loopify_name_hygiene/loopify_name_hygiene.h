@@ -81,14 +81,14 @@ struct LoopifyNameHygiene {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P Frame_rect_(F &&f, G &&f0, const Frame_ &f_) {
+  static P Frame_rect_(F &&enter_, G &&resume_Cons_, const Frame_ &f_) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const Frame_ *f_;
     };
 
     struct _after_pFrame_rect {
-      std::shared_ptr<Frame_> f_0;
+      std::shared_ptr<Frame_> f0_;
     };
 
     using _frame = std::variant<_call, _after_pFrame_rect>;
@@ -102,24 +102,24 @@ struct LoopifyNameHygiene {
         _stack.pop_back();
         if (std::holds_alternative<Frame_::Enter_>(f_.v())) {
           const auto &[n] = std::get<Frame_::Enter_>(f_.v());
-          _result = f(n);
+          _result = enter_(n);
         } else {
-          const auto &[f_0] = std::get<Frame_::Resume_Cons_>(f_.v());
-          _stack.emplace_back(_after_pFrame_rect{f_0});
-          _stack.emplace_back(_call{f_0.get()});
+          const auto &[f0_] = std::get<Frame_::Resume_Cons_>(f_.v());
+          _stack.emplace_back(_after_pFrame_rect{f0_});
+          _stack.emplace_back(_call{f0_.get()});
         }
       } else {
-        auto [f_0] = std::move(std::get<_after_pFrame_rect>(_popped));
+        auto [f0_] = std::move(std::get<_after_pFrame_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*f_0, std::move(_result));
+        _result = resume_Cons_(*f0_, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G>
-  static P Frame_rec_(F &&f, G &&f0, const Frame_ &f_) {
-    return Frame_rect_<P>(f, f0, f_);
+  static P Frame_rec_(F &&enter_, G &&resume_Cons_, const Frame_ &f_) {
+    return Frame_rect_<P>(enter_, resume_Cons_, f_);
   }
 
   static uint64_t depth(const Frame_ &f);

@@ -20,9 +20,9 @@ Levenshtein::chain Levenshtein::inserts_chain(const String &s1, String s2) {
     };
     return f_impl(f_impl, s2);
   } else {
-    const auto &[a, s] = std::get<String::String0>(s1.v());
-    return inserts_chain(*s, s2).insert_chain(a, s2, s->append(s2),
-                                              s->length());
+    const auto &[a, s0] = std::get<String::String0>(s1.v());
+    return inserts_chain(*s0, s2).insert_chain(a, s2, s0->append(s2),
+                                               s0->length());
   }
 }
 
@@ -39,8 +39,9 @@ Levenshtein::chain Levenshtein::deletes_chain(const String &s1, String s2) {
   if (std::holds_alternative<String::EmptyString>(s1.v())) {
     return same_chain(s2);
   }
-  const auto &[a, s] = std::get<String::String0>(s1.v());
-  return deletes_chain(*s, s2).delete_chain(a, s->append(s2), s2, s->length());
+  const auto &[a, s0] = std::get<String::String0>(s1.v());
+  return deletes_chain(*s0, s2).delete_chain(a, s0->append(s2), s2,
+                                             s0->length());
 }
 
 Levenshtein::chain Levenshtein::deletes_chain_empty(const String &s) {

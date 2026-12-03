@@ -88,54 +88,15 @@ struct RecursorMethodHeadSibling {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename P, typename F, typename G, typename H>
-      requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
-               std::is_invocable_r_v<P, G &, const bool &>
-    P expr_rec(F &&f, G &&f0, H &&f1) const {
-      const expr *_self = this;
-
-      // _stack holds the calls still to run and the work left after each.
-      struct _call {
-        const expr *_self;
-      };
-
-      struct _after_expr_rec {
-        std::shared_ptr<expr> e0;
-      };
-
-      using _frame = std::variant<_call, _after_expr_rec>;
-      P _result{};
-      crane::small_vector<_frame> _stack;
-      _stack.emplace_back(_call{_self});
-      while (!_stack.empty()) {
-        _frame &_popped = _stack.back();
-        if (std::holds_alternative<_call>(_popped)) {
-          auto [_self] = std::move(std::get<_call>(_popped));
-          _stack.pop_back();
-          if (std::holds_alternative<Lit>(_self->v())) {
-            const auto &[n] = std::get<Lit>(_self->v());
-            _result = f(n);
-          } else if (std::holds_alternative<Bl>(_self->v())) {
-            const auto &[b] = std::get<Bl>(_self->v());
-            _result = f0(b);
-          } else {
-            const auto &[e0] = std::get<SuccE>(_self->v());
-            _stack.emplace_back(_after_expr_rec{e0});
-            _stack.emplace_back(_call{e0.get()});
-          }
-        } else {
-          auto [e0] = std::move(std::get<_after_expr_rec>(_popped));
-          _stack.pop_back();
-          _result = f1(*e0, std::move(_result));
-        }
-      }
-      return _result;
+    template <typename P, typename T, typename F, typename G, typename H>
+    P expr_rec(F &&lit0, G &&bl0, H &&succE0) const {
+      return this->template expr_rect<P>(lit0, bl0, succE0);
     }
 
     template <typename P, typename F, typename G, typename H>
       requires std::is_invocable_r_v<P, F &, const uint64_t &> &&
                std::is_invocable_r_v<P, G &, const bool &>
-    P expr_rect(F &&f, G &&f0, H &&f1) const {
+    P expr_rect(F &&lit0, G &&bl0, H &&succE0) const {
       const expr *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -158,10 +119,10 @@ struct RecursorMethodHeadSibling {
           _stack.pop_back();
           if (std::holds_alternative<Lit>(_self->v())) {
             const auto &[n] = std::get<Lit>(_self->v());
-            _result = f(n);
+            _result = lit0(n);
           } else if (std::holds_alternative<Bl>(_self->v())) {
             const auto &[b] = std::get<Bl>(_self->v());
-            _result = f0(b);
+            _result = bl0(b);
           } else {
             const auto &[e0] = std::get<SuccE>(_self->v());
             _stack.emplace_back(_after_expr_rect{e0});
@@ -170,7 +131,7 @@ struct RecursorMethodHeadSibling {
         } else {
           auto [e0] = std::move(std::get<_after_expr_rect>(_popped));
           _stack.pop_back();
-          _result = f1(*e0, std::move(_result));
+          _result = succE0(*e0, std::move(_result));
         }
       }
       return _result;
@@ -237,13 +198,13 @@ struct RecursorMethodHeadSibling {
     const variant_t &v() const { return v_; }
 
     template <typename P, typename F, typename G>
-    P chain_rec(F &&f, G &&f0) const {
-      return this->template chain_rect<P>(f, f0);
+    P chain_rec(F &&base0, G &&next0) const {
+      return this->template chain_rect<P>(base0, next0);
     }
 
     template <typename P, typename F, typename G>
       requires std::is_invocable_r_v<P, F &, const uint64_t &>
-    P chain_rect(F &&f, G &&f0) const {
+    P chain_rect(F &&base0, G &&next0) const {
       const chain *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -266,7 +227,7 @@ struct RecursorMethodHeadSibling {
           _stack.pop_back();
           if (std::holds_alternative<Base>(_self->v())) {
             const auto &[n] = std::get<Base>(_self->v());
-            _result = f(n);
+            _result = base0(n);
           } else {
             const auto &[c0] = std::get<Next>(_self->v());
             _stack.emplace_back(_after_chain_rect{c0});
@@ -275,7 +236,7 @@ struct RecursorMethodHeadSibling {
         } else {
           auto [c0] = std::move(std::get<_after_chain_rect>(_popped));
           _stack.pop_back();
-          _result = f0(*c0, std::move(_result));
+          _result = next0(*c0, std::move(_result));
         }
       }
       return _result;

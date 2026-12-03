@@ -66,19 +66,21 @@ struct AxiomTypes {
 
   template <typename P, typename F, typename G>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P AxiomInductive_rect(F &&f, G &&f0, const AxiomInductive &a) {
+  static P AxiomInductive_rect(F &&axConstr1, G &&axConstr2,
+                               const AxiomInductive &a) {
     if (std::holds_alternative<AxiomInductive::AxConstr1>(a.v())) {
       const auto &[n] = std::get<AxiomInductive::AxConstr1>(a.v());
-      return f(n);
+      return axConstr1(n);
     } else {
       const auto &[m] = std::get<AxiomInductive::AxConstr2>(a.v());
-      return crane_call_erased(f0, m);
+      return crane_call_erased(axConstr2, m);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P AxiomInductive_rec(F &&f, G &&f0, const AxiomInductive &a) {
-    return AxiomInductive_rect<P>(f, f0, a);
+  static P AxiomInductive_rec(F &&axConstr1, G &&axConstr2,
+                              const AxiomInductive &a) {
+    return AxiomInductive_rect<P>(axConstr1, axConstr2, a);
   }
 
   static AxiomInductive use_axiom_inductive();
@@ -166,11 +168,11 @@ struct AxiomTypes {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F> T1 list_rec(T1 f, F &&f0) const {
-      return this->template list_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F> T1 list_rec(T1 nil0, F &&cons0) const {
+      return this->template list_rect<T1>(std::move(nil0), cons0);
     }
 
-    template <typename T1, typename F> T1 list_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F> T1 list_rect(T1 nil0, F &&cons0) const {
       const list<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -179,7 +181,7 @@ struct AxiomTypes {
       };
 
       struct _after_list_rect {
-        A y;
+        A a;
         std::shared_ptr<list<A>> l0;
       };
 
@@ -193,16 +195,16 @@ struct AxiomTypes {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Nil>(_self->v())) {
-            _result = f;
+            _result = nil0;
           } else {
-            const auto &[y, l0] = std::get<Cons>(_self->v());
-            _stack.emplace_back(_after_list_rect{y, l0});
+            const auto &[a, l0] = std::get<Cons>(_self->v());
+            _stack.emplace_back(_after_list_rect{a, l0});
             _stack.emplace_back(_call{l0.get()});
           }
         } else {
-          auto [y, l0] = std::move(std::get<_after_list_rect>(_popped));
+          auto [a, l0] = std::move(std::get<_after_list_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *l0, std::move(_result));
+          _result = cons0(a, *l0, std::move(_result));
         }
       }
       return _result;

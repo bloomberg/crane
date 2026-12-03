@@ -231,7 +231,7 @@ struct LoopifyMutualResultTypes {
 
   template <typename P, typename F, typename G, typename H>
     requires std::is_invocable_r_v<P, F &, const uint64_t &>
-  static P e_rect(F &&f, G &&f0, H &&f1, const e &e0) {
+  static P e_rect(F &&leaf, G &&add, H &&meta, const e &e0) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const e *e0;
@@ -260,14 +260,14 @@ struct LoopifyMutualResultTypes {
         _stack.pop_back();
         if (std::holds_alternative<e::Leaf>(e0.v())) {
           const auto &[n] = std::get<e::Leaf>(e0.v());
-          _result = f(n);
+          _result = leaf(n);
         } else if (std::holds_alternative<e::Add>(e0.v())) {
           const auto &[a, b] = std::get<e::Add>(e0.v());
           _stack.emplace_back(_after_first_e_rect{a, b.get()});
           _stack.emplace_back(_call{a.get()});
         } else {
           const auto &[m] = std::get<e::Meta>(e0.v());
-          _result = f1(*m);
+          _result = meta(*m);
         }
       } else if (std::holds_alternative<_after_first_e_rect>(_popped)) {
         const e &b = *std::get<_after_first_e_rect>(_popped).b;
@@ -281,19 +281,19 @@ struct LoopifyMutualResultTypes {
         auto [a, _, e_rect_result] =
             std::move(std::get<_after_second_e_rect>(_popped));
         _stack.pop_back();
-        _result = f0(*a, std::move(e_rect_result), b, std::move(_result));
+        _result = add(*a, std::move(e_rect_result), b, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G, typename H>
-  static P e_rec(F &&f, G &&f0, H &&f1, const e &e0) {
-    return e_rect<P>(f, f0, f1, e0);
+  static P e_rec(F &&leaf, G &&add, H &&meta, const e &e0) {
+    return e_rect<P>(leaf, add, meta, e0);
   }
 
   template <typename P, typename F, typename G>
-  static P md_rect(P f, F &&f0, G &&f1, const md &m) {
+  static P md_rect(P mNull, F &&mConst, G &&mPair, const md &m) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const md *m;
@@ -321,10 +321,10 @@ struct LoopifyMutualResultTypes {
         const md &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
         if (std::holds_alternative<md::MNull>(m.v())) {
-          _result = f;
+          _result = mNull;
         } else if (std::holds_alternative<md::MConst>(m.v())) {
           const auto &[x] = std::get<md::MConst>(m.v());
-          _result = f0(*x);
+          _result = mConst(*x);
         } else {
           const auto &[a, b] = std::get<md::MPair>(m.v());
           _stack.emplace_back(_after_first_md_rect{a, b.get()});
@@ -342,15 +342,15 @@ struct LoopifyMutualResultTypes {
         auto [a, _, md_rect_result] =
             std::move(std::get<_after_second_md_rect>(_popped));
         _stack.pop_back();
-        _result = f1(*a, std::move(md_rect_result), b, std::move(_result));
+        _result = mPair(*a, std::move(md_rect_result), b, std::move(_result));
       }
     }
     return _result;
   }
 
   template <typename P, typename F, typename G>
-  static P md_rec(P f, F &&f0, G &&f1, const md &m) {
-    return md_rect<P>(std::move(f), f0, f1, m);
+  static P md_rec(P mNull, F &&mConst, G &&mPair, const md &m) {
+    return md_rect<P>(std::move(mNull), mConst, mPair, m);
   }
 
   static e dbl_e(const e &x);

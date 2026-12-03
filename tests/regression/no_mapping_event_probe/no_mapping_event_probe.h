@@ -115,19 +115,19 @@ struct NoMappingEventProbe {
     requires std::is_invocable_r_v<P, F &, const uint64_t &,
                                    const uint64_t &> &&
              std::is_invocable_r_v<P, G &, const uint64_t &, const uint64_t &>
-  static P reproE_rect(F &&f, G &&f0, const reproE &r) {
+  static P reproE_rect(F &&hidden, G &&revealed, const reproE &r) {
     if (std::holds_alternative<reproE::Hidden>(r.v())) {
       const auto &[n, n0] = std::get<reproE::Hidden>(r.v());
-      return f(n, n0);
+      return hidden(n, n0);
     } else {
       const auto &[n, n0] = std::get<reproE::Revealed>(r.v());
-      return f0(n, n0);
+      return revealed(n, n0);
     }
   }
 
   template <typename P, typename F, typename G>
-  static P reproE_rec(F &&f, G &&f0, const reproE &r) {
-    return reproE_rect<P>(f, f0, r);
+  static P reproE_rec(F &&hidden, G &&revealed, const reproE &r) {
+    return reproE_rect<P>(hidden, revealed, r);
   }
 
   static constexpr uint64_t cell_size = 42;

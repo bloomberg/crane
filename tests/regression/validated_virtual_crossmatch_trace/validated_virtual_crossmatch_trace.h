@@ -218,24 +218,27 @@ public:
 struct ValidatedVirtualCrossmatchTraceCase {
   enum class HLALocus { LOCUS_A, LOCUS_B, LOCUS_DR };
 
-  template <typename P> static P HLALocus_rect(P f, P f0, P f1, HLALocus h) {
+  template <typename P>
+  static P HLALocus_rect(P locus_A, P locus_B, P locus_DR, HLALocus h) {
     switch (h) {
     case HLALocus::LOCUS_A: {
-      return f;
+      return locus_A;
     }
     case HLALocus::LOCUS_B: {
-      return f0;
+      return locus_B;
     }
     case HLALocus::LOCUS_DR: {
-      return f1;
+      return locus_DR;
     }
     default:
       std::unreachable();
     }
   }
 
-  template <typename P> static P HLALocus_rec(P f, P f0, P f1, HLALocus h) {
-    return HLALocus_rect<P>(std::move(f), std::move(f0), std::move(f1), h);
+  template <typename P>
+  static P HLALocus_rec(P locus_A, P locus_B, P locus_DR, HLALocus h) {
+    return HLALocus_rect<P>(std::move(locus_A), std::move(locus_B),
+                            std::move(locus_DR), h);
   }
 
   static bool hla_locus_eq_dec(HLALocus x, HLALocus y);
@@ -313,22 +316,23 @@ struct ValidatedVirtualCrossmatchTraceCase {
   };
 
   template <typename P>
-  static P MFIStrength_rect(P f, P f0, P f1, P f2, P f3, MFIStrength m) {
+  static P MFIStrength_rect(P mFI_Negative, P mFI_WeakPositive, P mFI_Moderate,
+                            P mFI_Strong, P mFI_VeryStrong, MFIStrength m) {
     switch (m) {
     case MFIStrength::MFI_NEGATIVE: {
-      return f;
+      return mFI_Negative;
     }
     case MFIStrength::MFI_WEAKPOSITIVE: {
-      return f0;
+      return mFI_WeakPositive;
     }
     case MFIStrength::MFI_MODERATE: {
-      return f1;
+      return mFI_Moderate;
     }
     case MFIStrength::MFI_STRONG: {
-      return f2;
+      return mFI_Strong;
     }
     case MFIStrength::MFI_VERYSTRONG: {
-      return f3;
+      return mFI_VeryStrong;
     }
     default:
       std::unreachable();
@@ -336,9 +340,12 @@ struct ValidatedVirtualCrossmatchTraceCase {
   }
 
   template <typename P>
-  static P MFIStrength_rec(P f, P f0, P f1, P f2, P f3, MFIStrength m) {
-    return MFIStrength_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                               std::move(f2), std::move(f3), m);
+  static P MFIStrength_rec(P mFI_Negative, P mFI_WeakPositive, P mFI_Moderate,
+                           P mFI_Strong, P mFI_VeryStrong, MFIStrength m) {
+    return MFIStrength_rect<P>(std::move(mFI_Negative),
+                               std::move(mFI_WeakPositive),
+                               std::move(mFI_Moderate), std::move(mFI_Strong),
+                               std::move(mFI_VeryStrong), m);
   }
 
   static MFIStrength classify_mfi_with_config(const MFIThresholdConfig &cfg,
@@ -358,19 +365,21 @@ struct ValidatedVirtualCrossmatchTraceCase {
   };
 
   template <typename P>
-  static P VirtualXMResult_rect(P f, P f0, P f1, P f2, VirtualXMResult v) {
+  static P VirtualXMResult_rect(P vXM_Negative, P vXM_WeakPositive,
+                                P vXM_Positive, P vXM_StrongPositive,
+                                VirtualXMResult v) {
     switch (v) {
     case VirtualXMResult::VXM_NEGATIVE: {
-      return f;
+      return vXM_Negative;
     }
     case VirtualXMResult::VXM_WEAKPOSITIVE: {
-      return f0;
+      return vXM_WeakPositive;
     }
     case VirtualXMResult::VXM_POSITIVE: {
-      return f1;
+      return vXM_Positive;
     }
     case VirtualXMResult::VXM_STRONGPOSITIVE: {
-      return f2;
+      return vXM_StrongPositive;
     }
     default:
       std::unreachable();
@@ -378,9 +387,12 @@ struct ValidatedVirtualCrossmatchTraceCase {
   }
 
   template <typename P>
-  static P VirtualXMResult_rec(P f, P f0, P f1, P f2, VirtualXMResult v) {
-    return VirtualXMResult_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                                   std::move(f2), v);
+  static P VirtualXMResult_rec(P vXM_Negative, P vXM_WeakPositive,
+                               P vXM_Positive, P vXM_StrongPositive,
+                               VirtualXMResult v) {
+    return VirtualXMResult_rect<P>(
+        std::move(vXM_Negative), std::move(vXM_WeakPositive),
+        std::move(vXM_Positive), std::move(vXM_StrongPositive), v);
   }
 
   static VirtualXMResult
@@ -395,20 +407,21 @@ struct ValidatedVirtualCrossmatchTraceCase {
   };
 
   template <typename P>
-  static P TransplantAcceptability_rect(P f, P f0, P f1, P f2,
-                                        TransplantAcceptability t) {
+  static P TransplantAcceptability_rect(
+      P acceptable, P acceptable_With_Desensitization, P unacceptable_High_Risk,
+      P absolute_Contraindication, TransplantAcceptability t) {
     switch (t) {
     case TransplantAcceptability::ACCEPTABLE: {
-      return f;
+      return acceptable;
     }
     case TransplantAcceptability::ACCEPTABLE_WITH_DESENSITIZATION: {
-      return f0;
+      return acceptable_With_Desensitization;
     }
     case TransplantAcceptability::UNACCEPTABLE_HIGH_RISK: {
-      return f1;
+      return unacceptable_High_Risk;
     }
     case TransplantAcceptability::ABSOLUTE_CONTRAINDICATION: {
-      return f2;
+      return absolute_Contraindication;
     }
     default:
       std::unreachable();
@@ -416,10 +429,13 @@ struct ValidatedVirtualCrossmatchTraceCase {
   }
 
   template <typename P>
-  static P TransplantAcceptability_rec(P f, P f0, P f1, P f2,
-                                       TransplantAcceptability t) {
-    return TransplantAcceptability_rect<P>(std::move(f), std::move(f0),
-                                           std::move(f1), std::move(f2), t);
+  static P TransplantAcceptability_rec(
+      P acceptable, P acceptable_With_Desensitization, P unacceptable_High_Risk,
+      P absolute_Contraindication, TransplantAcceptability t) {
+    return TransplantAcceptability_rect<P>(
+        std::move(acceptable), std::move(acceptable_With_Desensitization),
+        std::move(unacceptable_High_Risk), std::move(absolute_Contraindication),
+        t);
   }
 
   static TransplantAcceptability
@@ -435,16 +451,17 @@ struct ValidatedVirtualCrossmatchTraceCase {
   };
 
   template <typename P>
-  static P TestConfidence_rect(P f, P f0, P f1, TestConfidence t) {
+  static P TestConfidence_rect(P confidence_High, P confidence_Medium,
+                               P confidence_Low, TestConfidence t) {
     switch (t) {
     case TestConfidence::CONFIDENCE_HIGH: {
-      return f;
+      return confidence_High;
     }
     case TestConfidence::CONFIDENCE_MEDIUM: {
-      return f0;
+      return confidence_Medium;
     }
     case TestConfidence::CONFIDENCE_LOW: {
-      return f1;
+      return confidence_Low;
     }
     default:
       std::unreachable();
@@ -452,9 +469,11 @@ struct ValidatedVirtualCrossmatchTraceCase {
   }
 
   template <typename P>
-  static P TestConfidence_rec(P f, P f0, P f1, TestConfidence t) {
-    return TestConfidence_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                                  t);
+  static P TestConfidence_rec(P confidence_High, P confidence_Medium,
+                              P confidence_Low, TestConfidence t) {
+    return TestConfidence_rect<P>(std::move(confidence_High),
+                                  std::move(confidence_Medium),
+                                  std::move(confidence_Low), t);
   }
 
   enum class CrossmatchResult {
@@ -465,19 +484,21 @@ struct ValidatedVirtualCrossmatchTraceCase {
   };
 
   template <typename P>
-  static P CrossmatchResult_rect(P f, P f0, P f1, P f2, CrossmatchResult c) {
+  static P CrossmatchResult_rect(P xM_Compatible, P xM_Incompatible,
+                                 P xM_Inconclusive, P xM_Not_Done,
+                                 CrossmatchResult c) {
     switch (c) {
     case CrossmatchResult::XM_COMPATIBLE: {
-      return f;
+      return xM_Compatible;
     }
     case CrossmatchResult::XM_INCOMPATIBLE: {
-      return f0;
+      return xM_Incompatible;
     }
     case CrossmatchResult::XM_INCONCLUSIVE: {
-      return f1;
+      return xM_Inconclusive;
     }
     case CrossmatchResult::XM_NOT_DONE: {
-      return f2;
+      return xM_Not_Done;
     }
     default:
       std::unreachable();
@@ -485,9 +506,12 @@ struct ValidatedVirtualCrossmatchTraceCase {
   }
 
   template <typename P>
-  static P CrossmatchResult_rec(P f, P f0, P f1, P f2, CrossmatchResult c) {
-    return CrossmatchResult_rect<P>(std::move(f), std::move(f0), std::move(f1),
-                                    std::move(f2), c);
+  static P CrossmatchResult_rec(P xM_Compatible, P xM_Incompatible,
+                                P xM_Inconclusive, P xM_Not_Done,
+                                CrossmatchResult c) {
+    return CrossmatchResult_rect<P>(
+        std::move(xM_Compatible), std::move(xM_Incompatible),
+        std::move(xM_Inconclusive), std::move(xM_Not_Done), c);
   }
 
   struct CrossmatchWithUncertainty {

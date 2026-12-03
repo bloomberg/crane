@@ -78,14 +78,14 @@ template <SymbolTypes Ty> struct DefsFn {
     requires std::is_invocable_r_v<
       T1, F &, const std::deque<typename Ty::symbol> &, const symbols_semty &,
       const std::deque<typename Ty::symbol> &>
-  static T1 frame_rect(F &&f, const frame &f0) {
-    const auto &[pre, sem, suf] = f0;
-    return f(pre, sem, suf);
+  static T1 frame_rect(F &&fr, const frame &f) {
+    const auto &[pre, sem, suf] = f;
+    return fr(pre, sem, suf);
   }
 
   template <typename T1, typename F>
-  static T1 frame_rec(F &&f, const frame &f0) {
-    return frame_rect<T1>(f, f0);
+  static T1 frame_rec(F &&fr, const frame &f) {
+    return frame_rect<T1>(fr, f);
   }
 
   using stack = std::pair<frame, std::deque<frame>>;

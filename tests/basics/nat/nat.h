@@ -62,16 +62,16 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename P, typename F> P nat_rect(P f, F &&f0) const {
+  template <typename P, typename F> P nat_rect(P o, F &&s) const {
     if (std::holds_alternative<Nat::O>(this->v())) {
-      return f;
+      return o;
     }
     const auto &[n0] = std::get<Nat::S>(this->v());
-    return f0(*n0, n0->template nat_rect<P>(std::move(f), f0));
+    return s(*n0, n0->template nat_rect<P>(std::move(o), s));
   }
 
-  template <typename P, typename F> P nat_rec(P f, F &&f0) const {
-    return this->template nat_rect<P>(std::move(f), f0);
+  template <typename P, typename F> P nat_rec(P o, F &&s) const {
+    return this->template nat_rect<P>(std::move(o), s);
   }
 
   /// `add m n` computes the sum of `m` and @p n by recursion on `m`.

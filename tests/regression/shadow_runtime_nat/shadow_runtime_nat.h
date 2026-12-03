@@ -134,17 +134,17 @@ struct ShadowRuntimeNat {
   };
 
   template <typename P, typename F>
-  static P Nat_rect(P f, F &&f0, const Nat &n) {
+  static P Nat_rect(P o2, F &&s2, const Nat &n) {
     if (std::holds_alternative<Nat::O2>(n.v())) {
-      return f;
+      return o2;
     }
     const auto &[n0] = std::get<Nat::S2>(n.v());
-    return f0(*n0, Nat_rect<P>(std::move(f), f0, *n0));
+    return s2(*n0, Nat_rect<P>(std::move(o2), s2, *n0));
   }
 
   template <typename P, typename F>
-  static P Nat_rec(P f, F &&f0, const Nat &n) {
-    return Nat_rect<P>(std::move(f), f0, n);
+  static P Nat_rec(P o2, F &&s2, const Nat &n) {
+    return Nat_rect<P>(std::move(o2), s2, n);
   }
 
   static inline const Nat two = Nat::s2(Nat::s2(Nat::o2()));

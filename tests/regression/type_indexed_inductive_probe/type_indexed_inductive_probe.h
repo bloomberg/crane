@@ -28,16 +28,16 @@ struct TypeIndexedInductiveProbe {
     static wrap wrap0(crane::obj a) { return {std::move(a)}; }
   };
 
-  template <typename P, typename F> static P wrap_rect(F &&f, const wrap &w0) {
+  template <typename P, typename F>
+  static P wrap_rect(F &&wrap0, const wrap &w0) {
     const auto &[a] = w0;
     return crane_any_cast<P>(
-        crane_call_erased(f, crane_any_cast<crane::obj>(a)));
+        crane_call_erased(wrap0, crane_any_cast<crane::obj>(a)));
   }
 
-  template <typename P, typename F> static P wrap_rec(F &&f, const wrap &w0) {
-    const auto &[a] = w0;
-    return crane_any_cast<P>(
-        crane_call_erased(f, crane_any_cast<crane::obj>(a)));
+  template <typename P, typename F>
+  static P wrap_rec(F &&wrap0, const wrap &w0) {
+    return wrap_rect<P>(wrap0, w0);
   }
 
   static inline const wrap w = wrap::wrap0(Bool_::TRUE_);

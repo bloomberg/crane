@@ -38,14 +38,13 @@ struct ErasedFieldDangle {
       return crane_any_cast<A>(x);
     }
 
-    template <typename P, typename S, typename F> P box_rec(F &&f) const {
-      const auto &[a] = *this;
-      return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<S>(a)));
+    template <typename P, typename S, typename F> P box_rec(F &&mkBox) const {
+      return this->template box_rect<P, S>(mkBox);
     }
 
-    template <typename P, typename S, typename F> P box_rect(F &&f) const {
+    template <typename P, typename S, typename F> P box_rect(F &&mkBox) const {
       const auto &[a] = *this;
-      return crane_any_cast<P>(crane_call_erased(f, crane_any_cast<S>(a)));
+      return crane_any_cast<P>(crane_call_erased(mkBox, crane_any_cast<S>(a)));
     }
   };
 
@@ -100,13 +99,13 @@ struct ErasedFieldDangle {
       return f(x);
     }
 
-    template <typename P, typename F> P exists_box_rec(F &&f) const {
-      return this->template exists_box_rect<P>(f);
+    template <typename P, typename F> P exists_box_rec(F &&pack) const {
+      return this->template exists_box_rect<P>(pack);
     }
 
-    template <typename P, typename F> P exists_box_rect(F &&f) const {
+    template <typename P, typename F> P exists_box_rect(F &&pack) const {
       const auto &[a, n] = *this;
-      return crane_any_cast<P>(f(a, n));
+      return crane_any_cast<P>(pack(a, n));
     }
   };
 

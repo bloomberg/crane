@@ -35,14 +35,14 @@ struct InstanceTvarSubstitutionOrder {
 
   template <typename A, typename P, typename F>
     requires std::is_invocable_r_v<P, F &, const A &>
-  static P wrap_rect(F &&f, const wrap<A> &w) {
-    const auto &[a] = w;
-    return f(a);
+  static P wrap_rect(F &&w, const wrap<A> &w0) {
+    const auto &[a] = w0;
+    return w(a);
   }
 
   template <typename A, typename P, typename F>
-  static P wrap_rec(F &&f, const wrap<A> &w) {
-    return wrap_rect<A, P>(f, w);
+  static P wrap_rec(F &&w, const wrap<A> &w0) {
+    return wrap_rect<A, P>(w, w0);
   }
 
   template <typename T1> struct unw {

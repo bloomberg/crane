@@ -97,11 +97,13 @@ struct MatchRefAfterMove {
       return _pending;
     }
 
-    template <typename T1, typename F> T1 mylist_rec(T1 f, F &&f0) const {
-      return this->template mylist_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F>
+    T1 mylist_rec(T1 mynil0, F &&mycons0) const {
+      return this->template mylist_rect<T1>(std::move(mynil0), mycons0);
     }
 
-    template <typename T1, typename F> T1 mylist_rect(T1 f, F &&f0) const {
+    template <typename T1, typename F>
+    T1 mylist_rect(T1 mynil0, F &&mycons0) const {
       const mylist<A> *_self = this;
 
       // _stack holds the calls still to run and the work left after each.
@@ -110,7 +112,7 @@ struct MatchRefAfterMove {
       };
 
       struct _after_mylist_rect {
-        A y;
+        A a;
         std::shared_ptr<mylist<A>> m0;
       };
 
@@ -124,16 +126,16 @@ struct MatchRefAfterMove {
           auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
           if (std::holds_alternative<Mynil>(_self->v())) {
-            _result = f;
+            _result = mynil0;
           } else {
-            const auto &[y, m0] = std::get<Mycons>(_self->v());
-            _stack.emplace_back(_after_mylist_rect{y, m0});
+            const auto &[a, m0] = std::get<Mycons>(_self->v());
+            _stack.emplace_back(_after_mylist_rect{a, m0});
             _stack.emplace_back(_call{m0.get()});
           }
         } else {
-          auto [y, m0] = std::move(std::get<_after_mylist_rect>(_popped));
+          auto [a, m0] = std::move(std::get<_after_mylist_rect>(_popped));
           _stack.pop_back();
-          _result = f0(y, *m0, std::move(_result));
+          _result = mycons0(a, *m0, std::move(_result));
         }
       }
       return _result;
@@ -153,15 +155,15 @@ struct MatchRefAfterMove {
       return {std::move(a0), std::move(a1)};
     }
 
-    template <typename T1, typename F> T1 mypair_rec(F &&f) const {
-      return this->template mypair_rect<T1>(f);
+    template <typename T1, typename F> T1 mypair_rec(F &&mkpair0) const {
+      return this->template mypair_rect<T1>(mkpair0);
     }
 
     template <typename T1, typename F>
       requires std::is_invocable_r_v<T1, F &, const A &, const B &>
-    T1 mypair_rect(F &&f) const {
+    T1 mypair_rect(F &&mkpair0) const {
       const auto &[a, b] = *this;
-      return f(a, b);
+      return mkpair0(a, b);
     }
   };
 
@@ -263,20 +265,20 @@ struct MatchRefAfterMove {
     const variant_t &v() const { return v_; }
 
     template <typename T1, typename F, typename G>
-    T1 either_rec(F &&f, G &&f0) const {
-      return this->template either_rect<T1>(f, f0);
+    T1 either_rec(F &&left, G &&right) const {
+      return this->template either_rect<T1>(left, right);
     }
 
     template <typename T1, typename F, typename G>
       requires std::is_invocable_r_v<T1, F &, const A &> &&
                std::is_invocable_r_v<T1, G &, const B &>
-    T1 either_rect(F &&f, G &&f0) const {
+    T1 either_rect(F &&left, G &&right) const {
       if (std::holds_alternative<Left>(this->v())) {
         const auto &[a] = std::get<Left>(this->v());
-        return f(a);
+        return left(a);
       } else {
         const auto &[b] = std::get<Right>(this->v());
-        return f0(b);
+        return right(b);
       }
     }
   };
