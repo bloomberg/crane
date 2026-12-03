@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_concept_unqualified.t.exe)
+ (deps ParamsDef.vo SepExtConceptUnqualified.vo sep_ext_concept_unqualified.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_concept_unqualified.t.exe sep_ext_concept_unqualified.t.cpp ParamsDef.cpp SepExtConceptUnqualified.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_concept_unqualified.t.exe)
+ (action (run ./sep_ext_concept_unqualified.t.exe)))

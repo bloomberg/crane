@@ -1,0 +1,9 @@
+(rule
+ (targets arena_tree.t.exe)
+ (deps Tree.vo arena_tree.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} arena_tree.t.exe arena_tree.t.cpp arena_tree.cpp)))
+(rule
+ (alias runtest)
+ (deps arena_tree.t.exe)
+ (action (run ./arena_tree.t.exe)))

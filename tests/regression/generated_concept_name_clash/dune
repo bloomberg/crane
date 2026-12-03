@@ -1,0 +1,9 @@
+(rule
+ (targets generated_concept_name_clash.t.exe)
+ (deps GeneratedConceptNameClash.vo generated_concept_name_clash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} generated_concept_name_clash.t.exe generated_concept_name_clash.t.cpp generated_concept_name_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps generated_concept_name_clash.t.exe)
+ (action (run ./generated_concept_name_clash.t.exe)))

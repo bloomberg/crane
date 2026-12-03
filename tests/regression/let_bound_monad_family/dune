@@ -1,0 +1,9 @@
+(rule
+ (targets let_bound_monad_family.t.exe)
+ (deps LetBoundMonadFamily.vo let_bound_monad_family.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_bound_monad_family.t.exe let_bound_monad_family.t.cpp let_bound_monad_family.cpp)))
+(rule
+ (alias runtest)
+ (deps let_bound_monad_family.t.exe)
+ (action (run ./let_bound_monad_family.t.exe)))

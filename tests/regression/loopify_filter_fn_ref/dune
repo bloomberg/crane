@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_filter_fn_ref.t.exe)
+ (deps LoopifyFilterFnRef.vo loopify_filter_fn_ref.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_filter_fn_ref.t.exe loopify_filter_fn_ref.t.cpp loopify_filter_fn_ref.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_filter_fn_ref.t.exe)
+ (action (run ./loopify_filter_fn_ref.t.exe)))

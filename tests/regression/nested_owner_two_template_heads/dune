@@ -1,0 +1,9 @@
+(rule
+ (targets nested_owner_two_template_heads.t.exe)
+ (deps A.vo nested_owner_two_template_heads.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_owner_two_template_heads.t.exe nested_owner_two_template_heads.t.cpp nested_owner_two_template_heads.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_owner_two_template_heads.t.exe)
+ (action (run ./nested_owner_two_template_heads.t.exe)))

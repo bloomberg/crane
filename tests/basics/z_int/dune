@@ -1,0 +1,9 @@
+(rule
+ (targets z_int.t.exe)
+ (deps ZIntTest.vo z_int.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} z_int.t.exe z_int.t.cpp z_int.cpp)))
+(rule
+ (alias runtest)
+ (deps z_int.t.exe)
+ (action (run ./z_int.t.exe)))

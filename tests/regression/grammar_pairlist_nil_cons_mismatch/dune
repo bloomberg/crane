@@ -1,0 +1,9 @@
+(rule
+ (targets grammar_pairlist_nil_cons_mismatch.t.exe)
+ (deps GrammarPairlistNilConsMismatch.vo grammar_pairlist_nil_cons_mismatch.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} grammar_pairlist_nil_cons_mismatch.t.exe grammar_pairlist_nil_cons_mismatch.t.cpp grammar_pairlist_nil_cons_mismatch.cpp)))
+(rule
+ (alias runtest)
+ (deps grammar_pairlist_nil_cons_mismatch.t.exe)
+ (action (run ./grammar_pairlist_nil_cons_mismatch.t.exe)))

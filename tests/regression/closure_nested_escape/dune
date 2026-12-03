@@ -1,0 +1,9 @@
+(rule
+ (targets closure_nested_escape.t.exe)
+ (deps ClosureNestedEscape.vo closure_nested_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_nested_escape.t.exe closure_nested_escape.t.cpp closure_nested_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_nested_escape.t.exe)
+ (action (run ./closure_nested_escape.t.exe)))

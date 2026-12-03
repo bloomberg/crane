@@ -1,0 +1,9 @@
+(rule
+ (targets todo_dependent_field_alias.t.exe)
+ (deps TodoDependentFieldAlias.vo todo_dependent_field_alias.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} todo_dependent_field_alias.t.exe todo_dependent_field_alias.t.cpp todo_dependent_field_alias.cpp)))
+(rule
+ (alias runtest)
+ (deps todo_dependent_field_alias.t.exe)
+ (action (run ./todo_dependent_field_alias.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets max_result_dangling_ref.t.exe)
+ (deps MaxResultDanglingRef.vo max_result_dangling_ref.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} max_result_dangling_ref.t.exe max_result_dangling_ref.t.cpp max_result_dangling_ref.cpp)))
+(rule
+ (alias runtest)
+ (deps max_result_dangling_ref.t.exe)
+ (action (run ./max_result_dangling_ref.t.exe)))

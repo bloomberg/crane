@@ -1,0 +1,9 @@
+(rule
+ (targets lifted_helper_in_member_init.t.exe)
+ (deps LiftedHelperInMemberInit.vo lifted_helper_in_member_init.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_helper_in_member_init.t.exe lifted_helper_in_member_init.t.cpp lifted_helper_in_member_init.cpp)))
+(rule
+ (alias runtest)
+ (deps lifted_helper_in_member_init.t.exe)
+ (action (run ./lifted_helper_in_member_init.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets regexp.t.exe)
+ (deps Regexp.vo regexp.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} regexp.t.exe regexp.t.cpp regexp.cpp)))
+(rule
+ (alias runtest)
+ (deps regexp.t.exe)
+ (action (run ./regexp.t.exe)))

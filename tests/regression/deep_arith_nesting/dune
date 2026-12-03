@@ -1,0 +1,9 @@
+(rule
+ (targets deep_arith_nesting.t.exe)
+ (deps DeepArithNesting.vo deep_arith_nesting.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deep_arith_nesting.t.exe deep_arith_nesting.t.cpp deep_arith_nesting.cpp)))
+(rule
+ (alias runtest)
+ (deps deep_arith_nesting.t.exe)
+ (action (run ./deep_arith_nesting.t.exe)))

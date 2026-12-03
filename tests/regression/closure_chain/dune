@@ -1,0 +1,9 @@
+(rule
+ (targets closure_chain.t.exe)
+ (deps ClosureChain.vo closure_chain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_chain.t.exe closure_chain.t.cpp closure_chain.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_chain.t.exe)
+ (action (run ./closure_chain.t.exe)))

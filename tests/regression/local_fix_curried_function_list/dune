@@ -1,0 +1,9 @@
+(rule
+ (targets local_fix_curried_function_list.t.exe)
+ (deps LocalFixCurriedFunctionList.vo local_fix_curried_function_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_fix_curried_function_list.t.exe local_fix_curried_function_list.t.cpp local_fix_curried_function_list.cpp)))
+(rule
+ (alias runtest)
+ (deps local_fix_curried_function_list.t.exe)
+ (action (run ./local_fix_curried_function_list.t.exe)))

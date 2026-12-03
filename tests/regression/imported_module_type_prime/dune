@@ -1,0 +1,9 @@
+(rule
+ (targets imported_module_type_prime.t.exe)
+ (deps ImportedModuleTypePrime.vo imported_module_type_prime.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} imported_module_type_prime.t.exe imported_module_type_prime.t.cpp imported_module_type_prime.cpp)))
+(rule
+ (alias runtest)
+ (deps imported_module_type_prime.t.exe)
+ (action (run ./imported_module_type_prime.t.exe)))

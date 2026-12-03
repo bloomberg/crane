@@ -1,0 +1,9 @@
+(rule
+ (targets itree_observe_method.t.exe)
+ (deps ItreeObserveMethod.vo itree_observe_method.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_observe_method.t.exe itree_observe_method.t.cpp itree_observe_method.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_observe_method.t.exe)
+ (action (run ./itree_observe_method.t.exe)))

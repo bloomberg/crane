@@ -1,0 +1,9 @@
+(rule
+ (targets tuple.t.exe)
+ (deps Tuple.vo tuple.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tuple.t.exe tuple.t.cpp tuple.cpp)))
+(rule
+ (alias runtest)
+ (deps tuple.t.exe)
+ (action (run ./tuple.t.exe)))

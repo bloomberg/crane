@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_any_nested_match.t.exe)
+ (deps SepExtAnyNestedMatch.vo sep_ext_any_nested_match.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_any_nested_match.t.exe sep_ext_any_nested_match.t.cpp SepExtAnyNestedMatch.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_any_nested_match.t.exe)
+ (action (run ./sep_ext_any_nested_match.t.exe)))

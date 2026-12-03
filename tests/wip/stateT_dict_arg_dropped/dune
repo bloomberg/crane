@@ -1,0 +1,9 @@
+(rule
+ (targets stateT_dict_arg_dropped.t.exe)
+ (deps StateTDictArgDropped.vo stateT_dict_arg_dropped.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} stateT_dict_arg_dropped.t.exe stateT_dict_arg_dropped.t.cpp stateT_dict_arg_dropped.cpp)))
+(rule
+ (alias runtest)
+ (deps stateT_dict_arg_dropped.t.exe)
+ (action (run ./stateT_dict_arg_dropped.t.exe)))

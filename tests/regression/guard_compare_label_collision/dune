@@ -1,0 +1,9 @@
+(rule
+ (targets guard_compare_label_collision.t.exe)
+ (deps GuardCompareLabelCollision.vo guard_compare_label_collision.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} guard_compare_label_collision.t.exe guard_compare_label_collision.t.cpp guard_compare_label_collision.cpp)))
+(rule
+ (alias runtest)
+ (deps guard_compare_label_collision.t.exe)
+ (action (run ./guard_compare_label_collision.t.exe)))

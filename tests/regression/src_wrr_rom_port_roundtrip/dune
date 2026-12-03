@@ -1,0 +1,9 @@
+(rule
+ (targets src_wrr_rom_port_roundtrip.t.exe)
+ (deps SrcWrrRomPortRoundtrip.vo src_wrr_rom_port_roundtrip.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} src_wrr_rom_port_roundtrip.t.exe src_wrr_rom_port_roundtrip.t.cpp src_wrr_rom_port_roundtrip.cpp)))
+(rule
+ (alias runtest)
+ (deps src_wrr_rom_port_roundtrip.t.exe)
+ (action (run ./src_wrr_rom_port_roundtrip.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets functor_value_field_call.t.exe)
+ (deps FunctorValueFieldCall.vo functor_value_field_call.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} functor_value_field_call.t.exe functor_value_field_call.t.cpp functor_value_field_call.cpp)))
+(rule
+ (alias runtest)
+ (deps functor_value_field_call.t.exe)
+ (action (run ./functor_value_field_call.t.exe)))

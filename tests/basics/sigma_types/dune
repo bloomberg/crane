@@ -1,0 +1,9 @@
+(rule
+ (targets sigma_types.t.exe)
+ (deps SigmaTypes.vo sigma_types.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sigma_types.t.exe sigma_types.t.cpp sigma_types.cpp)))
+(rule
+ (alias runtest)
+ (deps sigma_types.t.exe)
+ (action (run ./sigma_types.t.exe)))

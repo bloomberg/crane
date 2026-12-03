@@ -1,0 +1,9 @@
+(rule
+ (targets methodified_member_name_clash.t.exe)
+ (deps MethodifiedMemberNameClash.vo methodified_member_name_clash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} methodified_member_name_clash.t.exe methodified_member_name_clash.t.cpp methodified_member_name_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps methodified_member_name_clash.t.exe)
+ (action (run ./methodified_member_name_clash.t.exe)))

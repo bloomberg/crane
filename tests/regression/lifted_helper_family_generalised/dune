@@ -1,0 +1,9 @@
+(rule
+ (targets lifted_helper_family_generalised.t.exe)
+ (deps LiftedHelperFamilyGeneralised.vo lifted_helper_family_generalised.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_helper_family_generalised.t.exe lifted_helper_family_generalised.t.cpp lifted_helper_family_generalised.cpp)))
+(rule
+ (alias runtest)
+ (deps lifted_helper_family_generalised.t.exe)
+ (action (run ./lifted_helper_family_generalised.t.exe)))

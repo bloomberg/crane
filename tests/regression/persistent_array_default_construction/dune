@@ -1,0 +1,9 @@
+(rule
+ (targets persistent_array_default_construction.t.exe)
+ (deps PersistentArrayDefaultConstruction.vo persistent_array_default_construction.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} persistent_array_default_construction.t.exe persistent_array_default_construction.t.cpp persistent_array_default_construction.cpp)))
+(rule
+ (alias runtest)
+ (deps persistent_array_default_construction.t.exe)
+ (action (run ./persistent_array_default_construction.t.exe)))

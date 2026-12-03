@@ -1,0 +1,9 @@
+(rule
+ (targets todo_with_module_constraint.t.exe)
+ (deps TodoWithModuleConstraint.vo todo_with_module_constraint.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} todo_with_module_constraint.t.exe todo_with_module_constraint.t.cpp todo_with_module_constraint.cpp)))
+(rule
+ (alias runtest)
+ (deps todo_with_module_constraint.t.exe)
+ (action (run ./todo_with_module_constraint.t.exe)))

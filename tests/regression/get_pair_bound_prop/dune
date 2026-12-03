@@ -1,0 +1,9 @@
+(rule
+ (targets get_pair_bound_prop.t.exe)
+ (deps GetPairBoundProp.vo get_pair_bound_prop.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} get_pair_bound_prop.t.exe get_pair_bound_prop.t.cpp get_pair_bound_prop.cpp)))
+(rule
+ (alias runtest)
+ (deps get_pair_bound_prop.t.exe)
+ (action (run ./get_pair_bound_prop.t.exe)))

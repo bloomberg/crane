@@ -1,0 +1,9 @@
+(rule
+ (targets effect_hof_void.t.exe)
+ (deps EffectHofVoid.vo effect_hof_void.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_hof_void.t.exe effect_hof_void.t.cpp effect_hof_void.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_hof_void.t.exe)
+ (action (run ./effect_hof_void.t.exe)))

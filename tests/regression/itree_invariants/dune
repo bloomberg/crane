@@ -1,0 +1,9 @@
+(rule
+ (targets itree_invariants.t.exe)
+ (deps ItreeInvariants.vo itree_invariants.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_invariants.t.exe itree_invariants.t.cpp itree_invariants.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_invariants.t.exe)
+ (action (run ./itree_invariants.t.exe)))

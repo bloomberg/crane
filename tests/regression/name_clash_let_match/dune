@@ -1,0 +1,9 @@
+(rule
+ (targets name_clash_let_match.t.exe)
+ (deps NameClashLetMatch.vo name_clash_let_match.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} name_clash_let_match.t.exe name_clash_let_match.t.cpp name_clash_let_match.cpp)))
+(rule
+ (alias runtest)
+ (deps name_clash_let_match.t.exe)
+ (action (run ./name_clash_let_match.t.exe)))

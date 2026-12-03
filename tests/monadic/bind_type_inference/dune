@@ -1,0 +1,9 @@
+(rule
+ (targets bind_type_inference.t.exe)
+ (deps BindTypeInference.vo bind_type_inference.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bind_type_inference.t.exe bind_type_inference.t.cpp bind_type_inference.cpp)))
+(rule
+ (alias runtest)
+ (deps bind_type_inference.t.exe)
+ (action (run ./bind_type_inference.t.exe)))

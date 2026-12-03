@@ -1,0 +1,9 @@
+(rule
+ (targets id_box_shape_in_body.t.exe)
+ (deps IdBoxShapeInBody.vo id_box_shape_in_body.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} id_box_shape_in_body.t.exe id_box_shape_in_body.t.cpp id_box_shape_in_body.cpp)))
+(rule
+ (alias runtest)
+ (deps id_box_shape_in_body.t.exe)
+ (action (run ./id_box_shape_in_body.t.exe)))

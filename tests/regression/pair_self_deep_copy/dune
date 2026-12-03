@@ -1,0 +1,9 @@
+(rule
+ (targets pair_self_deep_copy.t.exe)
+ (deps PairSelfDeepCopy.vo pair_self_deep_copy.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pair_self_deep_copy.t.exe pair_self_deep_copy.t.cpp pair_self_deep_copy.cpp)))
+(rule
+ (alias runtest)
+ (deps pair_self_deep_copy.t.exe)
+ (action (run ./pair_self_deep_copy.t.exe)))

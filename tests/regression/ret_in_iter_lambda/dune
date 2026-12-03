@@ -1,0 +1,9 @@
+(rule
+ (targets ret_in_iter_lambda.t.exe)
+ (deps RetInIterLambda.vo ret_in_iter_lambda.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ret_in_iter_lambda.t.exe ret_in_iter_lambda.t.cpp ret_in_iter_lambda.cpp)))
+(rule
+ (alias runtest)
+ (deps ret_in_iter_lambda.t.exe)
+ (action (run ./ret_in_iter_lambda.t.exe)))

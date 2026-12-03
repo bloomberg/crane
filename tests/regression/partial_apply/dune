@@ -1,0 +1,9 @@
+(rule
+ (targets partial_apply.t.exe)
+ (deps PartialApply.vo partial_apply.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} partial_apply.t.exe partial_apply.t.cpp partial_apply.cpp)))
+(rule
+ (alias runtest)
+ (deps partial_apply.t.exe)
+ (action (run ./partial_apply.t.exe)))

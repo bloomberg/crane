@@ -1,0 +1,9 @@
+(rule
+ (targets st_arrays.t.exe)
+ (deps STArrays.vo STArraysProofs.vo st_arrays.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_arrays.t.exe st_arrays.t.cpp st_arrays.cpp)))
+(rule
+ (alias runtest)
+ (deps st_arrays.t.exe)
+ (action (run ./st_arrays.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_decltype.t.exe)
+ (deps LoopifyDecltype.vo loopify_decltype.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_decltype.t.exe loopify_decltype.t.cpp loopify_decltype.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_decltype.t.exe)
+ (action (run ./loopify_decltype.t.exe)))

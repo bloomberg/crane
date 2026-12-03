@@ -1,0 +1,9 @@
+(rule
+ (targets st_swapped_ref_pair_read.t.exe)
+ (deps STSwappedRefPairRead.vo st_swapped_ref_pair_read.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_swapped_ref_pair_read.t.exe st_swapped_ref_pair_read.t.cpp st_swapped_ref_pair_read.cpp)))
+(rule
+ (alias runtest)
+ (deps st_swapped_ref_pair_read.t.exe)
+ (action (run ./st_swapped_ref_pair_read.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets mutual_value_deep_destruct.t.exe)
+ (deps MutualValueDeepDestruct.vo mutual_value_deep_destruct.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_value_deep_destruct.t.exe mutual_value_deep_destruct.t.cpp mutual_value_deep_destruct.cpp)))
+(rule
+ (alias runtest)
+ (deps mutual_value_deep_destruct.t.exe)
+ (action (run ./mutual_value_deep_destruct.t.exe)))

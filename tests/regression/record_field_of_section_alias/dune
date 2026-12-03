@@ -1,0 +1,9 @@
+(rule
+ (targets record_field_of_section_alias.t.exe)
+ (deps RecordFieldOfSectionAlias.vo record_field_of_section_alias.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_field_of_section_alias.t.exe record_field_of_section_alias.t.cpp record_field_of_section_alias.cpp)))
+(rule
+ (alias runtest)
+ (deps record_field_of_section_alias.t.exe)
+ (action (run ./record_field_of_section_alias.t.exe)))

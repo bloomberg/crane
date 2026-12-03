@@ -1,0 +1,9 @@
+(rule
+ (targets deep_map.t.exe)
+ (deps DeepMap.vo deep_map.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deep_map.t.exe deep_map.t.cpp deep_map.cpp)))
+(rule
+ (alias runtest)
+ (deps deep_map.t.exe)
+ (action (run ./deep_map.t.exe)))

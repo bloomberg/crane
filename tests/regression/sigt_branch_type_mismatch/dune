@@ -1,0 +1,9 @@
+(rule
+ (targets sigt_branch_type_mismatch.t.exe)
+ (deps SigtBranchTypeMismatch.vo sigt_branch_type_mismatch.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_branch_type_mismatch.t.exe sigt_branch_type_mismatch.t.cpp sigt_branch_type_mismatch.cpp)))
+(rule
+ (alias runtest)
+ (deps sigt_branch_type_mismatch.t.exe)
+ (action (run ./sigt_branch_type_mismatch.t.exe)))

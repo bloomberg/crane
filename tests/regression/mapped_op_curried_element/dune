@@ -1,0 +1,9 @@
+(rule
+ (targets mapped_op_curried_element.t.exe)
+ (deps MappedOpCurriedElement.vo mapped_op_curried_element.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mapped_op_curried_element.t.exe mapped_op_curried_element.t.cpp mapped_op_curried_element.cpp)))
+(rule
+ (alias runtest)
+ (deps mapped_op_curried_element.t.exe)
+ (action (run ./mapped_op_curried_element.t.exe)))

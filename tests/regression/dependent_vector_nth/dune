@@ -1,0 +1,9 @@
+(rule
+ (targets dependent_vector_nth.t.exe)
+ (deps DependentVectorNth.vo dependent_vector_nth.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_vector_nth.t.exe dependent_vector_nth.t.cpp dependent_vector_nth.cpp)))
+(rule
+ (alias runtest)
+ (deps dependent_vector_nth.t.exe)
+ (action (run ./dependent_vector_nth.t.exe)))

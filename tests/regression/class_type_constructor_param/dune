@@ -1,0 +1,9 @@
+(rule
+ (targets class_type_constructor_param.t.exe)
+ (deps ClassTypeConstructorParam.vo class_type_constructor_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} class_type_constructor_param.t.exe class_type_constructor_param.t.cpp class_type_constructor_param.cpp)))
+(rule
+ (alias runtest)
+ (deps class_type_constructor_param.t.exe)
+ (action (run ./class_type_constructor_param.t.exe)))

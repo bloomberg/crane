@@ -1,0 +1,9 @@
+(rule
+ (targets fold_closure_accum.t.exe)
+ (deps FoldClosureAccum.vo fold_closure_accum.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fold_closure_accum.t.exe fold_closure_accum.t.cpp fold_closure_accum.cpp)))
+(rule
+ (alias runtest)
+ (deps fold_closure_accum.t.exe)
+ (action (run ./fold_closure_accum.t.exe)))

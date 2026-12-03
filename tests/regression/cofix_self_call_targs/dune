@@ -1,0 +1,9 @@
+(rule
+ (targets cofix_self_call_targs.t.exe)
+ (deps CofixSelfCallTargs.vo cofix_self_call_targs.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} cofix_self_call_targs.t.exe cofix_self_call_targs.t.cpp cofix_self_call_targs.cpp)))
+(rule
+ (alias runtest)
+ (deps cofix_self_call_targs.t.exe)
+ (action (run ./cofix_self_call_targs.t.exe)))

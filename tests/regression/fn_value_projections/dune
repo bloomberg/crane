@@ -1,0 +1,9 @@
+(rule
+ (targets fn_value_projections.t.exe)
+ (deps FnValueProjections.vo fn_value_projections.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fn_value_projections.t.exe fn_value_projections.t.cpp fn_value_projections.cpp)))
+(rule
+ (alias runtest)
+ (deps fn_value_projections.t.exe)
+ (action (run ./fn_value_projections.t.exe)))

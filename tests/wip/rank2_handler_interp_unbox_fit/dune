@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_handler_interp_unbox_fit.t.exe)
+ (deps Rank2HandlerInterpUnboxFit.vo rank2_handler_interp_unbox_fit.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_handler_interp_unbox_fit.t.exe rank2_handler_interp_unbox_fit.t.cpp rank2_handler_interp_unbox_fit.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_handler_interp_unbox_fit.t.exe)
+ (action (run ./rank2_handler_interp_unbox_fit.t.exe)))

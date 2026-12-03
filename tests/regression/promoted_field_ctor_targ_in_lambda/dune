@@ -1,0 +1,9 @@
+(rule
+ (targets promoted_field_ctor_targ_in_lambda.t.exe)
+ (deps PromotedFieldCtorTargInLambda.vo promoted_field_ctor_targ_in_lambda.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} promoted_field_ctor_targ_in_lambda.t.exe promoted_field_ctor_targ_in_lambda.t.cpp promoted_field_ctor_targ_in_lambda.cpp)))
+(rule
+ (alias runtest)
+ (deps promoted_field_ctor_targ_in_lambda.t.exe)
+ (action (run ./promoted_field_ctor_targ_in_lambda.t.exe)))

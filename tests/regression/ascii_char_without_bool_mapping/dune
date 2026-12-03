@@ -1,0 +1,9 @@
+(rule
+ (targets ascii_char_without_bool_mapping.t.exe)
+ (deps AsciiCharWithoutBoolMapping.vo ascii_char_without_bool_mapping.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ascii_char_without_bool_mapping.t.exe ascii_char_without_bool_mapping.t.cpp ascii_char_without_bool_mapping.cpp)))
+(rule
+ (alias runtest)
+ (deps ascii_char_without_bool_mapping.t.exe)
+ (action (run ./ascii_char_without_bool_mapping.t.exe)))

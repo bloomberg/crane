@@ -1,0 +1,9 @@
+(rule
+ (targets pure_op_hidden_effect.t.exe)
+ (deps PureOpHiddenEffect.vo pure_op_hidden_effect.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pure_op_hidden_effect.t.exe pure_op_hidden_effect.t.cpp pure_op_hidden_effect.cpp)))
+(rule
+ (alias runtest)
+ (deps pure_op_hidden_effect.t.exe)
+ (action (run ./pure_op_hidden_effect.t.exe)))

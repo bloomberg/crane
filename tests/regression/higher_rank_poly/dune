@@ -1,0 +1,9 @@
+(rule
+ (targets higher_rank_poly.t.exe)
+ (deps HigherRankPoly.vo higher_rank_poly.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} higher_rank_poly.t.exe higher_rank_poly.t.cpp higher_rank_poly.cpp)))
+(rule
+ (alias runtest)
+ (deps higher_rank_poly.t.exe)
+ (action (run ./higher_rank_poly.t.exe)))

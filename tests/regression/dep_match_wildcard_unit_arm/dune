@@ -1,0 +1,9 @@
+(rule
+ (targets dep_match_wildcard_unit_arm.t.exe)
+ (deps DepMatchWildcardUnitArm.vo dep_match_wildcard_unit_arm.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dep_match_wildcard_unit_arm.t.exe dep_match_wildcard_unit_arm.t.cpp dep_match_wildcard_unit_arm.cpp)))
+(rule
+ (alias runtest)
+ (deps dep_match_wildcard_unit_arm.t.exe)
+ (action (run ./dep_match_wildcard_unit_arm.t.exe)))

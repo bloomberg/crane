@@ -1,0 +1,9 @@
+(rule
+ (targets nested_tree_pair_literal.t.exe)
+ (deps NestedTreePairLiteral.vo nested_tree_pair_literal.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_tree_pair_literal.t.exe nested_tree_pair_literal.t.cpp nested_tree_pair_literal.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_tree_pair_literal.t.exe)
+ (action (run ./nested_tree_pair_literal.t.exe)))

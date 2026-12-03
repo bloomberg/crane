@@ -1,0 +1,9 @@
+(rule
+ (targets fix_acc_match_none_erased.t.exe)
+ (deps FixAccMatchNoneErased.vo fix_acc_match_none_erased.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_acc_match_none_erased.t.exe fix_acc_match_none_erased.t.cpp fix_acc_match_none_erased.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_acc_match_none_erased.t.exe)
+ (action (run ./fix_acc_match_none_erased.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets mapped_operation_flat_lambda_argument.t.exe)
+ (deps MappedOperationFlatLambdaArgument.vo mapped_operation_flat_lambda_argument.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mapped_operation_flat_lambda_argument.t.exe mapped_operation_flat_lambda_argument.t.cpp mapped_operation_flat_lambda_argument.cpp)))
+(rule
+ (alias runtest)
+ (deps mapped_operation_flat_lambda_argument.t.exe)
+ (action (run ./mapped_operation_flat_lambda_argument.t.exe)))

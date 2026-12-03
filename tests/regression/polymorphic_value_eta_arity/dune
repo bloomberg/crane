@@ -1,0 +1,9 @@
+(rule
+ (targets polymorphic_value_eta_arity.t.exe)
+ (deps PolymorphicValueEtaArity.vo polymorphic_value_eta_arity.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} polymorphic_value_eta_arity.t.exe polymorphic_value_eta_arity.t.cpp polymorphic_value_eta_arity.cpp)))
+(rule
+ (alias runtest)
+ (deps polymorphic_value_eta_arity.t.exe)
+ (action (run ./polymorphic_value_eta_arity.t.exe)))

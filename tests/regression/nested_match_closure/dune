@@ -1,0 +1,9 @@
+(rule
+ (targets nested_match_closure.t.exe)
+ (deps NestedMatchClosure.vo nested_match_closure.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_match_closure.t.exe nested_match_closure.t.cpp nested_match_closure.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_match_closure.t.exe)
+ (action (run ./nested_match_closure.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets module_alias_target_handling.t.exe)
+ (deps ModuleAliasTargetHandling.vo module_alias_target_handling.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} module_alias_target_handling.t.exe module_alias_target_handling.t.cpp module_alias_target_handling.cpp)))
+(rule
+ (alias runtest)
+ (deps module_alias_target_handling.t.exe)
+ (action (run ./module_alias_target_handling.t.exe)))

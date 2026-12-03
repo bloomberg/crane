@@ -1,0 +1,9 @@
+(rule
+ (targets local_fix_escapes_by_ref.t.exe)
+ (deps LocalFixEscapesByRef.vo local_fix_escapes_by_ref.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_fix_escapes_by_ref.t.exe local_fix_escapes_by_ref.t.cpp local_fix_escapes_by_ref.cpp)))
+(rule
+ (alias runtest)
+ (deps local_fix_escapes_by_ref.t.exe)
+ (action (run ./local_fix_escapes_by_ref.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets member_calls_later.t.exe)
+ (deps MemberCallsLaterModule.vo member_calls_later.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} member_calls_later.t.exe member_calls_later.t.cpp member_calls_later.cpp)))
+(rule
+ (alias runtest)
+ (deps member_calls_later.t.exe)
+ (action (run ./member_calls_later.t.exe)))

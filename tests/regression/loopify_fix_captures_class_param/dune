@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_fix_captures_class_param.t.exe)
+ (deps LoopifyFixCapturesClassParam.vo loopify_fix_captures_class_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_fix_captures_class_param.t.exe loopify_fix_captures_class_param.t.cpp loopify_fix_captures_class_param.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_fix_captures_class_param.t.exe)
+ (action (run ./loopify_fix_captures_class_param.t.exe)))

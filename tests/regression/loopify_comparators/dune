@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_comparators.t.exe)
+ (deps LoopifyComparators.vo loopify_comparators.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_comparators.t.exe loopify_comparators.t.cpp loopify_comparators.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_comparators.t.exe)
+ (action (run ./loopify_comparators.t.exe)))

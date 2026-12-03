@@ -1,0 +1,9 @@
+(rule
+ (targets den_fn_result_not_cast.t.exe)
+ (deps DenFnResultNotCast.vo den_fn_result_not_cast.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} den_fn_result_not_cast.t.exe den_fn_result_not_cast.t.cpp den_fn_result_not_cast.cpp)))
+(rule
+ (alias runtest)
+ (deps den_fn_result_not_cast.t.exe)
+ (action (run ./den_fn_result_not_cast.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets sum_match_const_v_mut.t.exe)
+ (deps SumMatchConstVMut.vo sum_match_const_v_mut.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sum_match_const_v_mut.t.exe sum_match_const_v_mut.t.cpp sum_match_const_v_mut.cpp)))
+(rule
+ (alias runtest)
+ (deps sum_match_const_v_mut.t.exe)
+ (action (run ./sum_match_const_v_mut.t.exe)))

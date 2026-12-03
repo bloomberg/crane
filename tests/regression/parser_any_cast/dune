@@ -1,0 +1,9 @@
+(rule
+ (targets parser_any_cast.t.exe)
+ (deps ParserAnyCast.vo parser_any_cast.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} parser_any_cast.t.exe parser_any_cast.t.cpp ParserAnyCast.cpp)))
+(rule
+ (alias runtest)
+ (deps parser_any_cast.t.exe)
+ (action (run ./parser_any_cast.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_tail_ptr_alias.t.exe)
+ (deps LoopifyTailPtrAlias.vo loopify_tail_ptr_alias.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_tail_ptr_alias.t.exe loopify_tail_ptr_alias.t.cpp loopify_tail_ptr_alias.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_tail_ptr_alias.t.exe)
+ (action (run ./loopify_tail_ptr_alias.t.exe)))

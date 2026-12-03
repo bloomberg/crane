@@ -1,0 +1,9 @@
+(rule
+ (targets module_type_record_concept.t.exe)
+ (deps ModuleTypeRecordConcept.vo module_type_record_concept.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} module_type_record_concept.t.exe module_type_record_concept.t.cpp module_type_record_concept.cpp)))
+(rule
+ (alias runtest)
+ (deps module_type_record_concept.t.exe)
+ (action (run ./module_type_record_concept.t.exe)))

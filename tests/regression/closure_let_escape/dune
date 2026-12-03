@@ -1,0 +1,9 @@
+(rule
+ (targets closure_let_escape.t.exe)
+ (deps ClosureLetEscape.vo closure_let_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_let_escape.t.exe closure_let_escape.t.cpp closure_let_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_let_escape.t.exe)
+ (action (run ./closure_let_escape.t.exe)))

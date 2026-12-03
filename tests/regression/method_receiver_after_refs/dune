@@ -1,0 +1,9 @@
+(rule
+ (targets method_receiver_after_refs.t.exe)
+ (deps MethodReceiverAfterRefs.vo method_receiver_after_refs.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} method_receiver_after_refs.t.exe method_receiver_after_refs.t.cpp method_receiver_after_refs.cpp)))
+(rule
+ (alias runtest)
+ (deps method_receiver_after_refs.t.exe)
+ (action (run ./method_receiver_after_refs.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets value_position_class_promoted.t.exe)
+ (deps ValuePositionClassPromoted.vo value_position_class_promoted.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} value_position_class_promoted.t.exe value_position_class_promoted.t.cpp value_position_class_promoted.cpp)))
+(rule
+ (alias runtest)
+ (deps value_position_class_promoted.t.exe)
+ (action (run ./value_position_class_promoted.t.exe)))

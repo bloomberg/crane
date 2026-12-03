@@ -1,0 +1,9 @@
+(rule
+ (targets block_template_hygiene.t.exe)
+ (deps BlockTemplateHygiene.vo block_template_hygiene.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} block_template_hygiene.t.exe block_template_hygiene.t.cpp block_template_hygiene.cpp)))
+(rule
+ (alias runtest)
+ (deps block_template_hygiene.t.exe)
+ (action (run ./block_template_hygiene.t.exe)))

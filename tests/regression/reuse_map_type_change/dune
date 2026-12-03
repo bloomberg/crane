@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_map_type_change.t.exe)
+ (deps ReuseMapTypeChange.vo reuse_map_type_change.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_map_type_change.t.exe reuse_map_type_change.t.cpp reuse_map_type_change.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_map_type_change.t.exe)
+ (action (run ./reuse_map_type_change.t.exe)))

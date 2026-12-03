@@ -1,0 +1,9 @@
+(rule
+ (targets typed_mapping_algebraic.t.exe)
+ (deps TypedMappingAlgebraic.vo typed_mapping_algebraic.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_algebraic.t.exe typed_mapping_algebraic.t.cpp typed_mapping_algebraic.cpp)))
+(rule
+ (alias runtest)
+ (deps typed_mapping_algebraic.t.exe)
+ (action (run ./typed_mapping_algebraic.t.exe)))

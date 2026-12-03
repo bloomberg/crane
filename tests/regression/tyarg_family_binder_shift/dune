@@ -1,0 +1,9 @@
+(rule
+ (targets tyarg_family_binder_shift.t.exe)
+ (deps TyargFamilyBinderShift.vo tyarg_family_binder_shift.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tyarg_family_binder_shift.t.exe tyarg_family_binder_shift.t.cpp tyarg_family_binder_shift.cpp)))
+(rule
+ (alias runtest)
+ (deps tyarg_family_binder_shift.t.exe)
+ (action (run ./tyarg_family_binder_shift.t.exe)))

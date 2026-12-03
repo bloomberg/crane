@@ -1,0 +1,9 @@
+(rule
+ (targets boxed_fields.t.exe)
+ (deps BoxedFields.vo boxed_fields.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_fields.t.exe boxed_fields.t.cpp boxed_fields.cpp)))
+(rule
+ (alias runtest)
+ (deps boxed_fields.t.exe)
+ (action (run ./boxed_fields.t.exe)))

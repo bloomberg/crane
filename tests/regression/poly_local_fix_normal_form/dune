@@ -1,0 +1,9 @@
+(rule
+ (targets poly_local_fix_normal_form.t.exe)
+ (deps PolyLocalFixNormalForm.vo poly_local_fix_normal_form.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} poly_local_fix_normal_form.t.exe poly_local_fix_normal_form.t.cpp poly_local_fix_normal_form.cpp)))
+(rule
+ (alias runtest)
+ (deps poly_local_fix_normal_form.t.exe)
+ (action (run ./poly_local_fix_normal_form.t.exe)))

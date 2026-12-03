@@ -1,0 +1,9 @@
+(rule
+ (targets module_inductive_same_name.t.exe)
+ (deps ModuleInductiveSameName.vo module_inductive_same_name.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} module_inductive_same_name.t.exe module_inductive_same_name.t.cpp module_inductive_same_name.cpp)))
+(rule
+ (alias runtest)
+ (deps module_inductive_same_name.t.exe)
+ (action (run ./module_inductive_same_name.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets arrow_behind_type_function.t.exe)
+ (deps ArrowBehindTypeFunction.vo arrow_behind_type_function.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} arrow_behind_type_function.t.exe arrow_behind_type_function.t.cpp arrow_behind_type_function.cpp)))
+(rule
+ (alias runtest)
+ (deps arrow_behind_type_function.t.exe)
+ (action (run ./arrow_behind_type_function.t.exe)))

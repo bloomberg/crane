@@ -1,0 +1,9 @@
+(rule
+ (targets carrier_holder_file_order.t.exe)
+ (deps CarrierHolderFileOrder.vo carrier_holder_file_order.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} carrier_holder_file_order.t.exe carrier_holder_file_order.t.cpp carrier_holder_file_order.cpp)))
+(rule
+ (alias runtest)
+ (deps carrier_holder_file_order.t.exe)
+ (action (run ./carrier_holder_file_order.t.exe)))

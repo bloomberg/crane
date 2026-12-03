@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_coerced_scrutinee.t.exe)
+ (deps LoopifyCoercedScrutinee.vo loopify_coerced_scrutinee.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_coerced_scrutinee.t.exe loopify_coerced_scrutinee.t.cpp loopify_coerced_scrutinee.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_coerced_scrutinee.t.exe)
+ (action (run ./loopify_coerced_scrutinee.t.exe)))

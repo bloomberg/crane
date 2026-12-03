@@ -1,0 +1,9 @@
+(rule
+ (targets vis_cont_type.t.exe)
+ (deps VisContType.vo vis_cont_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} vis_cont_type.t.exe vis_cont_type.t.cpp vis_cont_type.cpp)))
+(rule
+ (alias runtest)
+ (deps vis_cont_type.t.exe)
+ (action (run ./vis_cont_type.t.exe)))

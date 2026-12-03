@@ -1,0 +1,9 @@
+(rule
+ (targets io.t.exe)
+ (deps IOtest.vo io.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} io.t.exe io.t.cpp io.cpp)))
+(rule
+ (alias runtest)
+ (deps io.t.exe)
+ (action (run ./io.t.exe)))

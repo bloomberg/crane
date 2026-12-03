@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_nested_list_local_fix.t.exe)
+ (deps LoopifyNestedListLocalFix.vo loopify_nested_list_local_fix.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_nested_list_local_fix.t.exe loopify_nested_list_local_fix.t.cpp loopify_nested_list_local_fix.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_nested_list_local_fix.t.exe)
+ (action (run ./loopify_nested_list_local_fix.t.exe)))

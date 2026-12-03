@@ -1,0 +1,9 @@
+(rule
+ (targets mrec_handler_branch_types.t.exe)
+ (deps MrecHandlerBranchTypes.vo mrec_handler_branch_types.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mrec_handler_branch_types.t.exe mrec_handler_branch_types.t.cpp mrec_handler_branch_types.cpp)))
+(rule
+ (alias runtest)
+ (deps mrec_handler_branch_types.t.exe)
+ (action (run ./mrec_handler_branch_types.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets closure_copy_shares.t.exe)
+ (deps ClosureCopyShares.vo closure_copy_shares.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_copy_shares.t.exe closure_copy_shares.t.cpp closure_copy_shares.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_copy_shares.t.exe)
+ (action (run ./closure_copy_shares.t.exe)))

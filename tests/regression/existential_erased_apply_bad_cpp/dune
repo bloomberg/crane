@@ -1,0 +1,9 @@
+(rule
+ (targets existential_erased_apply_bad_cpp.t.exe)
+ (deps ExistentialErasedApplyBadCpp.vo existential_erased_apply_bad_cpp.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} existential_erased_apply_bad_cpp.t.exe existential_erased_apply_bad_cpp.t.cpp existential_erased_apply_bad_cpp.cpp)))
+(rule
+ (alias runtest)
+ (deps existential_erased_apply_bad_cpp.t.exe)
+ (action (run ./existential_erased_apply_bad_cpp.t.exe)))

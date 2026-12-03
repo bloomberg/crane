@@ -1,0 +1,9 @@
+(rule
+ (targets todo_letin_applied_poly.t.exe)
+ (deps TodoLetinAppliedPoly.vo todo_letin_applied_poly.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} todo_letin_applied_poly.t.exe todo_letin_applied_poly.t.cpp todo_letin_applied_poly.cpp)))
+(rule
+ (alias runtest)
+ (deps todo_letin_applied_poly.t.exe)
+ (action (run ./todo_letin_applied_poly.t.exe)))

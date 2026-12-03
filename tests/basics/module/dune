@@ -1,0 +1,9 @@
+(rule
+ (targets module.t.exe)
+ (deps Module.vo module.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} module.t.exe module.t.cpp module.cpp)))
+(rule
+ (alias runtest)
+ (deps module.t.exe)
+ (action (run ./module.t.exe)))

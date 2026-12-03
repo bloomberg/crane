@@ -1,0 +1,9 @@
+(rule
+ (targets hkt_nullary_method_tyarg.t.exe)
+ (deps HktNullaryMethodTyarg.vo hkt_nullary_method_tyarg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} hkt_nullary_method_tyarg.t.exe hkt_nullary_method_tyarg.t.cpp hkt_nullary_method_tyarg.cpp)))
+(rule
+ (alias runtest)
+ (deps hkt_nullary_method_tyarg.t.exe)
+ (action (run ./hkt_nullary_method_tyarg.t.exe)))

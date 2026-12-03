@@ -1,0 +1,9 @@
+(rule
+ (targets nat_iter_function_acc.t.exe)
+ (deps NatIterFunctionAcc.vo nat_iter_function_acc.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nat_iter_function_acc.t.exe nat_iter_function_acc.t.cpp nat_iter_function_acc.cpp)))
+(rule
+ (alias runtest)
+ (deps nat_iter_function_acc.t.exe)
+ (action (run ./nat_iter_function_acc.t.exe)))

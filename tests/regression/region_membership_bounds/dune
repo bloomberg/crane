@@ -1,0 +1,9 @@
+(rule
+ (targets region_membership_bounds.t.exe)
+ (deps RegionMembershipBounds.vo region_membership_bounds.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} region_membership_bounds.t.exe region_membership_bounds.t.cpp region_membership_bounds.cpp)))
+(rule
+ (alias runtest)
+ (deps region_membership_bounds.t.exe)
+ (action (run ./region_membership_bounds.t.exe)))

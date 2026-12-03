@@ -1,0 +1,9 @@
+(rule
+ (targets record_method_lifted_helper.t.exe)
+ (deps RecordMethodLiftedHelper.vo record_method_lifted_helper.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_method_lifted_helper.t.exe record_method_lifted_helper.t.cpp record_method_lifted_helper.cpp)))
+(rule
+ (alias runtest)
+ (deps record_method_lifted_helper.t.exe)
+ (action (run ./record_method_lifted_helper.t.exe)))

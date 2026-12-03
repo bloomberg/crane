@@ -1,0 +1,9 @@
+(rule
+ (targets env.t.exe)
+ (deps Env.vo env.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} env.t.exe env.t.cpp env.cpp)))
+(rule
+ (alias runtest)
+ (deps env.t.exe)
+ (action (run ./env.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_dispatch_on_call.t.exe)
+ (deps LoopifyDispatchOnCall.vo loopify_dispatch_on_call.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_dispatch_on_call.t.exe loopify_dispatch_on_call.t.cpp loopify_dispatch_on_call.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_dispatch_on_call.t.exe)
+ (action (run ./loopify_dispatch_on_call.t.exe)))

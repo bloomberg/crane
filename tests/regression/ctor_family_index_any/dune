@@ -1,0 +1,9 @@
+(rule
+ (targets ctor_family_index_any.t.exe)
+ (deps CtorFamilyIndexAny.vo ctor_family_index_any.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ctor_family_index_any.t.exe ctor_family_index_any.t.cpp ctor_family_index_any.cpp)))
+(rule
+ (alias runtest)
+ (deps ctor_family_index_any.t.exe)
+ (action (run ./ctor_family_index_any.t.exe)))

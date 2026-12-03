@@ -1,0 +1,9 @@
+(rule
+ (targets intrinsic_table_curry.t.exe)
+ (deps IntrinsicTableCurry.vo intrinsic_table_curry.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} intrinsic_table_curry.t.exe intrinsic_table_curry.t.cpp intrinsic_table_curry.cpp)))
+(rule
+ (alias runtest)
+ (deps intrinsic_table_curry.t.exe)
+ (action (run ./intrinsic_table_curry.t.exe)))

@@ -9,26 +9,20 @@
 # rehearse a machine that lacks it.
 
 # test_dep <suite-dune> <test-name>: prints bde, gmp or boost, or nothing for
-# a test that needs only the standard library (or has no rule).
+# a test that needs only the standard library (or has no rule).  A test's
+# rules are in its own directory, beside the suite's dune file.
 test_dep() {
-    awk -v name="$2" '
-        $0 ~ "^\\(subdir " name "$" { found = 1; next }
-        found && /^\(subdir / { exit }
-        found && match($0, /compile-(bde|gmp|boost)\.sh/) {
-            print substr($0, RSTART + 8, RLENGTH - 11); exit
-        }
-    ' "$1"
+    local rules
+    rules="$(dirname "$1")/$2/dune"
+    [ -f "$rules" ] || return 0
+    grep -oE -m1 'compile-(bde|gmp|boost)\.sh' "$rules" | sed -E 's/compile-(.*)\.sh/\1/'
 }
 
 # test_dep_table <suite-dune>: one "name:dep" word per test that needs a
 # library, for callers that look up many tests of one suite.
 test_dep_table() {
-    awk '
-        /^\(subdir / { name = $2 }
-        name != "" && match($0, /compile-(bde|gmp|boost)\.sh/) {
-            print name ":" substr($0, RSTART + 8, RLENGTH - 11); name = ""
-        }
-    ' "$1"
+    grep -oE -m1 'compile-(bde|gmp|boost)\.sh' "$(dirname "$1")"/*/dune 2>/dev/null |
+        sed -E 's|^.*/([^/]+)/dune:compile-(.*)\.sh$|\1:\2|'
 }
 
 _dep_disabled() {

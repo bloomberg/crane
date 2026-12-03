@@ -1,0 +1,9 @@
+(rule
+ (targets carrier_alias_promoted.t.exe)
+ (deps CarrierAliasPromoted.vo carrier_alias_promoted.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} carrier_alias_promoted.t.exe carrier_alias_promoted.t.cpp carrier_alias_promoted.cpp)))
+(rule
+ (alias runtest)
+ (deps carrier_alias_promoted.t.exe)
+ (action (run ./carrier_alias_promoted.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets dep_match_unit_fun.t.exe)
+ (deps DepMatchUnitFun.vo dep_match_unit_fun.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dep_match_unit_fun.t.exe dep_match_unit_fun.t.cpp dep_match_unit_fun.cpp)))
+(rule
+ (alias runtest)
+ (deps dep_match_unit_fun.t.exe)
+ (action (run ./dep_match_unit_fun.t.exe)))

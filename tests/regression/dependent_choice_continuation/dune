@@ -1,0 +1,9 @@
+(rule
+ (targets dependent_choice_continuation.t.exe)
+ (deps DependentChoiceContinuation.vo dependent_choice_continuation.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_choice_continuation.t.exe dependent_choice_continuation.t.cpp dependent_choice_continuation.cpp)))
+(rule
+ (alias runtest)
+ (deps dependent_choice_continuation.t.exe)
+ (action (run ./dependent_choice_continuation.t.exe)))

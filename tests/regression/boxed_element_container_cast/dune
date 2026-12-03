@@ -1,0 +1,9 @@
+(rule
+ (targets boxed_element_container_cast.t.exe)
+ (deps BoxedElementContainerCast.vo boxed_element_container_cast.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_element_container_cast.t.exe boxed_element_container_cast.t.cpp boxed_element_container_cast.cpp)))
+(rule
+ (alias runtest)
+ (deps boxed_element_container_cast.t.exe)
+ (action (run ./boxed_element_container_cast.t.exe)))

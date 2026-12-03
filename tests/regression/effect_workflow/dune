@@ -1,0 +1,9 @@
+(rule
+ (targets effect_workflow.t.exe)
+ (deps EffectWorkflow.vo effect_workflow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_workflow.t.exe effect_workflow.t.cpp effect_workflow.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_workflow.t.exe)
+ (action (run ./effect_workflow.t.exe)))

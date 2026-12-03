@@ -1,0 +1,9 @@
+(rule
+ (targets ram_accessor.t.exe)
+ (deps RamAccessor.vo ram_accessor.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ram_accessor.t.exe ram_accessor.t.cpp ram_accessor.cpp)))
+(rule
+ (alias runtest)
+ (deps ram_accessor.t.exe)
+ (action (run ./ram_accessor.t.exe)))

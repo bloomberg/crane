@@ -1,0 +1,9 @@
+(rule
+ (targets pendant_sumtree_roundtrip.t.exe)
+ (deps PendantSumtreeRoundtrip.vo pendant_sumtree_roundtrip.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pendant_sumtree_roundtrip.t.exe pendant_sumtree_roundtrip.t.cpp pendant_sumtree_roundtrip.cpp)))
+(rule
+ (alias runtest)
+ (deps pendant_sumtree_roundtrip.t.exe)
+ (action (run ./pendant_sumtree_roundtrip.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets curried_read_binder_type.t.exe)
+ (deps CurriedReadBinderType.vo curried_read_binder_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} curried_read_binder_type.t.exe curried_read_binder_type.t.cpp curried_read_binder_type.cpp)))
+(rule
+ (alias runtest)
+ (deps curried_read_binder_type.t.exe)
+ (action (run ./curried_read_binder_type.t.exe)))

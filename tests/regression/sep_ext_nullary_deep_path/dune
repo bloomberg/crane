@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_nullary_deep_path.t.exe)
+ (deps SepExtNullaryDeepPath.vo sep_ext_nullary_deep_path.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_nullary_deep_path.t.exe sep_ext_nullary_deep_path.t.cpp SepExtNullaryDeepPath.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_nullary_deep_path.t.exe)
+ (action (run ./sep_ext_nullary_deep_path.t.exe)))

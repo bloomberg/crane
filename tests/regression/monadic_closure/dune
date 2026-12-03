@@ -1,0 +1,9 @@
+(rule
+ (targets monadic_closure.t.exe)
+ (deps MonadicClosure.vo monadic_closure.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monadic_closure.t.exe monadic_closure.t.cpp monadic_closure.cpp)))
+(rule
+ (alias runtest)
+ (deps monadic_closure.t.exe)
+ (action (run ./monadic_closure.t.exe)))

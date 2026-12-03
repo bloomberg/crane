@@ -1,0 +1,9 @@
+(rule
+ (targets erased_arg_callable_spelled_std_function.t.exe)
+ (deps ErasedArgCallableSpelledStdFunction.vo erased_arg_callable_spelled_std_function.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} erased_arg_callable_spelled_std_function.t.exe erased_arg_callable_spelled_std_function.t.cpp erased_arg_callable_spelled_std_function.cpp)))
+(rule
+ (alias runtest)
+ (deps erased_arg_callable_spelled_std_function.t.exe)
+ (action (run ./erased_arg_callable_spelled_std_function.t.exe)))

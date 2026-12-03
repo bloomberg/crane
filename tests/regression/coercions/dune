@@ -1,0 +1,9 @@
+(rule
+ (targets coercions.t.exe)
+ (deps Coercions.vo coercions.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} coercions.t.exe coercions.t.cpp coercions.cpp)))
+(rule
+ (alias runtest)
+ (deps coercions.t.exe)
+ (action (run ./coercions.t.exe)))

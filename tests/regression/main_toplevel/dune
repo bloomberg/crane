@@ -1,0 +1,9 @@
+(rule
+ (targets main_toplevel.t.exe)
+ (deps MainToplevel.vo main_toplevel.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} main_toplevel.t.exe main_toplevel.t.cpp main_toplevel.cpp)))
+(rule
+ (alias runtest)
+ (deps main_toplevel.t.exe)
+ (action (run ./main_toplevel.t.exe)))

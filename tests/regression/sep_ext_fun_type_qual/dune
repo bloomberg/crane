@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_fun_type_qual.t.exe)
+ (deps SepExtFunTypeQual.vo sep_ext_fun_type_qual.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_fun_type_qual.t.exe sep_ext_fun_type_qual.t.cpp SepExtFunTypeQual.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_fun_type_qual.t.exe)
+ (action (run ./sep_ext_fun_type_qual.t.exe)))

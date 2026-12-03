@@ -1,0 +1,9 @@
+(rule
+ (targets st_loop_returns_array.t.exe)
+ (deps STLoopReturnsArray.vo st_loop_returns_array.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_loop_returns_array.t.exe st_loop_returns_array.t.cpp st_loop_returns_array.cpp)))
+(rule
+ (alias runtest)
+ (deps st_loop_returns_array.t.exe)
+ (action (run ./st_loop_returns_array.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_local_fix_inner_callback.t.exe)
+ (deps LoopifyLocalFixInnerCallback.vo loopify_local_fix_inner_callback.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_local_fix_inner_callback.t.exe loopify_local_fix_inner_callback.t.cpp loopify_local_fix_inner_callback.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_local_fix_inner_callback.t.exe)
+ (action (run ./loopify_local_fix_inner_callback.t.exe)))

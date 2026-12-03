@@ -1,0 +1,9 @@
+(rule
+ (targets z_overflow.t.exe)
+ (deps ZOverflow.vo z_overflow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} z_overflow.t.exe z_overflow.t.cpp z_overflow.cpp)))
+(rule
+ (alias runtest)
+ (deps z_overflow.t.exe)
+ (action (run ./z_overflow.t.exe)))

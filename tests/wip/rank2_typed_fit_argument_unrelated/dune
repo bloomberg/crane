@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_typed_fit_argument_unrelated.t.exe)
+ (deps Rank2TypedFitArgumentUnrelated.vo rank2_typed_fit_argument_unrelated.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_typed_fit_argument_unrelated.t.exe rank2_typed_fit_argument_unrelated.t.cpp rank2_typed_fit_argument_unrelated.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_typed_fit_argument_unrelated.t.exe)
+ (action (run ./rank2_typed_fit_argument_unrelated.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets wrapper_nested_recursion_no_drain.t.exe)
+ (deps WrapperNestedRecursionNoDrain.vo wrapper_nested_recursion_no_drain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} wrapper_nested_recursion_no_drain.t.exe wrapper_nested_recursion_no_drain.t.cpp wrapper_nested_recursion_no_drain.cpp)))
+(rule
+ (alias runtest)
+ (deps wrapper_nested_recursion_no_drain.t.exe)
+ (action (run ./wrapper_nested_recursion_no_drain.t.exe)))

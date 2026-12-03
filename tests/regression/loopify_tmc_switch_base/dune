@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_tmc_switch_base.t.exe)
+ (deps LoopifyTmcSwitchBase.vo loopify_tmc_switch_base.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_tmc_switch_base.t.exe loopify_tmc_switch_base.t.cpp loopify_tmc_switch_base.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_tmc_switch_base.t.exe)
+ (action (run ./loopify_tmc_switch_base.t.exe)))

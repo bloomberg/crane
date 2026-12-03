@@ -1,0 +1,9 @@
+(rule
+ (targets block_template_semicolon.t.exe)
+ (deps BlockTemplateSemicolon.vo block_template_semicolon.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} block_template_semicolon.t.exe block_template_semicolon.t.cpp block_template_semicolon.cpp)))
+(rule
+ (alias runtest)
+ (deps block_template_semicolon.t.exe)
+ (action (run ./block_template_semicolon.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets temp_file.t.exe)
+ (deps TempFile.vo temp_file.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} temp_file.t.exe temp_file.t.cpp temp_file.cpp)))
+(rule
+ (alias runtest)
+ (deps temp_file.t.exe)
+ (action (run ./temp_file.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets effect_cross_module.t.exe)
+ (deps EffectCrossModule.vo effect_cross_module.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_cross_module.t.exe effect_cross_module.t.cpp effect_cross_module.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_cross_module.t.exe)
+ (action (run ./effect_cross_module.t.exe)))

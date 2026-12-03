@@ -1,0 +1,9 @@
+(rule
+ (targets bind_continuation_binder_mlt_domain.t.exe)
+ (deps BindContinuationBinderMltDomain.vo bind_continuation_binder_mlt_domain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bind_continuation_binder_mlt_domain.t.exe bind_continuation_binder_mlt_domain.t.cpp bind_continuation_binder_mlt_domain.cpp)))
+(rule
+ (alias runtest)
+ (deps bind_continuation_binder_mlt_domain.t.exe)
+ (action (run ./bind_continuation_binder_mlt_domain.t.exe)))

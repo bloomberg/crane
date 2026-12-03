@@ -1,0 +1,9 @@
+(rule
+ (targets density_potential_trace.t.exe)
+ (deps DensityPotentialTrace.vo density_potential_trace.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} density_potential_trace.t.exe density_potential_trace.t.cpp density_potential_trace.cpp)))
+(rule
+ (alias runtest)
+ (deps density_potential_trace.t.exe)
+ (action (run ./density_potential_trace.t.exe)))

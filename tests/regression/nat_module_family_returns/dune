@@ -1,0 +1,9 @@
+(rule
+ (targets nat_module_family_returns.t.exe)
+ (deps NatModuleFamilyReturns.vo nat_module_family_returns.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nat_module_family_returns.t.exe nat_module_family_returns.t.cpp nat_module_family_returns.cpp)))
+(rule
+ (alias runtest)
+ (deps nat_module_family_returns.t.exe)
+ (action (run ./nat_module_family_returns.t.exe)))

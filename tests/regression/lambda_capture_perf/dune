@@ -1,0 +1,9 @@
+(rule
+ (targets lambda_capture_perf.t.exe)
+ (deps LambdaCapturePerf.vo lambda_capture_perf.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lambda_capture_perf.t.exe lambda_capture_perf.t.cpp lambda_capture_perf.cpp)))
+(rule
+ (alias runtest)
+ (deps lambda_capture_perf.t.exe)
+ (action (run ./lambda_capture_perf.t.exe)))

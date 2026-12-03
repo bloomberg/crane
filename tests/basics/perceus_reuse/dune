@@ -1,0 +1,9 @@
+(rule
+ (targets perceus_reuse.t.exe)
+ (deps Reuse.vo perceus_reuse.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} perceus_reuse.t.exe perceus_reuse.t.cpp perceus_reuse.cpp)))
+(rule
+ (alias runtest)
+ (deps perceus_reuse.t.exe)
+ (action (run ./perceus_reuse.t.exe)))

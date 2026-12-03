@@ -1,0 +1,9 @@
+(rule
+ (targets factory_hides_field_type.t.exe)
+ (deps FactoryHidesFieldType.vo factory_hides_field_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} factory_hides_field_type.t.exe factory_hides_field_type.t.cpp factory_hides_field_type.cpp)))
+(rule
+ (alias runtest)
+ (deps factory_hides_field_type.t.exe)
+ (action (run ./factory_hides_field_type.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets closure_capture_match.t.exe)
+ (deps ClosureCaptureMatch.vo closure_capture_match.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_capture_match.t.exe closure_capture_match.t.cpp closure_capture_match.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_capture_match.t.exe)
+ (action (run ./closure_capture_match.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets simple_lambda_field_capture.t.exe)
+ (deps SimpleLambdaFieldCapture.vo simple_lambda_field_capture.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} simple_lambda_field_capture.t.exe simple_lambda_field_capture.t.cpp simple_lambda_field_capture.cpp)))
+(rule
+ (alias runtest)
+ (deps simple_lambda_field_capture.t.exe)
+ (action (run ./simple_lambda_field_capture.t.exe)))

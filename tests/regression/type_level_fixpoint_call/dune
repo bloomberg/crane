@@ -1,0 +1,9 @@
+(rule
+ (targets type_level_fixpoint_call.t.exe)
+ (deps TypeLevelFixpointCall.vo type_level_fixpoint_call.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} type_level_fixpoint_call.t.exe type_level_fixpoint_call.t.cpp type_level_fixpoint_call.cpp)))
+(rule
+ (alias runtest)
+ (deps type_level_fixpoint_call.t.exe)
+ (action (run ./type_level_fixpoint_call.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets forall_list.t.exe)
+ (deps ForallList.vo forall_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} forall_list.t.exe forall_list.t.cpp forall_list.cpp)))
+(rule
+ (alias runtest)
+ (deps forall_list.t.exe)
+ (action (run ./forall_list.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets family_alias_arity_at_call.t.exe)
+ (deps FamilyAliasArityAtCall.vo family_alias_arity_at_call.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} family_alias_arity_at_call.t.exe family_alias_arity_at_call.t.cpp family_alias_arity_at_call.cpp)))
+(rule
+ (alias runtest)
+ (deps family_alias_arity_at_call.t.exe)
+ (action (run ./family_alias_arity_at_call.t.exe)))

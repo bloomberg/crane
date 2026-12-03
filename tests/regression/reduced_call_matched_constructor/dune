@@ -1,0 +1,9 @@
+(rule
+ (targets reduced_call_matched_constructor.t.exe)
+ (deps ReducedCallMatchedConstructor.vo reduced_call_matched_constructor.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reduced_call_matched_constructor.t.exe reduced_call_matched_constructor.t.cpp reduced_call_matched_constructor.cpp)))
+(rule
+ (alias runtest)
+ (deps reduced_call_matched_constructor.t.exe)
+ (action (run ./reduced_call_matched_constructor.t.exe)))

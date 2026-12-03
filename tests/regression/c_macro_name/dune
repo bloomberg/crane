@@ -1,0 +1,9 @@
+(rule
+ (targets c_macro_name.t.exe)
+ (deps CMacroName.vo c_macro_name.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} c_macro_name.t.exe c_macro_name.t.cpp c_macro_name.cpp)))
+(rule
+ (alias runtest)
+ (deps c_macro_name.t.exe)
+ (action (run ./c_macro_name.t.exe)))

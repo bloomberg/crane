@@ -1,0 +1,9 @@
+(rule
+ (targets file_module_eponymous_record.t.exe)
+ (deps Catalog.vo file_module_eponymous_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} file_module_eponymous_record.t.exe file_module_eponymous_record.t.cpp file_module_eponymous_record.cpp)))
+(rule
+ (alias runtest)
+ (deps file_module_eponymous_record.t.exe)
+ (action (run ./file_module_eponymous_record.t.exe)))

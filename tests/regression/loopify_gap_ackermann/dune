@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_gap_ackermann.t.exe)
+ (deps LoopifyGapAckermann.vo loopify_gap_ackermann.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_gap_ackermann.t.exe loopify_gap_ackermann.t.cpp loopify_gap_ackermann.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_gap_ackermann.t.exe)
+ (action (run ./loopify_gap_ackermann.t.exe)))

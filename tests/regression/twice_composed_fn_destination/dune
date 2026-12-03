@@ -1,0 +1,9 @@
+(rule
+ (targets twice_composed_fn_destination.t.exe)
+ (deps TwiceComposedFnDestination.vo twice_composed_fn_destination.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} twice_composed_fn_destination.t.exe twice_composed_fn_destination.t.cpp twice_composed_fn_destination.cpp)))
+(rule
+ (alias runtest)
+ (deps twice_composed_fn_destination.t.exe)
+ (action (run ./twice_composed_fn_destination.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets fix_capture_fn_arg.t.exe)
+ (deps FixCaptureFnArg.vo fix_capture_fn_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_capture_fn_arg.t.exe fix_capture_fn_arg.t.cpp fix_capture_fn_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_capture_fn_arg.t.exe)
+ (action (run ./fix_capture_fn_arg.t.exe)))

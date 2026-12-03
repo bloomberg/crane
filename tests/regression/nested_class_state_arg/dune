@@ -1,0 +1,9 @@
+(rule
+ (targets nested_class_state_arg.t.exe)
+ (deps NestedClassStateArg.vo nested_class_state_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_class_state_arg.t.exe nested_class_state_arg.t.cpp nested_class_state_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_class_state_arg.t.exe)
+ (action (run ./nested_class_state_arg.t.exe)))

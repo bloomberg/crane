@@ -1,0 +1,9 @@
+(rule
+ (targets rank3_method_observer.t.exe)
+ (deps Rank3MethodObserver.vo rank3_method_observer.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank3_method_observer.t.exe rank3_method_observer.t.cpp rank3_method_observer.cpp)))
+(rule
+ (alias runtest)
+ (deps rank3_method_observer.t.exe)
+ (action (run ./rank3_method_observer.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets st_refs.t.exe)
+ (deps STRefs.vo STRefsProofs.vo st_refs.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_refs.t.exe st_refs.t.cpp st_refs.cpp)))
+(rule
+ (alias runtest)
+ (deps st_refs.t.exe)
+ (action (run ./st_refs.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets concept_name_shadows_param.t.exe)
+ (deps ConceptNameShadowsParam.vo concept_name_shadows_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} concept_name_shadows_param.t.exe concept_name_shadows_param.t.cpp concept_name_shadows_param.cpp)))
+(rule
+ (alias runtest)
+ (deps concept_name_shadows_param.t.exe)
+ (action (run ./concept_name_shadows_param.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets lifted_fix_extra_targ_at_call.t.exe)
+ (deps LiftedFixExtraTargAtCall.vo lifted_fix_extra_targ_at_call.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_fix_extra_targ_at_call.t.exe lifted_fix_extra_targ_at_call.t.cpp lifted_fix_extra_targ_at_call.cpp)))
+(rule
+ (alias runtest)
+ (deps lifted_fix_extra_targ_at_call.t.exe)
+ (action (run ./lifted_fix_extra_targ_at_call.t.exe)))

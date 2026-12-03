@@ -1,0 +1,9 @@
+(rule
+ (targets coinductive_node_sharing.t.exe)
+ (deps CoinductiveNodeSharing.vo coinductive_node_sharing.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} coinductive_node_sharing.t.exe coinductive_node_sharing.t.cpp coinductive_node_sharing.cpp)))
+(rule
+ (alias runtest)
+ (deps coinductive_node_sharing.t.exe)
+ (action (run ./coinductive_node_sharing.t.exe)))

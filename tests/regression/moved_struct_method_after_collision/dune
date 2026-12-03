@@ -1,0 +1,9 @@
+(rule
+ (targets moved_struct_method_after_collision.t.exe)
+ (deps MovedStructMethodAfterCollision.vo moved_struct_method_after_collision.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} moved_struct_method_after_collision.t.exe moved_struct_method_after_collision.t.cpp moved_struct_method_after_collision.cpp)))
+(rule
+ (alias runtest)
+ (deps moved_struct_method_after_collision.t.exe)
+ (action (run ./moved_struct_method_after_collision.t.exe)))

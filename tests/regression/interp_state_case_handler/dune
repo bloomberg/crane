@@ -1,0 +1,9 @@
+(rule
+ (targets interp_state_case_handler.t.exe)
+ (deps InterpStateCaseHandler.vo interp_state_case_handler.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} interp_state_case_handler.t.exe interp_state_case_handler.t.cpp interp_state_case_handler.cpp)))
+(rule
+ (alias runtest)
+ (deps interp_state_case_handler.t.exe)
+ (action (run ./interp_state_case_handler.t.exe)))

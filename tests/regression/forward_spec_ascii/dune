@@ -1,0 +1,9 @@
+(rule
+ (targets forward_spec_ascii.t.exe)
+ (deps ForwardSpecAscii.vo forward_spec_ascii.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} forward_spec_ascii.t.exe forward_spec_ascii.t.cpp forward_spec_ascii.cpp)))
+(rule
+ (alias runtest)
+ (deps forward_spec_ascii.t.exe)
+ (action (run ./forward_spec_ascii.t.exe)))

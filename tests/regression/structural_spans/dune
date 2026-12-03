@@ -1,0 +1,9 @@
+(rule
+ (targets structural_spans.t.exe)
+ (deps StructuralSpans.vo structural_spans.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} structural_spans.t.exe structural_spans.t.cpp structural_spans.cpp)))
+(rule
+ (alias runtest)
+ (deps structural_spans.t.exe)
+ (action (run ./structural_spans.t.exe)))

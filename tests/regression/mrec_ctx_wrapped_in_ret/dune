@@ -1,0 +1,9 @@
+(rule
+ (targets mrec_ctx_wrapped_in_ret.t.exe)
+ (deps MrecCtxWrappedInRet.vo mrec_ctx_wrapped_in_ret.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mrec_ctx_wrapped_in_ret.t.exe mrec_ctx_wrapped_in_ret.t.cpp mrec_ctx_wrapped_in_ret.cpp)))
+(rule
+ (alias runtest)
+ (deps mrec_ctx_wrapped_in_ret.t.exe)
+ (action (run ./mrec_ctx_wrapped_in_ret.t.exe)))

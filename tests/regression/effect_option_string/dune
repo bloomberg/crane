@@ -1,0 +1,9 @@
+(rule
+ (targets effect_option_string.t.exe)
+ (deps EffectOptionString.vo effect_option_string.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_option_string.t.exe effect_option_string.t.cpp effect_option_string.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_option_string.t.exe)
+ (action (run ./effect_option_string.t.exe)))

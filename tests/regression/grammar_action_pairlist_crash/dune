@@ -1,0 +1,9 @@
+(rule
+ (targets grammar_action_pairlist_crash.t.exe)
+ (deps GrammarActionPairlistCrash.vo grammar_action_pairlist_crash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} grammar_action_pairlist_crash.t.exe grammar_action_pairlist_crash.t.cpp grammar_action_pairlist_crash.cpp)))
+(rule
+ (alias runtest)
+ (deps grammar_action_pairlist_crash.t.exe)
+ (action (run ./grammar_action_pairlist_crash.t.exe)))

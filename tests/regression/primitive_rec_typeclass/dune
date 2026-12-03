@@ -1,0 +1,9 @@
+(rule
+ (targets primitive_rec_typeclass.t.exe)
+ (deps PrimitiveRecTypeclass.vo primitive_rec_typeclass.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} primitive_rec_typeclass.t.exe primitive_rec_typeclass.t.cpp primitive_rec_typeclass.cpp)))
+(rule
+ (alias runtest)
+ (deps primitive_rec_typeclass.t.exe)
+ (action (run ./primitive_rec_typeclass.t.exe)))

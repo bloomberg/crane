@@ -1,0 +1,9 @@
+(rule
+ (targets phantom_alias_targ_unbound.t.exe)
+ (deps PhantomAliasTargUnbound.vo phantom_alias_targ_unbound.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} phantom_alias_targ_unbound.t.exe phantom_alias_targ_unbound.t.cpp phantom_alias_targ_unbound.cpp)))
+(rule
+ (alias runtest)
+ (deps phantom_alias_targ_unbound.t.exe)
+ (action (run ./phantom_alias_targ_unbound.t.exe)))

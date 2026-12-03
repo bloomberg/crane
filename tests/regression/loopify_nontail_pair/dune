@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_nontail_pair.t.exe)
+ (deps LoopifyNontailPair.vo loopify_nontail_pair.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_nontail_pair.t.exe loopify_nontail_pair.t.cpp loopify_nontail_pair.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_nontail_pair.t.exe)
+ (action (run ./loopify_nontail_pair.t.exe)))

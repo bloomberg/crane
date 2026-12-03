@@ -1,0 +1,9 @@
+(rule
+ (targets type_family_constant_motive.t.exe)
+ (deps TypeFamilyConstantMotive.vo type_family_constant_motive.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} type_family_constant_motive.t.exe type_family_constant_motive.t.cpp type_family_constant_motive.cpp)))
+(rule
+ (alias runtest)
+ (deps type_family_constant_motive.t.exe)
+ (action (run ./type_family_constant_motive.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets itree_mrec.t.exe)
+ (deps ItreeMrec.vo itree_mrec.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_mrec.t.exe itree_mrec.t.cpp itree_mrec.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_mrec.t.exe)
+ (action (run ./itree_mrec.t.exe)))

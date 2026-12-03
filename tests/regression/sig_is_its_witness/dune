@@ -1,0 +1,9 @@
+(rule
+ (targets sig_is_its_witness.t.exe)
+ (deps SigIsItsWitness.vo sig_is_its_witness.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sig_is_its_witness.t.exe sig_is_its_witness.t.cpp sig_is_its_witness.cpp)))
+(rule
+ (alias runtest)
+ (deps sig_is_its_witness.t.exe)
+ (action (run ./sig_is_its_witness.t.exe)))

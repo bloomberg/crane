@@ -1,0 +1,9 @@
+(rule
+ (targets wrapper_collision_pos.t.exe)
+ (deps WrapperCollisionPos.vo wrapper_collision_pos.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} wrapper_collision_pos.t.exe wrapper_collision_pos.t.cpp wrapper_collision_pos.cpp)))
+(rule
+ (alias runtest)
+ (deps wrapper_collision_pos.t.exe)
+ (action (run ./wrapper_collision_pos.t.exe)))

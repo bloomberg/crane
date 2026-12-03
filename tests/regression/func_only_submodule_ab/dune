@@ -1,0 +1,9 @@
+(rule
+ (targets func_only_submodule_ab.t.exe)
+ (deps FuncOnlySubmoduleAb.vo func_only_submodule_ab.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} func_only_submodule_ab.t.exe func_only_submodule_ab.t.cpp func_only_submodule_ab.cpp)))
+(rule
+ (alias runtest)
+ (deps func_only_submodule_ab.t.exe)
+ (action (run ./func_only_submodule_ab.t.exe)))

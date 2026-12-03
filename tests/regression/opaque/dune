@@ -1,0 +1,9 @@
+(rule
+ (targets opaque.t.exe)
+ (deps Opaque.vo opaque.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} opaque.t.exe opaque.t.cpp opaque.cpp)))
+(rule
+ (alias runtest)
+ (deps opaque.t.exe)
+ (action (run ./opaque.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets st_array_conversions.t.exe)
+ (deps STArrayConversions.vo st_array_conversions.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_array_conversions.t.exe st_array_conversions.t.cpp st_array_conversions.cpp)))
+(rule
+ (alias runtest)
+ (deps st_array_conversions.t.exe)
+ (action (run ./st_array_conversions.t.exe)))

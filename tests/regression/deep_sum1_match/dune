@@ -1,0 +1,9 @@
+(rule
+ (targets deep_sum1_match.t.exe)
+ (deps DeepSum1Match.vo deep_sum1_match.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deep_sum1_match.t.exe deep_sum1_match.t.cpp deep_sum1_match.cpp)))
+(rule
+ (alias runtest)
+ (deps deep_sum1_match.t.exe)
+ (action (run ./deep_sum1_match.t.exe)))

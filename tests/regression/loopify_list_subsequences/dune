@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_list_subsequences.t.exe)
+ (deps LoopifyListSubsequences.vo loopify_list_subsequences.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_list_subsequences.t.exe loopify_list_subsequences.t.cpp loopify_list_subsequences.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_list_subsequences.t.exe)
+ (action (run ./loopify_list_subsequences.t.exe)))

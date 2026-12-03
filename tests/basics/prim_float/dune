@@ -1,0 +1,9 @@
+(rule
+ (targets prim_float.t.exe)
+ (deps PrimFloat.vo prim_float.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prim_float.t.exe prim_float.t.cpp prim_float.cpp)))
+(rule
+ (alias runtest)
+ (deps prim_float.t.exe)
+ (action (run ./prim_float.t.exe)))

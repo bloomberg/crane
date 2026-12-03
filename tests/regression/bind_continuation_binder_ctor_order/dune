@@ -1,0 +1,9 @@
+(rule
+ (targets bind_continuation_binder_ctor_order.t.exe)
+ (deps BindContinuationBinderCtorOrder.vo bind_continuation_binder_ctor_order.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bind_continuation_binder_ctor_order.t.exe bind_continuation_binder_ctor_order.t.cpp bind_continuation_binder_ctor_order.cpp)))
+(rule
+ (alias runtest)
+ (deps bind_continuation_binder_ctor_order.t.exe)
+ (action (run ./bind_continuation_binder_ctor_order.t.exe)))

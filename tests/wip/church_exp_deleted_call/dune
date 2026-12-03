@@ -1,0 +1,9 @@
+(rule
+ (targets church_exp_deleted_call.t.exe)
+ (deps ChurchExpDeletedCall.vo church_exp_deleted_call.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} church_exp_deleted_call.t.exe church_exp_deleted_call.t.cpp church_exp_deleted_call.cpp)))
+(rule
+ (alias runtest)
+ (deps church_exp_deleted_call.t.exe)
+ (action (run ./church_exp_deleted_call.t.exe)))

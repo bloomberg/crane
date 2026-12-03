@@ -1,0 +1,9 @@
+(rule
+ (targets cofix_this_thunk.t.exe)
+ (deps CofixThisThunk.vo cofix_this_thunk.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} cofix_this_thunk.t.exe cofix_this_thunk.t.cpp cofix_this_thunk.cpp)))
+(rule
+ (alias runtest)
+ (deps cofix_this_thunk.t.exe)
+ (action (run ./cofix_this_thunk.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets record_mediated_drain.t.exe)
+ (deps RecordMediatedDrain.vo record_mediated_drain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_mediated_drain.t.exe record_mediated_drain.t.cpp record_mediated_drain.cpp)))
+(rule
+ (alias runtest)
+ (deps record_mediated_drain.t.exe)
+ (action (run ./record_mediated_drain.t.exe)))

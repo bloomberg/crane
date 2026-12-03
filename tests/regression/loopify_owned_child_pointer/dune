@@ -1,0 +1,10 @@
+(rule
+ (targets loopify_owned_child_pointer.t.exe)
+ (deps LoopifyOwnedChildPointer.vo loopify_owned_child_pointer.t.cpp (source_tree .))
+ (action
+  (setenv CRANE_CPP_SANITIZE address
+   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_owned_child_pointer.t.exe loopify_owned_child_pointer.t.cpp loopify_owned_child_pointer.cpp))))
+(rule
+ (alias runtest)
+ (deps loopify_owned_child_pointer.t.exe)
+ (action (run ./loopify_owned_child_pointer.t.exe)))

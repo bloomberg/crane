@@ -1,0 +1,9 @@
+(rule
+ (targets monadic_void_edge.t.exe)
+ (deps MonadicVoidEdge.vo monadic_void_edge.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monadic_void_edge.t.exe monadic_void_edge.t.cpp monadic_void_edge.cpp)))
+(rule
+ (alias runtest)
+ (deps monadic_void_edge.t.exe)
+ (action (run ./monadic_void_edge.t.exe)))

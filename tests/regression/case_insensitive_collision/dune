@@ -1,0 +1,9 @@
+(rule
+ (targets case_insensitive_collision.t.exe)
+ (deps CaseInsensitiveCollision.vo case_insensitive_collision.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} case_insensitive_collision.t.exe case_insensitive_collision.t.cpp case_insensitive_collision.cpp)))
+(rule
+ (alias runtest)
+ (deps case_insensitive_collision.t.exe)
+ (action (run ./case_insensitive_collision.t.exe)))

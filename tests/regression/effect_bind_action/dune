@@ -1,0 +1,9 @@
+(rule
+ (targets effect_bind_action.t.exe)
+ (deps EffectBindAction.vo effect_bind_action.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_bind_action.t.exe effect_bind_action.t.cpp effect_bind_action.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_bind_action.t.exe)
+ (action (run ./effect_bind_action.t.exe)))

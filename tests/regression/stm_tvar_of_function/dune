@@ -1,0 +1,9 @@
+(rule
+ (targets stm_tvar_of_function.t.exe)
+ (deps STMTvarOfFunction.vo stm_tvar_of_function.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} stm_tvar_of_function.t.exe stm_tvar_of_function.t.cpp stm_tvar_of_function.cpp)))
+(rule
+ (alias runtest)
+ (deps stm_tvar_of_function.t.exe)
+ (action (run ./stm_tvar_of_function.t.exe)))

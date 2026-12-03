@@ -1,0 +1,9 @@
+(rule
+ (targets hk_constraint_carrier_two_params.t.exe)
+ (deps HkConstraintCarrierTwoParams.vo hk_constraint_carrier_two_params.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} hk_constraint_carrier_two_params.t.exe hk_constraint_carrier_two_params.t.cpp hk_constraint_carrier_two_params.cpp)))
+(rule
+ (alias runtest)
+ (deps hk_constraint_carrier_two_params.t.exe)
+ (action (run ./hk_constraint_carrier_two_params.t.exe)))

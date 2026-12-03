@@ -1,0 +1,9 @@
+(rule
+ (targets superfluous_moves.t.exe)
+ (deps SuperfluousMoves.vo superfluous_moves.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} superfluous_moves.t.exe superfluous_moves.t.cpp superfluous_moves.cpp)))
+(rule
+ (alias runtest)
+ (deps superfluous_moves.t.exe)
+ (action (run ./superfluous_moves.t.exe)))

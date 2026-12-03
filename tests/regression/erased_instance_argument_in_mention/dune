@@ -1,0 +1,9 @@
+(rule
+ (targets erased_instance_argument_in_mention.t.exe)
+ (deps ErasedInstanceArgumentInMention.vo erased_instance_argument_in_mention.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} erased_instance_argument_in_mention.t.exe erased_instance_argument_in_mention.t.cpp erased_instance_argument_in_mention.cpp)))
+(rule
+ (alias runtest)
+ (deps erased_instance_argument_in_mention.t.exe)
+ (action (run ./erased_instance_argument_in_mention.t.exe)))

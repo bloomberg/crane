@@ -1,0 +1,9 @@
+(rule
+ (targets decl_order_alias_record.t.exe)
+ (deps DeclOrderAliasRecord.vo decl_order_alias_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} decl_order_alias_record.t.exe decl_order_alias_record.t.cpp decl_order_alias_record.cpp)))
+(rule
+ (alias runtest)
+ (deps decl_order_alias_record.t.exe)
+ (action (run ./decl_order_alias_record.t.exe)))

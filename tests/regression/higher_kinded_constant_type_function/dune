@@ -1,0 +1,9 @@
+(rule
+ (targets higher_kinded_constant_type_function.t.exe)
+ (deps HigherKindedConstantTypeFunction.vo higher_kinded_constant_type_function.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} higher_kinded_constant_type_function.t.exe higher_kinded_constant_type_function.t.cpp higher_kinded_constant_type_function.cpp)))
+(rule
+ (alias runtest)
+ (deps higher_kinded_constant_type_function.t.exe)
+ (action (run ./higher_kinded_constant_type_function.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets itree_case_handler.t.exe)
+ (deps ItreeCaseHandler.vo itree_case_handler.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_case_handler.t.exe itree_case_handler.t.cpp itree_case_handler.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_case_handler.t.exe)
+ (action (run ./itree_case_handler.t.exe)))

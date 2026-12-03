@@ -1,0 +1,9 @@
+(rule
+ (targets inlined_local_fix_param_type.t.exe)
+ (deps InlinedLocalFixParamType.vo inlined_local_fix_param_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} inlined_local_fix_param_type.t.exe inlined_local_fix_param_type.t.cpp inlined_local_fix_param_type.cpp)))
+(rule
+ (alias runtest)
+ (deps inlined_local_fix_param_type.t.exe)
+ (action (run ./inlined_local_fix_param_type.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_coind_colist.t.exe)
+ (deps LoopifyCoindColist.vo loopify_coind_colist.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_coind_colist.t.exe loopify_coind_colist.t.cpp loopify_coind_colist.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_coind_colist.t.exe)
+ (action (run ./loopify_coind_colist.t.exe)))

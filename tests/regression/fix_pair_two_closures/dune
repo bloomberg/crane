@@ -1,0 +1,9 @@
+(rule
+ (targets fix_pair_two_closures.t.exe)
+ (deps FixPairTwoClosures.vo fix_pair_two_closures.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_pair_two_closures.t.exe fix_pair_two_closures.t.cpp fix_pair_two_closures.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_pair_two_closures.t.exe)
+ (action (run ./fix_pair_two_closures.t.exe)))

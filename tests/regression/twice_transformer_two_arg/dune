@@ -1,0 +1,9 @@
+(rule
+ (targets twice_transformer_two_arg.t.exe)
+ (deps TwiceTransformerTwoArg.vo twice_transformer_two_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} twice_transformer_two_arg.t.exe twice_transformer_two_arg.t.cpp twice_transformer_two_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps twice_transformer_two_arg.t.exe)
+ (action (run ./twice_transformer_two_arg.t.exe)))

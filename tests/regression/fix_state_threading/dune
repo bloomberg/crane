@@ -1,0 +1,9 @@
+(rule
+ (targets fix_state_threading.t.exe)
+ (deps FixStateThreading.vo fix_state_threading.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_state_threading.t.exe fix_state_threading.t.cpp fix_state_threading.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_state_threading.t.exe)
+ (action (run ./fix_state_threading.t.exe)))

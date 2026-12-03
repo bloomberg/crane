@@ -1,0 +1,9 @@
+(rule
+ (targets dep_record.t.exe)
+ (deps DepRecord.vo dep_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dep_record.t.exe dep_record.t.cpp dep_record.cpp)))
+(rule
+ (alias runtest)
+ (deps dep_record.t.exe)
+ (action (run ./dep_record.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets inline_skipped_instance_let.t.exe)
+ (deps InlineSkippedInstanceLet.vo inline_skipped_instance_let.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} inline_skipped_instance_let.t.exe inline_skipped_instance_let.t.cpp inline_skipped_instance_let.cpp)))
+(rule
+ (alias runtest)
+ (deps inline_skipped_instance_let.t.exe)
+ (action (run ./inline_skipped_instance_let.t.exe)))

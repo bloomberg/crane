@@ -1,0 +1,9 @@
+(rule
+ (targets option_recursive_match.t.exe)
+ (deps OptionRecursiveMatch.vo option_recursive_match.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} option_recursive_match.t.exe option_recursive_match.t.cpp option_recursive_match.cpp)))
+(rule
+ (alias runtest)
+ (deps option_recursive_match.t.exe)
+ (action (run ./option_recursive_match.t.exe)))

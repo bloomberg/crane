@@ -1,0 +1,9 @@
+(rule
+ (targets concept_before_struct.t.exe)
+ (deps ConceptBeforeStruct.vo concept_before_struct.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} concept_before_struct.t.exe concept_before_struct.t.cpp concept_before_struct.cpp)))
+(rule
+ (alias runtest)
+ (deps concept_before_struct.t.exe)
+ (action (run ./concept_before_struct.t.exe)))

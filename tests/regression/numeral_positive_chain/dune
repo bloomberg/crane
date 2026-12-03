@@ -1,0 +1,9 @@
+(rule
+ (targets numeral_positive_chain.t.exe)
+ (deps NumeralPositiveChain.vo numeral_positive_chain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} numeral_positive_chain.t.exe numeral_positive_chain.t.cpp numeral_positive_chain.cpp)))
+(rule
+ (alias runtest)
+ (deps numeral_positive_chain.t.exe)
+ (action (run ./numeral_positive_chain.t.exe)))

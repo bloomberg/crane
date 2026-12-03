@@ -1,0 +1,9 @@
+(rule
+ (targets effect_recursive_list.t.exe)
+ (deps EffectRecursiveList.vo effect_recursive_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_recursive_list.t.exe effect_recursive_list.t.cpp effect_recursive_list.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_recursive_list.t.exe)
+ (action (run ./effect_recursive_list.t.exe)))

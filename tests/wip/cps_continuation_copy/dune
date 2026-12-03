@@ -1,0 +1,9 @@
+(rule
+ (targets cps_continuation_copy.t.exe)
+ (deps CpsContinuationCopy.vo cps_continuation_copy.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} cps_continuation_copy.t.exe cps_continuation_copy.t.cpp cps_continuation_copy.cpp)))
+(rule
+ (alias runtest)
+ (deps cps_continuation_copy.t.exe)
+ (action (run ./cps_continuation_copy.t.exe)))

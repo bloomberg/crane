@@ -1,0 +1,9 @@
+(rule
+ (targets recursor_method_head_sibling.t.exe)
+ (deps RecursorMethodHeadSibling.vo recursor_method_head_sibling.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} recursor_method_head_sibling.t.exe recursor_method_head_sibling.t.cpp recursor_method_head_sibling.cpp)))
+(rule
+ (alias runtest)
+ (deps recursor_method_head_sibling.t.exe)
+ (action (run ./recursor_method_head_sibling.t.exe)))

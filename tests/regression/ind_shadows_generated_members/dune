@@ -1,0 +1,9 @@
+(rule
+ (targets ind_shadows_generated_members.t.exe)
+ (deps IndShadowsGeneratedMembers.vo ind_shadows_generated_members.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ind_shadows_generated_members.t.exe ind_shadows_generated_members.t.cpp ind_shadows_generated_members.cpp)))
+(rule
+ (alias runtest)
+ (deps ind_shadows_generated_members.t.exe)
+ (action (run ./ind_shadows_generated_members.t.exe)))

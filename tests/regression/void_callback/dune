@@ -1,0 +1,9 @@
+(rule
+ (targets void_callback.t.exe)
+ (deps VoidCallback.vo void_callback.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} void_callback.t.exe void_callback.t.cpp void_callback.cpp)))
+(rule
+ (alias runtest)
+ (deps void_callback.t.exe)
+ (action (run ./void_callback.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets recursive_under_option.t.exe)
+ (deps RecursiveUnderOption.vo recursive_under_option.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} recursive_under_option.t.exe recursive_under_option.t.cpp recursive_under_option.cpp)))
+(rule
+ (alias runtest)
+ (deps recursive_under_option.t.exe)
+ (action (run ./recursive_under_option.t.exe)))

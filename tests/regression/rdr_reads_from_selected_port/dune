@@ -1,0 +1,9 @@
+(rule
+ (targets rdr_reads_from_selected_port.t.exe)
+ (deps RdrReadsFromSelectedPort.vo rdr_reads_from_selected_port.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rdr_reads_from_selected_port.t.exe rdr_reads_from_selected_port.t.cpp rdr_reads_from_selected_port.cpp)))
+(rule
+ (alias runtest)
+ (deps rdr_reads_from_selected_port.t.exe)
+ (action (run ./rdr_reads_from_selected_port.t.exe)))

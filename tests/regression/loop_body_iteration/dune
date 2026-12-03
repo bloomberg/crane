@@ -1,0 +1,9 @@
+(rule
+ (targets loop_body_iteration.t.exe)
+ (deps LoopBodyIteration.vo loop_body_iteration.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loop_body_iteration.t.exe loop_body_iteration.t.cpp loop_body_iteration.cpp)))
+(rule
+ (alias runtest)
+ (deps loop_body_iteration.t.exe)
+ (action (run ./loop_body_iteration.t.exe)))

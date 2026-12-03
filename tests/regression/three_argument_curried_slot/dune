@@ -1,0 +1,9 @@
+(rule
+ (targets three_argument_curried_slot.t.exe)
+ (deps ThreeArgumentCurriedSlot.vo three_argument_curried_slot.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} three_argument_curried_slot.t.exe three_argument_curried_slot.t.cpp three_argument_curried_slot.cpp)))
+(rule
+ (alias runtest)
+ (deps three_argument_curried_slot.t.exe)
+ (action (run ./three_argument_curried_slot.t.exe)))

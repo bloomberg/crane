@@ -1,0 +1,9 @@
+(rule
+ (targets dependent_template_stress.t.exe)
+ (deps DependentTemplateStress.vo dependent_template_stress.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_template_stress.t.exe dependent_template_stress.t.cpp dependent_template_stress.cpp)))
+(rule
+ (alias runtest)
+ (deps dependent_template_stress.t.exe)
+ (action (run ./dependent_template_stress.t.exe)))

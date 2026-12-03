@@ -1,0 +1,9 @@
+(rule
+ (targets closures_in_data.t.exe)
+ (deps ClosuresInData.vo closures_in_data.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closures_in_data.t.exe closures_in_data.t.cpp closures_in_data.cpp)))
+(rule
+ (alias runtest)
+ (deps closures_in_data.t.exe)
+ (action (run ./closures_in_data.t.exe)))

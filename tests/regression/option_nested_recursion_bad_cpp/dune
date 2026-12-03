@@ -1,0 +1,9 @@
+(rule
+ (targets option_nested_recursion_bad_cpp.t.exe)
+ (deps OptionNestedRecursionBadCpp.vo option_nested_recursion_bad_cpp.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} option_nested_recursion_bad_cpp.t.exe option_nested_recursion_bad_cpp.t.cpp option_nested_recursion_bad_cpp.cpp)))
+(rule
+ (alias runtest)
+ (deps option_nested_recursion_bad_cpp.t.exe)
+ (action (run ./option_nested_recursion_bad_cpp.t.exe)))

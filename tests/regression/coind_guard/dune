@@ -1,0 +1,9 @@
+(rule
+ (targets coind_guard.t.exe)
+ (deps CoindGuard.vo coind_guard.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} coind_guard.t.exe coind_guard.t.cpp coind_guard.cpp)))
+(rule
+ (alias runtest)
+ (deps coind_guard.t.exe)
+ (action (run ./coind_guard.t.exe)))

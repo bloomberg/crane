@@ -1,0 +1,9 @@
+(rule
+ (targets persistent_array_make_unclamped.t.exe)
+ (deps PersistentArrayMakeUnclamped.vo persistent_array_make_unclamped.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} persistent_array_make_unclamped.t.exe persistent_array_make_unclamped.t.cpp persistent_array_make_unclamped.cpp)))
+(rule
+ (alias runtest)
+ (deps persistent_array_make_unclamped.t.exe)
+ (action (run ./persistent_array_make_unclamped.t.exe)))

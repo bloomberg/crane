@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_move_shadow.t.exe)
+ (deps ReuseMoveShadow.vo reuse_move_shadow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_move_shadow.t.exe reuse_move_shadow.t.cpp reuse_move_shadow.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_move_shadow.t.exe)
+ (action (run ./reuse_move_shadow.t.exe)))

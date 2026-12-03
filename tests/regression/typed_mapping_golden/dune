@@ -1,0 +1,9 @@
+(rule
+ (targets typed_mapping_golden.t.exe)
+ (deps TypedMappingGolden.vo typed_mapping_golden.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_golden.t.exe typed_mapping_golden.t.cpp typed_mapping_golden.cpp)))
+(rule
+ (alias runtest)
+ (deps typed_mapping_golden.t.exe)
+ (action (run ./typed_mapping_golden.t.exe)))

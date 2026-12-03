@@ -1,0 +1,9 @@
+(rule
+ (targets constant_unread_ascii_scrutinee.t.exe)
+ (deps ConstantUnreadAsciiScrutinee.vo constant_unread_ascii_scrutinee.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} constant_unread_ascii_scrutinee.t.exe constant_unread_ascii_scrutinee.t.cpp constant_unread_ascii_scrutinee.cpp)))
+(rule
+ (alias runtest)
+ (deps constant_unread_ascii_scrutinee.t.exe)
+ (action (run ./constant_unread_ascii_scrutinee.t.exe)))

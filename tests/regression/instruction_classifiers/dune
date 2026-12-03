@@ -1,0 +1,9 @@
+(rule
+ (targets instruction_classifiers.t.exe)
+ (deps InstructionClassifiers.vo instruction_classifiers.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instruction_classifiers.t.exe instruction_classifiers.t.cpp instruction_classifiers.cpp)))
+(rule
+ (alias runtest)
+ (deps instruction_classifiers.t.exe)
+ (action (run ./instruction_classifiers.t.exe)))

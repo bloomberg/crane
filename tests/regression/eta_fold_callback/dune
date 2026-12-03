@@ -1,0 +1,9 @@
+(rule
+ (targets eta_fold_callback.t.exe)
+ (deps EtaFoldCallback.vo eta_fold_callback.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} eta_fold_callback.t.exe eta_fold_callback.t.cpp eta_fold_callback.cpp)))
+(rule
+ (alias runtest)
+ (deps eta_fold_callback.t.exe)
+ (action (run ./eta_fold_callback.t.exe)))

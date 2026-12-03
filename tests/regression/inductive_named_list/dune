@@ -1,0 +1,9 @@
+(rule
+ (targets inductive_named_list.t.exe)
+ (deps InductiveNamedList.vo inductive_named_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} inductive_named_list.t.exe inductive_named_list.t.cpp inductive_named_list.cpp)))
+(rule
+ (alias runtest)
+ (deps inductive_named_list.t.exe)
+ (action (run ./inductive_named_list.t.exe)))

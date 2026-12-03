@@ -1,0 +1,9 @@
+(rule
+ (targets coinductive.t.exe)
+ (deps Coinductive.vo coinductive.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} coinductive.t.exe coinductive.t.cpp coinductive.cpp)))
+(rule
+ (alias runtest)
+ (deps coinductive.t.exe)
+ (action (run ./coinductive.t.exe)))

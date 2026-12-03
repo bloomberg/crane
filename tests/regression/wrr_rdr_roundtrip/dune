@@ -1,0 +1,9 @@
+(rule
+ (targets wrr_rdr_roundtrip.t.exe)
+ (deps WrrRdrRoundtrip.vo wrr_rdr_roundtrip.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} wrr_rdr_roundtrip.t.exe wrr_rdr_roundtrip.t.cpp wrr_rdr_roundtrip.cpp)))
+(rule
+ (alias runtest)
+ (deps wrr_rdr_roundtrip.t.exe)
+ (action (run ./wrr_rdr_roundtrip.t.exe)))

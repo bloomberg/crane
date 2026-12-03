@@ -1,0 +1,9 @@
+(rule
+ (targets coind_family_param.t.exe)
+ (deps CoindFamilyParam.vo coind_family_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} coind_family_param.t.exe coind_family_param.t.cpp coind_family_param.cpp)))
+(rule
+ (alias runtest)
+ (deps coind_family_param.t.exe)
+ (action (run ./coind_family_param.t.exe)))

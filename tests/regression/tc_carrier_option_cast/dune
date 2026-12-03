@@ -1,0 +1,9 @@
+(rule
+ (targets tc_carrier_option_cast.t.exe)
+ (deps TcCarrierOptionCast.vo tc_carrier_option_cast.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tc_carrier_option_cast.t.exe tc_carrier_option_cast.t.cpp tc_carrier_option_cast.cpp)))
+(rule
+ (alias runtest)
+ (deps tc_carrier_option_cast.t.exe)
+ (action (run ./tc_carrier_option_cast.t.exe)))

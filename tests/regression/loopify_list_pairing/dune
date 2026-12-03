@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_list_pairing.t.exe)
+ (deps LoopifyListPairing.vo loopify_list_pairing.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_list_pairing.t.exe loopify_list_pairing.t.cpp loopify_list_pairing.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_list_pairing.t.exe)
+ (action (run ./loopify_list_pairing.t.exe)))

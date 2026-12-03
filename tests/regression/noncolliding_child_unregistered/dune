@@ -1,0 +1,9 @@
+(rule
+ (targets noncolliding_child_unregistered.t.exe)
+ (deps AstLib.vo noncolliding_child_unregistered.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} noncolliding_child_unregistered.t.exe noncolliding_child_unregistered.t.cpp noncolliding_child_unregistered.cpp)))
+(rule
+ (alias runtest)
+ (deps noncolliding_child_unregistered.t.exe)
+ (action (run ./noncolliding_child_unregistered.t.exe)))

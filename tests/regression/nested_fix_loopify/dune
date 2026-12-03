@@ -1,0 +1,9 @@
+(rule
+ (targets nested_fix_loopify.t.exe)
+ (deps NestedFixLoopify.vo nested_fix_loopify.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_fix_loopify.t.exe nested_fix_loopify.t.cpp nested_fix_loopify.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_fix_loopify.t.exe)
+ (action (run ./nested_fix_loopify.t.exe)))

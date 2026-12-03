@@ -1,0 +1,9 @@
+(rule
+ (targets id_method_value_unerased.t.exe)
+ (deps IdMethodValueUnerased.vo id_method_value_unerased.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} id_method_value_unerased.t.exe id_method_value_unerased.t.cpp id_method_value_unerased.cpp)))
+(rule
+ (alias runtest)
+ (deps id_method_value_unerased.t.exe)
+ (action (run ./id_method_value_unerased.t.exe)))

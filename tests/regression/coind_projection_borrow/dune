@@ -1,0 +1,9 @@
+(rule
+ (targets coind_projection_borrow.t.exe)
+ (deps CoindProjectionBorrow.vo coind_projection_borrow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} coind_projection_borrow.t.exe coind_projection_borrow.t.cpp coind_projection_borrow.cpp)))
+(rule
+ (alias runtest)
+ (deps coind_projection_borrow.t.exe)
+ (action (run ./coind_projection_borrow.t.exe)))

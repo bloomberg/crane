@@ -1,0 +1,9 @@
+(rule
+ (targets st_fibonacci.t.exe)
+ (deps STFibonacci.vo STFibonacciProofs.vo st_fibonacci.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_fibonacci.t.exe st_fibonacci.t.cpp st_fibonacci.cpp)))
+(rule
+ (alias runtest)
+ (deps st_fibonacci.t.exe)
+ (action (run ./st_fibonacci.t.exe)))

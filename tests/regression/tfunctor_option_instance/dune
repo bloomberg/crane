@@ -1,0 +1,9 @@
+(rule
+ (targets tfunctor_option_instance.t.exe)
+ (deps TfunctorOptionInstance.vo tfunctor_option_instance.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tfunctor_option_instance.t.exe tfunctor_option_instance.t.cpp tfunctor_option_instance.cpp)))
+(rule
+ (alias runtest)
+ (deps tfunctor_option_instance.t.exe)
+ (action (run ./tfunctor_option_instance.t.exe)))

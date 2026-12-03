@@ -1,0 +1,9 @@
+(rule
+ (targets global_indexed_value_type.t.exe)
+ (deps GlobalIndexedValueType.vo global_indexed_value_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} global_indexed_value_type.t.exe global_indexed_value_type.t.cpp global_indexed_value_type.cpp)))
+(rule
+ (alias runtest)
+ (deps global_indexed_value_type.t.exe)
+ (action (run ./global_indexed_value_type.t.exe)))

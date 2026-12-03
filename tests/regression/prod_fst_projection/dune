@@ -1,0 +1,9 @@
+(rule
+ (targets prod_fst_projection.t.exe)
+ (deps ProdFstProjection.vo prod_fst_projection.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prod_fst_projection.t.exe prod_fst_projection.t.cpp prod_fst_projection.cpp)))
+(rule
+ (alias runtest)
+ (deps prod_fst_projection.t.exe)
+ (action (run ./prod_fst_projection.t.exe)))

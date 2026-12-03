@@ -1,0 +1,9 @@
+(rule
+ (targets void1_lambda_result_erased.t.exe)
+ (deps Void1LambdaResultErased.vo void1_lambda_result_erased.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} void1_lambda_result_erased.t.exe void1_lambda_result_erased.t.cpp void1_lambda_result_erased.cpp)))
+(rule
+ (alias runtest)
+ (deps void1_lambda_result_erased.t.exe)
+ (action (run ./void1_lambda_result_erased.t.exe)))

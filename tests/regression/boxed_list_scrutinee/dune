@@ -1,0 +1,9 @@
+(rule
+ (targets boxed_list_scrutinee.t.exe)
+ (deps BoxedListScrutinee.vo boxed_list_scrutinee.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_list_scrutinee.t.exe boxed_list_scrutinee.t.cpp boxed_list_scrutinee.cpp)))
+(rule
+ (alias runtest)
+ (deps boxed_list_scrutinee.t.exe)
+ (action (run ./boxed_list_scrutinee.t.exe)))

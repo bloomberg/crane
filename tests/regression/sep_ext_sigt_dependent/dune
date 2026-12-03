@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_sigt_dependent.t.exe)
+ (deps SepExtSigtDependent.vo sep_ext_sigt_dependent.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_sigt_dependent.t.exe sep_ext_sigt_dependent.t.cpp sep_ext_sigt_dependent.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_sigt_dependent.t.exe)
+ (action (run ./sep_ext_sigt_dependent.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_functor_modtype_via_application.t.exe)
+ (deps Inner.vo SepExtFunctorModtypeViaApplication.vo sep_ext_functor_modtype_via_application.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_functor_modtype_via_application.t.exe sep_ext_functor_modtype_via_application.t.cpp Nat.cpp Inner.cpp SepExtFunctorModtypeViaApplication.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_functor_modtype_via_application.t.exe)
+ (action (run ./sep_ext_functor_modtype_via_application.t.exe)))

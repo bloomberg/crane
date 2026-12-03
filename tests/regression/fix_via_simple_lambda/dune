@@ -1,0 +1,9 @@
+(rule
+ (targets fix_via_simple_lambda.t.exe)
+ (deps FixViaSimpleLambda.vo fix_via_simple_lambda.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_via_simple_lambda.t.exe fix_via_simple_lambda.t.cpp fix_via_simple_lambda.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_via_simple_lambda.t.exe)
+ (action (run ./fix_via_simple_lambda.t.exe)))

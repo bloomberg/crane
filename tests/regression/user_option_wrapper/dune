@@ -1,0 +1,9 @@
+(rule
+ (targets user_option_wrapper.t.exe)
+ (deps UserOptionWrapper.vo user_option_wrapper.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} user_option_wrapper.t.exe user_option_wrapper.t.cpp user_option_wrapper.cpp)))
+(rule
+ (alias runtest)
+ (deps user_option_wrapper.t.exe)
+ (action (run ./user_option_wrapper.t.exe)))

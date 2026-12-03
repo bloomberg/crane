@@ -1,0 +1,9 @@
+(rule
+ (targets tfunctor_composed_instance.t.exe)
+ (deps TfunctorComposedInstance.vo tfunctor_composed_instance.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tfunctor_composed_instance.t.exe tfunctor_composed_instance.t.cpp tfunctor_composed_instance.cpp)))
+(rule
+ (alias runtest)
+ (deps tfunctor_composed_instance.t.exe)
+ (action (run ./tfunctor_composed_instance.t.exe)))

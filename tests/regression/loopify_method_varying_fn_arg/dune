@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_method_varying_fn_arg.t.exe)
+ (deps LoopifyMethodVaryingFnArg.vo loopify_method_varying_fn_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_method_varying_fn_arg.t.exe loopify_method_varying_fn_arg.t.cpp loopify_method_varying_fn_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_method_varying_fn_arg.t.exe)
+ (action (run ./loopify_method_varying_fn_arg.t.exe)))

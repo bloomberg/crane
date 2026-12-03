@@ -1,0 +1,9 @@
+(rule
+ (targets valid_layout_window.t.exe)
+ (deps ValidLayoutWindow.vo valid_layout_window.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} valid_layout_window.t.exe valid_layout_window.t.cpp valid_layout_window.cpp)))
+(rule
+ (alias runtest)
+ (deps valid_layout_window.t.exe)
+ (action (run ./valid_layout_window.t.exe)))

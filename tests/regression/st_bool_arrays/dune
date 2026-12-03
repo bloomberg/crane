@@ -1,0 +1,9 @@
+(rule
+ (targets st_bool_arrays.t.exe)
+ (deps STBoolArrays.vo st_bool_arrays.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_bool_arrays.t.exe st_bool_arrays.t.cpp st_bool_arrays.cpp)))
+(rule
+ (alias runtest)
+ (deps st_bool_arrays.t.exe)
+ (action (run ./st_bool_arrays.t.exe)))

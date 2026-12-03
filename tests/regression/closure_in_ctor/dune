@@ -1,0 +1,9 @@
+(rule
+ (targets closure_in_ctor.t.exe)
+ (deps ClosureInCtor.vo closure_in_ctor.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_in_ctor.t.exe closure_in_ctor.t.cpp closure_in_ctor.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_in_ctor.t.exe)
+ (action (run ./closure_in_ctor.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets itree_interp_state.t.exe)
+ (deps ItreeInterpState.vo itree_interp_state.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_interp_state.t.exe itree_interp_state.t.cpp itree_interp_state.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_interp_state.t.exe)
+ (action (run ./itree_interp_state.t.exe)))

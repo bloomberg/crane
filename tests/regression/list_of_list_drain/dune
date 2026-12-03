@@ -1,0 +1,9 @@
+(rule
+ (targets list_of_list_drain.t.exe)
+ (deps ListOfListDrain.vo list_of_list_drain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_of_list_drain.t.exe list_of_list_drain.t.cpp list_of_list_drain.cpp)))
+(rule
+ (alias runtest)
+ (deps list_of_list_drain.t.exe)
+ (action (run ./list_of_list_drain.t.exe)))

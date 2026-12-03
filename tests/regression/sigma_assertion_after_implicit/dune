@@ -1,0 +1,9 @@
+(rule
+ (targets sigma_assertion_after_implicit.t.exe)
+ (deps SigmaAssertionAfterImplicit.vo sigma_assertion_after_implicit.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sigma_assertion_after_implicit.t.exe sigma_assertion_after_implicit.t.cpp sigma_assertion_after_implicit.cpp)))
+(rule
+ (alias runtest)
+ (deps sigma_assertion_after_implicit.t.exe)
+ (action (run ./sigma_assertion_after_implicit.t.exe)))

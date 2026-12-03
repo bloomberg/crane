@@ -1,0 +1,9 @@
+(rule
+ (targets string_views.t.exe)
+ (deps StringViews.vo string_views.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} string_views.t.exe string_views.t.cpp string_views.cpp)))
+(rule
+ (alias runtest)
+ (deps string_views.t.exe)
+ (action (run ./string_views.t.exe)))

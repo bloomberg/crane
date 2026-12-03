@@ -1,0 +1,9 @@
+(rule
+ (targets global_state.t.exe)
+ (deps GlobalStateExtractionTests.vo GlobalStateFunctionalTests.vo global_state.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} global_state.t.exe global_state.t.cpp global_state.cpp)))
+(rule
+ (alias runtest)
+ (deps global_state.t.exe)
+ (action (run ./global_state.t.exe)))

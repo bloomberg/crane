@@ -1,0 +1,9 @@
+(rule
+ (targets record_function_field_stdlib_probe.t.exe)
+ (deps RecordFunctionFieldStdlibProbe.vo record_function_field_stdlib_probe.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_function_field_stdlib_probe.t.exe record_function_field_stdlib_probe.t.cpp record_function_field_stdlib_probe.cpp)))
+(rule
+ (alias runtest)
+ (deps record_function_field_stdlib_probe.t.exe)
+ (action (run ./record_function_field_stdlib_probe.t.exe)))

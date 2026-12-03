@@ -1,0 +1,9 @@
+(rule
+ (targets projection_result_overapplied.t.exe)
+ (deps ProjectionResultOverapplied.vo projection_result_overapplied.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} projection_result_overapplied.t.exe projection_result_overapplied.t.cpp projection_result_overapplied.cpp)))
+(rule
+ (alias runtest)
+ (deps projection_result_overapplied.t.exe)
+ (action (run ./projection_result_overapplied.t.exe)))

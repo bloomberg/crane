@@ -1,0 +1,9 @@
+(rule
+ (targets fmap_erased_lambda_param.t.exe)
+ (deps FmapErasedLambdaParam.vo fmap_erased_lambda_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fmap_erased_lambda_param.t.exe fmap_erased_lambda_param.t.cpp fmap_erased_lambda_param.cpp)))
+(rule
+ (alias runtest)
+ (deps fmap_erased_lambda_param.t.exe)
+ (action (run ./fmap_erased_lambda_param.t.exe)))

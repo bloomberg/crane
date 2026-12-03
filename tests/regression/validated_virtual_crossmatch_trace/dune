@@ -1,0 +1,9 @@
+(rule
+ (targets validated_virtual_crossmatch_trace.t.exe)
+ (deps ValidatedVirtualCrossmatchTrace.vo validated_virtual_crossmatch_trace.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} validated_virtual_crossmatch_trace.t.exe validated_virtual_crossmatch_trace.t.cpp validated_virtual_crossmatch_trace.cpp)))
+(rule
+ (alias runtest)
+ (deps validated_virtual_crossmatch_trace.t.exe)
+ (action (run ./validated_virtual_crossmatch_trace.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets shared_uptr_escape.t.exe)
+ (deps SharedUptrEscape.vo shared_uptr_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} shared_uptr_escape.t.exe shared_uptr_escape.t.cpp shared_uptr_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps shared_uptr_escape.t.exe)
+ (action (run ./shared_uptr_escape.t.exe)))

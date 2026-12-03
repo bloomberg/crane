@@ -1,0 +1,9 @@
+(rule
+ (targets fit_closure_auto_result.t.exe)
+ (deps FitClosureAutoResult.vo fit_closure_auto_result.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fit_closure_auto_result.t.exe fit_closure_auto_result.t.cpp fit_closure_auto_result.cpp)))
+(rule
+ (alias runtest)
+ (deps fit_closure_auto_result.t.exe)
+ (action (run ./fit_closure_auto_result.t.exe)))

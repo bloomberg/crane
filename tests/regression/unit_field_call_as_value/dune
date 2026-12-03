@@ -1,0 +1,9 @@
+(rule
+ (targets unit_field_call_as_value.t.exe)
+ (deps UnitFieldCallAsValue.vo unit_field_call_as_value.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unit_field_call_as_value.t.exe unit_field_call_as_value.t.cpp unit_field_call_as_value.cpp)))
+(rule
+ (alias runtest)
+ (deps unit_field_call_as_value.t.exe)
+ (action (run ./unit_field_call_as_value.t.exe)))

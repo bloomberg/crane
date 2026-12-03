@@ -1,0 +1,9 @@
+(rule
+ (targets absurd_proof_only_definition.t.exe)
+ (deps AbsurdProofOnlyDefinition.vo absurd_proof_only_definition.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} absurd_proof_only_definition.t.exe absurd_proof_only_definition.t.cpp absurd_proof_only_definition.cpp)))
+(rule
+ (alias runtest)
+ (deps absurd_proof_only_definition.t.exe)
+ (action (run ./absurd_proof_only_definition.t.exe)))

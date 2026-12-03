@@ -1,0 +1,9 @@
+(rule
+ (targets instance_in_collision_wrapper_named_bare.t.exe)
+ (deps AstLike.vo instance_in_collision_wrapper_named_bare.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_in_collision_wrapper_named_bare.t.exe instance_in_collision_wrapper_named_bare.t.cpp instance_in_collision_wrapper_named_bare.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_in_collision_wrapper_named_bare.t.exe)
+ (action (run ./instance_in_collision_wrapper_named_bare.t.exe)))

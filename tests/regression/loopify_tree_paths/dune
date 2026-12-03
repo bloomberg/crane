@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_tree_paths.t.exe)
+ (deps LoopifyTreePaths.vo loopify_tree_paths.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_tree_paths.t.exe loopify_tree_paths.t.cpp loopify_tree_paths.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_tree_paths.t.exe)
+ (action (run ./loopify_tree_paths.t.exe)))

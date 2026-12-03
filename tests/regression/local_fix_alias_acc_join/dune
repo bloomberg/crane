@@ -1,0 +1,9 @@
+(rule
+ (targets local_fix_alias_acc_join.t.exe)
+ (deps LocalFixAliasAccJoin.vo local_fix_alias_acc_join.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_fix_alias_acc_join.t.exe local_fix_alias_acc_join.t.cpp local_fix_alias_acc_join.cpp)))
+(rule
+ (alias runtest)
+ (deps local_fix_alias_acc_join.t.exe)
+ (action (run ./local_fix_alias_acc_join.t.exe)))

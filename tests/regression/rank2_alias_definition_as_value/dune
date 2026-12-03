@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_alias_definition_as_value.t.exe)
+ (deps Rank2AliasDefinitionAsValue.vo rank2_alias_definition_as_value.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_alias_definition_as_value.t.exe rank2_alias_definition_as_value.t.cpp rank2_alias_definition_as_value.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_alias_definition_as_value.t.exe)
+ (action (run ./rank2_alias_definition_as_value.t.exe)))

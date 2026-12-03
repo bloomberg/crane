@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_concept_include.t.exe)
+ (deps SepExtConceptInclude.vo sep_ext_concept_include.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_concept_include.t.exe sep_ext_concept_include.t.cpp SepExtConceptInclude.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_concept_include.t.exe)
+ (action (run ./sep_ext_concept_include.t.exe)))

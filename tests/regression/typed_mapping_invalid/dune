@@ -1,0 +1,9 @@
+(rule
+ (targets typed_mapping_invalid.t.exe)
+ (deps TypedMappingInvalid.vo typed_mapping_invalid.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_invalid.t.exe typed_mapping_invalid.t.cpp typed_mapping_invalid.cpp)))
+(rule
+ (alias runtest)
+ (deps typed_mapping_invalid.t.exe)
+ (action (run ./typed_mapping_invalid.t.exe)))

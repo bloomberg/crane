@@ -1,0 +1,9 @@
+(rule
+ (targets pattern_binder_state_boxed.t.exe)
+ (deps PatternBinderStateBoxed.vo pattern_binder_state_boxed.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pattern_binder_state_boxed.t.exe pattern_binder_state_boxed.t.cpp pattern_binder_state_boxed.cpp)))
+(rule
+ (alias runtest)
+ (deps pattern_binder_state_boxed.t.exe)
+ (action (run ./pattern_binder_state_boxed.t.exe)))

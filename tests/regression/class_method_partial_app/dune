@@ -1,0 +1,9 @@
+(rule
+ (targets class_method_partial_app.t.exe)
+ (deps ClassMethodPartialApp.vo class_method_partial_app.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} class_method_partial_app.t.exe class_method_partial_app.t.cpp class_method_partial_app.cpp)))
+(rule
+ (alias runtest)
+ (deps class_method_partial_app.t.exe)
+ (action (run ./class_method_partial_app.t.exe)))

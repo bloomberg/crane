@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_enum_as_value.t.exe)
+ (deps SepExtEnumAsValue.vo sep_ext_enum_as_value.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_enum_as_value.t.exe sep_ext_enum_as_value.t.cpp SepExtEnumAsValue.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_enum_as_value.t.exe)
+ (action (run ./sep_ext_enum_as_value.t.exe)))

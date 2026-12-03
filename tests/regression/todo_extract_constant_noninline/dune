@@ -1,0 +1,9 @@
+(rule
+ (targets todo_extract_constant_noninline.t.exe)
+ (deps TodoExtractConstantNoninline.vo todo_extract_constant_noninline.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} todo_extract_constant_noninline.t.exe todo_extract_constant_noninline.t.cpp todo_extract_constant_noninline.cpp)))
+(rule
+ (alias runtest)
+ (deps todo_extract_constant_noninline.t.exe)
+ (action (run ./todo_extract_constant_noninline.t.exe)))

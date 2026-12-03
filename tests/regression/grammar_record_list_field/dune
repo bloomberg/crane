@@ -1,0 +1,9 @@
+(rule
+ (targets grammar_record_list_field.t.exe)
+ (deps GrammarRecordListField.vo grammar_record_list_field.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} grammar_record_list_field.t.exe grammar_record_list_field.t.cpp grammar_record_list_field.cpp)))
+(rule
+ (alias runtest)
+ (deps grammar_record_list_field.t.exe)
+ (action (run ./grammar_record_list_field.t.exe)))

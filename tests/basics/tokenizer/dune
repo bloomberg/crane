@@ -1,0 +1,9 @@
+(rule
+ (targets tokenizer.t.exe)
+ (deps Tokenizer.vo tokenizer.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tokenizer.t.exe tokenizer.t.cpp tokenizer.cpp)))
+(rule
+ (alias runtest)
+ (deps tokenizer.t.exe)
+ (action (run ./tokenizer.t.exe)))

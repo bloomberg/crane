@@ -1,0 +1,9 @@
+(rule
+ (targets nested_sum_index_mismatch.t.exe)
+ (deps NestedSumIndexMismatch.vo nested_sum_index_mismatch.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_sum_index_mismatch.t.exe nested_sum_index_mismatch.t.cpp nested_sum_index_mismatch.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_sum_index_mismatch.t.exe)
+ (action (run ./nested_sum_index_mismatch.t.exe)))

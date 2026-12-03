@@ -1,0 +1,9 @@
+(rule
+ (targets gadt_eval_branch_type.t.exe)
+ (deps GadtEvalBranchType.vo gadt_eval_branch_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} gadt_eval_branch_type.t.exe gadt_eval_branch_type.t.cpp gadt_eval_branch_type.cpp)))
+(rule
+ (alias runtest)
+ (deps gadt_eval_branch_type.t.exe)
+ (action (run ./gadt_eval_branch_type.t.exe)))

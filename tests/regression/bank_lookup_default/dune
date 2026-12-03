@@ -1,0 +1,9 @@
+(rule
+ (targets bank_lookup_default.t.exe)
+ (deps BankLookupDefault.vo bank_lookup_default.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bank_lookup_default.t.exe bank_lookup_default.t.cpp bank_lookup_default.cpp)))
+(rule
+ (alias runtest)
+ (deps bank_lookup_default.t.exe)
+ (action (run ./bank_lookup_default.t.exe)))

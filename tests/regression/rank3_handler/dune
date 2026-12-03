@@ -1,0 +1,9 @@
+(rule
+ (targets rank3_handler.t.exe)
+ (deps Rank3Handler.vo rank3_handler.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank3_handler.t.exe rank3_handler.t.cpp rank3_handler.cpp)))
+(rule
+ (alias runtest)
+ (deps rank3_handler.t.exe)
+ (action (run ./rank3_handler.t.exe)))

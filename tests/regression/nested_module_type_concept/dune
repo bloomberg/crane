@@ -1,0 +1,9 @@
+(rule
+ (targets nested_module_type_concept.t.exe)
+ (deps NestedModuleTypeConcept.vo nested_module_type_concept.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_module_type_concept.t.exe nested_module_type_concept.t.cpp nested_module_type_concept.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_module_type_concept.t.exe)
+ (action (run ./nested_module_type_concept.t.exe)))

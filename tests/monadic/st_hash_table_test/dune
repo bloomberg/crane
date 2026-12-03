@@ -1,0 +1,9 @@
+(rule
+ (targets st_hash_table_test.t.exe)
+ (deps STHashTableTest.vo st_hash_table_test.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_hash_table_test.t.exe st_hash_table_test.t.cpp st_hash_table_test.cpp)))
+(rule
+ (alias runtest)
+ (deps st_hash_table_test.t.exe)
+ (action (run ./st_hash_table_test.t.exe)))

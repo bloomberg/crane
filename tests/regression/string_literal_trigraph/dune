@@ -1,0 +1,9 @@
+(rule
+ (targets string_literal_trigraph.t.exe)
+ (deps StringLiteralTrigraph.vo string_literal_trigraph.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} string_literal_trigraph.t.exe string_literal_trigraph.t.cpp string_literal_trigraph.cpp)))
+(rule
+ (alias runtest)
+ (deps string_literal_trigraph.t.exe)
+ (action (run ./string_literal_trigraph.t.exe)))

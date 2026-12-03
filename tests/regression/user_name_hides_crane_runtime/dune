@@ -1,0 +1,9 @@
+(rule
+ (targets user_name_hides_crane_runtime.t.exe)
+ (deps UserNameHidesCraneRuntime.vo user_name_hides_crane_runtime.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} user_name_hides_crane_runtime.t.exe user_name_hides_crane_runtime.t.cpp user_name_hides_crane_runtime.cpp)))
+(rule
+ (alias runtest)
+ (deps user_name_hides_crane_runtime.t.exe)
+ (action (run ./user_name_hides_crane_runtime.t.exe)))

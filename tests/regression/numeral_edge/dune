@@ -1,0 +1,9 @@
+(rule
+ (targets numeral_edge.t.exe)
+ (deps NumeralEdge.vo numeral_edge.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} numeral_edge.t.exe numeral_edge.t.cpp numeral_edge.cpp)))
+(rule
+ (alias runtest)
+ (deps numeral_edge.t.exe)
+ (action (run ./numeral_edge.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets existential_ctor_erased_fn.t.exe)
+ (deps ExistentialCtorErasedFn.vo existential_ctor_erased_fn.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} existential_ctor_erased_fn.t.exe existential_ctor_erased_fn.t.cpp existential_ctor_erased_fn.cpp)))
+(rule
+ (alias runtest)
+ (deps existential_ctor_erased_fn.t.exe)
+ (action (run ./existential_ctor_erased_fn.t.exe)))

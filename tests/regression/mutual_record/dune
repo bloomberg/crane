@@ -1,0 +1,9 @@
+(rule
+ (targets mutual_record.t.exe)
+ (deps MutualRecord.vo mutual_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_record.t.exe mutual_record.t.cpp mutual_record.cpp)))
+(rule
+ (alias runtest)
+ (deps mutual_record.t.exe)
+ (action (run ./mutual_record.t.exe)))

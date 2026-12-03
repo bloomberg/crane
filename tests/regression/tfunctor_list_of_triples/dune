@@ -1,0 +1,9 @@
+(rule
+ (targets tfunctor_list_of_triples.t.exe)
+ (deps TfunctorListOfTriples.vo tfunctor_list_of_triples.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tfunctor_list_of_triples.t.exe tfunctor_list_of_triples.t.cpp tfunctor_list_of_triples.cpp)))
+(rule
+ (alias runtest)
+ (deps tfunctor_list_of_triples.t.exe)
+ (action (run ./tfunctor_list_of_triples.t.exe)))

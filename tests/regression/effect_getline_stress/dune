@@ -1,0 +1,9 @@
+(rule
+ (targets effect_getline_stress.t.exe)
+ (deps EffectGetlineStress.vo effect_getline_stress.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_getline_stress.t.exe effect_getline_stress.t.cpp effect_getline_stress.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_getline_stress.t.exe)
+ (action (run ./effect_getline_stress.t.exe)))

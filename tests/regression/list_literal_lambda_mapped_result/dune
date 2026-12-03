@@ -1,0 +1,9 @@
+(rule
+ (targets list_literal_lambda_mapped_result.t.exe)
+ (deps ListLiteralLambdaMappedResult.vo list_literal_lambda_mapped_result.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_literal_lambda_mapped_result.t.exe list_literal_lambda_mapped_result.t.cpp list_literal_lambda_mapped_result.cpp)))
+(rule
+ (alias runtest)
+ (deps list_literal_lambda_mapped_result.t.exe)
+ (action (run ./list_literal_lambda_mapped_result.t.exe)))

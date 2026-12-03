@@ -1,0 +1,9 @@
+(rule
+ (targets tfunctor_alias_of_applied.t.exe)
+ (deps TfunctorAliasOfApplied.vo tfunctor_alias_of_applied.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tfunctor_alias_of_applied.t.exe tfunctor_alias_of_applied.t.cpp tfunctor_alias_of_applied.cpp)))
+(rule
+ (alias runtest)
+ (deps tfunctor_alias_of_applied.t.exe)
+ (action (run ./tfunctor_alias_of_applied.t.exe)))

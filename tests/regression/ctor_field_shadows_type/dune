@@ -1,0 +1,9 @@
+(rule
+ (targets ctor_field_shadows_type.t.exe)
+ (deps CtorFieldShadowsType.vo ctor_field_shadows_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ctor_field_shadows_type.t.exe ctor_field_shadows_type.t.cpp ctor_field_shadows_type.cpp)))
+(rule
+ (alias runtest)
+ (deps ctor_field_shadows_type.t.exe)
+ (action (run ./ctor_field_shadows_type.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets local_mutual_partner_type_arg.t.exe)
+ (deps LocalMutualPartnerTypeArg.vo local_mutual_partner_type_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_mutual_partner_type_arg.t.exe local_mutual_partner_type_arg.t.cpp local_mutual_partner_type_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps local_mutual_partner_type_arg.t.exe)
+ (action (run ./local_mutual_partner_type_arg.t.exe)))

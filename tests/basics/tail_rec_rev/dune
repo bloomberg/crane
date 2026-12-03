@@ -1,0 +1,9 @@
+(rule
+ (targets tail_rec_rev.t.exe)
+ (deps TailRecRev.vo tail_rec_rev.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tail_rec_rev.t.exe tail_rec_rev.t.cpp tail_rec_rev.cpp)))
+(rule
+ (alias runtest)
+ (deps tail_rec_rev.t.exe)
+ (action (run ./tail_rec_rev.t.exe)))

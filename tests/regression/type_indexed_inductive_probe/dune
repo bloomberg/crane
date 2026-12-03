@@ -1,0 +1,9 @@
+(rule
+ (targets type_indexed_inductive_probe.t.exe)
+ (deps TypeIndexedInductiveProbe.vo type_indexed_inductive_probe.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} type_indexed_inductive_probe.t.exe type_indexed_inductive_probe.t.cpp type_indexed_inductive_probe.cpp)))
+(rule
+ (alias runtest)
+ (deps type_indexed_inductive_probe.t.exe)
+ (action (run ./type_indexed_inductive_probe.t.exe)))

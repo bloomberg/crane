@@ -1,0 +1,9 @@
+(rule
+ (targets assoc_pair_list.t.exe)
+ (deps AssocPairList.vo assoc_pair_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} assoc_pair_list.t.exe assoc_pair_list.t.cpp assoc_pair_list.cpp)))
+(rule
+ (alias runtest)
+ (deps assoc_pair_list.t.exe)
+ (action (run ./assoc_pair_list.t.exe)))

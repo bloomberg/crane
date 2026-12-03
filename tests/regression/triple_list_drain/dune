@@ -1,0 +1,9 @@
+(rule
+ (targets triple_list_drain.t.exe)
+ (deps TripleListDrain.vo triple_list_drain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} triple_list_drain.t.exe triple_list_drain.t.cpp triple_list_drain.cpp)))
+(rule
+ (alias runtest)
+ (deps triple_list_drain.t.exe)
+ (action (run ./triple_list_drain.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets curried_tvar_instantiation.t.exe)
+ (deps CurriedTvarInstantiation.vo curried_tvar_instantiation.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} curried_tvar_instantiation.t.exe curried_tvar_instantiation.t.cpp curried_tvar_instantiation.cpp)))
+(rule
+ (alias runtest)
+ (deps curried_tvar_instantiation.t.exe)
+ (action (run ./curried_tvar_instantiation.t.exe)))

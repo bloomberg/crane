@@ -1,0 +1,9 @@
+(rule
+ (targets ram_bad_state.t.exe)
+ (deps RamBadState.vo ram_bad_state.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ram_bad_state.t.exe ram_bad_state.t.cpp ram_bad_state.cpp)))
+(rule
+ (alias runtest)
+ (deps ram_bad_state.t.exe)
+ (action (run ./ram_bad_state.t.exe)))

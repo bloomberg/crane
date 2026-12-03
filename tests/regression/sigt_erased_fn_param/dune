@@ -1,0 +1,9 @@
+(rule
+ (targets sigt_erased_fn_param.t.exe)
+ (deps SigtErasedFnParam.vo sigt_erased_fn_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_erased_fn_param.t.exe sigt_erased_fn_param.t.cpp sigt_erased_fn_param.cpp)))
+(rule
+ (alias runtest)
+ (deps sigt_erased_fn_param.t.exe)
+ (action (run ./sigt_erased_fn_param.t.exe)))

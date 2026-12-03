@@ -1,0 +1,9 @@
+(rule
+ (targets count_down.t.exe)
+ (deps CountDown.vo count_down.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} count_down.t.exe count_down.t.cpp count_down.cpp)))
+(rule
+ (alias runtest)
+ (deps count_down.t.exe)
+ (action (run ./count_down.t.exe)))

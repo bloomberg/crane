@@ -1,0 +1,9 @@
+(rule
+ (targets instance_use_drops_family_arg.t.exe)
+ (deps InstanceUseDropsFamilyArg.vo instance_use_drops_family_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_use_drops_family_arg.t.exe instance_use_drops_family_arg.t.cpp instance_use_drops_family_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_use_drops_family_arg.t.exe)
+ (action (run ./instance_use_drops_family_arg.t.exe)))

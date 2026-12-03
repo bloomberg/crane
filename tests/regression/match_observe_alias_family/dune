@@ -1,0 +1,9 @@
+(rule
+ (targets match_observe_alias_family.t.exe)
+ (deps MatchObserveAliasFamily.vo match_observe_alias_family.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} match_observe_alias_family.t.exe match_observe_alias_family.t.cpp match_observe_alias_family.cpp)))
+(rule
+ (alias runtest)
+ (deps match_observe_alias_family.t.exe)
+ (action (run ./match_observe_alias_family.t.exe)))

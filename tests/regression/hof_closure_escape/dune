@@ -1,0 +1,9 @@
+(rule
+ (targets hof_closure_escape.t.exe)
+ (deps HofClosureEscape.vo hof_closure_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} hof_closure_escape.t.exe hof_closure_escape.t.cpp hof_closure_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps hof_closure_escape.t.exe)
+ (action (run ./hof_closure_escape.t.exe)))

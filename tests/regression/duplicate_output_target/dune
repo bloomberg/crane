@@ -1,0 +1,9 @@
+(rule
+ (targets duplicate_output_target.t.exe)
+ (deps DuplicateOutputTarget.vo duplicate_output_target.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} duplicate_output_target.t.exe duplicate_output_target.t.cpp duplicate_output_target.cpp)))
+(rule
+ (alias runtest)
+ (deps duplicate_output_target.t.exe)
+ (action (run ./duplicate_output_target.t.exe)))

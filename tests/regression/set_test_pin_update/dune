@@ -1,0 +1,9 @@
+(rule
+ (targets set_test_pin_update.t.exe)
+ (deps SetTestPinUpdate.vo set_test_pin_update.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} set_test_pin_update.t.exe set_test_pin_update.t.cpp set_test_pin_update.cpp)))
+(rule
+ (alias runtest)
+ (deps set_test_pin_update.t.exe)
+ (action (run ./set_test_pin_update.t.exe)))

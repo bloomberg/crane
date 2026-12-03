@@ -1,0 +1,9 @@
+(rule
+ (targets implicit_args.t.exe)
+ (deps ImplicitArgs.vo implicit_args.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} implicit_args.t.exe implicit_args.t.cpp implicit_args.cpp)))
+(rule
+ (alias runtest)
+ (deps implicit_args.t.exe)
+ (action (run ./implicit_args.t.exe)))

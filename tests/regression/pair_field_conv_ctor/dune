@@ -1,0 +1,9 @@
+(rule
+ (targets pair_field_conv_ctor.t.exe)
+ (deps PairFieldConvCtor.vo pair_field_conv_ctor.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pair_field_conv_ctor.t.exe pair_field_conv_ctor.t.cpp pair_field_conv_ctor.cpp)))
+(rule
+ (alias runtest)
+ (deps pair_field_conv_ctor.t.exe)
+ (action (run ./pair_field_conv_ctor.t.exe)))

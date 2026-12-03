@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_folds.t.exe)
+ (deps LoopifyFolds.vo loopify_folds.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_folds.t.exe loopify_folds.t.cpp loopify_folds.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_folds.t.exe)
+ (action (run ./loopify_folds.t.exe)))

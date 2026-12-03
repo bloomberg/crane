@@ -1,0 +1,9 @@
+(rule
+ (targets functor_param_signature_type.t.exe)
+ (deps FunctorParamSignatureType.vo functor_param_signature_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} functor_param_signature_type.t.exe functor_param_signature_type.t.cpp functor_param_signature_type.cpp)))
+(rule
+ (alias runtest)
+ (deps functor_param_signature_type.t.exe)
+ (action (run ./functor_param_signature_type.t.exe)))

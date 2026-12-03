@@ -1,0 +1,9 @@
+(rule
+ (targets rocq_bug_14174.t.exe)
+ (deps RocqBug14174.vo rocq_bug_14174.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rocq_bug_14174.t.exe rocq_bug_14174.t.cpp rocq_bug_14174.cpp)))
+(rule
+ (alias runtest)
+ (deps rocq_bug_14174.t.exe)
+ (action (run ./rocq_bug_14174.t.exe)))

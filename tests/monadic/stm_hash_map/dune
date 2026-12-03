@@ -1,0 +1,9 @@
+(rule
+ (targets stm_hash_map.t.exe)
+ (deps STMHashMap.vo stm_hash_map.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} stm_hash_map.t.exe stm_hash_map.t.cpp stm_hash_map.cpp)))
+(rule
+ (alias runtest)
+ (deps stm_hash_map.t.exe)
+ (action (run ./stm_hash_map.t.exe)))

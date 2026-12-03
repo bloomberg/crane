@@ -1,0 +1,9 @@
+(rule
+ (targets nat_mod_zero.t.exe)
+ (deps NatModZero.vo nat_mod_zero.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nat_mod_zero.t.exe nat_mod_zero.t.cpp nat_mod_zero.cpp)))
+(rule
+ (alias runtest)
+ (deps nat_mod_zero.t.exe)
+ (action (run ./nat_mod_zero.t.exe)))

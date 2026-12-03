@@ -1,0 +1,9 @@
+(rule
+ (targets mapping_lambda_capture_default.t.exe)
+ (deps MappingLambdaCaptureDefault.vo mapping_lambda_capture_default.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mapping_lambda_capture_default.t.exe mapping_lambda_capture_default.t.cpp mapping_lambda_capture_default.cpp)))
+(rule
+ (alias runtest)
+ (deps mapping_lambda_capture_default.t.exe)
+ (action (run ./mapping_lambda_capture_default.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets interp_params_family.t.exe)
+ (deps InterpParamsFamily.vo interp_params_family.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} interp_params_family.t.exe interp_params_family.t.cpp interp_params_family.cpp)))
+(rule
+ (alias runtest)
+ (deps interp_params_family.t.exe)
+ (action (run ./interp_params_family.t.exe)))

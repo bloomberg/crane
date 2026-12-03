@@ -1,0 +1,9 @@
+(rule
+ (targets erased_event_alias_targ.t.exe)
+ (deps ErasedEventAliasTarg.vo erased_event_alias_targ.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} erased_event_alias_targ.t.exe erased_event_alias_targ.t.cpp erased_event_alias_targ.cpp)))
+(rule
+ (alias runtest)
+ (deps erased_event_alias_targ.t.exe)
+ (action (run ./erased_event_alias_targ.t.exe)))

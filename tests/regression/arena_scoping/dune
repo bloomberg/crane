@@ -1,0 +1,9 @@
+(rule
+ (targets arena_scoping.t.exe)
+ (deps ArenaScoping.vo arena_scoping.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} arena_scoping.t.exe arena_scoping.t.cpp arena_scoping.cpp)))
+(rule
+ (alias runtest)
+ (deps arena_scoping.t.exe)
+ (action (run ./arena_scoping.t.exe)))

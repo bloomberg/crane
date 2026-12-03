@@ -1,0 +1,9 @@
+(rule
+ (targets nested_inductive_no_drain.t.exe)
+ (deps NestedInductiveNoDrain.vo nested_inductive_no_drain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_inductive_no_drain.t.exe nested_inductive_no_drain.t.cpp nested_inductive_no_drain.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_inductive_no_drain.t.exe)
+ (action (run ./nested_inductive_no_drain.t.exe)))

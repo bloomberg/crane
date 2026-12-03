@@ -1,0 +1,9 @@
+(rule
+ (targets st_array_of_list_shared_variant.t.exe)
+ (deps STArrayOfListSharedVariant.vo st_array_of_list_shared_variant.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_array_of_list_shared_variant.t.exe st_array_of_list_shared_variant.t.cpp st_array_of_list_shared_variant.cpp)))
+(rule
+ (alias runtest)
+ (deps st_array_of_list_shared_variant.t.exe)
+ (action (run ./st_array_of_list_shared_variant.t.exe)))

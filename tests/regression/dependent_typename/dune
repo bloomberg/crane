@@ -1,0 +1,9 @@
+(rule
+ (targets dependent_typename.t.exe)
+ (deps DependentTypename.vo dependent_typename.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_typename.t.exe dependent_typename.t.cpp dependent_typename.cpp)))
+(rule
+ (alias runtest)
+ (deps dependent_typename.t.exe)
+ (action (run ./dependent_typename.t.exe)))

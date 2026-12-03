@@ -1,0 +1,9 @@
+(rule
+ (targets jcn_ops.t.exe)
+ (deps JcnOps.vo jcn_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} jcn_ops.t.exe jcn_ops.t.cpp jcn_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps jcn_ops.t.exe)
+ (action (run ./jcn_ops.t.exe)))

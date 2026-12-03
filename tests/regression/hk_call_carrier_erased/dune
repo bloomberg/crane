@@ -1,0 +1,9 @@
+(rule
+ (targets hk_call_carrier_erased.t.exe)
+ (deps HkCallCarrierErased.vo hk_call_carrier_erased.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} hk_call_carrier_erased.t.exe hk_call_carrier_erased.t.cpp hk_call_carrier_erased.cpp)))
+(rule
+ (alias runtest)
+ (deps hk_call_carrier_erased.t.exe)
+ (action (run ./hk_call_carrier_erased.t.exe)))

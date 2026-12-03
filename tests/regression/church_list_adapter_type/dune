@@ -1,0 +1,9 @@
+(rule
+ (targets church_list_adapter_type.t.exe)
+ (deps ChurchListAdapterType.vo church_list_adapter_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} church_list_adapter_type.t.exe church_list_adapter_type.t.cpp church_list_adapter_type.cpp)))
+(rule
+ (alias runtest)
+ (deps church_list_adapter_type.t.exe)
+ (action (run ./church_list_adapter_type.t.exe)))

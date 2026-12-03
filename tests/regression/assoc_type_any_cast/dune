@@ -1,0 +1,9 @@
+(rule
+ (targets assoc_type_any_cast.t.exe)
+ (deps AssocTypeAnyCast.vo assoc_type_any_cast.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} assoc_type_any_cast.t.exe assoc_type_any_cast.t.cpp assoc_type_any_cast.cpp)))
+(rule
+ (alias runtest)
+ (deps assoc_type_any_cast.t.exe)
+ (action (run ./assoc_type_any_cast.t.exe)))

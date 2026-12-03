@@ -1,0 +1,9 @@
+(rule
+ (targets hk_class_field_result_cast_to_concept.t.exe)
+ (deps HkClassFieldResultCastToConcept.vo hk_class_field_result_cast_to_concept.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} hk_class_field_result_cast_to_concept.t.exe hk_class_field_result_cast_to_concept.t.cpp hk_class_field_result_cast_to_concept.cpp)))
+(rule
+ (alias runtest)
+ (deps hk_class_field_result_cast_to_concept.t.exe)
+ (action (run ./hk_class_field_result_cast_to_concept.t.exe)))

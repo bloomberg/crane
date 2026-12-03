@@ -1,0 +1,9 @@
+(rule
+ (targets module_type_inside_functor.t.exe)
+ (deps ModuleTypeInsideFunctor.vo module_type_inside_functor.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} module_type_inside_functor.t.exe module_type_inside_functor.t.cpp module_type_inside_functor.cpp)))
+(rule
+ (alias runtest)
+ (deps module_type_inside_functor.t.exe)
+ (action (run ./module_type_inside_functor.t.exe)))

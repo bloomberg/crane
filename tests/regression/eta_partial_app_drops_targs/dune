@@ -1,0 +1,9 @@
+(rule
+ (targets eta_partial_app_drops_targs.t.exe)
+ (deps EtaPartialAppDropsTargs.vo eta_partial_app_drops_targs.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} eta_partial_app_drops_targs.t.exe eta_partial_app_drops_targs.t.cpp eta_partial_app_drops_targs.cpp)))
+(rule
+ (alias runtest)
+ (deps eta_partial_app_drops_targs.t.exe)
+ (action (run ./eta_partial_app_drops_targs.t.exe)))

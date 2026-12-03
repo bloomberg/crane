@@ -1,0 +1,9 @@
+(rule
+ (targets inline_polymorphic_function_as_element.t.exe)
+ (deps InlinePolymorphicFunctionAsElement.vo inline_polymorphic_function_as_element.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} inline_polymorphic_function_as_element.t.exe inline_polymorphic_function_as_element.t.cpp inline_polymorphic_function_as_element.cpp)))
+(rule
+ (alias runtest)
+ (deps inline_polymorphic_function_as_element.t.exe)
+ (action (run ./inline_polymorphic_function_as_element.t.exe)))

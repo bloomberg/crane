@@ -1,0 +1,9 @@
+(rule
+ (targets cps.t.exe)
+ (deps CPS.vo cps.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} cps.t.exe cps.t.cpp cps.cpp)))
+(rule
+ (alias runtest)
+ (deps cps.t.exe)
+ (action (run ./cps.t.exe)))

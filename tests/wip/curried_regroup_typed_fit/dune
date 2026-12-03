@@ -1,0 +1,9 @@
+(rule
+ (targets curried_regroup_typed_fit.t.exe)
+ (deps CurriedRegroupTypedFit.vo curried_regroup_typed_fit.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} curried_regroup_typed_fit.t.exe curried_regroup_typed_fit.t.cpp curried_regroup_typed_fit.cpp)))
+(rule
+ (alias runtest)
+ (deps curried_regroup_typed_fit.t.exe)
+ (action (run ./curried_regroup_typed_fit.t.exe)))

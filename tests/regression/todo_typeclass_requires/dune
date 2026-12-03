@@ -1,0 +1,9 @@
+(rule
+ (targets todo_typeclass_requires.t.exe)
+ (deps TodoTypeclassRequires.vo todo_typeclass_requires.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} todo_typeclass_requires.t.exe todo_typeclass_requires.t.cpp todo_typeclass_requires.cpp)))
+(rule
+ (alias runtest)
+ (deps todo_typeclass_requires.t.exe)
+ (action (run ./todo_typeclass_requires.t.exe)))

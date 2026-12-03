@@ -1,0 +1,9 @@
+(rule
+ (targets lowercase_eponymous_record.t.exe)
+ (deps LowercaseEponymousRecord.vo lowercase_eponymous_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lowercase_eponymous_record.t.exe lowercase_eponymous_record.t.cpp lowercase_eponymous_record.cpp)))
+(rule
+ (alias runtest)
+ (deps lowercase_eponymous_record.t.exe)
+ (action (run ./lowercase_eponymous_record.t.exe)))

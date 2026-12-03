@@ -1,0 +1,9 @@
+(rule
+ (targets stack_ops.t.exe)
+ (deps StackOps.vo stack_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} stack_ops.t.exe stack_ops.t.cpp stack_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps stack_ops.t.exe)
+ (action (run ./stack_ops.t.exe)))

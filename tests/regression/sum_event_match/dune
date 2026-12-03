@@ -1,0 +1,9 @@
+(rule
+ (targets sum_event_match.t.exe)
+ (deps SumEventMatch.vo sum_event_match.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sum_event_match.t.exe sum_event_match.t.cpp sum_event_match.cpp)))
+(rule
+ (alias runtest)
+ (deps sum_event_match.t.exe)
+ (action (run ./sum_event_match.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets fast_variant.t.exe)
+ (deps FastVariant.vo fast_variant.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fast_variant.t.exe fast_variant.t.cpp fast_variant.cpp)))
+(rule
+ (alias runtest)
+ (deps fast_variant.t.exe)
+ (action (run ./fast_variant.t.exe)))

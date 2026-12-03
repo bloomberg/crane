@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_shadow_from_reference.t.exe)
+ (deps LoopifyShadowFromReference.vo loopify_shadow_from_reference.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_shadow_from_reference.t.exe loopify_shadow_from_reference.t.cpp loopify_shadow_from_reference.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_shadow_from_reference.t.exe)
+ (action (run ./loopify_shadow_from_reference.t.exe)))

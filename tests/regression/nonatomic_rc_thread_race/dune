@@ -1,0 +1,9 @@
+(rule
+ (targets nonatomic_rc_thread_race.t.exe)
+ (deps NonatomicRcThreadRace.vo nonatomic_rc_thread_race.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nonatomic_rc_thread_race.t.exe nonatomic_rc_thread_race.t.cpp nonatomic_rc_thread_race.cpp)))
+(rule
+ (alias runtest)
+ (deps nonatomic_rc_thread_race.t.exe)
+ (action (run ./nonatomic_rc_thread_race.t.exe)))

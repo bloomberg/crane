@@ -1,0 +1,9 @@
+(rule
+ (targets recursive_record_incomplete_type.t.exe)
+ (deps RecursiveRecordIncompleteType.vo recursive_record_incomplete_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} recursive_record_incomplete_type.t.exe recursive_record_incomplete_type.t.cpp recursive_record_incomplete_type.cpp)))
+(rule
+ (alias runtest)
+ (deps recursive_record_incomplete_type.t.exe)
+ (action (run ./recursive_record_incomplete_type.t.exe)))

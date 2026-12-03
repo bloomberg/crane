@@ -1,0 +1,9 @@
+(rule
+ (targets wpm_ops.t.exe)
+ (deps WpmOps.vo wpm_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} wpm_ops.t.exe wpm_ops.t.cpp wpm_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps wpm_ops.t.exe)
+ (action (run ./wpm_ops.t.exe)))

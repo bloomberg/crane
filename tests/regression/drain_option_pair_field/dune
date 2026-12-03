@@ -1,0 +1,9 @@
+(rule
+ (targets drain_option_pair_field.t.exe)
+ (deps DrainOptionPairField.vo drain_option_pair_field.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} drain_option_pair_field.t.exe drain_option_pair_field.t.cpp drain_option_pair_field.cpp)))
+(rule
+ (alias runtest)
+ (deps drain_option_pair_field.t.exe)
+ (action (run ./drain_option_pair_field.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets assoc_type_tvar_leak.t.exe)
+ (deps AssocTypeTvarLeak.vo assoc_type_tvar_leak.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} assoc_type_tvar_leak.t.exe assoc_type_tvar_leak.t.cpp assoc_type_tvar_leak.cpp)))
+(rule
+ (alias runtest)
+ (deps assoc_type_tvar_leak.t.exe)
+ (action (run ./assoc_type_tvar_leak.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets mem_safety_probe7.t.exe)
+ (deps MemSafetyProbe7.vo mem_safety_probe7.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mem_safety_probe7.t.exe mem_safety_probe7.t.cpp mem_safety_probe7.cpp)))
+(rule
+ (alias runtest)
+ (deps mem_safety_probe7.t.exe)
+ (action (run ./mem_safety_probe7.t.exe)))

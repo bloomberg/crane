@@ -1,0 +1,9 @@
+(rule
+ (targets topological_sort.t.exe)
+ (deps TopologicalSort.vo topological_sort.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} topological_sort.t.exe topological_sort.t.cpp topological_sort.cpp)))
+(rule
+ (alias runtest)
+ (deps topological_sort.t.exe)
+ (action (run ./topological_sort.t.exe)))

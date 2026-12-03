@@ -1,0 +1,9 @@
+(rule
+ (targets wrm_then_rdm_reads_back.t.exe)
+ (deps WrmThenRdmReadsBack.vo wrm_then_rdm_reads_back.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} wrm_then_rdm_reads_back.t.exe wrm_then_rdm_reads_back.t.cpp wrm_then_rdm_reads_back.cpp)))
+(rule
+ (alias runtest)
+ (deps wrm_then_rdm_reads_back.t.exe)
+ (action (run ./wrm_then_rdm_reads_back.t.exe)))

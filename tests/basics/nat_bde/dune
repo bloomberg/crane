@@ -1,0 +1,9 @@
+(rule
+ (targets nat_bde.t.exe)
+ (deps Nat.vo nat_bde.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-bde.sh %{project_root} nat_bde.t.exe nat_bde.t.cpp nat_bde.cpp)))
+(rule
+ (alias runtest)
+ (deps nat_bde.t.exe)
+ (action (run ./nat_bde.t.exe)))

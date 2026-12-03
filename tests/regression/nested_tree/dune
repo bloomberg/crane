@@ -1,0 +1,9 @@
+(rule
+ (targets nested_tree.t.exe)
+ (deps NestedTree.vo nested_tree.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_tree.t.exe nested_tree.t.cpp nested_tree.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_tree.t.exe)
+ (action (run ./nested_tree.t.exe)))

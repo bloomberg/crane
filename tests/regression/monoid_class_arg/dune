@@ -1,0 +1,9 @@
+(rule
+ (targets monoid_class_arg.t.exe)
+ (deps MonoidClassArg.vo monoid_class_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monoid_class_arg.t.exe monoid_class_arg.t.cpp monoid_class_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps monoid_class_arg.t.exe)
+ (action (run ./monoid_class_arg.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets bool_ops.t.exe)
+ (deps BoolOps.vo bool_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bool_ops.t.exe bool_ops.t.cpp bool_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps bool_ops.t.exe)
+ (action (run ./bool_ops.t.exe)))

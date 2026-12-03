@@ -1,0 +1,9 @@
+(rule
+ (targets effect_list_return.t.exe)
+ (deps EffectListReturn.vo effect_list_return.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_list_return.t.exe effect_list_return.t.cpp effect_list_return.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_list_return.t.exe)
+ (action (run ./effect_list_return.t.exe)))

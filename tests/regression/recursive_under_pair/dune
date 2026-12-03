@@ -1,0 +1,9 @@
+(rule
+ (targets recursive_under_pair.t.exe)
+ (deps RecursiveUnderPair.vo recursive_under_pair.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} recursive_under_pair.t.exe recursive_under_pair.t.cpp recursive_under_pair.cpp)))
+(rule
+ (alias runtest)
+ (deps recursive_under_pair.t.exe)
+ (action (run ./recursive_under_pair.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets concept_qualify_args.t.exe)
+ (deps ConceptQualifyArgs.vo concept_qualify_args.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} concept_qualify_args.t.exe concept_qualify_args.t.cpp concept_qualify_args.cpp)))
+(rule
+ (alias runtest)
+ (deps concept_qualify_args.t.exe)
+ (action (run ./concept_qualify_args.t.exe)))

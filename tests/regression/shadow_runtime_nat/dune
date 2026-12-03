@@ -1,0 +1,9 @@
+(rule
+ (targets shadow_runtime_nat.t.exe)
+ (deps ShadowRuntimeNat.vo shadow_runtime_nat.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} shadow_runtime_nat.t.exe shadow_runtime_nat.t.cpp shadow_runtime_nat.cpp)))
+(rule
+ (alias runtest)
+ (deps shadow_runtime_nat.t.exe)
+ (action (run ./shadow_runtime_nat.t.exe)))

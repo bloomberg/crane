@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_bad_any_cast.t.exe)
+ (deps Rank2BadAnyCast.vo rank2_bad_any_cast.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_bad_any_cast.t.exe rank2_bad_any_cast.t.cpp rank2_bad_any_cast.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_bad_any_cast.t.exe)
+ (action (run ./rank2_bad_any_cast.t.exe)))

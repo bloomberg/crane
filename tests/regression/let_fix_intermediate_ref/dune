@@ -1,0 +1,9 @@
+(rule
+ (targets let_fix_intermediate_ref.t.exe)
+ (deps LetFixIntermediateRef.vo let_fix_intermediate_ref.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_intermediate_ref.t.exe let_fix_intermediate_ref.t.cpp let_fix_intermediate_ref.cpp)))
+(rule
+ (alias runtest)
+ (deps let_fix_intermediate_ref.t.exe)
+ (action (run ./let_fix_intermediate_ref.t.exe)))

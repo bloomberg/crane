@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_gap_nested_fix.t.exe)
+ (deps LoopifyGapNestedFix.vo loopify_gap_nested_fix.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_gap_nested_fix.t.exe loopify_gap_nested_fix.t.cpp loopify_gap_nested_fix.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_gap_nested_fix.t.exe)
+ (action (run ./loopify_gap_nested_fix.t.exe)))

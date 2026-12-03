@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_multi_recursion.t.exe)
+ (deps LoopifyMultiRecursion.vo loopify_multi_recursion.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_multi_recursion.t.exe loopify_multi_recursion.t.cpp loopify_multi_recursion.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_multi_recursion.t.exe)
+ (action (run ./loopify_multi_recursion.t.exe)))

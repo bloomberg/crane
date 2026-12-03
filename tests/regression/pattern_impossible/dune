@@ -1,0 +1,9 @@
+(rule
+ (targets pattern_impossible.t.exe)
+ (deps PatternImpossible.vo pattern_impossible.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pattern_impossible.t.exe pattern_impossible.t.cpp pattern_impossible.cpp)))
+(rule
+ (alias runtest)
+ (deps pattern_impossible.t.exe)
+ (action (run ./pattern_impossible.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets if_branch_function_params.t.exe)
+ (deps IfBranchFunctionParams.vo if_branch_function_params.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} if_branch_function_params.t.exe if_branch_function_params.t.cpp if_branch_function_params.cpp)))
+(rule
+ (alias runtest)
+ (deps if_branch_function_params.t.exe)
+ (action (run ./if_branch_function_params.t.exe)))

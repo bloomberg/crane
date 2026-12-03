@@ -1,0 +1,9 @@
+(rule
+ (targets port_write_nibble_mask.t.exe)
+ (deps PortWriteNibbleMask.vo port_write_nibble_mask.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} port_write_nibble_mask.t.exe port_write_nibble_mask.t.cpp port_write_nibble_mask.cpp)))
+(rule
+ (alias runtest)
+ (deps port_write_nibble_mask.t.exe)
+ (action (run ./port_write_nibble_mask.t.exe)))

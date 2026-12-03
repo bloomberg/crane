@@ -1,0 +1,9 @@
+(rule
+ (targets erased_method_receiver.t.exe)
+ (deps ErasedMethodReceiver.vo erased_method_receiver.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} erased_method_receiver.t.exe erased_method_receiver.t.cpp erased_method_receiver.cpp)))
+(rule
+ (alias runtest)
+ (deps erased_method_receiver.t.exe)
+ (action (run ./erased_method_receiver.t.exe)))

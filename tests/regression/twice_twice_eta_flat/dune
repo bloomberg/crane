@@ -1,0 +1,9 @@
+(rule
+ (targets twice_twice_eta_flat.t.exe)
+ (deps TwiceTwiceEtaFlat.vo twice_twice_eta_flat.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} twice_twice_eta_flat.t.exe twice_twice_eta_flat.t.cpp twice_twice_eta_flat.cpp)))
+(rule
+ (alias runtest)
+ (deps twice_twice_eta_flat.t.exe)
+ (action (run ./twice_twice_eta_flat.t.exe)))

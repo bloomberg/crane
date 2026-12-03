@@ -1,0 +1,9 @@
+(rule
+ (targets tfunctor_alias_carrier.t.exe)
+ (deps TfunctorAliasCarrier.vo tfunctor_alias_carrier.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tfunctor_alias_carrier.t.exe tfunctor_alias_carrier.t.cpp tfunctor_alias_carrier.cpp)))
+(rule
+ (alias runtest)
+ (deps tfunctor_alias_carrier.t.exe)
+ (action (run ./tfunctor_alias_carrier.t.exe)))

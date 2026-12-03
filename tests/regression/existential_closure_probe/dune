@@ -1,0 +1,9 @@
+(rule
+ (targets existential_closure_probe.t.exe)
+ (deps ExistentialClosureProbe.vo existential_closure_probe.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} existential_closure_probe.t.exe existential_closure_probe.t.cpp existential_closure_probe.cpp)))
+(rule
+ (alias runtest)
+ (deps existential_closure_probe.t.exe)
+ (action (run ./existential_closure_probe.t.exe)))

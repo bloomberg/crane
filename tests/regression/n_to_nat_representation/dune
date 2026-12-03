@@ -1,0 +1,9 @@
+(rule
+ (targets n_to_nat_representation.t.exe)
+ (deps NToNatRepresentation.vo n_to_nat_representation.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} n_to_nat_representation.t.exe n_to_nat_representation.t.cpp n_to_nat_representation.cpp)))
+(rule
+ (alias runtest)
+ (deps n_to_nat_representation.t.exe)
+ (action (run ./n_to_nat_representation.t.exe)))

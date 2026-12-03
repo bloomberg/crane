@@ -1,0 +1,9 @@
+(rule
+ (targets ram_empty_wf.t.exe)
+ (deps RamEmptyWf.vo ram_empty_wf.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ram_empty_wf.t.exe ram_empty_wf.t.cpp ram_empty_wf.cpp)))
+(rule
+ (alias runtest)
+ (deps ram_empty_wf.t.exe)
+ (action (run ./ram_empty_wf.t.exe)))

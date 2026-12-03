@@ -1,0 +1,9 @@
+(rule
+ (targets st_loop_result_in_unit_action.t.exe)
+ (deps STLoopResultInUnitAction.vo st_loop_result_in_unit_action.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_loop_result_in_unit_action.t.exe st_loop_result_in_unit_action.t.cpp st_loop_result_in_unit_action.cpp)))
+(rule
+ (alias runtest)
+ (deps st_loop_result_in_unit_action.t.exe)
+ (action (run ./st_loop_result_in_unit_action.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets todo_type_app_instance_alias.t.exe)
+ (deps TodoTypeAppInstanceAlias.vo todo_type_app_instance_alias.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} todo_type_app_instance_alias.t.exe todo_type_app_instance_alias.t.cpp todo_type_app_instance_alias.cpp)))
+(rule
+ (alias runtest)
+ (deps todo_type_app_instance_alias.t.exe)
+ (action (run ./todo_type_app_instance_alias.t.exe)))

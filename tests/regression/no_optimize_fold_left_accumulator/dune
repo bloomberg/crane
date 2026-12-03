@@ -1,0 +1,9 @@
+(rule
+ (targets no_optimize_fold_left_accumulator.t.exe)
+ (deps NoOptimizeFoldLeftAccumulator.vo no_optimize_fold_left_accumulator.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} no_optimize_fold_left_accumulator.t.exe no_optimize_fold_left_accumulator.t.cpp no_optimize_fold_left_accumulator.cpp)))
+(rule
+ (alias runtest)
+ (deps no_optimize_fold_left_accumulator.t.exe)
+ (action (run ./no_optimize_fold_left_accumulator.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets shadowed_prim_int.t.exe)
+ (deps ShadowedPrimInt.vo shadowed_prim_int.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} shadowed_prim_int.t.exe shadowed_prim_int.t.cpp shadowed_prim_int.cpp)))
+(rule
+ (alias runtest)
+ (deps shadowed_prim_int.t.exe)
+ (action (run ./shadowed_prim_int.t.exe)))

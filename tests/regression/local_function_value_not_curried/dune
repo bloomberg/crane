@@ -1,0 +1,9 @@
+(rule
+ (targets local_function_value_not_curried.t.exe)
+ (deps LocalFunctionValueNotCurried.vo local_function_value_not_curried.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_function_value_not_curried.t.exe local_function_value_not_curried.t.cpp local_function_value_not_curried.cpp)))
+(rule
+ (alias runtest)
+ (deps local_function_value_not_curried.t.exe)
+ (action (run ./local_function_value_not_curried.t.exe)))

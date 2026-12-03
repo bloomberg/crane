@@ -1,0 +1,9 @@
+(rule
+ (targets sprop.t.exe)
+ (deps SProp.vo sprop.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sprop.t.exe sprop.t.cpp sprop.cpp)))
+(rule
+ (alias runtest)
+ (deps sprop.t.exe)
+ (action (run ./sprop.t.exe)))

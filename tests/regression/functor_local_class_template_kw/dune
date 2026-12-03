@@ -1,0 +1,9 @@
+(rule
+ (targets functor_local_class_template_kw.t.exe)
+ (deps FunctorLocalClassTemplateKw.vo functor_local_class_template_kw.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} functor_local_class_template_kw.t.exe functor_local_class_template_kw.t.cpp functor_local_class_template_kw.cpp)))
+(rule
+ (alias runtest)
+ (deps functor_local_class_template_kw.t.exe)
+ (action (run ./functor_local_class_template_kw.t.exe)))

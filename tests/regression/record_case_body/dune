@@ -1,0 +1,9 @@
+(rule
+ (targets record_case_body.t.exe)
+ (deps RecordCaseBody.vo record_case_body.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_case_body.t.exe record_case_body.t.cpp record_case_body.cpp)))
+(rule
+ (alias runtest)
+ (deps record_case_body.t.exe)
+ (action (run ./record_case_body.t.exe)))

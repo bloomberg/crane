@@ -1,0 +1,9 @@
+(rule
+ (targets keyword_class_global.t.exe)
+ (deps KeywordClassGlobal.vo keyword_class_global.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} keyword_class_global.t.exe keyword_class_global.t.cpp keyword_class_global.cpp)))
+(rule
+ (alias runtest)
+ (deps keyword_class_global.t.exe)
+ (action (run ./keyword_class_global.t.exe)))

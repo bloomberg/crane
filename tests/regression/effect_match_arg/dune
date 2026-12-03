@@ -1,0 +1,9 @@
+(rule
+ (targets effect_match_arg.t.exe)
+ (deps EffectMatchArg.vo effect_match_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_match_arg.t.exe effect_match_arg.t.cpp effect_match_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_match_arg.t.exe)
+ (action (run ./effect_match_arg.t.exe)))

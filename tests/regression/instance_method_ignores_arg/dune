@@ -1,0 +1,9 @@
+(rule
+ (targets instance_method_ignores_arg.t.exe)
+ (deps InstanceMethodIgnoresArg.vo instance_method_ignores_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_method_ignores_arg.t.exe instance_method_ignores_arg.t.cpp instance_method_ignores_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_method_ignores_arg.t.exe)
+ (action (run ./instance_method_ignores_arg.t.exe)))

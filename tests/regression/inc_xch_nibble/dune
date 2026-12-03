@@ -1,0 +1,9 @@
+(rule
+ (targets inc_xch_nibble.t.exe)
+ (deps IncXchNibble.vo inc_xch_nibble.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} inc_xch_nibble.t.exe inc_xch_nibble.t.cpp inc_xch_nibble.cpp)))
+(rule
+ (alias runtest)
+ (deps inc_xch_nibble.t.exe)
+ (action (run ./inc_xch_nibble.t.exe)))

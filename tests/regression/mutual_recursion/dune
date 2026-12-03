@@ -1,0 +1,9 @@
+(rule
+ (targets mutual_recursion.t.exe)
+ (deps MutualRecursion.vo mutual_recursion.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_recursion.t.exe mutual_recursion.t.cpp mutual_recursion.cpp)))
+(rule
+ (alias runtest)
+ (deps mutual_recursion.t.exe)
+ (action (run ./mutual_recursion.t.exe)))

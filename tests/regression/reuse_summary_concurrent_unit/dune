@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_summary_concurrent_unit.t.exe)
+ (deps ReuseSummaryConcurrentUnit.vo reuse_summary_concurrent_unit.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_summary_concurrent_unit.t.exe reuse_summary_concurrent_unit.t.cpp reuse_summary_concurrent_unit.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_summary_concurrent_unit.t.exe)
+ (action (run ./reuse_summary_concurrent_unit.t.exe)))

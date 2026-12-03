@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_adopted_fix_name_shared.t.exe)
+ (deps LoopifyAdoptedFixNameShared.vo loopify_adopted_fix_name_shared.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_adopted_fix_name_shared.t.exe loopify_adopted_fix_name_shared.t.cpp loopify_adopted_fix_name_shared.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_adopted_fix_name_shared.t.exe)
+ (action (run ./loopify_adopted_fix_name_shared.t.exe)))

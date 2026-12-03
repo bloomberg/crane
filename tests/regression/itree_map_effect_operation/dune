@@ -1,0 +1,9 @@
+(rule
+ (targets itree_map_effect_operation.t.exe)
+ (deps ITreeMapEffectOperation.vo itree_map_effect_operation.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_map_effect_operation.t.exe itree_map_effect_operation.t.cpp itree_map_effect_operation.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_map_effect_operation.t.exe)
+ (action (run ./itree_map_effect_operation.t.exe)))

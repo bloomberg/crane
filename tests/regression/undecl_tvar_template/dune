@@ -1,0 +1,9 @@
+(rule
+ (targets undecl_tvar_template.t.exe)
+ (deps UndeclTvarTemplate.vo undecl_tvar_template.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} undecl_tvar_template.t.exe undecl_tvar_template.t.cpp UndeclTvarTemplate.cpp)))
+(rule
+ (alias runtest)
+ (deps undecl_tvar_template.t.exe)
+ (action (run ./undecl_tvar_template.t.exe)))

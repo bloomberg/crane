@@ -1,0 +1,9 @@
+(rule
+ (targets record_rank2_field_poly_ctor.t.exe)
+ (deps RecordRank2FieldPolyCtor.vo record_rank2_field_poly_ctor.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_rank2_field_poly_ctor.t.exe record_rank2_field_poly_ctor.t.cpp record_rank2_field_poly_ctor.cpp)))
+(rule
+ (alias runtest)
+ (deps record_rank2_field_poly_ctor.t.exe)
+ (action (run ./record_rank2_field_poly_ctor.t.exe)))

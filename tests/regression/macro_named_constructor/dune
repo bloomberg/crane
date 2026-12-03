@@ -1,0 +1,9 @@
+(rule
+ (targets macro_named_constructor.t.exe)
+ (deps MacroNamedConstructor.vo macro_named_constructor.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} macro_named_constructor.t.exe macro_named_constructor.t.cpp macro_named_constructor.cpp)))
+(rule
+ (alias runtest)
+ (deps macro_named_constructor.t.exe)
+ (action (run ./macro_named_constructor.t.exe)))

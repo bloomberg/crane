@@ -1,0 +1,9 @@
+(rule
+ (targets family_with_type_binder_at_function.t.exe)
+ (deps FamilyWithTypeBinderAtFunction.vo family_with_type_binder_at_function.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} family_with_type_binder_at_function.t.exe family_with_type_binder_at_function.t.cpp family_with_type_binder_at_function.cpp)))
+(rule
+ (alias runtest)
+ (deps family_with_type_binder_at_function.t.exe)
+ (action (run ./family_with_type_binder_at_function.t.exe)))

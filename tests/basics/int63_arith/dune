@@ -1,0 +1,9 @@
+(rule
+ (targets int63_arith.t.exe)
+ (deps Int63Arith.vo int63_arith.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} int63_arith.t.exe int63_arith.t.cpp int63_arith.cpp)))
+(rule
+ (alias runtest)
+ (deps int63_arith.t.exe)
+ (action (run ./int63_arith.t.exe)))

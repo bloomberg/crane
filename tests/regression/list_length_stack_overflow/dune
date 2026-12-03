@@ -1,0 +1,9 @@
+(rule
+ (targets list_length_stack_overflow.t.exe)
+ (deps ListLengthStackOverflow.vo list_length_stack_overflow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_length_stack_overflow.t.exe list_length_stack_overflow.t.cpp list_length_stack_overflow.cpp)))
+(rule
+ (alias runtest)
+ (deps list_length_stack_overflow.t.exe)
+ (action (run ./list_length_stack_overflow.t.exe)))

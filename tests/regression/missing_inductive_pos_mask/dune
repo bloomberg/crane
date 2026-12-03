@@ -1,0 +1,9 @@
+(rule
+ (targets missing_inductive_pos_mask.t.exe)
+ (deps MissingInductivePosMask.vo missing_inductive_pos_mask.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} missing_inductive_pos_mask.t.exe missing_inductive_pos_mask.t.cpp missing_inductive_pos_mask.cpp)))
+(rule
+ (alias runtest)
+ (deps missing_inductive_pos_mask.t.exe)
+ (action (run ./missing_inductive_pos_mask.t.exe)))

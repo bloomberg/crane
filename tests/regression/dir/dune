@@ -1,0 +1,9 @@
+(rule
+ (targets dir.t.exe)
+ (deps Dir.vo dir.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dir.t.exe dir.t.cpp dir.cpp)))
+(rule
+ (alias runtest)
+ (deps dir.t.exe)
+ (action (run ./dir.t.exe)))

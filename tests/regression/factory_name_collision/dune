@@ -1,0 +1,9 @@
+(rule
+ (targets factory_name_collision.t.exe)
+ (deps FactoryNameCollision.vo factory_name_collision.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} factory_name_collision.t.exe factory_name_collision.t.cpp factory_name_collision.cpp)))
+(rule
+ (alias runtest)
+ (deps factory_name_collision.t.exe)
+ (action (run ./factory_name_collision.t.exe)))

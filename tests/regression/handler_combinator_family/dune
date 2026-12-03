@@ -1,0 +1,9 @@
+(rule
+ (targets handler_combinator_family.t.exe)
+ (deps HandlerCombinatorFamily.vo handler_combinator_family.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} handler_combinator_family.t.exe handler_combinator_family.t.cpp handler_combinator_family.cpp)))
+(rule
+ (alias runtest)
+ (deps handler_combinator_family.t.exe)
+ (action (run ./handler_combinator_family.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets assoc_type_field_argument.t.exe)
+ (deps AssocTypeFieldArgument.vo assoc_type_field_argument.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} assoc_type_field_argument.t.exe assoc_type_field_argument.t.cpp assoc_type_field_argument.cpp)))
+(rule
+ (alias runtest)
+ (deps assoc_type_field_argument.t.exe)
+ (action (run ./assoc_type_field_argument.t.exe)))

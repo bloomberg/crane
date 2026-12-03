@@ -1,0 +1,9 @@
+(rule
+ (targets doc_comments.t.exe)
+ (deps DocComments.vo doc_comments.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} doc_comments.t.exe doc_comments.t.cpp doc_comments.cpp)))
+(rule
+ (alias runtest)
+ (deps doc_comments.t.exe)
+ (action (run ./doc_comments.t.exe)))

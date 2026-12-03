@@ -1,0 +1,9 @@
+(rule
+ (targets folded_inductive_not_capitalized.t.exe)
+ (deps FoldedInductiveNotCapitalized.vo folded_inductive_not_capitalized.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} folded_inductive_not_capitalized.t.exe folded_inductive_not_capitalized.t.cpp folded_inductive_not_capitalized.cpp)))
+(rule
+ (alias runtest)
+ (deps folded_inductive_not_capitalized.t.exe)
+ (action (run ./folded_inductive_not_capitalized.t.exe)))

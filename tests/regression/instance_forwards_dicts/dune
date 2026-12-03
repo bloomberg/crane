@@ -1,0 +1,9 @@
+(rule
+ (targets instance_forwards_dicts.t.exe)
+ (deps InstanceForwardsDicts.vo instance_forwards_dicts.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_forwards_dicts.t.exe instance_forwards_dicts.t.cpp instance_forwards_dicts.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_forwards_dicts.t.exe)
+ (action (run ./instance_forwards_dicts.t.exe)))

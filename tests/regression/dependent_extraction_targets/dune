@@ -1,0 +1,9 @@
+(rule
+ (targets dependent_extraction_targets.t.exe)
+ (deps DependentExtractionTargets.vo dependent_extraction_targets.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_extraction_targets.t.exe dependent_extraction_targets.t.cpp dependent_extraction_targets.cpp)))
+(rule
+ (alias runtest)
+ (deps dependent_extraction_targets.t.exe)
+ (action (run ./dependent_extraction_targets.t.exe)))

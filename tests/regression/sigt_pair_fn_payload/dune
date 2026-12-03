@@ -1,0 +1,9 @@
+(rule
+ (targets sigt_pair_fn_payload.t.exe)
+ (deps SigtPairFnPayload.vo sigt_pair_fn_payload.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_pair_fn_payload.t.exe sigt_pair_fn_payload.t.cpp sigt_pair_fn_payload.cpp)))
+(rule
+ (alias runtest)
+ (deps sigt_pair_fn_payload.t.exe)
+ (action (run ./sigt_pair_fn_payload.t.exe)))

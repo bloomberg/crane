@@ -1,0 +1,9 @@
+(rule
+ (targets interp_chain_perf.t.exe)
+ (deps InterpChainPerf.vo interp_chain_perf.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} interp_chain_perf.t.exe interp_chain_perf.t.cpp interp_chain_perf.cpp)))
+(rule
+ (alias runtest)
+ (deps interp_chain_perf.t.exe)
+ (action (run ./interp_chain_perf.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_template_keyword.t.exe)
+ (deps SepExtTemplateKeyword.vo sep_ext_template_keyword.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_template_keyword.t.exe sep_ext_template_keyword.t.cpp SepExtTemplateKeyword.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_template_keyword.t.exe)
+ (action (run ./sep_ext_template_keyword.t.exe)))

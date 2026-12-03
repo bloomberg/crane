@@ -1,0 +1,9 @@
+(rule
+ (targets mutual_list_cycle.t.exe)
+ (deps MutualListCycle.vo mutual_list_cycle.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_list_cycle.t.exe mutual_list_cycle.t.cpp mutual_list_cycle.cpp)))
+(rule
+ (alias runtest)
+ (deps mutual_list_cycle.t.exe)
+ (action (run ./mutual_list_cycle.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets mrec_fact.t.exe)
+ (deps MrecFact.vo mrec_fact.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mrec_fact.t.exe mrec_fact.t.cpp mrec_fact.cpp)))
+(rule
+ (alias runtest)
+ (deps mrec_fact.t.exe)
+ (action (run ./mrec_fact.t.exe)))

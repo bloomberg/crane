@@ -1,0 +1,9 @@
+(rule
+ (targets recursive_monadic.t.exe)
+ (deps RecursiveMonadic.vo recursive_monadic.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} recursive_monadic.t.exe recursive_monadic.t.cpp recursive_monadic.cpp)))
+(rule
+ (alias runtest)
+ (deps recursive_monadic.t.exe)
+ (action (run ./recursive_monadic.t.exe)))

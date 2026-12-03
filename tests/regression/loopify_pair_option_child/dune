@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_pair_option_child.t.exe)
+ (deps LoopifyPairOptionChild.vo loopify_pair_option_child.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_pair_option_child.t.exe loopify_pair_option_child.t.cpp loopify_pair_option_child.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_pair_option_child.t.exe)
+ (action (run ./loopify_pair_option_child.t.exe)))

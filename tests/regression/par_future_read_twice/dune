@@ -1,0 +1,10 @@
+(rule
+ (targets par_future_read_twice.t.exe)
+ (deps ParFutureReadTwice.vo par_future_read_twice.t.cpp (source_tree .))
+ (action
+  (setenv CRANE_CPP_SANITIZE address,undefined
+   (run %{project_root}/scripts/compile-std.sh %{project_root} par_future_read_twice.t.exe par_future_read_twice.t.cpp par_future_read_twice.cpp))))
+(rule
+ (alias runtest)
+ (deps par_future_read_twice.t.exe)
+ (action (run ./par_future_read_twice.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets itree_void1_type_arg.t.exe)
+ (deps ItreeVoid1TypeArg.vo itree_void1_type_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_void1_type_arg.t.exe itree_void1_type_arg.t.cpp itree_void1_type_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_void1_type_arg.t.exe)
+ (action (run ./itree_void1_type_arg.t.exe)))

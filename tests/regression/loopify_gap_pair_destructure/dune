@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_gap_pair_destructure.t.exe)
+ (deps LoopifyGapPairDestructure.vo loopify_gap_pair_destructure.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_gap_pair_destructure.t.exe loopify_gap_pair_destructure.t.cpp loopify_gap_pair_destructure.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_gap_pair_destructure.t.exe)
+ (action (run ./loopify_gap_pair_destructure.t.exe)))

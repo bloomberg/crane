@@ -1,0 +1,9 @@
+(rule
+ (targets closure_recursive_build.t.exe)
+ (deps ClosureRecursiveBuild.vo closure_recursive_build.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_recursive_build.t.exe closure_recursive_build.t.cpp closure_recursive_build.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_recursive_build.t.exe)
+ (action (run ./closure_recursive_build.t.exe)))

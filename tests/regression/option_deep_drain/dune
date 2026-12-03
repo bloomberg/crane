@@ -1,0 +1,9 @@
+(rule
+ (targets option_deep_drain.t.exe)
+ (deps OptionDeepDrain.vo option_deep_drain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} option_deep_drain.t.exe option_deep_drain.t.cpp option_deep_drain.cpp)))
+(rule
+ (alias runtest)
+ (deps option_deep_drain.t.exe)
+ (action (run ./option_deep_drain.t.exe)))

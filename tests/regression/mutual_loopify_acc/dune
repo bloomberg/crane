@@ -1,0 +1,9 @@
+(rule
+ (targets mutual_loopify_acc.t.exe)
+ (deps MutualLoopifyAcc.vo mutual_loopify_acc.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_loopify_acc.t.exe mutual_loopify_acc.t.cpp mutual_loopify_acc.cpp)))
+(rule
+ (alias runtest)
+ (deps mutual_loopify_acc.t.exe)
+ (action (run ./mutual_loopify_acc.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets pair_both_recursive.t.exe)
+ (deps PairBothRecursive.vo pair_both_recursive.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pair_both_recursive.t.exe pair_both_recursive.t.cpp pair_both_recursive.cpp)))
+(rule
+ (alias runtest)
+ (deps pair_both_recursive.t.exe)
+ (action (run ./pair_both_recursive.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets stream.t.exe)
+ (deps Stream.vo stream.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} stream.t.exe stream.t.cpp stream.cpp)))
+(rule
+ (alias runtest)
+ (deps stream.t.exe)
+ (action (run ./stream.t.exe)))

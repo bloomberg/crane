@@ -1,0 +1,9 @@
+(rule
+ (targets eq_dec_self_werror.t.exe)
+ (deps EqDecSelfWerror.vo eq_dec_self_werror.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} eq_dec_self_werror.t.exe eq_dec_self_werror.t.cpp eq_dec_self_werror.cpp)))
+(rule
+ (alias runtest)
+ (deps eq_dec_self_werror.t.exe)
+ (action (run ./eq_dec_self_werror.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets fwd_decl_before_concept.t.exe)
+ (deps Lib.vo fwd_decl_before_concept.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fwd_decl_before_concept.t.exe fwd_decl_before_concept.t.cpp fwd_decl_before_concept.cpp)))
+(rule
+ (alias runtest)
+ (deps fwd_decl_before_concept.t.exe)
+ (action (run ./fwd_decl_before_concept.t.exe)))

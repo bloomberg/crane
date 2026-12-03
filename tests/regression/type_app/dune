@@ -1,0 +1,9 @@
+(rule
+ (targets type_app.t.exe)
+ (deps TypeApp.vo type_app.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} type_app.t.exe type_app.t.cpp type_app.cpp)))
+(rule
+ (alias runtest)
+ (deps type_app.t.exe)
+ (action (run ./type_app.t.exe)))

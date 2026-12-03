@@ -1,0 +1,9 @@
+(rule
+ (targets typeclass_function_field_probe.t.exe)
+ (deps TypeclassFunctionFieldProbe.vo typeclass_function_field_probe.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typeclass_function_field_probe.t.exe typeclass_function_field_probe.t.cpp typeclass_function_field_probe.cpp)))
+(rule
+ (alias runtest)
+ (deps typeclass_function_field_probe.t.exe)
+ (action (run ./typeclass_function_field_probe.t.exe)))

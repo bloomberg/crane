@@ -1,0 +1,9 @@
+(rule
+ (targets interp_state_of_interp_reified.t.exe)
+ (deps InterpStateOfInterpReified.vo interp_state_of_interp_reified.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} interp_state_of_interp_reified.t.exe interp_state_of_interp_reified.t.cpp interp_state_of_interp_reified.cpp)))
+(rule
+ (alias runtest)
+ (deps interp_state_of_interp_reified.t.exe)
+ (action (run ./interp_state_of_interp_reified.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_no_matching_member_call.t.exe)
+ (deps Rank2NoMatchingMemberCall.vo rank2_no_matching_member_call.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_no_matching_member_call.t.exe rank2_no_matching_member_call.t.cpp rank2_no_matching_member_call.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_no_matching_member_call.t.exe)
+ (action (run ./rank2_no_matching_member_call.t.exe)))

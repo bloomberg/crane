@@ -1,0 +1,9 @@
+(rule
+ (targets erased_nested_type_args.t.exe)
+ (deps ErasedNestedTypeArgs.vo erased_nested_type_args.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} erased_nested_type_args.t.exe erased_nested_type_args.t.cpp erased_nested_type_args.cpp instance_in_record_literal.cpp)))
+(rule
+ (alias runtest)
+ (deps erased_nested_type_args.t.exe)
+ (action (run ./erased_nested_type_args.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets id_poly_helper_elements_erased.t.exe)
+ (deps IdPolyHelperElementsErased.vo id_poly_helper_elements_erased.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} id_poly_helper_elements_erased.t.exe id_poly_helper_elements_erased.t.cpp id_poly_helper_elements_erased.cpp)))
+(rule
+ (alias runtest)
+ (deps id_poly_helper_elements_erased.t.exe)
+ (action (run ./id_poly_helper_elements_erased.t.exe)))

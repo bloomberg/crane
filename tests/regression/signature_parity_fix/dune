@@ -1,0 +1,9 @@
+(rule
+ (targets signature_parity_fix.t.exe)
+ (deps SignatureParityFix.vo signature_parity_fix.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} signature_parity_fix.t.exe signature_parity_fix.t.cpp signature_parity_fix.cpp)))
+(rule
+ (alias runtest)
+ (deps signature_parity_fix.t.exe)
+ (action (run ./signature_parity_fix.t.exe)))

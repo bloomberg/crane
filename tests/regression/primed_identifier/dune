@@ -1,0 +1,9 @@
+(rule
+ (targets primed_identifier.t.exe)
+ (deps PrimedIdentifier.vo primed_identifier.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} primed_identifier.t.exe primed_identifier.t.cpp primed_identifier.cpp)))
+(rule
+ (alias runtest)
+ (deps primed_identifier.t.exe)
+ (action (run ./primed_identifier.t.exe)))

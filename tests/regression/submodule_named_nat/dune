@@ -1,0 +1,9 @@
+(rule
+ (targets submodule_named_nat.t.exe)
+ (deps SubmoduleNamedNat.vo submodule_named_nat.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} submodule_named_nat.t.exe submodule_named_nat.t.cpp submodule_named_nat.cpp)))
+(rule
+ (alias runtest)
+ (deps submodule_named_nat.t.exe)
+ (action (run ./submodule_named_nat.t.exe)))

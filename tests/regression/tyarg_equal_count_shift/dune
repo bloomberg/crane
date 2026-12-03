@@ -1,0 +1,9 @@
+(rule
+ (targets tyarg_equal_count_shift.t.exe)
+ (deps TyargEqualCountShift.vo tyarg_equal_count_shift.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tyarg_equal_count_shift.t.exe tyarg_equal_count_shift.t.cpp tyarg_equal_count_shift.cpp)))
+(rule
+ (alias runtest)
+ (deps tyarg_equal_count_shift.t.exe)
+ (action (run ./tyarg_equal_count_shift.t.exe)))

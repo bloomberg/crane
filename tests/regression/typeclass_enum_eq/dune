@@ -1,0 +1,9 @@
+(rule
+ (targets typeclass_enum_eq.t.exe)
+ (deps TypeclassEnumEq.vo typeclass_enum_eq.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typeclass_enum_eq.t.exe typeclass_enum_eq.t.cpp typeclass_enum_eq.cpp)))
+(rule
+ (alias runtest)
+ (deps typeclass_enum_eq.t.exe)
+ (action (run ./typeclass_enum_eq.t.exe)))

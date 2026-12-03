@@ -1,0 +1,9 @@
+(rule
+ (targets free_monad.t.exe)
+ (deps FreeMonad.vo free_monad.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} free_monad.t.exe free_monad.t.cpp free_monad.cpp)))
+(rule
+ (alias runtest)
+ (deps free_monad.t.exe)
+ (action (run ./free_monad.t.exe)))

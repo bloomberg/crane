@@ -1,0 +1,9 @@
+(rule
+ (targets den_fn_ctor_arg_not_wrapped.t.exe)
+ (deps DenFnCtorArgNotWrapped.vo den_fn_ctor_arg_not_wrapped.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} den_fn_ctor_arg_not_wrapped.t.exe den_fn_ctor_arg_not_wrapped.t.cpp den_fn_ctor_arg_not_wrapped.cpp)))
+(rule
+ (alias runtest)
+ (deps den_fn_ctor_arg_not_wrapped.t.exe)
+ (action (run ./den_fn_ctor_arg_not_wrapped.t.exe)))

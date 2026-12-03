@@ -1,0 +1,9 @@
+(rule
+ (targets record_at_sort_type_field.t.exe)
+ (deps RecordAtSortTypeField.vo record_at_sort_type_field.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_at_sort_type_field.t.exe record_at_sort_type_field.t.cpp record_at_sort_type_field.cpp)))
+(rule
+ (alias runtest)
+ (deps record_at_sort_type_field.t.exe)
+ (action (run ./record_at_sort_type_field.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_tag_mismatch.t.exe)
+ (deps ReuseTagMismatch.vo reuse_tag_mismatch.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_tag_mismatch.t.exe reuse_tag_mismatch.t.cpp reuse_tag_mismatch.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_tag_mismatch.t.exe)
+ (action (run ./reuse_tag_mismatch.t.exe)))

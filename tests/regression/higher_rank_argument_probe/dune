@@ -1,0 +1,9 @@
+(rule
+ (targets higher_rank_argument_probe.t.exe)
+ (deps HigherRankArgumentProbe.vo higher_rank_argument_probe.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} higher_rank_argument_probe.t.exe higher_rank_argument_probe.t.cpp higher_rank_argument_probe.cpp)))
+(rule
+ (alias runtest)
+ (deps higher_rank_argument_probe.t.exe)
+ (action (run ./higher_rank_argument_probe.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_promoted_field_slot.t.exe)
+ (deps Rank2PromotedFieldSlot.vo rank2_promoted_field_slot.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_promoted_field_slot.t.exe rank2_promoted_field_slot.t.cpp rank2_promoted_field_slot.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_promoted_field_slot.t.exe)
+ (action (run ./rank2_promoted_field_slot.t.exe)))

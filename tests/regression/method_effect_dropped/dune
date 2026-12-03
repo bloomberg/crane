@@ -1,0 +1,9 @@
+(rule
+ (targets method_effect_dropped.t.exe)
+ (deps MethodEffectDropped.vo method_effect_dropped.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} method_effect_dropped.t.exe method_effect_dropped.t.cpp method_effect_dropped.cpp)))
+(rule
+ (alias runtest)
+ (deps method_effect_dropped.t.exe)
+ (action (run ./method_effect_dropped.t.exe)))

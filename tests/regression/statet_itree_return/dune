@@ -1,0 +1,9 @@
+(rule
+ (targets statet_itree_return.t.exe)
+ (deps StatetItreeReturn.vo statet_itree_return.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} statet_itree_return.t.exe statet_itree_return.t.cpp statet_itree_return.cpp)))
+(rule
+ (alias runtest)
+ (deps statet_itree_return.t.exe)
+ (action (run ./statet_itree_return.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_list_shapes.t.exe)
+ (deps ReuseListShapes.vo reuse_list_shapes.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_list_shapes.t.exe reuse_list_shapes.t.cpp reuse_list_shapes.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_list_shapes.t.exe)
+ (action (run ./reuse_list_shapes.t.exe)))

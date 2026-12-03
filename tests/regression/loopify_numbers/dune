@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_numbers.t.exe)
+ (deps LoopifyNumbers.vo loopify_numbers.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_numbers.t.exe loopify_numbers.t.cpp loopify_numbers.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_numbers.t.exe)
+ (action (run ./loopify_numbers.t.exe)))

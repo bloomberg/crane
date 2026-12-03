@@ -1,0 +1,9 @@
+(rule
+ (targets this_capture_dangling.t.exe)
+ (deps ThisCaptureDangling.vo this_capture_dangling.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} this_capture_dangling.t.exe this_capture_dangling.t.cpp this_capture_dangling.cpp)))
+(rule
+ (alias runtest)
+ (deps this_capture_dangling.t.exe)
+ (action (run ./this_capture_dangling.t.exe)))

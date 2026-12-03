@@ -1,0 +1,9 @@
+(rule
+ (targets polymorphic_function_field_probe.t.exe)
+ (deps PolymorphicFunctionFieldProbe.vo polymorphic_function_field_probe.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} polymorphic_function_field_probe.t.exe polymorphic_function_field_probe.t.cpp polymorphic_function_field_probe.cpp)))
+(rule
+ (alias runtest)
+ (deps polymorphic_function_field_probe.t.exe)
+ (action (run ./polymorphic_function_field_probe.t.exe)))

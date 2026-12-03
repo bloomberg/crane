@@ -1,0 +1,9 @@
+(rule
+ (targets wrapper_decl_merge.t.exe)
+ (deps WrapperDeclMerge.vo wrapper_decl_merge.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} wrapper_decl_merge.t.exe wrapper_decl_merge.t.cpp wrapper_decl_merge.cpp)))
+(rule
+ (alias runtest)
+ (deps wrapper_decl_merge.t.exe)
+ (action (run ./wrapper_decl_merge.t.exe)))

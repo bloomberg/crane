@@ -1,0 +1,9 @@
+(rule
+ (targets page_ops.t.exe)
+ (deps PageOps.vo page_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} page_ops.t.exe page_ops.t.cpp page_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps page_ops.t.exe)
+ (action (run ./page_ops.t.exe)))

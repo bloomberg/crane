@@ -1,0 +1,9 @@
+(rule
+ (targets boxed_partial_alias_arrow.t.exe)
+ (deps BoxedPartialAliasArrow.vo boxed_partial_alias_arrow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_partial_alias_arrow.t.exe boxed_partial_alias_arrow.t.cpp boxed_partial_alias_arrow.cpp)))
+(rule
+ (alias runtest)
+ (deps boxed_partial_alias_arrow.t.exe)
+ (action (run ./boxed_partial_alias_arrow.t.exe)))

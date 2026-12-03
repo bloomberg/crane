@@ -1,0 +1,9 @@
+(rule
+ (targets grammar_poly_pairlist_pred.t.exe)
+ (deps GrammarPolyPairlistPred.vo grammar_poly_pairlist_pred.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} grammar_poly_pairlist_pred.t.exe grammar_poly_pairlist_pred.t.cpp grammar_poly_pairlist_pred.cpp)))
+(rule
+ (alias runtest)
+ (deps grammar_poly_pairlist_pred.t.exe)
+ (action (run ./grammar_poly_pairlist_pred.t.exe)))

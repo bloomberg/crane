@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_polymorphic.t.exe)
+ (deps LoopifyPolymorphic.vo loopify_polymorphic.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_polymorphic.t.exe loopify_polymorphic.t.cpp loopify_polymorphic.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_polymorphic.t.exe)
+ (action (run ./loopify_polymorphic.t.exe)))

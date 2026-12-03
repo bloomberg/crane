@@ -1,0 +1,9 @@
+(rule
+ (targets dependent_match_branch_types.t.exe)
+ (deps DependentMatchBranchTypes.vo dependent_match_branch_types.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_match_branch_types.t.exe dependent_match_branch_types.t.cpp dependent_match_branch_types.cpp)))
+(rule
+ (alias runtest)
+ (deps dependent_match_branch_types.t.exe)
+ (action (run ./dependent_match_branch_types.t.exe)))

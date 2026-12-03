@@ -1,0 +1,9 @@
+(rule
+ (targets sort.t.exe)
+ (deps Sort.vo sort.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sort.t.exe sort.t.cpp sort.cpp)))
+(rule
+ (alias runtest)
+ (deps sort.t.exe)
+ (action (run ./sort.t.exe)))

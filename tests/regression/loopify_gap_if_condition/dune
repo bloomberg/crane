@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_gap_if_condition.t.exe)
+ (deps LoopifyGapIfCondition.vo loopify_gap_if_condition.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_gap_if_condition.t.exe loopify_gap_if_condition.t.cpp loopify_gap_if_condition.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_gap_if_condition.t.exe)
+ (action (run ./loopify_gap_if_condition.t.exe)))

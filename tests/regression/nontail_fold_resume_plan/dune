@@ -1,0 +1,9 @@
+(rule
+ (targets nontail_fold_resume_plan.t.exe)
+ (deps NontailFoldResumePlan.vo nontail_fold_resume_plan.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nontail_fold_resume_plan.t.exe nontail_fold_resume_plan.t.cpp nontail_fold_resume_plan.cpp)))
+(rule
+ (alias runtest)
+ (deps nontail_fold_resume_plan.t.exe)
+ (action (run ./nontail_fold_resume_plan.t.exe)))

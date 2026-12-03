@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_computed_scrutinee_temp.t.exe)
+ (deps LoopifyComputedScrutineeTemp.vo loopify_computed_scrutinee_temp.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_computed_scrutinee_temp.t.exe loopify_computed_scrutinee_temp.t.cpp loopify_computed_scrutinee_temp.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_computed_scrutinee_temp.t.exe)
+ (action (run ./loopify_computed_scrutinee_temp.t.exe)))

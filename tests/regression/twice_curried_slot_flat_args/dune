@@ -1,0 +1,9 @@
+(rule
+ (targets twice_curried_slot_flat_args.t.exe)
+ (deps TwiceCurriedSlotFlatArgs.vo twice_curried_slot_flat_args.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} twice_curried_slot_flat_args.t.exe twice_curried_slot_flat_args.t.cpp twice_curried_slot_flat_args.cpp)))
+(rule
+ (alias runtest)
+ (deps twice_curried_slot_flat_args.t.exe)
+ (action (run ./twice_curried_slot_flat_args.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets translate_callee_has_no_name.t.exe)
+ (deps TranslateCalleeHasNoName.vo translate_callee_has_no_name.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} translate_callee_has_no_name.t.exe translate_callee_has_no_name.t.cpp translate_callee_has_no_name.cpp)))
+(rule
+ (alias runtest)
+ (deps translate_callee_has_no_name.t.exe)
+ (action (run ./translate_callee_has_no_name.t.exe)))

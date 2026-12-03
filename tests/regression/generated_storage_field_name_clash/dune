@@ -1,0 +1,9 @@
+(rule
+ (targets generated_storage_field_name_clash.t.exe)
+ (deps GeneratedStorageFieldNameClash.vo generated_storage_field_name_clash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} generated_storage_field_name_clash.t.exe generated_storage_field_name_clash.t.cpp generated_storage_field_name_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps generated_storage_field_name_clash.t.exe)
+ (action (run ./generated_storage_field_name_clash.t.exe)))

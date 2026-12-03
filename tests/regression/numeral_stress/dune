@@ -1,0 +1,9 @@
+(rule
+ (targets numeral_stress.t.exe)
+ (deps NumeralStress.vo numeral_stress.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} numeral_stress.t.exe numeral_stress.t.cpp numeral_stress.cpp)))
+(rule
+ (alias runtest)
+ (deps numeral_stress.t.exe)
+ (action (run ./numeral_stress.t.exe)))

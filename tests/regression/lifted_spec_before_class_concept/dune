@@ -1,0 +1,9 @@
+(rule
+ (targets lifted_spec_before_class_concept.t.exe)
+ (deps LiftedSpecBeforeClassConcept.vo lifted_spec_before_class_concept.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_spec_before_class_concept.t.exe lifted_spec_before_class_concept.t.cpp lifted_spec_before_class_concept.cpp)))
+(rule
+ (alias runtest)
+ (deps lifted_spec_before_class_concept.t.exe)
+ (action (run ./lifted_spec_before_class_concept.t.exe)))

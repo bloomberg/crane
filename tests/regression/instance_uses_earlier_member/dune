@@ -1,0 +1,9 @@
+(rule
+ (targets instance_uses_earlier_member.t.exe)
+ (deps InstanceUsesEarlierMember.vo instance_uses_earlier_member.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_uses_earlier_member.t.exe instance_uses_earlier_member.t.cpp instance_uses_earlier_member.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_uses_earlier_member.t.exe)
+ (action (run ./instance_uses_earlier_member.t.exe)))

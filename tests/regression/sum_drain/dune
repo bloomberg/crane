@@ -1,0 +1,9 @@
+(rule
+ (targets sum_drain.t.exe)
+ (deps SumDrain.vo sum_drain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sum_drain.t.exe sum_drain.t.cpp sum_drain.cpp)))
+(rule
+ (alias runtest)
+ (deps sum_drain.t.exe)
+ (action (run ./sum_drain.t.exe)))

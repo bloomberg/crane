@@ -1,0 +1,9 @@
+(rule
+ (targets duplicate_class_name_modules.t.exe)
+ (deps DuplicateClassNameModules.vo duplicate_class_name_modules.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} duplicate_class_name_modules.t.exe duplicate_class_name_modules.t.cpp duplicate_class_name_modules.cpp)))
+(rule
+ (alias runtest)
+ (deps duplicate_class_name_modules.t.exe)
+ (action (run ./duplicate_class_name_modules.t.exe)))

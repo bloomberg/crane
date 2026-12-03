@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_deduced_morphism.t.exe)
+ (deps Rank2DeducedMorphism.vo rank2_deduced_morphism.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_deduced_morphism.t.exe rank2_deduced_morphism.t.cpp rank2_deduced_morphism.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_deduced_morphism.t.exe)
+ (action (run ./rank2_deduced_morphism.t.exe)))

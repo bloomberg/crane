@@ -1,0 +1,9 @@
+(rule
+ (targets instance_family_param.t.exe)
+ (deps InstanceFamilyParam.vo instance_family_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_family_param.t.exe instance_family_param.t.cpp instance_family_param.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_family_param.t.exe)
+ (action (run ./instance_family_param.t.exe)))

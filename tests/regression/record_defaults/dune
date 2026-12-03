@@ -1,0 +1,9 @@
+(rule
+ (targets record_defaults.t.exe)
+ (deps RecordDefaults.vo record_defaults.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_defaults.t.exe record_defaults.t.cpp record_defaults.cpp)))
+(rule
+ (alias runtest)
+ (deps record_defaults.t.exe)
+ (action (run ./record_defaults.t.exe)))

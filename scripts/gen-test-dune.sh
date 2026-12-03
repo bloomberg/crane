@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Generate (subdir ...) stanzas for dune test infrastructure
-# Usage: ./scripts/gen-test-dune.sh [basics|monadic|regression|wip]
+# Print the dune rules of one test: compile its driver with the extracted C++
+# and run it.  The rules live in the test's own directory (tests/<folder>/<name>/dune).
+# Usage: ./scripts/gen-test-dune.sh tests/<folder>/<name>
 
-category=${1:-basics}
-
-for dir in tests/$category/*/; do
+for dir in "${@%/}"; do
+    dir="$dir/"
     name=$(basename "$dir")
     # Find all .v files
     vfiles=($(ls "$dir"*.v 2>/dev/null | sort))
@@ -74,17 +74,15 @@ for dir in tests/$category/*/; do
         # initialisation-order bug, which the other order hides.
         srcs=$(echo $name.t.cpp $cppsrcs)
             cat << EOF
-(subdir $name
- (rule
-  (targets $name.t.exe)
-  (deps $vodeps $name.t.cpp (source_tree .))
-  (action
-   (run %{project_root}/scripts/$compile_script %{project_root} $name.t.exe $srcs)))
- (rule
-  (alias runtest)
-  (deps $name.t.exe)
-  (action (run ./$name.t.exe))))
-
+(rule
+ (targets $name.t.exe)
+ (deps $vodeps $name.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/$compile_script %{project_root} $name.t.exe $srcs)))
+(rule
+ (alias runtest)
+ (deps $name.t.exe)
+ (action (run ./$name.t.exe)))
 EOF
     fi
 done

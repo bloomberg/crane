@@ -1,0 +1,9 @@
+(rule
+ (targets class_superclass_explicit.t.exe)
+ (deps ClassSuperclassExplicit.vo class_superclass_explicit.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} class_superclass_explicit.t.exe class_superclass_explicit.t.cpp class_superclass_explicit.cpp)))
+(rule
+ (alias runtest)
+ (deps class_superclass_explicit.t.exe)
+ (action (run ./class_superclass_explicit.t.exe)))

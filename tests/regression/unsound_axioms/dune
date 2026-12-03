@@ -1,0 +1,9 @@
+(rule
+ (targets unsound_axioms.t.exe)
+ (deps UnsoundAxioms.vo unsound_axioms.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unsound_axioms.t.exe unsound_axioms.t.cpp unsound_axioms.cpp)))
+(rule
+ (alias runtest)
+ (deps unsound_axioms.t.exe)
+ (action (run ./unsound_axioms.t.exe)))

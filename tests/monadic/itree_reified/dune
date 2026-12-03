@@ -1,0 +1,9 @@
+(rule
+ (targets itree_reified.t.exe)
+ (deps ITreeReified.vo itree_reified.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_reified.t.exe itree_reified.t.cpp itree_reified.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_reified.t.exe)
+ (action (run ./itree_reified.t.exe)))

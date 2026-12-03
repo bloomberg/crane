@@ -1,0 +1,9 @@
+(rule
+ (targets mixed_class_dict_carrier_crossed.t.exe)
+ (deps MixedClassDictCarrierCrossed.vo mixed_class_dict_carrier_crossed.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mixed_class_dict_carrier_crossed.t.exe mixed_class_dict_carrier_crossed.t.cpp mixed_class_dict_carrier_crossed.cpp)))
+(rule
+ (alias runtest)
+ (deps mixed_class_dict_carrier_crossed.t.exe)
+ (action (run ./mixed_class_dict_carrier_crossed.t.exe)))

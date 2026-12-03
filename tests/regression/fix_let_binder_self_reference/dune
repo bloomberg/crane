@@ -1,0 +1,9 @@
+(rule
+ (targets fix_let_binder_self_reference.t.exe)
+ (deps FixLetBinderSelfReference.vo fix_let_binder_self_reference.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_let_binder_self_reference.t.exe fix_let_binder_self_reference.t.cpp fix_let_binder_self_reference.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_let_binder_self_reference.t.exe)
+ (action (run ./fix_let_binder_self_reference.t.exe)))

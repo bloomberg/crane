@@ -1,0 +1,9 @@
+(rule
+ (targets let_fix_wrapper_moves_invariant_array.t.exe)
+ (deps LetFixWrapperMovesInvariantArray.vo let_fix_wrapper_moves_invariant_array.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_wrapper_moves_invariant_array.t.exe let_fix_wrapper_moves_invariant_array.t.cpp let_fix_wrapper_moves_invariant_array.cpp)))
+(rule
+ (alias runtest)
+ (deps let_fix_wrapper_moves_invariant_array.t.exe)
+ (action (run ./let_fix_wrapper_moves_invariant_array.t.exe)))

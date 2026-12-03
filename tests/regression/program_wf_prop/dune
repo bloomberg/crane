@@ -1,0 +1,9 @@
+(rule
+ (targets program_wf_prop.t.exe)
+ (deps ProgramWfProp.vo program_wf_prop.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} program_wf_prop.t.exe program_wf_prop.t.cpp program_wf_prop.cpp)))
+(rule
+ (alias runtest)
+ (deps program_wf_prop.t.exe)
+ (action (run ./program_wf_prop.t.exe)))

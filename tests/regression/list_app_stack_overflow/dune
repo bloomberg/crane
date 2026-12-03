@@ -1,0 +1,9 @@
+(rule
+ (targets list_app_stack_overflow.t.exe)
+ (deps ListAppStackOverflow.vo list_app_stack_overflow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_app_stack_overflow.t.exe list_app_stack_overflow.t.cpp list_app_stack_overflow.cpp)))
+(rule
+ (alias runtest)
+ (deps list_app_stack_overflow.t.exe)
+ (action (run ./list_app_stack_overflow.t.exe)))

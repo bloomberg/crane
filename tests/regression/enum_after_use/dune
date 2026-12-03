@@ -1,0 +1,9 @@
+(rule
+ (targets enum_after_use.t.exe)
+ (deps EnumAfterUse.vo enum_after_use.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} enum_after_use.t.exe enum_after_use.t.cpp enum_after_use.cpp)))
+(rule
+ (alias runtest)
+ (deps enum_after_use.t.exe)
+ (action (run ./enum_after_use.t.exe)))

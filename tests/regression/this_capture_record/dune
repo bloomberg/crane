@@ -1,0 +1,9 @@
+(rule
+ (targets this_capture_record.t.exe)
+ (deps ThisCaptureRecord.vo this_capture_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} this_capture_record.t.exe this_capture_record.t.cpp this_capture_record.cpp)))
+(rule
+ (alias runtest)
+ (deps this_capture_record.t.exe)
+ (action (run ./this_capture_record.t.exe)))

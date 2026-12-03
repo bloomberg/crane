@@ -1,0 +1,9 @@
+(rule
+ (targets module_named_crane.t.exe)
+ (deps ModuleNamedCrane.vo module_named_crane.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} module_named_crane.t.exe module_named_crane.t.cpp module_named_crane.cpp)))
+(rule
+ (alias runtest)
+ (deps module_named_crane.t.exe)
+ (action (run ./module_named_crane.t.exe)))

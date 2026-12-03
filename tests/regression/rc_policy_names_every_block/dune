@@ -1,0 +1,9 @@
+(rule
+ (targets rc_policy_names_every_block.t.exe)
+ (deps RcPolicyNamesEveryBlock.vo rc_policy_names_every_block.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rc_policy_names_every_block.t.exe rc_policy_names_every_block.t.cpp rc_policy_names_every_block.cpp)))
+(rule
+ (alias runtest)
+ (deps rc_policy_names_every_block.t.exe)
+ (action (run ./rc_policy_names_every_block.t.exe)))

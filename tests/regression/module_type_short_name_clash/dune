@@ -1,0 +1,9 @@
+(rule
+ (targets module_type_short_name_clash.t.exe)
+ (deps ModuleTypeShortNameClash.vo module_type_short_name_clash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} module_type_short_name_clash.t.exe module_type_short_name_clash.t.cpp module_type_short_name_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps module_type_short_name_clash.t.exe)
+ (action (run ./module_type_short_name_clash.t.exe)))

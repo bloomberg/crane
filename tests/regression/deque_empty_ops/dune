@@ -1,0 +1,9 @@
+(rule
+ (targets deque_empty_ops.t.exe)
+ (deps DequeEmptyOps.vo deque_empty_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deque_empty_ops.t.exe deque_empty_ops.t.cpp deque_empty_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps deque_empty_ops.t.exe)
+ (action (run ./deque_empty_ops.t.exe)))

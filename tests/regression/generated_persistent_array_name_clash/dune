@@ -1,0 +1,9 @@
+(rule
+ (targets generated_persistent_array_name_clash.t.exe)
+ (deps GeneratedPersistentArrayNameClash.vo generated_persistent_array_name_clash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} generated_persistent_array_name_clash.t.exe generated_persistent_array_name_clash.t.cpp generated_persistent_array_name_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps generated_persistent_array_name_clash.t.exe)
+ (action (run ./generated_persistent_array_name_clash.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets fix_chain_build.t.exe)
+ (deps FixChainBuild.vo fix_chain_build.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_chain_build.t.exe fix_chain_build.t.cpp fix_chain_build.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_chain_build.t.exe)
+ (action (run ./fix_chain_build.t.exe)))

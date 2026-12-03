@@ -1,0 +1,9 @@
+(rule
+ (targets bake_readable_image.t.exe)
+ (deps BakeReadableImage.vo bake_readable_image.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bake_readable_image.t.exe bake_readable_image.t.cpp bake_readable_image.cpp)))
+(rule
+ (alias runtest)
+ (deps bake_readable_image.t.exe)
+ (action (run ./bake_readable_image.t.exe)))

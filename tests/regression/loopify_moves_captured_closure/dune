@@ -1,0 +1,10 @@
+(rule
+ (targets loopify_moves_captured_closure.t.exe)
+ (deps LoopifyMovesCapturedClosure.vo loopify_moves_captured_closure.t.cpp (source_tree .))
+ (action
+  (setenv CRANE_CPP_SANITIZE address
+   (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_moves_captured_closure.t.exe loopify_moves_captured_closure.t.cpp loopify_moves_captured_closure.cpp))))
+(rule
+ (alias runtest)
+ (deps loopify_moves_captured_closure.t.exe)
+ (action (run ./loopify_moves_captured_closure.t.exe)))

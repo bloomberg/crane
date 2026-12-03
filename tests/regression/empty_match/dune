@@ -1,0 +1,9 @@
+(rule
+ (targets empty_match.t.exe)
+ (deps EmptyMatch.vo empty_match.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} empty_match.t.exe empty_match.t.cpp empty_match.cpp)))
+(rule
+ (alias runtest)
+ (deps empty_match.t.exe)
+ (action (run ./empty_match.t.exe)))

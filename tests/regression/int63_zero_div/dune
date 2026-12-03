@@ -1,0 +1,9 @@
+(rule
+ (targets int63_zero_div.t.exe)
+ (deps Int63ZeroDiv.vo int63_zero_div.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} int63_zero_div.t.exe int63_zero_div.t.cpp int63_zero_div.cpp)))
+(rule
+ (alias runtest)
+ (deps int63_zero_div.t.exe)
+ (action (run ./int63_zero_div.t.exe)))

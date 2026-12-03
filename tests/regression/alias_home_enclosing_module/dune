@@ -1,0 +1,9 @@
+(rule
+ (targets alias_home_enclosing_module.t.exe)
+ (deps AliasHomeEnclosingModule.vo alias_home_enclosing_module.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} alias_home_enclosing_module.t.exe alias_home_enclosing_module.t.cpp alias_home_enclosing_module.cpp)))
+(rule
+ (alias runtest)
+ (deps alias_home_enclosing_module.t.exe)
+ (action (run ./alias_home_enclosing_module.t.exe)))

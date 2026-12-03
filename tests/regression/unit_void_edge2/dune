@@ -1,0 +1,9 @@
+(rule
+ (targets unit_void_edge2.t.exe)
+ (deps UnitVoidEdge2.vo unit_void_edge2.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unit_void_edge2.t.exe unit_void_edge2.t.cpp unit_void_edge2.cpp)))
+(rule
+ (alias runtest)
+ (deps unit_void_edge2.t.exe)
+ (action (run ./unit_void_edge2.t.exe)))

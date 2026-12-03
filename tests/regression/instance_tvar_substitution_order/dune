@@ -1,0 +1,9 @@
+(rule
+ (targets instance_tvar_substitution_order.t.exe)
+ (deps InstanceTvarSubstitutionOrder.vo instance_tvar_substitution_order.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_tvar_substitution_order.t.exe instance_tvar_substitution_order.t.cpp instance_tvar_substitution_order.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_tvar_substitution_order.t.exe)
+ (action (run ./instance_tvar_substitution_order.t.exe)))

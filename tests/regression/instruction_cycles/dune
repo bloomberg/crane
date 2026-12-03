@@ -1,0 +1,9 @@
+(rule
+ (targets instruction_cycles.t.exe)
+ (deps InstructionCycles.vo instruction_cycles.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instruction_cycles.t.exe instruction_cycles.t.cpp instruction_cycles.cpp)))
+(rule
+ (alias runtest)
+ (deps instruction_cycles.t.exe)
+ (action (run ./instruction_cycles.t.exe)))

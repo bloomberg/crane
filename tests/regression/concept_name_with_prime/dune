@@ -1,0 +1,9 @@
+(rule
+ (targets concept_name_with_prime.t.exe)
+ (deps ConceptNameWithPrime.vo concept_name_with_prime.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} concept_name_with_prime.t.exe concept_name_with_prime.t.cpp concept_name_with_prime.cpp)))
+(rule
+ (alias runtest)
+ (deps concept_name_with_prime.t.exe)
+ (action (run ./concept_name_with_prime.t.exe)))

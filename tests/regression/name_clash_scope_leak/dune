@@ -1,0 +1,9 @@
+(rule
+ (targets name_clash_scope_leak.t.exe)
+ (deps NameClashScopeLeak.vo name_clash_scope_leak.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} name_clash_scope_leak.t.exe name_clash_scope_leak.t.cpp name_clash_scope_leak.cpp)))
+(rule
+ (alias runtest)
+ (deps name_clash_scope_leak.t.exe)
+ (action (run ./name_clash_scope_leak.t.exe)))

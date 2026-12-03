@@ -1,0 +1,9 @@
+(rule
+ (targets itree_trigger_subevent.t.exe)
+ (deps ItreeTriggerSubevent.vo itree_trigger_subevent.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_trigger_subevent.t.exe itree_trigger_subevent.t.cpp itree_trigger_subevent.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_trigger_subevent.t.exe)
+ (action (run ./itree_trigger_subevent.t.exe)))

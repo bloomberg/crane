@@ -1,0 +1,9 @@
+(rule
+ (targets pair_indexed_inductive_any_cast.t.exe)
+ (deps PairIndexedInductiveAnyCast.vo pair_indexed_inductive_any_cast.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pair_indexed_inductive_any_cast.t.exe pair_indexed_inductive_any_cast.t.cpp PairIndexedInductiveAnyCast.cpp)))
+(rule
+ (alias runtest)
+ (deps pair_indexed_inductive_any_cast.t.exe)
+ (action (run ./pair_indexed_inductive_any_cast.t.exe)))

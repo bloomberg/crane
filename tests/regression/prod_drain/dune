@@ -1,0 +1,9 @@
+(rule
+ (targets prod_drain.t.exe)
+ (deps ProdDrain.vo prod_drain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prod_drain.t.exe prod_drain.t.cpp prod_drain.cpp)))
+(rule
+ (alias runtest)
+ (deps prod_drain.t.exe)
+ (action (run ./prod_drain.t.exe)))

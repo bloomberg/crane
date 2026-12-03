@@ -1,0 +1,9 @@
+(rule
+ (targets splice_partner_other_instance.t.exe)
+ (deps SplicePartnerOtherInstance.vo splice_partner_other_instance.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} splice_partner_other_instance.t.exe splice_partner_other_instance.t.cpp splice_partner_other_instance.cpp)))
+(rule
+ (alias runtest)
+ (deps splice_partner_other_instance.t.exe)
+ (action (run ./splice_partner_other_instance.t.exe)))

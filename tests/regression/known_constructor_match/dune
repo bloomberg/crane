@@ -1,0 +1,9 @@
+(rule
+ (targets known_constructor_match.t.exe)
+ (deps KnownConstructorMatch.vo known_constructor_match.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} known_constructor_match.t.exe known_constructor_match.t.cpp known_constructor_match.cpp)))
+(rule
+ (alias runtest)
+ (deps known_constructor_match.t.exe)
+ (action (run ./known_constructor_match.t.exe)))

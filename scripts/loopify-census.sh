@@ -155,25 +155,26 @@ compile_one() {
 }
 
 # The compile rule and run rule of every test, one line each, from the
-# folders' dune files: FOLDER NAME SCRIPT EXE RUN SOURCES...  A test built
+# tests' own dune files: FOLDER NAME SCRIPT EXE RUN SOURCES...  A test built
 # against a library this machine may lack (compile-bde.sh) is left out.
 compile_rules() {
-  for folder in basics monadic regression; do
-    awk -v folder="$folder" '
-      /^\(subdir / { name = $2; script = ""; run = "no" }
-      /\(run %\{project_root\}\/scripts\/compile-[a-z]+\.sh %\{project_root\}/ {
-        script = $2; sub(/.*\/scripts\//, "", script)
-        line = $0; sub(/^.*%\{project_root\} /, "", line); sub(/\)+$/, "", line)
-        rule = line
-      }
-      /\(action \(run \.\/[^ ]*\.t\.exe\)\)/ { run = "yes" }
-      /^$/ && name != "" && script != "" {
-        if (script != "compile-bde.sh") print folder, name, script, run, rule
-        name = ""; script = ""
-      }
-      END { if (name != "" && script != "" && script != "compile-bde.sh") print folder, name, script, run, rule }
-    ' "tests/$folder/dune"
-  done
+  awk '
+    function flush() {
+      if (script != "" && script != "compile-bde.sh") print folder, name, script, run, rule
+    }
+    FNR == 1 {
+      if (NR > 1) flush()
+      n = split(FILENAME, p, "/"); folder = p[n - 2]; name = p[n - 1]
+      script = ""; run = "no"
+    }
+    /\(run %\{project_root\}\/scripts\/compile-[a-z]+\.sh %\{project_root\}/ {
+      script = $2; sub(/.*\/scripts\//, "", script)
+      line = $0; sub(/^.*%\{project_root\} /, "", line); sub(/\)+$/, "", line)
+      rule = line
+    }
+    /\(action \(run \.\/[^ ]*\.t\.exe\)\)/ { run = "yes" }
+    END { flush() }
+  ' tests/{basics,monadic,regression}/*/dune
 }
 
 if $compile; then

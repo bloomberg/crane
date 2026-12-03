@@ -1,0 +1,9 @@
+(rule
+ (targets local_tail_loop_default.t.exe)
+ (deps LocalTailLoopDefault.vo local_tail_loop_default.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_tail_loop_default.t.exe local_tail_loop_default.t.cpp local_tail_loop_default.cpp)))
+(rule
+ (alias runtest)
+ (deps local_tail_loop_default.t.exe)
+ (action (run ./local_tail_loop_default.t.exe)))

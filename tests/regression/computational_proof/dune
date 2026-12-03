@@ -1,0 +1,9 @@
+(rule
+ (targets computational_proof.t.exe)
+ (deps ComputationalProof.vo computational_proof.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} computational_proof.t.exe computational_proof.t.cpp computational_proof.cpp)))
+(rule
+ (alias runtest)
+ (deps computational_proof.t.exe)
+ (action (run ./computational_proof.t.exe)))

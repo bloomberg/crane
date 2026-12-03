@@ -1,0 +1,9 @@
+(rule
+ (targets global_array_conversions.t.exe)
+ (deps GlobalArrayConversions.vo global_array_conversions.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} global_array_conversions.t.exe global_array_conversions.t.cpp global_array_conversions.cpp)))
+(rule
+ (alias runtest)
+ (deps global_array_conversions.t.exe)
+ (action (run ./global_array_conversions.t.exe)))

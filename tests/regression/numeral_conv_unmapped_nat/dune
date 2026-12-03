@@ -1,0 +1,9 @@
+(rule
+ (targets numeral_conv_unmapped_nat.t.exe)
+ (deps NumeralConvUnmappedNat.vo numeral_conv_unmapped_nat.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} numeral_conv_unmapped_nat.t.exe numeral_conv_unmapped_nat.t.cpp numeral_conv_unmapped_nat.cpp)))
+(rule
+ (alias runtest)
+ (deps numeral_conv_unmapped_nat.t.exe)
+ (action (run ./numeral_conv_unmapped_nat.t.exe)))

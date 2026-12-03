@@ -1,0 +1,9 @@
+(rule
+ (targets tmc_value_root.t.exe)
+ (deps TmcValueRoot.vo tmc_value_root.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tmc_value_root.t.exe tmc_value_root.t.cpp tmc_value_root.cpp)))
+(rule
+ (alias runtest)
+ (deps tmc_value_root.t.exe)
+ (action (run ./tmc_value_root.t.exe)))

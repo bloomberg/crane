@@ -1,0 +1,9 @@
+(rule
+ (targets sig_fun_payload.t.exe)
+ (deps SigFunPayload.vo sig_fun_payload.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sig_fun_payload.t.exe sig_fun_payload.t.cpp sig_fun_payload.cpp)))
+(rule
+ (alias runtest)
+ (deps sig_fun_payload.t.exe)
+ (action (run ./sig_fun_payload.t.exe)))

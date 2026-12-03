@@ -1,0 +1,9 @@
+(rule
+ (targets lifted_local_fix_loopify.t.exe)
+ (deps LiftedLocalFixLoopify.vo lifted_local_fix_loopify.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_local_fix_loopify.t.exe lifted_local_fix_loopify.t.cpp lifted_local_fix_loopify.cpp)))
+(rule
+ (alias runtest)
+ (deps lifted_local_fix_loopify.t.exe)
+ (action (run ./lifted_local_fix_loopify.t.exe)))

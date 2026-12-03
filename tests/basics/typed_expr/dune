@@ -1,0 +1,9 @@
+(rule
+ (targets typed_expr.t.exe)
+ (deps TypedExpr.vo typed_expr.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typed_expr.t.exe typed_expr.t.cpp typed_expr.cpp)))
+(rule
+ (alias runtest)
+ (deps typed_expr.t.exe)
+ (action (run ./typed_expr.t.exe)))

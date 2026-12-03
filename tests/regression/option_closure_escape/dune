@@ -1,0 +1,9 @@
+(rule
+ (targets option_closure_escape.t.exe)
+ (deps OptionClosureEscape.vo option_closure_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} option_closure_escape.t.exe option_closure_escape.t.cpp option_closure_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps option_closure_escape.t.exe)
+ (action (run ./option_closure_escape.t.exe)))

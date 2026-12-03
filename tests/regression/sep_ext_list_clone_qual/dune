@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_list_clone_qual.t.exe)
+ (deps SepExtListCloneQual.vo sep_ext_list_clone_qual.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_list_clone_qual.t.exe sep_ext_list_clone_qual.t.cpp SepExtListCloneQual.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_list_clone_qual.t.exe)
+ (action (run ./sep_ext_list_clone_qual.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_frame_save_captured_list.t.exe)
+ (deps LoopifyFrameSaveCapturedList.vo loopify_frame_save_captured_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_frame_save_captured_list.t.exe loopify_frame_save_captured_list.t.cpp loopify_frame_save_captured_list.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_frame_save_captured_list.t.exe)
+ (action (run ./loopify_frame_save_captured_list.t.exe)))

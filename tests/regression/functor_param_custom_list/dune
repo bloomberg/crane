@@ -1,0 +1,9 @@
+(rule
+ (targets functor_param_custom_list.t.exe)
+ (deps FunctorParamCustomList.vo functor_param_custom_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} functor_param_custom_list.t.exe functor_param_custom_list.t.cpp functor_param_custom_list.cpp)))
+(rule
+ (alias runtest)
+ (deps functor_param_custom_list.t.exe)
+ (action (run ./functor_param_custom_list.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets endo_id_instance.t.exe)
+ (deps EndoIdInstance.vo endo_id_instance.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} endo_id_instance.t.exe endo_id_instance.t.cpp endo_id_instance.cpp)))
+(rule
+ (alias runtest)
+ (deps endo_id_instance.t.exe)
+ (action (run ./endo_id_instance.t.exe)))

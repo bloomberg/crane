@@ -57,7 +57,7 @@ test: extract
 # Build and run only tests with changed files (parallel)
 # Full extraction runs first, then git diff determines which tests need C++ compile/run
 test-quick: extract
-	@./scripts/check-dune-rules.sh --fix
+	@./scripts/check-dune-rules.sh
 	@dune build bin/test_runner/main.exe
 	@./_build/default/bin/test_runner/main.exe --changed
 

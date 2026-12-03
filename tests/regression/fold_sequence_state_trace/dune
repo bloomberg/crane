@@ -1,0 +1,9 @@
+(rule
+ (targets fold_sequence_state_trace.t.exe)
+ (deps FoldSequenceStateTrace.vo fold_sequence_state_trace.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fold_sequence_state_trace.t.exe fold_sequence_state_trace.t.cpp fold_sequence_state_trace.cpp)))
+(rule
+ (alias runtest)
+ (deps fold_sequence_state_trace.t.exe)
+ (action (run ./fold_sequence_state_trace.t.exe)))

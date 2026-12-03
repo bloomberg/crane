@@ -1,0 +1,9 @@
+(rule
+ (targets mutual_st_frame_plan_binder.t.exe)
+ (deps MutualStFramePlanBinder.vo mutual_st_frame_plan_binder.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_st_frame_plan_binder.t.exe mutual_st_frame_plan_binder.t.cpp mutual_st_frame_plan_binder.cpp)))
+(rule
+ (alias runtest)
+ (deps mutual_st_frame_plan_binder.t.exe)
+ (action (run ./mutual_st_frame_plan_binder.t.exe)))

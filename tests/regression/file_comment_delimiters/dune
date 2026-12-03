@@ -1,0 +1,9 @@
+(rule
+ (targets file_comment_delimiters.t.exe)
+ (deps FileCommentDelimiters.vo file_comment_delimiters.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} file_comment_delimiters.t.exe file_comment_delimiters.t.cpp file_comment_delimiters.cpp)))
+(rule
+ (alias runtest)
+ (deps file_comment_delimiters.t.exe)
+ (action (run ./file_comment_delimiters.t.exe)))

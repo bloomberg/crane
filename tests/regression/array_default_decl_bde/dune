@@ -1,0 +1,9 @@
+(rule
+ (targets array_default_decl_bde.t.exe)
+ (deps ArrayDefaultDeclBde.vo array_default_decl_bde.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-bde.sh %{project_root} array_default_decl_bde.t.exe array_default_decl_bde.t.cpp array_default_decl_bde.cpp)))
+(rule
+ (alias runtest)
+ (deps array_default_decl_bde.t.exe)
+ (action (run ./array_default_decl_bde.t.exe)))

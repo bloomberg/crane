@@ -1,0 +1,9 @@
+(rule
+ (targets topological_sort_bde.t.exe)
+ (deps TopologicalSort.vo topological_sort_bde.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-bde.sh %{project_root} topological_sort_bde.t.exe topological_sort_bde.t.cpp topological_sort_bde.cpp)))
+(rule
+ (alias runtest)
+ (deps topological_sort_bde.t.exe)
+ (action (run ./topological_sort_bde.t.exe)))

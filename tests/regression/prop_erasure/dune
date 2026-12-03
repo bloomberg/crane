@@ -1,0 +1,9 @@
+(rule
+ (targets prop_erasure.t.exe)
+ (deps PropErasure.vo prop_erasure.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prop_erasure.t.exe prop_erasure.t.cpp prop_erasure.cpp)))
+(rule
+ (alias runtest)
+ (deps prop_erasure.t.exe)
+ (action (run ./prop_erasure.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets prim_string_make_compare.t.exe)
+ (deps PrimStringMakeCompare.vo prim_string_make_compare.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prim_string_make_compare.t.exe prim_string_make_compare.t.cpp prim_string_make_compare.cpp)))
+(rule
+ (alias runtest)
+ (deps prim_string_make_compare.t.exe)
+ (action (run ./prim_string_make_compare.t.exe)))

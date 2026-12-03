@@ -1,0 +1,9 @@
+(rule
+ (targets thread.t.exe)
+ (deps Threadtest.vo thread.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} thread.t.exe thread.t.cpp thread.cpp)))
+(rule
+ (alias runtest)
+ (deps thread.t.exe)
+ (action (run ./thread.t.exe)))

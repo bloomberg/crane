@@ -1,0 +1,9 @@
+(rule
+ (targets immediate_match_owned_scrutinee.t.exe)
+ (deps ImmediateMatchOwnedScrutinee.vo immediate_match_owned_scrutinee.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} immediate_match_owned_scrutinee.t.exe immediate_match_owned_scrutinee.t.cpp immediate_match_owned_scrutinee.cpp)))
+(rule
+ (alias runtest)
+ (deps immediate_match_owned_scrutinee.t.exe)
+ (action (run ./immediate_match_owned_scrutinee.t.exe)))

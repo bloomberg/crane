@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_self_template_args.t.exe)
+ (deps LoopifySelfTemplateArgs.vo loopify_self_template_args.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_self_template_args.t.exe loopify_self_template_args.t.cpp loopify_self_template_args.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_self_template_args.t.exe)
+ (action (run ./loopify_self_template_args.t.exe)))

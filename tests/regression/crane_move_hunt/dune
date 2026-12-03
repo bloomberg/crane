@@ -1,0 +1,9 @@
+(rule
+ (targets crane_move_hunt.t.exe)
+ (deps CraneMoveHunt.vo crane_move_hunt.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} crane_move_hunt.t.exe crane_move_hunt.t.cpp crane_move_hunt.cpp)))
+(rule
+ (alias runtest)
+ (deps crane_move_hunt.t.exe)
+ (action (run ./crane_move_hunt.t.exe)))

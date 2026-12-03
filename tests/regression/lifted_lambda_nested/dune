@@ -1,0 +1,9 @@
+(rule
+ (targets lifted_lambda_nested.t.exe)
+ (deps LiftedLambdaNested.vo lifted_lambda_nested.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_lambda_nested.t.exe lifted_lambda_nested.t.cpp lifted_lambda_nested.cpp)))
+(rule
+ (alias runtest)
+ (deps lifted_lambda_nested.t.exe)
+ (action (run ./lifted_lambda_nested.t.exe)))

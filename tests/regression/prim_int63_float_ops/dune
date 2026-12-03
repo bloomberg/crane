@@ -1,0 +1,9 @@
+(rule
+ (targets prim_int63_float_ops.t.exe)
+ (deps PrimInt63FloatOps.vo prim_int63_float_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prim_int63_float_ops.t.exe prim_int63_float_ops.t.cpp prim_int63_float_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps prim_int63_float_ops.t.exe)
+ (action (run ./prim_int63_float_ops.t.exe)))

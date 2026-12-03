@@ -1,0 +1,9 @@
+(rule
+ (targets no_mapping_event_probe.t.exe)
+ (deps NoMappingEventProbe.vo no_mapping_event_probe.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} no_mapping_event_probe.t.exe no_mapping_event_probe.t.cpp no_mapping_event_probe.cpp)))
+(rule
+ (alias runtest)
+ (deps no_mapping_event_probe.t.exe)
+ (action (run ./no_mapping_event_probe.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets double_typename.t.exe)
+ (deps DoubleTypename.vo double_typename.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} double_typename.t.exe double_typename.t.cpp double_typename.cpp)))
+(rule
+ (alias runtest)
+ (deps double_typename.t.exe)
+ (action (run ./double_typename.t.exe)))

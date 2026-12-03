@@ -1,0 +1,9 @@
+(rule
+ (targets record_with_type_field.t.exe)
+ (deps RecordWithTypeField.vo record_with_type_field.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_with_type_field.t.exe record_with_type_field.t.cpp record_with_type_field.cpp)))
+(rule
+ (alias runtest)
+ (deps record_with_type_field.t.exe)
+ (action (run ./record_with_type_field.t.exe)))

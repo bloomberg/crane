@@ -1,0 +1,9 @@
+(rule
+ (targets nested_eponymous_module.t.exe)
+ (deps NestedEponymousModule.vo nested_eponymous_module.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_eponymous_module.t.exe nested_eponymous_module.t.cpp nested_eponymous_module.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_eponymous_module.t.exe)
+ (action (run ./nested_eponymous_module.t.exe)))

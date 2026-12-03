@@ -1,0 +1,9 @@
+(rule
+ (targets mutable_vector.t.exe)
+ (deps MutableVectorTest.vo mutable_vector.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutable_vector.t.exe mutable_vector.t.cpp mutable_vector.cpp)))
+(rule
+ (alias runtest)
+ (deps mutable_vector.t.exe)
+ (action (run ./mutable_vector.t.exe)))

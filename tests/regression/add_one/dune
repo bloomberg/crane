@@ -1,0 +1,9 @@
+(rule
+ (targets add_one.t.exe)
+ (deps AddOne.vo add_one.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} add_one.t.exe add_one.t.cpp add_one.cpp)))
+(rule
+ (alias runtest)
+ (deps add_one.t.exe)
+ (action (run ./add_one.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets constraint_substitution_obj.t.exe)
+ (deps ConstraintSubstitutionObj.vo constraint_substitution_obj.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} constraint_substitution_obj.t.exe constraint_substitution_obj.t.cpp constraint_substitution_obj.cpp)))
+(rule
+ (alias runtest)
+ (deps constraint_substitution_obj.t.exe)
+ (action (run ./constraint_substitution_obj.t.exe)))

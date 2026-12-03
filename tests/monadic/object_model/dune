@@ -1,0 +1,9 @@
+(rule
+ (targets object_model.t.exe)
+ (deps ObjectModelTests.vo object_model.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} object_model.t.exe object_model.t.cpp object_model.cpp)))
+(rule
+ (alias runtest)
+ (deps object_model.t.exe)
+ (action (run ./object_model.t.exe)))

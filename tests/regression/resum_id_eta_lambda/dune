@@ -1,0 +1,9 @@
+(rule
+ (targets resum_id_eta_lambda.t.exe)
+ (deps ResumIdEtaLambda.vo resum_id_eta_lambda.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} resum_id_eta_lambda.t.exe resum_id_eta_lambda.t.cpp resum_id_eta_lambda.cpp)))
+(rule
+ (alias runtest)
+ (deps resum_id_eta_lambda.t.exe)
+ (action (run ./resum_id_eta_lambda.t.exe)))

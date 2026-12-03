@@ -1,0 +1,9 @@
+(rule
+ (targets encode_ops.t.exe)
+ (deps EncodeOps.vo encode_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} encode_ops.t.exe encode_ops.t.cpp encode_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps encode_ops.t.exe)
+ (action (run ./encode_ops.t.exe)))

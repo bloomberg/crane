@@ -1,0 +1,9 @@
+(rule
+ (targets itree_ret_go.t.exe)
+ (deps ItreeRetGo.vo itree_ret_go.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_ret_go.t.exe itree_ret_go.t.cpp itree_ret_go.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_ret_go.t.exe)
+ (action (run ./itree_ret_go.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets runtime_block_invariants.t.exe)
+ (deps RuntimeBlockInvariants.vo runtime_block_invariants.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} runtime_block_invariants.t.exe runtime_block_invariants.t.cpp runtime_block_invariants.cpp)))
+(rule
+ (alias runtest)
+ (deps runtime_block_invariants.t.exe)
+ (action (run ./runtime_block_invariants.t.exe)))

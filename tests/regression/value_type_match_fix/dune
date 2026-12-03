@@ -1,0 +1,9 @@
+(rule
+ (targets value_type_match_fix.t.exe)
+ (deps ValueTypeMatchFix.vo value_type_match_fix.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} value_type_match_fix.t.exe value_type_match_fix.t.cpp value_type_match_fix.cpp)))
+(rule
+ (alias runtest)
+ (deps value_type_match_fix.t.exe)
+ (action (run ./value_type_match_fix.t.exe)))

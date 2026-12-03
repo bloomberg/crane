@@ -1,0 +1,9 @@
+(rule
+ (targets escape_collision.t.exe)
+ (deps EscapeCollision.vo escape_collision.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} escape_collision.t.exe escape_collision.t.cpp escape_collision.cpp)))
+(rule
+ (alias runtest)
+ (deps escape_collision.t.exe)
+ (action (run ./escape_collision.t.exe)))

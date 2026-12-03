@@ -1,0 +1,9 @@
+(rule
+ (targets captured_record_copied_per_event.t.exe)
+ (deps CapturedRecordCopiedPerEvent.vo captured_record_copied_per_event.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} captured_record_copied_per_event.t.exe captured_record_copied_per_event.t.cpp captured_record_copied_per_event.cpp)))
+(rule
+ (alias runtest)
+ (deps captured_record_copied_per_event.t.exe)
+ (action (run ./captured_record_copied_per_event.t.exe)))

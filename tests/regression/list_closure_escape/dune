@@ -1,0 +1,9 @@
+(rule
+ (targets list_closure_escape.t.exe)
+ (deps ListClosureEscape.vo list_closure_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_closure_escape.t.exe list_closure_escape.t.cpp list_closure_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps list_closure_escape.t.exe)
+ (action (run ./list_closure_escape.t.exe)))

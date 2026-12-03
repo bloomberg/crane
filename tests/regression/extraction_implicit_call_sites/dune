@@ -1,0 +1,9 @@
+(rule
+ (targets extraction_implicit_call_sites.t.exe)
+ (deps ExtractionImplicitCallSites.vo extraction_implicit_call_sites.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} extraction_implicit_call_sites.t.exe extraction_implicit_call_sites.t.cpp extraction_implicit_call_sites.cpp)))
+(rule
+ (alias runtest)
+ (deps extraction_implicit_call_sites.t.exe)
+ (action (run ./extraction_implicit_call_sites.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets dep_match_unit_bool_idx.t.exe)
+ (deps DepMatchUnitBoolIdx.vo dep_match_unit_bool_idx.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dep_match_unit_bool_idx.t.exe dep_match_unit_bool_idx.t.cpp dep_match_unit_bool_idx.cpp)))
+(rule
+ (alias runtest)
+ (deps dep_match_unit_bool_idx.t.exe)
+ (action (run ./dep_match_unit_bool_idx.t.exe)))

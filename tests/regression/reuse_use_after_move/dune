@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_use_after_move.t.exe)
+ (deps ReuseUseAfterMove.vo reuse_use_after_move.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_use_after_move.t.exe reuse_use_after_move.t.cpp reuse_use_after_move.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_use_after_move.t.exe)
+ (action (run ./reuse_use_after_move.t.exe)))

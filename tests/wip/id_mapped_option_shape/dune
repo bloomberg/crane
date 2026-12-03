@@ -1,0 +1,9 @@
+(rule
+ (targets id_mapped_option_shape.t.exe)
+ (deps IdMappedOptionShape.vo id_mapped_option_shape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} id_mapped_option_shape.t.exe id_mapped_option_shape.t.cpp id_mapped_option_shape.cpp)))
+(rule
+ (alias runtest)
+ (deps id_mapped_option_shape.t.exe)
+ (action (run ./id_mapped_option_shape.t.exe)))

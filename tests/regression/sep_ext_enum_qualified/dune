@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_enum_qualified.t.exe)
+ (deps SepExtEnumQualified.vo sep_ext_enum_qualified.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_enum_qualified.t.exe sep_ext_enum_qualified.t.cpp SepExtEnumQualified.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_enum_qualified.t.exe)
+ (action (run ./sep_ext_enum_qualified.t.exe)))

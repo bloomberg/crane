@@ -1,0 +1,9 @@
+(rule
+ (targets fix_partial_app_escape.t.exe)
+ (deps FixPartialAppEscape.vo fix_partial_app_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_partial_app_escape.t.exe fix_partial_app_escape.t.cpp fix_partial_app_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_partial_app_escape.t.exe)
+ (action (run ./fix_partial_app_escape.t.exe)))

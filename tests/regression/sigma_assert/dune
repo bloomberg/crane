@@ -1,0 +1,9 @@
+(rule
+ (targets sigma_assert.t.exe)
+ (deps SigmaAssert.vo sigma_assert.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sigma_assert.t.exe sigma_assert.t.cpp sigma_assert.cpp)))
+(rule
+ (alias runtest)
+ (deps sigma_assert.t.exe)
+ (action (run ./sigma_assert.t.exe)))

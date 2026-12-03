@@ -1,0 +1,9 @@
+(rule
+ (targets case_insensitive_eponymy.t.exe)
+ (deps CFG.vo case_insensitive_eponymy.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} case_insensitive_eponymy.t.exe case_insensitive_eponymy.t.cpp case_insensitive_eponymy.cpp)))
+(rule
+ (alias runtest)
+ (deps case_insensitive_eponymy.t.exe)
+ (action (run ./case_insensitive_eponymy.t.exe)))

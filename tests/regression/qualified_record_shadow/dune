@@ -1,0 +1,9 @@
+(rule
+ (targets qualified_record_shadow.t.exe)
+ (deps QualifiedRecordShadow.vo qualified_record_shadow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} qualified_record_shadow.t.exe qualified_record_shadow.t.cpp qualified_record_shadow.cpp)))
+(rule
+ (alias runtest)
+ (deps qualified_record_shadow.t.exe)
+ (action (run ./qualified_record_shadow.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets match_fallback_nat.t.exe)
+ (deps MatchFallbackNat.vo match_fallback_nat.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} match_fallback_nat.t.exe match_fallback_nat.t.cpp match_fallback_nat.cpp)))
+(rule
+ (alias runtest)
+ (deps match_fallback_nat.t.exe)
+ (action (run ./match_fallback_nat.t.exe)))

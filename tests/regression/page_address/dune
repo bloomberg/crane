@@ -1,0 +1,9 @@
+(rule
+ (targets page_address.t.exe)
+ (deps PageAddress.vo page_address.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} page_address.t.exe page_address.t.cpp page_address.cpp)))
+(rule
+ (alias runtest)
+ (deps page_address.t.exe)
+ (action (run ./page_address.t.exe)))

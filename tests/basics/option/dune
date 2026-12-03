@@ -1,0 +1,9 @@
+(rule
+ (targets option.t.exe)
+ (deps Option.vo option.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} option.t.exe option.t.cpp option.cpp)))
+(rule
+ (alias runtest)
+ (deps option.t.exe)
+ (action (run ./option.t.exe)))

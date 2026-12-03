@@ -1,0 +1,9 @@
+(rule
+ (targets record_apply.t.exe)
+ (deps RecordApply.vo record_apply.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_apply.t.exe record_apply.t.cpp record_apply.cpp)))
+(rule
+ (alias runtest)
+ (deps record_apply.t.exe)
+ (action (run ./record_apply.t.exe)))

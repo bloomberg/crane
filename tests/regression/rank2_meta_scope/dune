@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_meta_scope.t.exe)
+ (deps Rank2MetaScope.vo rank2_meta_scope.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_meta_scope.t.exe rank2_meta_scope.t.cpp rank2_meta_scope.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_meta_scope.t.exe)
+ (action (run ./rank2_meta_scope.t.exe)))

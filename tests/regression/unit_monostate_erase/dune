@@ -1,0 +1,9 @@
+(rule
+ (targets unit_monostate_erase.t.exe)
+ (deps UnitMonostateErase.vo unit_monostate_erase.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unit_monostate_erase.t.exe unit_monostate_erase.t.cpp unit_monostate_erase.cpp)))
+(rule
+ (alias runtest)
+ (deps unit_monostate_erase.t.exe)
+ (action (run ./unit_monostate_erase.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets ram_write.t.exe)
+ (deps RamWrite.vo ram_write.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ram_write.t.exe ram_write.t.cpp ram_write.cpp)))
+(rule
+ (alias runtest)
+ (deps ram_write.t.exe)
+ (action (run ./ram_write.t.exe)))

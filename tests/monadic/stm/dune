@@ -1,0 +1,9 @@
+(rule
+ (targets stm.t.exe)
+ (deps STMTest.vo stm.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} stm.t.exe stm.t.cpp stm.cpp)))
+(rule
+ (alias runtest)
+ (deps stm.t.exe)
+ (action (run ./stm.t.exe)))

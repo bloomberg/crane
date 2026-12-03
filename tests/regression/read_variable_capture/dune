@@ -1,0 +1,9 @@
+(rule
+ (targets read_variable_capture.t.exe)
+ (deps ReadVariableCapture.vo read_variable_capture.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} read_variable_capture.t.exe read_variable_capture.t.cpp read_variable_capture.cpp)))
+(rule
+ (alias runtest)
+ (deps read_variable_capture.t.exe)
+ (action (run ./read_variable_capture.t.exe)))

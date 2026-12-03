@@ -1,0 +1,9 @@
+(rule
+ (targets let_shadows_match_binder.t.exe)
+ (deps LetShadowsMatchBinder.vo let_shadows_match_binder.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_shadows_match_binder.t.exe let_shadows_match_binder.t.cpp let_shadows_match_binder.cpp)))
+(rule
+ (alias runtest)
+ (deps let_shadows_match_binder.t.exe)
+ (action (run ./let_shadows_match_binder.t.exe)))

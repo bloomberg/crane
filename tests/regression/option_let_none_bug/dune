@@ -1,0 +1,9 @@
+(rule
+ (targets option_let_none_bug.t.exe)
+ (deps OptionLetNoneBug.vo option_let_none_bug.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} option_let_none_bug.t.exe option_let_none_bug.t.cpp option_let_none_bug.cpp)))
+(rule
+ (alias runtest)
+ (deps option_let_none_bug.t.exe)
+ (action (run ./option_let_none_bug.t.exe)))

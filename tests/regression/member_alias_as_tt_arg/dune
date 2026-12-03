@@ -1,0 +1,9 @@
+(rule
+ (targets member_alias_as_tt_arg.t.exe)
+ (deps MemberAliasAsTtArg.vo member_alias_as_tt_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} member_alias_as_tt_arg.t.exe member_alias_as_tt_arg.t.cpp member_alias_as_tt_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps member_alias_as_tt_arg.t.exe)
+ (action (run ./member_alias_as_tt_arg.t.exe)))

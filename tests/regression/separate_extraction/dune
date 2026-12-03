@@ -1,0 +1,9 @@
+(rule
+ (targets separate_extraction.t.exe)
+ (deps SeparateExtraction.vo separate_extraction.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} separate_extraction.t.exe separate_extraction.t.cpp SeparateExtraction.cpp)))
+(rule
+ (alias runtest)
+ (deps separate_extraction.t.exe)
+ (action (run ./separate_extraction.t.exe)))

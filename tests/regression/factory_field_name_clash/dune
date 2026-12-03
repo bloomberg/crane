@@ -1,0 +1,9 @@
+(rule
+ (targets factory_field_name_clash.t.exe)
+ (deps FactoryFieldNameClash.vo factory_field_name_clash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} factory_field_name_clash.t.exe factory_field_name_clash.t.cpp factory_field_name_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps factory_field_name_clash.t.exe)
+ (action (run ./factory_field_name_clash.t.exe)))

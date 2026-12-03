@@ -1,0 +1,9 @@
+(rule
+ (targets fibst_cofix_repro.t.exe)
+ (deps FibstCofixRepro.vo fibst_cofix_repro.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fibst_cofix_repro.t.exe fibst_cofix_repro.t.cpp fibst_cofix_repro.cpp)))
+(rule
+ (alias runtest)
+ (deps fibst_cofix_repro.t.exe)
+ (action (run ./fibst_cofix_repro.t.exe)))

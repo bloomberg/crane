@@ -1,0 +1,9 @@
+(rule
+ (targets prom_ops.t.exe)
+ (deps PromOps.vo prom_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prom_ops.t.exe prom_ops.t.cpp prom_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps prom_ops.t.exe)
+ (action (run ./prom_ops.t.exe)))

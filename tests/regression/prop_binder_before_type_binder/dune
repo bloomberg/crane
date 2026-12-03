@@ -1,0 +1,9 @@
+(rule
+ (targets prop_binder_before_type_binder.t.exe)
+ (deps PropBinderBeforeTypeBinder.vo prop_binder_before_type_binder.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prop_binder_before_type_binder.t.exe prop_binder_before_type_binder.t.cpp prop_binder_before_type_binder.cpp)))
+(rule
+ (alias runtest)
+ (deps prop_binder_before_type_binder.t.exe)
+ (action (run ./prop_binder_before_type_binder.t.exe)))

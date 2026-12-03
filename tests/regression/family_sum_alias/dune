@@ -1,0 +1,9 @@
+(rule
+ (targets family_sum_alias.t.exe)
+ (deps FamilySumAlias.vo family_sum_alias.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} family_sum_alias.t.exe family_sum_alias.t.cpp family_sum_alias.cpp)))
+(rule
+ (alias runtest)
+ (deps family_sum_alias.t.exe)
+ (action (run ./family_sum_alias.t.exe)))

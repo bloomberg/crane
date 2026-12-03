@@ -1,0 +1,10 @@
+(rule
+ (targets thread_handle_semantics.t.exe)
+ (deps ThreadHandleSemantics.vo thread_handle_semantics.t.cpp (source_tree .))
+ (action
+  (setenv CRANE_CPP_SANITIZE address
+   (run %{project_root}/scripts/compile-std.sh %{project_root} thread_handle_semantics.t.exe thread_handle_semantics.t.cpp thread_handle_semantics.cpp))))
+(rule
+ (alias runtest)
+ (deps thread_handle_semantics.t.exe)
+ (action (run ./thread_handle_semantics.t.exe)))

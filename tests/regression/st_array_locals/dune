@@ -1,0 +1,9 @@
+(rule
+ (targets st_array_locals.t.exe)
+ (deps STArrayLocals.vo st_array_locals.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_array_locals.t.exe st_array_locals.t.cpp st_array_locals.cpp)))
+(rule
+ (alias runtest)
+ (deps st_array_locals.t.exe)
+ (action (run ./st_array_locals.t.exe)))

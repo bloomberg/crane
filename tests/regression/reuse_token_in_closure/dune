@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_token_in_closure.t.exe)
+ (deps ReuseTokenInClosure.vo reuse_token_in_closure.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_token_in_closure.t.exe reuse_token_in_closure.t.cpp reuse_token_in_closure.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_token_in_closure.t.exe)
+ (action (run ./reuse_token_in_closure.t.exe)))

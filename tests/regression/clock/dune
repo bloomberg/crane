@@ -1,0 +1,9 @@
+(rule
+ (targets clock.t.exe)
+ (deps Clock.vo clock.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} clock.t.exe clock.t.cpp clock.cpp)))
+(rule
+ (alias runtest)
+ (deps clock.t.exe)
+ (action (run ./clock.t.exe)))

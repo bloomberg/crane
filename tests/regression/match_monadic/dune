@@ -1,0 +1,9 @@
+(rule
+ (targets match_monadic.t.exe)
+ (deps MatchMonadic.vo match_monadic.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} match_monadic.t.exe match_monadic.t.cpp match_monadic.cpp)))
+(rule
+ (alias runtest)
+ (deps match_monadic.t.exe)
+ (action (run ./match_monadic.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets ctor_arg_move_alias.t.exe)
+ (deps CtorArgMoveAlias.vo ctor_arg_move_alias.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ctor_arg_move_alias.t.exe ctor_arg_move_alias.t.cpp ctor_arg_move_alias.cpp)))
+(rule
+ (alias runtest)
+ (deps ctor_arg_move_alias.t.exe)
+ (action (run ./ctor_arg_move_alias.t.exe)))

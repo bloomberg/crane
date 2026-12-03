@@ -1,0 +1,9 @@
+(rule
+ (targets bool_dec_std.t.exe)
+ (deps BoolDecStd.vo bool_dec_std.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bool_dec_std.t.exe bool_dec_std.t.cpp bool_dec_std.cpp)))
+(rule
+ (alias runtest)
+ (deps bool_dec_std.t.exe)
+ (action (run ./bool_dec_std.t.exe)))

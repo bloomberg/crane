@@ -1,0 +1,9 @@
+(rule
+ (targets handler_lambda_targ_undeclared.t.exe)
+ (deps HandlerLambdaTargUndeclared.vo handler_lambda_targ_undeclared.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} handler_lambda_targ_undeclared.t.exe handler_lambda_targ_undeclared.t.cpp handler_lambda_targ_undeclared.cpp)))
+(rule
+ (alias runtest)
+ (deps handler_lambda_targ_undeclared.t.exe)
+ (action (run ./handler_lambda_targ_undeclared.t.exe)))

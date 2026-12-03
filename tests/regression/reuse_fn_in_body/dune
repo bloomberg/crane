@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_fn_in_body.t.exe)
+ (deps ReuseFnInBody.vo reuse_fn_in_body.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_fn_in_body.t.exe reuse_fn_in_body.t.cpp reuse_fn_in_body.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_fn_in_body.t.exe)
+ (action (run ./reuse_fn_in_body.t.exe)))

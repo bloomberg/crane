@@ -1,0 +1,9 @@
+(rule
+ (targets monad_class_type_constructor.t.exe)
+ (deps MonadClassTypeConstructor.vo monad_class_type_constructor.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monad_class_type_constructor.t.exe monad_class_type_constructor.t.cpp monad_class_type_constructor.cpp)))
+(rule
+ (alias runtest)
+ (deps monad_class_type_constructor.t.exe)
+ (action (run ./monad_class_type_constructor.t.exe)))

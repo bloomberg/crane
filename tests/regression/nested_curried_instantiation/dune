@@ -1,0 +1,9 @@
+(rule
+ (targets nested_curried_instantiation.t.exe)
+ (deps NestedCurriedInstantiation.vo nested_curried_instantiation.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_curried_instantiation.t.exe nested_curried_instantiation.t.cpp nested_curried_instantiation.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_curried_instantiation.t.exe)
+ (action (run ./nested_curried_instantiation.t.exe)))

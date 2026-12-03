@@ -1,0 +1,9 @@
+(rule
+ (targets reduced_call_closed_base_case.t.exe)
+ (deps ReducedCallClosedBaseCase.vo reduced_call_closed_base_case.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reduced_call_closed_base_case.t.exe reduced_call_closed_base_case.t.cpp reduced_call_closed_base_case.cpp)))
+(rule
+ (alias runtest)
+ (deps reduced_call_closed_base_case.t.exe)
+ (action (run ./reduced_call_closed_base_case.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets dropped_binder_in_instance_method.t.exe)
+ (deps DroppedBinderInInstanceMethod.vo dropped_binder_in_instance_method.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dropped_binder_in_instance_method.t.exe dropped_binder_in_instance_method.t.cpp dropped_binder_in_instance_method.cpp)))
+(rule
+ (alias runtest)
+ (deps dropped_binder_in_instance_method.t.exe)
+ (action (run ./dropped_binder_in_instance_method.t.exe)))

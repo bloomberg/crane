@@ -1,0 +1,9 @@
+(rule
+ (targets hkt_instance_arg_order.t.exe)
+ (deps HktInstanceArgOrder.vo hkt_instance_arg_order.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} hkt_instance_arg_order.t.exe hkt_instance_arg_order.t.cpp hkt_instance_arg_order.cpp)))
+(rule
+ (alias runtest)
+ (deps hkt_instance_arg_order.t.exe)
+ (action (run ./hkt_instance_arg_order.t.exe)))

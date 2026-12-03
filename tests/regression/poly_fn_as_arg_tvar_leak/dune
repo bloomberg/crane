@@ -1,0 +1,9 @@
+(rule
+ (targets poly_fn_as_arg_tvar_leak.t.exe)
+ (deps PolyFnAsArgTvarLeak.vo poly_fn_as_arg_tvar_leak.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} poly_fn_as_arg_tvar_leak.t.exe poly_fn_as_arg_tvar_leak.t.cpp poly_fn_as_arg_tvar_leak.cpp)))
+(rule
+ (alias runtest)
+ (deps poly_fn_as_arg_tvar_leak.t.exe)
+ (action (run ./poly_fn_as_arg_tvar_leak.t.exe)))

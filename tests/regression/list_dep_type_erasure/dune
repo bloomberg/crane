@@ -1,0 +1,9 @@
+(rule
+ (targets list_dep_type_erasure.t.exe)
+ (deps ListDepTypeErasure.vo list_dep_type_erasure.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_dep_type_erasure.t.exe list_dep_type_erasure.t.cpp list_dep_type_erasure.cpp)))
+(rule
+ (alias runtest)
+ (deps list_dep_type_erasure.t.exe)
+ (action (run ./list_dep_type_erasure.t.exe)))

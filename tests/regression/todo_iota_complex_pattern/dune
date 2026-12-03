@@ -1,0 +1,9 @@
+(rule
+ (targets todo_iota_complex_pattern.t.exe)
+ (deps TodoIotaComplexPattern.vo todo_iota_complex_pattern.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} todo_iota_complex_pattern.t.exe todo_iota_complex_pattern.t.cpp todo_iota_complex_pattern.cpp)))
+(rule
+ (alias runtest)
+ (deps todo_iota_complex_pattern.t.exe)
+ (action (run ./todo_iota_complex_pattern.t.exe)))

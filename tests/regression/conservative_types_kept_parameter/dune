@@ -1,0 +1,9 @@
+(rule
+ (targets conservative_types_kept_parameter.t.exe)
+ (deps ConservativeTypesKeptParameter.vo conservative_types_kept_parameter.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} conservative_types_kept_parameter.t.exe conservative_types_kept_parameter.t.cpp conservative_types_kept_parameter.cpp)))
+(rule
+ (alias runtest)
+ (deps conservative_types_kept_parameter.t.exe)
+ (action (run ./conservative_types_kept_parameter.t.exe)))

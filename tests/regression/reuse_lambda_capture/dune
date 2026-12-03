@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_lambda_capture.t.exe)
+ (deps ReuseLambdaCapture.vo reuse_lambda_capture.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_lambda_capture.t.exe reuse_lambda_capture.t.cpp reuse_lambda_capture.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_lambda_capture.t.exe)
+ (action (run ./reuse_lambda_capture.t.exe)))

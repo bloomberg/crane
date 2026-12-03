@@ -1,0 +1,9 @@
+(rule
+ (targets effect_nested_io.t.exe)
+ (deps EffectNestedIo.vo effect_nested_io.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_nested_io.t.exe effect_nested_io.t.cpp effect_nested_io.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_nested_io.t.exe)
+ (action (run ./effect_nested_io.t.exe)))

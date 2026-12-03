@@ -1,0 +1,9 @@
+(rule
+ (targets class_as_value_arg.t.exe)
+ (deps ClassAsValueArg.vo class_as_value_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} class_as_value_arg.t.exe class_as_value_arg.t.cpp class_as_value_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps class_as_value_arg.t.exe)
+ (action (run ./class_as_value_arg.t.exe)))

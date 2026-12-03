@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_variant_self_assign.t.exe)
+ (deps LoopifyVariantSelfAssign.vo loopify_variant_self_assign.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_variant_self_assign.t.exe loopify_variant_self_assign.t.cpp loopify_variant_self_assign.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_variant_self_assign.t.exe)
+ (action (run ./loopify_variant_self_assign.t.exe)))

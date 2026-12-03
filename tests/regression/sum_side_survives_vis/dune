@@ -1,0 +1,9 @@
+(rule
+ (targets sum_side_survives_vis.t.exe)
+ (deps SumSideSurvivesVis.vo sum_side_survives_vis.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sum_side_survives_vis.t.exe sum_side_survives_vis.t.cpp sum_side_survives_vis.cpp)))
+(rule
+ (alias runtest)
+ (deps sum_side_survives_vis.t.exe)
+ (action (run ./sum_side_survives_vis.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets typed_mapping_operations.t.exe)
+ (deps TypedMappingOperations.vo typed_mapping_operations.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_operations.t.exe typed_mapping_operations.t.cpp typed_mapping_operations.cpp)))
+(rule
+ (alias runtest)
+ (deps typed_mapping_operations.t.exe)
+ (action (run ./typed_mapping_operations.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets tfunctor_record_option_field.t.exe)
+ (deps TfunctorRecordOptionField.vo tfunctor_record_option_field.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tfunctor_record_option_field.t.exe tfunctor_record_option_field.t.cpp tfunctor_record_option_field.cpp)))
+(rule
+ (alias runtest)
+ (deps tfunctor_record_option_field.t.exe)
+ (action (run ./tfunctor_record_option_field.t.exe)))

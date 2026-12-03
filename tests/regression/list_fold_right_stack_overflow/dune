@@ -1,0 +1,9 @@
+(rule
+ (targets list_fold_right_stack_overflow.t.exe)
+ (deps ListFoldRightStackOverflow.vo list_fold_right_stack_overflow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_fold_right_stack_overflow.t.exe list_fold_right_stack_overflow.t.cpp list_fold_right_stack_overflow.cpp)))
+(rule
+ (alias runtest)
+ (deps list_fold_right_stack_overflow.t.exe)
+ (action (run ./list_fold_right_stack_overflow.t.exe)))

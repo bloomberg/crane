@@ -1,0 +1,9 @@
+(rule
+ (targets timing_preserves_wf_simple.t.exe)
+ (deps TimingPreservesWfSimple.vo timing_preserves_wf_simple.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} timing_preserves_wf_simple.t.exe timing_preserves_wf_simple.t.cpp timing_preserves_wf_simple.cpp)))
+(rule
+ (alias runtest)
+ (deps timing_preserves_wf_simple.t.exe)
+ (action (run ./timing_preserves_wf_simple.t.exe)))

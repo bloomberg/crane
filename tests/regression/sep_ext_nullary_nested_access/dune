@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_nullary_nested_access.t.exe)
+ (deps SepExtNullaryNestedAccess.vo sep_ext_nullary_nested_access.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_nullary_nested_access.t.exe sep_ext_nullary_nested_access.t.cpp SepExtNullaryNestedAccess.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_nullary_nested_access.t.exe)
+ (action (run ./sep_ext_nullary_nested_access.t.exe)))

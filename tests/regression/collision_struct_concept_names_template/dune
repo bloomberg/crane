@@ -1,0 +1,9 @@
+(rule
+ (targets collision_struct_concept_names_template.t.exe)
+ (deps CollisionStructConceptNamesTemplate.vo collision_struct_concept_names_template.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} collision_struct_concept_names_template.t.exe collision_struct_concept_names_template.t.cpp collision_struct_concept_names_template.cpp)))
+(rule
+ (alias runtest)
+ (deps collision_struct_concept_names_template.t.exe)
+ (action (run ./collision_struct_concept_names_template.t.exe)))

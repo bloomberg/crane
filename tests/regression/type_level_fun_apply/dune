@@ -1,0 +1,9 @@
+(rule
+ (targets type_level_fun_apply.t.exe)
+ (deps TypeLevelFunApply.vo type_level_fun_apply.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} type_level_fun_apply.t.exe type_level_fun_apply.t.cpp type_level_fun_apply.cpp)))
+(rule
+ (alias runtest)
+ (deps type_level_fun_apply.t.exe)
+ (action (run ./type_level_fun_apply.t.exe)))

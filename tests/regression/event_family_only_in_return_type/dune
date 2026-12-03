@@ -1,0 +1,9 @@
+(rule
+ (targets event_family_only_in_return_type.t.exe)
+ (deps EventFamilyOnlyInReturnType.vo event_family_only_in_return_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} event_family_only_in_return_type.t.exe event_family_only_in_return_type.t.cpp event_family_only_in_return_type.cpp)))
+(rule
+ (alias runtest)
+ (deps event_family_only_in_return_type.t.exe)
+ (action (run ./event_family_only_in_return_type.t.exe)))

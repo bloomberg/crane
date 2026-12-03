@@ -1,0 +1,9 @@
+(rule
+ (targets switch_default_reads_binding.t.exe)
+ (deps SwitchDefaultReadsBinding.vo switch_default_reads_binding.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} switch_default_reads_binding.t.exe switch_default_reads_binding.t.cpp switch_default_reads_binding.cpp)))
+(rule
+ (alias runtest)
+ (deps switch_default_reads_binding.t.exe)
+ (action (run ./switch_default_reads_binding.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets qualified_shadow_ascii.t.exe)
+ (deps QualifiedShadowAscii.vo qualified_shadow_ascii.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} qualified_shadow_ascii.t.exe qualified_shadow_ascii.t.cpp qualified_shadow_ascii.cpp)))
+(rule
+ (alias runtest)
+ (deps qualified_shadow_ascii.t.exe)
+ (action (run ./qualified_shadow_ascii.t.exe)))

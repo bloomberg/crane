@@ -1,0 +1,9 @@
+(rule
+ (targets cofix_nested_eponymous_undefined.t.exe)
+ (deps CofixNestedEponymousUndefined.vo cofix_nested_eponymous_undefined.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} cofix_nested_eponymous_undefined.t.exe cofix_nested_eponymous_undefined.t.cpp cofix_nested_eponymous_undefined.cpp)))
+(rule
+ (alias runtest)
+ (deps cofix_nested_eponymous_undefined.t.exe)
+ (action (run ./cofix_nested_eponymous_undefined.t.exe)))

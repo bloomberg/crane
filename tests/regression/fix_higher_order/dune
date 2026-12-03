@@ -1,0 +1,9 @@
+(rule
+ (targets fix_higher_order.t.exe)
+ (deps FixHigherOrder.vo fix_higher_order.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_higher_order.t.exe fix_higher_order.t.cpp fix_higher_order.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_higher_order.t.exe)
+ (action (run ./fix_higher_order.t.exe)))

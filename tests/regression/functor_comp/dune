@@ -1,0 +1,9 @@
+(rule
+ (targets functor_comp.t.exe)
+ (deps FunctorComp.vo functor_comp.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} functor_comp.t.exe functor_comp.t.cpp functor_comp.cpp)))
+(rule
+ (alias runtest)
+ (deps functor_comp.t.exe)
+ (action (run ./functor_comp.t.exe)))

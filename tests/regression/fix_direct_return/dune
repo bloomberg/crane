@@ -1,0 +1,9 @@
+(rule
+ (targets fix_direct_return.t.exe)
+ (deps FixDirectReturn.vo fix_direct_return.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_direct_return.t.exe fix_direct_return.t.cpp fix_direct_return.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_direct_return.t.exe)
+ (action (run ./fix_direct_return.t.exe)))

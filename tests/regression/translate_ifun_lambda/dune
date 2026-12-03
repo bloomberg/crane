@@ -1,0 +1,9 @@
+(rule
+ (targets translate_ifun_lambda.t.exe)
+ (deps TranslateIfunLambda.vo translate_ifun_lambda.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} translate_ifun_lambda.t.exe translate_ifun_lambda.t.cpp translate_ifun_lambda.cpp)))
+(rule
+ (alias runtest)
+ (deps translate_ifun_lambda.t.exe)
+ (action (run ./translate_ifun_lambda.t.exe)))

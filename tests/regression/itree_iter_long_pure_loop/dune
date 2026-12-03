@@ -1,0 +1,9 @@
+(rule
+ (targets itree_iter_long_pure_loop.t.exe)
+ (deps ItreeIterLongPureLoop.vo itree_iter_long_pure_loop.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_iter_long_pure_loop.t.exe itree_iter_long_pure_loop.t.cpp itree_iter_long_pure_loop.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_iter_long_pure_loop.t.exe)
+ (action (run ./itree_iter_long_pure_loop.t.exe)))

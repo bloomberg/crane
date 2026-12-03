@@ -1,0 +1,9 @@
+(rule
+ (targets mutual_fix_escape.t.exe)
+ (deps MutualFixEscape.vo mutual_fix_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_fix_escape.t.exe mutual_fix_escape.t.cpp mutual_fix_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps mutual_fix_escape.t.exe)
+ (action (run ./mutual_fix_escape.t.exe)))

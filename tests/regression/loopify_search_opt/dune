@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_search_opt.t.exe)
+ (deps LoopifySearchOpt.vo loopify_search_opt.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_search_opt.t.exe loopify_search_opt.t.cpp loopify_search_opt.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_search_opt.t.exe)
+ (action (run ./loopify_search_opt.t.exe)))

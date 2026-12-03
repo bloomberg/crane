@@ -1,0 +1,9 @@
+(rule
+ (targets stdlib_byte.t.exe)
+ (deps StdlibByte.vo stdlib_byte.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} stdlib_byte.t.exe stdlib_byte.t.cpp stdlib_byte.cpp)))
+(rule
+ (alias runtest)
+ (deps stdlib_byte.t.exe)
+ (action (run ./stdlib_byte.t.exe)))

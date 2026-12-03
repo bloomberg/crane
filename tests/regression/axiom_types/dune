@@ -1,0 +1,9 @@
+(rule
+ (targets axiom_types.t.exe)
+ (deps AxiomTypes.vo axiom_types.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} axiom_types.t.exe axiom_types.t.cpp axiom_types.cpp)))
+(rule
+ (alias runtest)
+ (deps axiom_types.t.exe)
+ (action (run ./axiom_types.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets bcd_digit_upper_bound.t.exe)
+ (deps BcdDigitUpperBound.vo bcd_digit_upper_bound.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bcd_digit_upper_bound.t.exe bcd_digit_upper_bound.t.cpp bcd_digit_upper_bound.cpp)))
+(rule
+ (alias runtest)
+ (deps bcd_digit_upper_bound.t.exe)
+ (action (run ./bcd_digit_upper_bound.t.exe)))

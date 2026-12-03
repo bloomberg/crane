@@ -1,0 +1,9 @@
+(rule
+ (targets set_cur_bank_modulo.t.exe)
+ (deps SetCurBankModulo.vo set_cur_bank_modulo.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} set_cur_bank_modulo.t.exe set_cur_bank_modulo.t.cpp set_cur_bank_modulo.cpp)))
+(rule
+ (alias runtest)
+ (deps set_cur_bank_modulo.t.exe)
+ (action (run ./set_cur_bank_modulo.t.exe)))

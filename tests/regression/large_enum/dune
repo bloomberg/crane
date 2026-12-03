@@ -1,0 +1,9 @@
+(rule
+ (targets large_enum.t.exe)
+ (deps LargeEnum.vo large_enum.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} large_enum.t.exe large_enum.t.cpp large_enum.cpp)))
+(rule
+ (alias runtest)
+ (deps large_enum.t.exe)
+ (action (run ./large_enum.t.exe)))

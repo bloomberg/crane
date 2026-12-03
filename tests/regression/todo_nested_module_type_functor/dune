@@ -1,0 +1,9 @@
+(rule
+ (targets todo_nested_module_type_functor.t.exe)
+ (deps TodoNestedModuleTypeFunctor.vo todo_nested_module_type_functor.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} todo_nested_module_type_functor.t.exe todo_nested_module_type_functor.t.cpp todo_nested_module_type_functor.cpp)))
+(rule
+ (alias runtest)
+ (deps todo_nested_module_type_functor.t.exe)
+ (action (run ./todo_nested_module_type_functor.t.exe)))

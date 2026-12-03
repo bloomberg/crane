@@ -1,0 +1,9 @@
+(rule
+ (targets local_cofix_without_parameters.t.exe)
+ (deps LocalCofixWithoutParameters.vo local_cofix_without_parameters.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_cofix_without_parameters.t.exe local_cofix_without_parameters.t.cpp local_cofix_without_parameters.cpp)))
+(rule
+ (alias runtest)
+ (deps local_cofix_without_parameters.t.exe)
+ (action (run ./local_cofix_without_parameters.t.exe)))

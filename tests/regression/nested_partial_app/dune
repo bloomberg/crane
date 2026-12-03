@@ -1,0 +1,9 @@
+(rule
+ (targets nested_partial_app.t.exe)
+ (deps NestedPartialApp.vo nested_partial_app.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_partial_app.t.exe nested_partial_app.t.cpp nested_partial_app.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_partial_app.t.exe)
+ (action (run ./nested_partial_app.t.exe)))

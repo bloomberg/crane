@@ -1,0 +1,9 @@
+(rule
+ (targets cross_file_module_ref.t.exe)
+ (deps Lib.vo cross_file_module_ref.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} cross_file_module_ref.t.exe cross_file_module_ref.t.cpp cross_file_module_ref.cpp)))
+(rule
+ (alias runtest)
+ (deps cross_file_module_ref.t.exe)
+ (action (run ./cross_file_module_ref.t.exe)))

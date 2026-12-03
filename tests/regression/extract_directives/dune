@@ -1,0 +1,9 @@
+(rule
+ (targets extract_directives.t.exe)
+ (deps ExtractDirectives.vo extract_directives.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} extract_directives.t.exe extract_directives.t.cpp extract_directives.cpp)))
+(rule
+ (alias runtest)
+ (deps extract_directives.t.exe)
+ (action (run ./extract_directives.t.exe)))

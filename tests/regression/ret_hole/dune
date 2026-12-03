@@ -1,0 +1,9 @@
+(rule
+ (targets ret_hole.t.exe)
+ (deps RetHole.vo ret_hole.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ret_hole.t.exe ret_hole.t.cpp ret_hole.cpp)))
+(rule
+ (alias runtest)
+ (deps ret_hole.t.exe)
+ (action (run ./ret_hole.t.exe)))

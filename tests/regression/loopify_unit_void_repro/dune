@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_unit_void_repro.t.exe)
+ (deps LoopifyUnitVoidRepro.vo loopify_unit_void_repro.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_unit_void_repro.t.exe loopify_unit_void_repro.t.cpp loopify_unit_void_repro.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_unit_void_repro.t.exe)
+ (action (run ./loopify_unit_void_repro.t.exe)))

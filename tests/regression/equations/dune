@@ -1,0 +1,9 @@
+(rule
+ (targets equations.t.exe)
+ (deps Equations.vo equations.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} equations.t.exe equations.t.cpp equations.cpp)))
+(rule
+ (alias runtest)
+ (deps equations.t.exe)
+ (action (run ./equations.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets handler_loop_call_drops_instance.t.exe)
+ (deps HandlerLoopCallDropsInstance.vo handler_loop_call_drops_instance.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} handler_loop_call_drops_instance.t.exe handler_loop_call_drops_instance.t.cpp handler_loop_call_drops_instance.cpp)))
+(rule
+ (alias runtest)
+ (deps handler_loop_call_drops_instance.t.exe)
+ (action (run ./handler_loop_call_drops_instance.t.exe)))

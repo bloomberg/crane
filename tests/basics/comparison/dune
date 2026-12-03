@@ -1,0 +1,9 @@
+(rule
+ (targets comparison.t.exe)
+ (deps Comparison.vo comparison.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} comparison.t.exe comparison.t.cpp comparison.cpp)))
+(rule
+ (alias runtest)
+ (deps comparison.t.exe)
+ (action (run ./comparison.t.exe)))

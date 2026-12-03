@@ -1,0 +1,9 @@
+(rule
+ (targets fix_partial_app.t.exe)
+ (deps FixPartialApp.vo fix_partial_app.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_partial_app.t.exe fix_partial_app.t.cpp fix_partial_app.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_partial_app.t.exe)
+ (action (run ./fix_partial_app.t.exe)))

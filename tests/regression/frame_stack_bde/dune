@@ -1,0 +1,9 @@
+(rule
+ (targets frame_stack_bde.t.exe)
+ (deps FrameStackBde.vo frame_stack_bde.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-bde.sh %{project_root} frame_stack_bde.t.exe frame_stack_bde.t.cpp frame_stack_bde.cpp)))
+(rule
+ (alias runtest)
+ (deps frame_stack_bde.t.exe)
+ (action (run ./frame_stack_bde.t.exe)))

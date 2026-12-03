@@ -1,0 +1,9 @@
+(rule
+ (targets instance_chain_constraint.t.exe)
+ (deps InstanceChainConstraint.vo instance_chain_constraint.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_chain_constraint.t.exe instance_chain_constraint.t.cpp instance_chain_constraint.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_chain_constraint.t.exe)
+ (action (run ./instance_chain_constraint.t.exe)))

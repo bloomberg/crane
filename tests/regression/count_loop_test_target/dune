@@ -1,0 +1,9 @@
+(rule
+ (targets count_loop_test_target.t.exe)
+ (deps CountLoopTestTarget.vo count_loop_test_target.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} count_loop_test_target.t.exe count_loop_test_target.t.cpp count_loop_test_target.cpp)))
+(rule
+ (alias runtest)
+ (deps count_loop_test_target.t.exe)
+ (action (run ./count_loop_test_target.t.exe)))

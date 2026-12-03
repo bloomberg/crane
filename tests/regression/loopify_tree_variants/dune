@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_tree_variants.t.exe)
+ (deps LoopifyTreeVariants.vo loopify_tree_variants.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_tree_variants.t.exe loopify_tree_variants.t.cpp loopify_tree_variants.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_tree_variants.t.exe)
+ (action (run ./loopify_tree_variants.t.exe)))

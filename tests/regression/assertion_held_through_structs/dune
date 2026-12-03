@@ -1,0 +1,9 @@
+(rule
+ (targets assertion_held_through_structs.t.exe)
+ (deps AssertionHeldThroughStructs.vo assertion_held_through_structs.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} assertion_held_through_structs.t.exe assertion_held_through_structs.t.cpp assertion_held_through_structs.cpp)))
+(rule
+ (alias runtest)
+ (deps assertion_held_through_structs.t.exe)
+ (action (run ./assertion_held_through_structs.t.exe)))

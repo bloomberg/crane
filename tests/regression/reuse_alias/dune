@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_alias.t.exe)
+ (deps ReuseAlias.vo reuse_alias.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_alias.t.exe reuse_alias.t.cpp reuse_alias.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_alias.t.exe)
+ (action (run ./reuse_alias.t.exe)))

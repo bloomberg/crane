@@ -1,0 +1,9 @@
+(rule
+ (targets imported_alias_qualification.t.exe)
+ (deps AliasSource.vo imported_alias_qualification.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} imported_alias_qualification.t.exe imported_alias_qualification.t.cpp imported_alias_qualification.cpp)))
+(rule
+ (alias runtest)
+ (deps imported_alias_qualification.t.exe)
+ (action (run ./imported_alias_qualification.t.exe)))

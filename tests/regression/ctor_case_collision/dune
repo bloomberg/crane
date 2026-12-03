@@ -1,0 +1,9 @@
+(rule
+ (targets ctor_case_collision.t.exe)
+ (deps CtorCaseCollision.vo ctor_case_collision.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ctor_case_collision.t.exe ctor_case_collision.t.cpp ctor_case_collision.cpp)))
+(rule
+ (alias runtest)
+ (deps ctor_case_collision.t.exe)
+ (action (run ./ctor_case_collision.t.exe)))

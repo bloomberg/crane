@@ -1,0 +1,9 @@
+(rule
+ (targets list_self_deep_copy.t.exe)
+ (deps ListSelfDeepCopy.vo list_self_deep_copy.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_self_deep_copy.t.exe list_self_deep_copy.t.cpp list_self_deep_copy.cpp)))
+(rule
+ (alias runtest)
+ (deps list_self_deep_copy.t.exe)
+ (action (run ./list_self_deep_copy.t.exe)))

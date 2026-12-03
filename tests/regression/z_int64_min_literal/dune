@@ -1,0 +1,9 @@
+(rule
+ (targets z_int64_min_literal.t.exe)
+ (deps ZInt64MinLiteral.vo z_int64_min_literal.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} z_int64_min_literal.t.exe z_int64_min_literal.t.cpp z_int64_min_literal.cpp)))
+(rule
+ (alias runtest)
+ (deps z_int64_min_literal.t.exe)
+ (action (run ./z_int64_min_literal.t.exe)))

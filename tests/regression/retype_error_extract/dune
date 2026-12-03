@@ -1,0 +1,9 @@
+(rule
+ (targets retype_error_extract.t.exe)
+ (deps RetypeErrorExtract.vo retype_error_extract.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} retype_error_extract.t.exe retype_error_extract.t.cpp RetypeErrorExtract.cpp)))
+(rule
+ (alias runtest)
+ (deps retype_error_extract.t.exe)
+ (action (run ./retype_error_extract.t.exe)))

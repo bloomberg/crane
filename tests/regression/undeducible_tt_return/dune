@@ -1,0 +1,9 @@
+(rule
+ (targets undeducible_tt_return.t.exe)
+ (deps Handler.vo undeducible_tt_return.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} undeducible_tt_return.t.exe undeducible_tt_return.t.cpp undeducible_tt_return.cpp)))
+(rule
+ (alias runtest)
+ (deps undeducible_tt_return.t.exe)
+ (action (run ./undeducible_tt_return.t.exe)))

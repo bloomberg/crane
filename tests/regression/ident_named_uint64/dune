@@ -1,0 +1,9 @@
+(rule
+ (targets ident_named_uint64.t.exe)
+ (deps IdentNamedUint64.vo ident_named_uint64.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ident_named_uint64.t.exe ident_named_uint64.t.cpp ident_named_uint64.cpp)))
+(rule
+ (alias runtest)
+ (deps ident_named_uint64.t.exe)
+ (action (run ./ident_named_uint64.t.exe)))

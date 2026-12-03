@@ -1,0 +1,9 @@
+(rule
+ (targets nested_list_fn_slot_fit.t.exe)
+ (deps NestedListFnSlotFit.vo nested_list_fn_slot_fit.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_list_fn_slot_fit.t.exe nested_list_fn_slot_fit.t.cpp nested_list_fn_slot_fit.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_list_fn_slot_fit.t.exe)
+ (action (run ./nested_list_fn_slot_fit.t.exe)))

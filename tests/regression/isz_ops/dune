@@ -1,0 +1,9 @@
+(rule
+ (targets isz_ops.t.exe)
+ (deps IszOps.vo isz_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} isz_ops.t.exe isz_ops.t.cpp isz_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps isz_ops.t.exe)
+ (action (run ./isz_ops.t.exe)))

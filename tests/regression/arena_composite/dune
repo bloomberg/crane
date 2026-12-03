@@ -1,0 +1,9 @@
+(rule
+ (targets arena_composite.t.exe)
+ (deps ArenaComposite.vo arena_composite.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} arena_composite.t.exe arena_composite.t.cpp arena_composite.cpp)))
+(rule
+ (alias runtest)
+ (deps arena_composite.t.exe)
+ (action (run ./arena_composite.t.exe)))

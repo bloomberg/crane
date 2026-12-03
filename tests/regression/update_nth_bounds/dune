@@ -1,0 +1,9 @@
+(rule
+ (targets update_nth_bounds.t.exe)
+ (deps UpdateNthBounds.vo update_nth_bounds.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} update_nth_bounds.t.exe update_nth_bounds.t.cpp update_nth_bounds.cpp)))
+(rule
+ (alias runtest)
+ (deps update_nth_bounds.t.exe)
+ (action (run ./update_nth_bounds.t.exe)))

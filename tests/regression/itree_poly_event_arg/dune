@@ -1,0 +1,9 @@
+(rule
+ (targets itree_poly_event_arg.t.exe)
+ (deps ItreePolyEventArg.vo itree_poly_event_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_poly_event_arg.t.exe itree_poly_event_arg.t.cpp itree_poly_event_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_poly_event_arg.t.exe)
+ (action (run ./itree_poly_event_arg.t.exe)))

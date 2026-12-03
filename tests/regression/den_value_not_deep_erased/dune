@@ -1,0 +1,9 @@
+(rule
+ (targets den_value_not_deep_erased.t.exe)
+ (deps DenValueNotDeepErased.vo den_value_not_deep_erased.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} den_value_not_deep_erased.t.exe den_value_not_deep_erased.t.cpp den_value_not_deep_erased.cpp)))
+(rule
+ (alias runtest)
+ (deps den_value_not_deep_erased.t.exe)
+ (action (run ./den_value_not_deep_erased.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets lambda_binder_from_callee.t.exe)
+ (deps LambdaBinderFromCallee.vo lambda_binder_from_callee.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lambda_binder_from_callee.t.exe lambda_binder_from_callee.t.cpp lambda_binder_from_callee.cpp)))
+(rule
+ (alias runtest)
+ (deps lambda_binder_from_callee.t.exe)
+ (action (run ./lambda_binder_from_callee.t.exe)))

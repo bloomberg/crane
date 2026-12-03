@@ -1,0 +1,9 @@
+(rule
+ (targets error_ctor_type_from_enclosing_return.t.exe)
+ (deps ErrorCtorTypeFromEnclosingReturn.vo error_ctor_type_from_enclosing_return.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} error_ctor_type_from_enclosing_return.t.exe error_ctor_type_from_enclosing_return.t.cpp error_ctor_type_from_enclosing_return.cpp)))
+(rule
+ (alias runtest)
+ (deps error_ctor_type_from_enclosing_return.t.exe)
+ (action (run ./error_ctor_type_from_enclosing_return.t.exe)))

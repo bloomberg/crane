@@ -1,0 +1,9 @@
+(rule
+ (targets value_section_param_before_instance.t.exe)
+ (deps ValueSectionParamBeforeInstance.vo value_section_param_before_instance.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} value_section_param_before_instance.t.exe value_section_param_before_instance.t.cpp value_section_param_before_instance.cpp)))
+(rule
+ (alias runtest)
+ (deps value_section_param_before_instance.t.exe)
+ (action (run ./value_section_param_before_instance.t.exe)))

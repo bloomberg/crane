@@ -1,0 +1,9 @@
+(rule
+ (targets hof_param_as_value.t.exe)
+ (deps HofParamAsValue.vo hof_param_as_value.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} hof_param_as_value.t.exe hof_param_as_value.t.cpp hof_param_as_value.cpp)))
+(rule
+ (alias runtest)
+ (deps hof_param_as_value.t.exe)
+ (action (run ./hof_param_as_value.t.exe)))

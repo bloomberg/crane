@@ -1,0 +1,9 @@
+(rule
+ (targets z_div_min.t.exe)
+ (deps ZDivMin.vo z_div_min.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} z_div_min.t.exe z_div_min.t.cpp z_div_min.cpp)))
+(rule
+ (alias runtest)
+ (deps z_div_min.t.exe)
+ (action (run ./z_div_min.t.exe)))

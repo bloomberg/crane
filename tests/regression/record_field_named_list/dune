@@ -1,0 +1,9 @@
+(rule
+ (targets record_field_named_list.t.exe)
+ (deps RecordFieldNamedList.vo record_field_named_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_field_named_list.t.exe record_field_named_list.t.cpp record_field_named_list.cpp)))
+(rule
+ (alias runtest)
+ (deps record_field_named_list.t.exe)
+ (action (run ./record_field_named_list.t.exe)))

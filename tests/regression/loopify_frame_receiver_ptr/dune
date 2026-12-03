@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_frame_receiver_ptr.t.exe)
+ (deps LoopifyFrameReceiverPtr.vo loopify_frame_receiver_ptr.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_frame_receiver_ptr.t.exe loopify_frame_receiver_ptr.t.cpp loopify_frame_receiver_ptr.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_frame_receiver_ptr.t.exe)
+ (action (run ./loopify_frame_receiver_ptr.t.exe)))

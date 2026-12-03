@@ -1,0 +1,9 @@
+(rule
+ (targets valid_program_checks.t.exe)
+ (deps ValidProgramChecks.vo valid_program_checks.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} valid_program_checks.t.exe valid_program_checks.t.cpp valid_program_checks.cpp)))
+(rule
+ (alias runtest)
+ (deps valid_program_checks.t.exe)
+ (action (run ./valid_program_checks.t.exe)))

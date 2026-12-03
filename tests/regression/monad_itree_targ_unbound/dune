@@ -1,0 +1,9 @@
+(rule
+ (targets monad_itree_targ_unbound.t.exe)
+ (deps MonadItreeTargUnbound.vo monad_itree_targ_unbound.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monad_itree_targ_unbound.t.exe monad_itree_targ_unbound.t.cpp monad_itree_targ_unbound.cpp)))
+(rule
+ (alias runtest)
+ (deps monad_itree_targ_unbound.t.exe)
+ (action (run ./monad_itree_targ_unbound.t.exe)))

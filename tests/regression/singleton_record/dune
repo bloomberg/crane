@@ -1,0 +1,9 @@
+(rule
+ (targets singleton_record.t.exe)
+ (deps SingletonRecord.vo singleton_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} singleton_record.t.exe singleton_record.t.cpp singleton_record.cpp)))
+(rule
+ (alias runtest)
+ (deps singleton_record.t.exe)
+ (action (run ./singleton_record.t.exe)))

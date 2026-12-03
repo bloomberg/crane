@@ -1,0 +1,9 @@
+(rule
+ (targets class_arg_in_method.t.exe)
+ (deps ClassArgInMethod.vo class_arg_in_method.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} class_arg_in_method.t.exe class_arg_in_method.t.cpp class_arg_in_method.cpp)))
+(rule
+ (alias runtest)
+ (deps class_arg_in_method.t.exe)
+ (action (run ./class_arg_in_method.t.exe)))

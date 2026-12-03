@@ -1,0 +1,9 @@
+(rule
+ (targets function_vernac.t.exe)
+ (deps FunctionVernac.vo function_vernac.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} function_vernac.t.exe function_vernac.t.cpp function_vernac.cpp)))
+(rule
+ (alias runtest)
+ (deps function_vernac.t.exe)
+ (action (run ./function_vernac.t.exe)))

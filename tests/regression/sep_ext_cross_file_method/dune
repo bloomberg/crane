@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_cross_file_method.t.exe)
+ (deps Num.vo NumOps.vo NumDec.vo SepExtCrossFileMethod.vo sep_ext_cross_file_method.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_cross_file_method.t.exe sep_ext_cross_file_method.t.cpp Num.cpp NumOps.cpp NumDec.cpp SepExtCrossFileMethod.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_cross_file_method.t.exe)
+ (action (run ./sep_ext_cross_file_method.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets fin_operates_on_pairs.t.exe)
+ (deps FinOperatesOnPairs.vo fin_operates_on_pairs.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fin_operates_on_pairs.t.exe fin_operates_on_pairs.t.cpp fin_operates_on_pairs.cpp)))
+(rule
+ (alias runtest)
+ (deps fin_operates_on_pairs.t.exe)
+ (action (run ./fin_operates_on_pairs.t.exe)))

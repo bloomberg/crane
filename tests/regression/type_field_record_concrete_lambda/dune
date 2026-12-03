@@ -1,0 +1,9 @@
+(rule
+ (targets type_field_record_concrete_lambda.t.exe)
+ (deps TypeFieldRecordConcreteLambda.vo type_field_record_concrete_lambda.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} type_field_record_concrete_lambda.t.exe type_field_record_concrete_lambda.t.cpp type_field_record_concrete_lambda.cpp)))
+(rule
+ (alias runtest)
+ (deps type_field_record_concrete_lambda.t.exe)
+ (action (run ./type_field_record_concrete_lambda.t.exe)))

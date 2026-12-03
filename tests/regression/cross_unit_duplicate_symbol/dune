@@ -1,0 +1,9 @@
+(rule
+ (targets cross_unit_duplicate_symbol.t.exe)
+ (deps Lib.vo cross_unit_duplicate_symbol.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} cross_unit_duplicate_symbol.t.exe cross_unit_duplicate_symbol.t.cpp cross_unit_duplicate_symbol_lib.cpp cross_unit_duplicate_symbol.cpp)))
+(rule
+ (alias runtest)
+ (deps cross_unit_duplicate_symbol.t.exe)
+ (action (run ./cross_unit_duplicate_symbol.t.exe)))

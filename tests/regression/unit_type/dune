@@ -1,0 +1,9 @@
+(rule
+ (targets unit_type.t.exe)
+ (deps UnitType.vo unit_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unit_type.t.exe unit_type.t.cpp unit_type.cpp)))
+(rule
+ (alias runtest)
+ (deps unit_type.t.exe)
+ (action (run ./unit_type.t.exe)))

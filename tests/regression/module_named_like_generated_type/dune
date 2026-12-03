@@ -1,0 +1,9 @@
+(rule
+ (targets module_named_like_generated_type.t.exe)
+ (deps ModuleNamedLikeGeneratedType.vo module_named_like_generated_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} module_named_like_generated_type.t.exe module_named_like_generated_type.t.cpp module_named_like_generated_type.cpp)))
+(rule
+ (alias runtest)
+ (deps module_named_like_generated_type.t.exe)
+ (action (run ./module_named_like_generated_type.t.exe)))

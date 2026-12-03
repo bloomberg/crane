@@ -1,0 +1,9 @@
+(rule
+ (targets fold_closure_build.t.exe)
+ (deps FoldClosureBuild.vo fold_closure_build.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fold_closure_build.t.exe fold_closure_build.t.cpp fold_closure_build.cpp)))
+(rule
+ (alias runtest)
+ (deps fold_closure_build.t.exe)
+ (action (run ./fold_closure_build.t.exe)))

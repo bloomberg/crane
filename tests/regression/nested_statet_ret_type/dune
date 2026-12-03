@@ -1,0 +1,9 @@
+(rule
+ (targets nested_statet_ret_type.t.exe)
+ (deps NestedStatetRetType.vo nested_statet_ret_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_statet_ret_type.t.exe nested_statet_ret_type.t.cpp nested_statet_ret_type.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_statet_ret_type.t.exe)
+ (action (run ./nested_statet_ret_type.t.exe)))

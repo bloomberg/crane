@@ -1,0 +1,9 @@
+(rule
+ (targets fix_curried_escape.t.exe)
+ (deps FixCurriedEscape.vo fix_curried_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_curried_escape.t.exe fix_curried_escape.t.cpp fix_curried_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_curried_escape.t.exe)
+ (action (run ./fix_curried_escape.t.exe)))

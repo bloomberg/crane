@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_frame_lambda_type.t.exe)
+ (deps LoopifyFrameLambdaType.vo loopify_frame_lambda_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_frame_lambda_type.t.exe loopify_frame_lambda_type.t.cpp loopify_frame_lambda_type.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_frame_lambda_type.t.exe)
+ (action (run ./loopify_frame_lambda_type.t.exe)))

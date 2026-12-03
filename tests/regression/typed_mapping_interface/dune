@@ -1,0 +1,9 @@
+(rule
+ (targets typed_mapping_interface.t.exe)
+ (deps Lib.vo Use.vo Mismatch.vo typed_mapping_interface.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typed_mapping_interface.t.exe typed_mapping_interface.t.cpp typed_mapping_interface_lib.cpp typed_mapping_interface.cpp)))
+(rule
+ (alias runtest)
+ (deps typed_mapping_interface.t.exe)
+ (action (run ./typed_mapping_interface.t.exe)))

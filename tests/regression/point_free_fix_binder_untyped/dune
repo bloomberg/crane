@@ -1,0 +1,9 @@
+(rule
+ (targets point_free_fix_binder_untyped.t.exe)
+ (deps Denote.vo point_free_fix_binder_untyped.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} point_free_fix_binder_untyped.t.exe point_free_fix_binder_untyped.t.cpp point_free_fix_binder_untyped.cpp)))
+(rule
+ (alias runtest)
+ (deps point_free_fix_binder_untyped.t.exe)
+ (action (run ./point_free_fix_binder_untyped.t.exe)))

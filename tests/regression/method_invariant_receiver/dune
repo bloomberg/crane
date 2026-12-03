@@ -1,0 +1,9 @@
+(rule
+ (targets method_invariant_receiver.t.exe)
+ (deps MethodInvariantReceiver.vo method_invariant_receiver.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} method_invariant_receiver.t.exe method_invariant_receiver.t.cpp method_invariant_receiver.cpp)))
+(rule
+ (alias runtest)
+ (deps method_invariant_receiver.t.exe)
+ (action (run ./method_invariant_receiver.t.exe)))

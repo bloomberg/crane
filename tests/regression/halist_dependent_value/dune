@@ -1,0 +1,9 @@
+(rule
+ (targets halist_dependent_value.t.exe)
+ (deps HalistDependentValue.vo halist_dependent_value.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} halist_dependent_value.t.exe halist_dependent_value.t.cpp halist_dependent_value.cpp)))
+(rule
+ (alias runtest)
+ (deps halist_dependent_value.t.exe)
+ (action (run ./halist_dependent_value.t.exe)))

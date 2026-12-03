@@ -1,0 +1,9 @@
+(rule
+ (targets lent_alias_by_reference.t.exe)
+ (deps LentAliasByReference.vo lent_alias_by_reference.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lent_alias_by_reference.t.exe lent_alias_by_reference.cpp lent_alias_by_reference.t.cpp)))
+(rule
+ (alias runtest)
+ (deps lent_alias_by_reference.t.exe)
+ (action (run ./lent_alias_by_reference.t.exe)))

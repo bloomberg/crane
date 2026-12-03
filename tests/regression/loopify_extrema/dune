@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_extrema.t.exe)
+ (deps LoopifyExtrema.vo loopify_extrema.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_extrema.t.exe loopify_extrema.t.cpp loopify_extrema.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_extrema.t.exe)
+ (action (run ./loopify_extrema.t.exe)))

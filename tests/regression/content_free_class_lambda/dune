@@ -1,0 +1,9 @@
+(rule
+ (targets content_free_class_lambda.t.exe)
+ (deps ContentFreeClassLambda.vo content_free_class_lambda.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} content_free_class_lambda.t.exe content_free_class_lambda.t.cpp content_free_class_lambda.cpp)))
+(rule
+ (alias runtest)
+ (deps content_free_class_lambda.t.exe)
+ (action (run ./content_free_class_lambda.t.exe)))

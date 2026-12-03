@@ -1,0 +1,9 @@
+(rule
+ (targets setoid_rw.t.exe)
+ (deps SetoidRw.vo setoid_rw.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} setoid_rw.t.exe setoid_rw.t.cpp setoid_rw.cpp)))
+(rule
+ (alias runtest)
+ (deps setoid_rw.t.exe)
+ (action (run ./setoid_rw.t.exe)))

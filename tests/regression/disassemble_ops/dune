@@ -1,0 +1,9 @@
+(rule
+ (targets disassemble_ops.t.exe)
+ (deps DisassembleOps.vo disassemble_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} disassemble_ops.t.exe disassemble_ops.t.cpp disassemble_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps disassemble_ops.t.exe)
+ (action (run ./disassemble_ops.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets poly_instance_curried_fn.t.exe)
+ (deps PolyInstanceCurriedFn.vo poly_instance_curried_fn.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} poly_instance_curried_fn.t.exe poly_instance_curried_fn.t.cpp poly_instance_curried_fn.cpp)))
+(rule
+ (alias runtest)
+ (deps poly_instance_curried_fn.t.exe)
+ (action (run ./poly_instance_curried_fn.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets jin_uses_pair_for_jump.t.exe)
+ (deps JinUsesPairForJump.vo jin_uses_pair_for_jump.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} jin_uses_pair_for_jump.t.exe jin_uses_pair_for_jump.t.cpp jin_uses_pair_for_jump.cpp)))
+(rule
+ (alias runtest)
+ (deps jin_uses_pair_for_jump.t.exe)
+ (action (run ./jin_uses_pair_for_jump.t.exe)))

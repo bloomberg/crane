@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_promoted_alias_import.t.exe)
+ (deps ProvDef.vo ParamsDef.vo SepExtPromotedAliasImport.vo sep_ext_promoted_alias_import.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_promoted_alias_import.t.exe sep_ext_promoted_alias_import.t.cpp ProvDef.cpp ParamsDef.cpp SepExtPromotedAliasImport.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_promoted_alias_import.t.exe)
+ (action (run ./sep_ext_promoted_alias_import.t.exe)))

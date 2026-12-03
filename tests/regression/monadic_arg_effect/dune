@@ -1,0 +1,9 @@
+(rule
+ (targets monadic_arg_effect.t.exe)
+ (deps MonadicArgEffect.vo monadic_arg_effect.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monadic_arg_effect.t.exe monadic_arg_effect.t.cpp monadic_arg_effect.cpp)))
+(rule
+ (alias runtest)
+ (deps monadic_arg_effect.t.exe)
+ (action (run ./monadic_arg_effect.t.exe)))

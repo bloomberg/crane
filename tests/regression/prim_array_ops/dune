@@ -1,0 +1,9 @@
+(rule
+ (targets prim_array_ops.t.exe)
+ (deps PrimArrayOps.vo prim_array_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prim_array_ops.t.exe prim_array_ops.t.cpp prim_array_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps prim_array_ops.t.exe)
+ (action (run ./prim_array_ops.t.exe)))

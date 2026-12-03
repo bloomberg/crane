@@ -1,0 +1,9 @@
+(rule
+ (targets inline_inner_fix_writes_instance.t.exe)
+ (deps InlineInnerFixWritesInstance.vo inline_inner_fix_writes_instance.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} inline_inner_fix_writes_instance.t.exe inline_inner_fix_writes_instance.t.cpp inline_inner_fix_writes_instance.cpp)))
+(rule
+ (alias runtest)
+ (deps inline_inner_fix_writes_instance.t.exe)
+ (action (run ./inline_inner_fix_writes_instance.t.exe)))

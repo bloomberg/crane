@@ -1,0 +1,9 @@
+(rule
+ (targets let_fix_no_stdfun.t.exe)
+ (deps LetFixNoStdfun.vo let_fix_no_stdfun.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_no_stdfun.t.exe let_fix_no_stdfun.t.cpp let_fix_no_stdfun.cpp)))
+(rule
+ (alias runtest)
+ (deps let_fix_no_stdfun.t.exe)
+ (action (run ./let_fix_no_stdfun.t.exe)))

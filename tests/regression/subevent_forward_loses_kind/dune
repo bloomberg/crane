@@ -1,0 +1,9 @@
+(rule
+ (targets subevent_forward_loses_kind.t.exe)
+ (deps SubeventForwardLosesKind.vo subevent_forward_loses_kind.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} subevent_forward_loses_kind.t.exe subevent_forward_loses_kind.t.cpp subevent_forward_loses_kind.cpp)))
+(rule
+ (alias runtest)
+ (deps subevent_forward_loses_kind.t.exe)
+ (action (run ./subevent_forward_loses_kind.t.exe)))

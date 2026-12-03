@@ -1,0 +1,9 @@
+(rule
+ (targets skiplist_bde.t.exe)
+ (deps SkipList.vo skiplist_bde.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-bde.sh %{project_root} skiplist_bde.t.exe skiplist_bde.t.cpp skiplist_bde.cpp)))
+(rule
+ (alias runtest)
+ (deps skiplist_bde.t.exe)
+ (action (run ./skiplist_bde.t.exe)))

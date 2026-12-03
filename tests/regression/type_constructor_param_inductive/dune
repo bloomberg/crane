@@ -1,0 +1,9 @@
+(rule
+ (targets type_constructor_param_inductive.t.exe)
+ (deps TypeConstructorParamInductive.vo type_constructor_param_inductive.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} type_constructor_param_inductive.t.exe type_constructor_param_inductive.t.cpp type_constructor_param_inductive.cpp)))
+(rule
+ (alias runtest)
+ (deps type_constructor_param_inductive.t.exe)
+ (action (run ./type_constructor_param_inductive.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets sum.t.exe)
+ (deps Sum.vo sum.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sum.t.exe sum.t.cpp sum.cpp)))
+(rule
+ (alias runtest)
+ (deps sum.t.exe)
+ (action (run ./sum.t.exe)))

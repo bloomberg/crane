@@ -1,0 +1,9 @@
+(rule
+ (targets family_call_result_mapped_list.t.exe)
+ (deps FamilyCallResultMappedList.vo family_call_result_mapped_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} family_call_result_mapped_list.t.exe family_call_result_mapped_list.t.cpp family_call_result_mapped_list.cpp)))
+(rule
+ (alias runtest)
+ (deps family_call_result_mapped_list.t.exe)
+ (action (run ./family_call_result_mapped_list.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets typed_fit_case_argument.t.exe)
+ (deps TypedFitCaseArgument.vo typed_fit_case_argument.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typed_fit_case_argument.t.exe typed_fit_case_argument.t.cpp typed_fit_case_argument.cpp)))
+(rule
+ (alias runtest)
+ (deps typed_fit_case_argument.t.exe)
+ (action (run ./typed_fit_case_argument.t.exe)))

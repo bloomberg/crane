@@ -1,0 +1,9 @@
+(rule
+ (targets recursive_library_datatypes.t.exe)
+ (deps Lib.vo recursive_library_datatypes.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} recursive_library_datatypes.t.exe recursive_library_datatypes.t.cpp Datatypes.cpp Decimal.cpp Hexadecimal.cpp Logic.cpp Nat.cpp Number.cpp Specif.cpp Src.cpp)))
+(rule
+ (alias runtest)
+ (deps recursive_library_datatypes.t.exe)
+ (action (run ./recursive_library_datatypes.t.exe)))

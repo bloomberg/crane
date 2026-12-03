@@ -1,0 +1,9 @@
+(rule
+ (targets value_family_over_mapped_container.t.exe)
+ (deps ValueFamilyOverMappedContainer.vo value_family_over_mapped_container.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} value_family_over_mapped_container.t.exe value_family_over_mapped_container.t.cpp value_family_over_mapped_container.cpp)))
+(rule
+ (alias runtest)
+ (deps value_family_over_mapped_container.t.exe)
+ (action (run ./value_family_over_mapped_container.t.exe)))

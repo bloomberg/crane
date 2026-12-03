@@ -1,0 +1,9 @@
+(rule
+ (targets constrained_poly.t.exe)
+ (deps ConstrainedPoly.vo constrained_poly.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} constrained_poly.t.exe constrained_poly.t.cpp constrained_poly.cpp)))
+(rule
+ (alias runtest)
+ (deps constrained_poly.t.exe)
+ (action (run ./constrained_poly.t.exe)))

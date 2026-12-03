@@ -1,0 +1,9 @@
+(rule
+ (targets pathological_record.t.exe)
+ (deps PathologicalRecord.vo pathological_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pathological_record.t.exe pathological_record.t.cpp pathological_record.cpp)))
+(rule
+ (alias runtest)
+ (deps pathological_record.t.exe)
+ (action (run ./pathological_record.t.exe)))

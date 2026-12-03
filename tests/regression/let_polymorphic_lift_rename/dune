@@ -1,0 +1,9 @@
+(rule
+ (targets let_polymorphic_lift_rename.t.exe)
+ (deps LetPolymorphicLiftRename.vo let_polymorphic_lift_rename.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_polymorphic_lift_rename.t.exe let_polymorphic_lift_rename.t.cpp let_polymorphic_lift_rename.cpp)))
+(rule
+ (alias runtest)
+ (deps let_polymorphic_lift_rename.t.exe)
+ (action (run ./let_polymorphic_lift_rename.t.exe)))

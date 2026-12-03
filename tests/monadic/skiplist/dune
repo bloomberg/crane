@@ -1,0 +1,9 @@
+(rule
+ (targets skiplist.t.exe)
+ (deps SkipList.vo skiplist.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} skiplist.t.exe skiplist.t.cpp skiplist.cpp)))
+(rule
+ (alias runtest)
+ (deps skiplist.t.exe)
+ (action (run ./skiplist.t.exe)))

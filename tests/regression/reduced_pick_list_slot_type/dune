@@ -1,0 +1,9 @@
+(rule
+ (targets reduced_pick_list_slot_type.t.exe)
+ (deps ReducedPickListSlotType.vo reduced_pick_list_slot_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reduced_pick_list_slot_type.t.exe reduced_pick_list_slot_type.t.cpp reduced_pick_list_slot_type.cpp)))
+(rule
+ (alias runtest)
+ (deps reduced_pick_list_slot_type.t.exe)
+ (action (run ./reduced_pick_list_slot_type.t.exe)))

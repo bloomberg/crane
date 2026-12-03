@@ -1,0 +1,9 @@
+(rule
+ (targets translate_applies_handler.t.exe)
+ (deps TranslateAppliesHandler.vo translate_applies_handler.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} translate_applies_handler.t.exe translate_applies_handler.t.cpp translate_applies_handler.cpp)))
+(rule
+ (alias runtest)
+ (deps translate_applies_handler.t.exe)
+ (action (run ./translate_applies_handler.t.exe)))

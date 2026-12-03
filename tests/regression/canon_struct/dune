@@ -1,0 +1,9 @@
+(rule
+ (targets canon_struct.t.exe)
+ (deps CanonStruct.vo canon_struct.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} canon_struct.t.exe canon_struct.t.cpp canon_struct.cpp)))
+(rule
+ (alias runtest)
+ (deps canon_struct.t.exe)
+ (action (run ./canon_struct.t.exe)))

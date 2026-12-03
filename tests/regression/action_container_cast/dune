@@ -1,0 +1,9 @@
+(rule
+ (targets action_container_cast.t.exe)
+ (deps ActionContainerCast.vo action_container_cast.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} action_container_cast.t.exe action_container_cast.t.cpp action_container_cast.cpp)))
+(rule
+ (alias runtest)
+ (deps action_container_cast.t.exe)
+ (action (run ./action_container_cast.t.exe)))

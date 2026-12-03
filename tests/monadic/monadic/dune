@@ -1,0 +1,9 @@
+(rule
+ (targets monadic.t.exe)
+ (deps Monadic.vo monadic.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monadic.t.exe monadic.t.cpp monadic.cpp)))
+(rule
+ (alias runtest)
+ (deps monadic.t.exe)
+ (action (run ./monadic.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets name_prefixed_by_file.t.exe)
+ (deps EOU.vo name_prefixed_by_file.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} name_prefixed_by_file.t.exe name_prefixed_by_file.t.cpp name_prefixed_by_file.cpp)))
+(rule
+ (alias runtest)
+ (deps name_prefixed_by_file.t.exe)
+ (action (run ./name_prefixed_by_file.t.exe)))

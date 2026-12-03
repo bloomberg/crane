@@ -1,0 +1,9 @@
+(rule
+ (targets cpu_emulator.t.exe)
+ (deps CpuEmulator.vo cpu_emulator.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} cpu_emulator.t.exe cpu_emulator.t.cpp cpu_emulator.cpp)))
+(rule
+ (alias runtest)
+ (deps cpu_emulator.t.exe)
+ (action (run ./cpu_emulator.t.exe)))

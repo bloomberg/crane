@@ -1,0 +1,9 @@
+(rule
+ (targets n_gmp.t.exe)
+ (deps NGMPTest.vo n_gmp.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} n_gmp.t.exe n_gmp.t.cpp n_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps n_gmp.t.exe)
+ (action (run ./n_gmp.t.exe)))

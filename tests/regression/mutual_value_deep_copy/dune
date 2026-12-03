@@ -1,0 +1,9 @@
+(rule
+ (targets mutual_value_deep_copy.t.exe)
+ (deps MutualValueDeepCopy.vo mutual_value_deep_copy.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mutual_value_deep_copy.t.exe mutual_value_deep_copy.t.cpp mutual_value_deep_copy.cpp)))
+(rule
+ (alias runtest)
+ (deps mutual_value_deep_copy.t.exe)
+ (action (run ./mutual_value_deep_copy.t.exe)))

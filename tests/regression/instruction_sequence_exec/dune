@@ -1,0 +1,9 @@
+(rule
+ (targets instruction_sequence_exec.t.exe)
+ (deps InstructionSequenceExec.vo instruction_sequence_exec.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instruction_sequence_exec.t.exe instruction_sequence_exec.t.cpp instruction_sequence_exec.cpp)))
+(rule
+ (alias runtest)
+ (deps instruction_sequence_exec.t.exe)
+ (action (run ./instruction_sequence_exec.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets app_doublecall.t.exe)
+ (deps AppDoublecall.vo app_doublecall.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} app_doublecall.t.exe app_doublecall.t.cpp app_doublecall.cpp)))
+(rule
+ (alias runtest)
+ (deps app_doublecall.t.exe)
+ (action (run ./app_doublecall.t.exe)))

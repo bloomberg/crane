@@ -1,0 +1,9 @@
+(rule
+ (targets z_gmp.t.exe)
+ (deps ZGMPTest.vo z_gmp.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} z_gmp.t.exe z_gmp.t.cpp z_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps z_gmp.t.exe)
+ (action (run ./z_gmp.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets error_failwith.t.exe)
+ (deps ErrorFailwith.vo error_failwith.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} error_failwith.t.exe error_failwith.t.cpp error_failwith.cpp)))
+(rule
+ (alias runtest)
+ (deps error_failwith.t.exe)
+ (action (run ./error_failwith.t.exe)))

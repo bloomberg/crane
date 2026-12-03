@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_expr_variants.t.exe)
+ (deps LoopifyExprVariants.vo loopify_expr_variants.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_expr_variants.t.exe loopify_expr_variants.t.cpp loopify_expr_variants.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_expr_variants.t.exe)
+ (action (run ./loopify_expr_variants.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_combinatorics.t.exe)
+ (deps LoopifyCombinatorics.vo loopify_combinatorics.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_combinatorics.t.exe loopify_combinatorics.t.cpp loopify_combinatorics.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_combinatorics.t.exe)
+ (action (run ./loopify_combinatorics.t.exe)))

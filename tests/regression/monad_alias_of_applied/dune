@@ -1,0 +1,9 @@
+(rule
+ (targets monad_alias_of_applied.t.exe)
+ (deps MonadAliasOfApplied.vo monad_alias_of_applied.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monad_alias_of_applied.t.exe monad_alias_of_applied.t.cpp monad_alias_of_applied.cpp)))
+(rule
+ (alias runtest)
+ (deps monad_alias_of_applied.t.exe)
+ (action (run ./monad_alias_of_applied.t.exe)))

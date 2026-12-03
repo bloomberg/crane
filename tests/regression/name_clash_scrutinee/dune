@@ -1,0 +1,9 @@
+(rule
+ (targets name_clash_scrutinee.t.exe)
+ (deps NameClashScrutinee.vo name_clash_scrutinee.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} name_clash_scrutinee.t.exe name_clash_scrutinee.t.cpp name_clash_scrutinee.cpp)))
+(rule
+ (alias runtest)
+ (deps name_clash_scrutinee.t.exe)
+ (action (run ./name_clash_scrutinee.t.exe)))

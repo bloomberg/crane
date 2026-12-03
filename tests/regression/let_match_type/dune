@@ -1,0 +1,9 @@
+(rule
+ (targets let_match_type.t.exe)
+ (deps LetMatchType.vo let_match_type.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_match_type.t.exe let_match_type.t.cpp let_match_type.cpp)))
+(rule
+ (alias runtest)
+ (deps let_match_type.t.exe)
+ (action (run ./let_match_type.t.exe)))

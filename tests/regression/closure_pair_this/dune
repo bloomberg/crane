@@ -1,0 +1,9 @@
+(rule
+ (targets closure_pair_this.t.exe)
+ (deps ClosurePairThis.vo closure_pair_this.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_pair_this.t.exe closure_pair_this.t.cpp closure_pair_this.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_pair_this.t.exe)
+ (action (run ./closure_pair_this.t.exe)))

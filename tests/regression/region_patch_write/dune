@@ -1,0 +1,9 @@
+(rule
+ (targets region_patch_write.t.exe)
+ (deps RegionPatchWrite.vo region_patch_write.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} region_patch_write.t.exe region_patch_write.t.cpp region_patch_write.cpp)))
+(rule
+ (alias runtest)
+ (deps region_patch_write.t.exe)
+ (action (run ./region_patch_write.t.exe)))

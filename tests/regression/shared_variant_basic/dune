@@ -1,0 +1,9 @@
+(rule
+ (targets shared_variant_basic.t.exe)
+ (deps SharedVariantBasic.vo shared_variant_basic.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} shared_variant_basic.t.exe shared_variant_basic.t.cpp shared_variant_basic.cpp)))
+(rule
+ (alias runtest)
+ (deps shared_variant_basic.t.exe)
+ (action (run ./shared_variant_basic.t.exe)))

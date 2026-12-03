@@ -1,0 +1,9 @@
+(rule
+ (targets erased_record.t.exe)
+ (deps ErasedRecord.vo erased_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} erased_record.t.exe erased_record.t.cpp erased_record.cpp)))
+(rule
+ (alias runtest)
+ (deps erased_record.t.exe)
+ (action (run ./erased_record.t.exe)))

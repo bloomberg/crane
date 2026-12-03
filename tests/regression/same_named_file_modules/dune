@@ -1,0 +1,9 @@
+(rule
+ (targets same_named_file_modules.t.exe)
+ (deps SameNamedFileModules.vo same_named_file_modules.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} same_named_file_modules.t.exe same_named_file_modules.t.cpp same_named_file_modules.cpp)))
+(rule
+ (alias runtest)
+ (deps same_named_file_modules.t.exe)
+ (action (run ./same_named_file_modules.t.exe)))

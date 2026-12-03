@@ -1,0 +1,9 @@
+(rule
+ (targets preserves_all_pairs.t.exe)
+ (deps PreservesAllPairs.vo preserves_all_pairs.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} preserves_all_pairs.t.exe preserves_all_pairs.t.cpp preserves_all_pairs.cpp)))
+(rule
+ (alias runtest)
+ (deps preserves_all_pairs.t.exe)
+ (action (run ./preserves_all_pairs.t.exe)))

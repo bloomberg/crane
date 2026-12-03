@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_option.t.exe)
+ (deps LoopifyOption.vo loopify_option.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_option.t.exe loopify_option.t.cpp loopify_option.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_option.t.exe)
+ (action (run ./loopify_option.t.exe)))

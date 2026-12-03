@@ -1,0 +1,9 @@
+(rule
+ (targets methodified_tmc_no_loopify.t.exe)
+ (deps MethodifiedTmcNoLoopify.vo methodified_tmc_no_loopify.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} methodified_tmc_no_loopify.t.exe methodified_tmc_no_loopify.t.cpp methodified_tmc_no_loopify.cpp)))
+(rule
+ (alias runtest)
+ (deps methodified_tmc_no_loopify.t.exe)
+ (action (run ./methodified_tmc_no_loopify.t.exe)))

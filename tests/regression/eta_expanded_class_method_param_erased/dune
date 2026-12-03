@@ -1,0 +1,9 @@
+(rule
+ (targets eta_expanded_class_method_param_erased.t.exe)
+ (deps Cls.vo eta_expanded_class_method_param_erased.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} eta_expanded_class_method_param_erased.t.exe eta_expanded_class_method_param_erased.t.cpp eta_expanded_class_method_param_erased.cpp)))
+(rule
+ (alias runtest)
+ (deps eta_expanded_class_method_param_erased.t.exe)
+ (action (run ./eta_expanded_class_method_param_erased.t.exe)))

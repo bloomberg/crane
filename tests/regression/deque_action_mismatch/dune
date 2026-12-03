@@ -1,0 +1,9 @@
+(rule
+ (targets deque_action_mismatch.t.exe)
+ (deps DequeActionMismatch.vo deque_action_mismatch.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deque_action_mismatch.t.exe deque_action_mismatch.t.cpp DequeActionMismatch.cpp)))
+(rule
+ (alias runtest)
+ (deps deque_action_mismatch.t.exe)
+ (action (run ./deque_action_mismatch.t.exe)))

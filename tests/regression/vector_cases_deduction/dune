@@ -1,0 +1,9 @@
+(rule
+ (targets vector_cases_deduction.t.exe)
+ (deps VectorCasesDeduction.vo vector_cases_deduction.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} vector_cases_deduction.t.exe vector_cases_deduction.t.cpp vector_cases_deduction.cpp)))
+(rule
+ (alias runtest)
+ (deps vector_cases_deduction.t.exe)
+ (action (run ./vector_cases_deduction.t.exe)))

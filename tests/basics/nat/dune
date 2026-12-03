@@ -1,0 +1,9 @@
+(rule
+ (targets nat.t.exe)
+ (deps Nat.vo nat.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nat.t.exe nat.t.cpp nat.cpp)))
+(rule
+ (alias runtest)
+ (deps nat.t.exe)
+ (action (run ./nat.t.exe)))

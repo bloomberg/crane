@@ -1,0 +1,9 @@
+(rule
+ (targets sll_pair_cast.t.exe)
+ (deps SllPairCast.vo sll_pair_cast.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sll_pair_cast.t.exe sll_pair_cast.t.cpp SllPairCast.cpp)))
+(rule
+ (alias runtest)
+ (deps sll_pair_cast.t.exe)
+ (action (run ./sll_pair_cast.t.exe)))

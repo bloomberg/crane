@@ -1,0 +1,9 @@
+(rule
+ (targets eq_ord_show.t.exe)
+ (deps EqOrdShow.vo eq_ord_show.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} eq_ord_show.t.exe eq_ord_show.t.cpp eq_ord_show.cpp)))
+(rule
+ (alias runtest)
+ (deps eq_ord_show.t.exe)
+ (action (run ./eq_ord_show.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets hkt_instance_carrier_slot.t.exe)
+ (deps HktInstanceCarrierSlot.vo hkt_instance_carrier_slot.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} hkt_instance_carrier_slot.t.exe hkt_instance_carrier_slot.t.cpp hkt_instance_carrier_slot.cpp)))
+(rule
+ (alias runtest)
+ (deps hkt_instance_carrier_slot.t.exe)
+ (action (run ./hkt_instance_carrier_slot.t.exe)))

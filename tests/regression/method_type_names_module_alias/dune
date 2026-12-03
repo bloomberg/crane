@@ -1,0 +1,9 @@
+(rule
+ (targets method_type_names_module_alias.t.exe)
+ (deps MethodTypeNamesModuleAlias.vo method_type_names_module_alias.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} method_type_names_module_alias.t.exe method_type_names_module_alias.t.cpp method_type_names_module_alias.cpp)))
+(rule
+ (alias runtest)
+ (deps method_type_names_module_alias.t.exe)
+ (action (run ./method_type_names_module_alias.t.exe)))

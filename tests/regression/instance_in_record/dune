@@ -1,0 +1,9 @@
+(rule
+ (targets instance_in_record.t.exe)
+ (deps InstanceInRecord.vo instance_in_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_in_record.t.exe instance_in_record.t.cpp instance_in_record.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_in_record.t.exe)
+ (action (run ./instance_in_record.t.exe)))

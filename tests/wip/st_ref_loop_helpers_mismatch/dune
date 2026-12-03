@@ -1,0 +1,9 @@
+(rule
+ (targets st_ref_loop_helpers_mismatch.t.exe)
+ (deps STRefLoopHelpersMismatch.vo st_ref_loop_helpers_mismatch.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_ref_loop_helpers_mismatch.t.exe st_ref_loop_helpers_mismatch.t.cpp st_ref_loop_helpers_mismatch.cpp)))
+(rule
+ (alias runtest)
+ (deps st_ref_loop_helpers_mismatch.t.exe)
+ (action (run ./st_ref_loop_helpers_mismatch.t.exe)))

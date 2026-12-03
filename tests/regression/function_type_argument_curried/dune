@@ -1,0 +1,9 @@
+(rule
+ (targets function_type_argument_curried.t.exe)
+ (deps FunctionTypeArgumentCurried.vo function_type_argument_curried.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} function_type_argument_curried.t.exe function_type_argument_curried.t.cpp function_type_argument_curried.cpp)))
+(rule
+ (alias runtest)
+ (deps function_type_argument_curried.t.exe)
+ (action (run ./function_type_argument_curried.t.exe)))

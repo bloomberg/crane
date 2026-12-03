@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_name_collision.t.exe)
+ (deps SetA.vo SetB.vo sep_ext_name_collision.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_name_collision.t.exe sep_ext_name_collision.t.cpp SetA.cpp SetB.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_name_collision.t.exe)
+ (action (run ./sep_ext_name_collision.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets dependent_if_type_branches.t.exe)
+ (deps DependentIfTypeBranches.vo dependent_if_type_branches.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dependent_if_type_branches.t.exe dependent_if_type_branches.t.cpp dependent_if_type_branches.cpp)))
+(rule
+ (alias runtest)
+ (deps dependent_if_type_branches.t.exe)
+ (action (run ./dependent_if_type_branches.t.exe)))

@@ -1,0 +1,10 @@
+(rule
+ (targets par_unit_not_concurrent.t.exe)
+ (deps ParUnitNotConcurrent.vo par_unit_not_concurrent.t.cpp (source_tree .))
+ (action
+  (setenv CRANE_CPP_SANITIZE address,undefined
+   (run %{project_root}/scripts/compile-std.sh %{project_root} par_unit_not_concurrent.t.exe par_unit_not_concurrent.t.cpp par_unit_not_concurrent.cpp))))
+(rule
+ (alias runtest)
+ (deps par_unit_not_concurrent.t.exe)
+ (action (run ./par_unit_not_concurrent.t.exe)))

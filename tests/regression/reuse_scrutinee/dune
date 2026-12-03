@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_scrutinee.t.exe)
+ (deps ReuseScrutinee.vo reuse_scrutinee.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_scrutinee.t.exe reuse_scrutinee.t.cpp reuse_scrutinee.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_scrutinee.t.exe)
+ (action (run ./reuse_scrutinee.t.exe)))

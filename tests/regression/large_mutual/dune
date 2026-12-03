@@ -1,0 +1,9 @@
+(rule
+ (targets large_mutual.t.exe)
+ (deps LargeMutual.vo large_mutual.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} large_mutual.t.exe large_mutual.t.cpp large_mutual.cpp)))
+(rule
+ (alias runtest)
+ (deps large_mutual.t.exe)
+ (action (run ./large_mutual.t.exe)))

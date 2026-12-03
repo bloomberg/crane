@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_coind_stream.t.exe)
+ (deps LoopifyCoindStream.vo loopify_coind_stream.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_coind_stream.t.exe loopify_coind_stream.t.cpp loopify_coind_stream.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_coind_stream.t.exe)
+ (action (run ./loopify_coind_stream.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets fix_in_record.t.exe)
+ (deps FixInRecord.vo fix_in_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_in_record.t.exe fix_in_record.t.cpp fix_in_record.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_in_record.t.exe)
+ (action (run ./fix_in_record.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets generated_lazy_field_name_clash.t.exe)
+ (deps GeneratedLazyFieldNameClash.vo generated_lazy_field_name_clash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} generated_lazy_field_name_clash.t.exe generated_lazy_field_name_clash.t.cpp generated_lazy_field_name_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps generated_lazy_field_name_clash.t.exe)
+ (action (run ./generated_lazy_field_name_clash.t.exe)))

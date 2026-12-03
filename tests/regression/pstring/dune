@@ -1,0 +1,9 @@
+(rule
+ (targets pstring.t.exe)
+ (deps PString.vo pstring.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pstring.t.exe pstring.t.cpp pstring.cpp)))
+(rule
+ (alias runtest)
+ (deps pstring.t.exe)
+ (action (run ./pstring.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets double_option_nest.t.exe)
+ (deps DoubleOptionNest.vo double_option_nest.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} double_option_nest.t.exe double_option_nest.t.cpp double_option_nest.cpp)))
+(rule
+ (alias runtest)
+ (deps double_option_nest.t.exe)
+ (action (run ./double_option_nest.t.exe)))

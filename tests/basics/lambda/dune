@@ -1,0 +1,9 @@
+(rule
+ (targets lambda.t.exe)
+ (deps Lambda.vo lambda.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lambda.t.exe lambda.t.cpp lambda.cpp)))
+(rule
+ (alias runtest)
+ (deps lambda.t.exe)
+ (action (run ./lambda.t.exe)))

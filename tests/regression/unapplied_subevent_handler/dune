@@ -1,0 +1,9 @@
+(rule
+ (targets unapplied_subevent_handler.t.exe)
+ (deps UnappliedSubeventHandler.vo unapplied_subevent_handler.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unapplied_subevent_handler.t.exe unapplied_subevent_handler.t.cpp unapplied_subevent_handler.cpp)))
+(rule
+ (alias runtest)
+ (deps unapplied_subevent_handler.t.exe)
+ (action (run ./unapplied_subevent_handler.t.exe)))

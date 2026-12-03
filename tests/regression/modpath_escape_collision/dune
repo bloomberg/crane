@@ -1,0 +1,9 @@
+(rule
+ (targets modpath_escape_collision.t.exe)
+ (deps ModpathEscapeCollision.vo modpath_escape_collision.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} modpath_escape_collision.t.exe modpath_escape_collision.t.cpp modpath_escape_collision.cpp)))
+(rule
+ (alias runtest)
+ (deps modpath_escape_collision.t.exe)
+ (action (run ./modpath_escape_collision.t.exe)))

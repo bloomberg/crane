@@ -1,0 +1,9 @@
+(rule
+ (targets generated_crane_namespace_name_clash.t.exe)
+ (deps GeneratedCraneNamespaceNameClash.vo generated_crane_namespace_name_clash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} generated_crane_namespace_name_clash.t.exe generated_crane_namespace_name_clash.t.cpp generated_crane_namespace_name_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps generated_crane_namespace_name_clash.t.exe)
+ (action (run ./generated_crane_namespace_name_clash.t.exe)))

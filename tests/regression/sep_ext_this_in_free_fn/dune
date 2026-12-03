@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_this_in_free_fn.t.exe)
+ (deps SepExtThisInFreeFn.vo sep_ext_this_in_free_fn.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_this_in_free_fn.t.exe sep_ext_this_in_free_fn.t.cpp SepExtThisInFreeFn.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_this_in_free_fn.t.exe)
+ (action (run ./sep_ext_this_in_free_fn.t.exe)))

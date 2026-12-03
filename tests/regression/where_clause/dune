@@ -1,0 +1,9 @@
+(rule
+ (targets where_clause.t.exe)
+ (deps WhereClause.vo where_clause.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} where_clause.t.exe where_clause.t.cpp where_clause.cpp)))
+(rule
+ (alias runtest)
+ (deps where_clause.t.exe)
+ (action (run ./where_clause.t.exe)))

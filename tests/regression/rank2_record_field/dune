@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_record_field.t.exe)
+ (deps Rank2RecordField.vo rank2_record_field.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_record_field.t.exe rank2_record_field.t.cpp rank2_record_field.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_record_field.t.exe)
+ (action (run ./rank2_record_field.t.exe)))

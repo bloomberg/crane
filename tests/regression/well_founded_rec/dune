@@ -1,0 +1,9 @@
+(rule
+ (targets well_founded_rec.t.exe)
+ (deps WellFoundedRec.vo well_founded_rec.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} well_founded_rec.t.exe well_founded_rec.t.cpp well_founded_rec.cpp)))
+(rule
+ (alias runtest)
+ (deps well_founded_rec.t.exe)
+ (action (run ./well_founded_rec.t.exe)))

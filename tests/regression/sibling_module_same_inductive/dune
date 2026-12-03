@@ -1,0 +1,9 @@
+(rule
+ (targets sibling_module_same_inductive.t.exe)
+ (deps SiblingModuleSameInductive.vo sibling_module_same_inductive.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sibling_module_same_inductive.t.exe sibling_module_same_inductive.t.cpp sibling_module_same_inductive.cpp)))
+(rule
+ (alias runtest)
+ (deps sibling_module_same_inductive.t.exe)
+ (action (run ./sibling_module_same_inductive.t.exe)))

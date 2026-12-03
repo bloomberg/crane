@@ -1,0 +1,9 @@
+(rule
+ (targets sig_parameter_le_precondition.t.exe)
+ (deps SigParameterLePrecondition.vo sig_parameter_le_precondition.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sig_parameter_le_precondition.t.exe sig_parameter_le_precondition.t.cpp sig_parameter_le_precondition.cpp)))
+(rule
+ (alias runtest)
+ (deps sig_parameter_le_precondition.t.exe)
+ (action (run ./sig_parameter_le_precondition.t.exe)))

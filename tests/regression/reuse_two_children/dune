@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_two_children.t.exe)
+ (deps ReuseTwoChildren.vo reuse_two_children.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_two_children.t.exe reuse_two_children.t.cpp reuse_two_children.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_two_children.t.exe)
+ (action (run ./reuse_two_children.t.exe)))

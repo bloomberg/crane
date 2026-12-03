@@ -1,0 +1,9 @@
+(rule
+ (targets let_fix_byref_list_param.t.exe)
+ (deps LetFixByrefListParam.vo let_fix_byref_list_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_byref_list_param.t.exe let_fix_byref_list_param.t.cpp let_fix_byref_list_param.cpp)))
+(rule
+ (alias runtest)
+ (deps let_fix_byref_list_param.t.exe)
+ (action (run ./let_fix_byref_list_param.t.exe)))

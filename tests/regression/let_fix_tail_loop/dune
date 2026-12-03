@@ -1,0 +1,9 @@
+(rule
+ (targets let_fix_tail_loop.t.exe)
+ (deps LetFixTailLoop.vo let_fix_tail_loop.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_fix_tail_loop.t.exe let_fix_tail_loop.t.cpp let_fix_tail_loop.cpp)))
+(rule
+ (alias runtest)
+ (deps let_fix_tail_loop.t.exe)
+ (action (run ./let_fix_tail_loop.t.exe)))

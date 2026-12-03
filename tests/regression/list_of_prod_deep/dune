@@ -1,0 +1,9 @@
+(rule
+ (targets list_of_prod_deep.t.exe)
+ (deps ListOfProdDeep.vo list_of_prod_deep.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_of_prod_deep.t.exe list_of_prod_deep.t.cpp list_of_prod_deep.cpp)))
+(rule
+ (alias runtest)
+ (deps list_of_prod_deep.t.exe)
+ (action (run ./list_of_prod_deep.t.exe)))

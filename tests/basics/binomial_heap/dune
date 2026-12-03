@@ -1,0 +1,9 @@
+(rule
+ (targets binomial_heap.t.exe)
+ (deps BinomialHeap.vo binomial_heap.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} binomial_heap.t.exe binomial_heap.t.cpp binomial_heap.cpp)))
+(rule
+ (alias runtest)
+ (deps binomial_heap.t.exe)
+ (action (run ./binomial_heap.t.exe)))

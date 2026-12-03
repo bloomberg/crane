@@ -1,0 +1,9 @@
+(rule
+ (targets identifier_escape_param.t.exe)
+ (deps IdentifierEscapeParam.vo identifier_escape_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} identifier_escape_param.t.exe identifier_escape_param.t.cpp identifier_escape_param.cpp)))
+(rule
+ (alias runtest)
+ (deps identifier_escape_param.t.exe)
+ (action (run ./identifier_escape_param.t.exe)))

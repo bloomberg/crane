@@ -1,0 +1,9 @@
+(rule
+ (targets subevent_instance_dropped.t.exe)
+ (deps SubeventInstanceDropped.vo subevent_instance_dropped.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} subevent_instance_dropped.t.exe subevent_instance_dropped.t.cpp subevent_instance_dropped.cpp)))
+(rule
+ (alias runtest)
+ (deps subevent_instance_dropped.t.exe)
+ (action (run ./subevent_instance_dropped.t.exe)))

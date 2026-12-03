@@ -1,0 +1,9 @@
+(rule
+ (targets binary_nums.t.exe)
+ (deps BinaryNums.vo binary_nums.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} binary_nums.t.exe binary_nums.t.cpp binary_nums.cpp)))
+(rule
+ (alias runtest)
+ (deps binary_nums.t.exe)
+ (action (run ./binary_nums.t.exe)))

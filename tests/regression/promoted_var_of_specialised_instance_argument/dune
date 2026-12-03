@@ -1,0 +1,9 @@
+(rule
+ (targets promoted_var_of_specialised_instance_argument.t.exe)
+ (deps PromotedVarOfSpecialisedInstanceArgument.vo promoted_var_of_specialised_instance_argument.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} promoted_var_of_specialised_instance_argument.t.exe promoted_var_of_specialised_instance_argument.t.cpp promoted_var_of_specialised_instance_argument.cpp)))
+(rule
+ (alias runtest)
+ (deps promoted_var_of_specialised_instance_argument.t.exe)
+ (action (run ./promoted_var_of_specialised_instance_argument.t.exe)))

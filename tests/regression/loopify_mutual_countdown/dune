@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_mutual_countdown.t.exe)
+ (deps LoopifyMutualCountdown.vo loopify_mutual_countdown.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_mutual_countdown.t.exe loopify_mutual_countdown.t.cpp loopify_mutual_countdown.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_mutual_countdown.t.exe)
+ (action (run ./loopify_mutual_countdown.t.exe)))

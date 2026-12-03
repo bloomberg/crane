@@ -1,0 +1,9 @@
+(rule
+ (targets rose_shared_suffix_drain.t.exe)
+ (deps RoseSharedSuffixDrain.vo rose_shared_suffix_drain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rose_shared_suffix_drain.t.exe rose_shared_suffix_drain.t.cpp rose_shared_suffix_drain.cpp)))
+(rule
+ (alias runtest)
+ (deps rose_shared_suffix_drain.t.exe)
+ (action (run ./rose_shared_suffix_drain.t.exe)))

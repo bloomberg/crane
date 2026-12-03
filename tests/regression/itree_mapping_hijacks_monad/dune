@@ -1,0 +1,9 @@
+(rule
+ (targets itree_mapping_hijacks_monad.t.exe)
+ (deps ItreeMappingHijacksMonad.vo itree_mapping_hijacks_monad.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_mapping_hijacks_monad.t.exe itree_mapping_hijacks_monad.t.cpp itree_mapping_hijacks_monad.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_mapping_hijacks_monad.t.exe)
+ (action (run ./itree_mapping_hijacks_monad.t.exe)))

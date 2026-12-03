@@ -1,0 +1,9 @@
+(rule
+ (targets id_branch_box_unrecovered.t.exe)
+ (deps IdBranchBoxUnrecovered.vo id_branch_box_unrecovered.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} id_branch_box_unrecovered.t.exe id_branch_box_unrecovered.t.cpp id_branch_box_unrecovered.cpp)))
+(rule
+ (alias runtest)
+ (deps id_branch_box_unrecovered.t.exe)
+ (action (run ./id_branch_box_unrecovered.t.exe)))

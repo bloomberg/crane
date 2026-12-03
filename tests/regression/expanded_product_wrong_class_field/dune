@@ -1,0 +1,9 @@
+(rule
+ (targets expanded_product_wrong_class_field.t.exe)
+ (deps ExpandedProductWrongClassField.vo expanded_product_wrong_class_field.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} expanded_product_wrong_class_field.t.exe expanded_product_wrong_class_field.t.cpp expanded_product_wrong_class_field.cpp)))
+(rule
+ (alias runtest)
+ (deps expanded_product_wrong_class_field.t.exe)
+ (action (run ./expanded_product_wrong_class_field.t.exe)))

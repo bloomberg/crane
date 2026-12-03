@@ -1,0 +1,9 @@
+(rule
+ (targets select_type_alias_clash.t.exe)
+ (deps SelectTypeAliasClash.vo select_type_alias_clash.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} select_type_alias_clash.t.exe select_type_alias_clash.t.cpp select_type_alias_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps select_type_alias_clash.t.exe)
+ (action (run ./select_type_alias_clash.t.exe)))

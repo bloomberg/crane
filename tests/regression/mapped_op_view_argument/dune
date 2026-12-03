@@ -1,0 +1,9 @@
+(rule
+ (targets mapped_op_view_argument.t.exe)
+ (deps MappedOpViewArgument.vo mapped_op_view_argument.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mapped_op_view_argument.t.exe mapped_op_view_argument.t.cpp mapped_op_view_argument.cpp)))
+(rule
+ (alias runtest)
+ (deps mapped_op_view_argument.t.exe)
+ (action (run ./mapped_op_view_argument.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets eta_global_curried_slot_param.t.exe)
+ (deps EtaGlobalCurriedSlotParam.vo eta_global_curried_slot_param.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} eta_global_curried_slot_param.t.exe eta_global_curried_slot_param.t.cpp eta_global_curried_slot_param.cpp)))
+(rule
+ (alias runtest)
+ (deps eta_global_curried_slot_param.t.exe)
+ (action (run ./eta_global_curried_slot_param.t.exe)))

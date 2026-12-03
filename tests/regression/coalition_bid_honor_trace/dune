@@ -1,0 +1,9 @@
+(rule
+ (targets coalition_bid_honor_trace.t.exe)
+ (deps CoalitionBidHonorTrace.vo coalition_bid_honor_trace.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} coalition_bid_honor_trace.t.exe coalition_bid_honor_trace.t.cpp coalition_bid_honor_trace.cpp)))
+(rule
+ (alias runtest)
+ (deps coalition_bid_honor_trace.t.exe)
+ (action (run ./coalition_bid_honor_trace.t.exe)))

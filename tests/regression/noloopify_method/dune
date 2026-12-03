@@ -1,0 +1,12 @@
+(rule
+ (targets noloopify_method.t.exe)
+ (deps NoloopifyMethod.vo noloopify_method.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} noloopify_method.t.exe noloopify_method.t.cpp noloopify_method.cpp)))
+(rule
+ (alias runtest)
+ (deps noloopify_method.t.exe (source_tree .))
+ (action
+  (progn
+   (run ./noloopify_method.t.exe)
+   (system "! grep -q 'Loopified size' noloopify_method.h"))))

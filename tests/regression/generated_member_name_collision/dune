@@ -1,0 +1,9 @@
+(rule
+ (targets generated_member_name_collision.t.exe)
+ (deps GeneratedMemberNameCollision.vo generated_member_name_collision.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} generated_member_name_collision.t.exe generated_member_name_collision.t.cpp generated_member_name_collision.cpp)))
+(rule
+ (alias runtest)
+ (deps generated_member_name_collision.t.exe)
+ (action (run ./generated_member_name_collision.t.exe)))

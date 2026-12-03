@@ -1,0 +1,9 @@
+(rule
+ (targets currying.t.exe)
+ (deps Currying.vo currying.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} currying.t.exe currying.t.cpp currying.cpp)))
+(rule
+ (alias runtest)
+ (deps currying.t.exe)
+ (action (run ./currying.t.exe)))

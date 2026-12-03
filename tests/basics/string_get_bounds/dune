@@ -1,0 +1,9 @@
+(rule
+ (targets string_get_bounds.t.exe)
+ (deps StringGetBounds.vo string_get_bounds.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} string_get_bounds.t.exe string_get_bounds.t.cpp string_get_bounds.cpp)))
+(rule
+ (alias runtest)
+ (deps string_get_bounds.t.exe)
+ (action (run ./string_get_bounds.t.exe)))

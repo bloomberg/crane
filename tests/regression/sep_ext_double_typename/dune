@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_double_typename.t.exe)
+ (deps SepExtDoubleTypename.vo sep_ext_double_typename.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_double_typename.t.exe sep_ext_double_typename.t.cpp SepExtDoubleTypename.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_double_typename.t.exe)
+ (action (run ./sep_ext_double_typename.t.exe)))

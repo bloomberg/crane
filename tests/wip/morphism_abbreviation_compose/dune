@@ -1,0 +1,9 @@
+(rule
+ (targets morphism_abbreviation_compose.t.exe)
+ (deps MorphismAbbreviationCompose.vo morphism_abbreviation_compose.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} morphism_abbreviation_compose.t.exe morphism_abbreviation_compose.t.cpp morphism_abbreviation_compose.cpp)))
+(rule
+ (alias runtest)
+ (deps morphism_abbreviation_compose.t.exe)
+ (action (run ./morphism_abbreviation_compose.t.exe)))

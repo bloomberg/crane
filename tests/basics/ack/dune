@@ -1,0 +1,9 @@
+(rule
+ (targets ack.t.exe)
+ (deps Ack.vo ack.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ack.t.exe ack.t.cpp ack.cpp)))
+(rule
+ (alias runtest)
+ (deps ack.t.exe)
+ (action (run ./ack.t.exe)))

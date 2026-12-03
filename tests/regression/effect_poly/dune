@@ -1,0 +1,9 @@
+(rule
+ (targets effect_poly.t.exe)
+ (deps EffectPoly.vo effect_poly.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_poly.t.exe effect_poly.t.cpp effect_poly.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_poly.t.exe)
+ (action (run ./effect_poly.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_match_arg.t.exe)
+ (deps LoopifyMatchArg.vo loopify_match_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_match_arg.t.exe loopify_match_arg.t.cpp loopify_match_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_match_arg.t.exe)
+ (action (run ./loopify_match_arg.t.exe)))

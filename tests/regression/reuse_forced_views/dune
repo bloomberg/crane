@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_forced_views.t.exe)
+ (deps ReuseForcedViews.vo reuse_forced_views.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_forced_views.t.exe reuse_forced_views.t.cpp reuse_forced_views.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_forced_views.t.exe)
+ (action (run ./reuse_forced_views.t.exe)))

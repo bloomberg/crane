@@ -1,0 +1,9 @@
+(rule
+ (targets src_uses_pair_value.t.exe)
+ (deps SrcUsesPairValue.vo src_uses_pair_value.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} src_uses_pair_value.t.exe src_uses_pair_value.t.cpp src_uses_pair_value.cpp)))
+(rule
+ (alias runtest)
+ (deps src_uses_pair_value.t.exe)
+ (action (run ./src_uses_pair_value.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_list_generators.t.exe)
+ (deps LoopifyListGenerators.vo loopify_list_generators.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_list_generators.t.exe loopify_list_generators.t.cpp loopify_list_generators.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_list_generators.t.exe)
+ (action (run ./loopify_list_generators.t.exe)))

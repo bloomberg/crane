@@ -1,0 +1,9 @@
+(rule
+ (targets todo_generalizable_approx.t.exe)
+ (deps TodoGeneralizableApprox.vo todo_generalizable_approx.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} todo_generalizable_approx.t.exe todo_generalizable_approx.t.cpp todo_generalizable_approx.cpp)))
+(rule
+ (alias runtest)
+ (deps todo_generalizable_approx.t.exe)
+ (action (run ./todo_generalizable_approx.t.exe)))

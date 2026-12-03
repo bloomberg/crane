@@ -1,0 +1,9 @@
+(rule
+ (targets decl_order_method_call.t.exe)
+ (deps DeclOrderMethodCall.vo decl_order_method_call.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} decl_order_method_call.t.exe decl_order_method_call.t.cpp decl_order_method_call.cpp)))
+(rule
+ (alias runtest)
+ (deps decl_order_method_call.t.exe)
+ (action (run ./decl_order_method_call.t.exe)))

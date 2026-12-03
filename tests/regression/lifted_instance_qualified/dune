@@ -1,0 +1,9 @@
+(rule
+ (targets lifted_instance_qualified.t.exe)
+ (deps Other.vo lifted_instance_qualified.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_instance_qualified.t.exe lifted_instance_qualified.t.cpp lifted_instance_qualified.cpp)))
+(rule
+ (alias runtest)
+ (deps lifted_instance_qualified.t.exe)
+ (action (run ./lifted_instance_qualified.t.exe)))

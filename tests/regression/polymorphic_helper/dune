@@ -1,0 +1,9 @@
+(rule
+ (targets polymorphic_helper.t.exe)
+ (deps PolymorphicHelper.vo polymorphic_helper.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} polymorphic_helper.t.exe polymorphic_helper.t.cpp polymorphic_helper.cpp)))
+(rule
+ (alias runtest)
+ (deps polymorphic_helper.t.exe)
+ (action (run ./polymorphic_helper.t.exe)))

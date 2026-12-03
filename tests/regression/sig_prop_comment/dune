@@ -1,0 +1,9 @@
+(rule
+ (targets sig_prop_comment.t.exe)
+ (deps SigPropComment.vo sig_prop_comment.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sig_prop_comment.t.exe sig_prop_comment.t.cpp sig_prop_comment.cpp)))
+(rule
+ (alias runtest)
+ (deps sig_prop_comment.t.exe)
+ (action (run ./sig_prop_comment.t.exe)))

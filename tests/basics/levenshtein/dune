@@ -1,0 +1,9 @@
+(rule
+ (targets levenshtein.t.exe)
+ (deps Levenshtein.vo levenshtein.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} levenshtein.t.exe levenshtein.t.cpp levenshtein.cpp)))
+(rule
+ (alias runtest)
+ (deps levenshtein.t.exe)
+ (action (run ./levenshtein.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_callback_kept_as_fn.t.exe)
+ (deps Rank2CallbackKeptAsFn.vo rank2_callback_kept_as_fn.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_callback_kept_as_fn.t.exe rank2_callback_kept_as_fn.t.cpp rank2_callback_kept_as_fn.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_callback_kept_as_fn.t.exe)
+ (action (run ./rank2_callback_kept_as_fn.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets closure_map_escape.t.exe)
+ (deps ClosureMapEscape.vo closure_map_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_map_escape.t.exe closure_map_escape.t.cpp closure_map_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_map_escape.t.exe)
+ (action (run ./closure_map_escape.t.exe)))

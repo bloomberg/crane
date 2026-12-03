@@ -1,0 +1,9 @@
+(rule
+ (targets assoc_type_two_swapped.t.exe)
+ (deps AssocTypeTwoSwapped.vo assoc_type_two_swapped.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} assoc_type_two_swapped.t.exe assoc_type_two_swapped.t.cpp assoc_type_two_swapped.cpp)))
+(rule
+ (alias runtest)
+ (deps assoc_type_two_swapped.t.exe)
+ (action (run ./assoc_type_two_swapped.t.exe)))

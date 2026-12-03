@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_frame_declval.t.exe)
+ (deps LoopifyFrameDeclval.vo loopify_frame_declval.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_frame_declval.t.exe loopify_frame_declval.t.cpp loopify_frame_declval.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_frame_declval.t.exe)
+ (action (run ./loopify_frame_declval.t.exe)))

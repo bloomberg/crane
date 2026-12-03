@@ -1,0 +1,9 @@
+(rule
+ (targets sibling_module_type_qualified.t.exe)
+ (deps SiblingModuleTypeQualified.vo sibling_module_type_qualified.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sibling_module_type_qualified.t.exe sibling_module_type_qualified.t.cpp sibling_module_type_qualified.cpp)))
+(rule
+ (alias runtest)
+ (deps sibling_module_type_qualified.t.exe)
+ (action (run ./sibling_module_type_qualified.t.exe)))

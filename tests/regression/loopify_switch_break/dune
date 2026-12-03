@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_switch_break.t.exe)
+ (deps LoopifySwitchBreak.vo loopify_switch_break.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_switch_break.t.exe loopify_switch_break.t.cpp loopify_switch_break.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_switch_break.t.exe)
+ (action (run ./loopify_switch_break.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets two_level_mediation.t.exe)
+ (deps TwoLevelMediation.vo two_level_mediation.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} two_level_mediation.t.exe two_level_mediation.t.cpp two_level_mediation.cpp)))
+(rule
+ (alias runtest)
+ (deps two_level_mediation.t.exe)
+ (action (run ./two_level_mediation.t.exe)))

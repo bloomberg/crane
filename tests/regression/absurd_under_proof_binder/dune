@@ -1,0 +1,9 @@
+(rule
+ (targets absurd_under_proof_binder.t.exe)
+ (deps AbsurdUnderProofBinder.vo absurd_under_proof_binder.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} absurd_under_proof_binder.t.exe absurd_under_proof_binder.t.cpp absurd_under_proof_binder.cpp)))
+(rule
+ (alias runtest)
+ (deps absurd_under_proof_binder.t.exe)
+ (action (run ./absurd_under_proof_binder.t.exe)))

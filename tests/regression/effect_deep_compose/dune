@@ -1,0 +1,9 @@
+(rule
+ (targets effect_deep_compose.t.exe)
+ (deps EffectDeepCompose.vo effect_deep_compose.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_deep_compose.t.exe effect_deep_compose.t.cpp effect_deep_compose.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_deep_compose.t.exe)
+ (action (run ./effect_deep_compose.t.exe)))

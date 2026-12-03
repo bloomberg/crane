@@ -1,0 +1,9 @@
+(rule
+ (targets loopification_quicksort_bug.t.exe)
+ (deps LoopificationQuicksortBug.vo loopification_quicksort_bug.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopification_quicksort_bug.t.exe loopification_quicksort_bug.t.cpp loopification_quicksort_bug.cpp)))
+(rule
+ (alias runtest)
+ (deps loopification_quicksort_bug.t.exe)
+ (action (run ./loopification_quicksort_bug.t.exe)))

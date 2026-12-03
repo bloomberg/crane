@@ -1,0 +1,9 @@
+(rule
+ (targets enum_switch_qualified.t.exe)
+ (deps EnumSwitchQualified.vo enum_switch_qualified.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} enum_switch_qualified.t.exe enum_switch_qualified.t.cpp enum_switch_qualified.cpp)))
+(rule
+ (alias runtest)
+ (deps enum_switch_qualified.t.exe)
+ (action (run ./enum_switch_qualified.t.exe)))

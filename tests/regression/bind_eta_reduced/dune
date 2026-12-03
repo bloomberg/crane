@@ -1,0 +1,9 @@
+(rule
+ (targets bind_eta_reduced.t.exe)
+ (deps BindEtaReduced.vo bind_eta_reduced.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bind_eta_reduced.t.exe bind_eta_reduced.t.cpp bind_eta_reduced.cpp)))
+(rule
+ (alias runtest)
+ (deps bind_eta_reduced.t.exe)
+ (action (run ./bind_eta_reduced.t.exe)))

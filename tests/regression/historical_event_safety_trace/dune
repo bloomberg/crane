@@ -1,0 +1,9 @@
+(rule
+ (targets historical_event_safety_trace.t.exe)
+ (deps HistoricalEventSafetyTrace.vo historical_event_safety_trace.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} historical_event_safety_trace.t.exe historical_event_safety_trace.t.cpp historical_event_safety_trace.cpp)))
+(rule
+ (alias runtest)
+ (deps historical_event_safety_trace.t.exe)
+ (action (run ./historical_event_safety_trace.t.exe)))

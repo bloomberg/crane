@@ -1,0 +1,9 @@
+(rule
+ (targets promoted_var_collapse.t.exe)
+ (deps PromotedVarCollapse.vo promoted_var_collapse.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} promoted_var_collapse.t.exe promoted_var_collapse.t.cpp promoted_var_collapse.cpp)))
+(rule
+ (alias runtest)
+ (deps promoted_var_collapse.t.exe)
+ (action (run ./promoted_var_collapse.t.exe)))

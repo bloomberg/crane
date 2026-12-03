@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_predicates.t.exe)
+ (deps LoopifyPredicates.vo loopify_predicates.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_predicates.t.exe loopify_predicates.t.cpp loopify_predicates.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_predicates.t.exe)
+ (action (run ./loopify_predicates.t.exe)))

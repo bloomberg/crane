@@ -1,0 +1,9 @@
+(rule
+ (targets rank2_box_variable_at_quantifier.t.exe)
+ (deps Rank2BoxVariableAtQuantifier.vo rank2_box_variable_at_quantifier.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_box_variable_at_quantifier.t.exe rank2_box_variable_at_quantifier.t.cpp rank2_box_variable_at_quantifier.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_box_variable_at_quantifier.t.exe)
+ (action (run ./rank2_box_variable_at_quantifier.t.exe)))

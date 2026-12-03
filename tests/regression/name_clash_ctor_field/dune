@@ -1,0 +1,9 @@
+(rule
+ (targets name_clash_ctor_field.t.exe)
+ (deps NameClashCtorField.vo name_clash_ctor_field.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} name_clash_ctor_field.t.exe name_clash_ctor_field.t.cpp name_clash_ctor_field.cpp)))
+(rule
+ (alias runtest)
+ (deps name_clash_ctor_field.t.exe)
+ (action (run ./name_clash_ctor_field.t.exe)))

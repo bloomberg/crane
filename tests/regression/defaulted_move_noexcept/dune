@@ -1,0 +1,9 @@
+(rule
+ (targets defaulted_move_noexcept.t.exe)
+ (deps DefaultedMoveNoexcept.vo defaulted_move_noexcept.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} defaulted_move_noexcept.t.exe defaulted_move_noexcept.t.cpp defaulted_move_noexcept.cpp)))
+(rule
+ (alias runtest)
+ (deps defaulted_move_noexcept.t.exe)
+ (action (run ./defaulted_move_noexcept.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_self_cycle.t.exe)
+ (deps ReuseSelfCycle.vo reuse_self_cycle.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_self_cycle.t.exe reuse_self_cycle.t.cpp reuse_self_cycle.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_self_cycle.t.exe)
+ (action (run ./reuse_self_cycle.t.exe)))

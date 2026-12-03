@@ -1,0 +1,9 @@
+(rule
+ (targets universe_poly.t.exe)
+ (deps UniversePoly.vo universe_poly.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} universe_poly.t.exe universe_poly.t.cpp universe_poly.cpp)))
+(rule
+ (alias runtest)
+ (deps universe_poly.t.exe)
+ (action (run ./universe_poly.t.exe)))

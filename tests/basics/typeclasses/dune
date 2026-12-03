@@ -1,0 +1,9 @@
+(rule
+ (targets typeclasses.t.exe)
+ (deps Typeclasses.vo typeclasses.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typeclasses.t.exe typeclasses.t.cpp typeclasses.cpp)))
+(rule
+ (alias runtest)
+ (deps typeclasses.t.exe)
+ (action (run ./typeclasses.t.exe)))

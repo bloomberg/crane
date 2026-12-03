@@ -1,0 +1,9 @@
+(rule
+ (targets accum_closure_escape.t.exe)
+ (deps AccumClosureEscape.vo accum_closure_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} accum_closure_escape.t.exe accum_closure_escape.t.cpp accum_closure_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps accum_closure_escape.t.exe)
+ (action (run ./accum_closure_escape.t.exe)))

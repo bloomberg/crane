@@ -1,0 +1,9 @@
+(rule
+ (targets fast_variant_assign_from_own_child.t.exe)
+ (deps FastVariantAssignFromOwnChild.vo fast_variant_assign_from_own_child.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fast_variant_assign_from_own_child.t.exe fast_variant_assign_from_own_child.t.cpp fast_variant_assign_from_own_child.cpp)))
+(rule
+ (alias runtest)
+ (deps fast_variant_assign_from_own_child.t.exe)
+ (action (run ./fast_variant_assign_from_own_child.t.exe)))

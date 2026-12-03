@@ -1,0 +1,9 @@
+(rule
+ (targets modtype_alias_emitted_before_original.t.exe)
+ (deps Alias.vo modtype_alias_emitted_before_original.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} modtype_alias_emitted_before_original.t.exe modtype_alias_emitted_before_original.t.cpp modtype_alias_emitted_before_original.cpp)))
+(rule
+ (alias runtest)
+ (deps modtype_alias_emitted_before_original.t.exe)
+ (action (run ./modtype_alias_emitted_before_original.t.exe)))

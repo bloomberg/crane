@@ -1,0 +1,9 @@
+(rule
+ (targets type_only_global_as_rank2_argument.t.exe)
+ (deps TypeOnlyGlobalAsRank2Argument.vo type_only_global_as_rank2_argument.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} type_only_global_as_rank2_argument.t.exe type_only_global_as_rank2_argument.t.cpp type_only_global_as_rank2_argument.cpp)))
+(rule
+ (alias runtest)
+ (deps type_only_global_as_rank2_argument.t.exe)
+ (action (run ./type_only_global_as_rank2_argument.t.exe)))

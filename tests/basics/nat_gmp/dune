@@ -1,0 +1,9 @@
+(rule
+ (targets nat_gmp.t.exe)
+ (deps NatGMPTest.vo nat_gmp.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} nat_gmp.t.exe nat_gmp.t.cpp nat_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps nat_gmp.t.exe)
+ (action (run ./nat_gmp.t.exe)))

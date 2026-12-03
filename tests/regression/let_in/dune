@@ -1,0 +1,9 @@
+(rule
+ (targets let_in.t.exe)
+ (deps BenchLetIn.vo let_in.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_in.t.exe let_in.t.cpp let_in.cpp)))
+(rule
+ (alias runtest)
+ (deps let_in.t.exe)
+ (action (run ./let_in.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets outer_member_shadowed_by_nested.t.exe)
+ (deps OuterMemberShadowedByNested.vo outer_member_shadowed_by_nested.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} outer_member_shadowed_by_nested.t.exe outer_member_shadowed_by_nested.t.cpp outer_member_shadowed_by_nested.cpp)))
+(rule
+ (alias runtest)
+ (deps outer_member_shadowed_by_nested.t.exe)
+ (action (run ./outer_member_shadowed_by_nested.t.exe)))

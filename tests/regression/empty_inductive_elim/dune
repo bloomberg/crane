@@ -1,0 +1,9 @@
+(rule
+ (targets empty_inductive_elim.t.exe)
+ (deps EmptyInductiveElim.vo empty_inductive_elim.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} empty_inductive_elim.t.exe empty_inductive_elim.t.cpp empty_inductive_elim.cpp)))
+(rule
+ (alias runtest)
+ (deps empty_inductive_elim.t.exe)
+ (action (run ./empty_inductive_elim.t.exe)))

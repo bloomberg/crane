@@ -1,0 +1,9 @@
+(rule
+ (targets src_wrr_updates_rom_port.t.exe)
+ (deps SrcWrrUpdatesRomPort.vo src_wrr_updates_rom_port.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} src_wrr_updates_rom_port.t.exe src_wrr_updates_rom_port.t.cpp src_wrr_updates_rom_port.cpp)))
+(rule
+ (alias runtest)
+ (deps src_wrr_updates_rom_port.t.exe)
+ (action (run ./src_wrr_updates_rom_port.t.exe)))

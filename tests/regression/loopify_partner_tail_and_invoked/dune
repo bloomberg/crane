@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_partner_tail_and_invoked.t.exe)
+ (deps LoopifyPartnerTailAndInvoked.vo loopify_partner_tail_and_invoked.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_partner_tail_and_invoked.t.exe loopify_partner_tail_and_invoked.t.cpp loopify_partner_tail_and_invoked.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_partner_tail_and_invoked.t.exe)
+ (action (run ./loopify_partner_tail_and_invoked.t.exe)))

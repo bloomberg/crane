@@ -1,0 +1,9 @@
+(rule
+ (targets wf_fix_sigma_domain.t.exe)
+ (deps WfFixSigmaDomain.vo wf_fix_sigma_domain.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} wf_fix_sigma_domain.t.exe wf_fix_sigma_domain.t.cpp wf_fix_sigma_domain.cpp)))
+(rule
+ (alias runtest)
+ (deps wf_fix_sigma_domain.t.exe)
+ (action (run ./wf_fix_sigma_domain.t.exe)))

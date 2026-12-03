@@ -1,0 +1,9 @@
+(rule
+ (targets immortal_sticky_count.t.exe)
+ (deps ImmortalStickyCount.vo immortal_sticky_count.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} immortal_sticky_count.t.exe immortal_sticky_count.t.cpp immortal_sticky_count.cpp)))
+(rule
+ (alias runtest)
+ (deps immortal_sticky_count.t.exe)
+ (action (run ./immortal_sticky_count.t.exe)))

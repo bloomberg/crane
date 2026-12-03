@@ -1,0 +1,9 @@
+(rule
+ (targets borrowed_field_moved_into_method.t.exe)
+ (deps BorrowedFieldMovedIntoMethod.vo borrowed_field_moved_into_method.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} borrowed_field_moved_into_method.t.exe borrowed_field_moved_into_method.t.cpp borrowed_field_moved_into_method.cpp)))
+(rule
+ (alias runtest)
+ (deps borrowed_field_moved_into_method.t.exe)
+ (action (run ./borrowed_field_moved_into_method.t.exe)))

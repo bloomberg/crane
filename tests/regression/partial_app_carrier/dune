@@ -1,0 +1,9 @@
+(rule
+ (targets partial_app_carrier.t.exe)
+ (deps PartialAppCarrier.vo partial_app_carrier.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} partial_app_carrier.t.exe partial_app_carrier.t.cpp partial_app_carrier.cpp)))
+(rule
+ (alias runtest)
+ (deps partial_app_carrier.t.exe)
+ (action (run ./partial_app_carrier.t.exe)))

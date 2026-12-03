@@ -1,0 +1,9 @@
+(rule
+ (targets deep_pattern.t.exe)
+ (deps DeepPattern.vo deep_pattern.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deep_pattern.t.exe deep_pattern.t.cpp deep_pattern.cpp)))
+(rule
+ (alias runtest)
+ (deps deep_pattern.t.exe)
+ (action (run ./deep_pattern.t.exe)))

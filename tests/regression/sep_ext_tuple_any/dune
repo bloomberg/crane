@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_tuple_any.t.exe)
+ (deps SepExtTupleAny.vo sep_ext_tuple_any.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_tuple_any.t.exe sep_ext_tuple_any.t.cpp SepExtTupleAny.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_tuple_any.t.exe)
+ (action (run ./sep_ext_tuple_any.t.exe)))

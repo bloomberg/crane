@@ -1,0 +1,9 @@
+(rule
+ (targets option_match_alias_function_list.t.exe)
+ (deps OptionMatchAliasFunctionList.vo option_match_alias_function_list.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} option_match_alias_function_list.t.exe option_match_alias_function_list.t.cpp option_match_alias_function_list.cpp)))
+(rule
+ (alias runtest)
+ (deps option_match_alias_function_list.t.exe)
+ (action (run ./option_match_alias_function_list.t.exe)))

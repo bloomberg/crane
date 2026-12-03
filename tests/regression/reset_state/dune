@@ -1,0 +1,9 @@
+(rule
+ (targets reset_state.t.exe)
+ (deps ResetState.vo reset_state.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reset_state.t.exe reset_state.t.cpp reset_state.cpp)))
+(rule
+ (alias runtest)
+ (deps reset_state.t.exe)
+ (action (run ./reset_state.t.exe)))

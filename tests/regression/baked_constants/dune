@@ -1,0 +1,9 @@
+(rule
+ (targets baked_constants.t.exe)
+ (deps BakedConstants.vo baked_constants.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} baked_constants.t.exe baked_constants.t.cpp baked_constants.cpp)))
+(rule
+ (alias runtest)
+ (deps baked_constants.t.exe)
+ (action (run ./baked_constants.t.exe)))

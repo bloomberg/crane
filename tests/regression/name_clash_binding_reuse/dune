@@ -1,0 +1,9 @@
+(rule
+ (targets name_clash_binding_reuse.t.exe)
+ (deps NameClashBindingReuse.vo name_clash_binding_reuse.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} name_clash_binding_reuse.t.exe name_clash_binding_reuse.t.cpp name_clash_binding_reuse.cpp)))
+(rule
+ (alias runtest)
+ (deps name_clash_binding_reuse.t.exe)
+ (action (run ./name_clash_binding_reuse.t.exe)))

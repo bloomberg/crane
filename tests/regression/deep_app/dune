@@ -1,0 +1,9 @@
+(rule
+ (targets deep_app.t.exe)
+ (deps DeepApp.vo deep_app.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deep_app.t.exe deep_app.t.cpp deep_app.cpp)))
+(rule
+ (alias runtest)
+ (deps deep_app.t.exe)
+ (action (run ./deep_app.t.exe)))

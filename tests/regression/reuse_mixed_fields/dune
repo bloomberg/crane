@@ -1,0 +1,9 @@
+(rule
+ (targets reuse_mixed_fields.t.exe)
+ (deps ReuseMixedFields.vo reuse_mixed_fields.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} reuse_mixed_fields.t.exe reuse_mixed_fields.t.cpp reuse_mixed_fields.cpp)))
+(rule
+ (alias runtest)
+ (deps reuse_mixed_fields.t.exe)
+ (action (run ./reuse_mixed_fields.t.exe)))

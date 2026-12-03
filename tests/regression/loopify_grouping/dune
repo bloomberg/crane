@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_grouping.t.exe)
+ (deps LoopifyGrouping.vo loopify_grouping.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_grouping.t.exe loopify_grouping.t.cpp loopify_grouping.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_grouping.t.exe)
+ (action (run ./loopify_grouping.t.exe)))

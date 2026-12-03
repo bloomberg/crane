@@ -1,0 +1,9 @@
+(rule
+ (targets class_method_unapplied_arg.t.exe)
+ (deps ClassMethodUnappliedArg.vo class_method_unapplied_arg.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} class_method_unapplied_arg.t.exe class_method_unapplied_arg.t.cpp class_method_unapplied_arg.cpp)))
+(rule
+ (alias runtest)
+ (deps class_method_unapplied_arg.t.exe)
+ (action (run ./class_method_unapplied_arg.t.exe)))

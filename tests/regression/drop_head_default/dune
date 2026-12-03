@@ -1,0 +1,9 @@
+(rule
+ (targets drop_head_default.t.exe)
+ (deps DropHeadDefault.vo drop_head_default.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} drop_head_default.t.exe drop_head_default.t.cpp drop_head_default.cpp)))
+(rule
+ (alias runtest)
+ (deps drop_head_default.t.exe)
+ (action (run ./drop_head_default.t.exe)))

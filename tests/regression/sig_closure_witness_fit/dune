@@ -1,0 +1,9 @@
+(rule
+ (targets sig_closure_witness_fit.t.exe)
+ (deps SigClosureWitnessFit.vo sig_closure_witness_fit.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sig_closure_witness_fit.t.exe sig_closure_witness_fit.t.cpp sig_closure_witness_fit.cpp)))
+(rule
+ (alias runtest)
+ (deps sig_closure_witness_fit.t.exe)
+ (action (run ./sig_closure_witness_fit.t.exe)))

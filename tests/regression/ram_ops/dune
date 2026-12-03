@@ -1,0 +1,9 @@
+(rule
+ (targets ram_ops.t.exe)
+ (deps RamOps.vo ram_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ram_ops.t.exe ram_ops.t.cpp ram_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps ram_ops.t.exe)
+ (action (run ./ram_ops.t.exe)))

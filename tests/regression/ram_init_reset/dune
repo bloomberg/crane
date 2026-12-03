@@ -1,0 +1,9 @@
+(rule
+ (targets ram_init_reset.t.exe)
+ (deps RamInitReset.vo ram_init_reset.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ram_init_reset.t.exe ram_init_reset.t.cpp ram_init_reset.cpp)))
+(rule
+ (alias runtest)
+ (deps ram_init_reset.t.exe)
+ (action (run ./ram_init_reset.t.exe)))

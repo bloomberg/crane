@@ -1,0 +1,9 @@
+(rule
+ (targets show_extraction_planned.t.exe)
+ (deps ShowExtractionPlanned.vo show_extraction_planned.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} show_extraction_planned.t.exe show_extraction_planned.t.cpp show_extraction_planned.cpp)))
+(rule
+ (alias runtest)
+ (deps show_extraction_planned.t.exe)
+ (action (run ./show_extraction_planned.t.exe)))

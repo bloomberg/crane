@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_nested_constructs.t.exe)
+ (deps LoopifyNestedConstructs.vo loopify_nested_constructs.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_nested_constructs.t.exe loopify_nested_constructs.t.cpp loopify_nested_constructs.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_nested_constructs.t.exe)
+ (action (run ./loopify_nested_constructs.t.exe)))

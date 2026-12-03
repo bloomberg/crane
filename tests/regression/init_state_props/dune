@@ -1,0 +1,9 @@
+(rule
+ (targets init_state_props.t.exe)
+ (deps InitStateProps.vo init_state_props.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} init_state_props.t.exe init_state_props.t.cpp init_state_props.cpp)))
+(rule
+ (alias runtest)
+ (deps init_state_props.t.exe)
+ (action (run ./init_state_props.t.exe)))

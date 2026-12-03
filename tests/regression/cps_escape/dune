@@ -1,0 +1,9 @@
+(rule
+ (targets cps_escape.t.exe)
+ (deps CpsEscape.vo cps_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} cps_escape.t.exe cps_escape.t.cpp cps_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps cps_escape.t.exe)
+ (action (run ./cps_escape.t.exe)))

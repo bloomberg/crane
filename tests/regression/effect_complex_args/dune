@@ -1,0 +1,9 @@
+(rule
+ (targets effect_complex_args.t.exe)
+ (deps EffectComplexArgs.vo effect_complex_args.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_complex_args.t.exe effect_complex_args.t.cpp effect_complex_args.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_complex_args.t.exe)
+ (action (run ./effect_complex_args.t.exe)))

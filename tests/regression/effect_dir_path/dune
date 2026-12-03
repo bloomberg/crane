@@ -1,0 +1,9 @@
+(rule
+ (targets effect_dir_path.t.exe)
+ (deps EffectDirPath.vo effect_dir_path.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_dir_path.t.exe effect_dir_path.t.cpp effect_dir_path.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_dir_path.t.exe)
+ (action (run ./effect_dir_path.t.exe)))

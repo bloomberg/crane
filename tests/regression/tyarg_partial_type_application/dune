@@ -1,0 +1,9 @@
+(rule
+ (targets tyarg_partial_type_application.t.exe)
+ (deps TyargPartialTypeApplication.vo tyarg_partial_type_application.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tyarg_partial_type_application.t.exe tyarg_partial_type_application.t.cpp tyarg_partial_type_application.cpp)))
+(rule
+ (alias runtest)
+ (deps tyarg_partial_type_application.t.exe)
+ (action (run ./tyarg_partial_type_application.t.exe)))

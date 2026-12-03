@@ -1,0 +1,9 @@
+(rule
+ (targets const_init_forward_ref.t.exe)
+ (deps ConstInitForwardRef.vo const_init_forward_ref.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} const_init_forward_ref.t.exe const_init_forward_ref.t.cpp const_init_forward_ref.cpp)))
+(rule
+ (alias runtest)
+ (deps const_init_forward_ref.t.exe)
+ (action (run ./const_init_forward_ref.t.exe)))

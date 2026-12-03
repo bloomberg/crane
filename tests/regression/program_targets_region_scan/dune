@@ -1,0 +1,9 @@
+(rule
+ (targets program_targets_region_scan.t.exe)
+ (deps ProgramTargetsRegionScan.vo program_targets_region_scan.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} program_targets_region_scan.t.exe program_targets_region_scan.t.cpp program_targets_region_scan.cpp)))
+(rule
+ (alias runtest)
+ (deps program_targets_region_scan.t.exe)
+ (action (run ./program_targets_region_scan.t.exe)))

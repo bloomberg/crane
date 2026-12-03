@@ -1,0 +1,9 @@
+(rule
+ (targets option_some_escape.t.exe)
+ (deps OptionSomeEscape.vo option_some_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} option_some_escape.t.exe option_some_escape.t.cpp option_some_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps option_some_escape.t.exe)
+ (action (run ./option_some_escape.t.exe)))

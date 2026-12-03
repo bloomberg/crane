@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_result_no_default.t.exe)
+ (deps LoopifyResultNoDefault.vo loopify_result_no_default.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_result_no_default.t.exe loopify_result_no_default.t.cpp loopify_result_no_default.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_result_no_default.t.exe)
+ (action (run ./loopify_result_no_default.t.exe)))

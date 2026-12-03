@@ -1,0 +1,9 @@
+(rule
+ (targets fetch_ops.t.exe)
+ (deps FetchOps.vo fetch_ops.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fetch_ops.t.exe fetch_ops.t.cpp fetch_ops.cpp)))
+(rule
+ (alias runtest)
+ (deps fetch_ops.t.exe)
+ (action (run ./fetch_ops.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets higher_order.t.exe)
+ (deps HigherOrder.vo higher_order.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} higher_order.t.exe higher_order.t.cpp higher_order.cpp)))
+(rule
+ (alias runtest)
+ (deps higher_order.t.exe)
+ (action (run ./higher_order.t.exe)))

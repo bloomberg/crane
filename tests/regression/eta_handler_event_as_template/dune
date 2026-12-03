@@ -1,0 +1,9 @@
+(rule
+ (targets eta_handler_event_as_template.t.exe)
+ (deps EtaHandlerEventAsTemplate.vo eta_handler_event_as_template.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} eta_handler_event_as_template.t.exe eta_handler_event_as_template.t.cpp eta_handler_event_as_template.cpp)))
+(rule
+ (alias runtest)
+ (deps eta_handler_event_as_template.t.exe)
+ (action (run ./eta_handler_event_as_template.t.exe)))

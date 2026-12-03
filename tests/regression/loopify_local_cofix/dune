@@ -1,0 +1,9 @@
+(rule
+ (targets loopify_local_cofix.t.exe)
+ (deps LoopifyLocalCofix.vo loopify_local_cofix.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_local_cofix.t.exe loopify_local_cofix.t.cpp loopify_local_cofix.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_local_cofix.t.exe)
+ (action (run ./loopify_local_cofix.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets bind_continuation_binder_field_order.t.exe)
+ (deps BindContinuationBinderFieldOrder.vo bind_continuation_binder_field_order.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bind_continuation_binder_field_order.t.exe bind_continuation_binder_field_order.t.cpp bind_continuation_binder_field_order.cpp)))
+(rule
+ (alias runtest)
+ (deps bind_continuation_binder_field_order.t.exe)
+ (action (run ./bind_continuation_binder_field_order.t.exe)))

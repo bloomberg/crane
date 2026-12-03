@@ -1,0 +1,9 @@
+(rule
+ (targets modulo_wrap.t.exe)
+ (deps ModuloWrap.vo modulo_wrap.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} modulo_wrap.t.exe modulo_wrap.t.cpp modulo_wrap.cpp)))
+(rule
+ (alias runtest)
+ (deps modulo_wrap.t.exe)
+ (action (run ./modulo_wrap.t.exe)))

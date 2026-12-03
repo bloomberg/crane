@@ -1,0 +1,9 @@
+(rule
+ (targets deque_deep_tree_stackoverflow.t.exe)
+ (deps DequeDeepTreeStackoverflow.vo deque_deep_tree_stackoverflow.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deque_deep_tree_stackoverflow.t.exe deque_deep_tree_stackoverflow.t.cpp deque_deep_tree_stackoverflow.cpp)))
+(rule
+ (alias runtest)
+ (deps deque_deep_tree_stackoverflow.t.exe)
+ (action (run ./deque_deep_tree_stackoverflow.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets jump_targets.t.exe)
+ (deps JumpTargets.vo jump_targets.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} jump_targets.t.exe jump_targets.t.cpp jump_targets.cpp)))
+(rule
+ (alias runtest)
+ (deps jump_targets.t.exe)
+ (action (run ./jump_targets.t.exe)))

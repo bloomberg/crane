@@ -1,0 +1,9 @@
+(rule
+ (targets any_cast_dangling_pair_ref.t.exe)
+ (deps AnyCastDanglingPairRef.vo any_cast_dangling_pair_ref.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} any_cast_dangling_pair_ref.t.exe any_cast_dangling_pair_ref.t.cpp AnyCastDanglingPairRef.cpp)))
+(rule
+ (alias runtest)
+ (deps any_cast_dangling_pair_ref.t.exe)
+ (action (run ./any_cast_dangling_pair_ref.t.exe)))

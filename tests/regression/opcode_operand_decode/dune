@@ -1,0 +1,9 @@
+(rule
+ (targets opcode_operand_decode.t.exe)
+ (deps OpcodeOperandDecode.vo opcode_operand_decode.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} opcode_operand_decode.t.exe opcode_operand_decode.t.cpp opcode_operand_decode.cpp)))
+(rule
+ (alias runtest)
+ (deps opcode_operand_decode.t.exe)
+ (action (run ./opcode_operand_decode.t.exe)))

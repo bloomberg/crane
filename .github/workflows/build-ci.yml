@@ -104,6 +104,7 @@ jobs:
               test_name=$(basename "$test_src" .t.cpp)
 
               suite_dune="$(dirname "$test_dir")/dune"
+              test_dune="$test_dir/dune"
               dep=$(test_dep "$suite_dune" "$test_name" 2>/dev/null || true)
               if [ -n "$dep" ] && ! dep_prefix "$dep" >/dev/null; then
                 echo "⊘ SKIPPED: $test_name (requires $dep, not installed)"
@@ -125,19 +126,17 @@ jobs:
               # erased_nested_type_args needs instance_in_record_literal.cpp
               # too). A separate-extraction test with one .cpp per Rocq
               # module (e.g. Datatypes.cpp, List.cpp) lists all of them in
-              # its rule the same way. A directory dune has no rule for (e.g.
+              # its rule the same way. A test directory without a dune file (e.g.
               # a template harness) falls back to collecting every .cpp, as
               # before.
-              if grep -q "(subdir $test_name\$" "$suite_dune" 2>/dev/null; then
+              if [ -f "$test_dune" ]; then
                 cpp_sources=()
                 while IFS= read -r fname; do
                   cpp_sources+=("$fname")
                 done < <(
-                  awk -v name="$test_name" '
-                    $0 ~ "\\(subdir " name "$" { found=1 }
-                    found && /\(subdir / && $0 !~ "\\(subdir " name "$" { exit }
-                    found && (/compile-std\.sh/ || /compile-gmp\.sh/ || /compile-bde\.sh/ || /compile-boost\.sh/) { print; exit }
-                  ' "$suite_dune" | grep -oE '[A-Za-z0-9_./]+\.cpp' | grep -v '\.t\.cpp$'
+                  awk '
+                    /compile-std\.sh/ || /compile-gmp\.sh/ || /compile-bde\.sh/ || /compile-boost\.sh/ { print; exit }
+                  ' "$test_dune" | grep -oE '[A-Za-z0-9_./]+\.cpp' | grep -v '\.t\.cpp$'
                 )
               else
                 cpp_sources=()

@@ -1,0 +1,9 @@
+(rule
+ (targets module_type_mentions_outer_record.t.exe)
+ (deps ModuleTypeMentionsOuterRecord.vo module_type_mentions_outer_record.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} module_type_mentions_outer_record.t.exe module_type_mentions_outer_record.t.cpp module_type_mentions_outer_record.cpp)))
+(rule
+ (alias runtest)
+ (deps module_type_mentions_outer_record.t.exe)
+ (action (run ./module_type_mentions_outer_record.t.exe)))

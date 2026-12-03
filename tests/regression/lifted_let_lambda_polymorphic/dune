@@ -1,0 +1,9 @@
+(rule
+ (targets lifted_let_lambda_polymorphic.t.exe)
+ (deps LiftedLetLambdaPolymorphic.vo lifted_let_lambda_polymorphic.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} lifted_let_lambda_polymorphic.t.exe lifted_let_lambda_polymorphic.t.cpp lifted_let_lambda_polymorphic.cpp)))
+(rule
+ (alias runtest)
+ (deps lifted_let_lambda_polymorphic.t.exe)
+ (action (run ./lifted_let_lambda_polymorphic.t.exe)))

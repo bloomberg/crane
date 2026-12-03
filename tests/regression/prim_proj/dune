@@ -1,0 +1,9 @@
+(rule
+ (targets prim_proj.t.exe)
+ (deps PrimProj.vo prim_proj.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} prim_proj.t.exe prim_proj.t.cpp prim_proj.cpp)))
+(rule
+ (alias runtest)
+ (deps prim_proj.t.exe)
+ (action (run ./prim_proj.t.exe)))

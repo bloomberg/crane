@@ -1,0 +1,9 @@
+(rule
+ (targets even_length_byte_validation.t.exe)
+ (deps EvenLengthByteValidation.vo even_length_byte_validation.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} even_length_byte_validation.t.exe even_length_byte_validation.t.cpp even_length_byte_validation.cpp)))
+(rule
+ (alias runtest)
+ (deps even_length_byte_validation.t.exe)
+ (action (run ./even_length_byte_validation.t.exe)))

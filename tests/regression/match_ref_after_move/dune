@@ -1,0 +1,9 @@
+(rule
+ (targets match_ref_after_move.t.exe)
+ (deps MatchRefAfterMove.vo match_ref_after_move.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} match_ref_after_move.t.exe match_ref_after_move.t.cpp match_ref_after_move.cpp)))
+(rule
+ (alias runtest)
+ (deps match_ref_after_move.t.exe)
+ (action (run ./match_ref_after_move.t.exe)))

@@ -1,0 +1,9 @@
+(rule
+ (targets non_uniform_pair_nest.t.exe)
+ (deps NonUniformPairNest.vo non_uniform_pair_nest.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} non_uniform_pair_nest.t.exe non_uniform_pair_nest.t.cpp non_uniform_pair_nest.cpp)))
+(rule
+ (alias runtest)
+ (deps non_uniform_pair_nest.t.exe)
+ (action (run ./non_uniform_pair_nest.t.exe)))

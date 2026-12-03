@@ -1,0 +1,9 @@
+(rule
+ (targets block_template_stress.t.exe)
+ (deps BlockTemplateStress.vo block_template_stress.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} block_template_stress.t.exe block_template_stress.t.cpp block_template_stress.cpp)))
+(rule
+ (alias runtest)
+ (deps block_template_stress.t.exe)
+ (action (run ./block_template_stress.t.exe)))

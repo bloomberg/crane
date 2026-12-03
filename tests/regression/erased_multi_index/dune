@@ -1,0 +1,9 @@
+(rule
+ (targets erased_multi_index.t.exe)
+ (deps ErasedMultiIndex.vo erased_multi_index.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} erased_multi_index.t.exe erased_multi_index.t.cpp erased_multi_index.cpp)))
+(rule
+ (alias runtest)
+ (deps erased_multi_index.t.exe)
+ (action (run ./erased_multi_index.t.exe)))

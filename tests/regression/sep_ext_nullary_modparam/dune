@@ -1,0 +1,9 @@
+(rule
+ (targets sep_ext_nullary_modparam.t.exe)
+ (deps SepExtNullaryModparam.vo sep_ext_nullary_modparam.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_nullary_modparam.t.exe sep_ext_nullary_modparam.t.cpp SepExtNullaryModparam.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_nullary_modparam.t.exe)
+ (action (run ./sep_ext_nullary_modparam.t.exe)))

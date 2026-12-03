@@ -1,0 +1,9 @@
+(rule
+ (targets load_program_head_write.t.exe)
+ (deps LoadProgramHeadWrite.vo load_program_head_write.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} load_program_head_write.t.exe load_program_head_write.t.cpp load_program_head_write.cpp)))
+(rule
+ (alias runtest)
+ (deps load_program_head_write.t.exe)
+ (action (run ./load_program_head_write.t.exe)))

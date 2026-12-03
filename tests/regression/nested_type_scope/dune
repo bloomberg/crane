@@ -1,0 +1,9 @@
+(rule
+ (targets nested_type_scope.t.exe)
+ (deps NestedTypeScope.vo nested_type_scope.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_type_scope.t.exe nested_type_scope.t.cpp NestedTypeScope.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_type_scope.t.exe)
+ (action (run ./nested_type_scope.t.exe)))

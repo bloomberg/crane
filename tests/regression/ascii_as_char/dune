@@ -1,0 +1,9 @@
+(rule
+ (targets ascii_as_char.t.exe)
+ (deps AsciiAsChar.vo ascii_as_char.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ascii_as_char.t.exe ascii_as_char.t.cpp ascii_as_char.cpp)))
+(rule
+ (alias runtest)
+ (deps ascii_as_char.t.exe)
+ (action (run ./ascii_as_char.t.exe)))

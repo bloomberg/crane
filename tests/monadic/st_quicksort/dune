@@ -1,0 +1,9 @@
+(rule
+ (targets st_quicksort.t.exe)
+ (deps STQuicksort.vo STQuicksortProofs.vo st_quicksort.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_quicksort.t.exe st_quicksort.t.cpp st_quicksort.cpp)))
+(rule
+ (alias runtest)
+ (deps st_quicksort.t.exe)
+ (action (run ./st_quicksort.t.exe)))

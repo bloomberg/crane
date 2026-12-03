@@ -1,0 +1,9 @@
+(rule
+ (targets pair_closure_escape.t.exe)
+ (deps PairClosureEscape.vo pair_closure_escape.t.cpp (source_tree .))
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} pair_closure_escape.t.exe pair_closure_escape.t.cpp pair_closure_escape.cpp)))
+(rule
+ (alias runtest)
+ (deps pair_closure_escape.t.exe)
+ (action (run ./pair_closure_escape.t.exe)))
