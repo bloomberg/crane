@@ -1097,7 +1097,31 @@ let eta_fun cx (slot : Slot.slot) env f args :
             excess
         in
         if ret_is_chainable then
-          let excess_typed = List.map (fun e -> gen_expr_typed cx (Slot.at ~ret ~slot ()) env e) excess_args in
+          (* An excess argument is lowered at the codomain's domain it is
+             passed at, as any argument is at its parameter: not at the
+             call's own slot, whose expected type is the result's -- a
+             match there hands [Z] on to a call in its branch that
+             computes a [nat] ({!Calls.argument_position}). *)
+          let excess_dom i =
+            match Option.map (fun c -> resolve_meta (expand_core_fun_alias (core_drop_arrows i c))) cod_inst with
+            | Some (Core.Type.Arrow {parameter = t; _}) when not (core_type_contains_erased t) -> Some t
+            | _ -> None
+          in
+          let excess_typed =
+            List.mapi
+              (fun i e ->
+                let dom_core = excess_dom i in
+                let dom =
+                  match Option.map (Types.cpp_of_core cx env) dom_core with
+                  | Some d when not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any d) -> Some d
+                  | _ -> None
+                in
+                let ret = if Option.has_some dom then dom else ret in
+                gen_expr_typed cx
+                  (Slot.at ~ret ~slot:{slot with Slot.expected_core_ty = dom_core; stated_core_ty = dom_core; call_result = None} ())
+                  env e)
+              excess_args
+          in
           let excess = List.map (fun (x : Cpp_ir.Typed.t) -> x.expr) excess_typed in
           if cod_is_erased then
             (* Each argument goes into the box the erased callee opens, as

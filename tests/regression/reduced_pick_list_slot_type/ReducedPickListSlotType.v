@@ -1,15 +1,14 @@
 (** Ephyra round 43 (default): [pick true f g] applied to
     [if sumbool_of_bool true then hd_or 0 (map (fun _ : st nat => 0) [..])
-    else 0], with [f], [g] functions of type [nat -> Z]: since
-    Specialize reduces a call of a definition on a constructor in the
-    parameter it matches (b24b5b197, c90622e3a), extraction fails the
-    typed-fit check: a [list nat] put in a slot of type [list Z]
-    (destination, unrelated).  [main] extracts it; dropping any of [pick],
-    [sumbool_of_bool] or the [st nat] element type makes it pass.
-
-    Blocker: not localised; the reduced term is typed somewhere with the
-    element type of [pick]'s function codomain.  Disabling
-    [Specialize.reduce_matched] makes it pass.  Expected: [t] is 0. *)
+    else 0], with [f], [g] functions of type [nat -> Z].  Specialize's
+    reduction of [map] on its list constructor binds the list's tail by a
+    [let], so [hd_or]'s argument is lowered as statements with a
+    destination.  The conditional, an argument past [pick]'s own, was
+    lowered at the slot of the whole call, of type [Z], which [hd_or]'s
+    call took as its expected result: [list Z] for the destination of a
+    [list nat] (typed fit, destination unrelated).  An excess argument is
+    now lowered at the codomain's domain it is passed at.  Expected: [t]
+    is 0. *)
 
 From Crane Require Import Mapping.NatInt Mapping.ZInt.
 From Crane Require Extraction.
