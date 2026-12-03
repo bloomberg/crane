@@ -14,7 +14,7 @@ jobs:
         ocaml-compiler:
           - "ocaml-variants.5.4.1+options,ocaml-option-flambda"
         rocq-version:
-          - "9.1.0"
+          - "9.3.0"
 
     runs-on: ${{ matrix.os }}
 
@@ -25,18 +25,27 @@ jobs:
       # setup-ocaml caches the opam root and the switch, keyed on a hash that
       # includes the full compiler string, so the flambda variant gets its own
       # cache.  rocq-released comes first so its Rocq packages win over the
-      # older coq-released copies.
+      # default repository's.
       - name: Set up OCaml ${{ matrix.ocaml-compiler }}
         uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
           opam-repositories: |
             rocq-released: https://rocq-prover.org/opam/released
-            coq-released: https://coq.inria.fr/opam/released
             default: https://opam.ocaml.org
 
+      # dune 3.25 removed `(using coq ...)`, which dune-project uses.  The
+      # released coq-itree (5.2.1) does not build on Rocq 9.3 (`is` is a
+      # keyword); coq-itree and coq-color are pinned to the git commits Crane
+      # is tested with on Rocq 9.3.
+      - name: Pin dune, coq-itree and coq-color
+        run: |
+          opam pin add -y -n dune 3.23.1
+          opam pin add -y -n coq-itree git+https://github.com/DeepSpec/InteractionTrees.git#284d42248a3c5517cff9f582e335fcee2f6bdc1f
+          opam pin add -y -n coq-color git+https://github.com/fblanqui/color.git#85a5200d952209fb4e2bada1d1b64ac09b3d3419
+
       # Rocq is installed at the exact version first: the package's own
-      # bounds (>= 9.1, < 9.2) would otherwise let opam pick a later 9.1.x.
+      # bounds (>= 9.3, < 9.4) would otherwise let opam pick a later 9.3.x.
       - name: Install Rocq ${{ matrix.rocq-version }} and dependencies
         run: |
           opam install -y rocq-runtime.${{ matrix.rocq-version }} rocq-core.${{ matrix.rocq-version }} coq.${{ matrix.rocq-version }}

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the Gb* workloads as C++ (from benchmarks/gencpp/out, or $SRC) and as
-# OCaml (flambda -O3 and, if present, the vanilla crane-rocq91 switch).
+# OCaml (flambda -O3 and, if present, the vanilla crane-rocq93 switch).
 #   build.sh OUTDIR [SRC]
 # Run `dune build benchmarks/gencpp benchmarks/gencpp_ocaml` first.
 # SKIP_ML=1 builds only the C++ side.
@@ -74,11 +74,11 @@ EOF
   mkdir -p "$OUT/ml_$w"
   cp "$ML/gb_$w.ml" "$ML/gb_$w.mli" "$OUT/run_$w.ml" "$OUT/ml_$w/"
   (cd "$OUT/ml_$w" &&
-   opam exec --switch=crane-rocq91-flambda -- ocamlfind ocamlopt -package unix -linkpkg \
+   opam exec --switch=crane-rocq93-flambda -- ocamlfind ocamlopt -package unix -linkpkg \
      -O3 gb_$w.mli gb_$w.ml run_$w.ml -o "$OUT/ml_${w}_fl.exe" &&
-   if opam switch list -s | grep -qx crane-rocq91; then
+   if opam switch list -s | grep -qx crane-rocq93; then
      rm -f ./*.cm* ./*.o
-     opam exec --switch=crane-rocq91 -- ocamlfind ocamlopt -package unix -linkpkg \
+     opam exec --switch=crane-rocq93 -- ocamlfind ocamlopt -package unix -linkpkg \
        gb_$w.mli gb_$w.ml run_$w.ml -o "$OUT/ml_${w}_vanilla.exe"
    fi) &
 done

@@ -9,7 +9,7 @@ opam repo add rocq-released https://rocq-prover.org/opam/released # Make the roc
 opam install . --deps-only
 ```
 
-To install OCaml (5.4.1 or a later 5.4 release) and Rocq (9.1.0, or a later 9.1 release). You can then build and install the project by running
+To install OCaml (5.4.1 or a later 5.4 release) and Rocq (9.3.0, or a later 9.3 release). You can then build and install the project by running
 
 ```bash
 make build && make install
@@ -19,9 +19,9 @@ A flambda compiler is recommended, and CI uses one. The plugin needs no extra fl
 
 ```bash
 opam switch create crane-flambda --packages ocaml-variants.5.4.1+options,ocaml-option-flambda \
-  --repos rocq-released=https://rocq-prover.org/opam/released,coq-released=https://coq.inria.fr/opam/released,default
+  --repos rocq-released=https://rocq-prover.org/opam/released,default
 eval $(opam env --switch=crane-flambda --set-switch)
-opam install rocq-runtime.9.1.0 rocq-core.9.1.0 coq.9.1.0
+opam install rocq-runtime.9.3.0 rocq-core.9.3.0 coq.9.3.0
 opam install . --deps-only
 ```
 
