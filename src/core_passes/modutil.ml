@@ -696,7 +696,9 @@ let declared_refs = function
 
 (** Computes the dependencies of a declaration, except in case of custom
     extraction. *)
-let compute_deps_decl = function
+let compute_deps_decl d =
+  List.iter (fun r -> List.iter add_needed (type_instances r)) (declared_refs d);
+  match d with
   | Core.Decl.Inductive {entity = kn; definition = ind} ->
     (* Todo Later : avoid dependencies when Extract Inductive *)
     ind_iter_references add_needed add_needed add_needed kn ind

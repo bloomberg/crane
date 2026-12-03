@@ -139,7 +139,8 @@ module Visit : VISIT = struct
   let add_decl_deps d =
     decl_iter_references
       ~prune:Core_passes.Numeral_literal.converter_folds
-      add_ref add_ref add_ref d
+      add_ref add_ref add_ref d;
+    List.iter (fun r -> List.iter add_ref (type_instances r)) (Core_passes.Modutil.declared_refs d)
 
   let add_spec_deps s = spec_iter_references add_ref add_ref add_ref s
 end

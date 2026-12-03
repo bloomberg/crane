@@ -1288,6 +1288,19 @@ let add_context_instance_apps r apps =
 let get_context_instance_apps r =
   Option.default [] (Core.Ref.Can.Map.find_opt r !context_instance_apps)
 
+(* [g : @e i -> nat] depends on [i] though no Core term names it, the
+   dictionary being erased: the types [e]'s payloads take from the class are
+   spelled through [i].  Read once [r] is extracted. *)
+let type_instances r =
+  let rec of_arg = function
+    | Carg_unknown -> []
+    | Carg (g, args) -> (if builds_instance g then [g] else []) @ List.concat_map of_arg args
+  in
+  ( match get_instance_class_shape r with
+  | Some (_, args) -> List.concat_map of_arg args
+  | None -> [] )
+  @ List.map fst (get_context_instance_apps r)
+
 (* The class instances an inductive's constructor field types name.
 
    [Variant dval := DPtr (p : @ptr ProvenanceV PointerV)] depends on

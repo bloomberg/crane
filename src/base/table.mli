@@ -650,6 +650,10 @@ val add_context_instance_apps : GlobRef.t -> (GlobRef.t * int list) list -> unit
 (** The applications recorded by {!add_context_instance_apps}, or [[]]. *)
 val get_context_instance_apps : GlobRef.t -> (GlobRef.t * int list) list
 
+(** The instances [r]'s type applies, by {!get_instance_class_shape} and
+    {!get_context_instance_apps}: dependencies of [r] no Core term names. *)
+val type_instances : GlobRef.t -> GlobRef.t list
+
 (** [ind_promoted_params kn] -- the promoted type variables the constructor
     payloads of [kn] mention, in order of first appearance.
 
