@@ -62,7 +62,7 @@ let any_type_aliases : Id.Set.t ref = Unit_plan.Cpp_state.owned_ref Id.Set.empty
 let member_aliases : Id.Set.t ref = ref Id.Set.empty
 
 let alias_name = function
-  | GlobRef.ConstRef c -> Some (Label.to_id (Constant.label c))
+  | GlobRef.ConstRef c -> Some (Constant.label c)
   | _ -> None
 
 (** [is_any_shaped ty] — [ty] is spelled [std::any] in the generated code,
@@ -1361,7 +1361,7 @@ let name_scrutinees (d : settled) : settled =
 (* The C++ name a field read is bound to in front of the statement holding the
    lambdas that read it: [<record>_<field>], made unique in the declaration. *)
 let narrowed_name ~(taken : Id.Set.t ref) (h : Id.t) (r : GlobRef.t) : Id.t =
-  let field = match r with GlobRef.ConstRef c -> Id.to_string (Label.to_id (Constant.label c)) | _ -> "field" in
+  let field = match r with GlobRef.ConstRef c -> Id.to_string (Constant.label c) | _ -> "field" in
   let base = Base.Common.modular_rename (Id.of_string (Id.to_string h ^ "_" ^ field)) in
   let rec pick k =
     let x = Id.of_string (if k = 0 then base else base ^ string_of_int k) in

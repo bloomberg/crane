@@ -100,7 +100,7 @@ let decide ~prunable ~roots s (p : P.t) =
       List.filter_map
         (fun (e, _) ->
           match Base.Entity_id.to_ref e with
-          | GlobRef.IndRef (kn', _) when Label.equal (MutInd.label kn) (MutInd.label kn') -> Some e
+          | GlobRef.IndRef (kn', _) when Id.equal (MutInd.label kn) (MutInd.label kn') -> Some e
           | _ -> None )
         candidates
     | _ -> []

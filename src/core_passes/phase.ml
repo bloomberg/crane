@@ -264,7 +264,7 @@ let normalize pass (Program p : frozen program) : normalized program =
     | [], true -> ()
     | l :: _, _ ->
       failure "normalized"
-        ("is not in normal form: normalizing " ^ Names.Label.to_string l ^ " again rewrites it")
+        ("is not in normal form: normalizing " ^ Names.Id.to_string l ^ " again rewrites it")
     | [], false -> failure "normalized" "is not in normal form: normalizing it again splices partners otherwise"
   end;
   p

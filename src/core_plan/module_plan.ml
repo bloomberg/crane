@@ -20,7 +20,7 @@ type t = {
   namespace_scope_refs : GlobRef.t list;
   wrappers : (ModPath.t * string * wrapper_role option) list;
   global_scope_types : GlobRef.t list;
-  concept_prerequisites : Label.t list;
+  concept_prerequisites : Id.t list;
 }
 
 let empty =
@@ -49,32 +49,32 @@ let equal a b =
        (fun (mp, n, r) (mp', n', r') -> ModPath.equal mp mp' && String.equal n n' && r = r')
        a.wrappers b.wrappers
   && refs a.global_scope_types b.global_scope_types
-  && List.equal Label.equal a.concept_prerequisites b.concept_prerequisites
+  && List.equal Id.equal a.concept_prerequisites b.concept_prerequisites
 
 type layout = {
   enums : Core.Ref.User.Set.t;
   concepts : string Core.Ref.User.Map.t;
-  modtype_concepts : string MPmap.t;
-  app_sources : ModPath.t MPmap.t;
+  modtype_concepts : string ModPath.Map.t;
+  app_sources : ModPath.t ModPath.Map.t;
   eponymous : Core.Ref.User.Set.t;
-  eponymous_by_modpath : eponymous_record MPmap.t;
+  eponymous_by_modpath : eponymous_record ModPath.Map.t;
   namespace_scope : Core.Ref.User.Set.t;
-  wrapper_table : (string * wrapper_role) MPmap.t;
+  wrapper_table : (string * wrapper_role) ModPath.Map.t;
   global_types : Core.Ref.User.Set.t;
-  prerequisites : Label.Set.t;
+  prerequisites : Id.Set.t;
 }
 
 let no_layout =
   { enums = Core.Ref.User.Set.empty;
     concepts = Core.Ref.User.Map.empty;
-    modtype_concepts = MPmap.empty;
-    app_sources = MPmap.empty;
+    modtype_concepts = ModPath.Map.empty;
+    app_sources = ModPath.Map.empty;
     eponymous = Core.Ref.User.Set.empty;
-    eponymous_by_modpath = MPmap.empty;
+    eponymous_by_modpath = ModPath.Map.empty;
     namespace_scope = Core.Ref.User.Set.empty;
-    wrapper_table = MPmap.empty;
+    wrapper_table = ModPath.Map.empty;
     global_types = Core.Ref.User.Set.empty;
-    prerequisites = Label.Set.empty }
+    prerequisites = Id.Set.empty }
 
 let extend l f =
   let refs s rs = List.fold_left (fun s r -> Core.Ref.User.Set.add r s) s rs in
@@ -82,7 +82,7 @@ let extend l f =
   let eponymous_by_modpath =
     List.fold_left
       (fun m e ->
-        match e.record with GlobRef.IndRef (ind, _) -> MPmap.add (MutInd.modpath ind) e m | _ -> m )
+        match e.record with GlobRef.IndRef (ind, _) -> ModPath.Map.add (MutInd.modpath ind) e m | _ -> m )
       l.eponymous_by_modpath f.eponymous_records
   in
   let wrapper_table =
@@ -90,38 +90,38 @@ let extend l f =
       (fun m (mp, name, role) ->
         (* A role not given keeps the one already recorded. *)
         let role =
-          match (role, MPmap.find_opt mp m) with
+          match (role, ModPath.Map.find_opt mp m) with
           | Some r, _ -> r
           | None, Some (_, r) -> r
           | None, None -> Own
         in
-        MPmap.add mp (name, role) m )
+        ModPath.Map.add mp (name, role) m )
       l.wrapper_table f.wrappers
   in
   { enums = refs Core.Ref.User.Set.empty f.global_scope_enums;
     concepts = pairs Core.Ref.User.Map.add l.concepts f.concept_names;
-    modtype_concepts = pairs MPmap.add l.modtype_concepts f.modtype_concept_names;
-    app_sources = pairs MPmap.add l.app_sources f.functor_app_sources;
+    modtype_concepts = pairs ModPath.Map.add l.modtype_concepts f.modtype_concept_names;
+    app_sources = pairs ModPath.Map.add l.app_sources f.functor_app_sources;
     eponymous = refs l.eponymous (List.map (fun e -> e.record) f.eponymous_records);
     eponymous_by_modpath;
     namespace_scope = refs l.namespace_scope f.namespace_scope_refs;
     wrapper_table;
     global_types = refs l.global_types f.global_scope_types;
-    prerequisites = List.fold_left (fun s l -> Label.Set.add l s) l.prerequisites f.concept_prerequisites }
+    prerequisites = List.fold_left (fun s l -> Id.Set.add l s) l.prerequisites f.concept_prerequisites }
 
-let for_next_unit l = {l with namespace_scope = Core.Ref.User.Set.empty; prerequisites = Label.Set.empty}
+let for_next_unit l = {l with namespace_scope = Core.Ref.User.Set.empty; prerequisites = Id.Set.empty}
 
 let is_global_scope_enum l r = Core.Ref.User.Set.mem r l.enums
 let concept_name l r = Core.Ref.User.Map.find_opt r l.concepts
-let modtype_concept_name l mp = MPmap.find_opt mp l.modtype_concepts
-let functor_app_source l mp = MPmap.find_opt mp l.app_sources
+let modtype_concept_name l mp = ModPath.Map.find_opt mp l.modtype_concepts
+let functor_app_source l mp = ModPath.Map.find_opt mp l.app_sources
 let is_eponymous_record l r = Core.Ref.User.Set.mem r l.eponymous
 let eponymous_record_containing l = function
-  | GlobRef.ConstRef kn -> MPmap.find_opt (Constant.modpath kn) l.eponymous_by_modpath
+  | GlobRef.ConstRef kn -> ModPath.Map.find_opt (Constant.modpath kn) l.eponymous_by_modpath
   | _ -> None
 let is_namespace_scope_ref l r = Core.Ref.User.Set.mem r l.namespace_scope
-let wrapper l mp = MPmap.find_opt mp l.wrapper_table
+let wrapper l mp = ModPath.Map.find_opt mp l.wrapper_table
 let wrapper_struct l mp = Option.map fst (wrapper l mp)
 let wrapper_role l mp = Option.map snd (wrapper l mp)
 let is_global_scope_type l r = Core.Ref.User.Set.mem r l.global_types
-let is_concept_prerequisite layout l = Label.Set.mem l layout.prerequisites
+let is_concept_prerequisite layout l = Id.Set.mem l layout.prerequisites

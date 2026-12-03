@@ -37,16 +37,16 @@ let equal_plans a b =
        a.frames b.frames
 
 type bound = {
-  scope_of : scope MPmap.t;
-  nested_in : MPset.t;
-  templated_in : MPset.t;
-  visibility_of : Base.Common.visibility MPmap.t;
-  local_inductives_of : GlobRef.t list MPmap.t;
-  frames_of : ModPath.t list MPmap.t;
+  scope_of : scope ModPath.Map.t;
+  nested_in : ModPath.Set.t;
+  templated_in : ModPath.Set.t;
+  visibility_of : Base.Common.visibility ModPath.Map.t;
+  local_inductives_of : GlobRef.t list ModPath.Map.t;
+  frames_of : ModPath.t list ModPath.Map.t;
 }
 
-let set_of = List.fold_left (fun s mp -> MPset.add mp s) MPset.empty
-let map_of l = List.fold_left (fun m (mp, x) -> MPmap.add mp x m) MPmap.empty l
+let set_of = List.fold_left (fun s mp -> ModPath.Set.add mp s) ModPath.Set.empty
+let map_of l = List.fold_left (fun m (mp, x) -> ModPath.Map.add mp x m) ModPath.Map.empty l
 
 let bound_of t =
   { scope_of = map_of t.scopes;
@@ -58,12 +58,12 @@ let bound_of t =
 
 let none = bound_of empty
 
-let of_module b mp = MPmap.find_opt mp b.scope_of
-let nested b mp = MPset.mem mp b.nested_in
-let templated b mp = MPset.mem mp b.templated_in
-let visibility b mp = MPmap.find_opt mp b.visibility_of
-let local_inductives b mp = MPmap.find_opt mp b.local_inductives_of
-let frames b mp = MPmap.find_opt mp b.frames_of
+let of_module b mp = ModPath.Map.find_opt mp b.scope_of
+let nested b mp = ModPath.Set.mem mp b.nested_in
+let templated b mp = ModPath.Set.mem mp b.templated_in
+let visibility b mp = ModPath.Map.find_opt mp b.visibility_of
+let local_inductives b mp = ModPath.Map.find_opt mp b.local_inductives_of
+let frames b mp = ModPath.Map.find_opt mp b.frames_of
 
 let of_declaration layout b r =
   let origin =

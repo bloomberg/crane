@@ -24,7 +24,7 @@ type requirement =
   | Instance_member of {value : GlobRef.t; class_ : GlobRef.t; arguments : concept_type list}
   | Nullary_member of {value : GlobRef.t; result : concept_type}
   | Function_member of {value : GlobRef.t; parameters : concept_type list; result : concept_type}
-  | Submodule of {label : Label.t; module_type : ModPath.t}
+  | Submodule of {label : Id.t; module_type : ModPath.t}
 
 type constraint_ =
   | Named of ModPath.t

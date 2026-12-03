@@ -922,7 +922,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
           match base with
           | Call _ when closed_head ->
             Cpp_ir.Build.call
-              (Runtime (Cpp_ir.Crane_rt.Constant (String.lowercase_ascii (Label.to_string (Base.Common.label_of_r id)))))
+              (Runtime (Cpp_ir.Crane_rt.Constant (String.lowercase_ascii (Id.to_string (Base.Common.label_of_r id)))))
               [base]
           | _ -> base
         in

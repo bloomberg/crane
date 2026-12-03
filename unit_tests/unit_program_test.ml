@@ -34,7 +34,7 @@ let r s = Names.GlobRef.VarRef (Names.Id.of_string s)
 let raises_anomaly f =
   match f () with
   | () -> false
-  | exception e -> CErrors.is_anomaly e
+  | exception e -> CErrors.is_sync_anomaly e
 
 let raises_user_error f =
   match f () with

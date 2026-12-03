@@ -120,8 +120,8 @@ let split_named ?body_only ~names (decls : ('a * decl) list) : ('a * decl) list 
 let split_group (decls : ('a * decl) list) : ('a * decl) list =
   let group =
     List.fold_left
-      (fun acc (_, d) -> match Cpp_ir.Globrefs.declared d with Some r -> GlobRef.Set.add r acc | None -> acc)
-      GlobRef.Set.empty decls
+      (fun acc (_, d) -> match Cpp_ir.Globrefs.declared d with Some r -> Core.Ref.Can.Set.add r acc | None -> acc)
+      Core.Ref.Can.Set.empty decls
   in
-  let structs, defs = split_named ~names:(fun r -> GlobRef.Set.mem r group) decls in
+  let structs, defs = split_named ~names:(fun r -> Core.Ref.Can.Set.mem r group) decls in
   structs @ defs

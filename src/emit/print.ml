@@ -191,11 +191,11 @@ let print_cpp_type_var vl i =
 
 (** Under [CRANE_CHECK_IR], the types the file being written introduced at
     file scope, by the entity each declares. *)
-let file_scope_types_written : GlobRef.Set.t ref = ref GlobRef.Set.empty
+let file_scope_types_written : Core.Ref.Can.Set.t ref = ref Core.Ref.Can.Set.empty
 
 let note_file_scope_name ctx r =
   if Base.Probe.checking () && not ctx.in_struct then
-    file_scope_types_written := GlobRef.Set.add r !file_scope_types_written
+    file_scope_types_written := Core.Ref.Can.Set.add r !file_scope_types_written
 
 (** The type a declaration introduces, by the entity it declares: an
     alias, a wrapper struct.  A struct records itself where it is printed. *)
@@ -370,7 +370,7 @@ let foreign_text (fr : foreign) =
     the record's struct was written -- a record with a field named [this] has
     one named [this_], and a projection of it has to say so too. *)
 let projection_field_name (r : GlobRef.t) : string =
-  Base.Common.modular_rename (Label.to_id (label_of_r r))
+  Base.Common.modular_rename (label_of_r r)
 
 
 (** Whether a definition whose eligibility the seam decided
@@ -2590,22 +2590,22 @@ let pp_forward_declaration ctx env : Cpp_ast.defined -> _ = function
       ++ str "struct " ++ name ++ str ";"
   | Defined_enum r -> str "enum class " ++ enum_definition_name ctx r ++ str ";"
 
-let start_file_scope_census () = file_scope_types_written := GlobRef.Set.empty
+let start_file_scope_census () = file_scope_types_written := Core.Ref.Can.Set.empty
 
 (** Under [CRANE_CHECK_IR], the types the file [file] introduced at file
     scope must be the ones planned for it. *)
 let check_file_scope_types ~file =
   if Base.Probe.checking () then begin
     let written = !file_scope_types_written and planned = Unit_plan.Cpp_state.file_scope_types_of file in
-    file_scope_types_written := GlobRef.Set.empty;
-    if not (GlobRef.Set.equal written planned) then
-      let refs s = Pp.prlist_with_sep Pp.pr_comma GlobRef.print (GlobRef.Set.elements s) in
+    file_scope_types_written := Core.Ref.Can.Set.empty;
+    if not (Core.Ref.Can.Set.equal written planned) then
+      let refs s = Pp.prlist_with_sep Pp.pr_comma GlobRef.print (Core.Ref.Can.Set.elements s) in
       Base.Probe.violation "file-scope types"
         Pp.(
           str "the " ++ str (Base.Common.file_name file) ++ str " introduced "
-          ++ refs (GlobRef.Set.diff written planned)
+          ++ refs (Core.Ref.Can.Set.diff written planned)
           ++ str " unplanned, and not "
-          ++ refs (GlobRef.Set.diff planned written) )
+          ++ refs (Core.Ref.Can.Set.diff planned written) )
   end
 
 (** [pp_initialiser ctx env ty e] prints [e] as the initialiser of something

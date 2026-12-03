@@ -21,7 +21,7 @@ open Base.Common
 (** Information about a single module in the extraction structure. *)
 type module_info = {
   modpath : ModPath.t;
-  sels : (Label.t * Core.Module.Structure_item.t) list;
+  sels : (Id.t * Core.Module.Structure_item.t) list;
   wrapper_name : string option;
   is_main : bool;
 }
@@ -75,7 +75,7 @@ let rec module_expr_struct = function
 let fold_structure
     ~(root : ModPath.t -> 'ctx)
     ~(enter : 'ctx -> ModPath.t -> 'ctx)
-    (f : 'ctx -> ModPath.t -> Label.t -> 'p Core.Module.Structure_item.at -> 'a -> 'a)
+    (f : 'ctx -> ModPath.t -> Id.t -> 'p Core.Module.Structure_item.at -> 'a -> 'a)
     (s : 'p Core.Program.at)
     (acc : 'a) : 'a =
   let rec go ctx mp sel acc =
@@ -96,7 +96,7 @@ let fold_structure
 (** {!fold_structure} for the collectors that carry no context and accumulate
     by side effect. *)
 let iter_structure
-    (f : ModPath.t -> Label.t -> 'p Core.Module.Structure_item.at -> unit)
+    (f : ModPath.t -> Id.t -> 'p Core.Module.Structure_item.at -> unit)
     (s : 'p Core.Program.at) : unit =
   fold_structure ~root:ignore
     ~enter:(fun () _ -> ())
@@ -758,7 +758,7 @@ let child_has_eponymous_ind (child_name : string) (se : Core.Module.Structure_it
     name is [child_name]?  Then the collision is with a sibling, which the
     ordinary namespace rules already separate. *)
 let has_sibling_inductive
-    (sel : (Label.t * Core.Module.Structure_item.t) list) (child_name : string) : bool =
+    (sel : (Id.t * Core.Module.Structure_item.t) list) (child_name : string) : bool =
   List.exists
     (fun (_l, se') ->
       match se' with
@@ -794,7 +794,7 @@ let collect_collision_wrappers
       let mp = mi.modpath and sel = mi.sels in
       if mi.wrapper_name = None && is_modfile mp then begin
         let is_colliding_child l se =
-          let child_name = String.capitalize_ascii (Label.to_string l) in
+          let child_name = String.capitalize_ascii (Id.to_string l) in
           match Hashtbl.find_opt names child_name with
           | Some ind_mp ->
             (not (ModPath.equal ind_mp mp))
@@ -950,7 +950,7 @@ let concept_self_param = "M"
     concept named [concept_self_param] would be shadowed by its own template
     parameter. *)
 let concept_name_of_label l =
-  let s = Base.Common.modular_rename (Label.to_id l) in
+  let s = Base.Common.modular_rename l in
   if String.equal s concept_self_param then s ^ "_" else s
 
 (** Decide the name every concept is emitted under, for the type classes and

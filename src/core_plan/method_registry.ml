@@ -640,7 +640,7 @@ let register_methods_for_epon
         in
         ( match func_mp with
         | MPdot (_, lbl) ->
-          name_matches (String.lowercase_ascii (Label.to_string lbl))
+          name_matches (String.lowercase_ascii (Id.to_string lbl))
         | MPfile dp ->
           ( match DirPath.repr dp with
           | id :: _ -> name_matches (String.lowercase_ascii (Id.to_string id))
@@ -909,8 +909,8 @@ let rec pre_register_methods_from_structure
     tbl
     cands
     ~at_top_level
-    (parent_decls : (Label.t * Core.Module.Structure_item.t) list)
-    (sel : (Label.t * Core.Module.Structure_item.t) list) : unit =
+    (parent_decls : (Id.t * Core.Module.Structure_item.t) list)
+    (sel : (Id.t * Core.Module.Structure_item.t) list) : unit =
   (* Handle top-level inductives that may have sibling methods. *)
   if at_top_level then
     List.iter
@@ -979,7 +979,7 @@ let rec pre_register_methods_from_structure
             inner_sel;
           (* Find ALL module-local inductives for method assignment. *)
           let all_ind_refs = find_all_module_inductives inner_sel in
-          let module_name_str = Label.to_string l in
+          let module_name_str = Id.to_string l in
           if List.length all_ind_refs > 1 then
             (* Multiple inductives: use heuristic assignment *)
             register_methods_for_all_inductives tbl cands all_ind_refs inner_sel
@@ -1025,7 +1025,7 @@ let rec pre_register_methods_from_structure
 and pre_register_methods_from_module_expr
     tbl
     cands
-    (parent_decls : (Label.t * Core.Module.Structure_item.t) list) = function
+    (parent_decls : (Id.t * Core.Module.Structure_item.t) list) = function
   | Core.Module.Expr.Structure {path = _mp; items = sel} ->
     pre_register_methods_from_structure
       tbl

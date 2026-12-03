@@ -48,16 +48,16 @@ let se_iter do_decl do_spec do_mp =
       let mp_mt = msid_of_mt mt in
       let l', idl' = List.sep_last idl in
       let mp_w =
-        List.fold_left (fun mp l -> MPdot (mp, Label.of_id l)) mp_mt idl'
+        List.fold_left (fun mp l -> MPdot (mp, l)) mp_mt idl'
       in
-      let r = GlobRef.ConstRef (Constant.make2 mp_w (Label.of_id l')) in
+      let r = GlobRef.ConstRef (Constant.make2 mp_w l') in
       mt_iter mt;
       do_spec (Core.Signature.Declaration.Type {entity = r; parameters = l; body = Some t})
     | Core.Module.Type.Refined {base = mt;
                                 refinement = Core.Module.Refinement.Module_equation {path = idl; definition = mp}} ->
       let mp_mt = msid_of_mt mt in
       let mp_w =
-        List.fold_left (fun mp l -> MPdot (mp, Label.of_id l)) mp_mt idl
+        List.fold_left (fun mp l -> MPdot (mp, l)) mp_mt idl
       in
       mt_iter mt;
       do_mp mp_w;
@@ -365,7 +365,7 @@ let is_modular = function
 (** Search for a label in a structure. *)
 let rec search_structure l m = function
   | [] -> raise Not_found
-  | (lab, d) :: _ when Label.equal lab l && (is_modular d : bool) == m -> d
+  | (lab, d) :: _ when Id.equal lab l && (is_modular d : bool) == m -> d
   | _ :: fields -> search_structure l m fields
 
 (** Look up a declaration by its GlobRef in a structure. *)
@@ -420,7 +420,7 @@ let fixpoint_of_group fds i =
   in
   let ids =
     Array.of_list
-      (List.map (fun (fd : _ Core.Recursion.Definition.at) -> (Label.to_id (label_of_r fd.entity), fd.type_)) fds)
+      (List.map (fun (fd : _ Core.Recursion.Definition.at) -> (label_of_r fd.entity, fd.type_)) fds)
   in
   let c = Array.of_list (List.map (fun (fd : _ Core.Recursion.Definition.at) -> subst 0 fd.body) fds) in
   Core.Expr.Fixpoint (Core.Recursion.Group.of_arrays ~selected:i ids c (Core.Occurrence.fresh ()))
@@ -531,9 +531,9 @@ let rec may_respell (t : Core.Type.extracted) =
     optimised, called for and are not yet declared. *)
 type specialisations = {
   module_ : ModPath.t;
-  taken : Label.Set.t ref;  (** the labels of the module, those made included *)
+  taken : Id.Set.t ref;  (** the labels of the module, those made included *)
   made : (string * GlobRef.t) list ref;  (** by callee and type *)
-  pending : (Label.t * Core.Module.Structure_item.extracted) list ref;
+  pending : (Id.t * Core.Module.Structure_item.extracted) list ref;
 }
 
 (* The name of the definition of [r] at the type arguments [use] wrote:
@@ -552,8 +552,8 @@ let specialised_label sp r (use : Core.Global_use.extracted) =
   in
   let base = String.concat "_" (Id.to_string (safe_basename_of_global r) :: heads) in
   let rec fresh n =
-    let l = Label.make (if n = 0 then base else base ^ string_of_int n) in
-    if Label.Set.mem l !(sp.taken) then fresh (n + 1) else l
+    let l = Id.of_string (if n = 0 then base else base ^ string_of_int n) in
+    if Id.Set.mem l !(sp.taken) then fresh (n + 1) else l
   in
   fresh 0
 
@@ -583,7 +583,7 @@ let specialised sp r b t (use : Core.Global_use.extracted) =
         let r' = GlobRef.ConstRef (Constant.make2 sp.module_ l) in
         let body = instantiate_body ~reader:"specialised" use (freshen_metas b) in
         add_type r' t';
-        sp.taken := Label.Set.add l !(sp.taken);
+        sp.taken := Id.Set.add l !(sp.taken);
         sp.made := (key, r') :: !(sp.made);
         sp.pending := (l, Core.Module.Structure_item.Declaration (decl_of_term r' body t')) :: !(sp.pending);
         r'
@@ -648,7 +648,7 @@ let rec optim_se sp top to_appear s = function
 
 (* The specialisations of a module of path [mp] holding [lse]. *)
 and specialisations_of mp lse =
-  {module_ = mp; taken = ref (Label.Set.of_list (List.map fst lse)); made = ref []; pending = ref []}
+  {module_ = mp; taken = ref (Id.Set.of_list (List.map fst lse)); made = ref []; pending = ref []}
 
 and optim_me to_appear s = function
   | Core.Module.Expr.Structure {path = msid; items = lse} ->
@@ -675,16 +675,16 @@ let base_r =
 (** Dependency tracking: manage the set of needed references. *)
 let reset_needed, add_needed, add_needed_mp, found_needed, is_needed =
   let needed = ref Core.Ref.User.Set.empty
-  and needed_mps = ref MPset.empty in
+  and needed_mps = ref ModPath.Set.empty in
   ( (fun () ->
       needed := Core.Ref.User.Set.empty;
-      needed_mps := MPset.empty ),
+      needed_mps := ModPath.Set.empty ),
     (fun r -> needed := Core.Ref.User.Set.add (base_r r) !needed),
-    (fun mp -> needed_mps := MPset.add mp !needed_mps),
+    (fun mp -> needed_mps := ModPath.Set.add mp !needed_mps),
     (fun r -> needed := Core.Ref.User.Set.remove (base_r r) !needed),
     fun r ->
       let r = base_r r in
-      Core.Ref.User.Set.mem r !needed || MPset.mem (modpath_of_r r) !needed_mps )
+      Core.Ref.User.Set.mem r !needed || ModPath.Set.mem (modpath_of_r r) !needed_mps )
 
 (** List all GlobRef.t declared by a declaration. *)
 let declared_refs = function

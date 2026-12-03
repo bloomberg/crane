@@ -167,7 +167,7 @@ let ocaml_callable reference =
     let state = Common.State.make ~modular:false ~library:false ~keywords () in
     Common.pp_global_name state Common.Term {Miniml.glob = reference; inst = Miniml.InfvInst.empty}
   in
-  String.concat "." (List.map Label.to_string modules @ [term])
+  String.concat "." (List.map Id.to_string modules @ [term])
 
 (** Convert an extracted primitive-string expression to [Stdlib.string] when
     Rocq's default [Pstring.t] representation is active. *)

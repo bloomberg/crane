@@ -451,16 +451,16 @@ let compile g =
     purity;
     headers = m.operation_headers }
 
-let plans : t GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+let plans : t Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
 
-let compiled () = GlobRef.Map.fold (fun _ p acc -> p :: acc) !plans []
+let compiled () = Core.Ref.Can.Map.fold (fun _ p acc -> p :: acc) !plans []
 
 let find g =
-  match GlobRef.Map.find_opt g !plans with
+  match Core.Ref.Can.Map.find_opt g !plans with
   | Some p -> p
   | None ->
     let p = compile g in
-    plans := GlobRef.Map.add g p !plans;
+    plans := Core.Ref.Can.Map.add g p !plans;
     p
 
 let arity p = List.length p.arguments

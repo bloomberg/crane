@@ -169,8 +169,8 @@ let divisions =
   let n = Base.Core_util.con_in_module "Stdlib.NArith.BinNatDef" "N" in
   let z = Base.Core_util.con_in_module "Corelib.BinNums.IntDef" "Z" in
   List.fold_left
-    (fun m (c, d) -> Cmap.add c d m)
-    Cmap.empty
+    (fun m (c, d) -> Base.Core_util.Cmap.add c d m)
+    Base.Core_util.Cmap.empty
     [ (nat "div", Quotient); (nat "modulo", Remainder);
       (n "div", Quotient); (n "modulo", Remainder);
       (z "div", Quotient); (z "modulo", Remainder) ]
@@ -182,7 +182,7 @@ let divisions =
    nothing. *)
 let division = function
   | Core.Expr.Apply {callee = Core.Expr.Global {callee = GlobRef.ConstRef c; _}; arguments = [a; b]} as e -> (
-    match (Cmap.find_opt c divisions, strip_magic b) with
+    match (Base.Core_util.Cmap.find_opt c divisions, strip_magic b) with
     | Some d, Core.Expr.Numeral {inductive; value = divisor} -> (
       let literal value = Core.Expr.Numeral {inductive; value} in
       match (d, strip_magic a) with
@@ -204,8 +204,8 @@ let self_subtractions =
   let pos = Base.Core_util.con_in_module "Corelib.BinNums.PosDef" "Pos" in
   let z = Base.Core_util.con_in_module "Corelib.BinNums.IntDef" "Z" in
   List.fold_left
-    (fun m (c, v) -> Cmap.add c v m)
-    Cmap.empty
+    (fun m (c, v) -> Base.Core_util.Cmap.add c v m)
+    Base.Core_util.Cmap.empty
     [ (nat "sub", ("num.nat.type", "num.nat.O")); (n "sub", ("num.N.type", "num.N.N0"));
       (pos "sub", ("num.pos.type", "num.pos.xH")); (z "sub", ("num.Z.type", "num.Z.Z0")) ]
 
@@ -216,7 +216,7 @@ let self_subtractions =
 let self_subtraction = function
   | Core.Expr.Apply {callee = Core.Expr.Global {callee = GlobRef.ConstRef c; _}; arguments = [a; b]} as e
     when Base.Core_util.same_value a b -> (
-    match Cmap.find_opt c self_subtractions with
+    match Base.Core_util.Cmap.find_opt c self_subtractions with
     | Some (ind, ctor) when Rocqlib.has_ref ind && Rocqlib.has_ref ctor ->
       let value =
         Core.Expr.Construct

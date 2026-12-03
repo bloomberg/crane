@@ -398,7 +398,7 @@ let specialize f (fd : Core.Recursion.Definition.extracted) use args =
             (List.filteri (fun i _ -> i <> j)
                (List.map2 (fun (id, _) d -> (id, d)) ps doms))
         in
-        let fid = Label.to_id (Base.Common.label_of_r f) in
+        let fid = Base.Common.label_of_r f in
         let fix =
           (* [b_rec] has exactly [k] lambdas, and the lambda among [args_b]
              is a value, so it is substituted for its parameter. *)

@@ -30,6 +30,7 @@ exception Impossible
     remember both, and several did not. *)
 
 module IntSet = Stdlib.Set.Make (Stdlib.Int)
+module Cmap = HMap.Make (Constant.CanOrd)
 
 let rec core_resolve = function
   | Core.Type.Meta {contents = Some t} -> core_resolve t
@@ -1005,7 +1006,7 @@ let rec debug_core_type = function
 (* A minted scheme is kept, so that every reference to [r] meets the same
    variables: one minted per call would make two readings of one callee's
    variables unequal.  A type re-registered at another arity mints anew. *)
-let minted_schemes = State.cell State.Extraction GlobRef.Map.empty
+let minted_schemes = State.cell State.Extraction Core.Ref.Can.Map.empty
 
 let recorded_schema = function
   | GlobRef.ConstRef kn -> Table.constant_schema kn
@@ -1018,12 +1019,12 @@ let reference_scheme r =
     match Table.inspect_type r {read = Core.Schema.max_tvar} with
     | exception Not_found -> None
     | arity -> (
-      match GlobRef.Map.find_opt r !minted_schemes with
+      match Core.Ref.Can.Map.find_opt r !minted_schemes with
       | _ when arity = 0 -> None
       | Some id when Int.equal (Core.Scheme.Id.arity id) arity -> Some id
       | _ ->
         let id = Core.Scheme.Id.fresh r ~arity in
-        minted_schemes := GlobRef.Map.add r id !minted_schemes;
+        minted_schemes := Core.Ref.Can.Map.add r id !minted_schemes;
         Some id ) )
 
 let open_reference r =
@@ -2836,12 +2837,12 @@ let split_arrow_coercion from into =
 
 (** The constant [label] of library [file], or of its module [modname]. *)
 let con_in_file file label =
-  Constant.make2 (ModPath.MPfile (dirpath_of_string file)) (Label.make label)
+  Constant.make2 (ModPath.MPfile (dirpath_of_string file)) (Id.of_string label)
 
 let con_in_module file modname label =
   Constant.make2
-    (ModPath.MPdot (ModPath.MPfile (dirpath_of_string file), Label.make modname))
-    (Label.make label)
+    (ModPath.MPdot (ModPath.MPfile (dirpath_of_string file), Id.of_string modname))
+    (Id.of_string label)
 
 (** The value a pure, total comparison takes when both arguments are one
     variable: reflexive orders and equalities are [true], strict orders
@@ -2979,7 +2980,7 @@ let negation_of_itself x y =
 let literal_equality e =
   match e with
   | Core.Expr.Apply {callee = Core.Expr.Global {callee = GlobRef.ConstRef c; _}; arguments = [x; y]}
-    when Cmap.mem c self_comparisons && Label.to_string (Constant.label c) = "eqb" -> (
+    when Cmap.mem c self_comparisons && Id.to_string (Constant.label c) = "eqb" -> (
     match (x, y) with
     | Core.Expr.Numeral {value = n; _}, v | v, Core.Expr.Numeral {value = n; _} -> Some (v, n)
     | _ -> None )
@@ -3734,7 +3735,7 @@ let inline_test r t =
 (** Parses a fully qualified constant name string into a [Constant.t]. *)
 let con_of_string s =
   let d, id = Libnames.split_dirpath (dirpath_of_string s) in
-  Constant.make2 (ModPath.MPfile d) (Label.of_id id)
+  Constant.make2 (ModPath.MPfile d) id
 
 (** Set of standard library constants that are always inlined during
     extraction (e.g. well-founded recursion combinators, boolean operators). *)

@@ -6,14 +6,14 @@
 open Names
 
 type accessors = {
-  accessor_names : (ModPath.t * Label.t) list;
+  accessor_names : (ModPath.t * Id.t) list;
   accessor_constants : KerName.t list;
 }
 
 let no_accessors = {accessor_names = []; accessor_constants = []}
 
 let add_accessor a mp lbl =
-  let known (mp', lbl') = ModPath.equal mp mp' && Label.equal lbl lbl' in
+  let known (mp', lbl') = ModPath.equal mp mp' && Id.equal lbl lbl' in
   if List.exists known a.accessor_names then a else {a with accessor_names = (mp, lbl) :: a.accessor_names}
 
 let add_accessor_ref a r =
@@ -27,7 +27,7 @@ let add_accessor_ref a r =
 let is_accessor_constant a c = List.mem (Constant.canonical c) a.accessor_constants
 
 let is_accessor a mp lbl =
-  List.exists (fun (mp', lbl') -> ModPath.equal mp mp' && Label.equal lbl lbl') a.accessor_names
+  List.exists (fun (mp', lbl') -> ModPath.equal mp mp' && Id.equal lbl lbl') a.accessor_names
 
 type nested_struct_owner = Global of GlobRef.t | Module of ModPath.t
 

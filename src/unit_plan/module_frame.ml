@@ -184,7 +184,7 @@ let equal a b =
   && Option.equal (List.equal Id.equal) a.promoted b.promoted
 
 let planned (plans : Cpp_state.plans) mp =
-  match MPmap.find_opt mp plans.frames with
+  match ModPath.Map.find_opt mp plans.frames with
   | Some frame -> frame
   | None ->
     CErrors.anomaly

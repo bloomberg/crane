@@ -61,8 +61,8 @@ let defs =
     ("R12:13", 0, "Lib.File", "<> add def") ]
 
 let lib = DirPath.make (List.rev_map Id.of_string ["Lib"; "File"])
-let mp = function [] -> MPfile lib | ms -> List.fold_left (fun mp m -> MPdot (mp, Label.make m)) (MPfile lib) ms
-let kn ms l = KerName.make (mp ms) (Label.make l)
+let mp = function [] -> MPfile lib | ms -> List.fold_left (fun mp m -> MPdot (mp, Id.of_string m)) (MPfile lib) ms
+let kn ms l = KerName.make (mp ms) (Id.of_string l)
 
 let () =
   let cs = D.comments source in

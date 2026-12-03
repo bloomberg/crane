@@ -98,7 +98,7 @@ let primitive_type cx env name = core_value_type cx env (primitive_core_type nam
 let primitive_array =
   lazy
     (let dp = Names.DirPath.make (List.map Names.Id.of_string ["PrimArray"; "Array"; "Corelib"]) in
-     Names.Constant.make1 (Names.KerName.make (Names.ModPath.MPfile dp) (Names.Label.make "array")))
+     Names.Constant.make1 (Names.KerName.make (Names.ModPath.MPfile dp) (Names.Id.of_string "array")))
 
 (** The Core type of [e], read off the term where it says
     ({!Core_plan.Query.infer_core_body_type}), off the binder environment
@@ -238,14 +238,14 @@ let of_built cx env (e : Core.Expr.t) (x : Cpp_ir.Lowered.Expr.t) : Typed.t =
     lowered, and with the library. *)
 let declaration cx =
   match cx.Lowering_state.ctx.input.body_owner with
-  | Some r -> Names.Id.to_string (Names.Label.to_id (Base.Common.label_of_r r))
+  | Some r -> Names.Id.to_string (Base.Common.label_of_r r)
   | None -> "-"
 
 let site cx = Base.Probe.library () ^ " " ^ declaration cx
 
 (** A short description of [e]'s head, for a violation. *)
 let rec describe : Core.Expr.t -> string = function
-  | Global {callee; _} -> "global:" ^ Names.Id.to_string (Names.Label.to_id (Base.Common.label_of_r callee))
+  | Global {callee; _} -> "global:" ^ Names.Id.to_string (Base.Common.label_of_r callee)
   | Apply {callee; arguments} -> "apply/" ^ string_of_int (List.length arguments) ^ ":" ^ describe callee
   | Bound_variable {index; _} -> "var:" ^ string_of_int index
   | Lambda {body; _} -> "fun." ^ describe body
@@ -327,7 +327,7 @@ let known_class cx (x : Typed.t) (into : Cpp_ir.Lowered.Slot_type.t) : string op
     match bare t with
     | Entity_application (Names.GlobRef.IndRef (mind, 0), _, _) ->
       Names.ModPath.equal (Names.MutInd.modpath mind) (Lazy.force itree_definition)
-      && Names.Label.equal (Names.MutInd.label mind) (Names.Label.make name)
+      && Names.Id.equal (Names.MutInd.label mind) (Names.Id.of_string name)
     | _ -> false
   in
   match (x.ty, into) with

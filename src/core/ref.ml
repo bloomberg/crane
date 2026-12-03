@@ -24,7 +24,7 @@ end
 
 module Can = struct
   include GlobRef.CanOrd
-  module Set = GlobRef.Set
-  module Map = GlobRef.Map
+  module Map = HMap.Make (GlobRef.CanOrd)
+  module Set = Map.Set
   module Tbl = Hashtbl.Make (GlobRef.CanOrd)
 end

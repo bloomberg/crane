@@ -111,7 +111,7 @@ type definition = {
 let dirpath_of_string s = DirPath.make (List.rev_map Id.of_string (String.split_on_char '.' s))
 
 (** The module path [labels] name below [mp]. *)
-let below mp labels = List.fold_left (fun mp l -> MPdot (mp, Label.make l)) mp labels
+let below mp labels = List.fold_left (fun mp l -> MPdot (mp, Id.of_string l)) mp labels
 
 (** The kernel name a definition line's section path and name stand for in
     the library [lib].  A module is named relative to the library, a value
@@ -119,10 +119,10 @@ let below mp labels = List.fold_left (fun mp l -> MPdot (mp, Label.make l)) mp l
 let kernel_name lib kind secpath name =
   let path = String.split_on_char '.' name in
   match (kind, List.rev path) with
-  | Module, last :: rev_mods -> Some (KerName.make (below (MPfile lib) (List.rev rev_mods)) (Label.make last))
+  | Module, last :: rev_mods -> Some (KerName.make (below (MPfile lib) (List.rev rev_mods)) (Id.of_string last))
   | Value, [last] ->
     let mods = if String.equal secpath "<>" then [] else String.split_on_char '.' secpath in
-    Some (KerName.make (below (MPfile lib) mods) (Label.make last))
+    Some (KerName.make (below (MPfile lib) mods) (Id.of_string last))
   | _ -> None
 
 let kind_of_tag = function
@@ -304,8 +304,8 @@ let kernel_names = function
   | GlobRef.ConstRef c ->
     let user = Constant.user c and canonical = Constant.canonical c in
     if KerName.equal user canonical then [user] else [user; canonical]
-  | IndRef (mind, i) -> packet mind i (fun p -> names_of_mind mind (Label.of_id p.mind_typename))
-  | ConstructRef ((mind, i), j) -> packet mind i (fun p -> names_of_mind mind (Label.of_id p.mind_consnames.(j - 1)))
+  | IndRef (mind, i) -> packet mind i (fun p -> names_of_mind mind p.mind_typename)
+  | ConstructRef ((mind, i), j) -> packet mind i (fun p -> names_of_mind mind p.mind_consnames.(j - 1))
   | VarRef _ -> []
 
 let of_global r = List.find_map (find value_in) (kernel_names r)

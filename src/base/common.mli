@@ -230,10 +230,10 @@ type kind =
   | Cons  (** a constructor *)
   | Mod  (** a module or module type *)
 
-(** Kernel [Label.t] of a global reference: the constant's own label for a
+(** Kernel [Id.t] of a global reference: the constant's own label for a
     [ConstRef], and the enclosing mutual-inductive block's label for an
     [IndRef] or [ConstructRef]. *)
-val label_of_r : GlobRef.t -> Label.t
+val label_of_r : GlobRef.t -> Id.t
 
 (** Escape a Rocq identifier into one C++ accepts: suffix reserved keywords
     with [_], and replace primes with [_].  Names that reach C++ without
@@ -274,7 +274,7 @@ val id_of_global : kind -> GlobRef.t -> Id.t
 val pp_type_name_capitalized : GlobRef.t -> string
 
 (** The C++ name of a module label, as {!modular_rename} spells it. *)
-val module_label_name : Label.t -> string
+val module_label_name : Id.t -> string
 
 (** Pre-scan the structure for module/inductive name collisions.  When a module
     has the same C++ name as an inductive type that is either its sibling or

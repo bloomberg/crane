@@ -57,7 +57,7 @@ type t = {
   accessors : Core_plan.Struct_plan.accessors;
   nested_structs : Core_plan.Struct_plan.nested_structs;
   promoted_inductives : Core.Ref.User.Set.t;
-  instance_promoted_types : (Names.Id.t * Core.Type.t) list Names.GlobRef.Map.t;
+  instance_promoted_types : (Names.Id.t * Core.Type.t) list Core.Ref.Can.Map.t;
   scopes : Core_plan.Scope_plan.bound;
   names : Core_plan.Name_resolution.t option;
   loops : Core_to_control.Loop_facts.t;
@@ -73,7 +73,7 @@ let make ~config =
     accessors = Core_plan.Struct_plan.no_accessors;
     nested_structs = CString.Map.empty;
     promoted_inductives = Core.Ref.User.Set.empty;
-    instance_promoted_types = Names.GlobRef.Map.empty;
+    instance_promoted_types = Core.Ref.Can.Map.empty;
     scopes = Core_plan.Scope_plan.none;
     names = None;
     loops = Core_to_control.Loop_facts.none;
@@ -84,7 +84,7 @@ let count_rc u = Base.Table.count_rc_for u.config
 let is_promoted_inductive u r = Core.Ref.User.Set.mem r u.promoted_inductives
 
 let instance_promoted_types_of u r =
-  match Names.GlobRef.Map.find_opt r u.instance_promoted_types with Some bindings -> bindings | None -> []
+  match Core.Ref.Can.Map.find_opt r u.instance_promoted_types with Some bindings -> bindings | None -> []
 
 let recursion u = u.loops.recursion
 let control u = u.loops.control

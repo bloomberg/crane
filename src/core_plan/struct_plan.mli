@@ -15,7 +15,7 @@
     canonical kernel name of a constant, which is what a constant reached
     through a module alias is. *)
 type accessors = {
-  accessor_names : (Names.ModPath.t * Names.Label.t) list;
+  accessor_names : (Names.ModPath.t * Names.Id.t) list;
   accessor_constants : Names.KerName.t list;
 }
 
@@ -23,7 +23,7 @@ type accessors = {
 val no_accessors : accessors
 
 (** [a] with the definition [lbl] of [mp] an accessor. *)
-val add_accessor : accessors -> Names.ModPath.t -> Names.Label.t -> accessors
+val add_accessor : accessors -> Names.ModPath.t -> Names.Id.t -> accessors
 
 (** {!add_accessor} for a global reference, which also records the
     constant's kername for cross-functor matching. *)
@@ -33,7 +33,7 @@ val add_accessor_ref : accessors -> Names.GlobRef.t -> accessors
 val is_accessor_constant : accessors -> Names.Constant.t -> bool
 
 (** Whether the definition [lbl] of [mp] is one of [a]'s. *)
-val is_accessor : accessors -> Names.ModPath.t -> Names.Label.t -> bool
+val is_accessor : accessors -> Names.ModPath.t -> Names.Id.t -> bool
 
 (** {2 Nested structs} *)
 

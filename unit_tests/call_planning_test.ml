@@ -50,14 +50,14 @@ let var_type (inst : Core_plan.Elaborated_call.instantiated) i =
     (fun (var, ty) -> if Core.Scheme.Var.ordinal var = i then Some ty else None)
     (Base.Core_util.Var_types.bindings inst.tys)
 
-let mutind m l = MutInd.make1 (KerName.make (ModPath.MPfile (DirPath.make [Id.of_string m])) (Label.make l))
+let mutind m l = MutInd.make1 (KerName.make (ModPath.MPfile (DirPath.make [Id.of_string m])) (Id.of_string l))
 let unit_path = ModPath.MPfile (DirPath.make [Id.of_string "CP"])
 
 (* A unit of the given declarations, walked: what lowering reads the
    walk's facts from. *)
 let walk decls =
   Core_plan.Elaborate.structure ~methods:(fun _ _ -> [])
-    [(unit_path, List.map (fun d -> (Label.make "d", Core.Module.Structure_item.Declaration d)) decls)]
+    [(unit_path, List.map (fun d -> (Id.of_string "d", Core.Module.Structure_item.Declaration d)) decls)]
 
 (* The walk's answers are told apart from the live ones by asking in an
    environment, or of a term, that disagrees; under [CRANE_CHECK_IR] that

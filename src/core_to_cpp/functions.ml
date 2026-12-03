@@ -1327,7 +1327,7 @@ let declare_planned cx n decl =
   let is_entry_point =
     match (n, (decl : Cpp_ir.Lowered.Decl.t)) with
     | GlobRef.ConstRef c, Function {return_type = External ("int", []); _} ->
-      String.equal (Label.to_string (Constant.label c)) "main"
+      String.equal (Id.to_string (Constant.label c)) "main"
     | _ -> false
   in
   let decl =
@@ -1650,12 +1650,12 @@ let gen_dfun cx ~minted n b cty ty temps =
        it for wrapper generation: [int main() \{ _main()->run(); return 0; \}]. *)
   let inner = match n with
     | GlobRef.ConstRef c ->
-      let label_str = Label.to_string (Constant.label c) in
+      let label_str = Id.to_string (Constant.label c) in
       if label_str = "main" && is_monadic_core_type (core_codomain ty) then begin
         let struct_name =
           let mp = Constant.modpath c in
           match mp with
-          | ModPath.MPdot (_, l) -> Some (Id.of_string (Label.to_string l))
+          | ModPath.MPdot (_, l) -> Some l
           | _ -> None
         in
         let needs_run = match resolve_meta (core_codomain ty) with
@@ -1694,7 +1694,7 @@ let gen_dfun cx ~minted n b cty ty temps =
         | None, true ->
           (* Case 3: top-level reified — rename to [_main], register for
              wrapper that calls [_main()->run()] *)
-          let new_label = Label.of_id (Id.of_string "_main") in
+          let new_label = Id.of_string "_main" in
           let new_n = GlobRef.ConstRef (Constant.make2 (Constant.modpath c) new_label) in
           Cpp_passes.Unit_program.record_entry_point
             {name = Id.of_string "_main"; struct_ = None; runs_tree = needs_run};

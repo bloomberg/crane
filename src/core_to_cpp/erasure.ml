@@ -160,8 +160,8 @@ let value_indexed_family r =
          resolved where the family is used, not a value it is indexed by. *)
       let is_class_type t =
         match Constr.kind (fst (Constr.decompose_app t)) with
-        | Constr.Ind (ind, _) -> Typeclasses.is_class (GlobRef.IndRef ind)
-        | Constr.Const (c, _) -> Typeclasses.is_class (GlobRef.ConstRef c)
+        | Constr.Ind (ind, _) -> Typeclasses.is_class (Global.env ()) (GlobRef.IndRef ind)
+        | Constr.Const (c, _) -> Typeclasses.is_class (Global.env ()) (GlobRef.ConstRef c)
         | _ -> false
       in
       Constr.isSort head

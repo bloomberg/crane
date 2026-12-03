@@ -24,7 +24,7 @@ open Application
    otherwise. *)
 let constant_name e =
   let ind_name = function
-    | GlobRef.ConstructRef ((kn, _), j) -> Some (Label.to_string (MutInd.label kn), j)
+    | GlobRef.ConstructRef ((kn, _), j) -> Some (Id.to_string (MutInd.label kn), j)
     | _ -> None
   in
   let rec pos = function

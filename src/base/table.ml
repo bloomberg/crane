@@ -137,8 +137,8 @@ let mp_length mp =
     prefixes. *)
 let rec prefixes_mp mp =
   match mp with
-  | MPdot (mp', _) -> MPset.add mp (prefixes_mp mp')
-  | _ -> MPset.singleton mp
+  | MPdot (mp', _) -> ModPath.Set.add mp (prefixes_mp mp')
+  | _ -> ModPath.Set.singleton mp
 
 (** Find the common module path prefix between mp0 and a list of module paths.
 *)
@@ -146,7 +146,7 @@ let common_prefix_from_list mp0 mpl =
   let prefixes = prefixes_mp mp0 in
   let rec f = function
     | [] -> None
-    | mp :: l -> if MPset.mem mp prefixes then Some mp else f l
+    | mp :: l -> if ModPath.Set.mem mp prefixes then Some mp else f l
   in
   f mpl
 
@@ -432,7 +432,7 @@ let singleton_class_method r =
       let t = Context.Rel.Declaration.get_type decl in
       Term.isArity t && Vars.closed0 t
     in
-    match Typeclasses.class_info r with
+    match Typeclasses.class_info (Global.env ()) r with
     | Some {Typeclasses.cl_impl; cl_context; cl_projs = [{Typeclasses.meth_const = Some c; _}]; _}
       when GlobRef.CanOrd.equal cl_impl r && List.for_all closed_arity cl_context ->
       Some (GlobRef.ConstRef c)
@@ -477,8 +477,8 @@ let builds_instance ?(env = Global.env ()) r =
     let ty, _ = Typeops.type_of_global_in_context env r in
     let _, concl = Term.decompose_prod ty in
     match Constr.kind (fst (Constr.decompose_app concl)) with
-    | Constr.Const (c, _) -> Typeclasses.is_class (GlobRef.ConstRef c)
-    | Constr.Ind (i, _) -> Typeclasses.is_class (GlobRef.IndRef i)
+    | Constr.Const (c, _) -> Typeclasses.is_class (Global.env ()) (GlobRef.ConstRef c)
+    | Constr.Ind (i, _) -> Typeclasses.is_class (Global.env ()) (GlobRef.IndRef i)
     | _ -> false )
   | _ -> false
 
@@ -495,7 +495,7 @@ type singleton_shape = {
 }
 
 let singleton_shape r =
-  match (singleton_class_method r, Typeclasses.class_info r) with
+  match (singleton_class_method r, Typeclasses.class_info (Global.env ()) r) with
   | Some m, Some cl -> (
     (* A parameter that is a type, or a type constructor of some arity. *)
     let arity t =
@@ -1069,9 +1069,9 @@ let get_sigma_assertions r =
 (* NB: here we can use the equivalence between canonical and user constant
    names. *)
 
-let recursors = ref KNset.empty
+let recursors = ref KerName.Set.empty
 
-let init_recursors () = recursors := KNset.empty
+let init_recursors () = recursors := KerName.Set.empty
 
 let () = on_reset init_recursors
 
@@ -1079,38 +1079,38 @@ let () = on_reset init_recursors
     type. *)
 let add_recursors env ind =
   let kn = MutInd.canonical ind in
-  let mk_kn id = KerName.make (KerName.modpath kn) (Label.of_id id) in
+  let mk_kn id = KerName.make (KerName.modpath kn) id in
   let mib = Environ.lookup_mind ind env in
   Array.iter
     (fun mip ->
       let id = mip.mind_typename in
       let kn_rec = mk_kn (Nameops.add_suffix id "_rec")
       and kn_rect = mk_kn (Nameops.add_suffix id "_rect") in
-      recursors := KNset.add kn_rec (KNset.add kn_rect !recursors) )
+      recursors := KerName.Set.add kn_rec (KerName.Set.add kn_rect !recursors) )
     mib.mind_packets
 
 let is_recursor = function
-  | GlobRef.ConstRef c -> KNset.mem (Constant.canonical c) !recursors
+  | GlobRef.ConstRef c -> KerName.Set.mem (Constant.canonical c) !recursors
   | _ -> false
 
 (** {2 Record tables} *)
 
 (* NB: here, working modulo name equivalence is ok *)
 
-let projs = ref (GlobRef.Map.empty : (inductive * int) GlobRef.Map.t)
+let projs = ref (Core.Ref.Can.Map.empty : (inductive * int) Core.Ref.Can.Map.t)
 
-let init_projs () = projs := GlobRef.Map.empty
+let init_projs () = projs := Core.Ref.Can.Map.empty
 
 let () = on_reset init_projs
 
 let add_projection n kn ip =
-  projs := GlobRef.Map.add (GlobRef.ConstRef kn) (ip, n) !projs
+  projs := Core.Ref.Can.Map.add (GlobRef.ConstRef kn) (ip, n) !projs
 
-let is_projection r = GlobRef.Map.mem r !projs
+let is_projection r = Core.Ref.Can.Map.mem r !projs
 
-let projection_arity r = snd (GlobRef.Map.find r !projs)
+let projection_arity r = snd (Core.Ref.Can.Map.find r !projs)
 
-let projection_info r = GlobRef.Map.find r !projs
+let projection_info r = Core.Ref.Can.Map.find r !projs
 
 (** {2 Promoted Type Variables}
 
@@ -1154,9 +1154,9 @@ let projection_info r = GlobRef.Map.find r !projs
     can generate correct C++ type qualifications instead of field accesses.
     It maps the field's projection ([ConstRef]) to its variable name. *)
 
-let promoted_type_vars = ref (GlobRef.Map.empty : Names.Id.t GlobRef.Map.t)
+let promoted_type_vars = ref (Core.Ref.Can.Map.empty : Names.Id.t Core.Ref.Can.Map.t)
 
-let init_promoted_type_vars () = promoted_type_vars := GlobRef.Map.empty
+let init_promoted_type_vars () = promoted_type_vars := Core.Ref.Can.Map.empty
 
 let () = on_reset init_promoted_type_vars
 
@@ -1166,23 +1166,23 @@ let () = on_reset init_promoted_type_vars
     @param r The GlobRef of the field projection (e.g., [DepRecord.m_carrier])
     @param name The field name as an identifier (e.g., ["m_carrier"]) *)
 let add_promoted_type_var r name =
-  promoted_type_vars := GlobRef.Map.add r name !promoted_type_vars
+  promoted_type_vars := Core.Ref.Can.Map.add r name !promoted_type_vars
 
 (** Check if a GlobRef refers to a promoted type variable (i.e., a record field
     that became a type requirement in a C++ concept rather than remaining a
     struct field). *)
-let is_promoted_type_var r = GlobRef.Map.mem r !promoted_type_vars
+let is_promoted_type_var r = Core.Ref.Can.Map.mem r !promoted_type_vars
 
 (** Retrieve the name of a promoted type variable if it exists. *)
-let promoted_type_var_name r = GlobRef.Map.find_opt r !promoted_type_vars
+let promoted_type_var_name r = Core.Ref.Can.Map.find_opt r !promoted_type_vars
 
-let promoted_type_var_fields () = List.map fst (GlobRef.Map.bindings !promoted_type_vars)
+let promoted_type_var_fields () = List.map fst (Core.Ref.Can.Map.bindings !promoted_type_vars)
 
 (** The field a promoted type variable is named after, given the name.  A
     name shared by two classes' fields is one file-scope alias in C++ already,
     so the first is as good an answer as any. *)
 let promoted_type_var_field name =
-  GlobRef.Map.fold
+  Core.Ref.Can.Map.fold
     (fun r v acc -> if acc = None && Id.equal v name then Some r else acc)
     !promoted_type_vars None
 
@@ -1214,13 +1214,13 @@ let make_refset_can_with_functor_fallback ~name () =
   in
   let add r =
     add_can r;
-    labels := StringSet.add (Label.to_string (label_of_r r)) !labels
+    labels := StringSet.add (Id.to_string (label_of_r r)) !labels
   in
   let mem r =
     mem_can r
     ||
     match base_mp (modpath_of_r r) with
-    | MPbound _ -> StringSet.mem (Label.to_string (label_of_r r)) !labels
+    | MPbound _ -> StringSet.mem (Id.to_string (label_of_r r)) !labels
     | _ -> false
   in
   (init, add, mem)
@@ -1254,21 +1254,21 @@ type class_arg = Carg of GlobRef.t * class_arg list | Carg_unknown
    where the class stands alone as [PI]; the Rocq type is the only place it is
    visible, so it is taken there. *)
 let instance_class_shapes =
-  ref (GlobRef.Map.empty : (GlobRef.t * class_arg list) GlobRef.Map.t)
+  ref (Core.Ref.Can.Map.empty : (GlobRef.t * class_arg list) Core.Ref.Can.Map.t)
 
 let init_instance_class_shapes () =
-  instance_class_shapes := GlobRef.Map.empty
+  instance_class_shapes := Core.Ref.Can.Map.empty
 
 let () = on_reset init_instance_class_shapes
 
 let () =
   register_census "instance_class_shapes" (fun () ->
-      GlobRef.Map.cardinal !instance_class_shapes )
+      Core.Ref.Can.Map.cardinal !instance_class_shapes )
 
 let add_instance_class_shape r shape =
-  instance_class_shapes := GlobRef.Map.add r shape !instance_class_shapes
+  instance_class_shapes := Core.Ref.Can.Map.add r shape !instance_class_shapes
 
-let get_instance_class_shape r = GlobRef.Map.find_opt r !instance_class_shapes
+let get_instance_class_shape r = Core.Ref.Can.Map.find_opt r !instance_class_shapes
 
 (* The instances a declaration's type applies to its own class binders, each
    argument given by the binder's ordinal among them.  [get_size : forall {Pa :
@@ -1276,17 +1276,17 @@ let get_instance_class_shape r = GlobRef.Map.find_opt r !instance_class_shapes
    type keeps [memM] and neither of its dictionary arguments, and a body that
    only forwards to another declaration names no instance either. *)
 let context_instance_apps =
-  ref (GlobRef.Map.empty : (GlobRef.t * int list) list GlobRef.Map.t)
+  ref (Core.Ref.Can.Map.empty : (GlobRef.t * int list) list Core.Ref.Can.Map.t)
 
-let init_context_instance_apps () = context_instance_apps := GlobRef.Map.empty
+let init_context_instance_apps () = context_instance_apps := Core.Ref.Can.Map.empty
 
 let () = on_reset init_context_instance_apps
 
 let add_context_instance_apps r apps =
-  context_instance_apps := GlobRef.Map.add r apps !context_instance_apps
+  context_instance_apps := Core.Ref.Can.Map.add r apps !context_instance_apps
 
 let get_context_instance_apps r =
-  Option.default [] (GlobRef.Map.find_opt r !context_instance_apps)
+  Option.default [] (Core.Ref.Can.Map.find_opt r !context_instance_apps)
 
 (* The class instances an inductive's constructor field types name.
 
@@ -1599,8 +1599,8 @@ let safe_basename_of_global r =
   in
   let open GlobRef in
   match r with
-  | ConstRef kn -> Label.to_id (Constant.label kn)
-  | IndRef (kn, 0) -> Label.to_id (MutInd.label kn)
+  | ConstRef kn -> Constant.label kn
+  | IndRef (kn, 0) -> MutInd.label kn
   | IndRef (kn, i) ->
     ( try (unsafe_lookup_ind kn).packets.(i).name
       with Not_found -> last_chance r )
@@ -1641,7 +1641,7 @@ let safe_pr_long_global r =
     ( match r with
     | GlobRef.ConstRef kn ->
       let mp, l = KerName.repr (Constant.user kn) in
-      str (ModPath.to_string mp ^ "." ^ Label.to_string l)
+      str (ModPath.to_string mp ^ "." ^ Id.to_string l)
     | _ -> assert false )
 
 let pr_long_mp mp =
@@ -1688,7 +1688,7 @@ let warn_extraction_symbols =
     if List.is_empty rules then
       str " (no rules)"
     else
-      str ":" ++ spc () ++ prlist_with_sep spc Label.print rules
+      str ":" ++ spc () ++ prlist_with_sep spc Id.print rules
   in
   CWarnings.create
     ~name:"crane-extraction-symbols"
@@ -1749,9 +1749,10 @@ let warning_opaques accessed =
       warn_extraction_opaque_as_axiom lst
 
 let warning_ambiguous_name =
-  CWarnings.create_with_quickfix
+  CWarnings.create
     ~name:"crane-extraction-ambiguous-name"
     ~category:CWarnings.CoreCategories.extraction
+    ~quickfix:(fun ~loc (_, mp, r) -> List.map (Quickfix.make ~loc) [pr_long_mp mp; pr_long_global r])
     (fun (q, mp, r) ->
     strbrk "The name "
     ++ pr_qualid q
@@ -1765,16 +1766,6 @@ let warning_ambiguous_name =
     ++ strbrk "First choice is assumed, for the second one please use "
     ++ strbrk "fully qualified name."
     ++ fnl () )
-
-let warning_ambiguous_name ?loc ((_, mp, r) as x) =
-  match loc with
-  | None -> warning_ambiguous_name x
-  | Some loc ->
-    warning_ambiguous_name
-      ~loc
-      ~quickfix:
-        (List.map (Quickfix.make ~loc) [pr_long_mp mp; pr_long_global r])
-      x
 
 let error_axiom_scheme ?loc r i =
   err
@@ -1948,7 +1939,7 @@ let {Goptions.get = output_directory} =
 let ensure_directory dir = if not (Probe.census_dry ()) then System.mkdir dir
 
 let output_directory () =
-  match (output_directory (), !Flags.output_directory) with
+  match (output_directory (), !System.output_directory) with
   | Some dir, _ | None, Some dir ->
     ensure_directory dir;
     dir
@@ -2039,10 +2030,10 @@ let claim_output_target target =
    claim keeps the library whose compilation made it, and the type
    declarations of the library the unit did not write because nothing it
    wrote named them ([Emit.Unused_types]). *)
-let extracted_units = Summary.ref MPmap.empty ~name:"CraneExtractedUnits"
+let extracted_units = Summary.ref ModPath.Map.empty ~name:"CraneExtractedUnits"
 
 let set_extracted_unit mp claim =
-  extracted_units := MPmap.add mp claim !extracted_units
+  extracted_units := ModPath.Map.add mp claim !extracted_units
 
 let extracted_units_object : ModPath.t * (string * DirPath.t * GlobRef.t list) -> obj =
   declare_object
@@ -2052,16 +2043,16 @@ let extracted_units_object : ModPath.t * (string * DirPath.t * GlobRef.t list) -
        ~subst:None
 
 let claim_extracted_unit ?(unwritten = []) mp target =
-  if not (MPmap.mem mp !extracted_units) then
+  if not (ModPath.Map.mem mp !extracted_units) then
     Lib.add_leaf (extracted_units_object (mp, (target, Lib.library_dp (), unwritten)))
 
 let extracted_unit_of mp =
-  match MPmap.find_opt mp !extracted_units with
+  match ModPath.Map.find_opt mp !extracted_units with
   | Some (target, dp, _) when not (DirPath.equal dp (Lib.library_dp ())) -> Some target
   | _ -> None
 
 let unwritten_by_claimant mp r =
-  match MPmap.find_opt mp !extracted_units with
+  match ModPath.Map.find_opt mp !extracted_units with
   | Some (_, dp, unwritten) when not (DirPath.equal dp (Lib.library_dp ())) -> List.exists (GlobRef.CanOrd.equal r) unwritten
   | _ -> false
 
@@ -2564,7 +2555,7 @@ let extraction_no_arena l =
    later re-resolved by Crane's codegen (which sees it via the module's
    external/extraction-time-elaborated copy) -- confirmed via debug tracing:
    both resolve to the same [Constant.canonical] printed string, yet neither
-   [GlobRef.Map] (canonical-KerName-based) nor [Core.Ref.User.Map] (user-KerName-based)
+   [Core.Ref.Can.Map] (canonical-KerName-based) nor [Core.Ref.User.Map] (user-KerName-based)
    report a match. String-keying on the canonical path collapses these two
    while still requiring an exact dirpath+label match, so two same-named
    constants in different modules stay distinct (keying by label alone would
@@ -2848,25 +2839,25 @@ let blacklist_table = Summary.ref Id.Set.empty ~name:"CraneExtrBlacklist"
 
 let modfile_ids = ref Id.Set.empty
 
-let modfile_mps = ref MPmap.empty
+let modfile_mps = ref ModPath.Map.empty
 
 let reset_modfile () =
   modfile_ids := !blacklist_table;
-  modfile_mps := MPmap.empty
+  modfile_mps := ModPath.Map.empty
 
 let () = on_reset reset_modfile
 
 (** Convert a module file to its output filename, avoiding blacklisted names via
     de-duplication. *)
 let string_of_modfile mp =
-  match MPmap.find_opt mp !modfile_mps with
+  match ModPath.Map.find_opt mp !modfile_mps with
   | Some s -> s
   | None ->
     let id = Id.of_string (raw_string_of_modfile mp) in
     let id' = next_ident_away id !modfile_ids in
     let s' = Id.to_string id' in
     modfile_ids := Id.Set.add id' !modfile_ids;
-    modfile_mps := MPmap.add mp s' !modfile_mps;
+    modfile_mps := ModPath.Map.add mp s' !modfile_mps;
     s'
 
 (** Claim [s] against {!string_of_modfile}, so that a file of that name is
@@ -3132,10 +3123,10 @@ let structured_template p t =
     passes_through;
     splices = List.init (Mapping_operation.arity p) (Mapping_term.splices t) }
 
-let inline_templates : Cpp_ir.Foreign.template option GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+let inline_templates : Cpp_ir.Foreign.template option Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
 
 let inline_template r =
-  match GlobRef.Map.find_opt r !inline_templates with
+  match Core.Ref.Can.Map.find_opt r !inline_templates with
   | Some t -> t
   | None ->
     let t =
@@ -3146,7 +3137,7 @@ let inline_template r =
         | Text s -> Some (Cpp_ir.Foreign.template_of_text s)
       else Option.map Cpp_ir.Foreign.template_of_text (inline_custom_text r)
     in
-    inline_templates := GlobRef.Map.add r t !inline_templates;
+    inline_templates := Core.Ref.Can.Map.add r t !inline_templates;
     t
 
 (* An operation mapping's call supplies one argument per retained runtime
@@ -3542,17 +3533,17 @@ let signature_imports types =
   let env = Global.env () in
   let rec refs seen c =
     match Constr.kind c with
-    | Constr.Const (kn, _) when not (GlobRef.Set.mem (GlobRef.ConstRef kn) seen) -> (
-      let seen = GlobRef.Set.add (GlobRef.ConstRef kn) seen in
+    | Constr.Const (kn, _) when not (Core.Ref.Can.Set.mem (GlobRef.ConstRef kn) seen) -> (
+      let seen = Core.Ref.Can.Set.add (GlobRef.ConstRef kn) seen in
       let cb = Global.lookup_constant kn in
       (* An unmapped type definition stands for the types it unfolds to. *)
       match cb.const_body with
       | Def body when (not (is_custom (GlobRef.ConstRef kn))) && Reduction.is_arity env cb.const_type -> refs seen body
       | _ -> seen )
-    | Constr.Ind (ip, _) -> GlobRef.Set.add (GlobRef.IndRef ip) seen
+    | Constr.Ind (ip, _) -> Core.Ref.Can.Set.add (GlobRef.IndRef ip) seen
     | _ -> Constr.fold refs seen c
   in
-  GlobRef.Set.fold (fun r acc -> get_ref_import_list r @ acc) (List.fold_left refs GlobRef.Set.empty types) []
+  Core.Ref.Can.Set.fold (fun r acc -> get_ref_import_list r @ acc) (List.fold_left refs Core.Ref.Can.Set.empty types) []
 
 (* The imports of the customs the unit's files write. *)
 let get_custom_imports () = StringSet.elements (imports_of ~types:false (written_customs ()))
@@ -3584,7 +3575,7 @@ let check_operation_mapping_headers r written ~signature imports =
       | missing -> warn_borrowed_standard_header (r, missing)
 
 (* Checked once a session, whichever unit writes them first. *)
-let operations_checked = ref GlobRef.Set.empty
+let operations_checked = ref Core.Ref.Can.Set.empty
 
 (* Unlike a type mapping's, an operation's check needs the mappings of the
    types in its signature, which may be declared after it ([future] after
@@ -3621,8 +3612,8 @@ let check_written_mapping_headers () =
   in
   Core.Ref.User.Set.iter
     (fun r ->
-      if not (GlobRef.Set.mem r !operations_checked) then (
-        operations_checked := GlobRef.Set.add r !operations_checked;
+      if not (Core.Ref.Can.Set.mem r !operations_checked) then (
+        operations_checked := Core.Ref.Can.Set.add r !operations_checked;
         check r ) )
     (written_customs ())
 
@@ -3821,14 +3812,14 @@ let extract_skip sk =
   Lib.add_leaf (inline_extraction (true, [skip]))
 
 (* Module skip set - for skipping entire modules during extraction *)
-let empty_skip_module_set = MPset.empty
+let empty_skip_module_set = ModPath.Set.empty
 
 let skip_module_set =
   Summary.ref empty_skip_module_set ~name:"CraneExtrSkipModule"
 
-let add_skip_module mp = skip_module_set := MPset.add mp !skip_module_set
+let add_skip_module mp = skip_module_set := ModPath.Set.add mp !skip_module_set
 
-let is_skip_module mp = MPset.mem mp !skip_module_set
+let is_skip_module mp = ModPath.Set.mem mp !skip_module_set
 
 let in_skip_module : ModPath.t -> obj =
   declare_object

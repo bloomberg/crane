@@ -426,7 +426,7 @@ module IndKey = struct
 end
 
 (** Map keyed by IndKey. *)
-module IndMap = Map.Make (IndKey)
+module IndMap = Stdlib.Map.Make (IndKey)
 
 (** Track constructor names per inductive to prevent duplicates. *)
 let add_ctor_sibling, get_ctor_siblings =
@@ -443,12 +443,12 @@ let add_ctor_sibling, get_ctor_siblings =
     detect collisions caused by keyword/prime escaping (e.g. double → double_
     colliding with an existing double_). *)
 let add_mp_sibling, get_mp_siblings =
-  let tbl = ref MPmap.empty in
-  register_cleanup (fun () -> tbl := MPmap.empty);
+  let tbl = ref ModPath.Map.empty in
+  register_cleanup (fun () -> tbl := ModPath.Map.empty);
   let add mp id =
-    let cur = try MPmap.find mp !tbl with Not_found -> Id.Set.empty in
-    tbl := MPmap.add mp (Id.Set.add id cur) !tbl
-  and get mp = try MPmap.find mp !tbl with Not_found -> Id.Set.empty in
+    let cur = try ModPath.Map.find mp !tbl with Not_found -> Id.Set.empty in
+    tbl := ModPath.Map.add mp (Id.Set.add id cur) !tbl
+  and get mp = try ModPath.Map.find mp !tbl with Not_found -> Id.Set.empty in
   (add, get)
 
 (** The module paths that are emitted as a C++ struct, i.e. the [Core.Module.Structure_item.Module]s of
@@ -569,18 +569,18 @@ let mktable_ref ?census autoclean =
     census;
   ((fun r v -> m := Core.Ref.User.Map.add r v !m), (fun r -> Core.Ref.User.Map.find r !m), clear)
 
-(** Create a mutable [MPmap]-backed table with optional auto-cleanup.
+(** Create a mutable [ModPath.Map]-backed table with optional auto-cleanup.
     @param census Enrol the table under this name; see {!Table.census}
     @param autoclean Whether to register a cleanup hook
     @return [(add, get, clear)] triple — same contract as {!mktable_id} *)
 let mktable_modpath ?census autoclean =
-  let m = ref MPmap.empty in
-  let clear () = m := MPmap.empty in
+  let m = ref ModPath.Map.empty in
+  let clear () = m := ModPath.Map.empty in
   if autoclean then register_cleanup clear;
   Option.iter
-    (fun name -> Table.register_census name (fun () -> MPmap.cardinal !m))
+    (fun name -> Table.register_census name (fun () -> ModPath.Map.cardinal !m))
     census;
-  ((fun r v -> m := MPmap.add r v !m), (fun r -> MPmap.find r !m), clear)
+  ((fun r v -> m := ModPath.Map.add r v !m), (fun r -> ModPath.Map.find r !m), clear)
 
 (** Separate extraction: every cross-file reference is spelled in full, since
     each file is emitted into its own namespace and nothing is brought into
@@ -626,21 +626,21 @@ let clear_non_output_modules () = Hashtbl.clear valid_output_module_set
     {!resolve_file_qualifier}) needs that file declared.  What the files do write is
     recorded under [CRANE_CHECK_IR] ({!note_written_file}), and the two must
     agree ({!check_written_files}). *)
-let planned_files = ref MPset.empty
+let planned_files = ref ModPath.Set.empty
 
-let rendered_files = ref MPset.empty
+let rendered_files = ref ModPath.Set.empty
 
 let () =
   register_cleanup (fun () ->
-      planned_files := MPset.empty;
-      rendered_files := MPset.empty )
+      planned_files := ModPath.Set.empty;
+      rendered_files := ModPath.Set.empty )
 
-let plan_written_files files = planned_files := List.fold_right MPset.add files MPset.empty
+let plan_written_files files = planned_files := List.fold_right ModPath.Set.add files ModPath.Set.empty
 
 let note_written_file file =
   if Probe.checking () then
     match get_phase () with
-    | Emit -> rendered_files := MPset.add file !rendered_files
+    | Emit -> rendered_files := ModPath.Set.add file !rendered_files
     | Plan -> ()
 
 let without_noting_written_files f =
@@ -648,13 +648,13 @@ let without_noting_written_files f =
   Fun.protect ~finally:(fun () -> rendered_files := noted) f
 
 let check_written_files () =
-  if Probe.checking () && not (MPset.equal !planned_files !rendered_files) then
-    let show s = Pp.prlist_with_sep Pp.pr_comma ModPath.print (MPset.elements s) in
+  if Probe.checking () && not (ModPath.Set.equal !planned_files !rendered_files) then
+    let show s = Pp.prlist_with_sep Pp.pr_comma ModPath.print (ModPath.Set.elements s) in
     Probe.violation "written files"
       Pp.(
-        str "the files name " ++ show (MPset.diff !rendered_files !planned_files)
+        str "the files name " ++ show (ModPath.Set.diff !rendered_files !planned_files)
         ++ str " that nothing generated ahead of them names, and do not name "
-        ++ show (MPset.diff !planned_files !rendered_files)
+        ++ show (ModPath.Set.diff !planned_files !rendered_files)
         ++ str " that it does" )
 
 (** The file a reference to [r], written in the unit of the files
@@ -761,7 +761,7 @@ let type_alias_name_of_decl = function
   | Core.Decl.Type_alias {body = Core.Type.Erased Core.Erasure_reason.Type_argument; _} -> None
   | Core.Decl.Type_alias {entity = r; _} when Table.is_any_inline_custom r -> None
   | Core.Decl.Type_alias {entity = GlobRef.ConstRef cst; _} ->
-    Some (modular_rename (Label.to_id (Constant.label cst)))
+    Some (modular_rename (Constant.label cst))
   | _ -> None
 
 (** C++ names of the types declared directly in [sel] that a sibling module
@@ -787,11 +787,11 @@ let inductive_names_of_sel sel =
       | _ -> [] )
     sel
 
-let label_of_r : GlobRef.t -> Label.t = function
+let label_of_r : GlobRef.t -> Id.t = function
   | GlobRef.ConstRef c -> Constant.label c
   | GlobRef.IndRef (ind, _) -> MutInd.label ind
   | GlobRef.ConstructRef ((ind, _), _) -> MutInd.label ind
-  | GlobRef.VarRef v -> Label.of_id v
+  | GlobRef.VarRef v -> v
 
 (** C++ names a structure [sel] declares as members of its struct: its
     definitions, its inductives' types and its submodules, spelled as
@@ -807,10 +807,10 @@ let member_names_of_sel sel =
         | Core.Module.Structure_item.Declaration (Core.Decl.Inductive {definition = ind; _}) ->
           Array.to_list (Array.map (fun (p : Core.Inductive.Packet.t) -> name p.name) ind.packets)
         | Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds) ->
-          List.map (fun (fd : Core.Recursion.Definition.t) -> name (Label.to_id (label_of_r fd.entity)))
+          List.map (fun (fd : Core.Recursion.Definition.t) -> name (label_of_r fd.entity))
             (Core.Nonempty.to_list fds)
-        | Core.Module.Structure_item.Declaration _ -> [name (Label.to_id l)]
-        | Core.Module.Structure_item.Module _ | Core.Module.Structure_item.Module_type _ -> [name (Label.to_id l)]
+        | Core.Module.Structure_item.Declaration _ -> [name l]
+        | Core.Module.Structure_item.Module _ | Core.Module.Structure_item.Module_type _ -> [name l]
       in
       List.fold_left (fun acc id -> Id.Set.add id acc) acc ids )
     Id.Set.empty sel
@@ -907,7 +907,7 @@ let detect_sibling_module_inductive_collisions (s : Core.Program.t) =
         match se with
         | Core.Module.Structure_item.Module m ->
           Hashtbl.replace struct_module_paths (MPdot (parent_mp, l)) ();
-          let mod_name = modular_rename (Label.to_id l) in
+          let mod_name = modular_rename l in
           let clashes names = List.exists (String.equal mod_name) names in
           (* An inductive declared {e inside} the module and sharing its name
              is the eponymous case: the backend merges the type into the module
@@ -942,7 +942,7 @@ let detect_sibling_module_inductive_collisions (s : Core.Program.t) =
             let enclosing =
               match Hashtbl.find_opt sibling_collision_renames (MPdot (parent_mp, l)) with
               | Some renamed -> renamed
-              | None -> modular_rename (Label.to_id l)
+              | None -> modular_rename l
             in
             scan_sel ~enclosing inner_mp inner_sel
           | _ -> () )
@@ -984,7 +984,7 @@ let detect_sibling_module_inductive_collisions (s : Core.Program.t) =
 let modfstlev_rename =
   let add_index, get_index, _ = mktable_id ~census:"modfstlev_rename" true in
   fun l ->
-    let id = Label.to_id l in
+    let id = l in
     try
       let n = get_index id in
       add_index id (n + 1);
@@ -1030,7 +1030,7 @@ let rec mp_renaming_fun full_mp =
       | None ->
         ( match lmp with
         | [""] -> modfstlev_rename l
-        | _ -> modular_rename (Label.to_id l) )
+        | _ -> modular_rename l )
     in
     (* A module named [std] or [crane] is emitted as [std_] / [crane_] so it
        does not shadow the standard library or the Crane runtime namespace;
@@ -1076,9 +1076,9 @@ and mp_renaming x =
     called as [c0].  The two are the same declaration and must share a short
     name; only the qualification in front of it may differ, and that is derived
     from the user-level module path, below. *)
-let canonical_short_name : string GlobRef.Map.t ref = ref GlobRef.Map.empty
+let canonical_short_name : string Core.Ref.Can.Map.t ref = ref Core.Ref.Can.Map.empty
 
-let () = register_cleanup (fun () -> canonical_short_name := GlobRef.Map.empty)
+let () = register_cleanup (fun () -> canonical_short_name := Core.Ref.Can.Map.empty)
 
 (** The fully-qualified name of [r], named at kind [k], as a [string list]
     whose head is the short name, the rest [r]'s module's renaming.  Decides
@@ -1088,7 +1088,7 @@ let ref_renaming_fun (k, r) =
   let mp = modpath_of_r r in
   let l = mp_renaming mp in
   let l = if lang () != Cpp && not (modular ()) then [""] else l in
-  match GlobRef.Map.find_opt r !canonical_short_name with
+  match Core.Ref.Can.Map.find_opt r !canonical_short_name with
   | Some s -> s :: l
   | None ->
   let s =
@@ -1172,7 +1172,7 @@ let ref_renaming_fun (k, r) =
           match (r, mp) with
           | GlobRef.ConstRef _, ModPath.MPdot (_, l)
             when Hashtbl.mem struct_module_paths mp ->
-            Some (modular_rename (Label.to_id l))
+            Some (modular_rename l)
           | _ -> None
         in
         let key = if is_ind then ctor_cpp_id else fun id -> id in
@@ -1218,7 +1218,7 @@ let ref_renaming_fun (k, r) =
        && match r with GlobRef.IndRef _ | GlobRef.ConstructRef _ -> true | _ -> false
   in
   if not replaced then add_global_ids (Id.of_string s);
-  canonical_short_name := GlobRef.Map.add r s !canonical_short_name;
+  canonical_short_name := Core.Ref.Can.Map.add r s !canonical_short_name;
   s :: l
 
 (** {!ref_renaming_fun}, cached by reference and noted as decided (except
@@ -1279,7 +1279,7 @@ let opened_libraries () =
        used file B could not be opened without making B unreachable -- but C++
        has no [open]: this list becomes [#include] lines, and dropping one of
        those would leave a referenced declaration undeclared. *)
-    MPset.elements !planned_files
+    ModPath.Set.elements !planned_files
 
 (** On-the-fly qualification issues for both monolithic or modular extraction.
 
@@ -1548,7 +1548,7 @@ let resolve_module_in vis mp =
   | _ -> pp_ocaml_gen vis Mod mp (mp_scope_kinds mp) (List.rev ls) None
 
 (** The C++ name of a module label, as {!modular_rename} spells it. *)
-let module_label_name l = modular_rename (Label.to_id l)
+let module_label_name l = modular_rename l
 
 (** {2 Synthetic name generators} *)
 

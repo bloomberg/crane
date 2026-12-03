@@ -26,22 +26,22 @@ let trace pp = if tracing () then Feedback.msg_notice Pp.(str "[crane:mappings] 
 
 (** {1 Heads} *)
 
-let type_heads : GlobRef.t list GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+let type_heads : GlobRef.t list Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
 
-let operation_heads : GlobRef.t list GlobRef.Map.t ref =
-  State.cell State.Extraction GlobRef.Map.empty
+let operation_heads : GlobRef.t list Core.Ref.Can.Map.t ref =
+  State.cell State.Extraction Core.Ref.Can.Map.empty
 
 (* The [LocalStorage] instances of each head with some. *)
-let local_heads : GlobRef.t list GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+let local_heads : GlobRef.t list Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
 
 (* The [CanonicalConstructions] instances of each head with some. *)
-let construction_heads : GlobRef.t list GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+let construction_heads : GlobRef.t list Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
 
 module Constr_table = Hashtbl.Make (struct
   type t = Constr.t
 
   let equal = Constr.equal
-  let hash = Constr.hash
+  let hash = Termops.ConstrData.hash
 end)
 
 let type_cache : resolved_type_mapping option Constr_table.t = Constr_table.create 16
@@ -98,16 +98,16 @@ let sorted l = List.sort (fun a b -> String.compare (path_name a) (path_name b))
 
 let collect env sigma ~operation name =
   match Mapping_decode.registered name with
-  | None -> GlobRef.Map.empty
+  | None -> Core.Ref.Can.Map.empty
   | Some cls ->
-    let instances = Option.default [] (Typeclasses.instances cls) in
+    let instances = Option.default [] (Typeclasses.instances (Global.env ()) cls) in
     List.fold_left
       (fun heads inst ->
         let gr = Typeclasses.instance_impl inst in
         match instance_head env sigma cls ~operation gr with
         | Some h ->
-          let l = Option.default [] (GlobRef.Map.find_opt h heads) in
-          GlobRef.Map.add h (gr :: l) heads
+          let l = Option.default [] (Core.Ref.Can.Map.find_opt h heads) in
+          Core.Ref.Can.Map.add h (gr :: l) heads
         | None ->
           CErrors.user_err
             Pp.(
@@ -122,8 +122,8 @@ let collect env sigma ~operation name =
                      else
                        "maps no particular type: the mapped type must be \
                         headed by a constant, inductive or constructor." ) ))
-      GlobRef.Map.empty instances
-    |> GlobRef.Map.map sorted
+      Core.Ref.Can.Map.empty instances
+    |> Core.Ref.Can.Map.map sorted
 
 (* The instance applied to a fresh evar for each of its binders, and the
    instantiated conclusion. *)
@@ -150,7 +150,7 @@ let discover () =
   if tracing () then
     List.iter
       (fun (what, heads) ->
-        GlobRef.Map.iter
+        Core.Ref.Can.Map.iter
           (fun head insts ->
             trace
               Pp.(
@@ -160,16 +160,16 @@ let discover () =
       [("type", !type_heads); ("operation", !operation_heads)]
 
 let has_new_style_mapping g =
-  GlobRef.Map.mem g !type_heads || GlobRef.Map.mem g !operation_heads
+  Core.Ref.Can.Map.mem g !type_heads || Core.Ref.Can.Map.mem g !operation_heads
 
-let has_type_mapping g = GlobRef.Map.mem g !type_heads
+let has_type_mapping g = Core.Ref.Can.Map.mem g !type_heads
 
 
-let type_mapping_heads () = GlobRef.Map.bindings !type_heads
+let type_mapping_heads () = Core.Ref.Can.Map.bindings !type_heads
 
-let has_operation_mapping g = GlobRef.Map.mem g !operation_heads
+let has_operation_mapping g = Core.Ref.Can.Map.mem g !operation_heads
 
-let operation_mapping_heads () = GlobRef.Map.bindings !operation_heads
+let operation_mapping_heads () = Core.Ref.Can.Map.bindings !operation_heads
 
 (** {1 Resolution} *)
 
@@ -205,7 +205,7 @@ let instantiate_rigid env sigma gr =
       let id = Namegen.next_ident_away (Id.of_string (Printf.sprintf "crane_pattern_%d" k)) (Environ.ids_of_named_context_val (Environ.named_context_val env)) in
       let decl = Context.Named.Declaration.LocalAssum (Context.make_annot id na.Context.binder_relevance, dom) in
       let v = EConstr.mkVar id in
-      go (EConstr.push_named decl env) (k + 1) (EConstr.mkApp (c, [|v|])) (EConstr.Vars.subst1 v codom)
+      go (EConstr.push_named Environ.ProofVar decl env) (k + 1) (EConstr.mkApp (c, [|v|])) (EConstr.Vars.subst1 v codom)
     | _ -> (env, sigma, c, ty)
   in
   go env 0 c (Retyping.get_type_of env sigma c)
@@ -287,7 +287,7 @@ let resolve_type_mapping env sigma ty =
   match head_of sigma ty with
   | None -> None
   | Some h -> (
-    match GlobRef.Map.find_opt h !type_heads with
+    match Core.Ref.Can.Map.find_opt h !type_heads with
     | None | Some [] -> None
     | Some candidates ->
       cached type_cache (cache_key sigma ty) (fun () ->
@@ -330,7 +330,7 @@ let resolve_for_type heads name decode env sigma ty =
   match head_of sigma ty with
   | None -> None
   | Some h -> (
-    match GlobRef.Map.find_opt h !heads with
+    match Core.Ref.Can.Map.find_opt h !heads with
     | None | Some [] -> None
     | Some candidates -> (
       let cls = Option.get (Mapping_decode.registered name) in
@@ -395,14 +395,14 @@ let implicit_positions : (GlobRef.t -> Int.Set.t) ref = ref (fun _ -> Int.Set.em
 (* As [Extraction.flag_of_type]: whether a term of type [t] is logical, and
    whether it is a type scheme. *)
 let logical_quality = function
-  | UnivGen.QualityOrSet.Qual (QConstant (QSProp | QProp)) -> true
-  | Set | Qual (QConstant QType | QVar _) -> false
+  | Sorts.Quality.QConstant (QSProp | QProp) -> true
+  | QConstant QType | QVar _ | QGlobal _ -> false
 
 let rec flag_of_type env sigma t =
   let t = Reductionops.whd_all env sigma t in
   match EConstr.kind sigma t with
   | Constr.Prod (x, a, c) -> flag_of_type (EConstr.push_rel (Context.Rel.Declaration.LocalAssum (x, a)) env) sigma c
-  | Constr.Sort s -> (logical_quality (UnivGen.QualityOrSet.of_sort (EConstr.ESorts.kind sigma s)), true)
+  | Constr.Sort s -> (logical_quality (Sorts.quality (EConstr.ESorts.kind sigma s)), true)
   | _ ->
     let logical =
       try logical_quality (Retyping.get_sort_quality_of ~polyprop:false env sigma t)
@@ -416,7 +416,7 @@ let rec flag_of_type env sigma t =
 let is_class_type env sigma t =
   let class_head t =
     match head_of sigma (snd (EConstr.decompose_prod sigma t)) with
-    | Some g -> Typeclasses.is_class g
+    | Some g -> Typeclasses.is_class (Global.env ()) g
     | None -> false
   in
   class_head t || class_head (Reductionops.whd_all env sigma t)
@@ -441,7 +441,7 @@ let operation_binders env sigma g =
       in
       let b = {binder_id = id; binder_name = na.Context.binder_name; binder_type = dom; role} in
       let decl = Context.Named.Declaration.LocalAssum (Context.make_annot id na.Context.binder_relevance, dom) in
-      go (EConstr.push_named decl env) (k + 1) ntypes nruntime (b :: acc)
+      go (EConstr.push_named Environ.ProofVar decl env) (k + 1) ntypes nruntime (b :: acc)
         (EConstr.Vars.subst1 (EConstr.mkVar id) codom)
     | _ -> (env, List.rev acc, ty)
   in
@@ -491,7 +491,7 @@ let resolve_operation_mapping env sigma term =
   match global_of_head sigma qhead with
   | None -> None
   | Some h -> (
-    match GlobRef.Map.find_opt h !operation_heads with
+    match Core.Ref.Can.Map.find_opt h !operation_heads with
     | None | Some [] -> None
     | Some candidates ->
       cached operation_cache (cache_key sigma term) (fun () ->

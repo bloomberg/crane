@@ -242,10 +242,10 @@ type ctor_alias_plan = {
 type plans = {
   analysis : Core_plan.Structure.t option;
       (** What analysing the structure concluded ([Emit.Files.prepare_structure]). *)
-  frames : module_frame Names.MPmap.t;
+  frames : module_frame Names.ModPath.Map.t;
       (** Each module's frame, as the walk that plans the unit's callables
           entered it ([Emit.Files.plan_callables]). *)
-  concepts : concept_plan Names.MPmap.t;
+  concepts : concept_plan Names.ModPath.Map.t;
       (** Each module's concepts, planned by the same walk. *)
   ctor_aliases : ctor_alias_plan option;
       (** The synthesised templates each file writes; none until planned
@@ -359,7 +359,7 @@ val file_start : Context.t -> plans -> Base.Common.file -> render_ctx
     the name their one alias is declared under ({!Base.Table.promoted_type_var_field}). *)
 module File_scope : sig
   type t = {
-    types : Names.GlobRef.Set.t;  (** The types it declares at file scope. *)
+    types : Core.Ref.Can.Set.t;  (** The types it declares at file scope. *)
     aliases : Names.Id.Set.t;  (** The promoted type variables among them, by alias name. *)
   }
 end
@@ -372,7 +372,7 @@ val header_file_scope : File_scope.t option ref
 
 (** The types the file [file] declares at file scope, as planned: none
     before they are planned. *)
-val file_scope_types_of : Base.Common.file -> Names.GlobRef.Set.t
+val file_scope_types_of : Base.Common.file -> Core.Ref.Can.Set.t
 
 (** The promoted type variables whose alias the file [file] declares at
     file scope, as planned: none before they are planned. *)
@@ -457,7 +457,7 @@ type accessors = Core_plan.Struct_plan.accessors
 val no_accessors : accessors
 
 (** [a] with the definition [lbl] of [mp] an accessor. *)
-val add_accessor : accessors -> Names.ModPath.t -> Names.Label.t -> accessors
+val add_accessor : accessors -> Names.ModPath.t -> Names.Id.t -> accessors
 
 (** {!add_accessor} for a global reference, which also records the
     constant's kername for cross-functor matching. *)
@@ -467,7 +467,7 @@ val add_accessor_ref : accessors -> Names.GlobRef.t -> accessors
     its plan decided ([Emit.Files.plan_accessors]), every earlier unit's of a
     separate extraction, and those its pre-scan of the whole program
     found ({!Context.t.accessors}). *)
-val template_static_accessor_names : Context.t -> (Names.ModPath.t * Names.Label.t) list
+val template_static_accessor_names : Context.t -> (Names.ModPath.t * Names.Id.t) list
 
 (** Whether the constant's canonical kernel name is an accessor's in the
     unit given. *)
@@ -475,7 +475,7 @@ val is_template_static_accessor_constant : Context.t -> Names.Constant.t -> bool
 
 (** Whether the definition [lbl] of [mp] is an accessor in the unit
     given. *)
-val is_template_static_accessor : Context.t -> Names.ModPath.t -> Names.Label.t -> bool
+val is_template_static_accessor : Context.t -> Names.ModPath.t -> Names.Id.t -> bool
 
 (** {2 Eponymous records} *)
 
@@ -676,7 +676,7 @@ val method_returns_any : Names.GlobRef.t -> bool
 (** Declarations of the structure currently being emitted, scanned for
     methods defined by sibling modules of the same Rocq module. *)
 val current_structure_decls :
-  (Names.Label.t * Core.Module.Structure_item.t) list ref
+  (Names.Id.t * Core.Module.Structure_item.t) list ref
 
 (** {2 Per-run reset} *)
 

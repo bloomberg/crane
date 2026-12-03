@@ -27,11 +27,11 @@ let fd name fs = {Core.Recursion.Definition.entity = r name;
                   body = calling fs;
                   type_ = Core.Type.Arrow {parameter = nat; result = nat}}
 let term name fs =
-  (Label.make name,
+  (Id.of_string name,
     Core.Module.Structure_item.Declaration
       (Core.Decl.Value {entity = r name; body = calling fs; type_ = Core.Type.Arrow {parameter = nat; result = nat}}))
 let fix fds =
-  (Label.make "fix", Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group (Core.Nonempty.of_list_exn fds)))
+  (Id.of_string "fix", Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group (Core.Nonempty.of_list_exn fds)))
 let names = Option.map (List.map (function GlobRef.VarRef id -> Id.to_string id | _ -> "?"))
 
 let program =

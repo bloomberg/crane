@@ -17,13 +17,13 @@ let r s = GlobRef.VarRef (Id.of_string s)
 let nat_ref = r "nat"
 let mp s = ModPath.MPfile (DirPath.make [Id.of_string s])
 let term name body ty =
-  (Label.make name, Core.Module.Structure_item.Declaration (Core.Decl.Value {entity = r name; body; type_ = ty}))
+  (Id.of_string name, Core.Module.Structure_item.Declaration (Core.Decl.Value {entity = r name; body; type_ = ty}))
 let frozen sel = Core_passes.Phase.freeze (Core_passes.Phase.optimize Fun.id (Core_passes.Phase.extracted [(mp "M", sel)]))
 
 let refused sel =
   match frozen sel with
   | _ -> false
-  | exception e -> CErrors.is_anomaly e
+  | exception e -> CErrors.is_sync_anomaly e
 
 let () =
   Unix.putenv "CRANE_CHECK_IR" "1";
@@ -125,7 +125,7 @@ let () =
   let normalizes pass =
     match Core_passes.Phase.normalize pass (frozen fine) with
     | _ -> true
-    | exception e when CErrors.is_anomaly e -> false
+    | exception e when CErrors.is_sync_anomaly e -> false
   in
   let coerce (p : Core_passes.Phase.normalizing) =
     { p with
@@ -166,7 +166,7 @@ let () =
   let m = Core.Extracted.Meta.fresh ~scope:[] 7 and m' = Core.Extracted.Meta.fresh ~scope:[] 8 in
   Core.Extracted.Meta.freeze ();
   check "a solve of the frozen program is refused"
-    (match Core.Extracted.Meta.solve m nat with () -> false | exception e -> CErrors.is_anomaly e);
+    (match Core.Extracted.Meta.solve m nat with () -> false | exception e -> CErrors.is_sync_anomaly e);
   check "a refused solve writes nothing" (m.contents = None);
   Core.Extracted.Meta.thaw ();
   Core.Extracted.Meta.solve m' nat;

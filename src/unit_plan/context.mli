@@ -73,7 +73,7 @@ type t = {
           unit's, planned ([Emit.Files.plan_promoted_inductives]), and every
           earlier unit's of a separate extraction, since a promotion
           outlives the unit that decided it. *)
-  instance_promoted_types : (Names.Id.t * Core.Type.t) list Names.GlobRef.Map.t;
+  instance_promoted_types : (Names.Id.t * Core.Type.t) list Core.Ref.Can.Map.t;
       (** The concrete types each instance gives its class's promoted
           variables: those of the unit's instances, planned
           ([Emit.Files.plan_instance_promoted_types]), and of every earlier

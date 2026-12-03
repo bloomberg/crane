@@ -18,7 +18,7 @@ let nat = Core.Type.Global_app {head = r "nat"; type_arguments = []; index_argum
 let a = Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic; variable = 1}
 
 let class_ref =
-  GlobRef.IndRef (MutInd.make1 (KerName.make (ModPath.MPfile (DirPath.make [Id.of_string "T"])) (Label.make "C")), 0)
+  GlobRef.IndRef (MutInd.make1 (KerName.make (ModPath.MPfile (DirPath.make [Id.of_string "T"])) (Id.of_string "C")), 0)
 
 (* An instance of [C nat], [C] binding no variable of the instance's own. *)
 let inst = {Core_plan.Instance_methods.class_ref; type_args = [nat]; tvar_count = 0}

@@ -26,6 +26,10 @@ open Names
 (** Sets of type variable indices. *)
 module IntSet : Stdlib.Set.S with type elt = int and type t = Stdlib.Set.Make(Stdlib.Int).t
 
+(** Maps keyed by constants under their canonical names, as the deprecated
+    [Names.Cmap] is. *)
+module Cmap : CMap.UExtS with type key = Constant.t
+
 (** [t] with every resolved meta at its root taken off. *)
 val core_resolve : 'p Core.Type.at -> 'p Core.Type.at
 

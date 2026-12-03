@@ -64,7 +64,7 @@ type t = {
   global_scope_types : GlobRef.t list;
       (** Type names a wrapper's module contributes to global scope rather
           than to the struct: its aliases and its lifted instances. *)
-  concept_prerequisites : Label.t list;
+  concept_prerequisites : Id.t list;
       (** The labels of the files' top-level elements the concepts at the top
           of the header cannot be read without, which move ahead of them
           ({!Emit.Files.plan_concept_prerequisites}). *)
@@ -139,4 +139,4 @@ val is_global_scope_type : layout -> GlobRef.t -> bool
 
 (** Whether a top-level element of the current unit moves ahead of the
     header's concepts. *)
-val is_concept_prerequisite : layout -> Label.t -> bool
+val is_concept_prerequisite : layout -> Id.t -> bool

@@ -82,7 +82,7 @@ let () =
               {callee = Core.Expr.fresh_rel 1;
                 arguments = [Core.Expr.Tuple [Core.Expr.fresh_rel 2; Core.Expr.fresh_rel 3]]}))));
   let s1 = [(Names.ModPath.MPfile (Names.DirPath.make [Names.Id.of_string "M"]),
-             [(Names.Label.make "f", Core.Module.Structure_item.Declaration d)])] in
+             [(Names.Id.of_string "f", Core.Module.Structure_item.Declaration d)])] in
   check "structure deterministic"
     (Core.Fingerprint.equal (Core.Fingerprint.structure s1) (Core.Fingerprint.structure s1));
   check "hex is a digest" (String.length (Core.Fingerprint.to_hex (Core.Fingerprint.structure s1)) = 32)

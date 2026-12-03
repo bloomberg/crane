@@ -52,7 +52,7 @@ let first_occurrence tbl k =
     n
 
 let id w x = str w (Id.to_string x)
-let label w l = str w (Label.to_string l)
+let label w l = str w (Id.to_string l)
 let kername w kn =
   str w
     ( match Kernames.find_opt w.kernames kn with

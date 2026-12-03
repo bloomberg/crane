@@ -29,7 +29,7 @@ type t = {
       (** The constants emitted as accessor functions. *)
   nested_structs : Unit_plan.Cpp_state.nested_struct_owner list CString.Map.t;
       (** The structs written inside another struct, by name. *)
-  instance_promoted_types : (Id.t * Core.Type.t) list GlobRef.Map.t;
+  instance_promoted_types : (Id.t * Core.Type.t) list Core.Ref.Can.Map.t;
       (** The concrete types each instance gives its class's promoted
           variables. *)
 }

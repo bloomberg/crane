@@ -128,7 +128,7 @@ let rec generic_query env sigma g =
     | Constr.Prod (na, dom, codom) ->
       let id = parameter_id k in
       let decl = Context.Named.Declaration.LocalAssum (Context.make_annot id na.Context.binder_relevance, dom) in
-      go (EConstr.push_named decl env) (k + 1) ((id, is_arity env sigma dom) :: ids)
+      go (EConstr.push_named Environ.ProofVar decl env) (k + 1) ((id, is_arity env sigma dom) :: ids)
         (EConstr.Vars.subst1 (EConstr.mkVar id) codom)
     | _ -> (env, List.rev ids)
   in
@@ -488,12 +488,12 @@ let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping
     type_headers = m.type_headers;
     headers = m.type_headers @ List.concat_map (fun v -> v.view_headers) (List.filter_map Fun.id [views.read; views.write]) }
 
-let plans : t GlobRef.Map.t ref = State.cell State.Extraction GlobRef.Map.empty
+let plans : t Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
 
-let compiled () = GlobRef.Map.fold (fun _ p acc -> p :: acc) !plans []
+let compiled () = Core.Ref.Can.Map.fold (fun _ p acc -> p :: acc) !plans []
 
 let duplicates_name s =
-  GlobRef.Map.exists
+  Core.Ref.Can.Map.exists
     (fun _ p ->
       (match p.canonical with
       | Name n | Apply (n, _) | Verbatim n -> String.equal n s
@@ -514,7 +514,7 @@ let numeral_converters head =
 
 let rec find g =
   let head = match inductive_of g with Some i -> i | None -> g in
-  match GlobRef.Map.find_opt head !plans with
+  match Core.Ref.Can.Map.find_opt head !plans with
   | Some p -> p
   | None ->
     let env = Global.env () in
@@ -535,7 +535,7 @@ let rec find g =
               parameters; an instance for particular arguments is used only \
               beside a generic one.")
     in
-    plans := GlobRef.Map.add head p !plans;
+    plans := Core.Ref.Can.Map.add head p !plans;
     p
 
 (* The specialisations of the mapped head [head], whose generic plan is
@@ -960,7 +960,7 @@ let headers g = if is_mapped g then (find g).headers else []
    view type with the view's.  A type whose head is a parameter (a local
    [StoredComponent]) names nothing of its own.  Rebuilt when a head is
    compiled. *)
-let written_index : (t GlobRef.Map.t * (string, type_expr * string list) Hashtbl.t) option ref =
+let written_index : (t Core.Ref.Can.Map.t * (string, type_expr * string list) Hashtbl.t) option ref =
   State.cell State.Extraction None
 
 let type_expr_head = function
@@ -988,7 +988,7 @@ let written_types () =
       List.iter (fun v -> add v.view_type v.view_headers) (List.filter_map Fun.id [p.views.read; p.views.write]);
       List.iter (fun s -> plan s.plan) p.specialisations
     in
-    GlobRef.Map.iter (fun _ p -> plan p) !plans;
+    Core.Ref.Can.Map.iter (fun _ p -> plan p) !plans;
     written_index := Some (!plans, index);
     index
 

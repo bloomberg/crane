@@ -531,12 +531,12 @@ type ctor_alias_plan = {
 
 type plans = {
   analysis : Core_plan.Structure.t option;
-  frames : module_frame Names.MPmap.t;
-  concepts : concept_plan Names.MPmap.t;
+  frames : module_frame Names.ModPath.Map.t;
+  concepts : concept_plan Names.ModPath.Map.t;
   ctor_aliases : ctor_alias_plan option;
 }
 
-let no_plans = {analysis = None; frames = Names.MPmap.empty; concepts = Names.MPmap.empty; ctor_aliases = None}
+let no_plans = {analysis = None; frames = Names.ModPath.Map.empty; concepts = Names.ModPath.Map.empty; ctor_aliases = None}
 
 (** What the names written at a position are read off: nothing, where
     naming anything is an anomaly; the program, where the resolver names
@@ -636,7 +636,7 @@ let file_start unit plans file =
     the name of their alias. *)
 module File_scope = struct
   type t = {
-    types : GlobRef.Set.t;
+    types : Core.Ref.Can.Set.t;
     aliases : Id.Set.t;
   }
 end
@@ -651,7 +651,7 @@ let header_file_scope : File_scope.t option ref = Base.State.cell Base.State.Uni
 let file_scope_types_of file =
   match (file, !header_file_scope) with
   | Base.Common.Intf, Some fs -> fs.types
-  | (Base.Common.Intf | Base.Common.Impl), _ -> GlobRef.Set.empty
+  | (Base.Common.Intf | Base.Common.Impl), _ -> Core.Ref.Can.Set.empty
 
 let file_scope_aliases_of file =
   match (file, !header_file_scope) with
@@ -680,7 +680,7 @@ let is_held_back_in held_back c =
 
 
 let concept_plan plans mp =
-  match Names.MPmap.find_opt mp plans.concepts with
+  match Names.ModPath.Map.find_opt mp plans.concepts with
   | Some plan -> plan
   | None ->
     CErrors.anomaly
@@ -1109,7 +1109,7 @@ let method_returns_any (func_ref : GlobRef.t) : bool =
 (** Track current structure's declarations for finding methods from sibling
     modules. When processing a module like List inside tree.v, we need to also
     scan sibling declarations (like app) that are from the same Rocq module. *)
-let current_structure_decls : (Label.t * Core.Module.Structure_item.t) list ref =
+let current_structure_decls : (Id.t * Core.Module.Structure_item.t) list ref =
   owned_list ~census:false "current_structure_decls"
 
 (** Reset all state owned by this module, so that one extraction in a process

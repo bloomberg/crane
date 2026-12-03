@@ -15,7 +15,7 @@ let check name cond =
 
 let dir s = DirPath.make [Id.of_string s]
 let mp s = ModPath.MPfile (dir s)
-let lbl = Label.make
+let lbl = Id.of_string
 let kn m l = MutInd.make2 (mp m) (lbl l)
 let field =
   {Core.Record.Field.projection = Some (GlobRef.VarRef (Id.of_string "op"));

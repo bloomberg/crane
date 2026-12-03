@@ -36,13 +36,13 @@ val of_module :
   Context.t ->
   ModPath.t ->
   name:string ->
-  (Label.t * Core.Module.Structure_item.t) list ->
-  enclosing:(Label.t * Core.Module.Structure_item.t) list ->
+  (Id.t * Core.Module.Structure_item.t) list ->
+  enclosing:(Id.t * Core.Module.Structure_item.t) list ->
   t
 
 (** Whether a class [sel] declares has a concept named as the module [mp]
     is, by the names both are planned under in [layout]. *)
-val concept_collision : Core_plan.Module_plan.layout -> ModPath.t -> (Label.t * Core.Module.Structure_item.t) list -> bool
+val concept_collision : Core_plan.Module_plan.layout -> ModPath.t -> (Id.t * Core.Module.Structure_item.t) list -> bool
 
 (** Whether two frames say the same of a module: the same eponymous
     inductive and record, the same candidates at the same receiver

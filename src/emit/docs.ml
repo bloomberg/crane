@@ -36,7 +36,7 @@ type subject =
 (** The directory path a module path's declarations are named under. *)
 let rec dirpath_of = function
   | MPfile dp -> Some dp
-  | MPdot (mp, l) -> Option.map (fun dp -> Libnames.add_dirpath_suffix dp (Label.to_id l)) (dirpath_of mp)
+  | MPdot (mp, l) -> Option.map (fun dp -> Libnames.add_dirpath_suffix dp l) (dirpath_of mp)
   | MPbound _ -> None
 
 (** [mp] and the modules enclosing it, innermost first. *)
@@ -47,7 +47,7 @@ let rec enclosing = function
 (** The names of the modules from a library's file down to [mp], as C++
     spells them. *)
 let rec labels = function
-  | MPdot (mp, l) -> labels mp @ [Base.Common.modular_rename (Label.to_id l)]
+  | MPdot (mp, l) -> labels mp @ [Base.Common.modular_rename l]
   | MPfile _ | MPbound _ -> []
 
 let identifier s = try Some (Id.of_string s) with CErrors.UserError _ | Invalid_argument _ -> None

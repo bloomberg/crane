@@ -82,7 +82,7 @@ let inside_inductive_struct r v =
           Base.Type_util.ctor_struct_id_of_ref (GlobRef.ConstructRef (ind, j + 1)) )
     in
     let scope =
-      Label.make (Printf.sprintf "%sstruct_%s_%d" Base.Common.crane_local_prefix (Label.to_string (MutInd.label kn)) i)
+      Id.of_string (Printf.sprintf "%sstruct_%s_%d" Base.Common.crane_local_prefix (Id.to_string (MutInd.label kn)) i)
     in
     let innermost =
       match visible_mps v with mp :: _ -> mp | [] -> CErrors.anomaly (Pp.str "Crane: no scope is visible.") in
@@ -398,7 +398,7 @@ let enum_name_collides base_name r =
     | Names.ModPath.MPdot (_, label) ->
       String.equal
         capitalized
-        (String.capitalize_ascii (Names.Label.to_string label))
+        (String.capitalize_ascii (Names.Id.to_string label))
     | _ -> false )
   | _ -> false
 
@@ -778,7 +778,7 @@ let live_access (u : Context.t) x : Cpp_resolution.access =
   let resolved_x_mp = resolve_mp x_mp in
   let planned =
     List.exists
-      (fun (reg_mp, reg_lbl) -> Label.equal x_lbl reg_lbl
+      (fun (reg_mp, reg_lbl) -> Id.equal x_lbl reg_lbl
         && (ModPath.equal x_mp reg_mp || ModPath.equal resolved_x_mp reg_mp))
       (Cpp_state.template_static_accessor_names u)
   in
@@ -792,7 +792,7 @@ let live_access (u : Context.t) x : Cpp_resolution.access =
        | GlobRef.ConstRef c -> Cpp_state.is_template_static_accessor_constant u c
        | _ -> false)
     || Base.Common.under_mp_bound x_mp
-       && List.exists (fun (_, reg_lbl) -> Label.equal x_lbl reg_lbl) (Cpp_state.template_static_accessor_names u)
+       && List.exists (fun (_, reg_lbl) -> Id.equal x_lbl reg_lbl) (Cpp_state.template_static_accessor_names u)
   in
   if not accessor then Variable else if Base.Common.under_mp_bound x_mp then Either_form else Accessor
 

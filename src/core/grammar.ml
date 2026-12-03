@@ -721,7 +721,7 @@ end =
 and Module_signature : sig
   (** The body of a module signature: its components paired with their
       labels. *)
-  type 'p at = (Label.t * 'p Signature_item.at) list
+  type 'p at = (Id.t * 'p Signature_item.at) list
 end =
   Module_signature
 
@@ -758,7 +758,7 @@ end =
 and Module_structure : sig
   (** The body of a module structure: its elements paired with their
       labels. *)
-  type 'p at = (Label.t * 'p Structure_item.at) list
+  type 'p at = (Id.t * 'p Structure_item.at) list
 end =
   Module_structure
 

@@ -56,10 +56,10 @@ let in_inductive_struct r =
     match Constant.modpath c with
     | ModPath.MPdot (_, l) as m ->
       let env = Global.env () in
-      let s = Label.to_string l in
+      let s = Id.to_string l in
       List.exists
         (fun s ->
-          let mind = MutInd.make2 m (Label.make s) in
+          let mind = MutInd.make2 m (Id.of_string s) in
           Environ.mem_mind mind env && (Environ.lookup_mind mind env).mind_nparams > 0)
         (List.sort_uniq String.compare
            [s; String.uncapitalize_ascii s; String.capitalize_ascii s; String.lowercase_ascii s])

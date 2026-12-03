@@ -50,7 +50,7 @@ let concept_names_member mp d =
   let names = ref false in
   Cpp_ir.Globrefs.iter
     (fun r ->
-      if MPset.mem mp (Base.Table.prefixes_mp (modpath_of_r r)) && not (Base.Table.is_typeclass r) then
+      if ModPath.Set.mem mp (Base.Table.prefixes_mp (modpath_of_r r)) && not (Base.Table.is_typeclass r) then
         names := true )
     d;
   !names
@@ -314,13 +314,13 @@ let module_members_name_only_inductives sel =
     struct's position decides is whether its callers can see it, and a
     function hoisted onto a datatype is a caller emitted with the datatype,
     which may come first. *)
-let hoisted_structs : MPset.t ref = Base.State.cell Base.State.Unit MPset.empty
+let hoisted_structs : ModPath.Set.t ref = Base.State.cell Base.State.Unit ModPath.Set.empty
 
 (** The modules of the libraries the unit only depends on ({!Unused_types})
     that nothing the unit writes names, planned with what is generated
     ahead: such a module whose struct would hold nothing -- [Nat], every
     member of which is mapped -- is not written. *)
-let unnamed_dependency_modules : MPset.t ref = Base.State.cell Base.State.Unit MPset.empty
+let unnamed_dependency_modules : ModPath.Set.t ref = Base.State.cell Base.State.Unit ModPath.Set.empty
 
 (** Whether the struct of the module whose body is [mp] is declared ahead of
     the file, as planned.  Under [CRANE_CHECK_IR] a struct planned to be
@@ -328,7 +328,7 @@ let unnamed_dependency_modules : MPset.t ref = Base.State.cell Base.State.Unit M
     struct: the plan asked that of its members' types, and this is what is
     written, its declarations printed as the tree spells them. *)
 let struct_hoists cx mp t =
-  let planned = MPset.mem mp !hoisted_structs in
+  let planned = ModPath.Set.mem mp !hoisted_structs in
   if
     Base.Probe.checking () && planned
     && names_into_a_struct
@@ -1073,7 +1073,7 @@ let rec pp_structure_elem cx ~is_header f ctx ~module_ = function
                  the struct out makes that argument an undeclared
                  identifier.  A dependency's module nothing names is not
                  written. *)
-              if MPset.mem mp !unnamed_dependency_modules then (Cpp_ast.empty, [])
+              if ModPath.Set.mem mp !unnamed_dependency_modules then (Cpp_ast.empty, [])
               else (Cpp_ast.module_ (Struct {head = {(module_struct mp) with template}; layout = One_line}) body, [])
             else
               let struct_def =
@@ -1524,7 +1524,7 @@ let walk_as_rendered cx ?(reversed = false) ?(after_wrapper = ignore) ?(classes 
     ~decl s =
   let order l = if reversed then List.rev l else l in
   let analysis = get_structure_analysis cx in
-  let frames = ref MPmap.empty and concepts = ref MPmap.empty in
+  let frames = ref ModPath.Map.empty and concepts = ref ModPath.Map.empty in
   let header = ref {Entities.in_struct = false; concepts_hoisted = false} in
   let in_module mp sel k =
     Entities.plan_header_scope mp !header;
@@ -1547,7 +1547,7 @@ let walk_as_rendered cx ?(reversed = false) ?(after_wrapper = ignore) ?(classes 
       Unit_plan.Module_frame.of_module (Core_to_cpp.Lowering_state.unit_context cx) mp ~name sel
         ~enclosing:!current_structure_decls
     in
-    frames := MPmap.add mp frame !frames;
+    frames := ModPath.Map.add mp frame !frames;
     let outer = !header in
     let class_concepts =
       List.map
@@ -1569,7 +1569,7 @@ let walk_as_rendered cx ?(reversed = false) ?(after_wrapper = ignore) ?(classes 
         (modtypes ~module_ mp ~params:[] sel)
     in
     let plan = Entities.plan_concepts ~nested:outer.in_struct ~classes:class_concepts ~modtypes in
-    concepts := MPmap.add mp plan !concepts;
+    concepts := ModPath.Map.add mp plan !concepts;
     let with_promotion k =
       match frame.promoted with Some _ -> setting eponymous_promote_ref frame.eponymous_type k | None -> k ()
     in
@@ -1919,12 +1919,12 @@ let generate_ahead cx u ~prunable s =
   let rec modules parent acc = function
     | l, Core.Module.Structure_item.Module ({expr = Core.Module.Expr.Structure {path; items}; _} : Core.Module.t) ->
       let mp = MPdot (parent, l) in
-      let acc = if List.exists (fun p -> ModPath.equal p mp || ModPath.equal p path) named then acc else MPset.add mp acc in
+      let acc = if List.exists (fun p -> ModPath.equal p mp || ModPath.equal p path) named then acc else ModPath.Set.add mp acc in
       List.fold_left (modules path) acc items
     | _ -> acc
   in
   unnamed_dependency_modules :=
-    List.fold_left (fun acc (mp, sel) -> if prunable mp then List.fold_left (modules mp) acc sel else acc) MPset.empty s;
+    List.fold_left (fun acc (mp, sel) -> if prunable mp then List.fold_left (modules mp) acc sel else acc) ModPath.Set.empty s;
   (* A body is a function of its declaration, not of the bodies generated or
      finished before it: under [CRANE_CHECK_IR] everything is finished and
      generated again in the reverse order and must come out the same, so no
@@ -2059,7 +2059,7 @@ let plan_file_layout cx (u : Unit_plan.Context.t) s =
     find 0 analysis.sorted_modules
   in
   let erased = ref [] and specs = ref [] and member_defs = ref [] and forward = ref [] and homes = ref [] in
-  let types = ref GlobRef.Set.empty in
+  let types = ref Core.Ref.Can.Set.empty in
   let home mp d (rendered : Entities.rendered) =
     List.iter
       (fun (_, d') ->
@@ -2083,7 +2083,7 @@ let plan_file_layout cx (u : Unit_plan.Context.t) s =
     forward :=
       ((pass, position mp), List.map (fun f -> (lifted, f)) (Leaf_plan.forward_declarations at ~module_:mp env d))
         :: !forward;
-    types := List.fold_right GlobRef.Set.add (Leaf_plan.file_scope_types d) !types
+    types := List.fold_right Core.Ref.Can.Set.add (Leaf_plan.file_scope_types d) !types
   in
   let element_at mp = Entities.spelling_position cx ~file:Intf (Element_of mp) in
   let wrapper_lifted ~module_ se =
@@ -2131,7 +2131,7 @@ let plan_file_layout cx (u : Unit_plan.Context.t) s =
           | Core.Module.Structure_item.Declaration d -> element module_ d
           | Core.Module.Structure_item.Module _ | Core.Module.Structure_item.Module_type _ -> () )
         ~in_body:(fun ~wrapper mp sel ->
-          if hoists ~wrapper mp sel then hoisted_structs := MPset.add mp !hoisted_structs )
+          if hoists ~wrapper mp sel then hoisted_structs := ModPath.Set.add mp !hoisted_structs )
         s );
   let promoted_imports =
     let files = toplevel_visibility (List.filter_map (fun (mp, _) -> if is_modfile mp then Some mp else None) s) in
@@ -2163,7 +2163,7 @@ let plan_file_layout cx (u : Unit_plan.Context.t) s =
           []
           (List.stable_sort (fun (i, _, _) (j, _, _) -> Int.compare i j) (List.rev !homes)) };
   let aliases =
-    GlobRef.Set.fold
+    Core.Ref.Can.Set.fold
       (fun r acc -> match Base.Table.promoted_type_var_name r with Some v -> Id.Set.add v acc | None -> acc)
       !types Id.Set.empty
   in
@@ -3097,7 +3097,7 @@ end
     inductive they mention has to be complete there, forward-declared or not.
     It does not descend into a module that is already in the set, because
     moving a struct moves everything in it. *)
-let concept_prereqs cx ~wrapper_sels (s : Core.Program.t) : Names.Label.Set.t =
+let concept_prereqs cx ~wrapper_sels (s : Core.Program.t) : Names.Id.Set.t =
   let add_type_refs acc ty =
     let rec go acc = function
       | Core.Type.Global_app {head = r; type_arguments = args; _} ->
@@ -3203,7 +3203,7 @@ let concept_prereqs cx ~wrapper_sels (s : Core.Program.t) : Names.Label.Set.t =
           match label_of e refs with
           | None -> (labels, refs)
           | Some l' ->
-            let labels = Names.Label.Set.add l' labels in
+            let labels = Names.Id.Set.add l' labels in
             let refs =
               match se with
               | Core.Module.Structure_item.Declaration (Core.Decl.Type_alias {body = ty; _}) ->
@@ -3219,11 +3219,11 @@ let concept_prereqs cx ~wrapper_sels (s : Core.Program.t) : Names.Label.Set.t =
     if
       Core.Ref.User.Set.equal needed needed'
       && Core.Ref.User.Set.equal complete complete'
-      && Names.Label.Set.equal labels labels'
+      && Names.Id.Set.equal labels labels'
     then labels'
     else fixpoint (needed', complete') labels'
   in
-  fixpoint (seed, Core.Ref.User.Set.empty) Names.Label.Set.empty
+  fixpoint (seed, Core.Ref.User.Set.empty) Names.Id.Set.empty
 
 (** Whether an element is a function, which a wrapper module writes into its
     struct. *)
@@ -3253,7 +3253,7 @@ let plan_concept_prerequisites cx (plan : Core_plan.Module_plan.t) s =
             (fun (l, se) ->
               match se with
               | Core.Module.Structure_item.Declaration (Core.Decl.Inductive {entity = kn; definition = ind})
-                when Names.Label.Set.mem l labels ->
+                when Names.Id.Set.mem l labels ->
                 List.init (Array.length ind.packets) (fun i -> GlobRef.IndRef (kn, i))
               | _ -> [] )
             sel
@@ -3261,7 +3261,7 @@ let plan_concept_prerequisites cx (plan : Core_plan.Module_plan.t) s =
       s
   in
   { plan with
-    concept_prerequisites = Names.Label.Set.elements labels;
+    concept_prerequisites = Names.Id.Set.elements labels;
     namespace_scope_refs = plan.namespace_scope_refs @ moved_out }
 
 (** What placing top-level elements moves out of their places, each to a
@@ -3483,7 +3483,7 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
         if Base.Probe.checking () && stand_ins = [] then
           Base.Probe.violation "concept prerequisites"
             Pp.(
-              str "the element " ++ Names.Label.print l ++ str " of the module " ++ str (ModPath.to_string source)
+              str "the element " ++ Names.Id.print l ++ str " of the module " ++ str (ModPath.to_string source)
               ++ str
                 " is a member of a struct written ahead of the concepts, outside it, and nothing stands in for it" );
         (Cpp_ast.elements ~source (Cpp_ast.concat Pp.fnl stand_ins), moved) )

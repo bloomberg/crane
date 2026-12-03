@@ -88,39 +88,39 @@ end
     which constants, inductives, and module paths are needed. *)
 module Visit : VISIT = struct
   type must_visit = {
-    mutable kn : KNset.t;
-    mutable mp : MPset.t;
-    mutable mp_all : MPset.t;
+    mutable kn : KerName.Set.t;
+    mutable mp : ModPath.Set.t;
+    mutable mp_all : ModPath.Set.t;
   }
 
   (* the imperative internal visit lists *)
-  let v = {kn = KNset.empty; mp = MPset.empty; mp_all = MPset.empty}
+  let v = {kn = KerName.Set.empty; mp = ModPath.Set.empty; mp_all = ModPath.Set.empty}
 
   (* the accessor functions *)
   let reset () =
-    v.kn <- KNset.empty;
-    v.mp <- MPset.empty;
-    v.mp_all <- MPset.empty
+    v.kn <- KerName.Set.empty;
+    v.mp <- ModPath.Set.empty;
+    v.mp_all <- ModPath.Set.empty
 
-  let needed_ind i = KNset.mem (MutInd.user i) v.kn
+  let needed_ind i = KerName.Set.mem (MutInd.user i) v.kn
 
-  let needed_cst c = KNset.mem (Constant.user c) v.kn
+  let needed_cst c = KerName.Set.mem (Constant.user c) v.kn
 
-  let needed_mp mp = MPset.mem mp v.mp || MPset.mem mp v.mp_all
+  let needed_mp mp = ModPath.Set.mem mp v.mp || ModPath.Set.mem mp v.mp_all
 
-  let needed_mp_all mp = MPset.mem mp v.mp_all
+  let needed_mp_all mp = ModPath.Set.mem mp v.mp_all
 
   let add_mp mp =
     check_loaded_modfile mp;
-    v.mp <- MPset.union (prefixes_mp mp) v.mp
+    v.mp <- ModPath.Set.union (prefixes_mp mp) v.mp
 
   let add_mp_all mp =
     check_loaded_modfile mp;
-    v.mp <- MPset.union (prefixes_mp mp) v.mp;
-    v.mp_all <- MPset.add mp v.mp_all
+    v.mp <- ModPath.Set.union (prefixes_mp mp) v.mp;
+    v.mp_all <- ModPath.Set.add mp v.mp_all
 
   let add_kn kn =
-    v.kn <- KNset.add kn v.kn;
+    v.kn <- KerName.Set.add kn v.kn;
     add_mp (KerName.modpath kn)
 
   let add_ref =
@@ -226,15 +226,15 @@ let factor_fix env sg l cb msb =
 
 let vm_state =
   (* VM bytecode is not needed here *)
-  let vm_handler _ _ _ () = ((), None) in
+  let vm_handler _ _ _ () = ((), Vmemitcodes.BCuncompiled) in
   ((), {Mod_typing.vm_handler})
 
 (** Expands a module algebraic expression into its structure and delta resolver
     by type-checking it. *)
 let expand_mexpr env mp me =
-  let inl = Some (Flags.get_inline_level ()) in
+  let inl = Declaremods.default_inline_level () in
   let state =
-    ( (Environ.universes env, Univ.Constraints.empty),
+    ( (Environ.universes env, Univ.UnivConstraints.empty),
       Reductionops.inferred_universes )
   in
   let mb, (_, cst), _ =
@@ -244,9 +244,9 @@ let expand_mexpr env mp me =
 
 (** Expands a module type algebraic expression into a full module type body. *)
 let expand_modtype env mp me =
-  let inl = Some (Flags.get_inline_level ()) in
+  let inl = Declaremods.default_inline_level () in
   let state =
-    ( (Environ.universes env, Univ.Constraints.empty),
+    ( (Environ.universes env, Univ.UnivConstraints.empty),
       Reductionops.inferred_universes )
   in
   let mtb, _cst, _ =
@@ -273,9 +273,9 @@ let flatten_modtype env mp me_alg struc_opt =
     structure fields before the targeted definition. *)
 let env_for_mtb_with_def env mp me reso idl =
   let struc = Modops.destr_nofunctor mp me in
-  let l = Label.of_id (List.hd idl) in
+  let l = List.hd idl in
   let spot = function
-    | l', SFBconst _ -> Label.equal l l'
+    | l', SFBconst _ -> Id.equal l l'
     | _ -> false
   in
   let before = fst (List.split_when spot struc) in
@@ -552,12 +552,12 @@ and extract_module access env mp ~all mb =
     match mod_expr mb with
     | Abstract -> error_no_module_expr mp
     | Algebraic me -> extract_mexpression access env mp (mod_type mb) me
-    | Struct sign ->
+    | Struct (reso, sign) ->
       (* This module has a signature, otherwise it would be FullStruct. We
          extract just the elements required by this signature. *)
       let () = add_labels mp (mod_type mb) in
       let sign = Modops.annotate_struct_body sign (mod_type mb) in
-      extract_msignature access env mp (mod_delta mb) ~all:false sign
+      extract_msignature access env mp reso ~all:false sign
     | FullStruct ->
       extract_msignature access env mp (mod_delta mb) ~all (mod_type mb)
   in
@@ -1032,7 +1032,7 @@ let plan_layout cx u (acc : Accumulated_plan.t) struc k =
     { acc with
       instance_promoted_types =
         List.fold_left
-          (fun m (r, bindings) -> GlobRef.Map.add r bindings m)
+          (fun m (r, bindings) -> Core.Ref.Can.Map.add r bindings m)
           acc.instance_promoted_types instance_promoted_types }
   in
   with_plan cx u acc @@ fun u ->
@@ -1339,13 +1339,13 @@ let check_structure_unchanged planned struc =
           (List.combine before (Core.Fingerprint.elements struc))
       in
       List.iter
-        (fun l -> Base.Pipeline_trace.event "emit" ("changed by rendering: " ^ Label.to_string l))
+        (fun l -> Base.Pipeline_trace.event "emit" ("changed by rendering: " ^ Id.to_string l))
         changed;
       if changed <> [] then
         Base.Probe.violation "frozen program"
           Pp.(
             str "rendering changed "
-            ++ prlist_with_sep pr_comma Label.print changed) )
+            ++ prlist_with_sep pr_comma Id.print changed) )
     planned
 
 (** [freeze core f]: [f] of the frozen program ({!Core_passes.Phase.freeze}),
@@ -2113,9 +2113,9 @@ let print_per_library cx ~dry loops (core : Core_passes.Phase.normalized Core_pa
   (* Check whether a namespace name collides with any top-level declaration
      inside the module (e.g. concept OrderedType inside namespace OrderedType). *)
   let ref_label = function
-    | GlobRef.ConstRef c -> Label.to_string (Constant.label c)
-    | GlobRef.IndRef (ind, _) -> Label.to_string (MutInd.label ind)
-    | GlobRef.ConstructRef ((ind, _), _) -> Label.to_string (MutInd.label ind)
+    | GlobRef.ConstRef c -> Id.to_string (Constant.label c)
+    | GlobRef.IndRef (ind, _) -> Id.to_string (MutInd.label ind)
+    | GlobRef.ConstructRef ((ind, _), _) -> Id.to_string (MutInd.label ind)
     | GlobRef.VarRef v -> Id.to_string v
   in
   let decl_names = function
@@ -2614,7 +2614,7 @@ let show_extraction ~pstate =
   let extr_term t =
     let ast, ty = extract_constr env sigma t in
     let mp = Lib.current_mp () in
-    let l = Label.of_id (Declare.Proof.get_name pstate) in
+    let l = Declare.Proof.get_name pstate in
     let fake_ref = GlobRef.ConstRef (Constant.make2 mp l) in
     let decl = Core.Decl.Value {entity = fake_ref; body = ast; type_ = ty} in
     (* Frozen and normalized unoptimised, as it is shown: that is what the

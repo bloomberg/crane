@@ -10,7 +10,7 @@ let check name cond =
     Printf.eprintf "reuse_plan: %s\n" name;
     exit 1 )
 
-let ind = (MutInd.make1 (KerName.make (ModPath.MPfile (DirPath.make [Id.of_string "T"])) (Label.make "lst")), 0)
+let ind = (MutInd.make1 (KerName.make (ModPath.MPfile (DirPath.make [Id.of_string "T"])) (Id.of_string "lst")), 0)
 let nil = GlobRef.ConstructRef (ind, 1)
 let cons = GlobRef.ConstructRef (ind, 2)
 let other = GlobRef.ConstructRef ((fst ind, 1), 1)

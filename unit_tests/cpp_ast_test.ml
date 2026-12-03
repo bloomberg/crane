@@ -27,7 +27,7 @@ let check_text name got expected =
     Printf.eprintf "cpp_ast: %s: got %S, expected %S\n" name got expected;
     exit 1 )
 
-let m = ModPath.MPdot (ModPath.MPfile (DirPath.make [Id.of_string "F"]), Label.make "M")
+let m = ModPath.MPdot (ModPath.MPfile (DirPath.make [Id.of_string "F"]), Id.of_string "M")
 let ref_of s = GlobRef.VarRef (Id.of_string s)
 
 let needs ?(templates = []) ?(names = []) ?(defines = []) () =
@@ -80,7 +80,7 @@ let () =
   let homed = [top (Cpp_ast.module_ struct_ ~fields:(Cpp_ast.text (Pp.str "f")) body)] in
   check_text "a homed template goes in front of the member writing it"
     (text ~templates:[template ~homed:true "T"] homed) "structM{fy<T>z};";
-  let inner = ModPath.MPdot (m, Label.make "N") in
+  let inner = ModPath.MPdot (m, Id.of_string "N") in
   let nested =
     Cpp_ast.module_ struct_
       (Cpp_ast.module_body m
@@ -92,7 +92,7 @@ let () =
   check_text "a homed template goes in front of the innermost member writing it"
     (text ~templates:[template ~homed:true "T"] [top nested]) "structM{ystructN{w<T>z};};";
   let sibling name =
-    let mp = ModPath.MPdot (m, Label.make name) in
+    let mp = ModPath.MPdot (m, Id.of_string name) in
     Cpp_ast.module_
       (struct_named name)
       (Cpp_ast.module_body mp [leaf ~templates:["T"] "u"; leaf ~templates:["T"] "v"])
@@ -102,7 +102,7 @@ let () =
       "structA{<T>uv};structB{<T>uv};";
   let out_of_line name =
     Cpp_ast.module_ Out_of_line
-      (Cpp_ast.module_body (ModPath.MPdot (m, Label.make name)) [leaf ~templates:["T"] (name ^ "u")])
+      (Cpp_ast.module_body (ModPath.MPdot (m, Id.of_string name)) [leaf ~templates:["T"] (name ^ "u")])
   in
   check_text "modules defined out of line share the scope a homed template is declared in"
     (text ~templates:[template ~homed:true "T"] [top (Cpp_ast.seq [out_of_line "A"; out_of_line "B"])]) "<T>AuBu";
@@ -372,7 +372,7 @@ let () =
      (match Unit_plan.Cpp_resolution.find table [] (Type_head (Glob_head, r)) with exception _ -> true | _ -> false));
   check_text "resolving keeps how each declaration is spelled"
     (resolved_text [top (Cpp_ast.elements ~source:m (unprinted ()))]) "E(F.M)";
-  let alias = Cpp_ast.module_alias (ModPath.MPdot (inner, Label.make "A")) (Module_named (Cpp_ast.module_ref inner)) in
+  let alias = Cpp_ast.module_alias (ModPath.MPdot (inner, Id.of_string "A")) (Module_named (Cpp_ast.module_ref inner)) in
   check_text "a module a declaration names is resolved where the declaration is written"
     (resolved_text [top (Cpp_ast.elements ~source:m (Cpp_ast.module_ struct_ (Cpp_ast.module_body inner [alias])))])
     "struct M {\nM(F.M.N)=F.M.N@M(F.M.N)\n};";

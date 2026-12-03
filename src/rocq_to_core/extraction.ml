@@ -28,6 +28,11 @@ open Retyping
 let abbrev_env = Base.State.cell Base.State.Extraction (None : Environ.env option)
 open Inductiveops
 open Namegen
+
+(** Inductives compared by their canonical names, as the deprecated
+    [Names.Mindset] does. *)
+module Mindmap = HMap.Make (MutInd.CanOrd)
+module Mindset = Mindmap.Set
 open Base.Table
 open Base.Core_util
 open Base.Common
@@ -127,10 +132,10 @@ type flag = info * scheme
     function} *)
 
 let info_of_quality = function
-  | UnivGen.QualityOrSet.Qual (QConstant (QSProp | QProp)) -> Logic
-  | Set | Qual (QConstant QType | QVar _) -> Info
+  | Sorts.Quality.QConstant (QSProp | QProp) -> Logic
+  | QConstant QType | QVar _ | QGlobal _ -> Info
 
-let info_of_sort s = info_of_quality (UnivGen.QualityOrSet.of_sort s)
+let info_of_sort s = info_of_quality (Sorts.quality s)
 
 (** The {!flag} of a term of type [t]: [t] is reduced and its products are
     stripped; a sort at the end makes the term a [TypeScheme]. *)
@@ -641,7 +646,7 @@ let check_sort_poly sigma gr u =
     Array.exists
       (function
         | Sorts.Quality.QConstant (QSProp | QProp) -> true
-        | QConstant QType | QVar _ -> false )
+        | QConstant QType | QVar _ | QGlobal _ -> false )
       qs
   then
     CErrors.user_err
@@ -655,14 +660,11 @@ let check_sort_poly sigma gr u =
 
 (** Determines the relevance of a primitive projection from its representation.
 *)
-let relevance_of_projection_repr mib p =
-  let _mind, i = Names.Projection.Repr.inductive p in
-  match mib.mind_record with
+let relevance_of_projection_repr mip p =
+  match mip.mind_record with
   | NotRecord | FakeRecord ->
     CErrors.anomaly ~label:"relevance_of_projection" Pp.(str "not a projection")
-  | PrimRecord infos ->
-    let _, _, rs, _ = infos.(i) in
-    rs.(Names.Projection.Repr.arg p)
+  | PrimRecord {relevances; _} -> relevances.(Names.Projection.Repr.arg p)
 
 (** Converts a primitive projection into a fake match expression for extraction.
     Because of automatic unboxing, the easy way [mk_def c] on the constant body
@@ -678,10 +680,8 @@ let fake_match_projection env p =
   in
   let indu = mkIndU (ind, u) in
   let ctx, paramslet =
-    let subst =
-      List.init mib.mind_ntypes (fun i ->
-        mkIndU ((fst ind, mib.mind_ntypes - i - 1), u) )
-    in
+    let ntypes = Declareops.mind_ntypes mib in
+    let subst = List.init ntypes (fun i -> mkIndU ((fst ind, ntypes - i - 1), u)) in
     let ctx, cty = mip.mind_nf_lc.(0) in
     let cty = Term.it_mkProd_or_LetIn cty ctx in
     let rctx, _ = decompose_prod_decls (Vars.substl subst cty) in
@@ -697,13 +697,11 @@ let fake_match_projection env p =
       ci_pp_info;
     }
   in
-  let relevance = relevance_of_projection_repr mib p in
+  let relevance = relevance_of_projection_repr mip p in
   let x =
-    match mib.mind_record with
+    match mip.mind_record with
     | NotRecord | FakeRecord -> assert false
-    | PrimRecord info ->
-      let x, _, _, _ = info.(snd ind) in
-      make_annot (Name x) mip.mind_relevance
+    | PrimRecord {id; _} -> make_annot (Name id) mip.mind_relevance
   in
   let indty = mkApp (indu, Context.Rel.instance mkRel 0 paramslet) in
   let rec fold arg j subst = function
@@ -711,18 +709,7 @@ let fake_match_projection env p =
     | LocalAssum (na, ty) :: rem ->
       let ty = Vars.substl subst (liftn 1 j ty) in
       if arg != proj_arg then
-        let lab =
-          match na.binder_name with
-          | Name id -> Label.of_id id
-          | Anonymous -> assert false
-        in
-        let kn =
-          Projection.Repr.make
-            ind
-            ~proj_npars:mib.mind_nparams
-            ~proj_arg:arg
-            lab
-        in
+        let kn = Projection.Repr.make ind ~proj_npars:mib.mind_nparams ~proj_arg:arg in
         fold
           (arg + 1)
           (j + 1)
@@ -768,8 +755,8 @@ let binds_a_type env sg t = EConstr.isSort sg (whd_all env sg t)
     one: a dictionary's type. *)
 let class_head sg t =
   match EConstr.kind sg (fst (EConstr.decompose_app sg t)) with
-  | Ind (i, _) -> Typeclasses.is_class (GlobRef.IndRef i)
-  | Const (c, _) -> Typeclasses.is_class (GlobRef.ConstRef c)
+  | Ind (i, _) -> Typeclasses.is_class (Global.env ()) (GlobRef.IndRef i)
+  | Const (c, _) -> Typeclasses.is_class (Global.env ()) (GlobRef.ConstRef c)
   | _ -> false
 
 (** What an application of a type constant reduces to under [whd_all]. *)
@@ -919,16 +906,16 @@ let type_extraction_declined = function
     question about one of its projections can reach that projection again;
     the memo table that would stop the recursion is only written once the
     extraction completes, so the guard has to be here. *)
-let extracting_inds = ref Names.Mindset.empty
+let extracting_inds = ref Mindset.empty
 
 (** Whether [mind] is in {!extracting_inds}. *)
-let already_extracting mind = Names.Mindset.mem mind !extracting_inds
+let already_extracting mind = Mindset.mem mind !extracting_inds
 
 (** Runs [f] with [mind] in {!extracting_inds}. *)
 let with_extracting mind f =
-  extracting_inds := Names.Mindset.add mind !extracting_inds;
+  extracting_inds := Mindset.add mind !extracting_inds;
   Fun.protect ~finally:(fun () ->
-      extracting_inds := Names.Mindset.remove mind !extracting_inds )
+      extracting_inds := Mindset.remove mind !extracting_inds )
     f
 
 (** Extracts a Rocq type into a Core type. The [db] context translates [Rel]
@@ -1378,9 +1365,9 @@ and extract_really_ind env kn mib =
        constructor's argument types, so those types already name them. *)
   (* Check if this inductive is a record with a single constructor *)
   let is_record_mib =
-    mib.mind_record != Declarations.NotRecord && Int.equal mib.mind_ntypes 1
+    Int.equal (Declareops.mind_ntypes mib) 1 && mib.mind_packets.(0).mind_record != Declarations.NotRecord
   in
-  for i = 0 to mib.mind_ntypes - 1 do
+  for i = 0 to Declareops.mind_ntypes mib - 1 do
     let p, u = packets.(i) in
     if not p.logical then
       let types =
@@ -1534,7 +1521,7 @@ and extract_really_ind env kn mib =
                     let fn = List.nth field_names field_idx in
                     match fn.binder_name with
                     | Name id ->
-                      let knp = Constant.make2 mp (Label.of_id id) in
+                      let knp = Constant.make2 mp id in
                       add_promoted_type_var (GlobRef.ConstRef knp) var_name
                     | _ -> () )
                 promoted_entries;
@@ -1564,7 +1551,7 @@ and extract_really_ind env kn mib =
                         let fn = List.nth field_names field_idx in
                         match fn.binder_name with
                         | Name id ->
-                          let knp = Constant.make2 mp (Label.of_id id) in
+                          let knp = Constant.make2 mp id in
                           add_erased_type_const (GlobRef.ConstRef knp)
                         | _ -> () )
                 prods;
@@ -1601,7 +1588,7 @@ and extract_really_ind env kn mib =
       let r = GlobRef.IndRef ip in
       if is_custom r then raise (I Core.Inductive.Kind.Inductive);
       if mib.mind_finite == CoFinite then raise (I Core.Inductive.Kind.Coinductive);
-      if not (Int.equal mib.mind_ntypes 1) then raise (I Core.Inductive.Kind.Inductive);
+      if not (Int.equal (Declareops.mind_ntypes mib) 1) then raise (I Core.Inductive.Kind.Inductive);
       let p, u = packets.(0) in
       if p.logical then raise (I Core.Inductive.Kind.Inductive);
       if not (Int.equal (Array.length p.constructor_argument_types) 1) then raise (I Core.Inductive.Kind.Inductive);
@@ -1613,7 +1600,7 @@ and extract_really_ind env kn mib =
           List.filter (fun t -> not (is_erased_type (expand env t))) typ
       in
       if List.is_empty l then raise (I Core.Inductive.Kind.Inductive);
-      if mib.mind_record == Declarations.NotRecord then raise (I Core.Inductive.Kind.Inductive);
+      if mib.mind_packets.(0).mind_record == Declarations.NotRecord then raise (I Core.Inductive.Kind.Inductive);
       (* A record is emitted as a flat C++ struct holding its fields by
          value, which cannot express a field whose type mentions the record
          itself: [Inductive cell := MkCell { key : nat; kids : list cell }]
@@ -1659,7 +1646,7 @@ and extract_really_ind env kn mib =
         | {binder_name = Anonymous} :: l, typ :: typs ->
           {Core.Record.Field.projection = None; type_ = typ} :: select_fields (i + 1) l typs
         | {binder_name = Name id} :: l, typ :: typs ->
-          let knp = Constant.make2 mp (Label.of_id id) in
+          let knp = Constant.make2 mp id in
           (* Is it safe to use [id] for projections [foo.id] ? *)
           if List.for_all (( == ) Core.Signature.Argument.Runtime) (type2signature env typ) then
             (* for OCaml inlining: *)
@@ -1670,7 +1657,7 @@ and extract_really_ind env kn mib =
       let field_glob = select_fields (1 + npar) field_names typ in
       (* Check if this is a type class registered in the Rocq typeclasses
          database *)
-      let is_class = Option.has_some (Typeclasses.class_info r) in
+      let is_class = Option.has_some (Typeclasses.class_info (Global.env ()) r) in
       (* Detect "promotion": Type-valued record fields that must become type
          parameters in C++ concepts rather than struct fields.
 
@@ -2623,7 +2610,7 @@ and family_at_index env sg db kn args p a =
       if i > p then observe env d;
       let x = if i = p then EConstr.mkVar marker else a in
       let env =
-        if i = p then EConstr.push_named (Context.Named.Declaration.LocalAssum (Context.make_annot marker EConstr.ERelevance.relevant, d)) env
+        if i = p then EConstr.push_named Environ.ProofVar (Context.Named.Declaration.LocalAssum (Context.make_annot marker EConstr.ERelevance.relevant, d)) env
         else env
       in
       walk env (i + 1) args (EConstr.Vars.subst1 x c)

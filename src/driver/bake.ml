@@ -140,7 +140,7 @@ let check r =
     declares it. *)
 let symbol_of = function
   | GlobRef.ConstRef c ->
-    let label = Label.to_string (Constant.label c) in
+    let label = Id.to_string (Constant.label c) in
     let safe = String.map (fun ch -> match ch with 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' -> ch | _ -> '_') label in
     let digest = Digest.to_hex (Digest.string (KerName.to_string (Constant.canonical c))) in
     "crane_baked_" ^ safe ^ "_" ^ String.sub digest 0 12

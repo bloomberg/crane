@@ -349,7 +349,7 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
       Typed.rewrap
         (fun b ->
           Cpp_ir.Build.call
-            (Runtime (Cpp_ir.Crane_rt.Constant (String.lowercase_ascii (Label.to_string (Base.Common.label_of_r f))))) [b] )
+            (Runtime (Cpp_ir.Crane_rt.Constant (String.lowercase_ascii (Id.to_string (Base.Common.label_of_r f))))) [b] )
         built
     | _ -> built )
   | Core.Expr.Apply {callee = Core.Expr.Instantiate {value; type_argument; _}; arguments = args} ->

@@ -32,7 +32,7 @@ type t
 val structure : 'p Program.at -> t
 
 (** The fingerprint of each top-level element of a structure, by label. *)
-val elements : 'p Program.at -> (Names.Label.t * t) list
+val elements : 'p Program.at -> (Names.Id.t * t) list
 
 (** The fingerprint of one declaration. *)
 val decl : 'p Decl.at -> t

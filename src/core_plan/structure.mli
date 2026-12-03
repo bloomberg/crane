@@ -53,7 +53,7 @@ open Names
 (** Per-module analysis result. *)
 type module_info = {
   modpath : ModPath.t;  (** The Rocq module path for this module. *)
-  sels : (Label.t * Core.Module.Structure_item.t) list;
+  sels : (Id.t * Core.Module.Structure_item.t) list;
       (** The module's declaration list (labels and structure elements). This is
           the same list that appears in the original [Core.Program.t], preserved
           here so that rendering can iterate over it without re-extracting from
@@ -198,4 +198,4 @@ val concept_self_param : string
 (** The concept identifier a module type labelled [l] takes unless a clash
     qualifies it ({!Unit_plan.Cpp_names.modtype_concept_name} is the only reader outside
     this module). *)
-val concept_name_of_label : Label.t -> string
+val concept_name_of_label : Id.t -> string

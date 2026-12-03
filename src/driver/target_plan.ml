@@ -85,7 +85,7 @@ let is_typeclass_after decisions r =
 let functor_alignment struc =
   (* Every module body's inductive kinds, keyed by the module's own path and
      the inductive's label -- the pair a functor application can name. *)
-  let body_kinds : (string * Label.t, Core.Inductive.Kind.t) Hashtbl.t = Hashtbl.create 16 in
+  let body_kinds : (string * Id.t, Core.Inductive.Kind.t) Hashtbl.t = Hashtbl.create 16 in
   let rec body_of (me : Core.Module.Expr.t) =
     match me with Core.Module.Expr.Functor {body = me; _} -> body_of me | me -> me
   in

@@ -164,7 +164,7 @@ val repr_of_r : GlobRef.t -> KerName.t
 val modpath_of_r : GlobRef.t -> ModPath.t
 
 (** Get label of reference. *)
-val label_of_r : GlobRef.t -> Label.t
+val label_of_r : GlobRef.t -> Id.t
 
 (** Get base module path. *)
 val base_mp : ModPath.t -> ModPath.t
@@ -196,7 +196,7 @@ val at_toplevel : ModPath.t -> bool
 val mp_length : ModPath.t -> int
 
 (** Get all prefixes of module path. *)
-val prefixes_mp : ModPath.t -> MPset.t
+val prefixes_mp : ModPath.t -> ModPath.Set.t
 
 (** Find common prefix from list of module paths.
     @param mp0 the reference module path whose prefixes are candidates
@@ -206,7 +206,7 @@ val prefixes_mp : ModPath.t -> MPset.t
 val common_prefix_from_list : ModPath.t -> ModPath.t list -> ModPath.t option
 
 (** Get labels of reference. *)
-val labels_of_ref : GlobRef.t -> ModPath.t * Label.t list
+val labels_of_ref : GlobRef.t -> ModPath.t * Id.t list
 
 (** {2 Table-related operations} *)
 
@@ -710,7 +710,7 @@ val is_cofixpoint : GlobRef.t -> bool
 val add_symbol : GlobRef.t -> unit
 
 (** Add symbol rule. *)
-val add_symbol_rule : GlobRef.t -> Label.t -> unit
+val add_symbol_rule : GlobRef.t -> Id.t -> unit
 
 (** Mark reference as opaque. *)
 val add_opaque : GlobRef.t -> unit

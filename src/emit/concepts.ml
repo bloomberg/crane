@@ -258,7 +258,7 @@ let pp_requirement cx ctx names frame : Cpp_ast.Modtype_concept.requirement -> P
     str "  requires "
     ++ Base.Cpp_name.pp (name (Modtype_concept module_type))
     ++ str ("<typename " ^ self_scope)
-    ++ str (Label.to_string label)
+    ++ str (Id.to_string label)
     ++ str ">;"
     ++ fnl ()
 

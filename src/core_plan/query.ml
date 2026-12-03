@@ -472,7 +472,7 @@ and resolve_from_argument_heads ?(only_alias_args = false) ?(accept = fun _ _ ->
     let in_dictionary =
       let rec alias_arg v = function
         | Core.Type.Global_app {head = (GlobRef.ConstRef _ as g); type_arguments = l; _}
-          when Typeclasses.is_class g ->
+          when Typeclasses.is_class (Global.env ()) g ->
           List.exists
             (fun a ->
               (match resolve_meta a with

@@ -27,7 +27,7 @@ let owning_type_name cref =
 let shadows_module_type cref s =
   match cref with
   | GlobRef.ConstructRef ((kn, _), _) ->
-    Environ.mem_mind (MutInd.make2 (MutInd.modpath kn) (Label.make s)) (Global.env ())
+    Environ.mem_mind (MutInd.make2 (MutInd.modpath kn) (Id.of_string s)) (Global.env ())
   | _ -> false
 
 (** The factory method name for constructor [cref] (its struct's name falls
@@ -199,7 +199,7 @@ let augment_with_args_renaming cref kernel_arg_names =
            with _ -> 0)
         | _ -> 0
       in
-      let all_override = Arguments_renaming.arguments_names cref in
+      let all_override = Arguments_renaming.arguments_names (Global.env ()) cref in
       let override = List.skipn n_params all_override in
       List.map2
         (fun kern over ->

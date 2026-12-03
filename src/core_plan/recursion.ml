@@ -1345,7 +1345,7 @@ let splice_calls (def : Core.Recursion.Definition.t) sites body =
 let definition_effects fd =
   Effects.analyze
     [ ( Names.ModPath.MPfile Names.DirPath.empty,
-        [(Names.Label.make "spliced",
+        [(Names.Id.of_string "spliced",
             Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group (Core.Nonempty.singleton fd)))] ) ]
 
 (* Whether functions of types [a] and [b] yield one type, once every

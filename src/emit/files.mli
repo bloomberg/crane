@@ -70,7 +70,7 @@ val plan_callables :
   Core_to_cpp.Lowering_state.t -> ?reversed:bool ->
   Core.Program.t ->
   (Core_plan.Callable_abi.t list * (Names.GlobRef.t * (Names.Id.t * Core_plan.Callable_abi.t) list) list)
-  * (Unit_plan.Cpp_state.module_frame Names.MPmap.t * Unit_plan.Cpp_state.concept_plan Names.MPmap.t)
+  * (Unit_plan.Cpp_state.module_frame Names.ModPath.Map.t * Unit_plan.Cpp_state.concept_plan Names.ModPath.Map.t)
 
 (** Generate every function the renders write, and every instance's struct,
     before either file is rendered, for both files

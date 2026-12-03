@@ -933,7 +933,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
           (fun acc d ->
             match resolve_meta d with
             | Core.Type.Global_app {head = (GlobRef.ConstRef _ as g); type_arguments = [ a ]; _}
-              when Typeclasses.is_class g -> (
+              when Typeclasses.is_class (Global.env ()) g -> (
               match resolve_meta a with
               | Core.Type.Variable_app {head = i; _} | Core.Type.Variable {variable = i; _} -> IntSet.add i acc
               | _ -> acc )
@@ -1035,7 +1035,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
       (fun (k, pt) ->
         match resolve_meta pt with
         | Core.Type.Global_app {head = (GlobRef.ConstRef _ as g); type_arguments = [a]; _}
-          when Typeclasses.is_class g
+          when Typeclasses.is_class (Global.env ()) g
                && ( match resolve_meta a with
                   | Core.Type.Variable_app {head = i'; _} | Core.Type.Variable {variable = i'; _} -> i' = i
                   | _ -> false ) -> (
@@ -1051,7 +1051,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
                           (let rec has_class t =
                              match resolve_meta t with
                              | Core.Type.Global_app {head = h; type_arguments = l; _} ->
-                               Typeclasses.is_class h || List.exists has_class l
+                               Typeclasses.is_class (Global.env ()) h || List.exists has_class l
                              | Core.Type.Arrow {parameter = a; result = b} -> has_class a || has_class b
                              | Core.Type.Variable_app {arguments = l; _} -> List.exists has_class l
                              | _ -> false

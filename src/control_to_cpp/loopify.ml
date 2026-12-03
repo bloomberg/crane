@@ -729,9 +729,9 @@ let apply_nontail_loopification ~unit ?(param_inits = []) ?fn_name ?adopted ?ent
 let fundef_display_name (path : phase Cpp_ir.Function.path) =
   let label =
     match fst path.outer with
-    | GlobRef.ConstRef c -> Label.to_id (Constant.label c)
-    | GlobRef.IndRef (ind, _) -> Label.to_id (MutInd.label ind)
-    | GlobRef.ConstructRef ((ind, _), _) -> Label.to_id (MutInd.label ind)
+    | GlobRef.ConstRef c -> Constant.label c
+    | GlobRef.IndRef (ind, _) -> MutInd.label ind
+    | GlobRef.ConstructRef ((ind, _), _) -> MutInd.label ind
     | GlobRef.VarRef v -> v
   in
   Id.to_string label

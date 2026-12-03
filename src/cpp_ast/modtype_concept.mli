@@ -51,7 +51,7 @@ type requirement =
       (** [M] has the value [value], read as data or as a nullary accessor. *)
   | Function_member of {value : GlobRef.t; parameters : concept_type list; result : concept_type}
       (** [M] has the function [value]. *)
-  | Submodule of {label : Label.t; module_type : ModPath.t}
+  | Submodule of {label : Id.t; module_type : ModPath.t}
       (** [M]'s submodule [label] satisfies the concept of [module_type]. *)
 
 (** What a module type contributes where a concept body is expected. *)

@@ -64,7 +64,7 @@ let module_struct_name cx (mp : ModPath.t) : string option =
   | Some name -> Some name
   | None -> (
     match mp with
-    | MPdot (_, lbl) -> Some (String.capitalize_ascii (Label.to_string lbl))
+    | MPdot (_, lbl) -> Some (String.capitalize_ascii (Id.to_string lbl))
     | MPfile _ | MPbound _ -> None )
 
 (** The kinds of the template parameters of the inductive [kn]'s packets,
@@ -1274,11 +1274,11 @@ let instance_entity cx ~module_ r a t =
 
 (** {2 The header's scope of a module} *)
 
-let header_scopes : header_scope MPmap.t ref = Base.State.cell Base.State.Unit MPmap.empty
+let header_scopes : header_scope ModPath.Map.t ref = Base.State.cell Base.State.Unit ModPath.Map.empty
 
-let plan_header_scope mp scope = header_scopes := MPmap.add mp scope !header_scopes
+let plan_header_scope mp scope = header_scopes := ModPath.Map.add mp scope !header_scopes
 
-let header_scope mp = MPmap.find_opt mp !header_scopes
+let header_scope mp = ModPath.Map.find_opt mp !header_scopes
 
 (* The header scope planned for [mp]; an anomaly if none was. *)
 let planned_header_scope mp =
@@ -1423,8 +1423,8 @@ let concept cx ~module_ r fields =
 
 (** The concept of each module type, generated ahead of the files where
     the header writes it, by the module type's path. *)
-let modtype_concepts_generated : (ModPath.t * Cpp_ast.Modtype_concept.t) list MPmap.t ref =
-  Base.State.cell Base.State.Unit MPmap.empty
+let modtype_concepts_generated : (ModPath.t * Cpp_ast.Modtype_concept.t) list ModPath.Map.t ref =
+  Base.State.cell Base.State.Unit ModPath.Map.empty
 
 (** [modtype_concept path ~params mt] is the concept of the module type
     [mt] at [path], over the functor parameters [params]: generated ahead of
@@ -1432,8 +1432,8 @@ let modtype_concepts_generated : (ModPath.t * Cpp_ast.Modtype_concept.t) list MP
 let modtype_concept cx ~module_ path ~params mt =
   ahead_once cx ~module_
     ~what:(fun () -> Pp.(str "the concept of the module type " ++ str (ModPath.to_string path)))
-    ~recorded:(fun () -> Option.default [] (MPmap.find_opt path !modtype_concepts_generated))
-    ~record:(fun l -> modtype_concepts_generated := MPmap.add path l !modtype_concepts_generated)
+    ~recorded:(fun () -> Option.default [] (ModPath.Map.find_opt path !modtype_concepts_generated))
+    ~record:(fun l -> modtype_concepts_generated := ModPath.Map.add path l !modtype_concepts_generated)
     ~same:(fun c c' -> compare c c' = 0)
     (fun () -> Core_to_cpp.Concept.generate cx ~params mt)
 
@@ -1491,7 +1491,7 @@ let record_field_types cx ~module_ r vars (fields : Core.Record.Field.t list) =
 
 (** Every module type's concept generated ahead of the files. *)
 let generated_concepts () =
-  MPmap.fold (fun _ generated acc -> List.map snd generated @ acc) !modtype_concepts_generated []
+  ModPath.Map.fold (fun _ generated acc -> List.map snd generated @ acc) !modtype_concepts_generated []
 
 (** The types of every eponymous record's fields converted ahead of the
     files. *)

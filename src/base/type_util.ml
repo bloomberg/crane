@@ -423,7 +423,7 @@ let core_type_is_void (ty : _ Core.Type.at) : bool =
     program is polymorphic in, which only types its references.  Its value
     says nothing, so no lambda, function type or call writes it.  Not
     [unit], a data type whose values a callable's type still spells. *)
-let content_free_class r = Typeclasses.is_class r && Table.is_content_free_singleton r
+let content_free_class r = Typeclasses.is_class (Global.env ()) r && Table.is_content_free_singleton r
 
 (** Whether [ty] is a {!content_free_class}. *)
 let core_type_is_content_free_class (ty : _ Core.Type.at) : bool =
