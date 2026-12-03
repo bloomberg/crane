@@ -213,7 +213,7 @@ done
 # function's frame) and the spelling of that scope (Core_plan.Scope_plan.qualifier).
 # PENDING only shrinks.
 PRINTER_PLAN_ALLOWED=(
-  "Unit_plan__Cpp_state : file_start pp_tvar sn file_scope_aliases_of"
+  "Unit_plan__Cpp_state : file_start pp_tvar sn header_file_scope_aliases"
   "Core_plan__Module_plan : "
   "Core_plan__Scope_plan : qualifier"
 )
