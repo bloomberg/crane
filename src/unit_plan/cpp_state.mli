@@ -163,15 +163,15 @@ and tyctor_use = {
 
 (** The out-of-line definition being written: the scope it is a member
     of, as planned, which a name written outside that struct's body is
-    qualified by; and the promoted type variables whose alias its file
+    qualified by; and the promoted type variables whose alias the header
     declares at file scope ({!header_file_scope}), which such a variable
     written in it means instead of a member of that struct. *)
 module Out_of_line : sig
   type t = {
     scope : Core_plan.Scope_plan.scope;  (** The scope it is a member of. *)
     file_scope_aliases : Names.Id.Set.t;
-        (** The promoted type variables whose alias its file declares at file
-            scope. *)
+        (** The promoted type variables whose alias the header declares at
+            file scope. *)
   }
 end
 
@@ -374,9 +374,10 @@ val header_file_scope : File_scope.t option ref
     before they are planned. *)
 val file_scope_types_of : Base.Common.file -> Core.Ref.Can.Set.t
 
-(** The promoted type variables whose alias the file [file] declares at
-    file scope, as planned: none before they are planned. *)
-val file_scope_aliases_of : Base.Common.file -> Names.Id.Set.t
+(** The promoted type variables whose alias the header declares at file
+    scope, as planned: none before they are planned.  Both files see them,
+    the implementation through its include of the header. *)
+val header_file_scope_aliases : unit -> Names.Id.Set.t
 
 
 

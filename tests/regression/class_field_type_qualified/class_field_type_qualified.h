@@ -1,12 +1,10 @@
 #pragma once
 /// @file
-/// Crane bug, found extracting qedb (Q*cert's `foreign_runtime` pattern): a
-/// type-class field `T : Set` typing an inductive's constructor is emitted as
-/// the global alias `using T = crane::obj;`, but the out-of-line definition of
-/// `g` in the .cpp spells it `ClassFieldTypeQualified::T`, which names nothing:
-/// `error: no member named 'T'`. Does not reproduce with a one-field class (its
-/// projection reduces away), nor with the class declared inside the extracted
-/// module. Expected: compiles. Present at dd3e87779.
+/// A type-class field `T : Set` typing an inductive's constructor is emitted as
+/// the file-scope alias `using T = crane::obj;`. The out-of-line definition of
+/// `g` in the .cpp must name it bare, as the header does, not as the member
+/// `ClassFieldTypeQualified::T` the struct never declares. Found extracting
+/// qedb (Q*cert's `foreign_runtime` pattern).
 
 #include "crane_fn.h"
 #include <atomic>

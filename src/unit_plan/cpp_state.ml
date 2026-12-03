@@ -456,7 +456,7 @@ and tyctor_use = {
 }
 
 (** The out-of-line definition being written: the scope it is a member
-    of, and the promoted type variables whose alias its file declares at
+    of, and the promoted type variables whose alias the header declares at
     file scope. *)
 module Out_of_line = struct
   type t = {
@@ -653,10 +653,8 @@ let file_scope_types_of file =
   | Base.Common.Intf, Some fs -> fs.types
   | (Base.Common.Intf | Base.Common.Impl), _ -> Core.Ref.Can.Set.empty
 
-let file_scope_aliases_of file =
-  match (file, !header_file_scope) with
-  | Base.Common.Intf, Some fs -> fs.aliases
-  | (Base.Common.Intf | Base.Common.Impl), _ -> Id.Set.empty
+let header_file_scope_aliases () =
+  match !header_file_scope with Some fs -> fs.aliases | None -> Id.Set.empty
 
 (** The modules whose module types are file-scope concepts of a functor
     ({!Core_plan.Module_plan.concept_scope}): a functor's body, an application of the

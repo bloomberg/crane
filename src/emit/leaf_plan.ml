@@ -894,7 +894,7 @@ let ctor_alias_render_ctx ctx (declared : Cpp_ast.declared_in) =
   | In_struct_of home, Base.Common.Intf ->
     {start with in_struct = true; in_template = Core_plan.Scope_plan.templated ctx.unit.scopes home; module_ = Some home}
   | In_struct_of home, Base.Common.Impl ->
-    let out_of_line scope = {scope; Unit_plan.Cpp_state.Out_of_line.file_scope_aliases = file_scope_aliases_of Base.Common.Impl} in
+    let out_of_line scope = {scope; Unit_plan.Cpp_state.Out_of_line.file_scope_aliases = Unit_plan.Cpp_state.header_file_scope_aliases ()} in
     {start with scope = Option.map out_of_line (Core_plan.Scope_plan.of_module ctx.unit.scopes home); module_ = Some home}
 
 (* The indices of the type variables writing [t], naming the variables [vl]

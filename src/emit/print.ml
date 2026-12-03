@@ -407,8 +407,9 @@ let rec member_kind : ty -> _ = function
     "anything else": the class is at file scope, so its erased face is a
     file-scope [using iptr = std::any;], and some unrelated struct's hoisted
     body must resolve [iptr] to that alias rather than claim it as a member it
-    never declared.  The position says which promoted variables' aliases its
-    file declares at file scope ({!Unit_plan.Cpp_state.out_of_line}); the variable is
+    never declared.  The position says which promoted variables' aliases the
+    header declares at file scope ({!Unit_plan.Cpp_state.Out_of_line}), which
+    the implementation sees through its include; the variable is
     the alias's identity, one alias serving every class field of that name.
 
     Those aliases only {i withhold} the qualifier, and a file-scope alias

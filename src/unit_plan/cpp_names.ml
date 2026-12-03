@@ -1019,7 +1019,7 @@ let next (entered : Cpp_resolution.entered) (c : render_ctx) =
     | In_template -> {c with in_template = true}
     | Function {defines; scope; _} ->
       let out_of_line ol_scope =
-        {Cpp_state.Out_of_line.scope = ol_scope; file_scope_aliases = file_scope_aliases_of c.file}
+        {Cpp_state.Out_of_line.scope = ol_scope; file_scope_aliases = header_file_scope_aliases ()}
       in
       {c with scope = (if defines && not c.in_struct then Option.map out_of_line scope else None)}
   in
