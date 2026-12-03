@@ -17430,3 +17430,25 @@
   (alias runtest)
   (deps reduced_call_let_argument_grouping.t.exe)
   (action (run ./reduced_call_let_argument_grouping.t.exe))))
+
+(subdir reduced_call_closed_base_case
+ (rule
+  (targets reduced_call_closed_base_case.t.exe)
+  (deps ReducedCallClosedBaseCase.vo reduced_call_closed_base_case.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} reduced_call_closed_base_case.t.exe reduced_call_closed_base_case.t.cpp reduced_call_closed_base_case.cpp)))
+ (rule
+  (alias runtest)
+  (deps reduced_call_closed_base_case.t.exe)
+  (action (run ./reduced_call_closed_base_case.t.exe))))
+
+(subdir st_loop_returns_array
+ (rule
+  (targets st_loop_returns_array.t.exe)
+  (deps STLoopReturnsArray.vo st_loop_returns_array.t.cpp (source_tree .))
+  (action
+   (run %{project_root}/scripts/compile-std.sh %{project_root} st_loop_returns_array.t.exe st_loop_returns_array.t.cpp st_loop_returns_array.cpp)))
+ (rule
+  (alias runtest)
+  (deps st_loop_returns_array.t.exe)
+  (action (run ./st_loop_returns_array.t.exe))))

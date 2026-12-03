@@ -546,7 +546,7 @@ let gen_fix cx (slot : Slot.slot) env ?(all_fix_ids = []) ?(by_value = false) ?l
         else t
       in
       if returns_nothing then Some Cpp_ir.Type.Void
-      else if not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any written) then Some t
+      else if not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any written) then Some written
       else ret
     | None -> ret
   in

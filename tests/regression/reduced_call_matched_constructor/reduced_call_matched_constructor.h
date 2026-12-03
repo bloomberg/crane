@@ -4,9 +4,10 @@
 /// `String.get 0 ""`, is reduced to the constructor it returns, `None`; the
 /// match around it was left on that constructor, a temporary
 /// `std::optional<Ascii>()` the `Some` branch bound by reference
-/// (`-Wdangling-gsl`) and evaluated twice. The reduced body is now normalized,
-/// so the match is reduced too, and a constructor is never taken for a
-/// scrutinee to mention more than once. Ephyra round 42. Expected: `t` is 110.
+/// (`-Wdangling-gsl`) and evaluated twice. A match on a constructor a reduction
+/// leaves is now reduced where its branch binds nothing, and a constructor is
+/// no longer taken for a scrutinee a match may mention more than once. Ephyra
+/// round 42. Expected: `t` is 110.
 
 #include "crane_fn.h"
 #include <atomic>

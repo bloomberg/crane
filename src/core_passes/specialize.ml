@@ -436,12 +436,32 @@ let decl defs r body ty =
   | _ -> None
 
 (** [body] with each call of a fixpoint on a constructor in the parameter
-    it matches reduced, where that shrinks it, and then normalized: a
-    reduced call may be a constructor a match around it takes apart. *)
+    it matches reduced, where that shrinks it.  What the reduction leaves
+    around a reduced call is folded: a comparison of one value with itself
+    ({!Base.Core_util.fold_self_comparison}), [Nat.ltb a (fold_left g [] a)]
+    is [false]; a match on a constructor its branch binds nothing of,
+    [match String.get 0 "" with Some c => c | None => d], is [d].  Nothing
+    else is simplified: the body normalized whole made a local fixpoint's
+    closed base case a value its call was then applied to. *)
 let reduce_matched defs body =
   let shrunk = ref false and left = ref budget in
   let body' = reduce ~iota:true defs left shrunk fuel body in
-  if !shrunk then Base.Core_util.normalize body' else body
+  if not !shrunk then body
+  else
+    let rec fold e =
+      match Base.Core_util.ast_map fold e with
+      | Core.Expr.Apply {callee = f; arguments = args} as e ->
+        Option.default e (Base.Core_util.fold_self_comparison f args)
+      | Core.Expr.Match {scrutinee = Core.Expr.Construct {constructor = r; _}; branches; _} as e -> (
+        let matches ({pattern; _} : _ Core.Match.Branch.at) =
+          match pattern with Core.Pattern.Constructor {constructor = r'; _} -> same r r' | _ -> true
+        in
+        match Array.find_opt matches branches with
+        | Some {binders = []; pattern = Core.Pattern.Constructor _ | Core.Pattern.Wildcard; body; _} -> body
+        | _ -> e )
+      | e -> e
+    in
+    fold body'
 
 let structure struc =
   let defs = definitions struc in
