@@ -676,7 +676,7 @@ Module DefsFn (Ty : Sigma).
 
     Notation "e1 = e2 " := (regex_eq e1 e2) (at level 70).
     Notation "a ∂ r" := (derivative a r) (at level 75, right associativity).
-    Notation ε := EmptyStr.
+    Abbreviation ε := EmptyStr.
     Notation "e1 @ e2" := (App e1 e2) (at level 75).
     Notation "e1 # e2" := (Union e1 e2) (at level 75).
 

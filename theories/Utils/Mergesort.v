@@ -56,7 +56,7 @@ Section compare.
 
 
 
-  #[local] Notation Sorted := (LocallySorted leb) (only parsing).
+  #[local] Abbreviation Sorted := (LocallySorted leb) (only parsing).
 
   (** Every list on the stack is sorted. *)
   Fixpoint SortedStack stack :=

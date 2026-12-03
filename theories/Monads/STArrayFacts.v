@@ -15,6 +15,7 @@ From Stdlib Require Import
   Setoid
   Sorting.Permutation
 .
+From Stdlib Require Vectors.FinFun.
 
 From ExtLib Require Import
   Structures.Monad
@@ -98,7 +99,7 @@ Lemma list_swap_perm : forall (l : list nat) i j,
   i < length l -> j < length l -> Permutation l (list_swap l i j).
 Proof.
   intros l i j Hi Hj.
-  apply (proj2 (Permutation_nth l (list_swap l i j) 0)).
+  apply (proj2 (FinFun.Permutation_nth l (list_swap l i j) 0)).
   split; [ rewrite list_swap_length; reflexivity | ].
   exists (fun x => if Nat.eqb x i then j else if Nat.eqb x j then i else x).
   split; [| split].

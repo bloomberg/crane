@@ -51,9 +51,9 @@ Import ListNotations.
 Local Open Scope monad_scope.
 
 (** Pure model of the Lomuto scan loop. *)
-Fixpoint lomuto (full : list nat) (pv : nat) (is : list nat) (si : nat)
+Fixpoint lomuto (full : list nat) (pv : nat) (idxs : list nat) (si : nat)
   : list nat * nat :=
-  match is with
+  match idxs with
   | nil => (full, si)
   | i :: rest =>
       if Nat.leb (nth i full 0) pv
@@ -62,13 +62,13 @@ Fixpoint lomuto (full : list nat) (pv : nat) (is : list nat) (si : nat)
   end.
 
 (** The Lomuto scan only permutes the list (and preserves its length). *)
-Lemma lomuto_perm : forall is full pv si,
-  (forall i, In i is -> i < length full) ->
-  si + length is <= length full ->
-  Permutation full (fst (lomuto full pv is si))
-  /\ length (fst (lomuto full pv is si)) = length full.
+Lemma lomuto_perm : forall idxs full pv si,
+  (forall i, In i idxs -> i < length full) ->
+  si + length idxs <= length full ->
+  Permutation full (fst (lomuto full pv idxs si))
+  /\ length (fst (lomuto full pv idxs si)) = length full.
 Proof.
-  induction is as [|i rest IH]; intros full pv si Hin Hlen; cbn [lomuto fst].
+  induction idxs as [|i rest IH]; intros full pv si Hin Hlen; cbn [lomuto fst].
   - split; reflexivity.
   - cbn [length] in Hlen.
     assert (Hi : i < length full) by (apply Hin; left; reflexivity).

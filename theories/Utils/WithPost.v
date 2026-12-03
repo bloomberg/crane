@@ -49,7 +49,7 @@ CoFixpoint with_post {E R} {P : R -> Prop} (t : itree E R) (pf : has_post t P) :
 Arguments with_post : clear implicits.
 Arguments with_post {E R P} (t pf).
 
-Notation with_post_ P t pf :=
+Abbreviation with_post_ P t pf :=
   (let ot := observe t in
    let pf' := has_post_eta _ pf in
    (match ot return ot = observe t -> _ with
