@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_struct_after_module.cpp instance_struct_after_module.h)
+ (deps InstanceStructAfterModule.vo InstanceStructAfterModuleRuntime.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_struct_after_module.cpp instance_struct_after_module.h)))
+(rule
+ (targets instance_struct_after_module.t.exe)
+ (deps instance_struct_after_module.t.cpp instance_struct_after_module.cpp instance_struct_after_module.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_struct_after_module.t.exe instance_struct_after_module.t.cpp instance_struct_after_module.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_struct_after_module.t.exe)
+ (action (run ./instance_struct_after_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceStructAfterModule.vo InstanceStructAfterModuleRuntime.vo)
+ (action (progn)))
