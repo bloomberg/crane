@@ -1,9 +1,8 @@
 #pragma once
 /// @file
-/// Constructor-specific use-after-move patterns
+/// Constructor-specific use-after-move patterns.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -13,9 +12,7 @@
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
-
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -39,25 +36,24 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -226,22 +222,22 @@ struct ConstructorBugs {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const Inner &> &&
-             std::is_invocable_r_v<T1, F1 &, const uint64_t &>
-  static T1 MySum_rect(F0 &&f, F1 &&f0, const MySum &m) {
-    if (std::holds_alternative<typename MySum::Left>(m.v())) {
-      const auto &[a0] = std::get<typename MySum::Left>(m.v());
-      return f(a0);
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const Inner &> &&
+             std::is_invocable_r_v<P, G &, const uint64_t &>
+  static P MySum_rect(F &&left, G &&right, const MySum &m) {
+    if (std::holds_alternative<MySum::Left>(m.v())) {
+      const auto &[i] = std::get<MySum::Left>(m.v());
+      return left(i);
     } else {
-      const auto &[a0] = std::get<typename MySum::Right>(m.v());
-      return f0(a0);
+      const auto &[n] = std::get<MySum::Right>(m.v());
+      return right(n);
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 MySum_rec(F0 &&f, F1 &&f0, const MySum &m) {
-    return MySum_rect<T1>(f, f0, m);
+  template <typename P, typename F, typename G>
+  static P MySum_rec(F &&left, G &&right, const MySum &m) {
+    return MySum_rect<P>(left, right, m);
   }
 
   static std::pair<Inner, uint64_t> match_sum(const MySum &s);
@@ -306,10 +302,10 @@ struct ConstructorBugs {
   static std::pair<State0, uint64_t> inline_both_branches(bool b,
                                                           const State0 &s);
 
-  template <typename F0>
-    requires std::is_invocable_r_v<uint64_t, F0 &, const State0 &>
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, const State0 &>
   static std::pair<std::pair<State0, uint64_t>, uint64_t>
-  apply_twice(F0 &&f, const State0 &s) {
+  apply_twice(F &&f, const State0 &s) {
     return std::make_pair(std::make_pair(s, f(s)), f(s));
   }
 

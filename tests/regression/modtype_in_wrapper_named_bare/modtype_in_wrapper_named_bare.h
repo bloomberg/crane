@@ -2,11 +2,9 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -14,8 +12,8 @@ struct Nat;
 template <typename A> struct List;
 struct Collider;
 struct Raw_id;
-/// The defect: a module type among the wrapper's children.  It has no place
-/// in the struct and is given none outside it either.
+/// The defect: a module type among the wrapper's children. It has no place in
+/// the struct and is given none outside it either.
 template <typename M>
 concept Ord = requires {
   typename M::t;
@@ -24,10 +22,9 @@ concept Ord = requires {
   } -> std::same_as<bool>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -84,7 +81,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -107,28 +104,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -249,13 +224,13 @@ struct AstLib {
   /// Not colliding: the printer nests it inside the same wrapper struct.
   struct RawIDOrd {
     using t = Raw_id;
-    static bool eq_dec(const t &x0_, const t &x1_);
+    static bool eq_dec(const t &x, const t &y);
   };
 };
 
 /// The functor parameter names the module type bare.
 template <Ord X> struct Make {
-  template <typename elt> using tbl = List<std::pair<typename X::t, elt>>;
+  template <typename Elt> using tbl = List<std::pair<typename X::t, Elt>>;
 
   template <typename T1> static const tbl<T1> &empty() {
     static const tbl<T1> v = List<std::pair<typename X::t, T1>>::nil();
@@ -267,33 +242,27 @@ template <Ord X> struct Make {
 bool viaQualified(const Raw_id &a, const Raw_id &b);
 /// The defect: the same bystander named bare, as a functor argument.
 using RM = Make<AstLib::RawIDOrd>;
-const RM::template tbl<bool> start = RM::template empty<bool>();
-Nat viaColliding(Nat x0_, Nat x1_);
-/// Keeps <tt>Coll\.Collider</tt> alive, so the collision it causes is real.
+const RM::tbl<bool> start = RM::empty<bool>();
+Nat viaColliding(Nat a, Nat b);
+/// Keeps `Coll.Collider` alive, so the collision it causes is real.
 Nat keepColl(const Collider &r);
 
 inline bool Raw_id::raw_id_dec(const Raw_id &y) const {
-  if (std::holds_alternative<typename Raw_id::Name>(this->v())) {
-    const auto &[a0] = std::get<typename Raw_id::Name>(this->v());
-    if (std::holds_alternative<typename Raw_id::Name>(y.v())) {
-      const auto &[a00] = std::get<typename Raw_id::Name>(y.v());
-      if (PeanoNat::eq_dec(a0, a00)) {
-        return true;
-      }
+  if (std::holds_alternative<Raw_id::Name>(this->v())) {
+    const auto &[n] = std::get<Raw_id::Name>(this->v());
+    if (std::holds_alternative<Raw_id::Anon>(y.v())) {
       return false;
     } else {
-      return false;
+      const auto &[n0] = std::get<Raw_id::Name>(y.v());
+      return PeanoNat::eq_dec(n, n0);
     }
   } else {
-    const auto &[a0] = std::get<typename Raw_id::Anon>(this->v());
-    if (std::holds_alternative<typename Raw_id::Name>(y.v())) {
+    const auto &[n] = std::get<Raw_id::Anon>(this->v());
+    if (std::holds_alternative<Raw_id::Name>(y.v())) {
       return false;
     } else {
-      const auto &[a00] = std::get<typename Raw_id::Anon>(y.v());
-      if (PeanoNat::eq_dec(a0, a00)) {
-        return true;
-      }
-      return false;
+      const auto &[n0] = std::get<Raw_id::Anon>(y.v());
+      return PeanoNat::eq_dec(n, n0);
     }
   }
 }

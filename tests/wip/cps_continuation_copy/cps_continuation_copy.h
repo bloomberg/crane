@@ -2,25 +2,22 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
 template <typename A> struct List;
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -43,28 +40,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -103,34 +78,31 @@ public:
 };
 
 /// `sumk` is tail recursive and is loopified into a `for`, so it should run in
-/// constant stack.  It did not: the continuation parameter `k` was a
+/// constant stack. It did not: the continuation parameter `k` was a
 /// `std::function` taken by value and then *copied* into the next
-/// continuation's capture, rather than moved out of the dying parameter.  Each
-/// iteration therefore copied the whole chain, and copying a chain of a
-/// hundred thousand nested `std::function`s recursed a hundred thousand deep
-/// and overflowed the stack.
+/// continuation's capture, rather than moved out of the dying parameter. Each
+/// iteration therefore copied the whole chain, and copying a chain of a hundred
+/// thousand nested `std::function`s recursed a hundred thousand deep and
+/// overflowed the stack.
 ///
-/// Diagnosis (2026-11-24): that defect is gone.  A continuation is a shared,
+/// Diagnosis (2026-11-24): that defect is gone. A continuation is a shared,
 /// immutable `crane::fn`, so the copy is a reference-count increment, and
-/// `sumk` loopifies (the test was missing `Set Crane Loopify`, which it
-/// needs to be about the loop at all; <tt>List\.seq</tt> then builds its list
-/// in a
-/// loop too).  Destroying the chain is iterative as well.  What still
-/// overflows, at the suite's `-O0`, is calling the chain: `_loop_k(0)`
-/// runs a hundred thousand closures, each tail-calling the next
-/// (`fun s => k (x + s)`).  OCaml eliminates those tail calls; C++ does not
-/// promise to, and at `-O0` each level costs some 200 bytes of stack
-/// through `crane::fn`'s invocation thunk, so about 40000 levels exhaust
-/// the default 8 MB stack.  The same program passes at `-O1` and `-O2`,
-/// and at `-O0` with a 64 MB stack.  Guaranteed tail calls through closure
-/// values would need a different calling convention for `crane::fn` (a
-/// trampoline, or `clang::musttail`, which needs matching signatures
-/// the thunk does not have): a design question, not this defect.  Kept in
-/// wip until it is decided.
+/// `sumk` loopifies (the test was missing `Set Crane Loopify`, which it needs
+/// to be about the loop at all; `List.seq` then builds its list in a loop too).
+/// Destroying the chain is iterative as well. What still overflows, at the
+/// suite's `-O0`, is calling the chain: `_loop_k(0)` runs a hundred thousand
+/// closures, each tail-calling the next (`fun s => k (x + s)`). OCaml
+/// eliminates those tail calls; C++ does not promise to, and at `-O0` each
+/// level costs some 200 bytes of stack through `crane::fn`'s invocation thunk,
+/// so about 40000 levels exhaust the default 8 MB stack. The same program
+/// passes at `-O1` and `-O2`, and at `-O0` with a 64 MB stack. Guaranteed tail
+/// calls through closure values would need a different calling convention for
+/// `crane::fn` (a trampoline, or `clang::musttail`, which needs matching
+/// signatures the thunk does not have): a design question, not this defect.
+/// Kept in wip until it is decided.
 struct CpsContinuationCopy {
   static uint64_t sumk(const List<uint64_t> &l,
                        const crane::fn<uint64_t(uint64_t)> &k);
   static inline const uint64_t run =
-      sumk(ListDef::seq(UINT64_C(0), UINT64_C(100000)),
-           [](uint64_t x) { return x; });
+      sumk(ListDef::seq(0, 100000), [](uint64_t x) { return x; });
 };

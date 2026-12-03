@@ -18,10 +18,9 @@ concept MiniTyp = requires {
   } -> std::same_as<bool>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -82,9 +81,9 @@ struct PeanoNat {
   static bool eqb(const Nat &n, const Nat &m);
 };
 
-/// An inductive whose capitalised C++ name is `Ident`.  It is declared here,
-/// in a file other than `AstLike`, so that `AstLike`'s child module `Ident`
-/// collides with it.  That collision is what turns `AstLike` into a wrapper
+/// An inductive whose capitalised C++ name is `Ident`. It is declared here, in
+/// a file other than `AstLike`, so that `AstLike`'s child module `Ident`
+/// collides with it. That collision is what turns `AstLike` into a wrapper
 /// struct, which is the whole point of the test.
 struct Ident {
   // TYPES
@@ -157,12 +156,12 @@ struct AstLike {
     const variant_t &v() const { return v_; }
 
     Nat tag() const {
-      if (std::holds_alternative<typename AstLike::Raw_id::Name>(this->v())) {
-        const auto &[n0] = std::get<typename AstLike::Raw_id::Name>(this->v());
-        return n0;
+      if (std::holds_alternative<Name>(this->v())) {
+        const auto &[n] = std::get<Name>(this->v());
+        return n;
       } else {
-        const auto &[n0] = std::get<typename AstLike::Raw_id::Anon>(this->v());
-        return n0;
+        const auto &[n] = std::get<Anon>(this->v());
+        return n;
       }
     }
   };
@@ -170,33 +169,32 @@ struct AstLike {
   template <MiniTyp T> struct Make_UDT {
     using t = typename T::t;
 
-    static bool eq_dec(t x0_, t x1_) {
-      return T::eq_dec(std::move(x0_), std::move(x1_));
+    static bool eq_dec(t x, t x0) {
+      return T::eq_dec(std::move(x), std::move(x0));
     }
   };
 
   struct IdentDec {
     using t = Nat;
-    static bool eq_dec(const Nat &x0_, const Nat &x1_);
+    static bool eq_dec(const Nat &n, const Nat &m);
   };
 
   struct RawIDOrdDec {
     using t = Nat;
-    static bool eq_dec(const Nat &x0_, const Nat &x1_);
+    static bool eq_dec(const Nat &n, const Nat &m);
   };
 
-  /// The colliding child, as a functor application -- Vellvm's exact shape.
-  /// The application is load-bearing: an inline <tt>Module Ident\. \.\.\. End
-  /// Ident\.</tt>
-  /// flattens correctly and the test would pass while testing nothing.
+  /// The colliding child, as a functor application -- Vellvm's exact shape. The
+  /// application is load-bearing: an inline
+  /// <tt>Module Ident\. \.\.\. End Ident\.</tt> flattens correctly and the test
+  /// would pass while testing nothing.
   using Ident = AstLike::Make_UDT<AstLike::IdentDec>;
   /// Control: same construction, non-colliding name.
   using RawIDOrd = AstLike::Make_UDT<AstLike::RawIDOrdDec>;
 
   /// Second manifestation: an ordinary (non-colliding, non-functor) child whose
-  /// members refer to each other, as Vellvm's
-  /// <tt>AstLib\.RawIDOrd\.compare</tt> calls
-  /// its sibling `cmp`.  The body must come out `Ord::cmp`; a bare `cmp(x, y)`
+  /// members refer to each other, as Vellvm's `AstLib.RawIDOrd.compare` calls
+  /// its sibling `cmp`. The body must come out `Ord::cmp`; a bare `cmp(x, y)`
   /// means no wrapper formed and the file is testing nothing.
   struct Ord {
     using t = AstLike::Raw_id;
@@ -209,8 +207,8 @@ struct AstLike {
 /// collide with `AstLike`'s child module.
 ::Ident to_ident(const AstLike::Raw_id &k);
 /// The colliding child's member and the non-colliding child's member, named
-/// from another file in the same expression.  <tt>RawIDOrd\.eq_dec</tt> is the
-/// control: it is the same construction under a name nothing collides with,
-/// so it must come out qualified with the child either way.
+/// from another file in the same expression. `RawIDOrd.eq_dec` is the control:
+/// it is the same construction under a name nothing collides with, so it must
+/// come out qualified with the child either way.
 std::pair<::Ident, std::pair<std::pair<bool, bool>, bool>>
 both(const AstLike::Raw_id &k);

@@ -2,21 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -73,7 +66,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -96,28 +89,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -155,12 +126,12 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-template <typename a> using DList = crane::fn<List<a>(List<a>)>;
+template <typename A> using DList = crane::fn<List<A>(List<A>)>;
 
 struct DList0 {
-  template <typename T1>
-  static DList<T1> DList_append(std::type_identity_t<DList<T1>> d1,
-                                std::type_identity_t<DList<T1>> d2);
+  template <typename A>
+  static DList<A> DList_append(std::type_identity_t<DList<A>> d1,
+                               std::type_identity_t<DList<A>> d2);
 
   template <typename T1> static const DList<T1> &DList_empty() {
     static const DList<T1> v = [](const auto &xs) { return xs; };
@@ -169,15 +140,15 @@ struct DList0 {
 };
 
 struct FileEponymousWithAlias {
-  static inline const List<Nat> use = DList0::template DList_append<Nat>(
-      DList0::template DList_empty<Nat>(), DList0::template DList_empty<Nat>())(
+  static inline const List<Nat> use = DList0::DList_append<Nat>(
+      DList0::DList_empty<Nat>(), DList0::DList_empty<Nat>())(
       List<Nat>::cons(Nat::s(Nat::o()), List<Nat>::nil()));
 };
 
-template <typename T1>
-DList<T1> DList0::DList_append(std::type_identity_t<DList<T1>> d1,
-                               std::type_identity_t<DList<T1>> d2) {
-  return [=, d1 = std::move(d1), d2 = std::move(d2)](const List<T1> &xs) {
+template <typename A>
+DList<A> DList0::DList_append(std::type_identity_t<DList<A>> d1,
+                              std::type_identity_t<DList<A>> d2) {
+  return [=, d1 = std::move(d1), d2 = std::move(d2)](const List<A> &xs) {
     return d1(d2(xs));
   };
 }

@@ -1,27 +1,22 @@
 #pragma once
 /// @file
 /// Crane bug, found by Ephyra round 31: `id f x` (with `id` declared at
-/// `crane::obj`) as one branch of a match whose value is passed to a
-/// template function.  The branch is lowered in an immediately invoked
-/// lambda that states no result type, so nothing says what to recover the
-/// box at and the lambda returns a `crane::obj`: "no matching function for
-/// call to 'psize'" (under CRANE_CHECK_IR, "argument, unbox").  Expected:
-/// `e = 0`.  Present at 081553f85.
+/// `crane::obj`) as one branch of a match whose value is passed to a template
+/// function. The branch is lowered in an immediately invoked lambda that states
+/// no result type, so nothing says what to recover the box at and the lambda
+/// returns a `crane::obj`: "no matching function for call to 'psize'" (under
+/// CRANE_CHECK_IR, "argument, unbox"). Expected: `e = 0`. Present at 081553f85.
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
-#include "shared_block.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
 struct Datatypes {
-  template <typename T1> static T1 id(T1 x);
+  template <typename A> static A id(A x);
 };
 
 struct IdBranchBoxUnrecovered {
@@ -48,32 +43,6 @@ struct IdBranchBoxUnrecovered {
     explicit ptree(PLeaf _v) : v_(_v) {}
 
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
-
-    template <typename CraneU>
-    ptree(const ptree<CraneU> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename ptree<CraneU>::PLeaf>(
-                    _other.v())) {
-              return PLeaf{};
-            } else {
-              const auto &[a0, a1, a2] =
-                  std::get<typename ptree<CraneU>::PNode>(_other.v());
-              return PNode{
-                  (a0 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a0))
-                      : nullptr),
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
-                      return crane_convert<A>(a1);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  (a2 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a2))
-                      : nullptr)};
-            }
-          }()) {}
 
     static ptree<A> pleaf() { return ptree<A>(PLeaf{}); }
 
@@ -128,40 +97,38 @@ struct IdBranchBoxUnrecovered {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename T2, typename F1>
-  static T2 ptree_rect(T2 f, F1 &&f0, const ptree<T1> &p) {
-    if (std::holds_alternative<typename ptree<T1>::PLeaf>(p.v())) {
-      return f;
-    } else {
-      const auto &[a0, a1, a2] = std::get<typename ptree<T1>::PNode>(p.v());
-      return f0(*a0, ptree_rect<T1, T2>(f, f0, *a0), a1, *a2,
-                ptree_rect<T1, T2>(f, f0, *a2));
+  template <typename A, typename P, typename F>
+  static P ptree_rect(P pLeaf, F &&pNode, const ptree<A> &p) {
+    if (std::holds_alternative<typename ptree<A>::PLeaf>(p.v())) {
+      return pLeaf;
     }
+    const auto &[p0, a, p1] = std::get<typename ptree<A>::PNode>(p.v());
+    return pNode(*p0, ptree_rect<A, P>(pLeaf, pNode, *p0), a, *p1,
+                 ptree_rect<A, P>(pLeaf, pNode, *p1));
   }
 
-  template <typename T1, typename T2, typename F1>
-  static T2 ptree_rec(T2 f, F1 &&f0, const ptree<T1> &p) {
-    return ptree_rect<T1, T2>(std::move(f), f0, p);
+  template <typename A, typename P, typename F>
+  static P ptree_rec(P pLeaf, F &&pNode, const ptree<A> &p) {
+    return ptree_rect<A, P>(std::move(pLeaf), pNode, p);
   }
 
-  template <typename T1> static uint64_t psize(const ptree<T1> &t) {
-    if (std::holds_alternative<typename ptree<T1>::PLeaf>(t.v())) {
+  template <typename A> static uint64_t psize(const ptree<A> &t) {
+    if (std::holds_alternative<typename ptree<A>::PLeaf>(t.v())) {
       return 0;
-    } else {
-      const auto &[a0, _, a2] = std::get<typename ptree<T1>::PNode>(t.v());
-      return ((psize<T1>(*a0) + psize<T1>(*a2)) + 1);
     }
+    const auto &[l, _, r] = std::get<typename ptree<A>::PNode>(t.v());
+    return psize<A>(*l) + psize<A>(*r) + 1;
   }
 
   static inline const uint64_t e = psize<uint64_t>([]() {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
-    static const auto id_1 = crane::immortal(
-        Datatypes::template id<crane::fn<ptree<uint64_t>(uint64_t)>>(
+    static const auto id_1 =
+        crane::immortal(Datatypes::id<crane::fn<ptree<uint64_t>(uint64_t)>>(
             [](uint64_t) { return ptree<uint64_t>::pleaf(); }));
     uint64_t m = 8;
     return id_1(m);
   }());
 };
 
-template <typename T1> T1 Datatypes::id(T1 x) { return x; }
+template <typename A> A Datatypes::id(A x) { return x; }

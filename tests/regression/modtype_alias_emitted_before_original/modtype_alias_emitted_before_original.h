@@ -8,12 +8,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -70,8 +67,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The original.  tag is here so the file has a term-level declaration, and
-/// so is reached for a reason other than the module type -- which is what puts
+/// The original. `tag` is here so the file has a term-level declaration, and so
+/// is reached for a reason other than the module type -- which is what puts
 /// this file's entry in the dependency graph at all, and is half of what
 /// inverted the order.
 template <typename M>
@@ -90,7 +87,7 @@ struct PeanoNat {
 
 /// A bare module-type alias, and nothing else in the file.
 ///
-/// Mirrors <tt>Stdlib/Structures/DecidableType\.v:26</tt>
+/// Mirrors `Stdlib/Structures/DecidableType.v:26`.
 ///
 /// Module Type DecidableType := Equalities.DecidableTypeOrig.
 ///
@@ -102,35 +99,33 @@ concept Dec = DecOrig<M>;
 /// names is never emitted, and the test would pass vacuously.
 template <Dec X> struct Make {
   static bool same(typename X::t a, typename X::t b) {
-    if (X::eq_dec(std::move(a), std::move(b))) {
-      return true;
-    }
-    return false;
+    return X::eq_dec(std::move(a), std::move(b));
   }
 };
 
 struct NatDec {
   using t = Nat;
-  static bool eq_dec(const t &x0_, const t &x1_);
+  static bool eq_dec(const t &n, const t &m);
 };
 
 using MN = Make<NatDec>;
 /// A file whose only declaration is a bare module-type alias was written ahead
 /// of the file it aliases:
 ///
-/// concept Dec = DecOrig\<M\>;       // use
-/// concept DecOrig = requires ...  // definition, two lines later
+/// concept Dec = DecOrig\<M\>; // use concept DecOrig = requires ... //
+/// definition, two lines later.
 ///
 /// giving `error: use of undeclared identifier 'DecOrig'`.
 ///
 /// Files are emitted in the order {!Structure_analysis.topological_sort}
-/// settles, and its walk over a module's contents returned nothing at all for
-/// a module type.  So `Alias` named no other file, sorted with the roots, and
-/// was written in the first batch -- ahead of `Orig`, which does name another
-/// file, because `tag` is a `nat`.  One transposition, and only between a file
-/// with no dependencies and a file with one.
+/// settles, and its walk over a module's contents returned nothing at all for a
+/// module type. So `Alias` named no other file, sorted with the roots, and was
+/// written in the first batch -- ahead of `Orig`, which does name another file,
+/// because `tag` is a `nat`. One transposition, and only between a file with no
+/// dependencies and a file with one.
 ///
-/// Seen in Vellvm at <tt>vellvm_bench\.h:1560</tt>, `concept DecidableType =
-/// DecidableTypeOrig<M>`, where the definition is at 1852.
-bool go(const Nat &x0_, const Nat &x1_);
+/// Seen in Vellvm at `vellvm_bench.h:1560`,
+/// `concept DecidableType = DecidableTypeOrig<M>`, where the definition is at
+/// 1852.
+bool go(const Nat &a, const Nat &b);
 const Nat tag2 = tag;

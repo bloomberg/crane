@@ -1,29 +1,24 @@
 #include "modtype_alias_emitted_before_original.h"
 
 bool PeanoNat::eq_dec(const Nat &n, const Nat &m) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
+    if (std::holds_alternative<Nat::O>(m.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
-      return false;
-    } else {
-      const auto &[a00] = std::get<typename Nat::S>(m.v());
-      bool s = PeanoNat::eq_dec(*a0, *a00);
-      if (s) {
-        return true;
-      }
+    const auto &[n0] = std::get<Nat::S>(n.v());
+    if (std::holds_alternative<Nat::O>(m.v())) {
       return false;
     }
+    const auto &[n1] = std::get<Nat::S>(m.v());
+    bool s = eq_dec(*n0, *n1);
+    return s;
   }
 }
 
-bool NatDec::eq_dec(const NatDec::t &x0_, const NatDec::t &x1_) {
-  return PeanoNat::eq_dec(x0_, x1_);
+bool NatDec::eq_dec(const NatDec::t &n, const NatDec::t &m) {
+  return PeanoNat::eq_dec(n, m);
 }
 
-bool go(const Nat &x0_, const Nat &x1_) { return MN::same(x0_, x1_); }
+bool go(const Nat &a, const Nat &b) { return MN::same(a, b); }

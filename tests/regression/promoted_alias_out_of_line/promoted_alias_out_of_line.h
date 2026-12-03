@@ -2,7 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -10,19 +9,16 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct List;
-template <typename iptr> struct Dval;
 using iptr = crane::obj;
+struct Nat;
 
 struct Other {
   static Nat size0(const Nat &n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -83,30 +79,23 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
-        Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
-        continue;
-      }
+    const Nat *cur = this;
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -130,25 +119,24 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -212,14 +200,13 @@ public:
 
   explicit Dval(DNat _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  Dval(const Dval<CraneU> &_other)
+  template <typename U>
+  Dval(const Dval<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dval<CraneU>::DPtr>(_other.v())) {
-            const auto &[a0] =
-                std::get<typename Dval<CraneU>::DPtr>(_other.v());
+          if (std::holds_alternative<typename Dval<U>::DPtr>(_other.v())) {
+            const auto &[a0] = std::get<typename Dval<U>::DPtr>(_other.v());
             return DPtr{[&]() -> iptr {
-              if constexpr (crane_convertible<iptr, const CraneU &>) {
+              if constexpr (crane_convertible<iptr, const U &>) {
                 return crane_convert<iptr>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -227,8 +214,7 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Dval<CraneU>::DNat>(_other.v());
+            const auto &[a0] = std::get<typename Dval<U>::DNat>(_other.v());
             return DNat{a0};
           }
         }()) {}
@@ -245,21 +231,21 @@ public:
 };
 
 struct F {
-  template <typename T1>
-  static Nat lst(const T1 &_x, const List<Dval<iptr>> &l);
+  template <typename T> static Nat lst(const T &_x, const List<Dval<iptr>> &l);
   static Nat size(Nat n);
 };
 
 struct PromotedAliasOutOfLine {
   static inline const Nat use =
-      Other::size0(F::size(Nat::o())).add(F::template lst<std::monostate>(
-          std::monostate{}, List<Dval<iptr>>::nil()));
+      Other::size0(F::size(Nat::o()))
+          .add(
+              F::lst<std::monostate>(std::monostate{},
+                                     List<Dval<iptr>>::nil()));
 };
 
-template <typename T1> Nat F::lst(const T1 &, const List<Dval<iptr>> &l) {
+template <typename T> Nat F::lst(const T &, const List<Dval<iptr>> &l) {
   if (std::holds_alternative<typename List<Dval<iptr>>::Nil>(l.v())) {
     return Nat::o();
-  } else {
-    return Nat::s(Nat::o());
   }
+  return Nat::s(Nat::o());
 }

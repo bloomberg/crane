@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -11,8 +9,6 @@
 #include <utility>
 #include <variant>
 
-struct Monad_option;
-struct Nat;
 template <typename I>
 concept Functor = requires {
   typename I::template F<crane::obj>;
@@ -34,15 +30,15 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Nat;
 
 struct FwdDeclBeforeConcept {
   static std::optional<bool> use(const std::optional<Nat> &o);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -99,98 +95,85 @@ public:
   const variant_t &v() const { return v_; }
 
   bool eqb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
-          return true;
-        } else {
-          return false;
-        }
-      } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
-          return false;
-        } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
-        }
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    if (std::holds_alternative<O>(cur_m->v())) {
+      return true;
+    }
+    return false;
   }
 };
 
 struct Functor0 {
-  /// @tparam _tcI0 instance of class Functor
-  template <Functor _tcI0, typename T2, typename T3, typename F0>
-  static typename _tcI0::template F<T3> fmap(F0 &&x,
-                                             typename _tcI0::template F<T2> x0);
+  template <Functor FunctorI, typename A, typename B, typename F>
+  static typename FunctorI::template F<B>
+  fmap(F &&x, typename FunctorI::template F<A> x0);
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
-                                             F1 &&x0);
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
+                                             F &&x0);
 };
 
 struct Monad_option {
-  template <typename CraneA0> using m = std::optional<CraneA0>;
+  template <typename A0> using m = std::optional<A0>;
 
-  template <typename CraneA0> static std::optional<CraneA0> ret(CraneA0 x) {
-    return std::make_optional<CraneA0>(std::move(x));
+  template <typename A0> static std::optional<A0> ret(A0 x) {
+    return std::make_optional<A0>(std::move(x));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static std::optional<CraneA1>
-  bind(std::optional<CraneA0> c1,
-       crane::fn<std::optional<CraneA1>(CraneA0)> c2) {
+  template <typename A0, typename A1>
+  static std::optional<A1> bind(std::optional<A0> c1,
+                                crane::fn<std::optional<A1>(A0)> c2) {
     if (c1.has_value()) {
-      const CraneA0 &v = *c1;
+      const A0 &v = *c1;
       return c2(v);
-    } else {
-      return std::optional<CraneA1>();
     }
+    return std::optional<A1>();
   }
 };
 
 static_assert(Monad<Monad_option>);
 
-template <Monad _tcI0> struct Functor_Monad {
-  template <typename CraneA0> using m = typename _tcI0::template m<CraneA0>;
-  template <typename CraneA0> using F = typename _tcI0::template m<CraneA0>;
+template <Monad MonadI> struct Functor_Monad {
+  template <typename A0> using m = typename MonadI::template m<A0>;
+  template <typename A0> using F = typename MonadI::template m<A0>;
 
-  template <typename CraneA0, typename CraneA1>
-  static typename _tcI0::template m<CraneA1>
-  fmap(crane::fn<CraneA1(CraneA0)> f, typename _tcI0::template m<CraneA0> x) {
-    return _tcI0::template bind<CraneA0, CraneA1>(
-        std::move(x), [=, f = std::move(f)](const CraneA0 &a) {
-          return _tcI0::template ret<CraneA1>(f(a));
+  template <typename A0, typename A1>
+  static typename MonadI::template m<A1>
+  fmap(crane::fn<A1(A0)> f, typename MonadI::template m<A0> x) {
+    return MonadI::template bind<A0, A1>(
+        std::move(x), [=, f = std::move(f)](const A0 &a) {
+          return MonadI::template ret<A1>(f(a));
         });
   }
 };
 
-template <Functor _tcI0, typename T2, typename T3, typename F0>
-typename _tcI0::template F<T3>
-Functor0::fmap(F0 &&x, typename _tcI0::template F<T2> x0) {
-  return _tcI0::template fmap<T2, T3>(x, std::move(x0));
+template <Functor FunctorI, typename A, typename B, typename F>
+typename FunctorI::template F<B>
+Functor0::fmap(F &&x, typename FunctorI::template F<A> x0) {
+  return FunctorI::template fmap<A, B>(x, std::move(x0));
 }
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
-                                            F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+template <Monad MonadI, typename T, typename U, typename F>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
+                                            F &&x0) {
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }

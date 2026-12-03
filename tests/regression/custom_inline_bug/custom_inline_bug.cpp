@@ -50,10 +50,7 @@ CustomInlineBug::pair_nested(const CustomInlineBug::State &s) {
 
 std::pair<CustomInlineBug::State, uint64_t>
 CustomInlineBug::pair_if(bool b, const CustomInlineBug::State &s) {
-  if (b) {
-    return std::make_pair(s, s.value);
-  }
-  return std::make_pair(s, UINT64_C(0));
+  return b ? std::make_pair(s, s.value) : std::make_pair(s, UINT64_C(0));
 }
 
 std::optional<std::pair<CustomInlineBug::State, uint64_t>>
@@ -62,9 +59,8 @@ CustomInlineBug::pair_match(const std::optional<CustomInlineBug::State> &o) {
     const CustomInlineBug::State &s = *o;
     return std::make_optional<std::pair<CustomInlineBug::State, uint64_t>>(
         std::make_pair(s, s.value));
-  } else {
-    return std::optional<std::pair<CustomInlineBug::State, uint64_t>>();
   }
+  return std::optional<std::pair<CustomInlineBug::State, uint64_t>>();
 }
 
 std::pair<std::pair<CustomInlineBug::State, uint64_t>, uint64_t>
@@ -97,7 +93,7 @@ CustomInlineBug::outer_pair(uint64_t n) {
 
 List<std::pair<CustomInlineBug::State, uint64_t>>
 CustomInlineBug::count_pairs(uint64_t n, const CustomInlineBug::State &s) {
-  if (n <= 0) {
+  if (n == 0) {
     return List<std::pair<CustomInlineBug::State, uint64_t>>::nil();
   }
   uint64_t m = n - 1;

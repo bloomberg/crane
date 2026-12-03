@@ -7,14 +7,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-struct Collider;
-struct Raw_id;
-
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -71,8 +66,8 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// The inductive whose name collides with `AstLib`'s first child, which is
-/// what forces `AstLib` to be emitted as a wrapper struct at all.
+/// The inductive whose name collides with `AstLib`'s first child, which is what
+/// forces `AstLib` to be emitted as a wrapper struct at all.
 struct Collider {
   // TYPES
   struct Tag0 {};
@@ -152,11 +147,10 @@ struct AstLib {
   static Nat pick(Nat a, Nat b);
 
   /// Not colliding: the printer nests it inside the same wrapper struct, and
-  /// the
-  /// registration loop never sees it.
+  /// the registration loop never sees it.
   struct RawIDOrd {
     using t = Raw_id;
-    static bool eq_dec(const t &x0_, const t &x1_);
+    static bool eq_dec(const t &x, const t &y);
   };
 
   /// The file's own top-level declaration: the half that is registered.
@@ -166,33 +160,27 @@ struct AstLib {
 /// The bystander, seen from outside: the one reference of the four that comes
 /// out unqualified.
 bool via_non_colliding(const Raw_id &a, const Raw_id &b);
-Nat via_colliding(Nat x0_, Nat x1_);
-bool via_file(const Raw_id &x0_, const Raw_id &x1_);
-/// Keeps <tt>Coll\.Collider</tt> alive, so the collision it causes is real.
+Nat via_colliding(Nat a, Nat b);
+bool via_file(const Raw_id &a, const Raw_id &b);
+/// Keeps `Coll.Collider` alive, so the collision it causes is real.
 Nat keep_coll(const Collider &r);
 
 inline bool Raw_id::raw_id_dec(const Raw_id &y) const {
-  if (std::holds_alternative<typename Raw_id::Name>(this->v())) {
-    const auto &[a0] = std::get<typename Raw_id::Name>(this->v());
-    if (std::holds_alternative<typename Raw_id::Name>(y.v())) {
-      const auto &[a00] = std::get<typename Raw_id::Name>(y.v());
-      if (PeanoNat::eq_dec(a0, a00)) {
-        return true;
-      }
+  if (std::holds_alternative<Raw_id::Name>(this->v())) {
+    const auto &[n] = std::get<Raw_id::Name>(this->v());
+    if (std::holds_alternative<Raw_id::Anon>(y.v())) {
       return false;
     } else {
-      return false;
+      const auto &[n0] = std::get<Raw_id::Name>(y.v());
+      return PeanoNat::eq_dec(n, n0);
     }
   } else {
-    const auto &[a0] = std::get<typename Raw_id::Anon>(this->v());
-    if (std::holds_alternative<typename Raw_id::Name>(y.v())) {
+    const auto &[n] = std::get<Raw_id::Anon>(this->v());
+    if (std::holds_alternative<Raw_id::Name>(y.v())) {
       return false;
     } else {
-      const auto &[a00] = std::get<typename Raw_id::Anon>(y.v());
-      if (PeanoNat::eq_dec(a0, a00)) {
-        return true;
-      }
-      return false;
+      const auto &[n0] = std::get<Raw_id::Anon>(y.v());
+      return PeanoNat::eq_dec(n, n0);
     }
   }
 }

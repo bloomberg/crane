@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -12,9 +10,6 @@
 #include <utility>
 #include <variant>
 
-struct EOU_monad;
-struct Nat;
-template <typename X> struct EOU;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -27,15 +22,16 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Nat;
+template <typename X> struct EOU;
 
 struct NamePrefixedByFile {
   static EOU<Nat> use(const Nat &n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -93,13 +89,11 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
-                                             F1 &&x0);
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
+                                             F &&x0);
 };
 
 template <typename X> struct EOU {
@@ -126,19 +120,17 @@ public:
 
   explicit EOU(Raise_ret _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  EOU(const EOU<CraneU> &_other)
+  template <typename U>
+  EOU(const EOU<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<CraneU>::Raise_error>(
-                  _other.v())) {
+          if (std::holds_alternative<typename EOU<U>::Raise_error>(_other.v())) {
             const auto &[s] =
-                std::get<typename EOU<CraneU>::Raise_error>(_other.v());
+                std::get<typename EOU<U>::Raise_error>(_other.v());
             return Raise_error{s};
           } else {
-            const auto &[x] =
-                std::get<typename EOU<CraneU>::Raise_ret>(_other.v());
+            const auto &[x] = std::get<typename EOU<U>::Raise_ret>(_other.v());
             return Raise_ret{[&]() -> X {
-              if constexpr (crane_convertible<X, const CraneU &>) {
+              if constexpr (crane_convertible<X, const U &>) {
                 return crane_convert<X>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -160,48 +152,43 @@ public:
 };
 
 struct EOU0 {
-  template <typename T1>
-  static EOU<T1> option_ub(const Nat &s, const std::optional<T1> &x);
+  template <typename X>
+  static EOU<X> option_ub(const Nat &s, const std::optional<X> &x);
 };
 
 struct EOU_monad {
-  template <typename CraneA0> using m = EOU<CraneA0>;
+  template <typename A0> using m = EOU<A0>;
 
-  template <typename CraneA0> static EOU<CraneA0> ret(CraneA0 x) {
-    return EOU<CraneA0>::raise_ret(std::move(x));
+  template <typename A0> static EOU<A0> ret(A0 x) {
+    return EOU<A0>::raise_ret(std::move(x));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static EOU<CraneA1> bind(EOU<CraneA0> c, crane::fn<EOU<CraneA1>(CraneA0)> k) {
-    if (std::holds_alternative<typename EOU<CraneA0>::Raise_error>(c.v_mut())) {
-      auto &[s0] = std::get<typename EOU<CraneA0>::Raise_error>(c.v_mut());
-      return EOU<CraneA1>::raise_error(std::move(s0));
+  template <typename A0, typename A1>
+  static EOU<A1> bind(EOU<A0> c, crane::fn<EOU<A1>(A0)> k) {
+    if (std::holds_alternative<typename EOU<A0>::Raise_error>(c.v_mut())) {
+      auto &[s] = std::get<typename EOU<A0>::Raise_error>(c.v_mut());
+      return EOU<A1>::raise_error(std::move(s));
     } else {
-      auto &[x0] = std::get<typename EOU<CraneA0>::Raise_ret>(c.v_mut());
-      return k(std::move(x0));
+      auto &[x] = std::get<typename EOU<A0>::Raise_ret>(c.v_mut());
+      return k(std::move(x));
     }
   }
 };
 
 static_assert(Monad<EOU_monad>);
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
-                                            F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+template <Monad MonadI, typename T, typename U, typename F>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
+                                            F &&x0) {
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }
 
-template <typename T1>
-EOU<T1> EOU0::option_ub(const Nat &s, const std::optional<T1> &x) {
-  if (x.has_value()) {
-    const T1 &v = *x;
-    return EOU<T1>::raise_ret(v);
-  } else {
-    return EOU<T1>::raise_error(s);
-  }
+template <typename X>
+EOU<X> EOU0::option_ub(const Nat &s, const std::optional<X> &x) {
+  return x.has_value() ? EOU<X>::raise_ret(*x) : EOU<X>::raise_error(s);
 }

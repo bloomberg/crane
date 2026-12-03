@@ -2,20 +2,14 @@
 /// @file
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename A> struct Box;
-
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -76,9 +70,8 @@ struct PeanoNat {
   static bool eqb(const Nat &n, const Nat &m);
 };
 
-/// A polymorphic inductive at namespace scope.  Its wrapper holds nothing but
-/// the struct, so the two are written as one -- a <tt>template \<\.\.\.\>
-/// struct Box</tt>
+/// A polymorphic inductive at namespace scope. Its wrapper holds nothing but
+/// the struct, so the two are written as one -- a `template <...> struct Box`
 /// with no enclosing name, which is the branch an out-of-line member's
 /// qualifier has to agree with.
 template <typename A> struct Box {
@@ -103,24 +96,6 @@ public:
 
   explicit Box(Bnil _v) : v_(_v) {}
 
-  template <typename CraneU>
-  Box(const Box<CraneU> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Box<CraneU>::Bx>(_other.v())) {
-            const auto &[a0] = std::get<typename Box<CraneU>::Bx>(_other.v());
-            return Bx{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            return Bnil{};
-          }
-        }()) {}
-
   static Box<A> bx(A a0) { return Box<A>(Bx{std::move(a0)}); }
 
   static Box<A> bnil() { return Box<A>(Bnil{}); }
@@ -132,18 +107,16 @@ public:
   const variant_t &v() const { return v_; }
 
   /// This file's name begins with the inductive's, which is what makes its
-  /// top-level functions candidates to become methods of `box`'s struct.  The
-  /// body names <tt>Tally\.bump</tt>, which lives in `Aux`'s struct -- emitted
-  /// after
+  /// top-level functions candidates to become methods of `box`'s struct. The
+  /// body names `Tally.bump`, which lives in `Aux`'s struct -- emitted after
   /// every global-scope type, and unable to move in front of `box`.
   Nat size() const;
 
   Nat raw_size() const {
-    if (std::holds_alternative<typename Box<A>::Bx>(this->v())) {
+    if (std::holds_alternative<Bx>(this->v())) {
       return Nat::s(Nat::o());
-    } else {
-      return Nat::o();
     }
+    return Nat::o();
   }
 };
 
@@ -162,7 +135,7 @@ struct Tally {
 
 Box<Nat> roundtrip(Box<Nat> x);
 bool sz_is(const Box<Nat> &b, const Nat &n);
-Box<Nat> round(Box<Nat> x0_);
+Box<Nat> round(Box<Nat> x);
 
 template <typename A> Nat Box<A>::size() const {
   return Tally::bump(this->raw_size());

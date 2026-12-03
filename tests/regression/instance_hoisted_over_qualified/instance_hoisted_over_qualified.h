@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -12,10 +10,6 @@
 #include <utility>
 #include <variant>
 
-struct EOUP_Monad;
-struct Nat;
-template <typename A, typename B> struct Sum;
-template <typename A> struct List;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -28,15 +22,15 @@ concept Monad = requires {
         std::declval<crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Nat;
 
 struct Eou {
   static Nat helper(Nat n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -97,30 +91,23 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
-        Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
-        continue;
-      }
+    const Nat *cur = this;
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`
+/// `sum A B`, written `A + B`, is the disjoint sum of `A` and `B`.
 template <typename A, typename B> struct Sum {
   // TYPES
   struct Inl {
@@ -145,15 +132,13 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1>
-  Sum(const Sum<CraneU0, CraneU1> &_other)
+  template <typename U0, typename U1>
+  Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<CraneU0, CraneU1>::Inl>(
-                  _other.v())) {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inl>(_other.v());
+          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
             return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const CraneU0 &>) {
+              if constexpr (crane_convertible<A, const U0 &>) {
                 return crane_convert<A>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -161,10 +146,9 @@ public:
               }
             }()};
           } else {
-            const auto &[a0] =
-                std::get<typename Sum<CraneU0, CraneU1>::Inr>(_other.v());
+            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
             return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const CraneU1 &>) {
+              if constexpr (crane_convertible<B, const U1 &>) {
                 return crane_convert<B>(a0);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -185,7 +169,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -209,25 +193,24 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -268,44 +251,39 @@ public:
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3, typename F1>
-  static typename _tcI0::template m<T3> bind(typename _tcI0::template m<T2> x,
-                                             F1 &&x0);
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
+  template <Monad MonadI, typename T, typename U, typename F>
+  static typename MonadI::template m<U> bind(typename MonadI::template m<T> x,
+                                             F &&x0);
 };
 
-template <typename a> using EOUP = Sum<Nat, a>;
+template <typename A> using EOUP = Sum<Nat, A>;
 
 struct MemoryBytes {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2, typename T3>
-  static typename _tcI0::template m<List<T3>>
-  map_monad(const std::type_identity_t<
-      crane::fn<typename _tcI0::template m<T3>(T2)>> &f,
-            const List<T2> &l);
+  template <Monad MonadI, typename A, typename B>
+  static typename MonadI::template m<List<B>> map_monad(
+      const std::type_identity_t<crane::fn<typename MonadI::template m<B>(A)>> &f,
+      const List<A> &l);
   static Nat helper0(Nat n);
   static EOUP<List<Nat>> bump_all(const List<Nat> &bs);
 };
 
 struct EOUP_Monad {
-  template <typename CraneA0> using m = Sum<Nat, CraneA0>;
+  template <typename A0> using m = Sum<Nat, A0>;
 
-  template <typename CraneA0> static Sum<Nat, CraneA0> ret(CraneA0 a) {
-    return Sum<Nat, CraneA0>::inr(std::move(a));
+  template <typename A0> static Sum<Nat, A0> ret(A0 a) {
+    return Sum<Nat, A0>::inr(std::move(a));
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static Sum<Nat, CraneA1> bind(Sum<Nat, CraneA0> m,
-                                crane::fn<Sum<Nat, CraneA1>(CraneA0)> k) {
-    if (std::holds_alternative<typename Sum<Nat, CraneA0>::Inl>(m.v_mut())) {
-      auto &[a0] = std::get<typename Sum<Nat, CraneA0>::Inl>(m.v_mut());
-      return Sum<Nat, CraneA1>::inl(std::move(a0));
+  template <typename A0, typename A1>
+  static Sum<Nat, A1> bind(Sum<Nat, A0> m, crane::fn<Sum<Nat, A1>(A0)> k) {
+    if (std::holds_alternative<typename Sum<Nat, A0>::Inl>(m.v_mut())) {
+      auto &[e] = std::get<typename Sum<Nat, A0>::Inl>(m.v_mut());
+      return Sum<Nat, A1>::inl(std::move(e));
     } else {
-      auto &[a0] = std::get<typename Sum<Nat, CraneA0>::Inr>(m.v_mut());
-      return k(std::move(a0));
+      auto &[a] = std::get<typename Sum<Nat, A0>::Inr>(m.v_mut());
+      return k(std::move(a));
     }
   }
 };
@@ -316,42 +294,32 @@ struct InstanceHoistedOverQualified {
   static std::pair<Nat, EOUP<List<Nat>>> use(const List<Nat> &bs);
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }
 
-template <Monad _tcI0, typename T2, typename T3, typename F1>
-typename _tcI0::template m<T3> Monad0::bind(typename _tcI0::template m<T2> x,
-                                            F1 &&x0) {
-  return _tcI0::template bind<T2, T3>(std::move(x), x0);
+template <Monad MonadI, typename T, typename U, typename F>
+typename MonadI::template m<U> Monad0::bind(typename MonadI::template m<T> x,
+                                            F &&x0) {
+  return MonadI::template bind<T, U>(std::move(x), x0);
 }
 
-template <Monad _tcI0, typename T2, typename T3>
-typename _tcI0::template m<List<T3>>
-MemoryBytes::map_monad(const std::type_identity_t<
-    crane::fn<typename _tcI0::template m<T3>(T2)>> &f,
-                       const List<T2> &l) {
-  if (std::holds_alternative<typename List<T2>::Nil>(l.v())) {
-    return _tcI0::template ret<List<T3>>(List<T3>::nil());
-  } else {
-    const auto &[a0, a1] = std::get<typename List<T2>::Cons>(l.v());
-    const List<T2> &a1_value = *a1;
-    return _tcI0::template bind<T3, List<T3>>(f(a0),
-                                              [=, a1_value = a1_value, f = f](
-                                                  const T3 &y) {
-                                                return _tcI0::template bind<
-                                                    List<T3>, List<T3>>(
-                                                    MemoryBytes::template map_monad<
-                                                        _tcI0, T2, T3>(f,
-                                                                       a1_value),
-                                                    [=, y = y](
-                                                        const List<T3> &ys) {
-                                                      return _tcI0::template ret<
-                                                          List<T3>>(
-                                                          List<T3>::cons(y,
-                                                                         ys));
-                                                    });
-                                              });
+template <Monad MonadI, typename A, typename B>
+typename MonadI::template m<List<B>> MemoryBytes::map_monad(
+    const std::type_identity_t<crane::fn<typename MonadI::template m<B>(A)>> &f,
+    const List<A> &l) {
+  if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
+    return MonadI::template ret<List<B>>(List<B>::nil());
   }
+  const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
+  const List<A> &xs_value = *xs;
+  return MonadI::template bind<B, List<B>>(
+      f(x), [=, f = f, xs_value = xs_value](const B &y) {
+        return MonadI::template bind<List<B>, List<B>>(
+            map_monad<MonadI, A, B>(f, xs_value),
+            [=, y = y](const List<B> &ys) {
+              return MonadI::template ret<List<B>>(List<B>::cons(y, ys));
+            });
+      });
 }

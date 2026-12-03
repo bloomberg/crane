@@ -1,9 +1,6 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <crane_itree.h>
@@ -11,9 +8,6 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-template <typename S, typename m, typename t> struct stateT;
-struct FailE;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -27,10 +21,9 @@ concept Monad = requires {
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -91,47 +84,43 @@ template <typename S, typename m, typename t> struct stateT {
   crane::fn<m(S)> runStateT;
 
   // ACCESSORS
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  operator stateT<CraneU0, CraneU1, CraneU2>() const {
-    return {crane_convert<crane::fn<CraneU1(CraneU0)>>(runStateT)};
+  template <typename U0, typename U1, typename U2>
+  operator stateT<U0, U1, U2>() const {
+    return {crane_convert<crane::fn<U1(U0)>>(runStateT)};
   }
 };
 
-/// Monad_stateT is not a Global Instance because it can cause an infinite loop
-/// in typeclass inference under certain circumstances. Use <tt>Existing
-/// Instance Monad_stateT\.</tt> to bring the instance into context.
-template <Monad _tcI0, typename T1> struct Monad_stateT {
-  template <typename CraneA0>
-  using m = stateT<T1, typename _tcI0::template m<CraneA0>, CraneA0>;
+/// `Monad_stateT` is not a Global Instance because it can cause an infinite
+/// loop in typeclass inference under certain circumstances. Use
+/// `Existing Instance Monad_stateT.` to bring the instance into context.
+template <Monad MonadI, typename T1> struct Monad_stateT {
+  template <typename A0>
+  using m = stateT<T1, typename MonadI::template m<A0>, A0>;
 
-  template <typename CraneA0>
-  static stateT<T1, typename _tcI0::template m<CraneA0>, CraneA0>
-  ret(CraneA0 x) {
-    return stateT<T1, typename _tcI0::template m<CraneA0>, CraneA0>{[
-        =, x = std::move(x)](const T1 &s) {
-      return _tcI0::template ret<std::pair<CraneA0, T1>>(std::make_pair(x, s));
-    }};
+  template <typename A0>
+  static stateT<T1, typename MonadI::template m<A0>, A0> ret(A0 x) {
+    return stateT<T1, typename MonadI::template m<A0>, A0>{
+        [=, x = std::move(x)](const T1 &s) {
+          return MonadI::template ret<std::pair<A0, T1>>(std::make_pair(x, s));
+        }};
   }
 
-  template <typename CraneA0, typename CraneA1>
-  static stateT<T1, typename _tcI0::template m<CraneA1>, CraneA1> bind(
-      stateT<T1, typename _tcI0::template m<CraneA0>, CraneA0> c1,
-      crane::fn<
-          stateT<T1, typename _tcI0::template m<CraneA1>, CraneA1>(CraneA0)> c2) {
-    return stateT<T1, typename _tcI0::template m<CraneA1>, CraneA1>{
-        [=, c1 = std::move(c1), c2 = std::move(c2)](const T1 &s) {
-          return _tcI0::template bind<std::pair<CraneA0, T1>,
-                                      std::pair<CraneA1, T1>>(
-              crane_container_cast<
-                  typename _tcI0::template m<std::pair<CraneA0, T1>>>(
-                  c1.runStateT(s)),
-              [=, c2 = c2](const std::pair<CraneA0, T1> &vs) {
-                const auto &[v, s0] = vs;
-                return crane_container_cast<
-                    typename _tcI0::template m<std::pair<CraneA1, T1>>>(
-                    c2(v).runStateT(s0));
-              });
-        }};
+  template <typename A0, typename A1>
+  static stateT<T1, typename MonadI::template m<A1>, A1>
+  bind(stateT<T1, typename MonadI::template m<A0>, A0> c1,
+       crane::fn<stateT<T1, typename MonadI::template m<A1>, A1>(A0)> c2) {
+    return stateT<T1, typename MonadI::template m<A1>, A1>{[
+        =, c1 = std::move(c1), c2 = std::move(c2)](const T1 &s) {
+      return MonadI::template bind<std::pair<A0, T1>, std::pair<A1, T1>>(
+          crane_container_cast<typename MonadI::template m<std::pair<A0, T1>>>(
+              c1.runStateT(s)),
+          [=, c2 = c2](const std::pair<A0, T1> &vs) {
+            const auto &[v, s0] = vs;
+            return crane_container_cast<
+                typename MonadI::template m<std::pair<A1, T1>>>(
+                c2(v).runStateT(s0));
+          });
+    }};
   }
 };
 

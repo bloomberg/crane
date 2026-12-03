@@ -1,43 +1,29 @@
 #pragma once
 /// @file
-/// Crane bug (Ephyra round 33, pre-existing, not minimised): an ST program
-/// of nested local fixpoints -- a non-tail one writing a reference, one
-/// whose branch holds another fixpoint and an <tt>ST\.for_each_with</tt> -- run
-/// with
-/// `eval_st`.  Expected: `t_2` is 176, as `vm_compute` gives.  Actual: the
-/// C++ computes 362.
+/// Crane bug (Ephyra round 33, pre-existing, not minimised): an ST program of
+/// nested local fixpoints -- a non-tail one writing a reference, one whose
+/// branch holds another fixpoint and an `ST.for_each_with` -- run with
+/// `eval_st`. Expected: `t_2` is 176, as `vm_compute` gives. Actual: the C++
+/// computes 362.
 
 #include "crane_fn.h"
-#include "fn.h"
 #include "lazy.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
 #include <concepts>
-#include <crane_itree.h>
 #include <cstdint>
 #include <memory>
 #include <numeric>
 #include <optional>
 #include <span>
 #include <stdexcept>
-#include <string>
-#include <string_view>
 #include <type_traits>
 #include <utility>
-#include <valarray>
 #include <variant>
 #include <vector>
 
-template <typename A> struct List;
-struct Positive;
-struct Z;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
-
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -61,25 +47,24 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -118,131 +103,109 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, A &, T1 &&>
-  T1 fold_right(F0 &&f, T1 a0) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
+  T1 fold_right(F &&f, T1 a0) const {
     const List<A> *_self = this;
 
-    // Explicit stack replaces the non-tail recursion of fold_right: _call
-    // frames are pending calls, _after frames resume a caller.
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const List<A> *_self;
     };
 
-    struct _after_fold_right_in_Cons {
-      A a1;
+    struct _after_fold_right {
+      A b;
     };
 
-    using _frame = std::variant<_call, _after_fold_right_in_Cons>;
+    using _frame = std::variant<_call, _after_fold_right>;
     T1 _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{_self});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        auto [_self] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        const List<A> *_self = _f._self;
-        auto &&_sv = *_self;
-        if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
+        if (std::holds_alternative<Nil>(_self->v())) {
           _result = a0;
         } else {
-          const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-          _stack.emplace_back(_after_fold_right_in_Cons{a1});
-          _stack.emplace_back(_call{crane_raw(a2)});
+          const auto &[b, l0] = std::get<Cons>(_self->v());
+          _stack.emplace_back(_after_fold_right{b});
+          _stack.emplace_back(_call{l0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_fold_right_in_Cons>(_popped));
+        auto [b] = std::move(std::get<_after_fold_right>(_popped));
         _stack.pop_back();
-        auto a1 = std::move(_f.a1);
-        _result = f(a1, std::move(_result));
+        _result = f(b, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
-      } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
-      }
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
-        List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
-        continue;
-      }
+    const List<A> *cur = this;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 
-  /// Concatenation of two lists
+  /// Concatenation of two lists.
   List<A> app(List<A> m) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<A>> _root{};
     std::shared_ptr<List<A>> *_write = nullptr;
-    const List<A> *_loop_self = this;
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<A>::Cons(a0, nullptr);
-        List<A> &_node =
-            (_write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<A>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
-        continue;
-      }
+    const List<A> *cur = this;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
-/// positive is a datatype representing the strictly positive integers
-/// in a binary way. Starting from 1 (represented by `xH`), one can
-/// add a new least significant digit via `xO` (digit 0) or `xI` (digit 1).
-/// Numbers in positive will also be denoted using a decimal notation;
-/// e.g. `6%positive` will abbreviate `xO (xI xH)`
+/// `positive` is a datatype representing the strictly positive integers in a
+/// binary way. Starting from 1 (represented by `xH`), one can add a new least
+/// significant digit via `xO` (digit 0) or `xI` (digit 1). Numbers in
+/// `positive` will also be denoted using a decimal notation; e.g. `6%positive`
+/// will abbreviate `xO (xI xH)`.
 struct Positive {
   // TYPES
   struct XI {
@@ -317,12 +280,11 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-/// Z is a datatype representing the integers in a binary way.
-/// An integer is either zero or a strictly positive number
-/// (coded as a positive) or a strictly negative number
-/// (whose opposite is stored as a positive value).
-/// Numbers in Z will also be denoted using a decimal notation;
-/// e.g. `(-6)%Z` will abbreviate `Zneg (xO (xI xH))`
+/// `Z` is a datatype representing the integers in a binary way. An integer is
+/// either zero or a strictly positive number (coded as a `positive`) or a
+/// strictly negative number (whose opposite is stored as a `positive` value).
+/// Numbers in `Z` will also be denoted using a decimal notation; e.g. `(-6)%Z`
+/// will abbreviate `Zneg (xO (xI xH))`.
 struct Z {
   // TYPES
   struct Z0 {};
@@ -365,54 +327,51 @@ public:
 };
 
 struct ListDef {
-  /// seq computes the sequence of @p len contiguous integers
-  /// that starts at @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
   static List<uint64_t> seq(uint64_t start, uint64_t len);
-  template <typename T1>
-  static T1 nth(uint64_t n, const List<T1> &l, T1 default0);
+  template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
 };
 
 struct Pos {
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &, T1 &> &&
-             std::is_invocable_r_v<T1, F0 &, T1 &&, T1 &&>
-  static T1 iter_op(F0 &&op, const Positive &p, T1 a) {
-    // Explicit stack replaces the non-tail recursion of iter_op: _call frames
-    // are pending calls, _after frames resume a caller.
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A &, A &> &&
+             std::is_invocable_r_v<A, F &, A &&, A &&>
+  static A iter_op(F &&op, const Positive &p, A a) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
-      T1 a;
+      A a;
       const Positive *p;
     };
 
-    struct _after_iter_op_in_XI {
-      T1 a;
+    struct _after_iter_op {
+      A a;
     };
 
-    using _frame = std::variant<_call, _after_iter_op_in_XI>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_iter_op>;
+    A _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{std::move(a), &p});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        const Positive &p = *std::get<_call>(_popped).p;
+        auto [a, _] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
-        auto a = std::move(_f.a);
-        const Positive &p = *_f.p;
-        if (std::holds_alternative<typename Positive::XI>(p.v())) {
-          const auto &[a0] = std::get<typename Positive::XI>(p.v());
-          _stack.emplace_back(_after_iter_op_in_XI{a});
-          _stack.emplace_back(_call{op(a, a), crane_raw(a0)});
-        } else if (std::holds_alternative<typename Positive::XO>(p.v())) {
-          const auto &[a0] = std::get<typename Positive::XO>(p.v());
-          _stack.emplace_back(_call{op(a, a), crane_raw(a0)});
+        if (std::holds_alternative<Positive::XI>(p.v())) {
+          const auto &[p0] = std::get<Positive::XI>(p.v());
+          _stack.emplace_back(_after_iter_op{a});
+          _stack.emplace_back(_call{op(a, a), p0.get()});
+        } else if (std::holds_alternative<Positive::XO>(p.v())) {
+          const auto &[p0] = std::get<Positive::XO>(p.v());
+          _stack.emplace_back(_call{op(a, a), p0.get()});
         } else {
           _result = std::move(a);
         }
       } else {
-        auto _f = std::move(std::get<_after_iter_op_in_XI>(_popped));
+        auto [a] = std::move(std::get<_after_iter_op>(_popped));
         _stack.pop_back();
-        _result = op(std::move(_f.a), std::move(_result));
+        _result = op(std::move(a), std::move(_result));
       }
     }
     return _result;
@@ -425,12 +384,12 @@ struct ST {
   /// Left fold of a monadic step over a list, threading an accumulator: the
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
-  template <typename T2, typename T3, typename F2>
-  static T3 for_each_with(const List<T2> &xs, const T3 &v, F2 &&f);
+  template <typename A, typename B, typename F>
+  static B for_each_with(const List<A> &xs, const B &v, F &&f);
 };
 
 struct BinInt {
-  /// From `Z` to `nat` by rounding negative numbers to 0
+  /// From `Z` to `nat` by rounding negative numbers to 0.
   static uint64_t to_nat(const Z &z);
   static Z abs(const Z &z);
 };
@@ -525,58 +484,50 @@ struct StNestedFixMismatch {
     tree tins(uint64_t n) const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tins: _call frames
-      // are pending calls, _after frames resume a caller.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
 
+      struct _after_tins {
+        uint64_t v;
+        std::shared_ptr<tree> r;
+      };
+
       struct _after_tins_in_false {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
+        std::shared_ptr<tree> l;
+        uint64_t v;
       };
 
-      struct _after_tins_in_true {
-        uint64_t a1;
-        std::shared_ptr<tree> a2;
-      };
-
-      using _frame =
-          std::variant<_call, _after_tins_in_false, _after_tins_in_true>;
+      using _frame = std::variant<_call, _after_tins, _after_tins_in_false>;
       tree _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = tree::node(tree::leaf(), n, tree::leaf());
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            if (n < a1) {
-              _stack.emplace_back(_after_tins_in_true{a1, a2});
-              _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, v, r] = std::get<Node>(_self->v());
+            if (n < v) {
+              _stack.emplace_back(_after_tins{v, r});
+              _stack.emplace_back(_call{l.get()});
             } else {
-              _stack.emplace_back(_after_tins_in_false{a0, a1});
-              _stack.emplace_back(_call{crane_raw(a2)});
+              _stack.emplace_back(_after_tins_in_false{l, v});
+              _stack.emplace_back(_call{r.get()});
             }
           }
-        } else if (std::holds_alternative<_after_tins_in_false>(_popped)) {
-          auto _f = std::move(std::get<_after_tins_in_false>(_popped));
+        } else if (std::holds_alternative<_after_tins>(_popped)) {
+          auto [v, r] = std::move(std::get<_after_tins>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          _result = tree::node(crane::shared_child(a0), a1, std::move(_result));
+          _result = tree::node(std::move(_result), v, crane::shared_child(r));
         } else {
-          auto _f = std::move(std::get<_after_tins_in_true>(_popped));
+          auto [l, v] = std::move(std::get<_after_tins_in_false>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          std::shared_ptr<tree> a2 = std::move(_f.a2);
-          _result = tree::node(std::move(_result), a1, crane::shared_child(a2));
+          _result = tree::node(crane::shared_child(l), v, std::move(_result));
         }
       }
       return _result;
@@ -585,121 +536,112 @@ struct StNestedFixMismatch {
     uint64_t tree_obs() const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_obs: _call
-      // frames are pending calls, _after frames resume a caller.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_tree_obs_in_Node {
-        uint64_t a1;
-        const tree *a2;
+      struct _after_first_tree_obs {
+        uint64_t v;
+        const tree *r;
       };
 
-      struct _after_tree_obs_in_Node_2 {
-        uint64_t a1;
-        uint64_t _tmp2;
+      struct _after_second_tree_obs {
+        uint64_t v;
+        uint64_t tree_obs_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_obs_in_Node,
-                                  _after_tree_obs_in_Node_2>;
+      using _frame =
+          std::variant<_call, _after_first_tree_obs, _after_second_tree_obs>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
+          if (std::holds_alternative<Leaf>(_self->v())) {
             _result = 1;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_obs_in_Node{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, v, r] = std::get<Node>(_self->v());
+            _stack.emplace_back(_after_first_tree_obs{v, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_tree_obs_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_obs_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_obs>(_popped)) {
+          auto [v, r_ptr] = std::move(std::get<_after_first_tree_obs>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_obs_in_Node_2{a1, _result});
-          _stack.emplace_back(_call{_f.a2});
+          const tree &r = *r_ptr;
+          _stack.emplace_back(_after_second_tree_obs{v, _result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_obs_in_Node_2>(_popped));
+          auto [v, tree_obs_result] =
+              std::move(std::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          uint64_t a1 = _f.a1;
-          auto _once1 = _f._tmp2 * UINT64_C(7) + a1 + _result * 3;
-          _result = _once1 % UINT64_C(10007);
+          auto add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
+          _result = add1 % UINT64_C(10007);
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 tree_rec(T1 f, F1 &&f0) const {
-      return this->template tree_rect<T1>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_tree_rect_in_Node {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
+      struct _after_first_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
       };
 
-      struct _after_tree_rect_in_Node_2 {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
-        T1 _tmp2;
+      struct _after_second_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
+        P tree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                  _after_tree_rect_in_Node_2>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = f;
+          if (std::holds_alternative<Leaf>(_self->v())) {
+            _result = leaf;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_rect_in_Node{a0, a1,
-                                                         crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
+            _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+          auto [t0, n, t1_ptr] =
+              std::move(std::get<_after_first_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(a0), a1, &a2,
-                                                         std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const tree &t1 = *t1_ptr;
+          _stack.emplace_back(_after_second_tree_rect{std::move(t0), n, &t1,
+                                                      std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
+              std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+          _result =
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -712,13 +654,13 @@ struct StNestedFixMismatch {
   };
 
   struct sz_nat {
-    constexpr static uint64_t sz(uint64_t n) { return n; }
+    static constexpr uint64_t sz(uint64_t n) { return n; }
   };
 
   static_assert(Sz<sz_nat, uint64_t>);
 
   struct sz_bool {
-    constexpr static uint64_t sz(bool b) {
+    static constexpr uint64_t sz(bool b) {
       if (b) {
         return 1;
       }
@@ -729,31 +671,31 @@ struct StNestedFixMismatch {
   static_assert(Sz<sz_bool, bool>);
 
   struct sz_tree {
-    static uint64_t sz(tree a0) { return a0.tree_obs(); }
+    static uint64_t sz(tree t) { return t.tree_obs(); }
   };
 
   static_assert(Sz<sz_tree, tree>);
 
-  template <typename _tcI0, typename T1>
-    requires Sz<_tcI0, T1>
+  template <typename SzI, typename T1>
+    requires Sz<SzI, T1>
   struct sz_list {
     static uint64_t sz(List<T1> l) {
       return l.template fold_left<uint64_t>(
           [=](uint64_t a, const T1 &x) {
-            auto _once1 = a + _tcI0::sz(x);
-            return _once1 % UINT64_C(10007);
+            auto add1 = a + SzI::sz(x);
+            return add1 % UINT64_C(10007);
           },
           UINT64_C(0));
     }
   };
 
-  template <typename _tcI0, typename _tcI1, typename T1, typename T2>
-    requires Sz<_tcI0, T1> && Sz<_tcI1, T2>
+  template <typename SzI, typename SzI0, typename T1, typename T2>
+    requires Sz<SzI, T1> && Sz<SzI0, T2>
   struct sz_pair {
     static uint64_t sz(std::pair<T1, T2> p) {
-      auto _once1 = _tcI0::sz(std::move(p.first)) * UINT64_C(3) +
-                    _tcI1::sz(std::move(p.second));
-      return _once1 % UINT64_C(10007);
+      auto add1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
+                  SzI0::sz(std::move(p.second));
+      return add1 % UINT64_C(10007);
     }
   };
 
@@ -781,20 +723,19 @@ struct StNestedFixMismatch {
 
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
 
-    template <typename CraneU>
-    ptree(const ptree<CraneU> &_other)
+    template <typename U>
+    ptree(const ptree<U> &_other)
         : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename ptree<CraneU>::PLeaf>(
-                    _other.v())) {
+            if (std::holds_alternative<typename ptree<U>::PLeaf>(_other.v())) {
               return PLeaf{};
             } else {
               const auto &[a0, a1, a2] =
-                  std::get<typename ptree<CraneU>::PNode>(_other.v());
+                  std::get<typename ptree<U>::PNode>(_other.v());
               return PNode{
-                  (a0 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a0))
-                      : nullptr),
+                  a0 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a0))
+                     : nullptr,
                   [&]() -> A {
-                    if constexpr (crane_convertible<A, const CraneU &>) {
+                    if constexpr (crane_convertible<A, const U &>) {
                       return crane_convert<A>(a1);
                     } else {
                       throw std::logic_error("unreachable: inactive "
@@ -802,8 +743,8 @@ struct StNestedFixMismatch {
                                              "instantiation");
                     }
                   }(),
-                  (a2 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a2))
-                      : nullptr)};
+                  a2 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a2))
+                     : nullptr};
             }
           }()) {}
 
@@ -862,226 +803,206 @@ struct StNestedFixMismatch {
     uint64_t psize() const {
       const ptree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of psize: _call frames
-      // are pending calls, _after frames resume a caller.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
 
-      struct _after_psize_in_PNode {
-        const ptree<A> *a2;
+      struct _after_first_psize {
+        const ptree<A> *r;
       };
 
-      struct _after_psize_in_PNode_2 {
-        uint64_t _tmp2;
+      struct _after_second_psize {
+        uint64_t psize_result;
       };
 
       using _frame =
-          std::variant<_call, _after_psize_in_PNode, _after_psize_in_PNode_2>;
+          std::variant<_call, _after_first_psize, _after_second_psize>;
       uint64_t _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ptree<A> *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = 0;
           } else {
-            const auto &[a0, _, a2] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
-            _stack.emplace_back(_after_psize_in_PNode{crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, _, r] = std::get<PNode>(_self->v());
+            _stack.emplace_back(_after_first_psize{r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_psize_in_PNode>(_popped)) {
-          auto _f = std::move(std::get<_after_psize_in_PNode>(_popped));
+        } else if (std::holds_alternative<_after_first_psize>(_popped)) {
+          auto [r_ptr] = std::move(std::get<_after_first_psize>(_popped));
           _stack.pop_back();
-          const ptree<A> &a2 = *_f.a2;
-          _stack.emplace_back(_after_psize_in_PNode_2{_result});
-          _stack.emplace_back(_call{_f.a2});
+          const ptree<A> &r = *r_ptr;
+          _stack.emplace_back(_after_second_psize{_result});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_psize_in_PNode_2>(_popped));
+          auto [psize_result] =
+              std::move(std::get<_after_second_psize>(_popped));
           _stack.pop_back();
-          _result = ((_f._tmp2 + _result) + 1);
+          _result = psize_result + _result + 1;
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, T1 &&, A &>
-    T1 pfold(F0 &&f, T1 acc) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, T1 &&, A &>
+    T1 pfold(F &&f, T1 acc) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of pfold: _call frames
-      // are pending calls, _after frames resume a caller.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
         T1 acc;
       };
 
-      struct _after_pfold_in_PNode {
-        A a1;
-        const ptree<A> *a2;
+      struct _after_first_pfold {
+        A x;
+        const ptree<A> *r;
       };
 
-      using _frame = std::variant<_call, _after_pfold_in_PNode>;
+      using _frame = std::variant<_call, _after_first_pfold>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self, std::move(acc)});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self, acc] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ptree<A> *_self = _f._self;
-          auto acc = std::move(_f.acc);
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = std::move(acc);
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
-            _stack.emplace_back(_after_pfold_in_PNode{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0), std::move(acc)});
+            const auto &[l, x, r] = std::get<PNode>(_self->v());
+            _stack.emplace_back(_after_first_pfold{x, r.get()});
+            _stack.emplace_back(_call{l.get(), std::move(acc)});
           }
         } else {
-          auto _f = std::move(std::get<_after_pfold_in_PNode>(_popped));
+          auto [x, r_ptr] = std::move(std::get<_after_first_pfold>(_popped));
           _stack.pop_back();
-          auto a1 = std::move(_f.a1);
-          const ptree<A> &a2 = *_f.a2;
-          _stack.emplace_back(_call{_f.a2, f(std::move(_result), a1)});
+          const ptree<A> &r = *r_ptr;
+          _stack.emplace_back(_call{r_ptr, f(std::move(_result), x)});
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, A &>
-    ptree<T1> pmap(F0 &&f) const {
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, A &>
+    ptree<T1> pmap(F &&f) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of pmap: _call frames
-      // are pending calls, _after frames resume a caller.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
 
-      struct _after_pmap_in_PNode {
-        A a1;
-        const ptree<A> *a2;
+      struct _after_first_pmap {
+        A x;
+        const ptree<A> *r;
       };
 
-      struct _after_pmap_in_PNode_2 {
-        A a1;
-        ptree<T1> _tmp2;
+      struct _after_second_pmap {
+        A x;
+        ptree<T1> pmap_result;
       };
 
-      using _frame =
-          std::variant<_call, _after_pmap_in_PNode, _after_pmap_in_PNode_2>;
+      using _frame = std::variant<_call, _after_first_pmap, _after_second_pmap>;
       ptree<T1> _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ptree<A> *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
+          if (std::holds_alternative<PLeaf>(_self->v())) {
             _result = ptree<T1>::pleaf();
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
-            _stack.emplace_back(_after_pmap_in_PNode{a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[l, x, r] = std::get<PNode>(_self->v());
+            _stack.emplace_back(_after_first_pmap{x, r.get()});
+            _stack.emplace_back(_call{l.get()});
           }
-        } else if (std::holds_alternative<_after_pmap_in_PNode>(_popped)) {
-          auto _f = std::move(std::get<_after_pmap_in_PNode>(_popped));
+        } else if (std::holds_alternative<_after_first_pmap>(_popped)) {
+          auto [x, r_ptr] = std::move(std::get<_after_first_pmap>(_popped));
           _stack.pop_back();
-          auto a1 = std::move(_f.a1);
-          const ptree<A> &a2 = *_f.a2;
+          const ptree<A> &r = *r_ptr;
           _stack.emplace_back(
-              _after_pmap_in_PNode_2{std::move(a1), std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+              _after_second_pmap{std::move(x), std::move(_result)});
+          _stack.emplace_back(_call{r_ptr});
         } else {
-          auto _f = std::move(std::get<_after_pmap_in_PNode_2>(_popped));
+          auto [x, pmap_result] =
+              std::move(std::get<_after_second_pmap>(_popped));
           _stack.pop_back();
-          auto a1 = std::move(_f.a1);
-          _result =
-              ptree<T1>::pnode(std::move(_f._tmp2), f(a1), std::move(_result));
+          _result = ptree<T1>::pnode(std::move(pmap_result), f(x),
+                                     std::move(_result));
         }
       }
       return _result;
     }
 
-    template <typename T1, typename F1> T1 ptree_rec(T1 f, F1 &&f0) const {
-      return this->template ptree_rect<T1>(std::move(f), f0);
+    template <typename T1, typename F> T1 ptree_rec(T1 pLeaf, F &&pNode) const {
+      return this->template ptree_rect<T1>(std::move(pLeaf), pNode);
     }
 
-    template <typename T1, typename F1> T1 ptree_rect(T1 f, F1 &&f0) const {
+    template <typename T1, typename F>
+    T1 ptree_rect(T1 pLeaf, F &&pNode) const {
       const ptree<A> *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of ptree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const ptree<A> *_self;
       };
 
-      struct _after_ptree_rect_in_PNode {
-        std::shared_ptr<ptree<A>> a0;
-        A a1;
-        const ptree<A> *a2;
+      struct _after_first_ptree_rect {
+        std::shared_ptr<ptree<A>> p0;
+        A a;
+        const ptree<A> *p1;
       };
 
-      struct _after_ptree_rect_in_PNode_2 {
-        std::shared_ptr<ptree<A>> a0;
-        A a1;
-        const ptree<A> *a2;
-        T1 _tmp2;
+      struct _after_second_ptree_rect {
+        std::shared_ptr<ptree<A>> p0;
+        A a;
+        const ptree<A> *p1;
+        T1 ptree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_ptree_rect_in_PNode,
-                                  _after_ptree_rect_in_PNode_2>;
+      using _frame = std::variant<_call, _after_first_ptree_rect,
+                                  _after_second_ptree_rect>;
       T1 _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const ptree<A> *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename ptree<A>::PLeaf>(_sv.v())) {
-            _result = f;
+          if (std::holds_alternative<PLeaf>(_self->v())) {
+            _result = pLeaf;
           } else {
-            const auto &[a0, a1, a2] =
-                std::get<typename ptree<A>::PNode>(_sv.v());
-            _stack.emplace_back(
-                _after_ptree_rect_in_PNode{a0, a1, crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[p0, a, p1] = std::get<PNode>(_self->v());
+            _stack.emplace_back(_after_first_ptree_rect{p0, a, p1.get()});
+            _stack.emplace_back(_call{p0.get()});
           }
-        } else if (std::holds_alternative<_after_ptree_rect_in_PNode>(_popped)) {
-          auto _f = std::move(std::get<_after_ptree_rect_in_PNode>(_popped));
+        } else if (std::holds_alternative<_after_first_ptree_rect>(_popped)) {
+          auto [p0, a, p1_ptr] =
+              std::move(std::get<_after_first_ptree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ptree<A>> a0 = std::move(_f.a0);
-          auto a1 = std::move(_f.a1);
-          const ptree<A> &a2 = *_f.a2;
-          _stack.emplace_back(_after_ptree_rect_in_PNode_2{
-              std::move(a0), std::move(a1), &a2, std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const ptree<A> &p1 = *p1_ptr;
+          _stack.emplace_back(_after_second_ptree_rect{
+              std::move(p0), std::move(a), &p1, std::move(_result)});
+          _stack.emplace_back(_call{p1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_ptree_rect_in_PNode_2>(_popped));
+          const ptree<A> &p1 = *std::get<_after_second_ptree_rect>(_popped).p1;
+          auto [p0, a, _, ptree_rect_result] =
+              std::move(std::get<_after_second_ptree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<ptree<A>> a0 = std::move(_f.a0);
-          auto a1 = std::move(_f.a1);
-          const ptree<A> &a2 = *_f.a2;
-          _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+          _result = pNode(*p0, std::move(ptree_rect_result), a, p1,
+                          std::move(_result));
         }
       }
       return _result;
@@ -1090,9 +1011,9 @@ struct StNestedFixMismatch {
 
   struct stream {
     // TYPES
-    template <typename CraneS0 = stream> struct SCons_ {
+    template <typename S0 = stream> struct SCons_ {
       uint64_t a0;
-      CraneS0 a1;
+      S0 a1;
     };
 
     using SCons = SCons_<>;
@@ -1136,17 +1057,17 @@ struct StNestedFixMismatch {
   static uint64_t shd(const stream &s);
 
   struct mon_nat {
-    constexpr static uint64_t munit() { return 0; }
+    static constexpr uint64_t munit() { return 0; }
 
-    constexpr static uint64_t mop(uint64_t a0, uint64_t a1) { return a0 + a1; }
+    static constexpr uint64_t mop(uint64_t n, uint64_t m) { return n + m; }
   };
 
   static_assert(Mon<mon_nat, uint64_t>);
 
   struct mon_bool {
-    constexpr static bool munit() { return false; }
+    static constexpr bool munit() { return false; }
 
-    constexpr static bool mop(bool a0, bool a1) { return (a0 || a1); }
+    static constexpr bool mop(bool b1, bool b2) { return b1 || b2; }
   };
 
   static_assert(Mon<mon_bool, bool>);
@@ -1159,36 +1080,35 @@ struct StNestedFixMismatch {
     }
   };
 
-  template <typename _tcI0, typename _tcI1, typename T1, typename T2>
-    requires Mon<_tcI0, T1> && Mon<_tcI1, T2>
+  template <typename MonI, typename MonI0, typename T1, typename T2>
+    requires Mon<MonI, T1> && Mon<MonI0, T2>
   struct mon_pair {
     static std::pair<T1, T2> munit() {
-      return std::make_pair(_tcI0::munit(), _tcI1::munit());
+      return std::make_pair(MonI::munit(), MonI0::munit());
     }
 
     static std::pair<T1, T2> mop(std::pair<T1, T2> p, std::pair<T1, T2> q) {
       return std::make_pair(
-          _tcI0::mop(std::move(p.first), std::move(q.first)),
-          _tcI1::mop(std::move(p.second), std::move(q.second)));
+          MonI::mop(std::move(p.first), std::move(q.first)),
+          MonI0::mop(std::move(p.second), std::move(q.second)));
     }
   };
 
-  /// @tparam _tcI0 instance of class Mon
-  template <typename _tcI0, typename T1>
-    requires Mon<_tcI0, T1>
-  static T1 mconcat(const List<T1> &l) {
-    return l.template fold_right<T1>(_tcI0::mop, _tcI0::munit());
+  template <typename MonI, typename A>
+    requires Mon<MonI, A>
+  static A mconcat(const List<A> &l) {
+    return l.template fold_right<A>(MonI::mop, MonI::munit());
   }
 
-  template <typename a> using st = crane::fn<std::pair<a, uint64_t>(uint64_t)>;
+  template <typename A> using st = crane::fn<std::pair<A, uint64_t>(uint64_t)>;
 
-  template <typename T1> static st<T1> sret(T1 a) {
+  template <typename A> static st<A> sret(A a) {
     return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 
-  template <typename T1, typename T2>
-  static st<T2> sbind(std::type_identity_t<st<T1>> m,
-                      std::type_identity_t<crane::fn<st<T2>(T1)>> f) {
+  template <typename A, typename B>
+  static st<B> sbind(std::type_identity_t<st<A>> m,
+                     std::type_identity_t<crane::fn<st<B>(A)>> f) {
     return [=, f = std::move(f), m = std::move(m)](uint64_t s) {
       auto [a, s_] = m(s);
       return crane::apply2(f, std::move(a), s_);
@@ -1240,8 +1160,8 @@ struct StNestedFixMismatch {
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             auto _lp = _alt->a1.get();
-            while (std::holds_alternative<typename List<rose>::Cons>(_lp->v())) {
-              auto &_lc = std::get<typename List<rose>::Cons>(_lp->v_mut());
+            while (std::holds_alternative<List<rose>::Cons>(_lp->v())) {
+              auto &_lc = std::get<List<rose>::Cons>(_lp->v_mut());
               _stack.push_back(std::make_shared<rose>(std::move(_lc.a)));
               if (_lc.l && _lc.l.use_count() == 1) {
                 std::atomic_thread_fence(std::memory_order_acquire);
@@ -1275,46 +1195,44 @@ struct StNestedFixMismatch {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename F0>
-      requires std::is_invocable_r_v<uint64_t, F0 &, const uint64_t &>
-    rose rose_map(F0 &&f) const {
-      const auto &[a0, a1] = std::get<typename rose::RNode>(this->v());
-      const List<rose> &a1_value = *a1;
-      return rose::rnode(f(a0),
-                         a1_value.template map<rose>(
+    template <typename F>
+      requires std::is_invocable_r_v<uint64_t, F &, const uint64_t &>
+    rose rose_map(F &&f) const {
+      const auto &[n, ks] = std::get<RNode>(this->v());
+      return rose::rnode(f(n),
+                         ks->template map<rose>(
                              [=](rose _x0) -> rose {
                                return _x0.rose_map(f);
                              }));
     }
 
     uint64_t rose_size() const {
-      const auto &[_, a1] = std::get<typename rose::RNode>(this->v());
-      const List<rose> &a1_value = *a1;
-      return (a1_value.template fold_right<uint64_t>(
-                  [](const rose &k, uint64_t a) { return k.rose_size() + a; },
-                  UINT64_C(0)) +
-              1);
+      const auto &[_, ks] = std::get<RNode>(this->v());
+      return ks->template fold_right<uint64_t>(
+          [](const rose &k, uint64_t a) { return k.rose_size() + a; },
+          UINT64_C(0)) +
+             1;
     }
 
     uint64_t rose_obs() const {
-      const auto &[a0, a1] = std::get<typename rose::RNode>(this->v());
-      const List<rose> &a1_value = *a1;
-      auto _once2 = a0 + a1_value.template fold_left<uint64_t>(
-                             [](uint64_t a, const rose &k) {
-                               auto _once1 = a * 3 + k.rose_obs();
-                               return _once1 % UINT64_C(10007);
-                             },
-                             UINT64_C(1));
-      return _once2 % UINT64_C(10007);
+      const auto &[n, ks] = std::get<RNode>(this->v());
+      auto add2 =
+          n + ks->template fold_left<uint64_t>(
+                  [](uint64_t a, const rose &k) {
+                    auto add1 = a * 3 + k.rose_obs();
+                    return add1 % UINT64_C(10007);
+                  },
+                  UINT64_C(1));
+      return add2 % UINT64_C(10007);
     }
 
-    template <typename T1, typename F0> T1 rose_rec(F0 &&f) const {
-      return this->template rose_rect<T1>(f);
+    template <typename P, typename F> P rose_rec(F &&rNode) const {
+      return this->template rose_rect<P>(rNode);
     }
 
-    template <typename T1, typename F0> T1 rose_rect(F0 &&f) const {
-      const auto &[a0, a1] = std::get<typename rose::RNode>(this->v());
-      return f(a0, *a1);
+    template <typename P, typename F> P rose_rect(F &&rNode) const {
+      const auto &[n, l] = std::get<RNode>(this->v());
+      return rNode(n, *l);
     }
   };
 
@@ -1372,15 +1290,15 @@ struct StNestedFixMismatch {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<mterm>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<mlist>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename mlist::MCons>(&_pv)) {
+              if (auto *_alt = std::get_if<mlist::MCons>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -1454,15 +1372,15 @@ struct StNestedFixMismatch {
         auto _cur = std::move(_stack.back());
         _stack.pop_back();
         if (auto *_sp = crane::any_cast<std::shared_ptr<mlist>>(&_cur)) {
-          if (*_sp && (*_sp).use_count() == 1) {
+          if (*_sp && _sp->use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
             _drain_self((*_sp)->v_mut());
           }
         } else {
           if (auto *_sp = crane::any_cast<std::shared_ptr<mterm>>(&_cur)) {
-            if (*_sp && (*_sp).use_count() == 1) {
+            if (*_sp && _sp->use_count() == 1) {
               auto &_pv = (*_sp)->v_mut();
-              if (auto *_alt = std::get_if<typename mterm::MAdd>(&_pv)) {
+              if (auto *_alt = std::get_if<mterm::MAdd>(&_pv)) {
                 if (_alt->a0 && _alt->a0.use_count() == 1) {
                   _stack.push_back(std::move(_alt->a0));
                 }
@@ -1487,98 +1405,90 @@ struct StNestedFixMismatch {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 mterm_rect(F0 &&f, F1 &&f0, const mterm &m) {
-    // Explicit stack replaces the non-tail recursion of mterm_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P mterm_rect(F &&mLit, G &&mAdd, const mterm &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mterm *m;
     };
 
-    struct _after_mterm_rect_in_MAdd {
-      std::shared_ptr<mterm> a0;
-      std::shared_ptr<mlist> a1;
+    struct _after_mterm_rect {
+      std::shared_ptr<mterm> m0;
+      std::shared_ptr<mlist> m1;
     };
 
-    using _frame = std::variant<_call, _after_mterm_rect_in_MAdd>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_mterm_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        const mterm &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const mterm &m = *_f.m;
-        if (std::holds_alternative<typename mterm::MLit>(m.v())) {
-          const auto &[a0] = std::get<typename mterm::MLit>(m.v());
-          _result = f(a0);
+        if (std::holds_alternative<mterm::MLit>(m.v())) {
+          const auto &[n] = std::get<mterm::MLit>(m.v());
+          _result = mLit(n);
         } else {
-          const auto &[a0, a1] = std::get<typename mterm::MAdd>(m.v());
-          _stack.emplace_back(_after_mterm_rect_in_MAdd{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a0)});
+          const auto &[m0, m1] = std::get<mterm::MAdd>(m.v());
+          _stack.emplace_back(_after_mterm_rect{m0, m1});
+          _stack.emplace_back(_call{m0.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_mterm_rect_in_MAdd>(_popped));
+        auto [m0, m1] = std::move(std::get<_after_mterm_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<mterm> a0 = std::move(_f.a0);
-        std::shared_ptr<mlist> a1 = std::move(_f.a1);
-        _result = f0(*a0, std::move(_result), *a1);
+        _result = mAdd(*m0, std::move(_result), *m1);
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 mterm_rec(F0 &&f, F1 &&f0, const mterm &m) {
-    return mterm_rect<T1>(f, f0, m);
+  template <typename P, typename F, typename G>
+  static P mterm_rec(F &&mLit, G &&mAdd, const mterm &m) {
+    return mterm_rect<P>(mLit, mAdd, m);
   }
 
-  template <typename T1, typename F1>
-  static T1 mlist_rect(T1 f, F1 &&f0, const mlist &m) {
-    // Explicit stack replaces the non-tail recursion of mlist_rect: _call
-    // frames are pending calls, _after frames resume a caller.
+  template <typename P, typename F>
+  static P mlist_rect(P mNil, F &&mCons, const mlist &m) {
+    // _stack holds the calls still to run and the work left after each.
     struct _call {
       const mlist *m;
     };
 
-    struct _after_mlist_rect_in_MCons {
-      std::shared_ptr<mterm> a0;
-      std::shared_ptr<mlist> a1;
+    struct _after_mlist_rect {
+      std::shared_ptr<mterm> m0;
+      std::shared_ptr<mlist> m1;
     };
 
-    using _frame = std::variant<_call, _after_mlist_rect_in_MCons>;
-    T1 _result{};
+    using _frame = std::variant<_call, _after_mlist_rect>;
+    P _result{};
     crane::small_vector<_frame> _stack;
     _stack.emplace_back(_call{&m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
-        auto _f = std::move(std::get<_call>(_popped));
+        const mlist &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
-        const mlist &m = *_f.m;
-        if (std::holds_alternative<typename mlist::MNil>(m.v())) {
-          _result = f;
+        if (std::holds_alternative<mlist::MNil>(m.v())) {
+          _result = mNil;
         } else {
-          const auto &[a0, a1] = std::get<typename mlist::MCons>(m.v());
-          _stack.emplace_back(_after_mlist_rect_in_MCons{a0, a1});
-          _stack.emplace_back(_call{crane_raw(a1)});
+          const auto &[m0, m1] = std::get<mlist::MCons>(m.v());
+          _stack.emplace_back(_after_mlist_rect{m0, m1});
+          _stack.emplace_back(_call{m1.get()});
         }
       } else {
-        auto _f = std::move(std::get<_after_mlist_rect_in_MCons>(_popped));
+        auto [m0, m1] = std::move(std::get<_after_mlist_rect>(_popped));
         _stack.pop_back();
-        std::shared_ptr<mterm> a0 = std::move(_f.a0);
-        std::shared_ptr<mlist> a1 = std::move(_f.a1);
-        _result = f0(*a0, *a1, std::move(_result));
+        _result = mCons(*m0, *m1, std::move(_result));
       }
     }
     return _result;
   }
 
-  template <typename T1, typename F1>
-  static T1 mlist_rec(T1 f, F1 &&f0, const mlist &m) {
-    return mlist_rect<T1>(std::move(f), f0, m);
+  template <typename P, typename F>
+  static P mlist_rec(P mNil, F &&mCons, const mlist &m) {
+    return mlist_rect<P>(std::move(mNil), mCons, m);
   }
 
   static uint64_t mt_obs(const mterm &t);
@@ -1596,31 +1506,30 @@ struct StNestedFixMismatch {
 
   static uint64_t r7_obs(const big7 &r);
 
-  template <typename T1> static T1 pick(bool b, T1 x, T1 y) {
+  template <typename A> static A pick(bool b, A x, A y) {
     if (b) {
       return x;
     }
     return y;
   }
 
-  template <typename T1> static T1 hd_or(T1 d, const List<T1> &l) {
-    if (std::holds_alternative<typename List<T1>::Nil>(l.v())) {
+  template <typename A> static A hd_or(A d, const List<A> &l) {
+    if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return d;
-    } else {
-      const auto &[a0, _] = std::get<typename List<T1>::Cons>(l.v());
-      return a0;
     }
+    const auto &[x, _] = std::get<typename List<A>::Cons>(l.v());
+    return x;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1> &&
-             std::is_invocable_r_v<T1, F0 &, const T1 &>
-  static T1 twice(F0 &&f, const T1 &x) {
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<A, F &, A> &&
+             std::is_invocable_r_v<A, F &, const A &>
+  static A twice(F &&f, const A &x) {
     return f(f(x));
   }
 
-  template <typename T1> static T1 nth_or(const List<T1> &l, uint64_t n, T1 d) {
-    return ListDef::template nth<T1>(n, l, std::move(d));
+  template <typename A> static A nth_or(const List<A> &l, uint64_t n, A d) {
+    return ListDef::nth<A>(n, l, std::move(d));
   }
 
   enum class Wit { MKWIT };
@@ -1630,45 +1539,31 @@ struct StNestedFixMismatch {
   static inline const uint64_t t_2 = st_2();
 };
 
-template <typename T1>
-T1 ListDef::nth(uint64_t n, const List<T1> &l, T1 default0) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  const List<T1> *_loop_l = &l;
-  while (true) {
-    if (n <= 0) {
-      if (std::holds_alternative<typename List<T1>::Nil>(_loop_l->v())) {
-        return default0;
-      } else {
-        const auto &[a0, _] = std::get<typename List<T1>::Cons>(_loop_l->v());
-        return a0;
-      }
-    } else {
-      uint64_t m = n - 1;
-      if (std::holds_alternative<typename List<T1>::Nil>(_loop_l->v())) {
-        return default0;
-      } else {
-        const auto &[_, a10] = std::get<typename List<T1>::Cons>(_loop_l->v());
-        _loop_l = crane_raw(a10);
-        n = m;
-      }
+template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
+  const List<A> *cur_l = &l;
+  while (n != 0) {
+    if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
+      return default_;
     }
+    const auto &[_, l_] = std::get<typename List<A>::Cons>(cur_l->v());
+    cur_l = l_.get();
+    --n;
   }
+  if (std::holds_alternative<typename List<A>::Nil>(cur_l->v())) {
+    return default_;
+  }
+  const auto &[x, _] = std::get<typename List<A>::Cons>(cur_l->v());
+  return x;
 }
 
-template <typename T2, typename T3, typename F2>
-T3 ST::for_each_with(const List<T2> &xs, const T3 &v, F2 &&f) {
-  // Loop replaces the tail recursion: each recursive call updates the loop
-  // variables.
-  T3 _loop_v = v;
-  const List<T2> *_loop_xs = &xs;
-  while (true) {
-    if (std::holds_alternative<typename List<T2>::Nil>(_loop_xs->v())) {
-      return _loop_v;
-    } else {
-      const auto &[a0, a1] = std::get<typename List<T2>::Cons>(_loop_xs->v());
-      _loop_v = f(_loop_v, a0);
-      _loop_xs = crane_raw(a1);
-    }
+template <typename A, typename B, typename F>
+B ST::for_each_with(const List<A> &xs, const B &v, F &&f) {
+  B cur_v = v;
+  const List<A> *cur_xs = &xs;
+  while (const auto *c = std::get_if<typename List<A>::Cons>(&cur_xs->v())) {
+    const auto &[h, t] = *c;
+    cur_v = f(cur_v, h);
+    cur_xs = t.get();
   }
+  return cur_v;
 }

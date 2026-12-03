@@ -7,14 +7,9 @@
 #include <utility>
 #include <variant>
 
-struct Nat;
-enum class Comparison;
-struct Zed;
-
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -112,9 +107,8 @@ public:
   const variant_t &v() const { return v_; }
 
   /// This file's name begins with the inductive's, which is what makes its
-  /// top-level functions candidates to become methods of `zed`'s struct.  The
-  /// body names <tt>Zed\.norm</tt>, which lives in `Arith`'s struct -- emitted
-  /// after
+  /// top-level functions candidates to become methods of `zed`'s struct. The
+  /// body names `Zed.norm`, which lives in `Arith`'s struct -- emitted after
   /// every global-scope type, and unable to move in front of `zed`.
   bool le_dec(const Zed &y) const;
   Comparison raw_cmp(const Zed &y) const;
@@ -126,8 +120,8 @@ struct Arith {
   static Zed roundtrip(Zed x);
 };
 
-bool le(const Zed &x0_, const Zed &x1_);
-Zed round(Zed x0_);
+bool le(const Zed &x, const Zed &y);
+Zed round(Zed x);
 
 inline bool Zed::le_dec(const Zed &y) const {
   switch (Arith::norm(this->raw_cmp(y))) {
@@ -141,21 +135,21 @@ inline bool Zed::le_dec(const Zed &y) const {
 }
 
 inline Comparison Zed::raw_cmp(const Zed &y) const {
-  if (std::holds_alternative<typename Zed::Zp>(this->v())) {
-    const auto &[a0] = std::get<typename Zed::Zp>(this->v());
-    if (std::holds_alternative<typename Zed::Zp>(y.v())) {
-      const auto &[a00] = std::get<typename Zed::Zp>(y.v());
-      return PeanoNat::compare(a0, a00);
-    } else {
+  if (std::holds_alternative<Zed::Zp>(this->v())) {
+    const auto &[a] = std::get<Zed::Zp>(this->v());
+    if (std::holds_alternative<Zed::Zn>(y.v())) {
       return Comparison::GT;
+    } else {
+      const auto &[b] = std::get<Zed::Zp>(y.v());
+      return PeanoNat::compare(a, b);
     }
   } else {
-    const auto &[a0] = std::get<typename Zed::Zn>(this->v());
-    if (std::holds_alternative<typename Zed::Zp>(y.v())) {
+    const auto &[a] = std::get<Zed::Zn>(this->v());
+    if (std::holds_alternative<Zed::Zp>(y.v())) {
       return Comparison::LT;
     } else {
-      const auto &[a00] = std::get<typename Zed::Zn>(y.v());
-      return PeanoNat::compare(a00, a0);
+      const auto &[b] = std::get<Zed::Zn>(y.v());
+      return PeanoNat::compare(b, a);
     }
   }
 }

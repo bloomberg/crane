@@ -3,36 +3,33 @@
 /// A natural transformation's codomain is a type constructor the caller
 /// chooses, and nothing in the call's arguments names it.
 ///
-/// `case_` takes `f : E ~> M` and `g : F ~> M` and produces `E +' F ~> M`.
-/// `M` becomes a template template parameter, and it occurs only in the
-/// return type -- never in a value parameter -- so a call site can neither
-/// supply it nor have it deduced.  What does pin it is the handler: `f` is a
-/// polymorphic function object, so `std::invoke_result_t<F0 &, T1<T4> &>` is
-/// `M X` at this very instantiation, and the parameter is dropped:
+/// `case_` takes `f : E ~> M` and `g : F ~> M` and produces `E +' F ~> M`. `M`
+/// becomes a template template parameter, and it occurs only in the return type
+/// -- never in a value parameter -- so a call site can neither supply it nor
+/// have it deduced. What does pin it is the handler: `f` is a polymorphic
+/// function object, so `std::invoke_result_t<F0 &, T1<T4> &>` is `M X` at this
+/// very instantiation, and the parameter is dropped:
 ///
 /// template \<template \<typename\> class T1, template \<typename\> class T2,
-/// typename T4, typename F0, typename F1\>
-/// static std::invoke_result_t\<F0 \&, T1\<T4\> \&\>
-/// case_(F0 \&\&f, F1 \&\&g, const Sum1\<T1, T2, T4\> \&ab);
+/// typename T4, typename F0, typename F1\> static std::invoke_result_t\<F0 \&,
+/// T1\<T4\> \&\> case_(F0 \&\&f, F1 \&\&g, const Sum1\<T1, T2, T4\> \&ab);
 ///
-/// The handlers are the other half of the same story.  Each is rank-2 -- a
-/// `forall X` extraction hands over as `Tunknown` -- and is emitted as a
-/// lambda with a template parameter of its own, so the erased position is a
-/// type the call deduces rather than a `std::any` the body has to guess:
+/// The handlers are the other half of the same story. Each is rank-2 -- a
+/// `forall X` extraction hands over as `Tunknown` -- and is emitted as a lambda
+/// with a template parameter of its own, so the erased position is a type the
+/// call deduces rather than a `std::any` the body has to guess:
 ///
 /// []\<typename _X\>(const ReqA\<_X\> \&e) { ... }
 ///
 /// The `requires` clauses go with the template template parameter they were
-/// written in terms of: <tt>std::is_invocable_r_v\<T3\<std::any\>, F0 \&,
-/// \.\.\.\></tt> is
-/// not a weaker statement of the handler's type but a false one, since the
-/// body applies `f` at the function's own `X`.
+/// written in terms of: `std::is_invocable_r_v<T3<std::any>, F0 &, ...>` is not
+/// a weaker statement of the handler's type but a false one, since the body
+/// applies `f` at the function's own `X`.
 ///
 /// Reduced from Vellvm, where ITree's `case_` and `Handler` combinators are
 /// used at six call sites that all failed this way.
 
 #include "crane_fn.h"
-#include "obj.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -51,10 +48,9 @@ struct UndeducibleTtReturn {
   use(const Sum1<ReqA<crane::obj>, ReqB<crane::obj>, Nat> &ab);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -136,16 +132,15 @@ public:
 
   explicit Sum1(Inr1 _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU0, typename CraneU1, typename CraneU2>
-  Sum1(const Sum1<CraneU0, CraneU1, CraneU2> &_other)
+  template <typename U0, typename U1, typename U2>
+  Sum1(const Sum1<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename Sum1<CraneU0, CraneU1, CraneU2>::Inl1>(_other.v())) {
+          if (std::holds_alternative<typename Sum1<U0, U1, U2>::Inl1>(
+                  _other.v())) {
             const auto &[e] =
-                std::get<typename Sum1<CraneU0, CraneU1, CraneU2>::Inl1>(
-                    _other.v());
+                std::get<typename Sum1<U0, U1, U2>::Inl1>(_other.v());
             return Inl1{[&]() -> E {
-              if constexpr (crane_convertible<E, const CraneU0 &>) {
+              if constexpr (crane_convertible<E, const U0 &>) {
                 return crane_convert<E>(e);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -154,10 +149,9 @@ public:
             }()};
           } else {
             const auto &[f] =
-                std::get<typename Sum1<CraneU0, CraneU1, CraneU2>::Inr1>(
-                    _other.v());
+                std::get<typename Sum1<U0, U1, U2>::Inr1>(_other.v());
             return Inr1{[&]() -> F {
-              if constexpr (crane_convertible<F, const CraneU1 &>) {
+              if constexpr (crane_convertible<F, const U1 &>) {
                 return crane_convert<F>(f);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -183,10 +177,10 @@ public:
 };
 
 struct Handler {
-  template <typename T1, typename T2, typename T4, typename F0, typename F1>
-  static std::invoke_result_t<F0 &, std::type_identity<T4>,
-                              crane::rebind_t<T1, T4> &>
-  case_(F0 &&f, F1 &&g, const Sum1<T1, T2, T4> &ab);
+  template <typename E, typename F, typename X, typename G, typename H>
+  static std::invoke_result_t<G &, std::type_identity<X>,
+                              crane::rebind_t<E, X> &>
+  case_(G &&f, H &&g, const Sum1<E, F, X> &ab);
 };
 
 template <typename X> struct ReqA {
@@ -196,10 +190,10 @@ template <typename X> struct ReqA {
   // ACCESSORS
   ReqA<X> clone() const { return {x}; }
 
-  template <typename CraneU> operator ReqA<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const X &>) {
-        return crane_convert<CraneU>(x);
+  template <typename U> operator ReqA<U>() const {
+    return {[&]() -> U {
+      if constexpr (crane_convertible<U, const X &>) {
+        return crane_convert<U>(x);
       } else {
         throw std::logic_error("unreachable: inactive constructor field at "
                                "this instantiation");
@@ -218,10 +212,10 @@ template <typename X> struct ReqB {
   // ACCESSORS
   ReqB<X> clone() const { return {x}; }
 
-  template <typename CraneU> operator ReqB<CraneU>() const {
-    return {[&]() -> CraneU {
-      if constexpr (crane_convertible<CraneU, const X &>) {
-        return crane_convert<CraneU>(x);
+  template <typename U> operator ReqB<U>() const {
+    return {[&]() -> U {
+      if constexpr (crane_convertible<U, const X &>) {
+        return crane_convert<U>(x);
       } else {
         throw std::logic_error("unreachable: inactive constructor field at "
                                "this instantiation");
@@ -233,14 +227,14 @@ template <typename X> struct ReqB {
   static ReqB<X> mkb(X x) { return {std::move(x)}; }
 };
 
-template <typename T1, typename T2, typename T4, typename F0, typename F1>
-std::invoke_result_t<F0 &, std::type_identity<T4>, crane::rebind_t<T1, T4> &>
-Handler::case_(F0 &&f, F1 &&g, const Sum1<T1, T2, T4> &ab) {
-  if (std::holds_alternative<typename Sum1<T1, T2, T4>::Inl1>(ab.v())) {
-    const auto &[e0] = std::get<typename Sum1<T1, T2, T4>::Inl1>(ab.v());
-    return f(std::type_identity<T4>{}, e0);
+template <typename E, typename F, typename X, typename G, typename H>
+std::invoke_result_t<G &, std::type_identity<X>, crane::rebind_t<E, X> &>
+Handler::case_(G &&f, H &&g, const Sum1<E, F, X> &ab) {
+  if (std::holds_alternative<typename Sum1<E, F, X>::Inl1>(ab.v())) {
+    const auto &[e] = std::get<typename Sum1<E, F, X>::Inl1>(ab.v());
+    return f(std::type_identity<X>{}, e);
   } else {
-    const auto &[f0] = std::get<typename Sum1<T1, T2, T4>::Inr1>(ab.v());
-    return g(std::type_identity<T4>{}, f0);
+    const auto &[b] = std::get<typename Sum1<E, F, X>::Inr1>(ab.v());
+    return g(std::type_identity<X>{}, b);
   }
 }

@@ -13,23 +13,30 @@ ComprehensivePatterns::with_magic(const ComprehensivePatterns::S &s) {
   return std::make_pair(s, s.s_a);
 }
 
-std::pair<std::pair<std::pair<std::pair<
-    std::pair<std::pair<ComprehensivePatterns::L5, ComprehensivePatterns::L4>,
-              ComprehensivePatterns::L3>,
-    ComprehensivePatterns::L2>,
-                              ComprehensivePatterns::L1>,
-                    ComprehensivePatterns::S>,
-          uint64_t>
+std::pair<
+    std::pair<
+        std::pair<
+            std::pair<
+                std::pair<std::pair<ComprehensivePatterns::L5,
+                                    ComprehensivePatterns::L4>,
+                          ComprehensivePatterns::L3>,
+                ComprehensivePatterns::L2>,
+            ComprehensivePatterns::L1>,
+        ComprehensivePatterns::S>,
+    uint64_t>
 ComprehensivePatterns::deep_nest(const ComprehensivePatterns::L5 &l5) {
   const ComprehensivePatterns::L4 &l4 = l5.l5_l4;
   const ComprehensivePatterns::L3 &l3 = l4.l4_l3;
   const ComprehensivePatterns::L2 &l2 = l3.l3_l2;
   const ComprehensivePatterns::L1 &l1 = l2.l2_l1;
   const ComprehensivePatterns::S &s = l1.l1_s;
-  return std::make_pair(std::make_pair(std::make_pair(
-      std::make_pair(std::make_pair(std::make_pair(l5, l4), l3), l2), l1),
-                                       s),
-                        s.s_a);
+  return std::make_pair(
+      std::make_pair(
+          std::make_pair(
+              std::make_pair(std::make_pair(std::make_pair(l5, l4), l3), l2),
+              l1),
+          s),
+      s.s_a);
 }
 
 std::pair<std::pair<std::pair<ComprehensivePatterns::S, uint64_t>, uint64_t>,
@@ -97,32 +104,25 @@ ComprehensivePatterns::make_list(uint64_t n,
   std::optional<List<std::pair<ComprehensivePatterns::S, uint64_t>>> _root{};
   std::shared_ptr<List<std::pair<ComprehensivePatterns::S, uint64_t>>> *_write =
       nullptr;
-  while (true) {
-    if (n <= 0) {
-      auto _value = List<std::pair<ComprehensivePatterns::S, uint64_t>>::nil();
-      (_write ? *(*_write = std::make_shared<
-                      List<std::pair<ComprehensivePatterns::S, uint64_t>>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t m = n - 1;
-    auto _cell =
-        typename List<std::pair<ComprehensivePatterns::S, uint64_t>>::Cons(
-            std::make_pair(s, s.s_a), nullptr);
+  while (n != 0) {
+    auto _cell = List<std::pair<ComprehensivePatterns::S, uint64_t>>::Cons(
+        std::make_pair(s, s.s_a), nullptr);
     List<std::pair<ComprehensivePatterns::S, uint64_t>> &_node =
-        (_write ? *(*_write = std::make_shared<
-                        List<std::pair<ComprehensivePatterns::S, uint64_t>>>(
-                        std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
+        _write ? *(*_write = std::make_shared<
+                       List<std::pair<ComprehensivePatterns::S, uint64_t>>>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
     _write =
-        &std::get<
-            typename List<std::pair<ComprehensivePatterns::S, uint64_t>>::Cons>(
+        &std::get<List<std::pair<ComprehensivePatterns::S, uint64_t>>::Cons>(
             _node.v_mut())
             .l;
-    n = m;
-    continue;
+    --n;
   }
+  auto _value = List<std::pair<ComprehensivePatterns::S, uint64_t>>::nil();
+  (_write ? *(*_write = std::make_shared<
+                  List<std::pair<ComprehensivePatterns::S, uint64_t>>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
@@ -132,20 +132,16 @@ ComprehensivePatterns::multi_match(
     const std::optional<ComprehensivePatterns::S> &o2) {
   if (o1.has_value()) {
     const ComprehensivePatterns::S &s1 = *o1;
-    if (o2.has_value()) {
-      const ComprehensivePatterns::S &_x = *o2;
-      return std::make_optional<
-          std::pair<ComprehensivePatterns::S, ComprehensivePatterns::S>>(
-          std::make_pair(s1, s1));
-    } else {
-      return std::make_optional<
-          std::pair<ComprehensivePatterns::S, ComprehensivePatterns::S>>(
-          std::make_pair(s1, s1));
-    }
-  } else {
-    return std::optional<
-        std::pair<ComprehensivePatterns::S, ComprehensivePatterns::S>>();
+    return o2.has_value()
+        ? std::make_optional<
+              std::pair<ComprehensivePatterns::S, ComprehensivePatterns::S>>(
+              std::make_pair(s1, s1))
+        : std::make_optional<
+              std::pair<ComprehensivePatterns::S, ComprehensivePatterns::S>>(
+              std::make_pair(s1, s1));
   }
+  return std::optional<
+      std::pair<ComprehensivePatterns::S, ComprehensivePatterns::S>>();
 }
 
 std::pair<ComprehensivePatterns::S, uint64_t>
@@ -293,10 +289,7 @@ ComprehensivePatterns::pair_of_pairs(const ComprehensivePatterns::R2 &r2) {
 
 std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>
 ComprehensivePatterns::cond_proj(bool b, const ComprehensivePatterns::R2 &r2) {
-  if (b) {
-    return std::make_pair(r2, r2.r2_inner);
-  }
-  return std::make_pair(r2, r2.r2_inner);
+  return b ? std::make_pair(r2, r2.r2_inner) : std::make_pair(r2, r2.r2_inner);
 }
 
 List<std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>>
@@ -310,34 +303,28 @@ ComprehensivePatterns::repeat_r2(uint64_t n,
   std::shared_ptr<
       List<std::pair<ComprehensivePatterns::R2,
                      ComprehensivePatterns::R1>>> *_write = nullptr;
-  while (true) {
-    if (n <= 0) {
-      auto _value =
-          List<std::pair<ComprehensivePatterns::R2,
-                         ComprehensivePatterns::R1>>::nil();
-      (_write ? *(*_write = std::make_shared<List<std::pair<
-                      ComprehensivePatterns::R2, ComprehensivePatterns::R1>>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t m = n - 1;
-    auto _cell = typename List<
+  while (n != 0) {
+    auto _cell = List<
         std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>>::Cons(
         std::make_pair(r2, r2.r2_inner), nullptr);
     List<std::pair<ComprehensivePatterns::R2,
                    ComprehensivePatterns::R1>> &_node =
-        (_write ? *(*_write = std::make_shared<List<std::pair<
-                        ComprehensivePatterns::R2, ComprehensivePatterns::R1>>>(
-                        std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
+        _write ? *(*_write = std::make_shared<List<std::pair<
+                       ComprehensivePatterns::R2, ComprehensivePatterns::R1>>>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
     _write =
-        &std::get<typename List<
+        &std::get<List<
             std::pair<ComprehensivePatterns::R2,
                       ComprehensivePatterns::R1>>::Cons>(_node.v_mut()).l;
-    n = m;
-    continue;
+    --n;
   }
+  auto _value = List<
+      std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>>::nil();
+  (_write ? *(*_write = std::make_shared<List<std::pair<
+                  ComprehensivePatterns::R2, ComprehensivePatterns::R1>>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
@@ -384,8 +371,8 @@ ComprehensivePatterns::let_and_proj(const ComprehensivePatterns::R2 &r2) {
 
 std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R2>
 ComprehensivePatterns::multi_construct(const ComprehensivePatterns::R1 &r1) {
-  ComprehensivePatterns::R2 r2a = R2{r1, UINT64_C(0)};
-  ComprehensivePatterns::R2 r2b = R2{r1, UINT64_C(1)};
+  ComprehensivePatterns::R2 r2a = R2{r1, 0};
+  ComprehensivePatterns::R2 r2b = R2{r1, 1};
   return std::make_pair(std::move(r2a), std::move(r2b));
 }
 
@@ -397,10 +384,9 @@ ComprehensivePatterns::option_proj(
     return std::make_optional<
         std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>>(
         std::make_pair(r2, r2.r2_inner));
-  } else {
-    return std::optional<
-        std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>>();
   }
+  return std::optional<
+      std::pair<ComprehensivePatterns::R2, ComprehensivePatterns::R1>>();
 }
 
 std::pair<ComprehensivePatterns::R, uint64_t>
@@ -440,9 +426,8 @@ uint64_t ComprehensivePatterns::option_unwrap_proj(
   if (o.has_value()) {
     const ComprehensivePatterns::R &r = *o;
     return r.val + r.dat;
-  } else {
-    return 0;
   }
+  return 0;
 }
 
 std::pair<ComprehensivePatterns::R, uint64_t>
@@ -456,9 +441,8 @@ std::optional<uint64_t> ComprehensivePatterns::match_multi_use(
   if (o.has_value()) {
     const ComprehensivePatterns::R &r = *o;
     return std::make_optional<uint64_t>(r.val + r.dat);
-  } else {
-    return std::optional<uint64_t>();
   }
+  return std::optional<uint64_t>();
 }
 
 std::pair<std::pair<ComprehensivePatterns::R, uint64_t>, uint64_t>
@@ -479,41 +463,31 @@ ComprehensivePatterns::repeat_pair(uint64_t n,
   std::optional<List<std::pair<ComprehensivePatterns::R, uint64_t>>> _root{};
   std::shared_ptr<List<std::pair<ComprehensivePatterns::R, uint64_t>>> *_write =
       nullptr;
-  while (true) {
-    if (n <= 0) {
-      auto _value = List<std::pair<ComprehensivePatterns::R, uint64_t>>::nil();
-      (_write ? *(*_write = std::make_shared<
-                      List<std::pair<ComprehensivePatterns::R, uint64_t>>>(
-                      std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
-    }
-    uint64_t m = n - 1;
-    auto _cell =
-        typename List<std::pair<ComprehensivePatterns::R, uint64_t>>::Cons(
-            std::make_pair(r, r.val), nullptr);
+  while (n != 0) {
+    auto _cell = List<std::pair<ComprehensivePatterns::R, uint64_t>>::Cons(
+        std::make_pair(r, r.val), nullptr);
     List<std::pair<ComprehensivePatterns::R, uint64_t>> &_node =
-        (_write ? *(*_write = std::make_shared<
-                        List<std::pair<ComprehensivePatterns::R, uint64_t>>>(
-                        std::move(_cell)))
-                : _root.emplace(std::move(_cell)));
+        _write ? *(*_write = std::make_shared<
+                       List<std::pair<ComprehensivePatterns::R, uint64_t>>>(
+                       std::move(_cell)))
+               : _root.emplace(std::move(_cell));
     _write =
-        &std::get<
-            typename List<std::pair<ComprehensivePatterns::R, uint64_t>>::Cons>(
+        &std::get<List<std::pair<ComprehensivePatterns::R, uint64_t>>::Cons>(
             _node.v_mut())
             .l;
-    n = m;
-    continue;
+    --n;
   }
+  auto _value = List<std::pair<ComprehensivePatterns::R, uint64_t>>::nil();
+  (_write ? *(*_write = std::make_shared<
+                  List<std::pair<ComprehensivePatterns::R, uint64_t>>>(
+                  std::move(_value)))
+          : _root.emplace(std::move(_value)));
   return std::move(*_root);
 }
 
 std::pair<ComprehensivePatterns::R, uint64_t>
 ComprehensivePatterns::cond_pair(bool b, const ComprehensivePatterns::R &r) {
-  if (b) {
-    return std::make_pair(r, r.val);
-  }
-  return std::make_pair(r, r.dat);
+  return b ? std::make_pair(r, r.val) : std::make_pair(r, r.dat);
 }
 
 uint64_t ComprehensivePatterns::nested_match(
@@ -524,12 +498,10 @@ uint64_t ComprehensivePatterns::nested_match(
     if (o2.has_value()) {
       const ComprehensivePatterns::R &r2 = *o2;
       return r1.val + r2.val;
-    } else {
-      return r1.val;
     }
-  } else {
-    return 0;
+    return r1.val;
   }
+  return 0;
 }
 
 std::pair<uint64_t, uint64_t>
@@ -558,8 +530,8 @@ ComprehensivePatterns::proj_as_arg(const ComprehensivePatterns::NC &r) {
   return use_proj(r.nc_a);
 }
 
-uint64_t ComprehensivePatterns::use_two(uint64_t x0_, uint64_t x1_) {
-  return x0_ + x1_;
+uint64_t ComprehensivePatterns::use_two(uint64_t n, uint64_t m) {
+  return n + m;
 }
 
 uint64_t
@@ -581,7 +553,7 @@ uint64_t ComprehensivePatterns::base_then_multi_proj(
 
 uint64_t
 ComprehensivePatterns::proj_in_condition(const ComprehensivePatterns::NC &r) {
-  if (r.nc_a == UINT64_C(0)) {
+  if (r.nc_a == 0) {
     return r.nc_b;
   }
   return r.nc_c;
@@ -589,7 +561,7 @@ ComprehensivePatterns::proj_in_condition(const ComprehensivePatterns::NC &r) {
 
 uint64_t
 ComprehensivePatterns::proj_in_scrutinee(const ComprehensivePatterns::NC &r) {
-  if (r.nc_a <= 0) {
+  if (r.nc_a == 0) {
     return r.nc_b;
   }
   uint64_t n = r.nc_a - 1;
@@ -615,33 +587,30 @@ ComprehensivePatterns::nested_proj_calls(const ComprehensivePatterns::NC &r) {
 
 uint64_t ComprehensivePatterns::count_down(uint64_t n,
                                            const ComprehensivePatterns::NC &r) {
-  // Explicit stack replaces the non-tail recursion of count_down: _call frames
-  // are pending calls, _after frames resume a caller.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_count_down_in_S {};
+  struct _after_count_down {};
 
-  using _frame = std::variant<_call, _after_count_down_in_S>;
+  using _frame = std::variant<_call, _after_count_down>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = r.nc_a;
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_count_down_in_S{});
+        _stack.emplace_back(_after_count_down{});
         _stack.emplace_back(_call{m});
       }
     } else {
-      auto _f = std::move(std::get<_after_count_down_in_S>(_popped));
       _stack.pop_back();
       _result = _result + r.nc_b;
     }
@@ -697,38 +666,35 @@ ComprehensivePatterns::double_proj_nc(const ComprehensivePatterns::OuterNC &o) {
 
 uint64_t
 ComprehensivePatterns::multi_positions(const ComprehensivePatterns::NC &r) {
-  return r.nc_a + (r.nc_b == UINT64_C(0) ? r.nc_a : r.nc_c);
+  return r.nc_a + (r.nc_b == 0 ? r.nc_a : r.nc_c);
 }
 
 uint64_t ComprehensivePatterns::sum_proj(uint64_t n,
                                          const ComprehensivePatterns::NC &r) {
-  // Explicit stack replaces the non-tail recursion of sum_proj: _call frames
-  // are pending calls, _after frames resume a caller.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_sum_proj_in_S {};
+  struct _after_sum_proj {};
 
-  using _frame = std::variant<_call, _after_sum_proj_in_S>;
+  using _frame = std::variant<_call, _after_sum_proj>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = 0;
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_sum_proj_in_S{});
+        _stack.emplace_back(_after_sum_proj{});
         _stack.emplace_back(_call{m});
       }
     } else {
-      auto _f = std::move(std::get<_after_sum_proj_in_S>(_popped));
       _stack.pop_back();
       _result = r.nc_a + _result;
     }
@@ -742,8 +708,8 @@ uint64_t ComprehensivePatterns::hof_test(const ComprehensivePatterns::NC &r) {
       r);
 }
 
-uint64_t ComprehensivePatterns::use_two_fc(uint64_t x0_, uint64_t x1_) {
-  return x0_ + x1_;
+uint64_t ComprehensivePatterns::use_two_fc(uint64_t n, uint64_t m) {
+  return n + m;
 }
 
 uint64_t
@@ -780,7 +746,7 @@ ComprehensivePatterns::bug_nested_calls(const ComprehensivePatterns::State &s) {
 
 uint64_t
 ComprehensivePatterns::bug_in_condition(const ComprehensivePatterns::State &s) {
-  if (s.state_value == UINT64_C(0)) {
+  if (s.state_value == 0) {
     return s.state_data;
   }
   return s.state_value;
@@ -841,11 +807,10 @@ ComprehensivePatterns::if_with_proj(const ComprehensivePatterns::State &s) {
 
 uint64_t ComprehensivePatterns::match_scrutinee_proj(
     const ComprehensivePatterns::State &s) {
-  if (s.state_value <= 0) {
+  if (s.state_value == 0) {
     return s.state_data;
   }
-  uint64_t n = s.state_value - 1;
-  return n;
+  return s.state_value - 1;
 }
 
 std::pair<ComprehensivePatterns::State,
@@ -908,12 +873,12 @@ uint64_t ComprehensivePatterns::triple_chain(
 
 uint64_t ComprehensivePatterns::proj_in_arith(
     const ComprehensivePatterns::StateStmt &s) {
-  return s.stmt_value + UINT64_C(10);
+  return s.stmt_value + 10;
 }
 
 uint64_t ComprehensivePatterns::multi_proj_expr(
     const ComprehensivePatterns::StateStmt &s) {
-  return s.stmt_value + s.stmt_data * UINT64_C(2);
+  return s.stmt_value + s.stmt_data * 2;
 }
 
 List<uint64_t>
@@ -929,39 +894,36 @@ bool ComprehensivePatterns::compare_projs(
 
 bool ComprehensivePatterns::bool_with_proj(
     const ComprehensivePatterns::StateStmt &s) {
-  return !(s.stmt_value == UINT64_C(0));
+  return !(s.stmt_value == 0);
 }
 
 uint64_t
 ComprehensivePatterns::sum_values(uint64_t n,
                                   const ComprehensivePatterns::StateStmt &s) {
-  // Explicit stack replaces the non-tail recursion of sum_values: _call frames
-  // are pending calls, _after frames resume a caller.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_sum_values_in_S {};
+  struct _after_sum_values {};
 
-  using _frame = std::variant<_call, _after_sum_values_in_S>;
+  using _frame = std::variant<_call, _after_sum_values>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = 0;
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_sum_values_in_S{});
+        _stack.emplace_back(_after_sum_values{});
         _stack.emplace_back(_call{m});
       }
     } else {
-      auto _f = std::move(std::get<_after_sum_values_in_S>(_popped));
       _stack.pop_back();
       _result = s.stmt_value + _result;
     }
@@ -980,10 +942,7 @@ ComprehensivePatterns::branch_use(bool b, const ComprehensivePatterns::RCF &r) {
 std::pair<ComprehensivePatterns::RCF, uint64_t>
 ComprehensivePatterns::branch_different(bool b,
                                         const ComprehensivePatterns::RCF &r) {
-  if (b) {
-    return std::make_pair(r, r.cf_val);
-  }
-  return std::make_pair(r, UINT64_C(0));
+  return b ? std::make_pair(r, r.cf_val) : std::make_pair(r, UINT64_C(0));
 }
 
 uint64_t ComprehensivePatterns::match_with_wild(
@@ -991,41 +950,37 @@ uint64_t ComprehensivePatterns::match_with_wild(
   if (o.has_value()) {
     const ComprehensivePatterns::RCF &r = *o;
     return r.cf_val;
-  } else {
-    return 0;
   }
+  return 0;
 }
 
 uint64_t
 ComprehensivePatterns::sum_with_state(uint64_t n,
                                       const ComprehensivePatterns::RCF &r) {
-  // Explicit stack replaces the non-tail recursion of sum_with_state: _call
-  // frames are pending calls, _after frames resume a caller.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_sum_with_state_in_S {};
+  struct _after_sum_with_state {};
 
-  using _frame = std::variant<_call, _after_sum_with_state_in_S>;
+  using _frame = std::variant<_call, _after_sum_with_state>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = r.cf_val;
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_sum_with_state_in_S{});
+        _stack.emplace_back(_after_sum_with_state{});
         _stack.emplace_back(_call{m});
       }
     } else {
-      auto _f = std::move(std::get<_after_sum_with_state_in_S>(_popped));
       _stack.pop_back();
       _result = r.cf_val + _result;
     }
@@ -1036,8 +991,7 @@ ComprehensivePatterns::sum_with_state(uint64_t n,
 uint64_t
 ComprehensivePatterns::even_count(uint64_t n,
                                   const ComprehensivePatterns::RCF &r) {
-  // Explicit stack replaces the non-tail recursion of even_count: _call frames
-  // are pending calls, _after frames resume a caller.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const ComprehensivePatterns::RCF *r;
     uint64_t n;
@@ -1048,50 +1002,46 @@ ComprehensivePatterns::even_count(uint64_t n,
     uint64_t n0;
   };
 
-  struct _after_even_count_in_S {};
+  struct _after_odd_count_entry {};
 
-  struct _after_odd_count_entry_in_S {};
+  struct _after_even_count {};
 
-  using _frame =
-      std::variant<_call, _call_odd_count_entry, _after_even_count_in_S,
-                   _after_odd_count_entry_in_S>;
+  using _frame = std::variant<_call, _call_odd_count_entry,
+                              _after_odd_count_entry, _after_even_count>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&r, n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      const ComprehensivePatterns::RCF &r = *std::get<_call>(_popped).r;
+      auto [_, n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const ComprehensivePatterns::RCF &r = *_f.r;
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = 0;
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_odd_count_entry_in_S{});
+        _stack.emplace_back(_after_odd_count_entry{});
         _stack.emplace_back(_call_odd_count_entry{&r, m});
       }
     } else if (std::holds_alternative<_call_odd_count_entry>(_popped)) {
-      auto _f = std::move(std::get<_call_odd_count_entry>(_popped));
+      const ComprehensivePatterns::RCF &r0 =
+          *std::get<_call_odd_count_entry>(_popped).r0;
+      auto [_, n0] = std::move(std::get<_call_odd_count_entry>(_popped));
       _stack.pop_back();
-      const ComprehensivePatterns::RCF &r0 = *_f.r0;
-      uint64_t n0 = _f.n0;
-      if (n0 <= 0) {
+      if (n0 == 0) {
         _result = r0.cf_val;
       } else {
         uint64_t m = n0 - 1;
-        _stack.emplace_back(_after_even_count_in_S{});
+        _stack.emplace_back(_after_even_count{});
         _stack.emplace_back(_call{&r0, m});
       }
-    } else if (std::holds_alternative<_after_even_count_in_S>(_popped)) {
-      auto _f = std::move(std::get<_after_even_count_in_S>(_popped));
+    } else if (std::holds_alternative<_after_odd_count_entry>(_popped)) {
       _stack.pop_back();
-      _result = 1 + _result;
+      ++_result;
     } else {
-      auto _f = std::move(std::get<_after_odd_count_entry_in_S>(_popped));
       _stack.pop_back();
-      _result = 1 + _result;
+      ++_result;
     }
   }
   return _result;
@@ -1099,8 +1049,7 @@ ComprehensivePatterns::even_count(uint64_t n,
 
 uint64_t ComprehensivePatterns::odd_count(uint64_t n,
                                           const ComprehensivePatterns::RCF &r) {
-  // Explicit stack replaces the non-tail recursion of odd_count: _call frames
-  // are pending calls, _after frames resume a caller.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     const ComprehensivePatterns::RCF *r;
     uint64_t n;
@@ -1111,50 +1060,46 @@ uint64_t ComprehensivePatterns::odd_count(uint64_t n,
     uint64_t n0;
   };
 
-  struct _after_even_count_entry_in_S {};
+  struct _after_even_count_entry {};
 
-  struct _after_odd_count_in_S {};
+  struct _after_odd_count {};
 
-  using _frame =
-      std::variant<_call, _call_even_count_entry, _after_even_count_entry_in_S,
-                   _after_odd_count_in_S>;
+  using _frame = std::variant<_call, _call_even_count_entry,
+                              _after_even_count_entry, _after_odd_count>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&r, n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      const ComprehensivePatterns::RCF &r = *std::get<_call>(_popped).r;
+      auto [_, n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      const ComprehensivePatterns::RCF &r = *_f.r;
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = std::move(r).cf_val;
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_even_count_entry_in_S{});
+        _stack.emplace_back(_after_even_count_entry{});
         _stack.emplace_back(_call_even_count_entry{&r, m});
       }
     } else if (std::holds_alternative<_call_even_count_entry>(_popped)) {
-      auto _f = std::move(std::get<_call_even_count_entry>(_popped));
+      const ComprehensivePatterns::RCF &r0 =
+          *std::get<_call_even_count_entry>(_popped).r0;
+      auto [_, n0] = std::move(std::get<_call_even_count_entry>(_popped));
       _stack.pop_back();
-      const ComprehensivePatterns::RCF &r0 = *_f.r0;
-      uint64_t n0 = _f.n0;
-      if (n0 <= 0) {
+      if (n0 == 0) {
         _result = 0;
       } else {
         uint64_t m = n0 - 1;
-        _stack.emplace_back(_after_odd_count_in_S{});
+        _stack.emplace_back(_after_odd_count{});
         _stack.emplace_back(_call{&r0, m});
       }
-    } else if (std::holds_alternative<_after_even_count_entry_in_S>(_popped)) {
-      auto _f = std::move(std::get<_after_even_count_entry_in_S>(_popped));
+    } else if (std::holds_alternative<_after_even_count_entry>(_popped)) {
       _stack.pop_back();
-      _result = 1 + _result;
+      ++_result;
     } else {
-      auto _f = std::move(std::get<_after_odd_count_in_S>(_popped));
       _stack.pop_back();
-      _result = 1 + _result;
+      ++_result;
     }
   }
   return _result;
@@ -1162,33 +1107,30 @@ uint64_t ComprehensivePatterns::odd_count(uint64_t n,
 
 uint64_t ComprehensivePatterns::accum_with_state(
     uint64_t n, const ComprehensivePatterns::StateLB &s) {
-  // Explicit stack replaces the non-tail recursion of accum_with_state: _call
-  // frames are pending calls, _after frames resume a caller.
+  // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t n;
   };
 
-  struct _after_accum_with_state_in_S {};
+  struct _after_accum_with_state {};
 
-  using _frame = std::variant<_call, _after_accum_with_state_in_S>;
+  using _frame = std::variant<_call, _after_accum_with_state>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{n});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto _f = std::move(std::get<_call>(_popped));
+      auto [n] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      uint64_t n = _f.n;
-      if (n <= 0) {
+      if (n == 0) {
         _result = s.lb_value;
       } else {
         uint64_t m = n - 1;
-        _stack.emplace_back(_after_accum_with_state_in_S{});
+        _stack.emplace_back(_after_accum_with_state{});
         _stack.emplace_back(_call{m});
       }
     } else {
-      auto _f = std::move(std::get<_after_accum_with_state_in_S>(_popped));
       _stack.pop_back();
       _result = s.lb_value + _result;
     }

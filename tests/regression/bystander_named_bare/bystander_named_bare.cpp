@@ -1,38 +1,31 @@
 #include "bystander_named_bare.h"
 
 bool PeanoNat::leb(const Nat &n, const Nat &m) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
     return true;
-  } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
-      return false;
-    } else {
-      const auto &[a00] = std::get<typename Nat::S>(m.v());
-      return PeanoNat::leb(*a0, *a00);
-    }
   }
+  const auto &[n_] = std::get<Nat::S>(n.v());
+  if (std::holds_alternative<Nat::O>(m.v())) {
+    return false;
+  }
+  const auto &[m_] = std::get<Nat::S>(m.v());
+  return leb(*n_, *m_);
 }
 
 bool PeanoNat::eq_dec(const Nat &n, const Nat &m) {
-  if (std::holds_alternative<typename Nat::O>(n.v())) {
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
+  if (std::holds_alternative<Nat::O>(n.v())) {
+    if (std::holds_alternative<Nat::O>(m.v())) {
       return true;
-    } else {
-      return false;
     }
+    return false;
   } else {
-    const auto &[a0] = std::get<typename Nat::S>(n.v());
-    if (std::holds_alternative<typename Nat::O>(m.v())) {
-      return false;
-    } else {
-      const auto &[a00] = std::get<typename Nat::S>(m.v());
-      bool s = PeanoNat::eq_dec(*a0, *a00);
-      if (s) {
-        return true;
-      }
+    const auto &[n0] = std::get<Nat::S>(n.v());
+    if (std::holds_alternative<Nat::O>(m.v())) {
       return false;
     }
+    const auto &[n1] = std::get<Nat::S>(m.v());
+    bool s = eq_dec(*n0, *n1);
+    return s;
   }
 }
 
@@ -43,27 +36,23 @@ Nat AstLib::pick(Nat a, Nat b) {
   return a;
 }
 
-bool AstLib::RawIDOrd::eq_dec(const AstLib::RawIDOrd::t &x0_,
-                              const AstLib::RawIDOrd::t &x1_) {
-  return x0_.raw_id_dec(x1_);
+bool AstLib::RawIDOrd::eq_dec(const AstLib::RawIDOrd::t &x,
+                              const AstLib::RawIDOrd::t &y) {
+  return x.raw_id_dec(y);
 }
 
 bool viaQualified(const Raw_id &a, const Raw_id &b) {
-  if (AstLib::RawIDOrd::eq_dec(a, b)) {
-    return true;
-  }
-  return false;
+  return AstLib::RawIDOrd::eq_dec(a, b);
 }
 
-Nat viaColliding(Nat x0_, Nat x1_) {
-  return AstLib::pick(std::move(x0_), std::move(x1_));
+Nat viaColliding(Nat a, Nat b) {
+  return AstLib::pick(std::move(a), std::move(b));
 }
 
 Nat keepColl(const Collider &r) {
-  if (std::holds_alternative<typename Collider::Tag0>(r.v())) {
+  if (std::holds_alternative<Collider::Tag0>(r.v())) {
     return Nat::o();
-  } else {
-    const auto &[a0] = std::get<typename Collider::Tag1>(r.v());
-    return a0;
   }
+  const auto &[n] = std::get<Collider::Tag1>(r.v());
+  return n;
 }

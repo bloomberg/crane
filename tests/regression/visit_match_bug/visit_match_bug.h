@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Bugs in std::visit and record pattern match field access
+/// Bugs in std::visit and record pattern match field access.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -91,22 +91,22 @@ struct VisitMatchBug {
     const variant_t &v() const { return v_; }
   };
 
-  template <typename T1, typename F0, typename F1>
-    requires std::is_invocable_r_v<T1, F0 &, const uint64_t &>
-  static T1 Tree_rect(F0 &&f, F1 &&f0, const Tree &t) {
-    if (std::holds_alternative<typename Tree::Leaf>(t.v())) {
-      const auto &[a0] = std::get<typename Tree::Leaf>(t.v());
-      return f(a0);
+  template <typename P, typename F, typename G>
+    requires std::is_invocable_r_v<P, F &, const uint64_t &>
+  static P Tree_rect(F &&leaf, G &&node, const Tree &t) {
+    if (std::holds_alternative<Tree::Leaf>(t.v())) {
+      const auto &[n] = std::get<Tree::Leaf>(t.v());
+      return leaf(n);
     } else {
-      const auto &[a0, a1, a2] = std::get<typename Tree::Node>(t.v());
-      return f0(*a0, Tree_rect<T1>(f, f0, *a0), a1, *a2,
-                Tree_rect<T1>(f, f0, *a2));
+      const auto &[t0, n, t1] = std::get<Tree::Node>(t.v());
+      return node(*t0, Tree_rect<P>(leaf, node, *t0), n, *t1,
+                  Tree_rect<P>(leaf, node, *t1));
     }
   }
 
-  template <typename T1, typename F0, typename F1>
-  static T1 Tree_rec(F0 &&f, F1 &&f0, const Tree &t) {
-    return Tree_rect<T1>(f, f0, t);
+  template <typename P, typename F, typename G>
+  static P Tree_rec(F &&leaf, G &&node, const Tree &t) {
+    return Tree_rect<P>(leaf, node, t);
   }
 
   static Tree consume(Tree t);

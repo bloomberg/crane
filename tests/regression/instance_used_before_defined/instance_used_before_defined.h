@@ -2,8 +2,6 @@
 /// @file
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include <atomic>
 #include <concepts>
 #include <memory>
@@ -12,10 +10,6 @@
 #include <utility>
 #include <variant>
 
-struct EOU_monad;
-struct Nat;
-template <typename X> struct EOU;
-template <typename I> struct Arith;
 template <typename I>
 concept Monad = requires {
   typename I::template m<crane::obj>;
@@ -28,15 +22,16 @@ concept Monad = requires {
                 crane::fn<typename I::template m<crane::obj>(crane::obj)>>())
   } -> std::convertible_to<typename I::template m<crane::obj>>;
 };
+struct Nat;
+template <typename X> struct EOU;
 
 struct InstanceUsedBeforeDefined {
   static EOU<Nat> use(const Nat &n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -97,33 +92,25 @@ public:
     // cell fills.
     std::optional<Nat> _root{};
     std::shared_ptr<Nat> *_write = nullptr;
-    const Nat *_loop_self = this;
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        auto _value = std::move(m);
-        (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        auto _cell = typename Nat::S(nullptr);
-        Nat &_node =
-            (_write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename Nat::S>(_node.v_mut()).a0;
-        _loop_self = crane_raw(a0);
-        continue;
-      }
+    const Nat *cur = this;
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[p] = *s;
+      auto _cell = S(nullptr);
+      Nat &_node = _write ? *(*_write = std::make_shared<Nat>(std::move(_cell)))
+                          : _root.emplace(std::move(_cell));
+      _write = &std::get<S>(_node.v_mut()).a0;
+      cur = p.get();
     }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<Nat>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
 
 struct Monad0 {
-  /// @tparam _tcI0 instance of class Monad
-  template <Monad _tcI0, typename T2>
-  static typename _tcI0::template m<T2> ret(const T2 &x);
+  template <Monad MonadI, typename T>
+  static typename MonadI::template m<T> ret(const T &x);
 };
 
 template <typename X> struct EOU {
@@ -150,19 +137,17 @@ public:
 
   explicit EOU(Raise_ret _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  EOU(const EOU<CraneU> &_other)
+  template <typename U>
+  EOU(const EOU<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<CraneU>::Raise_error>(
-                  _other.v())) {
+          if (std::holds_alternative<typename EOU<U>::Raise_error>(_other.v())) {
             const auto &[s] =
-                std::get<typename EOU<CraneU>::Raise_error>(_other.v());
+                std::get<typename EOU<U>::Raise_error>(_other.v());
             return Raise_error{s};
           } else {
-            const auto &[x] =
-                std::get<typename EOU<CraneU>::Raise_ret>(_other.v());
+            const auto &[x] = std::get<typename EOU<U>::Raise_ret>(_other.v());
             return Raise_ret{[&]() -> X {
-              if constexpr (crane_convertible<X, const CraneU &>) {
+              if constexpr (crane_convertible<X, const U &>) {
                 return crane_convert<X>(x);
               } else {
                 throw std::logic_error("unreachable: inactive constructor "
@@ -184,20 +169,20 @@ public:
 };
 
 struct EOU_monad {
-  template <typename CraneA0> using m = EOU<CraneA0>;
+  template <typename A0> using m = EOU<A0>;
 
-  template <typename CraneA0> static EOU<CraneA0> ret(CraneA0 x) {
-    return EOU<CraneA0>::raise_ret(std::move(x));
+  template <typename A0> static EOU<A0> ret(A0 x) {
+    return EOU<A0>::raise_ret(std::move(x));
   }
 
   static EOU<crane::obj> bind(EOU<crane::obj> c,
                               crane::fn<EOU<crane::obj>(crane::obj)> k) {
-    if (std::holds_alternative<typename EOU<crane::obj>::Raise_error>(c.v_mut())) {
-      auto &[s0] = std::get<typename EOU<crane::obj>::Raise_error>(c.v_mut());
-      return EOU<crane::obj>::raise_error(std::move(s0));
+    if (std::holds_alternative<EOU<crane::obj>::Raise_error>(c.v_mut())) {
+      auto &[s] = std::get<EOU<crane::obj>::Raise_error>(c.v_mut());
+      return EOU<crane::obj>::raise_error(std::move(s));
     } else {
-      auto &[x0] = std::get<typename EOU<crane::obj>::Raise_ret>(c.v_mut());
-      return k(std::move(x0));
+      auto &[x] = std::get<EOU<crane::obj>::Raise_ret>(c.v_mut());
+      return k(std::move(x));
     }
   }
 };
@@ -209,27 +194,27 @@ template <typename I> struct Arith {
   I mzero;
 
   // ACCESSORS
-  template <typename CraneU> operator Arith<CraneU>() const {
-    return {crane_convert<crane::fn<EOU<CraneU>(CraneU, CraneU)>>(madd),
-            [&]() -> CraneU {
-              if constexpr (crane_convertible<CraneU, const I &>) {
-                return crane_convert<CraneU>(mzero);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
+  template <typename U> operator Arith<U>() const {
+    return {crane_convert<crane::fn<EOU<U>(U, U)>>(madd), [&]() -> U {
+      if constexpr (crane_convertible<U, const I &>) {
+        return crane_convert<U>(mzero);
+      } else {
+        throw std::logic_error("unreachable: inactive constructor field at "
+                               "this instantiation");
+      }
+    }()};
   }
 };
 
 struct Ops {
   [[gnu::used]] static inline const Arith<Nat> Arith_nat = Arith<Nat>{
-      [](const Nat &x,
-         Nat y) { return EOU_monad::template ret<Nat>(x.add(std::move(y))); },
+      [](const Nat &x, Nat y) {
+        return EOU_monad::template ret<Nat>(x.add(std::move(y)));
+      },
       Nat::o()};
 };
 
-template <Monad _tcI0, typename T2>
-typename _tcI0::template m<T2> Monad0::ret(const T2 &x) {
-  return _tcI0::template ret<T2>(x);
+template <Monad MonadI, typename T>
+typename MonadI::template m<T> Monad0::ret(const T &x) {
+  return MonadI::template ret<T>(x);
 }

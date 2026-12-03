@@ -8,7 +8,6 @@
 #include <variant>
 
 struct Nat;
-template <typename X> struct Compare;
 
 struct Other {
   static bool is_lt0(const Nat &n);
@@ -18,10 +17,9 @@ struct Compare_Mod {
   static bool is_lt(const Nat &n);
 };
 
-/// nat is the datatype of natural numbers built from `O` and successor `S`;
-/// note that the constructor name is the letter O.
-/// Numbers in nat can be denoted using a decimal notation;
-/// e.g. `3%nat` abbreviates `S (S (S O))`
+/// `nat` is the datatype of natural numbers built from `O` and successor `S`;
+/// note that the constructor name is the letter O. Numbers in `nat` can be
+/// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
 struct Nat {
   // TYPES
   struct O {};
@@ -82,25 +80,18 @@ public:
   }
 
   bool leb(const Nat &m) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const Nat *_loop_self = this;
-    const Nat *_loop_m = &m;
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename Nat::O>(_sv.v())) {
-        return true;
-      } else {
-        const auto &[a0] = std::get<typename Nat::S>(_sv.v());
-        if (std::holds_alternative<typename Nat::O>(_loop_m->v())) {
-          return false;
-        } else {
-          const auto &[a00] = std::get<typename Nat::S>(_loop_m->v());
-          _loop_self = crane_raw(a0);
-          _loop_m = crane_raw(a00);
-        }
+    const Nat *cur = this;
+    const Nat *cur_m = &m;
+    while (const auto *s = std::get_if<S>(&cur->v())) {
+      const auto &[n_] = *s;
+      if (std::holds_alternative<O>(cur_m->v())) {
+        return false;
       }
+      const auto &[m_] = std::get<S>(cur_m->v());
+      cur = n_.get();
+      cur_m = m_.get();
     }
+    return true;
   }
 };
 
@@ -144,10 +135,10 @@ public:
 };
 
 struct NestedEponymousType {
-  template <typename T1>
-  static bool use(const T1 &x, const T1 &y, const Compare<T1> &c) {
-    return (c.cmp_lt(x, y) && (Compare_Mod::is_lt(Nat::s(Nat::o())) &&
-                               Other::is_lt0(Nat::s(Nat::o()))));
+  template <typename X>
+  static bool use(const X &x, const X &y, const Compare<X> &c) {
+    return c.cmp_lt(x, y) && Compare_Mod::is_lt(Nat::s(Nat::o())) &&
+           Other::is_lt0(Nat::s(Nat::o()));
   }
 };
 

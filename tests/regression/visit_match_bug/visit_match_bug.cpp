@@ -4,23 +4,22 @@ VisitMatchBug::Tree VisitMatchBug::consume(VisitMatchBug::Tree t) { return t; }
 
 uint64_t VisitMatchBug::match_after_consume(VisitMatchBug::Tree t) {
   VisitMatchBug::Tree t2 = consume(std::move(t));
-  if (std::holds_alternative<typename VisitMatchBug::Tree::Leaf>(t2.v_mut())) {
-    auto &[a0] = std::get<typename VisitMatchBug::Tree::Leaf>(t2.v_mut());
-    return std::move(a0);
+  if (std::holds_alternative<VisitMatchBug::Tree::Leaf>(t2.v())) {
+    const auto &[n] = std::get<VisitMatchBug::Tree::Leaf>(t2.v());
+    return std::move(n);
   } else {
-    auto &[_, a1, _] = std::get<typename VisitMatchBug::Tree::Node>(t2.v_mut());
-    return std::move(a1);
+    const auto &[_, v, _] = std::get<VisitMatchBug::Tree::Node>(t2.v());
+    return std::move(v);
   }
 }
 
 uint64_t VisitMatchBug::match_last_use(const VisitMatchBug::Tree &t) {
-  if (std::holds_alternative<typename VisitMatchBug::Tree::Leaf>(t.v())) {
-    const auto &[a0] = std::get<typename VisitMatchBug::Tree::Leaf>(t.v());
-    return a0;
+  if (std::holds_alternative<VisitMatchBug::Tree::Leaf>(t.v())) {
+    const auto &[n] = std::get<VisitMatchBug::Tree::Leaf>(t.v());
+    return n;
   } else {
-    const auto &[_, a1, _] =
-        std::get<typename VisitMatchBug::Tree::Node>(t.v());
-    return a1;
+    const auto &[_, v, _] = std::get<VisitMatchBug::Tree::Node>(t.v());
+    return v;
   }
 }
 
@@ -30,12 +29,12 @@ uint64_t VisitMatchBug::nested_match_consume(VisitMatchBug::Tree t) {
 
 uint64_t VisitMatchBug::chain_then_match(VisitMatchBug::Tree t1) {
   VisitMatchBug::Tree t3 = consume(consume(std::move(t1)));
-  if (std::holds_alternative<typename VisitMatchBug::Tree::Leaf>(t3.v_mut())) {
-    auto &[a0] = std::get<typename VisitMatchBug::Tree::Leaf>(t3.v_mut());
-    return std::move(a0);
+  if (std::holds_alternative<VisitMatchBug::Tree::Leaf>(t3.v())) {
+    const auto &[n] = std::get<VisitMatchBug::Tree::Leaf>(t3.v());
+    return std::move(n);
   } else {
-    auto &[_, a1, _] = std::get<typename VisitMatchBug::Tree::Node>(t3.v_mut());
-    return std::move(a1);
+    const auto &[_, v, _] = std::get<VisitMatchBug::Tree::Node>(t3.v());
+    return std::move(v);
   }
 }
 
@@ -58,5 +57,5 @@ uint64_t VisitMatchBug::match_in_tail(const VisitMatchBug::State &s) {
 }
 
 uint64_t VisitMatchBug::match_in_expr(const VisitMatchBug::State &s) {
-  return s.value + UINT64_C(1);
+  return s.value + 1;
 }

@@ -4,74 +4,73 @@ uint64_t Pos::to_nat(const Positive &x) {
   return iter_op<uint64_t>(
       [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
       x,
-      UINT64_C(1));
+      1);
 }
 
 uint64_t BinInt::to_nat(const Z &z) {
-  if (std::holds_alternative<typename Z::Zpos>(z.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(z.v());
-    return Pos::to_nat(a0);
+  if (std::holds_alternative<Z::Zpos>(z.v())) {
+    const auto &[p] = std::get<Z::Zpos>(z.v());
+    return Pos::to_nat(p);
   } else {
     return 0;
   }
 }
 
 Z BinInt::abs(const Z &z) {
-  if (std::holds_alternative<typename Z::Z0>(z.v())) {
+  if (std::holds_alternative<Z::Z0>(z.v())) {
     return Z::z0();
-  } else if (std::holds_alternative<typename Z::Zpos>(z.v())) {
-    const auto &[a0] = std::get<typename Z::Zpos>(z.v());
-    return Z::zpos(a0);
+  } else if (std::holds_alternative<Z::Zpos>(z.v())) {
+    const auto &[p] = std::get<Z::Zpos>(z.v());
+    return Z::zpos(p);
   } else {
-    const auto &[a0] = std::get<typename Z::Zneg>(z.v());
-    return Z::zpos(a0);
+    const auto &[p] = std::get<Z::Zneg>(z.v());
+    return Z::zpos(p);
   }
 }
 
 Rank2NoMatchingMemberCall::stream
 Rank2NoMatchingMemberCall::sconst(uint64_t n) {
   return stream::lazy_(
-      [=]() mutable -> typename Rank2NoMatchingMemberCall::stream::SCons {
+      [=]() mutable -> Rank2NoMatchingMemberCall::stream::SCons {
         return {n, sconst(n)};
       });
 }
 
 Rank2NoMatchingMemberCall::stream Rank2NoMatchingMemberCall::sfrom(uint64_t n) {
   return stream::lazy_(
-      [=]() mutable -> typename Rank2NoMatchingMemberCall::stream::SCons {
-        return {n, sfrom((n + 1))};
+      [=]() mutable -> Rank2NoMatchingMemberCall::stream::SCons {
+        return {n, sfrom(n + 1)};
       });
 }
 
 Rank2NoMatchingMemberCall::stream
 Rank2NoMatchingMemberCall::smap(const crane::fn<uint64_t(uint64_t)> &f,
                                 const Rank2NoMatchingMemberCall::stream &s) {
-  const auto &[a0, a1] =
-      std::get<typename Rank2NoMatchingMemberCall::stream::SCons>(s.v());
+  const auto &[x, r] =
+      std::get<Rank2NoMatchingMemberCall::stream::SCons>(s.v());
   return stream::lazy_(
-      [=,
-       f = f]() mutable -> typename Rank2NoMatchingMemberCall::stream::SCons {
-        return {f(a0), smap(f, a1)};
+      [=, f = f]() mutable -> Rank2NoMatchingMemberCall::stream::SCons {
+        return {f(x), smap(f, r)};
       });
 }
 
 List<uint64_t>
 Rank2NoMatchingMemberCall::stake(uint64_t k,
                                  const Rank2NoMatchingMemberCall::stream &s) {
-  if (k <= 0) {
+  if (k == 0) {
     return List<uint64_t>::nil();
   }
   uint64_t k_ = k - 1;
-  const auto &[a0, a1] =
-      std::get<typename Rank2NoMatchingMemberCall::stream::SCons>(s.v());
-  return List<uint64_t>::cons(a0, stake(k_, a1));
+  const auto &[x, r] =
+      std::get<Rank2NoMatchingMemberCall::stream::SCons>(s.v());
+  return List<uint64_t>::cons(x, stake(k_, r));
 }
 
 uint64_t
 Rank2NoMatchingMemberCall::shd(const Rank2NoMatchingMemberCall::stream &s) {
-  const auto &[a0, _] =
-      std::get<typename Rank2NoMatchingMemberCall::stream::SCons>(s.v());
-  return a0;
+  const auto &[x, _] =
+      std::get<Rank2NoMatchingMemberCall::stream::SCons>(s.v());
+  return x;
 }
 
 Rank2NoMatchingMemberCall::st<std::monostate>
@@ -81,42 +80,37 @@ Rank2NoMatchingMemberCall::sput(uint64_t n) {
 
 Rank2NoMatchingMemberCall::stream
 Rank2NoMatchingMemberCall::stl(const Rank2NoMatchingMemberCall::stream &s) {
-  const auto &[_, a1] =
-      std::get<typename Rank2NoMatchingMemberCall::stream::SCons>(s.v());
-  return a1;
+  const auto &[_, r] =
+      std::get<Rank2NoMatchingMemberCall::stream::SCons>(s.v());
+  return r;
 }
 
 uint64_t
 Rank2NoMatchingMemberCall::mt_obs(const Rank2NoMatchingMemberCall::mterm &t) {
-  if (std::holds_alternative<typename Rank2NoMatchingMemberCall::mterm::MLit>(
-          t.v())) {
-    const auto &[a0] =
-        std::get<typename Rank2NoMatchingMemberCall::mterm::MLit>(t.v());
-    return a0;
+  if (std::holds_alternative<Rank2NoMatchingMemberCall::mterm::MLit>(t.v())) {
+    const auto &[n] = std::get<Rank2NoMatchingMemberCall::mterm::MLit>(t.v());
+    return n;
   } else {
-    const auto &[a0, a1] =
-        std::get<typename Rank2NoMatchingMemberCall::mterm::MAdd>(t.v());
-    auto _once1 = mt_obs(*a0) * 5 + ml_obs(*a1);
-    return _once1 % UINT64_C(10007);
+    const auto &[a, l] =
+        std::get<Rank2NoMatchingMemberCall::mterm::MAdd>(t.v());
+    auto add1 = mt_obs(*a) * 5 + ml_obs(*l);
+    return add1 % UINT64_C(10007);
   }
 }
 
 uint64_t
 Rank2NoMatchingMemberCall::ml_obs(const Rank2NoMatchingMemberCall::mlist &l) {
-  if (std::holds_alternative<typename Rank2NoMatchingMemberCall::mlist::MNil>(
-          l.v())) {
+  if (std::holds_alternative<Rank2NoMatchingMemberCall::mlist::MNil>(l.v())) {
     return 1;
-  } else {
-    const auto &[a0, a1] =
-        std::get<typename Rank2NoMatchingMemberCall::mlist::MCons>(l.v());
-    auto _once1 = mt_obs(*a0) * 3 + ml_obs(*a1);
-    return _once1 % UINT64_C(10007);
   }
+  const auto &[t, r] = std::get<Rank2NoMatchingMemberCall::mlist::MCons>(l.v());
+  auto add1 = mt_obs(*t) * 3 + ml_obs(*r);
+  return add1 % UINT64_C(10007);
 }
 
 uint64_t
 Rank2NoMatchingMemberCall::r7_obs(const Rank2NoMatchingMemberCall::big7 &r) {
-  auto _once1 =
+  auto add1 =
       r.r7a + (r.r7b ? UINT64_C(100) : UINT64_C(0)) +
       r.r7c.template fold_left<uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
@@ -125,13 +119,12 @@ Rank2NoMatchingMemberCall::r7_obs(const Rank2NoMatchingMemberCall::big7 &r) {
       [&]() -> uint64_t {
         if (r.r7d.has_value()) {
           const uint64_t &n = *r.r7d;
-          return n * 7 + 1;
-        } else {
-          return 0;
+          return n * UINT64_C(7) + UINT64_C(1);
         }
-      }() + BinInt::to_nat(BinInt::abs(r.r7e)) * 11 + r.r7f.px * UINT64_C(13) +
+        return 0;
+      }() + BinInt::to_nat(BinInt::abs(r.r7e)) * 11 + r.r7f.px * 13 +
        r.r7g.tree_obs();
-  return _once1 % UINT64_C(10007);
+  return add1 % UINT64_C(10007);
 }
 
 uint64_t Rank2NoMatchingMemberCall::b2n(bool b) {

@@ -1,15 +1,11 @@
 #pragma once
 /// @file
-/// A rank-3 parameter given a function whose argument's results are
-/// observed by a method of the inductive they are (`ob_two`, a method of
-/// `two`). Expected: the value vm_compute gives. Actual: "no matching member
-/// function for call
-/// to 'ob_two'".  Fails on main 365a475ea too.  Found by Ephyra round 32
-/// (FZ_RANK2).
+/// A rank-3 parameter given a function whose argument's results are observed by
+/// a method of the inductive they are (`ob_two`, a method of `two`). Expected:
+/// the value vm_compute gives. Actual: "no matching member function for call to
+/// 'ob_two'". Fails on main 365a475ea too. Found by Ephyra round 32 (FZ_RANK2).
 
 #include "crane_fn.h"
-#include "fn.h"
-#include "obj.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -20,12 +16,7 @@
 #include <utility>
 #include <variant>
 
-template <typename A> struct List;
-
-/// Implementation of `NAxiomsSig` by `nat`
-struct Nat {};
-
-/// Polymorphic lists and some operations
+/// Polymorphic lists and some operations.
 template <typename A> struct List {
   // TYPES
   struct Nil {};
@@ -49,25 +40,24 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename CraneU>
-  List(const List<CraneU> &_other)
+  template <typename U>
+  List(const List<U> &_other)
       : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<CraneU>::Nil>(_other.v())) {
+          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
             return Nil{};
           } else {
-            const auto &[a, l] =
-                std::get<typename List<CraneU>::Cons>(_other.v());
+            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
             return Cons{
                 [&]() -> A {
-                  if constexpr (crane_convertible<A, const CraneU &>) {
+                  if constexpr (crane_convertible<A, const U &>) {
                     return crane_convert<A>(a);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                (l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                   : nullptr)};
+                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
+                  : nullptr};
           }
         }()) {}
 
@@ -106,51 +96,39 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, T1 &&, const A &>
-  T1 fold_left(F0 &&f, T1 a0) const {
-    // Loop replaces the tail recursion: each recursive call updates the loop
-    // variables.
-    const List<A> *_loop_self = this;
-    T1 _loop_a0 = std::move(a0);
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        return _loop_a0;
-      } else {
-        const auto &[a1, a2] = std::get<typename List<A>::Cons>(_sv.v());
-        _loop_self = crane_raw(a2);
-        _loop_a0 = f(std::move(_loop_a0), a1);
-      }
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
+  T1 fold_left(F &&f, T1 a0) const {
+    const List<A> *cur = this;
+    T1 cur_a0 = std::move(a0);
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[b, l0] = *c;
+      cur = l0.get();
+      cur_a0 = f(std::move(cur_a0), b);
     }
+    return cur_a0;
   }
 
-  template <typename T1, typename F0>
-    requires std::is_invocable_r_v<T1, F0 &, const A &>
-  List<T1> map(F0 &&f) const {
+  template <typename T1, typename F>
+    requires std::is_invocable_r_v<T1, F &, const A &>
+  List<T1> map(F &&f) const {
     // Builds the result front to back: _write points at the empty tail the next
     // cell fills.
     std::optional<List<T1>> _root{};
     std::shared_ptr<List<T1>> *_write = nullptr;
-    const List<A> *_loop_self = this;
-    while (true) {
-      auto &&_sv = *_loop_self;
-      if (std::holds_alternative<typename List<A>::Nil>(_sv.v())) {
-        auto _value = List<T1>::nil();
-        (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
-                : _root.emplace(std::move(_value)));
-        break;
-      } else {
-        const auto &[a0, a1] = std::get<typename List<A>::Cons>(_sv.v());
-        auto _cell = typename List<T1>::Cons(f(a0), nullptr);
-        List<T1> &_node =
-            (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
-                    : _root.emplace(std::move(_cell)));
-        _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
-        _loop_self = crane_raw(a1);
-        continue;
-      }
+    const List<A> *cur = this;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l0] = *c;
+      auto _cell = typename List<T1>::Cons(f(a), nullptr);
+      List<T1> &_node =
+          _write ? *(*_write = std::make_shared<List<T1>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<typename List<T1>::Cons>(_node.v_mut()).l;
+      cur = l0.get();
     }
+    auto _value = List<T1>::nil();
+    (_write ? *(*_write = std::make_shared<List<T1>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
     return std::move(*_root);
   }
 };
@@ -232,68 +210,63 @@ struct Rank3MethodObserver {
     // ACCESSORS
     const variant_t &v() const { return v_; }
 
-    template <typename T1, typename F1> T1 tree_rec(T1 f, F1 &&f0) const {
-      return this->template tree_rect<T1>(std::move(f), f0);
+    template <typename P, typename F> P tree_rec(P leaf, F &&node) const {
+      return this->template tree_rect<P>(std::move(leaf), node);
     }
 
-    template <typename T1, typename F1> T1 tree_rect(T1 f, F1 &&f0) const {
+    template <typename P, typename F> P tree_rect(P leaf, F &&node) const {
       const tree *_self = this;
 
-      // Explicit stack replaces the non-tail recursion of tree_rect: _call
-      // frames are pending calls, _after frames resume a caller.
+      // _stack holds the calls still to run and the work left after each.
       struct _call {
         const tree *_self;
       };
 
-      struct _after_tree_rect_in_Node {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
+      struct _after_first_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
       };
 
-      struct _after_tree_rect_in_Node_2 {
-        std::shared_ptr<tree> a0;
-        uint64_t a1;
-        const tree *a2;
-        T1 _tmp2;
+      struct _after_second_tree_rect {
+        std::shared_ptr<tree> t0;
+        uint64_t n;
+        const tree *t1;
+        P tree_rect_result;
       };
 
-      using _frame = std::variant<_call, _after_tree_rect_in_Node,
-                                  _after_tree_rect_in_Node_2>;
-      T1 _result{};
+      using _frame =
+          std::variant<_call, _after_first_tree_rect, _after_second_tree_rect>;
+      P _result{};
       crane::small_vector<_frame> _stack;
       _stack.emplace_back(_call{_self});
       while (!_stack.empty()) {
         _frame &_popped = _stack.back();
         if (std::holds_alternative<_call>(_popped)) {
-          auto _f = std::move(std::get<_call>(_popped));
+          auto [_self] = std::move(std::get<_call>(_popped));
           _stack.pop_back();
-          const tree *_self = _f._self;
-          auto &&_sv = *_self;
-          if (std::holds_alternative<typename tree::Leaf>(_sv.v())) {
-            _result = f;
+          if (std::holds_alternative<Leaf>(_self->v())) {
+            _result = leaf;
           } else {
-            const auto &[a0, a1, a2] = std::get<typename tree::Node>(_sv.v());
-            _stack.emplace_back(_after_tree_rect_in_Node{a0, a1,
-                                                         crane_raw(a2)});
-            _stack.emplace_back(_call{crane_raw(a0)});
+            const auto &[t0, n, t1] = std::get<Node>(_self->v());
+            _stack.emplace_back(_after_first_tree_rect{t0, n, t1.get()});
+            _stack.emplace_back(_call{t0.get()});
           }
-        } else if (std::holds_alternative<_after_tree_rect_in_Node>(_popped)) {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node>(_popped));
+        } else if (std::holds_alternative<_after_first_tree_rect>(_popped)) {
+          auto [t0, n, t1_ptr] =
+              std::move(std::get<_after_first_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _stack.emplace_back(_after_tree_rect_in_Node_2{std::move(a0), a1, &a2,
-                                                         std::move(_result)});
-          _stack.emplace_back(_call{_f.a2});
+          const tree &t1 = *t1_ptr;
+          _stack.emplace_back(_after_second_tree_rect{std::move(t0), n, &t1,
+                                                      std::move(_result)});
+          _stack.emplace_back(_call{t1_ptr});
         } else {
-          auto _f = std::move(std::get<_after_tree_rect_in_Node_2>(_popped));
+          const tree &t1 = *std::get<_after_second_tree_rect>(_popped).t1;
+          auto [t0, n, _, tree_rect_result] =
+              std::move(std::get<_after_second_tree_rect>(_popped));
           _stack.pop_back();
-          std::shared_ptr<tree> a0 = std::move(_f.a0);
-          uint64_t a1 = _f.a1;
-          const tree &a2 = *_f.a2;
-          _result = f0(*a0, std::move(_f._tmp2), a1, a2, std::move(_result));
+          _result =
+              node(*t0, std::move(tree_rect_result), n, t1, std::move(_result));
         }
       }
       return _result;
@@ -308,18 +281,18 @@ struct Rank3MethodObserver {
     // ACCESSORS
     two<A> clone() const { return {a0, a1}; }
 
-    template <typename CraneU> operator two<CraneU>() const {
-      return {[&]() -> CraneU {
-                if constexpr (crane_convertible<CraneU, const A &>) {
-                  return crane_convert<CraneU>(a0);
+    template <typename U> operator two<U>() const {
+      return {[&]() -> U {
+                if constexpr (crane_convertible<U, const A &>) {
+                  return crane_convert<U>(a0);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
                 }
               }(),
-              [&]() -> CraneU {
-                if constexpr (crane_convertible<CraneU, const A &>) {
-                  return crane_convert<CraneU>(a1);
+              [&]() -> U {
+                if constexpr (crane_convertible<U, const A &>) {
+                  return crane_convert<U>(a1);
                 } else {
                   throw std::logic_error("unreachable: inactive constructor "
                                          "field at this instantiation");
@@ -333,91 +306,85 @@ struct Rank3MethodObserver {
     two<A> nt3() const { return this->nt2(); }
 
     two<A> nt2() const {
-      const auto &[a0, a1] = *this;
-      return two<A>::two0(a1, a0);
+      const auto &[x, y] = *this;
+      return two<A>::two0(y, x);
     }
 
-    template <typename F0>
-      requires std::is_invocable_r_v<uint64_t, F0 &, const A &>
-    uint64_t ob_two(F0 &&f) const {
-      const auto &[a0, a1] = *this;
-      auto _once1 = f(a0) * 5 + f(a1);
-      return _once1 % UINT64_C(10007);
+    template <typename F>
+      requires std::is_invocable_r_v<uint64_t, F &, const A &>
+    uint64_t ob_two(F &&f) const {
+      const auto &[x, y] = *this;
+      auto add1 = f(x) * 5 + f(y);
+      return add1 % UINT64_C(10007);
     }
 
-    template <typename T1, typename F0> T1 two_rec(F0 &&f) const {
-      return this->template two_rect<T1>(f);
+    template <typename T1, typename F> T1 two_rec(F &&two0) const {
+      return this->template two_rect<T1>(two0);
     }
 
-    template <typename T1, typename F0>
-      requires std::is_invocable_r_v<T1, F0 &, const A &, const A &>
-    T1 two_rect(F0 &&f) const {
-      const auto &[a1, a2] = *this;
-      return f(a1, a2);
+    template <typename T1, typename F>
+      requires std::is_invocable_r_v<T1, F &, const A &, const A &>
+    T1 two_rect(F &&two0) const {
+      const auto &[a, a0] = *this;
+      return two0(a, a0);
     }
   };
 
   static uint64_t b2n(bool b);
 
-  template <typename T1>
-  static uint64_t ob_list(std::type_identity_t<crane::fn<uint64_t(T1)>> f,
-                          const List<T1> &l) {
+  template <typename A>
+  static uint64_t ob_list(const std::type_identity_t<crane::fn<uint64_t(A)>> &f,
+                          const List<A> &l) {
     return l.template fold_left<uint64_t>(
-        [=, f = std::move(f)](uint64_t a, const T1 &x) {
-          auto _once1 = a * 3 + f(x) + 1;
-          return _once1 % UINT64_C(10007);
+        [=, f = f](uint64_t a, const A &x) {
+          auto add1 = a * 3 + f(x) + 1;
+          return add1 % UINT64_C(10007);
         },
         UINT64_C(1));
   }
 
-  template <typename f, typename g> using ntr = crane::fn<g(f)>;
+  template <typename F, typename G> using ntr = crane::fn<G(F)>;
 
-  template <typename F0> static uint64_t use_two_two(F0 &&h) {
-    auto _once1 =
+  template <typename F> static uint64_t use_two_two(F &&h) {
+    auto add1 =
         ob_list<two<List<uint64_t>>>(
             [](two<List<uint64_t>> _x0) -> uint64_t {
               return _x0.ob_two([](const List<uint64_t> &l) {
                 return l.template fold_left<uint64_t>(
-                    [](uint64_t _x0,
-                       uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+                    [](uint64_t _x0, uint64_t _x1) -> uint64_t {
+                      return _x0 + _x1;
+                    },
                     UINT64_C(0));
               });
             },
             List<two<List<uint64_t>>>::cons(
-                two<List<uint64_t>>::two0(List<uint64_t>::cons(
-                    UINT64_C(5),
-                    List<uint64_t>::cons(UINT64_C(5), List<uint64_t>::nil())),
-                                          List<uint64_t>::cons(
-                                              UINT64_C(5),
-                                              List<uint64_t>::cons(
-                                                  UINT64_C(5),
-                                                  List<uint64_t>::nil()))),
+                two<List<uint64_t>>::two0(
+                    List<uint64_t>::cons(
+                        5, List<uint64_t>::cons(5, List<uint64_t>::nil())),
+                    List<uint64_t>::cons(
+                        5, List<uint64_t>::cons(5, List<uint64_t>::nil()))),
                 List<two<List<uint64_t>>>::cons(
                     two<List<uint64_t>>::two0(
                         List<uint64_t>::cons(
-                            UINT64_C(5),
-                            List<uint64_t>::cons(UINT64_C(5),
-                                                 List<uint64_t>::nil())),
+                            5, List<uint64_t>::cons(5, List<uint64_t>::nil())),
                         List<uint64_t>::cons(
-                            UINT64_C(5),
-                            List<uint64_t>::cons(UINT64_C(5),
-                                                 List<uint64_t>::nil()))),
+                            5, List<uint64_t>::cons(5, List<uint64_t>::nil()))),
                     List<two<List<uint64_t>>>::nil()))
                 .template map<two<List<uint64_t>>>(h)) *
         3 +
         h(two<std::pair<uint64_t, bool>>::two0(
             std::make_pair(UINT64_C(7), false),
             std::make_pair(UINT64_C(7), false)))
-            .ob_two(
-            [](std::pair<uint64_t,
-                         bool> p) { return p.first + b2n(p.second); });
-    return _once1 % UINT64_C(10007);
+            .ob_two([](std::pair<uint64_t, bool> p) {
+              return p.first + b2n(p.second);
+            });
+    return add1 % UINT64_C(10007);
   }
 
-  template <typename F0> static uint64_t rank3_8(F0 &&k) {
-    auto _once1 = k([](const two<crane::obj> &_x) { return _x.nt3(); }) * 7 +
-                  k([](const auto &_x) { return _x.nt2(); });
-    return _once1 % UINT64_C(10007);
+  template <typename F> static uint64_t rank3_8(F &&k) {
+    auto add1 = k([](const two<crane::obj> &_x) { return _x.nt3(); }) * 7 +
+                k([](const auto &_x) { return _x.nt2(); });
+    return add1 % UINT64_C(10007);
   }
 
   static inline const uint64_t t_2 =
