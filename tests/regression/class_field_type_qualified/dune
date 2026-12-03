@@ -1,9 +1,22 @@
 (rule
+ (alias extracted)
+ (mode promote)
+ (targets class_field_type_qualified.cpp class_field_type_qualified.h)
+ (deps ClassFieldTypeQualified.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} class_field_type_qualified.cpp class_field_type_qualified.h)))
+(rule
  (targets class_field_type_qualified.t.exe)
- (deps ClassFieldTypeQualified.vo class_field_type_qualified.t.cpp (source_tree .))
+ (deps class_field_type_qualified.t.cpp class_field_type_qualified.cpp class_field_type_qualified.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
  (action
   (run %{project_root}/scripts/compile-std.sh %{project_root} class_field_type_qualified.t.exe class_field_type_qualified.t.cpp class_field_type_qualified.cpp)))
 (rule
  (alias runtest)
  (deps class_field_type_qualified.t.exe)
  (action (run ./class_field_type_qualified.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClassFieldTypeQualified.vo)
+ (action (progn)))
