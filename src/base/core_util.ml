@@ -2958,6 +2958,8 @@ let sumbool_left () =
 
 (** Whether [x] and [y] are one value ({!same_value}) and its [negb]. *)
 let negation_of_itself x y =
+  Rocqlib.has_ref "core.bool.negb"
+  &&
   let negb = Rocqlib.lib_ref "core.bool.negb" in
   let negates a b =
     match a with
