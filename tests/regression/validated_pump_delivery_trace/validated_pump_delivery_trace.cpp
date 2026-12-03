@@ -151,7 +151,7 @@ uint64_t ValidatedPumpDeliveryTraceCase::bilinear_iob_fraction(
   if (dia <= pt) {
     return 0;
   }
-  auto sub1 = std::sub_sat<uint64_t>(dia, pt);
+  uint64_t sub1 = std::sub_sat<uint64_t>(dia, pt);
   return sub1 != 0 ? std::sub_sat(dia, elapsed) * 75 / sub1 : 0;
 }
 

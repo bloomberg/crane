@@ -314,8 +314,8 @@ struct Rank3MethodObserver {
       requires std::is_invocable_r_v<uint64_t, F &, const A &>
     uint64_t ob_two(F &&f) const {
       const auto &[x, y] = *this;
-      auto add1 = f(x) * 5 + f(y);
-      return add1 % UINT64_C(10007);
+      uint64_t add1 = f(x) * 5 + f(y);
+      return add1 % 10007;
     }
 
     template <typename T1, typename F> T1 two_rec(F &&two0) const {
@@ -337,8 +337,8 @@ struct Rank3MethodObserver {
                           const List<A> &l) {
     return l.template fold_left<uint64_t>(
         [=, f = f](uint64_t a, const A &x) {
-          auto add1 = a * 3 + f(x) + 1;
-          return add1 % UINT64_C(10007);
+          uint64_t add1 = a * 3 + f(x) + 1;
+          return add1 % 10007;
         },
         UINT64_C(1));
   }
@@ -346,7 +346,7 @@ struct Rank3MethodObserver {
   template <typename F, typename G> using ntr = crane::fn<G(F)>;
 
   template <typename F> static uint64_t use_two_two(F &&h) {
-    auto add1 =
+    uint64_t add1 =
         ob_list<two<List<uint64_t>>>(
             [](two<List<uint64_t>> _x0) -> uint64_t {
               return _x0.ob_two([](const List<uint64_t> &l) {
@@ -378,13 +378,13 @@ struct Rank3MethodObserver {
             .ob_two([](std::pair<uint64_t, bool> p) {
               return p.first + b2n(p.second);
             });
-    return add1 % UINT64_C(10007);
+    return add1 % 10007;
   }
 
   template <typename F> static uint64_t rank3_8(F &&k) {
-    auto add1 = k([](const two<crane::obj> &_x) { return _x.nt3(); }) * 7 +
-                k([](const auto &_x) { return _x.nt2(); });
-    return add1 % UINT64_C(10007);
+    uint64_t add1 = k([](const two<crane::obj> &_x) { return _x.nt3(); }) * 7 +
+                    k([](const auto &_x) { return _x.nt2(); });
+    return add1 % 10007;
   }
 
   static inline const uint64_t t_2 =

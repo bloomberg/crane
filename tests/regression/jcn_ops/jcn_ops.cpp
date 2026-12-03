@@ -2,10 +2,10 @@
 
 bool JcnOps::jcn_condition(const JcnOps::state &s, uint64_t cond) {
   uint64_t c1 = cond / 8;
-  auto div1 = cond / 4;
-  uint64_t c2 = div1 % UINT64_C(2);
-  auto div2 = cond / 2;
-  uint64_t c3 = div2 % UINT64_C(2);
+  uint64_t div1 = cond / 4;
+  uint64_t c2 = div1 % 2;
+  uint64_t div2 = cond / 2;
+  uint64_t c3 = div2 % 2;
   uint64_t c4 = cond % 2;
   bool base = (s.acc == 0 && c2 == 1) || (s.carry && c3 == 1) ||
               (!s.test_pin && c4 == 1);

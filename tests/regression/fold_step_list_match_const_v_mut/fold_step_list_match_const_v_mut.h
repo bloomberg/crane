@@ -145,32 +145,32 @@ struct FoldStepListMatchConstVMut {
     return []() {
       crane::fn<List<int64_t>(List<bool>)> w62 =
           [](const List<bool> &) { return List<int64_t>::nil(); };
-      auto add3 = [&]() {
+      uint64_t add3 = [&]() {
         List<int64_t> w63 = w62(List<bool>::nil());
         return w63.template fold_left<uint64_t>(
             [](uint64_t w65, int64_t e) {
-              auto abs2 =
+              int64_t abs2 =
                   e < 0 ? static_cast<int64_t>(-static_cast<uint64_t>(e)) : e;
-              auto add2 =
+              uint64_t add2 =
                   w65 * 3 + (static_cast<uint64_t>(abs2 < 0 ? 0 : abs2) * 2 +
                              (e < 0 ? UINT64_C(1) : UINT64_C(0)));
-              return add2 % UINT64_C(10007);
+              return add2 % 10007;
             },
             UINT64_C(1));
       }() + [&]() {
         List<int64_t> w63 = w62(List<bool>::nil());
         return w63.template fold_left<uint64_t>(
             [](uint64_t w65, int64_t e) {
-              auto abs1 =
+              int64_t abs1 =
                   e < 0 ? static_cast<int64_t>(-static_cast<uint64_t>(e)) : e;
-              auto add1 =
+              uint64_t add1 =
                   w65 * 3 + (static_cast<uint64_t>(abs1 < 0 ? 0 : abs1) * 2 +
                              (e < 0 ? UINT64_C(1) : UINT64_C(0)));
-              return add1 % UINT64_C(10007);
+              return add1 % 10007;
             },
             UINT64_C(1));
       }();
-      return add3 % UINT64_C(10007);
+      return add3 % 10007;
     }();
   }();
 };

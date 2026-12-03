@@ -8,16 +8,17 @@
 
 #include "crane_fn.h"
 #include <atomic>
+#include <concepts>
 #include <memory>
 #include <utility>
 #include <variant>
 
 using T = crane::obj;
 struct Nat;
-template <typename T> struct E;
-
-struct ClassFieldTypeQualified {
-  static Nat g(const E<T> &_x);
+template <typename I>
+concept C = requires {
+  typename I::T;
+  { I::n() } -> std::convertible_to<Nat>;
 };
 
 /// `nat` is the datatype of natural numbers built from `O` and successor `S`;
@@ -90,4 +91,16 @@ template <typename T> struct E {
 
   // CREATORS
   static E<T> e0(T a0) { return {std::move(a0)}; }
+};
+
+struct i {
+  using T = Nat;
+
+  static Nat n() { return Nat::o(); }
+};
+
+static_assert(C<i>);
+
+struct ClassFieldTypeQualified {
+  static Nat g(const E<i::T> &_x);
 };

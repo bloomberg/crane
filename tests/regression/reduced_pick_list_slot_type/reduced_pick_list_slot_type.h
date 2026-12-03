@@ -142,7 +142,7 @@ struct ReducedPickListSlotType {
           0,
           l.template map<uint64_t>([](st<uint64_t>) { return UINT64_C(0); }));
     }()) : 0);
-    auto abs1 =
+    int64_t abs1 =
         w50 < 0 ? static_cast<int64_t>(-static_cast<uint64_t>(w50)) : w50;
     return static_cast<uint64_t>(abs1 < 0 ? 0 : abs1) * 2 +
            (w50 < 0 ? UINT64_C(1) : UINT64_C(0));

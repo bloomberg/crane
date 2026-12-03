@@ -3,6 +3,7 @@
 
 #include "crane_fn.h"
 #include <atomic>
+#include <concepts>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -10,6 +11,20 @@
 #include <variant>
 
 using iptr = crane::obj;
+template <typename I>
+concept IPtr = requires {
+  typename I::iptr;
+} && (requires {
+  {
+    I::zero_iptr()
+  }
+  -> std::convertible_to<typename I::iptr>;
+} || requires {
+  {
+    I::zero_iptr
+  }
+  -> std::convertible_to<typename I::iptr>;
+});
 struct Nat;
 
 struct Other {
@@ -230,21 +245,30 @@ public:
   const variant_t &v() const { return v_; }
 };
 
+struct natIPtr {
+  using iptr = Nat;
+
+  static Nat zero_iptr() { return Nat::o(); }
+};
+
+static_assert(IPtr<natIPtr>);
+
 struct F {
-  template <typename T> static Nat lst(const T &_x, const List<Dval<iptr>> &l);
+  template <typename T>
+  static Nat lst(const T &_x, const List<Dval<natIPtr::iptr>> &l);
   static Nat size(Nat n);
 };
 
 struct PromotedAliasOutOfLine {
   static inline const Nat use =
       Other::size0(F::size(Nat::o()))
-          .add(
-              F::lst<std::monostate>(std::monostate{},
-                                     List<Dval<iptr>>::nil()));
+          .add(F::lst<std::monostate>(std::monostate{},
+                                      List<Dval<natIPtr::iptr>>::nil()));
 };
 
-template <typename T> Nat F::lst(const T &, const List<Dval<iptr>> &l) {
-  if (std::holds_alternative<typename List<Dval<iptr>>::Nil>(l.v())) {
+template <typename T>
+Nat F::lst(const T &, const List<Dval<natIPtr::iptr>> &l) {
+  if (std::holds_alternative<List<Dval<natIPtr::iptr>>::Nil>(l.v())) {
     return Nat::o();
   }
   return Nat::s(Nat::o());

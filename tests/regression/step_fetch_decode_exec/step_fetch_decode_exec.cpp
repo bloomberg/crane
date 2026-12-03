@@ -17,8 +17,8 @@ StepFetchDecodeExec::execute(const StepFetchDecodeExec::state &s,
     return state{s.acc, s.pc + 1, s.rom};
   }
   const auto &[n] = std::get<StepFetchDecodeExec::instruction::ADD_ACC>(i.v());
-  auto add1 = s.acc + n;
-  return state{add1 % UINT64_C(16), s.pc + 2, s.rom};
+  uint64_t add1 = s.acc + n;
+  return state{add1 % 16, s.pc + 2, s.rom};
 }
 
 StepFetchDecodeExec::state

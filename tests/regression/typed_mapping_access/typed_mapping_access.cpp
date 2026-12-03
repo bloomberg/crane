@@ -150,7 +150,7 @@ uint64_t TypedMappingAccess::reseat_sum(access_support::handle &h, uint64_t n) {
     } else {
       auto [n] = std::move(std::get<_after_reseat_sum>(_popped));
       _stack.pop_back();
-      auto handle_get1 = access_support::get(access_support::reseat(h, n));
+      uint64_t handle_get1 = access_support::get(access_support::reseat(h, n));
       auto value = _result;
       _result = handle_get1 + std::move(value);
     }

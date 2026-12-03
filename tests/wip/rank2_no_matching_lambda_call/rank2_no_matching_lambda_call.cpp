@@ -93,8 +93,8 @@ Rank2NoMatchingLambdaCall::mt_obs(const Rank2NoMatchingLambdaCall::mterm &t) {
   } else {
     const auto &[a, l] =
         std::get<Rank2NoMatchingLambdaCall::mterm::MAdd>(t.v());
-    auto add1 = mt_obs(*a) * 5 + ml_obs(*l);
-    return add1 % UINT64_C(10007);
+    uint64_t add1 = mt_obs(*a) * 5 + ml_obs(*l);
+    return add1 % 10007;
   }
 }
 
@@ -104,13 +104,13 @@ Rank2NoMatchingLambdaCall::ml_obs(const Rank2NoMatchingLambdaCall::mlist &l) {
     return 1;
   }
   const auto &[t, r] = std::get<Rank2NoMatchingLambdaCall::mlist::MCons>(l.v());
-  auto add1 = mt_obs(*t) * 3 + ml_obs(*r);
-  return add1 % UINT64_C(10007);
+  uint64_t add1 = mt_obs(*t) * 3 + ml_obs(*r);
+  return add1 % 10007;
 }
 
 uint64_t
 Rank2NoMatchingLambdaCall::r7_obs(const Rank2NoMatchingLambdaCall::big7 &r) {
-  auto add1 =
+  uint64_t add1 =
       r.r7a + (r.r7b ? UINT64_C(100) : UINT64_C(0)) +
       r.r7c.template fold_left<uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
@@ -124,7 +124,7 @@ Rank2NoMatchingLambdaCall::r7_obs(const Rank2NoMatchingLambdaCall::big7 &r) {
         return 0;
       }() + BinInt::to_nat(BinInt::abs(r.r7e)) * 11 + r.r7f.px * 13 +
        r.r7g.tree_obs();
-  return add1 % UINT64_C(10007);
+  return add1 % 10007;
 }
 
 uint64_t Rank2NoMatchingLambdaCall::b2n(bool b) {

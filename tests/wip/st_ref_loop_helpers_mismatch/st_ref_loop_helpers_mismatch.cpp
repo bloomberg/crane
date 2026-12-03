@@ -165,8 +165,8 @@ STRefLoopHelpersMismatch::mt_obs(const STRefLoopHelpersMismatch::mterm &t) {
       auto [mt_obs_a] =
           std::move(std::get<_after_second_ml_obs_entry>(_popped));
       _stack.pop_back();
-      auto add1 = mt_obs_a * UINT64_C(5) + _result;
-      _result = add1 % UINT64_C(10007);
+      uint64_t add1 = mt_obs_a * UINT64_C(5) + _result;
+      _result = add1 % 10007;
     } else if (std::holds_alternative<_after_first_mt_obs_in_MCons>(_popped)) {
       const STRefLoopHelpersMismatch::mlist &r =
           *std::get<_after_first_mt_obs_in_MCons>(_popped).r;
@@ -177,8 +177,8 @@ STRefLoopHelpersMismatch::mt_obs(const STRefLoopHelpersMismatch::mterm &t) {
       auto [mt_obs_t0] =
           std::move(std::get<_after_second_ml_obs_entry_in_MCons>(_popped));
       _stack.pop_back();
-      auto add2 = mt_obs_t0 * UINT64_C(3) + _result;
-      _result = add2 % UINT64_C(10007);
+      uint64_t add2 = mt_obs_t0 * UINT64_C(3) + _result;
+      _result = add2 % 10007;
     }
   }
   return _result;
@@ -255,8 +255,8 @@ STRefLoopHelpersMismatch::ml_obs(const STRefLoopHelpersMismatch::mlist &l) {
       auto [mt_obs_entry_t] =
           std::move(std::get<_after_second_ml_obs>(_popped));
       _stack.pop_back();
-      auto add1 = mt_obs_entry_t * UINT64_C(3) + _result;
-      _result = add1 % UINT64_C(10007);
+      uint64_t add1 = mt_obs_entry_t * UINT64_C(3) + _result;
+      _result = add1 % 10007;
     } else if (std::holds_alternative<_after_first_mt_obs_entry_in_MAdd>(
                    _popped)) {
       const STRefLoopHelpersMismatch::mlist &l0 =
@@ -268,8 +268,8 @@ STRefLoopHelpersMismatch::ml_obs(const STRefLoopHelpersMismatch::mlist &l) {
       auto [mt_obs_entry_a] =
           std::move(std::get<_after_second_ml_obs_in_MAdd>(_popped));
       _stack.pop_back();
-      auto add2 = mt_obs_entry_a * UINT64_C(5) + _result;
-      _result = add2 % UINT64_C(10007);
+      uint64_t add2 = mt_obs_entry_a * UINT64_C(5) + _result;
+      _result = add2 % 10007;
     }
   }
   return _result;
@@ -277,7 +277,7 @@ STRefLoopHelpersMismatch::ml_obs(const STRefLoopHelpersMismatch::mlist &l) {
 
 uint64_t
 STRefLoopHelpersMismatch::r7_obs(const STRefLoopHelpersMismatch::big7 &r) {
-  auto add1 =
+  uint64_t add1 =
       r.r7a + (r.r7b ? UINT64_C(100) : UINT64_C(0)) +
       r.r7c.template fold_left<uint64_t>(
           [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
@@ -291,7 +291,7 @@ STRefLoopHelpersMismatch::r7_obs(const STRefLoopHelpersMismatch::big7 &r) {
         return 0;
       }() + BinInt::to_nat(BinInt::abs(r.r7e)) * 11 + r.r7f.px * 13 +
        r.r7g.tree_obs();
-  return add1 % UINT64_C(10007);
+  return add1 % 10007;
 }
 
 uint64_t STRefLoopHelpersMismatch::obs_t(uint64_t v) { return v % 1000; }
@@ -299,8 +299,8 @@ uint64_t STRefLoopHelpersMismatch::obs_t(uint64_t v) { return v % 1000; }
 uint64_t STRefLoopHelpersMismatch::obs_list(const List<uint64_t> &l) {
   return l.template fold_left<uint64_t>(
       [](uint64_t s, uint64_t v) {
-        auto add1 = s * 7 + obs_t(v);
-        return add1 % UINT64_C(1000);
+        uint64_t add1 = s * 7 + obs_t(v);
+        return add1 % 1000;
       },
       UINT64_C(0));
 }
@@ -341,8 +341,8 @@ uint64_t STRefLoopHelpersMismatch::st_1() {
         auto [acc7, k6] = std::move(std::get<_call>(_popped));
         _stack.pop_back();
         if (k6 == 0) {
-          auto mul1 = acc7 * UINT64_C(9);
-          _result = mul1 % UINT64_C(97);
+          uint64_t mul1 = acc7 * UINT64_C(9);
+          _result = mul1 % 97;
         } else {
           uint64_t km10 = k6 - 1;
           _stack.emplace_back(_after_h5{});
@@ -352,8 +352,8 @@ uint64_t STRefLoopHelpersMismatch::st_1() {
         _stack.pop_back();
         uint64_t w12 = _result;
         r0 = w12;
-        auto add1 = w12 + 7;
-        _result = add1 % UINT64_C(1000);
+        uint64_t add1 = w12 + 7;
+        _result = add1 % 1000;
       }
     }
     return _result;
@@ -383,28 +383,27 @@ uint64_t STRefLoopHelpersMismatch::st_1() {
         } else {
           uint64_t km20 = k16 - 1;
           _stack.emplace_back(_after_h15{});
-          auto mul2 = 6 * y14;
-          _stack.emplace_back(_call{
-              std::min(mul2 % UINT64_C(97), std::sub_sat(y14, UINT64_C(9))),
-              km20});
+          uint64_t mul2 = 6 * y14;
+          _stack.emplace_back(
+              _call{std::min(mul2 % 97, std::sub_sat(y14, UINT64_C(9))), km20});
         }
       } else {
         _stack.pop_back();
         uint64_t w22 = _result;
         r0 = w22;
-        auto add4 = w22 + std::sub_sat(y14, UINT64_C(9));
-        _result = add4 % UINT64_C(1000);
+        uint64_t add4 = w22 + std::sub_sat(y14, UINT64_C(9));
+        _result = add4 % 1000;
       }
     }
     return _result;
   };
   uint64_t y23 = h15(UINT64_C(4), y13);
   r0 = 4;
-  auto add5 = y14 + std::min(y14, y14);
-  r0 = add5 % UINT64_C(1000);
+  uint64_t add5 = y14 + std::min(y14, y14);
+  r0 = add5 % 1000;
   uint64_t k25 = 2;
-  auto add6 = y23 + y23;
-  uint64_t acc26 = add6 % UINT64_C(1000);
+  uint64_t add6 = y23 + y23;
+  uint64_t acc26 = add6 % 1000;
 
   // _stack holds the calls still to run and the work left after each.
   struct _call {
@@ -427,37 +426,36 @@ uint64_t STRefLoopHelpersMismatch::st_1() {
         _result0 = acc26;
       } else {
         uint64_t km28 = k25 - 1;
-        auto mul3 = 5 * y13;
-        auto add7 = 2 + y14;
-        uint64_t r29 =
-            std::sub_sat<uint64_t>(add7 % UINT64_C(1000), mul3 % UINT64_C(97));
+        uint64_t mul3 = 5 * y13;
+        uint64_t add7 = 2 + y14;
+        uint64_t r29 = std::sub_sat(add7 % 1000, mul3 % 97);
         auto h30 =
             [&](uint64_t k31, uint64_t acc32, uint64_t *p33_view) -> uint64_t {
               while (k31 != 0) {
                 uint64_t _x2 = *p33_view;
                 uint64_t x38 = *p33_view;
                 *p33_view = 2;
-                auto add8 = x38 + x38;
-                *p33_view = add8 % UINT64_C(1000);
-                auto add9 = acc32 + 5;
-                acc32 = add9 % UINT64_C(1000);
+                uint64_t add8 = x38 + x38;
+                *p33_view = add8 % 1000;
+                uint64_t add9 = acc32 + 5;
+                acc32 = add9 % 1000;
                 --k31;
               }
               return std::min(y23, UINT64_C(6));
             };
         uint64_t y39 = h30(UINT64_C(5), UINT64_C(9), &r0);
-        auto add10 = y39 + y13;
-        uint64_t _x2 = h30(UINT64_C(0), add10 % UINT64_C(1000), &r29);
+        uint64_t add10 = y39 + y13;
+        uint64_t _x2 = h30(UINT64_C(0), add10 % 1000, &r29);
         _stack0.emplace_back(_after_h24{});
-        auto mul4 = 0 * y23;
-        auto add11 = acc26 + mul4 % UINT64_C(97);
-        _stack0.emplace_back(_call{add11 % UINT64_C(1000), km28});
+        uint64_t mul4 = 0 * y23;
+        uint64_t add11 = acc26 + mul4 % 97;
+        _stack0.emplace_back(_call{add11 % 1000, km28});
       }
     } else {
       _stack0.pop_back();
       r0 = _result0;
-      auto add12 = _result0 + 1;
-      _result0 = add12 % UINT64_C(1000);
+      uint64_t add12 = _result0 + 1;
+      _result0 = add12 % 1000;
     }
   }
   return _result0;

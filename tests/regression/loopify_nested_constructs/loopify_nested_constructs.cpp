@@ -167,7 +167,7 @@ uint64_t LoopifyNestedConstructs::mod_pattern_fuel(uint64_t fuel, uint64_t n) {
     } else {
       auto [n] = std::move(std::get<_after_mod_pattern_fuel>(_popped));
       _stack.pop_back();
-      auto add1 = 1 + _result;
+      uint64_t add1 = 1 + _result;
       _result = (add1 != 0 ? n % add1 : n);
     }
   }

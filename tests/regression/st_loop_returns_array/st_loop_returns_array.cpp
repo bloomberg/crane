@@ -8,7 +8,7 @@ uint64_t STLoopReturnsArray::v(const bool *, uint64_t i) {
       -> std::shared_ptr<std::valarray<bool>> {
     while (k != 0) {
       uint64_t k_ = k - 1;
-      auto modulo1 = k_ % 3;
+      uint64_t modulo1 = k_ % 3;
       auto value = true;
       (*q)[modulo1] = std::move(value);
       k = k_;

@@ -22,7 +22,7 @@ struct MethodReceiverAfterRefs {
     void bump(const K &k) const {
       uint64_t v = *this->cell;
       auto value = this->cell;
-      auto add1 = v + this->slot(k);
+      uint64_t add1 = v + this->slot(k);
       *value = add1;
     }
 

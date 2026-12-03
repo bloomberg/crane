@@ -10,8 +10,8 @@ void StLocalFixReturn::v2(std::shared_ptr<uint64_t> p, uint64_t i) {
           cur_acc5 = x9 + cur_acc5;
           --k4;
         }
-        auto mul1 = cur_acc5 * i;
-        return mul1 % UINT64_C(97);
+        uint64_t mul1 = cur_acc5 * i;
+        return mul1 % 97;
       };
       uint64_t y12 = h3(UINT64_C(3));
       *p = y12;

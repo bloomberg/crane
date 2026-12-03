@@ -7,8 +7,8 @@ uint64_t LetFixWrapperMovesInvariantArray::obs_t(uint64_t v) {
 uint64_t LetFixWrapperMovesInvariantArray::obs_list(const List<uint64_t> &l) {
   return l.template fold_left<uint64_t>(
       [](uint64_t s, uint64_t v) {
-        auto add1 = s * 7 + obs_t(v);
-        return add1 % UINT64_C(1000);
+        uint64_t add1 = s * 7 + obs_t(v);
+        return add1 % 1000;
       },
       UINT64_C(0));
 }
@@ -52,14 +52,14 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
               ListDef::seq(0, 4), std::min(km5, UINT64_C(3)),
               [=](uint64_t s7, uint64_t j6) {
                 uint64_t v9 = (*q4)[j6 % 3];
-                auto add1 = s7 * 5 + obs_t(v9);
-                return add1 % UINT64_C(1000);
+                uint64_t add1 = s7 * 5 + obs_t(v9);
+                return add1 % 1000;
               });
-          auto mul1 = acc3 * 2;
-          auto add2 = UINT64_C(3) + mul1 % UINT64_C(97);
-          uint64_t w10 = _self_h1(_self_h1, km5, add2 % UINT64_C(1000), q4);
-          auto add3 = w10 + std::sub_sat(acc3, km5);
-          return add3 % UINT64_C(1000);
+          uint64_t mul1 = acc3 * 2;
+          uint64_t add2 = 3 + mul1 % 97;
+          uint64_t w10 = _self_h1(_self_h1, km5, add2 % 1000, q4);
+          uint64_t add3 = w10 + std::sub_sat(acc3, km5);
+          return add3 % 1000;
         }
       };
   auto h1 = [&](uint64_t k2, uint64_t acc3) -> uint64_t {
@@ -79,19 +79,18 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
           });
       return y11;
     }
-    auto add4 = y11 + y12;
-    return std::min(add4 % UINT64_C(1000), y12);
+    uint64_t add4 = y11 + y12;
+    return std::min(add4 % 1000, y12);
   }();
-  auto add5 = z13 + z13;
+  uint64_t add5 = z13 + z13;
   std::shared_ptr<std::vector<uint64_t>> _x1 =
       ST::array_of_list<uint64_t>(List<uint64_t>::cons(
-          add5 % UINT64_C(1000),
-          List<uint64_t>::cons(y11,
-                               List<uint64_t>::cons(std::min(UINT64_C(0), y11),
-                                                    List<uint64_t>::nil()))));
-  auto add6 = z13 + 1;
-  auto add7 = z13 + 5;
-  return std::sub_sat<uint64_t>(add7 % UINT64_C(1000), add6 % UINT64_C(1000));
+          add5 % 1000, List<uint64_t>::cons(
+                           y11, List<uint64_t>::cons(std::min(UINT64_C(0), y11),
+                                                     List<uint64_t>::nil()))));
+  uint64_t add6 = z13 + 1;
+  uint64_t add7 = z13 + 5;
+  return std::sub_sat(add7 % 1000, add6 % 1000);
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {

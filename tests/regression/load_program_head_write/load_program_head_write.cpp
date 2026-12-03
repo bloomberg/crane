@@ -45,6 +45,6 @@ LoadProgramHeadWrite::load_program(LoadProgramHeadWrite::state s, uint64_t base,
   const auto &[b, rest] = std::get<List<uint64_t>::Cons>(bytes.v());
   LoadProgramHeadWrite::state s2 =
       execute_wpm(set_prom_params(s, base, b, true));
-  auto add1 = base + 1;
-  return load_program(std::move(s2), add1 % UINT64_C(4096), *rest);
+  uint64_t add1 = base + 1;
+  return load_program(std::move(s2), add1 % 4096, *rest);
 }

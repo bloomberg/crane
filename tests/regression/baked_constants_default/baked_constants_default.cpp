@@ -36,7 +36,7 @@ uint64_t BakedConstantsDefault::big_sum() { return sum_tree(big); }
 
 uint64_t BakedConstantsDefault::cell(uint64_t i, uint64_t j) {
   auto fst1 = table.first;
-  auto vec_nth1 =
+  crane::shared_array<uint64_t> vec_nth1 =
       static_cast<std::size_t>(i) < (fst1).size()
           ? (fst1)[static_cast<std::size_t>(i)]
           : crane::shared_array<uint64_t>{};

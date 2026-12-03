@@ -567,8 +567,8 @@ struct STRefLoopHelpersMismatch {
           auto [v, tree_obs_result] =
               std::move(std::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          auto add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
-          _result = add1 % UINT64_C(10007);
+          uint64_t add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
+          _result = add1 % 10007;
         }
       }
       return _result;
@@ -671,8 +671,8 @@ struct STRefLoopHelpersMismatch {
     static uint64_t sz(List<T1> l) {
       return l.template fold_left<uint64_t>(
           [=](uint64_t a, const T1 &x) {
-            auto add1 = a + SzI::sz(x);
-            return add1 % UINT64_C(10007);
+            uint64_t add1 = a + SzI::sz(x);
+            return add1 % 10007;
           },
           UINT64_C(0));
     }
@@ -682,9 +682,9 @@ struct STRefLoopHelpersMismatch {
     requires Sz<SzI, T1> && Sz<SzI0, T2>
   struct sz_pair {
     static uint64_t sz(std::pair<T1, T2> p) {
-      auto add1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
-                  SzI0::sz(std::move(p.second));
-      return add1 % UINT64_C(10007);
+      uint64_t add1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
+                      SzI0::sz(std::move(p.second));
+      return add1 % 10007;
     }
   };
 
@@ -1205,14 +1205,14 @@ struct STRefLoopHelpersMismatch {
 
     uint64_t rose_obs() const {
       const auto &[n, ks] = std::get<RNode>(this->v());
-      auto add2 =
+      uint64_t add2 =
           n + ks->template fold_left<uint64_t>(
                   [](uint64_t a, const rose &k) {
-                    auto add1 = a * 3 + k.rose_obs();
-                    return add1 % UINT64_C(10007);
+                    uint64_t add1 = a * 3 + k.rose_obs();
+                    return add1 % 10007;
                   },
                   UINT64_C(1));
-      return add2 % UINT64_C(10007);
+      return add2 % 10007;
     }
 
     template <typename P, typename F> P rose_rec(F &&rNode) const {

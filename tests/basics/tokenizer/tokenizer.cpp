@@ -27,8 +27,9 @@ Tokenizer::next_token(std::basic_string_view<char> input,
                                                                        cur_index]))
                                                          : 0;
     if (hard.contains(static_cast<char>(c))) {
-      auto add1 = static_cast<int64_t>((static_cast<uint64_t>(cur_index) + 1) &
-                                       UINT64_C(9223372036854775807));
+      int64_t add1 =
+          static_cast<int64_t>((static_cast<uint64_t>(cur_index) + 1) &
+                               UINT64_C(9223372036854775807));
       return std::make_pair(
           std::make_optional<std::basic_string_view<char>>(
               true &&
@@ -59,7 +60,7 @@ Tokenizer::next_token(std::basic_string_view<char> input,
         cur_index = INT64_C(0);
         cur_fuel = fuel_;
       } else {
-        auto add2 =
+        int64_t add2 =
             static_cast<int64_t>((static_cast<uint64_t>(cur_index) + 1) &
                                  UINT64_C(9223372036854775807));
         return std::make_pair(

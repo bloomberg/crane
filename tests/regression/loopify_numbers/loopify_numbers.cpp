@@ -888,12 +888,12 @@ uint64_t LoopifyNumbers::power_mod_fuel(uint64_t fuel, uint64_t b, uint64_t e,
     } else if (std::holds_alternative<_after_power_mod_fuel>(_popped)) {
       _stack.pop_back();
       uint64_t half = _result;
-      auto mul1 = half * half;
+      uint64_t mul1 = half * half;
       _result = (m != 0 ? mul1 % m : mul1);
     } else {
       _stack.pop_back();
       uint64_t half = _result;
-      auto mul2 = b * (half * half);
+      uint64_t mul2 = b * (half * half);
       _result = (m != 0 ? mul2 % m : mul2);
     }
   }

@@ -36,8 +36,8 @@ ReducedCallClosedBaseCase::mt_obs(const ReducedCallClosedBaseCase::mterm &t0) {
   } else {
     const auto &[a, l] =
         std::get<ReducedCallClosedBaseCase::mterm::MAdd>(t0.v());
-    auto add1 = mt_obs(*a) * 5 + ml_obs(*l);
-    return add1 % UINT64_C(10007);
+    uint64_t add1 = mt_obs(*a) * 5 + ml_obs(*l);
+    return add1 % 10007;
   }
 }
 
@@ -48,8 +48,8 @@ ReducedCallClosedBaseCase::ml_obs(const ReducedCallClosedBaseCase::mlist &l) {
   }
   const auto &[t0, r] =
       std::get<ReducedCallClosedBaseCase::mlist::MCons>(l.v());
-  auto add1 = mt_obs(*t0) * 3 + ml_obs(*r);
-  return add1 % UINT64_C(10007);
+  uint64_t add1 = mt_obs(*t0) * 3 + ml_obs(*r);
+  return add1 % 10007;
 }
 
 int64_t ReducedCallClosedBaseCase::n2i(uint64_t n) {
