@@ -279,7 +279,7 @@ let env_for_mtb_with_def env mp me reso idl =
     | _ -> false
   in
   let before = fst (List.split_when spot struc) in
-  Modops.add_structure mp before reso env
+  Environ.Internal.overwrite_structure mp before reso env
 
 (** Resolves a label to a constant through a delta resolver. *)
 let make_cst resolver mp l =
@@ -367,7 +367,7 @@ and extract_mexpression_spec env mp1 (me_struct, me_alg) =
       | _ -> assert false
     in
     let mp = MPbound mbid in
-    let env' = Modops.add_module_parameter mbid mtb env in
+    let env' = Environ.Internal.overwrite_module_parameter mbid mtb env in
     Core.Module.Type.Functor {parameter = mbid;
                               parameter_type = extract_mbody_spec env mp mtb;
                               result = extract_mexpression_spec env' mp1 (me_struct', me_alg')}
@@ -375,11 +375,11 @@ and extract_mexpression_spec env mp1 (me_struct, me_alg) =
 
 and extract_msignature_spec env mp1 reso = function
   | NoFunctor struc ->
-    let env' = Modops.add_structure mp1 struc reso env in
+    let env' = Environ.Internal.overwrite_structure mp1 struc reso env in
     Core.Module.Type.Signature {path = mp1; items = extract_structure_spec env' mp1 reso struc}
   | MoreFunctor (mbid, mtb, me) ->
     let mp = MPbound mbid in
-    let env' = Modops.add_module_parameter mbid mtb env in
+    let env' = Environ.Internal.overwrite_module_parameter mbid mtb env in
     Core.Module.Type.Functor {parameter = mbid;
                               parameter_type = extract_mbody_spec env mp mtb;
                               result = extract_msignature_spec env' mp1 reso me}
@@ -524,18 +524,18 @@ and extract_mexpression access env mp mty = function
       | NoFunctor _ -> assert false
     in
     let mp1 = MPbound mbid in
-    let env' = Modops.add_module_parameter mbid mtb env in
+    let env' = Environ.Internal.overwrite_module_parameter mbid mtb env in
     Core.Module.Expr.Functor {parameter = mbid;
                               parameter_type = extract_mbody_spec env mp1 mtb;
                               body = extract_mexpression access env' mp mty me}
 
 and extract_msignature access env mp reso ~all = function
   | NoFunctor struc ->
-    let env' = Modops.add_structure mp struc reso env in
+    let env' = Environ.Internal.overwrite_structure mp struc reso env in
     Core.Module.Expr.Structure {path = mp; items = extract_structure access env' mp reso ~all struc}
   | MoreFunctor (mbid, mtb, me) ->
     let mp1 = MPbound mbid in
-    let env' = Modops.add_module_parameter mbid mtb env in
+    let env' = Environ.Internal.overwrite_module_parameter mbid mtb env in
     Core.Module.Expr.Functor {parameter = mbid;
                               parameter_type = extract_mbody_spec env mp1 mtb;
                               body = extract_msignature access env' mp reso ~all me}
