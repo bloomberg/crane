@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets instance_class_field_shifts_type_fields.cpp instance_class_field_shifts_type_fields.h)
+ (deps InstanceClassFieldShiftsTypeFields.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} instance_class_field_shifts_type_fields.cpp instance_class_field_shifts_type_fields.h)))
+(rule
+ (targets instance_class_field_shifts_type_fields.t.exe)
+ (deps instance_class_field_shifts_type_fields.t.cpp instance_class_field_shifts_type_fields.cpp instance_class_field_shifts_type_fields.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} instance_class_field_shifts_type_fields.t.exe instance_class_field_shifts_type_fields.t.cpp instance_class_field_shifts_type_fields.cpp)))
+(rule
+ (alias runtest)
+ (deps instance_class_field_shifts_type_fields.t.exe)
+ (action (run ./instance_class_field_shifts_type_fields.t.exe)))
+(rule
+ (alias runtest)
+ (deps InstanceClassFieldShiftsTypeFields.vo)
+ (action (progn)))
