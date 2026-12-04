@@ -1,17 +1,24 @@
 #pragma once
 /// @file
 /// Crane bug: a class declared in a nested `Module` whose field is an `EqDec`
-/// is written as a concept at the top of the header, ahead of the file-scope
+/// was written as a concept at the top of the header, ahead of the file-scope
 /// `template <typename A> using EqDec = ...;` its requirement
 /// `{ I::t_dec() } -> std::convertible_to<EqDec<typename I::t>>` names, so the
-/// header does not compile: `use of undeclared identifier 'EqDec'`. The same
-/// class at the file module's top level is written after the alias. Expected:
-/// `g = true`.
+/// header did not compile: `use of undeclared identifier 'EqDec'`. The same
+/// class at the file module's top level was written after the alias. The
+/// elements that move ahead of the concepts (a `using` has no forward
+/// declaration) were found from the field types of the classes at the top of
+/// each file only; those of a nested module's classes, whose concepts go to the
+/// top of the file as well, now count too, except what the nested module itself
+/// declares. Expected: `g = true`.
 
 #include "fn.h"
 #include "obj.h"
 #include <concepts>
 
+/// The `EqDec` class gives a decision procedure for a particular setoid
+/// equality.
+template <typename A> using EqDec = crane::fn<bool(A, A)>;
 template <typename I>
 concept C = requires {
   typename I::t;
@@ -27,9 +34,6 @@ concept C = requires {
   }
   -> std::convertible_to<typename I::t>;
 });
-/// The `EqDec` class gives a decision procedure for a particular setoid
-/// equality.
-template <typename A> using EqDec = crane::fn<bool(A, A)>;
 
 struct EquivDec {
   template <typename A>

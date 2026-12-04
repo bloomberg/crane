@@ -3135,23 +3135,44 @@ let concept_prereqs cx ~wrapper_sels (s : Core.Program.t) : Names.Id.Set.t =
       s
   in
   (* What the file-scope concepts spell: the field types of every type class
-     declared here. *)
+     declared here, in a nested module's body as well as at the top of a file.
+     A nested module's classes are concepts at the top of the file too, so a
+     [using] one of them names -- [EqDec], a file's top-level alias -- has to
+     move ahead of them just as for a class at the top.  Only what lies
+     outside the nested module: the module itself is written where it is,
+     and moving it would take the instances asserted against its concepts
+     ahead of them. *)
   let seed =
-    List.fold_left
-      (fun acc (_, _, se) ->
-        match se with
-        | Core.Module.Structure_item.Declaration (Core.Decl.Inductive {definition = ind; _}) -> (
-          match ind.Core.Inductive.kind with
-          | Core.Inductive.Kind.Type_class _ ->
-            Array.fold_left
-              (fun acc (p : Core.Inductive.Packet.t) ->
+    let rec under inner m = ModPath.equal m inner || match m with MPdot (m', _) -> under inner m' | _ -> false in
+    let rec items mp nested acc sel =
+      List.fold_left
+        (fun acc (l, se) ->
+          match se with
+          | Core.Module.Structure_item.Declaration (Core.Decl.Inductive {definition = ind; _}) -> (
+            match ind.Core.Inductive.kind with
+            | Core.Inductive.Kind.Type_class _ ->
+              let spelled =
                 Array.fold_left
-                  (fun acc tys -> List.fold_left add_type_refs acc tys)
-                  acc p.Core.Inductive.Packet.constructor_argument_types )
-              acc ind.Core.Inductive.packets
+                  (fun acc (p : Core.Inductive.Packet.t) ->
+                    Array.fold_left
+                      (fun acc tys -> List.fold_left add_type_refs acc tys)
+                      acc p.Core.Inductive.Packet.constructor_argument_types )
+                  Core.Ref.User.Set.empty ind.Core.Inductive.packets
+              in
+              let spelled =
+                match nested with
+                | None -> spelled
+                | Some inner -> Core.Ref.User.Set.filter (fun r -> not (under inner (modpath_of_r r))) spelled
+              in
+              Core.Ref.User.Set.union spelled acc
+            | _ -> acc )
+          | Core.Module.Structure_item.Module {Core.Module.expr = Core.Module.Expr.Structure {items = sel; _}; _} ->
+            let inner = MPdot (mp, l) in
+            items inner (Some (Option.default inner nested)) acc sel
           | _ -> acc )
-        | _ -> acc )
-      Core.Ref.User.Set.empty elements
+        acc sel
+    in
+    List.fold_left (fun acc (mp, ms) -> items mp None acc ms) Core.Ref.User.Set.empty s
   in
   let packet_refs kn (ind : Core.Inductive.t) =
     List.init (Array.length ind.Core.Inductive.packets) (fun i ->

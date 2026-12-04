@@ -1,9 +1,14 @@
 (** Crane bug: a class declared in a nested [Module] whose field is an
-    [EqDec] is written as a concept at the top of the header, ahead of the
+    [EqDec] was written as a concept at the top of the header, ahead of the
     file-scope [template <typename A> using EqDec = ...;] its requirement
     [{ I::t_dec() } -> std::convertible_to<EqDec<typename I::t>>] names, so
-    the header does not compile: [use of undeclared identifier 'EqDec'].  The
-    same class at the file module's top level is written after the alias.
+    the header did not compile: [use of undeclared identifier 'EqDec'].  The
+    same class at the file module's top level was written after the alias.
+    The elements that move ahead of the concepts (a [using] has no forward
+    declaration) were found from the field types of the classes at the top
+    of each file only; those of a nested module's classes, whose concepts
+    go to the top of the file as well, now count too, except what the
+    nested module itself declares.
     Expected: [g = true]. *)
 From Stdlib Require Import Classes.EquivDec.
 From Crane Require Extraction.
