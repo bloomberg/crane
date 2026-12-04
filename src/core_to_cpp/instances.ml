@@ -56,14 +56,14 @@ let instance_promoted_types cx name body ty =
       let promoted_vars = class_promoted_vars class_ref in
       let promoted_concrete = class_promoted_concrete class_ref type_args in
       if List.length promoted_vars = List.length promoted_concrete && promoted_vars <> [] then
-        List.map2
-          (fun var_name (params, core_ty) ->
-            (* Call sites want a closed type; the alias template's own
-               element parameters ([Core.Type.Variable 1 ...] here) have no meaning
-               outside the instance, so they are erased. *)
-            ( var_name,
-              Base.Core_util.type_subst_list (List.map (fun _ -> Core.Type.Unknown) params) core_ty ) )
-          promoted_vars promoted_concrete
+        List.combine promoted_vars promoted_concrete
+        |> List.filter (fun (var_name, _) -> not (promoted_var_is_instance_field class_ref var_name))
+        |> List.map (fun (var_name, (params, core_ty)) ->
+               (* Call sites want a closed type; the alias template's own
+                  element parameters ([Core.Type.Variable 1 ...] here) have no meaning
+                  outside the instance, so they are erased. *)
+               ( var_name,
+                 Base.Core_util.type_subst_list (List.map (fun _ -> Core.Type.Unknown) params) core_ty ) )
       else []
     | _ -> [] )
   | _ -> []
@@ -940,6 +940,7 @@ let gen_instance_struct cx ?(bodies = true) (name : GlobRef.t) (body : Core.Expr
         |> List.filter_map (fun (var_name, alias_params, concrete_cpp_ty) ->
                if
                  List.exists (Id.equal var_name) tc_promoted_names
+                 || promoted_var_is_instance_field class_ref var_name
                  || is_self_referential_promoted var_name concrete_cpp_ty
                then
                  None

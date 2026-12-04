@@ -139,7 +139,7 @@ jobs:
                 done < <(
                   awk -v exe="(targets $test_name.t.exe)" '
                     index($0, exe) { found = 1 }
-                    found && (/compile-std\.sh/ || /compile-gmp\.sh/ || /compile-bde\.sh/ || /compile-boost\.sh/) { print; exit }
+                    found && /\(run / && /compile-(std|gmp|bde|boost)\.sh/ { print; exit }
                   ' "$test_dune" | grep -oE '[A-Za-z0-9_./]+\.cpp' | grep -v '\.t\.cpp$'
                 )
               else

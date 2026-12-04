@@ -142,7 +142,9 @@ obtain a `normalized program`, which every backend entry point takes, is
   `Core.Type.Boxed_quantifier`), `modutil` (beta/iota, inlining,
   pruning; a use of a definition at type arguments that change its
   result's mapping calls a definition of its own at them,
-  `array_of_list_bool`), `known_constructors` (a match on a variable an enclosing
+  `array_of_list_bool`), `instance_fields` (an instance written inline in
+  an instance's class-typed field declared on its own, ahead of it, so that
+  it has a struct to be named by), `known_constructors` (a match on a variable an enclosing
   match took apart takes the branch known to apply), `shared_variants`, `dedup`, `specialize` (also a fixpoint called on a constructor in the
   parameter it matches reduced, `[n] ++ r` to `n :: r`), `knot` (well-founded
   recursion tied directly), `fix_shape`, `prune` (the dead-code elimination

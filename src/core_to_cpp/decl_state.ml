@@ -193,6 +193,20 @@ let promoted_var_is_associated_type class_ref v =
       | _ -> true )
     (Base.Table.get_record_field_bindings class_ref)
 
+(** Whether the promoted variable [v] of [class_ref] is a field holding an
+    instance of another class rather than a type.  Its slot among the class's
+    type arguments is erased: the instance gives it by the field's value
+    ([using unary_tostr = bool_tostr;], or the struct an inline record
+    becomes), never by a type argument. *)
+let promoted_var_is_instance_field class_ref v =
+  List.exists
+    (fun {Core.Record.Field.projection = field_opt; type_ = field_ty} ->
+      match (field_opt, field_ty) with
+      | Some fr, Core.Type.Global_app {head = r; _} ->
+        Id.equal (Base.Common.id_of_global Term fr) v && Base.Table.is_typeclass r
+      | _ -> false )
+    (Base.Table.get_record_field_bindings class_ref)
+
 (** The associated-type ("promoted") variables of a class, in [type_variables] order,
     each paired with its arity: [0] for a plain associated type, [n] for a
     higher-kinded carrier, which is an alias template of [n] parameters. *)

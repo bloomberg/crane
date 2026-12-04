@@ -1495,8 +1495,19 @@ and extract_really_ind env kn mib =
             in
             (* Only promote if there are promotable fields AND also other
                fields (i.e., the record has actual methods/data, not just
-               types). This prevents promotion for degenerate cases. *)
-            let n_non_sort = nfields - List.length promoted_entries in
+               types). This prevents promotion for degenerate cases.  A
+               field holding an instance is data, not a type: the
+               dictionary it holds has methods. *)
+            let n_non_sort =
+              nfields
+              - List.length
+                  (List.filter
+                     (fun (_, _, field_idx, _) ->
+                       match Constr.kind (Context.Rel.Declaration.get_type (List.nth prods (nfields - 1 - field_idx))) with
+                       | Sort s -> not (Sorts.is_prop s)
+                       | _ -> false )
+                     promoted_entries )
+            in
             if promoted_entries = [] || n_non_sort <= 0 then
               orig_dbmap
             else
@@ -3020,15 +3031,39 @@ and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) a
       let has_promoted = List.length oi.type_variables > nb_sign_keeps in
       if lang () == Cpp && has_promoted then
         (* type_variables has more entries than signature Keep count means there are
-           promoted type variables from erased Type fields. Extract concrete
-           types from the erased constructor args. *)
+           promoted type variables, one per promoted field, in field order.
+           Each promoted field gives one type argument, so that the argument
+           list lines up with [type_variables] -- what an instance's class
+           arguments are matched against, position by position.
+
+           A promoted field is either a type ([unary : Set]), whose argument
+           is the concrete type, or a class ([unary_tostr :: ToStr unary]),
+           whose argument is a dictionary: a value, which no type stands for.
+           Its slot is erased; the instance gives that associated type by
+           the field's value, not by a type argument.  Skipping it instead
+           would shift every later type field onto its predecessor's name. *)
+        let promoted = List.skipn nb_sign_keeps oi.type_variables in
+        let field_vars =
+          let rec names t =
+            match Constr.kind t with
+            | Prod (n, _, t) -> n.Context.binder_name :: names t
+            | LetIn (_, _, _, t) | Cast (t, _, _) -> names t
+            | _ -> []
+          in
+          let mib = Environ.lookup_mind kn env in
+          List.mapi
+            (fun idx n -> match n with Name id -> id | Anonymous -> Base.Common.anon_tvar_id idx)
+            (List.skipn mib.mind_nparams (names mib.mind_packets.(i).mind_user_lc.(0)))
+        in
         let db = db_from_rel_context env in
         let la' = max 0 (la - params_nb) in
         let args' = List.lastn la' args in
-        let rec extract_promoted s_rem args_rem acc =
-          match (s_rem, args_rem) with
-          | [], _ | _, [] -> List.rev acc
-          | Core.Signature.Argument.Erased Core.Erasure_reason.Type_argument :: s_rest, a :: a_rest ->
+        let rec extract_promoted vars_rem s_rem args_rem acc =
+          match (vars_rem, s_rem, args_rem) with
+          | [], _, _ | _, [], _ | _, _, [] -> List.rev acc
+          | v :: v_rest, _ :: s_rest, _ :: a_rest when not (List.exists (Id.equal v) promoted) ->
+            extract_promoted v_rest s_rest a_rest acc
+          | _ :: v_rest, Core.Signature.Argument.Erased Core.Erasure_reason.Type_argument :: s_rest, a :: a_rest ->
             let ty =
               (* A promoted type field whose argument does not extract is
                  erased, which is the honest answer; a critical exception
@@ -3037,10 +3072,12 @@ and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) a
               try extract_type ~quantifiers:Erased env sg db 0 a []
               with e when type_extraction_declined e -> Core.Type.Erased Core.Erasure_reason.Type_argument
             in
-            extract_promoted s_rest a_rest (ty :: acc)
-          | _ :: s_rest, _ :: a_rest -> extract_promoted s_rest a_rest acc
+            extract_promoted v_rest s_rest a_rest (ty :: acc)
+          | _ :: v_rest, _ :: s_rest, _ :: a_rest ->
+            extract_promoted v_rest s_rest a_rest
+              (Core.Type.Erased Core.Erasure_reason.Type_argument :: acc)
         in
-        extract_promoted s args' []
+        extract_promoted field_vars s args' []
       else
         []
     in
