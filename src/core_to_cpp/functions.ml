@@ -828,9 +828,19 @@ let dfun_body_scope cx ~minted n b (cty : Cpp_ir.Lowered.Type.t) ty (temps : hea
   let hkt_tvar_resolutions = hkt_tvar_resolutions_of_type ty in
   (* Type annotations inside the body must name the same resolved types as the
      signature does. *)
+  (* The Core type the body returns past every parameter, where that is a
+     function -- spelled out or through an alias ([consumer := list nat ->
+     nat -> nat]): a lambda the body returns is written against it, binding
+     the parameters it does not write ({!Lambda.gen_lambda}), at the
+     position {!Core_plan.Elaborate.declaration} walks the body at. *)
+  let body_slot =
+    match function_result (List.length all_params) ty with
+    | Some cod -> {Slot.empty_slot with expected_core_ty = Some cod}
+    | None -> Slot.empty_slot
+  in
   let gen_body_stmts ~ret env cw e =
     apply_hkt_resolutions_stmts hkt_tvar_resolutions
-      (with_hkt_resolutions cx hkt_tvar_resolutions (fun () -> gen_stmts cx (Slot.at ~ret ()) env cw e))
+      (with_hkt_resolutions cx hkt_tvar_resolutions (fun () -> gen_stmts cx (Slot.at ~ret ~slot:body_slot ()) env cw e))
   in
   (* Substitute promoted type var markers [Tpromoted name] with their
      qualified resolutions throughout a C++ type tree. *)

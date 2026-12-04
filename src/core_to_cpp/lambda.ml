@@ -145,12 +145,14 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
            domains that genuinely carry a value.  A reified tree's
            continuation is typed [unit -> itree ...] and takes one
            [std::monostate]: the value carries nothing but the slot is real,
-           so the binder counts like any other. *)
+           so the binder counts like any other.  A function alias the
+           domains run into ([consumer := list nat -> nat -> nat]) is the
+           arrows it abbreviates, as [expected_ty] spells them. *)
         let real ty = is_runtime_binder ((), ty) in
         let rec leading i ty =
           i = 0
           ||
-          match resolve_meta ty with
+          match resolve_meta (expand_core_fun_alias ty) with
           | Core.Type.Arrow {parameter = a; result = b} -> real a && leading (i - 1) b
           | _ -> false
         in

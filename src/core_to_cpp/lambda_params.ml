@@ -148,7 +148,7 @@ let slot_refined_lambda cx env ~expected_core_ty args body =
     match expected_core_ty with
     | Some fn_ty ->
       let rec domains ty =
-        match resolve_meta ty with
+        match resolve_meta (expand_core_fun_alias ty) with
         | Core.Type.Arrow {parameter = d; result = cod} -> d :: domains cod
         | _ -> []
       in
