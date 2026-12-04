@@ -260,18 +260,19 @@ struct Uint63Axioms {
 
 struct StringLiteralAsCharPointer {
   static uint64_t len(std::string_view s);
-  static inline const uint64_t nested = len(std::string_view{[]() {
-    auto &&_sv = List<uint64_t>::cons(1, List<uint64_t>::nil());
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
-      return std::string("x");
-    } else {
-      if (true || false) {
-        return (std::string("a") + std::string("b")).substr(0, 16777211);
-      } else {
-        return std::string("cde");
-      }
-    }
-  }()});
+  static inline const uint64_t nested =
+      len(std::string_view{[]() -> std::string {
+        auto &&_sv = List<uint64_t>::cons(1, List<uint64_t>::nil());
+        if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+          return "x";
+        } else {
+          if (true || false) {
+            return (std::string("a") + std::string("b")).substr(0, 16777211);
+          } else {
+            return "cde";
+          }
+        }
+      }()});
   static inline const uint64_t mapped =
       0 + len(std::string_view{std::string_view("ab")}) +
       len(std::string_view{std::string_view("ab")});

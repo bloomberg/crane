@@ -1099,6 +1099,26 @@ val inline_custom_arity : GlobRef.t -> int option
 (** Whether an [OperationMapping] instance maps [r]. *)
 val is_mapped_operation : GlobRef.t -> bool
 
+(** The type a declaration holding the value of [e] names, where C++
+    would otherwise deduce one ([auto], a lambda's return type): the type
+    [e] yields where it is a typed mapping's text computing a plain value
+    -- a constructor's, or an operation's returning a value, neither a
+    borrow nor a view -- known without a hole.  The text's own C++ type
+    need not be the value's: GMP's [x + y] is an expression template
+    referring to its operands, temporaries among them, which a deduced
+    declaration outlives.  [None] for anything else, whose deduced type
+    is taken as its own. *)
+val text_value_type : Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Type.t option
+
+(** Whether [t] is a mapped type of no type argument whose copies
+    duplicate the value ([DuplicateValue]), as [mpz_class] or
+    [std::string].  Only such a value's text can be a proxy referring to
+    something else: arithmetic on a scalar yields a scalar, and a
+    handle's text a handle.  A container is left out: its texts build the
+    container itself, and the type a use states for it need not be the
+    one it is built at, its elements erased there. *)
+val duplicates_value : Cpp_ir.Lowered.Type.t -> bool
+
 (** How many times a call of [r] evaluates its argument [i]: an inline
     custom's text splices it as often as it names it (an argument past the
     last one named is the result's, once); an operation mapping evaluates

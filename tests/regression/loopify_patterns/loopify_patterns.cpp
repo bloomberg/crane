@@ -365,7 +365,7 @@ uint64_t LoopifyPatterns::mod_pattern(uint64_t n) {
     } else {
       auto [n_] = std::move(std::get<_after_mod_pattern>(_popped));
       _stack.pop_back();
-      auto S1 = _result + 1;
+      uint64_t S1 = _result + 1;
       _result = (S1 != 0 ? n_ % S1 : n_);
     }
   }

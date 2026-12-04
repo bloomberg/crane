@@ -838,7 +838,7 @@ struct LoopifyExprVariants {
           auto [n] =
               std::move(std::get<_after_second_eval_arith_in_S>(_popped));
           _stack.pop_back();
-          auto S1 = n + 1;
+          uint64_t S1 = n + 1;
           _result = (S1 != 0 ? _result / S1 : 0);
         }
       }

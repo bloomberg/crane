@@ -333,7 +333,7 @@ uint64_t Nat::gcd(uint64_t a, uint64_t b) {
     return b;
   }
   uint64_t a_ = a - 1;
-  auto S1 = a_ + 1;
+  uint64_t S1 = a_ + 1;
   return gcd(S1 != 0 ? b % S1 : b, a_ + 1);
 }
 

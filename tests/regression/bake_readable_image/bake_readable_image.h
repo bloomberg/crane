@@ -118,7 +118,7 @@ struct BakeReadableImage {
   static std::string labels(const rose &r);
   static inline const std::string all_labels =
       List::fold_left<std::string, rose>(
-          [](const std::string &acc, const rose &r) {
+          [](const std::string &acc, const rose &r) -> std::string {
             return (acc + labels(r)).substr(0, 16777211);
           },
           forest,

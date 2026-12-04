@@ -79,10 +79,10 @@ GetPairBoundProp::execute(const GetPairBoundProp::state &s,
     return state{diff % 16, s.ex_regs, get_reg(s, r) <= s.ex_acc, add7 % 4096,
                  s.ex_stack, s.ex_pair_bus, s.ex_ports};
   } else if (std::holds_alternative<GetPairBoundProp::instr::IAC>(i.v())) {
-    auto S1 = s.ex_acc + 1;
+    uint64_t S1 = s.ex_acc + 1;
     uint64_t add8 = s.ex_pc + 1;
-    return state{S1 % UINT64_C(16), s.ex_regs, UINT64_C(16) <= s.ex_acc + 1,
-                 add8 % 4096, s.ex_stack, s.ex_pair_bus, s.ex_ports};
+    return state{S1 % 16, s.ex_regs, UINT64_C(16) <= s.ex_acc + 1, add8 % 4096,
+                 s.ex_stack, s.ex_pair_bus, s.ex_ports};
   } else if (std::holds_alternative<GetPairBoundProp::instr::DAC>(i.v())) {
     uint64_t add9 = s.ex_acc + 15;
     uint64_t add10 = s.ex_pc + 1;
@@ -211,8 +211,8 @@ GetPairBoundProp::execute(const GetPairBoundProp::state &s,
                  s.ex_stack, s.ex_pair_bus, s.ex_ports};
   } else if (std::holds_alternative<GetPairBoundProp::instr::ISZ>(i.v())) {
     const auto &[r, a] = std::get<GetPairBoundProp::instr::ISZ>(i.v());
-    auto S2 = get_reg(s, r) + 1;
-    uint64_t n = S2 % UINT64_C(16);
+    uint64_t S2 = get_reg(s, r) + 1;
+    uint64_t n = S2 % 16;
     return state{
         s.ex_acc,
         set_reg(s, r, n),

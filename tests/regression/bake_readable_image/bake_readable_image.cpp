@@ -8,7 +8,8 @@ BakeReadableImage::rose BakeReadableImage::leaf(const std::string &s,
 std::string BakeReadableImage::labels(const BakeReadableImage::rose &r) {
   const auto &[s, _, ks] = std::get<BakeReadableImage::rose::Rose0>(r.v());
   return List::fold_left<std::string, BakeReadableImage::rose>(
-      [](const std::string &acc, const BakeReadableImage::rose &k) {
+      [](const std::string &acc,
+         const BakeReadableImage::rose &k) -> std::string {
         return (acc + labels(k)).substr(0, 16777211);
       },
       ks,

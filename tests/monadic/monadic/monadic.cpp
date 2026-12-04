@@ -5,7 +5,7 @@ std::optional<uint64_t> Monadic::safe_div(uint64_t n, uint64_t m) {
     return std::optional<uint64_t>();
   }
   uint64_t m_ = m - 1;
-  auto S1 = m_ + 1;
+  uint64_t S1 = m_ + 1;
   return std::make_optional<uint64_t>(S1 != 0 ? n / S1 : 0);
 }
 

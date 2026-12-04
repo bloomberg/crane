@@ -3162,6 +3162,32 @@ let inline_custom_arity r =
 
 let is_mapped_operation r = Mapping_operation.is_operation_head r
 
+let text_value_type (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Type.t option =
+  let hole : Cpp_ir.Lowered.Type.t -> bool = function Auto | Any | Obligation _ | Erased _ -> true | _ -> false in
+  let plain r =
+    match r with
+    | GlobRef.ConstructRef _ -> Mapping_plan.is_mapped r
+    | r when Mapping_operation.is_operation_head r ->
+      let op = Mapping_operation.find r in
+      op.result = Mapping_descriptor.Return_value && op.result_view = None
+    | _ -> false
+  in
+  match e with
+  | Call ({yields = Typed t; _}, Entity (r, _, Some {inline = Some _; _}), _)
+    when plain r && not (Cpp_ir.Types.exists hole t) ->
+    Some t
+  | _ -> None
+
+let rec duplicates_value : Cpp_ir.Lowered.Type.t -> bool = function
+  | Entity_application (r, [], _) when Mapping_plan.is_type_head r ->
+    (Mapping_plan.find r).copy = Mapping_descriptor.Duplicate_value
+  | External (s, []) ->
+    List.exists
+      (fun (p : Mapping_plan.t) -> p.copy = Mapping_descriptor.Duplicate_value && String.equal (Mapping_plan.type_text p) s)
+      (Mapping_plan.compiled ())
+  | Const t | In_namespace (_, t) -> duplicates_value t
+  | _ -> false
+
 let argument_evaluations r =
   if Mapping_operation.is_operation_head r then fun _ -> 1
   else match inline_template r with Some t -> Cpp_ir.Foreign.evaluations t | None -> fun _ -> 1

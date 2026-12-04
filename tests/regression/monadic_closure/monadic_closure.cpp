@@ -28,9 +28,8 @@ int64_t MonadicClosure::test_apply_after() {
 crane::fn<std::string(std::string)> MonadicClosure::make_greeter() {
   std::string prefix;
   std::getline(std::cin, prefix);
-  return [=, prefix = std::move(prefix)](const std::string &name) {
-    return (prefix + name).substr(0, 16777211);
-  };
+  return [=, prefix = std::move(prefix)](const std::string &name)
+      -> std::string { return (prefix + name).substr(0, 16777211); };
 }
 
 int64_t MonadicClosure::test_with_length() {

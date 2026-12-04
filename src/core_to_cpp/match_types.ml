@@ -165,6 +165,19 @@ let iife_void_return cx env typ pv : Cpp_ir.Lowered.Type.t option =
     Some Void
   else None
 
+(** The values [stmts] return at their own level (the [return]s of a
+    nested lambda are its own). *)
+let returned_values (stmts : Cpp_ir.Lowered.Stmt.t list) : Cpp_ir.Lowered.Expr.t list =
+  let rec stmt acc (s : Cpp_ir.Lowered.Stmt.t) =
+    match s with
+    | Return (Some e) -> e :: acc
+    | _ ->
+      let acc = ref acc in
+      Cpp_ir.Subterms.stmt ~expr:(fun _ -> ()) ~stmts:(List.iter (fun s -> acc := stmt !acc s)) s;
+      !acc
+  in
+  List.rev (List.fold_left stmt [] stmts)
+
 (** The types of the values [stmts] return at their own level (the
     [return]s of a nested lambda are its own), each as lowering synthesised
     it where it was returned ([returned], {!Lowering_state.with_returns}),
@@ -175,15 +188,7 @@ let returned_types ~returned (stmts : Cpp_ir.Lowered.Stmt.t list) : Cpp_ir.Lower
     | Some ty -> ty
     | None -> Option.default Cpp_ir.Typed.unannotated (Cpp_ir.Typed.carried e)
   in
-  let rec stmt acc (s : Cpp_ir.Lowered.Stmt.t) =
-    match s with
-    | Return (Some e) -> typed_of e :: acc
-    | _ ->
-      let acc = ref acc in
-      Cpp_ir.Subterms.stmt ~expr:(fun _ -> ()) ~stmts:(List.iter (fun s -> acc := stmt !acc s)) s;
-      !acc
-  in
-  List.rev (List.fold_left stmt [] stmts)
+  List.map typed_of (returned_values stmts)
 
 (** The function type a lambda computing a value annotated [r] is declared
     at where its returns need one, the lambda standing in the slot [own]:
@@ -228,12 +233,23 @@ let declared_at cx env ~(own : Cpp_ir.Lowered.Slot_type.t) (r : Cpp_ir.Lowered.T
     returns a closure whether it was written as a lambda or arose from a
     partial application, a global function named is a function's name, a
     class method [I::m] among them, and two function-typed parameters are
-    two deduced template parameters. *)
+    two deduced template parameters.
+
+    A value returned whose C++ type need not be its type -- a mapping's
+    text, GMP's [x + y] an expression template referring to temporaries
+    the lambda destroys ({!Base.Table.text_value_type}) -- declares the
+    lambda at the value's type, from one [return] as from several, where
+    that type's copies duplicate the value ({!Base.Table.duplicates_value}):
+    a scalar's text is a scalar, which C++ deduces as well. *)
 let join ?(several = false) ~own ~returned cx env rty (stmts : Cpp_ir.Lowered.Stmt.t list) :
     Cpp_ir.Lowered.Type.t option =
   let types = returned_types ~returned stmts in
-  if (several && List.length types < 2) || not (Cpp_ir.Value_type.deduces_none types) then None
-  else declared_at cx env ~own (Types.cpp_of_core cx env rty)
+  if Cpp_ir.Value_type.deduces_none types then
+    if several && List.length types < 2 then None else declared_at cx env ~own (Types.cpp_of_core cx env rty)
+  else
+    List.find_map
+      (fun e -> Option.filter Base.Table.duplicates_value (Base.Table.text_value_type e))
+      (returned_values stmts)
 
 (** {!join} for the lambda a match [typ]/[pv] is lowered in, at the type
     its branches compute.  A lambda in a branch tail takes its arguments

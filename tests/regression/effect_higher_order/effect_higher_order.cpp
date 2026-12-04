@@ -37,9 +37,10 @@ EffectHigherOrder::lookup_all(const List<std::string> &names) {
 }
 
 std::string EffectHigherOrder::process_input() {
-  crane::fn<std::string(std::string)> format = [](const std::string &s) {
-    return ("[" + (s + "]").substr(0, 16777211)).substr(0, 16777211);
-  };
+  crane::fn<std::string(std::string)> format =
+      [](const std::string &s) -> std::string {
+        return ("[" + (s + "]").substr(0, 16777211)).substr(0, 16777211);
+      };
   std::string line;
   std::getline(std::cin, line);
   return format(std::move(line));

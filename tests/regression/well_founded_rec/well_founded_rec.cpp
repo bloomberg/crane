@@ -29,7 +29,7 @@ uint64_t WellFoundedRec::gcd_wf(uint64_t x, uint64_t b) {
     return b;
   }
   uint64_t a_ = x - 1;
-  auto S1 = a_ + 1;
+  uint64_t S1 = a_ + 1;
   uint64_t y = S1 != 0 ? b % S1 : b;
   return gcd_wf(y, a_ + 1);
 }
