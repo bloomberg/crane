@@ -36,6 +36,14 @@
     the unfolding budget bounds it besides.  A call of the fixpoint in the
     body it unfolds to names it at the type arguments of the call unfolded.
 
+    A member of a recursive group that is loopified
+    ({!Base.Table.should_loopify}) also has each call of a definition that
+    is no fixpoint unfolded where one of its arguments is a closure calling
+    the group and the unfolding takes such a call out of every closure:
+    [bind (eval a) (fun x => .. eval b ..)] becomes a match on [eval a],
+    so that each call of [eval] is a step of its loop rather than a call
+    from a continuation the loop never runs.
+
     One of the Core passes run before the program is frozen
     ([core_passes] in [extract_env.ml]), after {!Dedup}. *)
 

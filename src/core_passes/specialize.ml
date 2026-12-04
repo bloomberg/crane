@@ -457,6 +457,52 @@ let reduce_matched defs body =
     in
     fold body'
 
+(** {1 Continuations of a loop} *)
+
+(* How many uses of the functions [members] [e] makes inside a lambda or a
+   local fixpoint: code a loop of theirs cannot step through, since it runs
+   only when the closure is called. *)
+let enclosed_uses members e =
+  let n = ref 0 in
+  let rec go enclosed e =
+    match e with
+    | Core.Expr.Global {callee = g; _} when enclosed && List.exists (same g) members -> incr n
+    | Core.Expr.Lambda {body; _} -> go true body
+    | Core.Expr.Fixpoint g | Core.Expr.Cofixpoint g ->
+      Array.iter (fun (m : _ Core.Recursion.Member.at) -> go true m.body) g.members
+    | e -> Base.Core_util.ast_iter (go enclosed) e
+  in
+  go false e;
+  !n
+
+(** [body], of a member of the recursive group [members] that is
+    loopified, with each call of a definition that is no fixpoint unfolded
+    where one of its arguments is a closure calling the group and the
+    unfolding takes such a call out of every closure: [bind (eval a) (fun x
+    => .. eval b ..)] is [match eval a with Some x => .. eval b .. | None =>
+    None], each call of [eval] then a step of the loop rather than a call
+    from inside a continuation the loop never sees.  The unfolded call is
+    normalized on its own, and nothing else in [body] is. *)
+let unfold_continuations defs members body =
+  let left = ref budget in
+  let rec go e =
+    match e with
+    | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args}
+      when !left > 0
+           && (match Core.Ref.User.Map.find_opt use.callee defs with Some (Term _) -> true | _ -> false)
+           && List.exists (fun a -> enclosed_uses members a > 0) args -> (
+      let unfolded =
+        Option.bind (body_of defs use) (fun b ->
+            decr left;
+            Option.map (fun e -> Base.Core_util.normalize (subst_value_lets e)) (instantiate b args) )
+      in
+      match unfolded with
+      | Some e' when enclosed_uses members e' < enclosed_uses members e -> go e'
+      | _ -> Base.Core_util.ast_map go e )
+    | e -> Base.Core_util.ast_map go e
+  in
+  go body
+
 let structure struc =
   let defs = definitions struc in
   let rec elems l =
@@ -470,8 +516,13 @@ let structure struc =
           | None ->
             (lbl, Core.Module.Structure_item.Declaration (Core.Decl.Value {entity = r; body = reduce_matched defs body; type_ = ty})) )
         | Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds) ->
+          let members = List.map (fun (fd : Core.Recursion.Definition.extracted) -> fd.entity) (Core.Nonempty.to_list fds) in
           let member (fd : Core.Recursion.Definition.extracted) =
-            if Base.Table.is_custom fd.entity then fd else {fd with body = reduce_matched defs fd.body}
+            if Base.Table.is_custom fd.entity then fd
+            else
+              let body = reduce_matched defs fd.body in
+              let body = if Base.Table.should_loopify fd.entity then unfold_continuations defs members body else body in
+              {fd with body}
           in
           (lbl, Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group (Core.Nonempty.map member fds)))
         | Core.Module.Structure_item.Module
