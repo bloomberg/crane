@@ -1,4 +1,4 @@
-core: rank_storage modutil instance_fields known_constructors shared_variants dedup specialize knot fix_shape prune fresh_occurrences local_types ir_check
+core: rank_storage modutil instance_fields known_constructors shared_variants dedup specialize knot continuations fix_shape prune fresh_occurrences local_types ir_check
 normalize: eta_expand let_lambdas spines normalize canonical
 plan: analyze_program plan_target record_kinds
 unit: non_atomic_rc reset_demands cross_file_qualification

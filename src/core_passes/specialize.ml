@@ -516,13 +516,31 @@ let structure struc =
           | None ->
             (lbl, Core.Module.Structure_item.Declaration (Core.Decl.Value {entity = r; body = reduce_matched defs body; type_ = ty})) )
         | Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds) ->
+          let member (fd : Core.Recursion.Definition.extracted) =
+            if Base.Table.is_custom fd.entity then fd else {fd with body = reduce_matched defs fd.body}
+          in
+          (lbl, Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group (Core.Nonempty.map member fds)))
+        | Core.Module.Structure_item.Module
+          ({Core.Module.expr = Core.Module.Expr.Structure {path = mp; items = l}; _} as m)
+          ->
+          let expr = Core.Module.Expr.Structure {path = mp; items = elems l} in
+          (lbl, Core.Module.Structure_item.Module {m with Core.Module.expr})
+        | se -> (lbl, se))
+      l
+  in
+  List.map (fun (mp, l) -> (mp, elems l)) struc
+
+let continuations struc =
+  let defs = definitions struc in
+  let rec elems l =
+    List.map
+      (fun (lbl, se) ->
+        match se with
+        | Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group fds) ->
           let members = List.map (fun (fd : Core.Recursion.Definition.extracted) -> fd.entity) (Core.Nonempty.to_list fds) in
           let member (fd : Core.Recursion.Definition.extracted) =
-            if Base.Table.is_custom fd.entity then fd
-            else
-              let body = reduce_matched defs fd.body in
-              let body = if Base.Table.should_loopify fd.entity then unfold_continuations defs members body else body in
-              {fd with body}
+            if Base.Table.is_custom fd.entity || not (Base.Table.should_loopify fd.entity) then fd
+            else {fd with body = unfold_continuations defs members fd.body}
           in
           (lbl, Core.Module.Structure_item.Declaration (Core.Decl.Recursive_group (Core.Nonempty.map member fds)))
         | Core.Module.Structure_item.Module

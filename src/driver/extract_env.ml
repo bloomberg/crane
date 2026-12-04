@@ -1274,6 +1274,7 @@ let core_passes cx to_appear : Core.Program.extracted Base.Pipeline_trace.pass l
     pass "dedup" Core_passes.Dedup.structure;
     pass "specialize" Core_passes.Specialize.structure;
     pass "knot" Core_passes.Knot.structure;
+    pass "continuations" Core_passes.Specialize.continuations;
     pass "fix_shape" Core_passes.Fix_shape.structure;
     pass "prune" (Core_passes.Modutil.prune to_appear);
     pass "fresh_occurrences" Core_passes.Fresh_occurrences.structure;

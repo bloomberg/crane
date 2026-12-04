@@ -7,7 +7,7 @@
     in a loopified recursive function, a call of a non-recursive
     definition one of whose arguments is a closure calling the group is
     unfolded where that takes the call out of every closure
-    ([Core_passes.Specialize.unfold_continuations]), so [bind (eval a)
+    ([Core_passes.Specialize.continuations]), so [bind (eval a)
     (fun x => ..)] is a match on [eval a] and each [eval] a frame of the
     machine.  Expected: [m = Some 6]. *)
 From Crane Require Extraction.

@@ -147,7 +147,10 @@ obtain a `normalized program`, which every backend entry point takes, is
   it has a struct to be named by), `known_constructors` (a match on a variable an enclosing
   match took apart takes the branch known to apply), `shared_variants`, `dedup`, `specialize` (also a fixpoint called on a constructor in the
   parameter it matches reduced, `[n] ++ r` to `n :: r`), `knot` (well-founded
-  recursion tied directly), `fix_shape`, `prune` (the dead-code elimination
+  recursion tied directly), `continuations` (in a loopified recursive
+  function, a call of a non-recursive definition passed a closure calling the
+  function unfolded, `bind (eval a) (fun x => ..)` to a match on `eval a`),
+  `fix_shape`, `prune` (the dead-code elimination
   of `modutil` again, for what the passes after it stopped naming: the
   functional of a well-founded recursion `knot` tied), `fresh_occurrences`,
   `local_types`,

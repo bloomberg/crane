@@ -36,20 +36,25 @@
     the unfolding budget bounds it besides.  A call of the fixpoint in the
     body it unfolds to names it at the type arguments of the call unfolded.
 
-    A member of a recursive group that is loopified
-    ({!Base.Table.should_loopify}) also has each call of a definition that
-    is no fixpoint unfolded where one of its arguments is a closure calling
-    the group and the unfolding takes such a call out of every closure:
-    [bind (eval a) (fun x => .. eval b ..)] becomes a match on [eval a],
-    so that each call of [eval] is a step of its loop rather than a call
-    from a continuation the loop never runs.
-
     One of the Core passes run before the program is frozen
     ([core_passes] in [extract_env.ml]), after {!Dedup}. *)
 
 (** Every top-level definition of the structure, those inside its modules
     included, specialized and simplified where that shrinks it. *)
 val structure : Core.Program.extracted -> Core.Program.extracted
+
+(** Every member of a recursive group that is loopified
+    ({!Base.Table.should_loopify}) with each call of a definition that is no
+    fixpoint unfolded where one of its arguments is a closure calling the
+    group and the unfolding takes such a call out of every closure: [bind
+    (eval a) (fun x => .. eval b ..)] becomes a match on [eval a], so that
+    each call of [eval] is a step of its loop rather than a call from a
+    continuation the loop never runs.  The unfolded call is normalized on
+    its own.  A pass of its own, after {!Knot}, which ties the knot of a
+    well-founded recursion -- a closure passed to a functional -- its own
+    way, into the functional's body with each call of the closure a call of
+    the function. *)
+val continuations : Core.Program.extracted -> Core.Program.extracted
 
 (** A definition of the structure: a term and its type, or a fixpoint of
     one function. *)
