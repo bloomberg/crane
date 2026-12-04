@@ -6,7 +6,7 @@
  (theories Stdlib ITree ExtLib Paco))
 
 ; Digests that Crane.Extraction requires, so that every file loading Crane is
-; rebuilt when the runtime headers or the plugin change: see
+; rebuilt when the runtime headers, the plugin or the census log change: see
 ; scripts/digest-definition.sh.
 (rule
  (targets RuntimeHeaders.v)
@@ -30,3 +30,13 @@
    %{targets}
    (run sh %{project_root}/scripts/digest-definition.sh crane_plugin
     "the Crane plugin (src)" %{project_root}/src/crane_plugin.cmxs))))
+
+(rule
+ (targets LoopifyCensus.v)
+ (deps %{project_root}/scripts/digest-definition.sh)
+ (action
+  (with-stdout-to
+   %{targets}
+   (run sh %{project_root}/scripts/digest-definition.sh loopify_census
+    "the Loopify census log (CRANE_LOOPIFY_CENSUS)"
+    --value "%{env:CRANE_LOOPIFY_CENSUS=}"))))

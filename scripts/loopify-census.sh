@@ -24,9 +24,11 @@
 #
 # Each census builds in a build directory of its own: its .vo files say
 # nothing about the committed output, which an ordinary build must not take
-# as up to date.  The variable is not one dune tracks, so the cache is off
-# and the .vo files are removed first; a test that does not build is
-# reported as failing.
+# as up to date.  dune does not rebuild a target removed behind its back, so
+# nothing here deletes one: every test re-extracts because each run names a
+# log of its own, and Crane.Extraction requires a digest of the variable
+# (theories/LoopifyCensus.v, a rule in theories/dune).  The cache is off; a
+# test that does not build is reported as failing.
 
 set -uo pipefail
 
@@ -59,6 +61,14 @@ else
 fi
 # Nor does it make the directory that build directory is in.
 mkdir -p "$(dirname "$BUILD")"
+# A build directory an earlier version of this script used has lost .vo
+# files it deleted, which dune takes as built and never makes again (those
+# of a test file that does not load Crane): it is started afresh, once.
+if [ ! -f "$BUILD/.census-tracked" ]; then
+  rm -rf "$BUILD"
+  mkdir -p "$BUILD"
+  touch "$BUILD/.census-tracked"
+fi
 LOG=$(mktemp)
 OUT=$(mktemp)
 ACTUAL=$(mktemp)
@@ -67,7 +77,6 @@ trap 'rm -f "$LOG" "$OUT" "$ACTUAL"' EXIT
 sources=$(ls tests/basics/*/*.v tests/monadic/*/*.v tests/regression/*/*.v)
 targets=$(echo "$sources" | sed 's/\.v$/.vo/')
 
-find "$BUILD/default/tests" -name '*.vo' -delete 2>/dev/null
 if $compile; then
   rm -rf "$OUTPUT"
   mkdir -p "$ROOT"
@@ -87,15 +96,20 @@ echo "Extracting the test corpus with Loopify on everywhere..." >&2
 # directory, which dune's rules for the theories and the tests do not wait
 # for in a build directory of its own.  A run that started one too early
 # reports the plugin unavailable but still installs it, so the install is
-# tried twice; a real failure fails both times.
+# tried twice; a real failure fails both times.  It sees the census's
+# variable too, or the theories it installs would be built once for it and
+# again for the tests; nothing it builds extracts, and the log is emptied
+# after it all the same.
+export CRANE_LOOPIFY_CENSUS=$CENSUS
 if ! dune build --build-dir "$BUILD" @install > "$OUT" 2>&1 &&
   ! dune build --build-dir "$BUILD" @install > "$OUT" 2>&1; then
   cat "$OUT" >&2
   exit 1
 fi
+: > "$LOG"
 # shellcheck disable=SC2086
-CRANE_LOOPIFY_CENSUS=$CENSUS dune build --build-dir "$BUILD" --cache=disabled \
-  $targets > "$OUT" 2>&1
+dune build --build-dir "$BUILD" --cache=disabled $targets > "$OUT" 2>&1
+unset CRANE_LOOPIFY_CENSUS
 
 units=$(grep -c '^extracted: ' "$LOG")
 if [ "$units" -eq 0 ]; then

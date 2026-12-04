@@ -673,7 +673,7 @@ where noted.
 | `CRANE_RENDER_ORDER=intf-first` | Renders the header before the implementation. |
 | `CRANE_COUNT_GENERATION=1` | Reports how many bodies each phase generated. |
 | `CRANE_LOOPIFY_DIAGNOSTICS=1` | Same as `Set Crane Loopify Diagnostics`. |
-| `CRANE_LOOPIFY_CENSUS=<file>` or `=write:<file>` | Loopify on everywhere, violations logged instead of fatal (`scripts/loopify-census.sh`). |
+| `CRANE_LOOPIFY_CENSUS=<file>` or `=write:<file>` | Loopify on everywhere, violations logged instead of fatal (`scripts/loopify-census.sh`). dune tracks it through `theories/LoopifyCensus.v`, which carries its digest in a definition's name, so every file that requires `Crane.Extraction` is rebuilt when it changes. |
 | `CRANE_BAKE_FLAGS="<flags>"` | Extra `clang++` flags for `Crane Bake`, after `Set Crane Bake Flags`; recorded with the image. |
 | `CRANE_COUNT_RC=1` | Uses the counting shared pointer of `count_rc.h` (measurement; not with `NonAtomicRc`). |
 | `CRANE_STAMP=1` | Writes a digest of the plugin binary as a comment at the top of every generated file. |
