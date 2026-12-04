@@ -923,8 +923,8 @@ let resumes_of ~effects ~entered ~origin ~targets lex body =
 (* Whether every member of the fixpoint [group] is named in its bodies only
    as the head of a call with an argument for each of its parameters, where
    the bodies run: a machine adopting the fixpoint makes no function of it,
-   so a member applied to fewer arguments, or read in a closure, would name
-   nothing. *)
+   so a member applied to fewer arguments, read in a closure, or called in
+   a match run in a lambda invoked in place, would name nothing. *)
 let only_entered group =
   let funs = Core.Recursion.Group.bodies group in
   let n = Array.length funs in
@@ -942,6 +942,11 @@ let only_entered group =
     | Core.Expr.Apply {callee = f; arguments = args} when Option.has_some (called depth f) ->
       List.length args >= arities.(Option.get (called depth f)) && List.for_all (ok depth) args
     | Core.Expr.Lambda _ | Core.Expr.Fixpoint _ | Core.Expr.Cofixpoint _ -> not (names depth e)
+    | Core.Expr.Let {value = Core.Expr.Match {scrutinee_type = ty; branches; _} as a; _}
+      when (not (match_bound_in_place ty branches)) && names depth a ->
+      (* A match bound to a variable other than in place runs in a lambda
+         invoked there, whose calls no frame resumes after. *)
+      false
     | Core.Expr.Let {value = a; body = b; _} -> ok depth a && ok (depth + 1) b
     | Core.Expr.Match {scrutinee = s; branches; _} ->
       ok depth s
