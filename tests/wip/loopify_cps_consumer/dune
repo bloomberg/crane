@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_cps_consumer.cpp loopify_cps_consumer.h)
+ (deps LoopifyCpsConsumer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_cps_consumer.cpp loopify_cps_consumer.h)))
+(rule
+ (targets loopify_cps_consumer.t.exe)
+ (deps loopify_cps_consumer.t.cpp loopify_cps_consumer.cpp loopify_cps_consumer.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_cps_consumer.t.exe loopify_cps_consumer.t.cpp loopify_cps_consumer.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_cps_consumer.t.exe)
+ (action (run ./loopify_cps_consumer.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyCpsConsumer.vo)
+ (action (progn)))
