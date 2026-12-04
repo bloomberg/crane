@@ -64,6 +64,16 @@ val resolve_meta : 'p Core.Type.at -> 'p Core.Type.at
     alias's own type arguments; any other type is returned unchanged. *)
 val expand_core_fun_alias : 'p Core.Type.at -> 'p Core.Type.at
 
+(** Whether a Core type is a function type, spelled out or through an alias
+    of one ([consumer := list nat -> nat -> nat]). *)
+val is_function_type : 'p Core.Type.at -> bool
+
+(** [function_result n ty]: what a declaration of type [ty] binding [n]
+    parameters returns, where that is a function type ({!is_function_type}):
+    the Core type a lambda its body returns is written against, by lowering
+    and by {!Core_plan.Elaborate} alike. *)
+val function_result : int -> 'p Core.Type.at -> 'p Core.Type.at option
+
 (** Build the substitution mapping type variables of one C++ type to the
     corresponding sub-types of another. *)
 val extract_tvar_map :

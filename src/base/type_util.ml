@@ -69,6 +69,21 @@ let rec expand_core_fun_alias ty =
     | None -> t )
   | t -> t
 
+(** Whether [ty] is a function type, spelled out or through an alias of
+    one ([consumer := list nat -> nat -> nat]). *)
+let is_function_type ty =
+  match resolve_meta (expand_core_fun_alias ty) with Core.Type.Arrow _ -> true | _ -> false
+
+(** What a declaration of type [ty] binding [n] parameters returns, where
+    that is a function type ({!is_function_type}): the Core type a lambda
+    its body returns is written against. *)
+let function_result n ty =
+  let rec past k t =
+    if k = 0 then Some t
+    else match resolve_meta t with Core.Type.Arrow {result; _} -> past (k - 1) result | _ -> None
+  in
+  match past n ty with Some cod when is_function_type cod -> Some cod | _ -> None
+
 (** Unify a template C++ type with a concrete one to extract type variable
     bindings. Recursively walks matching type constructors
     ([Entity_application], [Function], [Reference], [Const], [In_namespace])

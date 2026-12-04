@@ -71,10 +71,9 @@ let branch_return cx env (ret : Cpp_ir.Lowered.Type.t option) (rty : Core.Type.t
     ({!Lambda.gen_lambda}) where it is one; failing that, at a function type,
     the branch's annotation, which says it as well. *)
 let branch_slot (slot : Slot.slot) (rty : Core.Type.t) : Slot.slot =
-  let arrow t = match resolve_meta t with Core.Type.Arrow _ -> true | _ -> false in
   match slot.Slot.expected_core_ty with
-  | Some t when arrow t -> slot
-  | _ when arrow rty -> {slot with Slot.expected_core_ty = Some rty}
+  | Some t when is_function_type t -> slot
+  | _ when is_function_type rty -> {slot with Slot.expected_core_ty = Some rty}
   | _ -> slot
 
 (** The destination a branch of a match lowered to an immediately invoked

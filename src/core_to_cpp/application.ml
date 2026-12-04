@@ -2264,6 +2264,9 @@ let eta_fun cx (slot : Slot.slot) env f args :
         ( match get_env_type_opt cx i with
           | None -> List.length args
           | Some ty ->
+            (* A function alias ([consumer := list nat -> nat -> nat]) takes
+               the arrows it abbreviates: the C++ alias is one group of them. *)
+            let ty = expand_core_fun_alias ty in
             let n = count_core_value_arrows ty in
             (* The declaration is what says how the arrows are taken.  A
                parameter the class declares as [A -> m B], whose [m] this
@@ -2298,7 +2301,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
       | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = i; _}; _}
       | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = i; _}; _}
       | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = i; _}; _} ->
-        get_env_type_opt cx i
+        Option.map expand_core_fun_alias (get_env_type_opt cx i)
       | _ -> None
     in
     let rec value_domains k : Core.Type.t -> Core.Type.t list * Core.Type.t = function

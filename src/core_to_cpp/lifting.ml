@@ -592,23 +592,51 @@ let self_call_rewriter ?(passing = true) (selves : local_fix_self list) :
     Option.map (fun s -> ((if passing then s.self_id else s.fix_id), s))
       (List.find_opt (fun s -> Id.equal id s.fix_id) selves)
   in
-  let find_self_id id = Option.map fst (find_self id) in
   let call occurrence f args : Cpp_ir.Lowered.Expr.t =
     Call ({yields = Deduced Unannotated; params = Unknown; constructs = None; occurrence}, f, args)
   in
-  (* The self id this application spine calls, with every argument along it
-     in one source-order list -- an inner application's arguments come
-     before an outer one's -- and the Core call the spine is made of, which
-     its innermost call records. *)
+  (* The self id this application spine calls, the fixpoint it calls, the
+     Core call the spine is made of, which its innermost call records, and
+     the spine's calls innermost first, each with its arguments. *)
   let rec self_call_spine : Cpp_ir.Lowered.Expr.t -> _ = function
-    | Call (cs, Local id, args) -> Option.map (fun self_id -> (self_id, args, cs.occurrence)) (find_self_id id)
-    | Call (_, callee, args) ->
-      Option.map (fun (self_id, inner, occurrence) -> (self_id, inner @ args, occurrence)) (self_call_spine callee)
+    | Call (cs, Local id, args) ->
+      Option.map (fun (self_id, self) -> (self_id, self, cs.occurrence, [(cs, args)])) (find_self id)
+    | Call (cs, callee, args) ->
+      Option.map (fun (self_id, self, occurrence, calls) -> (self_id, self, occurrence, calls @ [(cs, args)]))
+        (self_call_spine callee)
     | _ -> None
+  in
+  (* Of a spine's calls, the arguments the fixpoint's own parameters take, in
+     source order, and the calls past them, which apply what it returns: a
+     fixpoint whose codomain is a function behind an alias ([consumer := list
+     nat -> nat -> nat]) takes its parameters only.  A call that straddles
+     the two is split where they end. *)
+  let split_spine n calls =
+    let rec go taken calls =
+      match calls with
+      | [] -> ([], [])
+      | (cs, args) :: rest ->
+        let k = List.length args in
+        if taken + k <= n then
+          let mine, outer = go (taken + k) rest in
+          (args @ mine, outer)
+        else if taken >= n then ([], calls)
+        else
+          ( List.filteri (fun i _ -> i < n - taken) args,
+            (None, List.filteri (fun i _ -> i >= n - taken) args) :: rest )
+    in
+    go 0 (List.map (fun (cs, args) -> (Some cs, args)) calls)
   in
   let rec rewrite_expr (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t =
     match self_call_spine e with
-    | Some (self_id, args, occurrence) -> call occurrence (Local self_id) (self_vars @ List.map rewrite_expr args)
+    | Some (self_id, self, occurrence, calls) ->
+      let mine, outer = split_spine (List.length self.param_tys_rev) calls in
+      List.fold_left
+        (fun f (cs, args) : Cpp_ir.Lowered.Expr.t ->
+          let args = List.map rewrite_expr args in
+          match cs with Some cs -> Call (cs, f, args) | None -> call None f args )
+        (call occurrence (Local self_id) (self_vars @ List.map rewrite_expr mine))
+        outer
     | None -> (
       match e with
       | Local id when passing && Option.has_some (find_self id) ->

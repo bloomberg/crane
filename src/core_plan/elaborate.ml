@@ -600,6 +600,15 @@ let binder role (x, ty) = {Core.Lexenv.id = Base.Core_util.id_of_binder_name x; 
 (* The binders [ids], innermost first, as [collect_lams] returns them. *)
 let push role ids lex = Core.Lexenv.push (List.map (binder role) ids) lex
 
+(* The position a branch annotated [rty] is generated at
+   ({!Core_to_cpp.Match.branch_slot}): the match's own where it expects a
+   function type, else the branch's annotation where that is one. *)
+let branch_position position rty =
+  match position.expected with
+  | Some t when is_function_type t -> position
+  | _ when is_function_type rty -> {position with expected = Some rty}
+  | _ -> position
+
 (* [walk w ~position lex e] elaborates the calls of [e], generated in [lex]
    at [position], each at the position translation generates it at: a
    recursion translation makes with no slot of its own resets it. *)
@@ -661,7 +670,7 @@ let rec walk w ?(position = no_position) lex e =
         List.iter (fun (_, ty) -> walk_type w lex ty) ids;
         let lex = push Core.Lexenv.Value (List.rev ids) lex in
         walk_type w lex rty;
-        go ~position lex body )
+        go ~position:(branch_position position rty) lex body )
       branches
   | Core.Expr.Fixpoint rec_group | Core.Expr.Cofixpoint rec_group ->
     let fs = Core.Recursion.Group.functions rec_group and defs = Core.Recursion.Group.bodies rec_group in
@@ -808,7 +817,10 @@ let declaration ?caller ?scope b ty body =
   let ty = Base.Core_util.type_simpl ty in
   let w = walker ?caller ?scope b ~n_outer:(head_variables ty) in
   walk_type w Core.Lexenv.empty ty;
-  walk w lex body
+  (* At the function the declaration returns, where it returns one
+     ({!Core_to_cpp.Functions}). *)
+  let expected = function_result (List.length (core_domains ty)) ty in
+  walk w ~position:{no_position with expected} lex body
 
 (* A constant typed by a name that stands for arrows -- an instance of a
    single-method class is typed by the class -- is generated eta-expanded to
