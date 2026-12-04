@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_local_fix_in_frame.cpp loopify_local_fix_in_frame.h)
+ (deps LoopifyLocalFixInFrame.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_local_fix_in_frame.cpp loopify_local_fix_in_frame.h)))
+(rule
+ (targets loopify_local_fix_in_frame.t.exe)
+ (deps loopify_local_fix_in_frame.t.cpp loopify_local_fix_in_frame.cpp loopify_local_fix_in_frame.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_local_fix_in_frame.t.exe loopify_local_fix_in_frame.t.cpp loopify_local_fix_in_frame.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_local_fix_in_frame.t.exe)
+ (action (run ./loopify_local_fix_in_frame.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyLocalFixInFrame.vo)
+ (action (progn)))
