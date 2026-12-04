@@ -1027,6 +1027,78 @@ let collect_lifted_instances (modules : module_info list) : GlobRef.t list =
           m.sels )
     modules
 
+(** Rename the wrapper of each module, in the sorted [entries], that could
+    not be written around the inductive its name capitalises.
+
+    A wrapper named like an inductive of another module, [Scalar] and
+    [scalar], is written as one struct with it, [Scalar::scalar], where the
+    inductive is written ({!Unit_plan.Cpp_state.in_unmerged_wrapper}).  The
+    wrapper's declarations are then written there too, ahead of whatever
+    comes after the inductive, and a type alias has no forward declaration:
+    one the wrapper's declarations name that is written after the inductive
+    -- later in its module, in a module sorted after it, the wrapper's own --
+    would be named before it is declared.  Such a wrapper gives way, as one
+    named like an enum does ({!classify_module}): it is written as a struct
+    of its own, [Scalar_Mod], at its turn, and the inductive keeps its name. *)
+let give_way_to_late_aliases reg entries =
+  (* Each type alias, as it is met in writing order: an inline custom is
+     spelled at its uses and declares nothing. *)
+  let aliases = Core.Ref.User.Tbl.create 16 in
+  (* The inductive packets each entry declares at its top level, each with
+     the aliases written ahead of it. *)
+  let homes =
+    List.concat_map
+      (fun ((mp, sel), _) ->
+        List.concat_map
+          (fun (_, se) ->
+            match se with
+            | Core.Module.Structure_item.Declaration (Core.Decl.Type_alias {entity = r; _}) ->
+              if not (Base.Table.is_any_inline_custom r) then Core.Ref.User.Tbl.replace aliases r ();
+              []
+            | Core.Module.Structure_item.Declaration (Core.Decl.Inductive {entity = kn; definition = ind}) -> (
+              match ind.kind with
+              | Core.Inductive.Kind.Type_class _ | Core.Inductive.Kind.Record _ -> []
+              | _ ->
+                let before = Core.Ref.User.Tbl.copy aliases in
+                List.init (Array.length ind.packets) (fun i ->
+                    let r = GlobRef.IndRef (kn, i) in
+                    (String.capitalize_ascii (Base.Common.pp_global_name Type r), mp, before) ) )
+            | _ -> [] )
+          sel )
+      entries
+  in
+  (* The types the wrapper's own declarations name: a method is written with
+     its type, and was kept from naming a late alias when it was registered. *)
+  let named sel =
+    let rec go acc = function
+      | Core.Type.Global_app {head = r; type_arguments = args; _} -> List.fold_left go (r :: acc) args
+      | Core.Type.Arrow {parameter = a; result = b} -> go (go acc a) b
+      | Core.Type.Meta {contents = Some t} -> go acc t
+      | _ -> acc
+    in
+    List.concat_map
+      (fun (_, se) ->
+        match se with
+        | Core.Module.Structure_item.Declaration d ->
+          List.concat_map
+            (fun (fd : Core.Recursion.Definition.t) ->
+              if Method_registry.is_registered_method reg fd.entity <> None then [] else go [] fd.type_ )
+            (Base.Core_util.term_defs d)
+        | _ -> [] )
+      sel
+  in
+  List.map
+    (fun (((mp, sel), wrapper_name) as entry) ->
+      match wrapper_name with
+      | None -> entry
+      | Some name -> (
+        match List.find_opt (fun (n, ind_mp, _) -> String.equal n name && not (ModPath.equal ind_mp mp)) homes with
+        | None -> entry
+        | Some (_, _, before) ->
+          let late r = Core.Ref.User.Tbl.mem aliases r && not (Core.Ref.User.Tbl.mem before r) in
+          if List.exists late (named sel) then ((mp, sel), Some (name ^ "_Mod")) else entry ) )
+    entries
+
 (** Perform all structure analysis in a single call.
 
     This is called once per unit from [Emit.Files.prepare_structure], once the method
@@ -1109,7 +1181,7 @@ let analyze (reg : Method_registry.t) (s : Core.Program.t) : t =
         ((mp, sel), classify_module ~taken ~main_mp (mp, sel)) )
       s
   in
-  let sorted = topological_sort reg entries in
+  let sorted = give_way_to_late_aliases reg (topological_sort reg entries) in
   let sorted_modules =
     List.map
       (fun ((mp, sels), wrapper_name) ->

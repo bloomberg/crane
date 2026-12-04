@@ -953,10 +953,13 @@ let unmerged_wrapper (u : Context.t) name = CString.Map.find_opt name u.unmerged
     written through a qualifier names the same struct.  A type reached through
     a functor parameter is the parameter's member, in no wrapper; and a
     separately extracted file only plans its own wrappers, so a type of
-    another file is not in one of them. *)
+    another file is not in one of them.  A record or a class is written
+    with no namespace wrapper at all, under its own case: [point] is never
+    in the struct [Point]. *)
 let in_unmerged_wrapper_named u short r =
   let mp = modpath_of_r r in
   (not (Base.Common.under_mp_bound mp))
+  && Base.Table.get_record_fields r = []
   &&
   match unmerged_wrapper u (String.capitalize_ascii short) with
   | None -> false

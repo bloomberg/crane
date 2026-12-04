@@ -2,7 +2,7 @@
  (alias extracted)
  (mode promote)
  (targets file_module_named_like_inductive.cpp file_module_named_like_inductive.h)
- (deps FileModuleNamedLikeInductive.vo FileModuleNamedLikeInductiveTypes.vo Scalar.vo
+ (deps FileModuleNamedLikeInductive.vo FileModuleNamedLikeInductiveTypes.vo Scalar.vo Point.vo Cell.vo
   %{project_root}/scripts/collect-extracted.sh)
  (action
   (run %{project_root}/scripts/collect-extracted.sh %{project_root} file_module_named_like_inductive.cpp file_module_named_like_inductive.h)))
@@ -18,5 +18,5 @@
  (action (run ./file_module_named_like_inductive.t.exe)))
 (rule
  (alias runtest)
- (deps FileModuleNamedLikeInductive.vo FileModuleNamedLikeInductiveTypes.vo Scalar.vo)
+ (deps FileModuleNamedLikeInductive.vo FileModuleNamedLikeInductiveTypes.vo Scalar.vo Point.vo Cell.vo)
  (action (progn)))

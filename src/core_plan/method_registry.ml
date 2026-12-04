@@ -706,13 +706,15 @@ let register_methods_for_epon
        the file's type aliases nor its non-method functions: both are
        declared further down.  [write_reg : regfile -> reg -> register_value
        -> ...], whose body calls [replace_nth], would name both undeclared
-       ([regfile] and [State::replace_nth]); the rule about calls is below. *)
+       ([regfile] and [State::replace_nth]); the rule about calls is below.
+       A wrapper module's aliases are written at its own turn, after the type
+       too: [Cell.get : cell -> idx], [idx] declared in [Cell]. *)
     let module_aliases =
       List.filter_map
         (fun (_l, se) ->
           match se with
           | Core.Module.Structure_item.Declaration (Core.Decl.Type_alias {entity = r; _})
-            when ModPath.equal (modpath_of_r r) epon_modpath
+            when (ModPath.equal (modpath_of_r r) epon_modpath || from_wrapper_module r)
                  && not (Base.Table.is_any_inline_custom r) ->
             Some r
           | _ -> None )
