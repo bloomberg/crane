@@ -652,6 +652,10 @@ let decline_reason ad =
     | [] -> ""
     | ids -> ", capturing " ^ String.concat ", " (List.map Id.to_string ids) )
 
+(** Why no machine adopting [ad] is made that leaves a call entering it. *)
+let survived_adopted ad =
+  Printf.sprintf "a call entering %s survived the transform, where no frame resumes after it" ad.Adopted.what
+
 (** Adopt the local fixpoint [stmt] binds, if the recursion plan says the
     enclosing function's machine may: [planned] holds of the fixpoints some
     member of which calls back into the enclosing function
@@ -2697,7 +2701,18 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
         make_frame_branch ~unit ~fields:(call_fields cf) cf.name handler)
       frames
   in
-  make_loop_and_return struct_defs ret_ty init_push
-    (enter_branches @ call_branches)
-  |> unmove_invariant_params (Id.Set.diff invariant_params final_movable)
+  let machine =
+    make_loop_and_return struct_defs ret_ty init_push
+      (enter_branches @ call_branches)
+    |> unmove_invariant_params (Id.Set.diff invariant_params final_movable)
+  in
+  (* A call entering the adopted body the rewrite did not take -- one a
+     match bound in place ends, run in a lambda invoked there -- names the
+     entry, which only the machine's frames stand for: no machine is made
+     rather than one calling a function nothing declares. *)
+  ( match adopted with
+  | Some (ad, _) when List.exists (Id.equal ad.entry_id) (free_vars_body machine) ->
+    raise (Not_linearisable (survived_adopted ad))
+  | _ -> () );
+  machine
   )

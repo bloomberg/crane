@@ -5,5 +5,7 @@
 int main() {
   using M = LoopifyLocalFixInFrame;
   assert(M::m);
+  assert(M::m2);
+  assert(!M::m3);
   return 0;
 }

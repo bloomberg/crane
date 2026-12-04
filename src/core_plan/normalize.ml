@@ -213,6 +213,10 @@ let into_branches ~fresh ~rty (id, ty, occ) branches rest =
     in
     Some (Array.mapi branch branches)
 
+(* What a function of type [ty] returns once applied to one argument. *)
+let arrow_result ty =
+  match Base.Core_util.type_simpl ty with Core.Type.Arrow {result; _} -> Some result | _ -> None
+
 (* [scope ~group ~depth ?expected e] -- [e], at binder depth [depth], with
    every call to [group] that sits at a strictly evaluated, non-tail
    position bound to a variable first, in evaluation order.  Branches,
@@ -336,7 +340,11 @@ let rec scope cx ~group ~depth ?expected e =
                      body = inner ~group ?expected:(if tail then expected else None) 1 body;
                      occurrence = occ}
     | Core.Expr.Lambda {parameter = id; parameter_type = ty; body} ->
-      Core.Expr.Lambda {parameter = id; parameter_type = ty; body = inner 1 body}
+      (* The body of a lambda the scope is yields what the scope's type
+         returns: a function's or a local fixpoint's body is a scope of a
+         known type, as a branch is. *)
+      let expected = if tail then Option.bind expected arrow_result else None in
+      Core.Expr.Lambda {parameter = id; parameter_type = ty; body = inner ?expected 1 body}
     | Core.Expr.Fixpoint rec_group ->
       let i = rec_group.selected
       and ids = Core.Recursion.Group.functions rec_group
@@ -345,7 +353,10 @@ let rec scope cx ~group ~depth ?expected e =
       let n = Array.length ids in
       let fns = Array.mapi (fun j (_, ty) -> {type_ = ty; arity = Base.Core_util.nb_lams bodies.(j)}) ids in
       let group = {group with locals = (depth + n, fns) :: group.locals} in
-      Core.Expr.Fixpoint (Core.Recursion.Group.of_arrays ~selected:i ids (Array.map (inner ~group n) bodies) occ)
+      Core.Expr.Fixpoint
+        (Core.Recursion.Group.of_arrays ~selected:i ids
+           (Array.mapi (fun j b -> inner ~group ~expected:(snd ids.(j)) n b) bodies)
+           occ)
     | Core.Expr.Cofixpoint rec_group ->
       let i = rec_group.selected
       and ids = Core.Recursion.Group.functions rec_group
@@ -430,7 +441,7 @@ let body cx ~effects ~splices ~globals ty b =
                 locals = [];
                 fresh = temporaries ();
                 effects;
-                splices} ~depth:0 b
+                splices} ~depth:0 ~expected:ty b
 
 let decl cx ~effects ~splices ~methods = function
   | Core.Decl.Recursive_group fds when Core.Nonempty.exists (fun (fd : Core.Recursion.Definition.t) ->
