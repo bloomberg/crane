@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets lambda_returns_expression_template_gmp.cpp lambda_returns_expression_template_gmp.h)
+ (deps LambdaReturnsExpressionTemplateGmp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lambda_returns_expression_template_gmp.cpp lambda_returns_expression_template_gmp.h)))
+(rule
+ (targets lambda_returns_expression_template_gmp.t.exe)
+ (deps lambda_returns_expression_template_gmp.t.cpp lambda_returns_expression_template_gmp.cpp lambda_returns_expression_template_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} lambda_returns_expression_template_gmp.t.exe lambda_returns_expression_template_gmp.t.cpp lambda_returns_expression_template_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps lambda_returns_expression_template_gmp.t.exe)
+ (action (run ./lambda_returns_expression_template_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps LambdaReturnsExpressionTemplateGmp.vo)
+ (action (progn)))
