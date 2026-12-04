@@ -169,9 +169,12 @@ and branch_reaches_call cx group ~depth branches =
 (* How many nodes copying what follows a bound match into its branches may
    add ({!scope}).  Each copy is what follows one match, never the program
    around it, so code grows by at most this much per match, however the
-   matches nest.  Every match the corpus binds this way has fewer than ten
-   nodes after it, in at most four branches. *)
-let duplication_budget = 32
+   matches nest.  The largest the corpus binds this way is a mutual
+   partner's body spliced into a member as a match's scrutinee: four
+   branches, an option bind's continuation of 19 nodes after them
+   (loopify_mutual_bind); declined, it runs in a lambda, and the calls
+   of the group in its branches are no turns of the loop. *)
+let duplication_budget = 64
 
 (* [e], a term under one binder, under [n] more between that binder and the
    ones around [e]. *)

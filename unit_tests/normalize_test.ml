@@ -119,7 +119,7 @@ let () =
   let at n arity =
     Core_plan.Normalize.into_branches ~fresh ~rty:nat (tmp 1, nat, Core.Occurrence.fresh ())
       (Array.make arity branch) (sized n) in
-  check "a size whose copies fit the budget is copied" (Option.has_some (at 15 3));
-  check "one more node per copy is refused" (not (Option.has_some (at 17 3)));
+  check "a size whose copies fit the budget is copied" (Option.has_some (at 31 3));
+  check "one more node per copy is refused" (not (Option.has_some (at 33 3)));
   check "a single branch copies nothing, whatever follows" (Option.has_some (at 1001 1));
-  check "a long rest into two branches is refused" (not (Option.has_some (at 33 2)))
+  check "a long rest into two branches is refused" (not (Option.has_some (at 65 2)))

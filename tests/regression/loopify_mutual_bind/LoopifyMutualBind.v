@@ -1,11 +1,14 @@
 (** Loopify decline, found extracting qedb with [Set Crane Loopify]
     after the [loopify_result_bind] fix: its frontend's [value_to_ir] and
     [cond_to_ir] ([Cli/Translate.v]) are mutually recursive and recurse
-    inside an option-like bind.  A single function of this shape now
-    loopifies; the mutual pair declines: [loopify: cannot linearise test
-    (a self-call survived the transform)], an error here under [Set Crane
-    Loopify Strict].  Expected: [ev] and [test] loopify, and
-    [m = Some 3].  Present at 90f453d2a. *)
+    inside an option-like bind.  The continuations pass unfolded [bind] in
+    both members, but [test], unable to enter [ev] (they yield different
+    types), took a copy of [ev]'s body as a match's scrutinee, with [test c]
+    in one of its branches.  Copying what follows that match into its
+    branches would have added 57 nodes, over Normalize's budget of 32, so
+    the match ran in a lambda and the call stayed inside it:
+    [loopify: cannot linearise test (a self-call survived the transform)].
+    The budget is now 64, and [ev] and [test] both loopify. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std Mapping.NatInt.
 
