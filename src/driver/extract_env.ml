@@ -1837,8 +1837,14 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
      and then left as recursion when its group's partners were not all
      lowered, and only the last outcome recorded of it describes the code
      actually emitted.  Report now that they are all in, and only when the
-     files are written. *)
-  if not dry then Control_to_cpp.Loopify.report_outcomes ~unit_name:(match fn with Some f -> Filename.basename f | None -> "") ();
+     files are written.  A decline that [Set Crane Loopify Strict] makes an
+     error removes the unit's files: the extraction failed, and leaves no
+     output for a build to mistake for its result. *)
+  if not dry then (
+    try Control_to_cpp.Loopify.report_outcomes ~unit_name:(match fn with Some f -> Filename.basename f | None -> "") ()
+    with reraise ->
+      List.iter (fun f -> if Sys.file_exists f then Sys.remove f) (List.filter_map Fun.id [fn; si]);
+      raise reraise );
   Accumulated_plan.for_next_unit acc
 
 (*********************************************)
