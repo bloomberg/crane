@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_flatten_pair_children.cpp loopify_flatten_pair_children.h)
+ (deps LoopifyFlattenPairChildren.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_flatten_pair_children.cpp loopify_flatten_pair_children.h)))
+(rule
+ (targets loopify_flatten_pair_children.t.exe)
+ (deps loopify_flatten_pair_children.t.cpp loopify_flatten_pair_children.cpp loopify_flatten_pair_children.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_flatten_pair_children.t.exe loopify_flatten_pair_children.t.cpp loopify_flatten_pair_children.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_flatten_pair_children.t.exe)
+ (action (run ./loopify_flatten_pair_children.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyFlattenPairChildren.vo)
+ (action (progn)))
