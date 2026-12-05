@@ -105,6 +105,7 @@ type t = {
   resumes : resume list Core.Ref.User.Map.t;  (* per definition, its resume points *)
   adoptable : Core.Occurrence.t list Core.Ref.User.Map.t;  (* per definition, {!flow_fixpoints} calling its group *)
   adopted : Core.Occurrence.t Core.Ref.User.Map.t;  (* per definition, the fixpoint its machine adopts, if any *)
+  adopted_alike : Core.Occurrence.t list;  (* those of [adopted] yielding what their definition does *)
   kinds : kind Core.Ref.User.Map.t;  (* per definition, its own calls *)
   calls : Core.Occurrence.t list Core.Ref.User.Map.t;  (* per member, the uses heading its calls in its group's bodies *)
   let_lambdas : Core.Occurrence.t list;  (* the lets binding a lambda *)
@@ -120,6 +121,7 @@ let empty =
     resumes = Core.Ref.User.Map.empty;
     adoptable = Core.Ref.User.Map.empty;
     adopted = Core.Ref.User.Map.empty;
+    adopted_alike = [];
     kinds = Core.Ref.User.Map.empty;
     calls = Core.Ref.User.Map.empty;
     let_lambdas = [] }
@@ -1679,28 +1681,33 @@ let analyze ~suspension groups program =
       defs
   in
   (* The fixpoint the machine of each definition adopts: the first adoptable
-     one of a single member yielding what the definition does -- a machine
-     has one result. *)
+     one of a single member yielding what the definition does, else the
+     first of a single member at all, whose returns the machine keeps in a
+     result slot of their own. *)
   let adopted =
     Core.Ref.User.Map.fold
       (fun r (fd : Core.Recursion.Definition.t) m ->
         let candidates = Option.default [] (Core.Ref.User.Map.find_opt r adoptable) in
-        let fits = ref [] in
+        let alike = ref [] and single = ref [] in
         let rec walk e =
           ( match e with
           | Core.Expr.Fixpoint {members = [|member|]; occurrence = o; _}
           | Core.Expr.Cofixpoint {members = [|member|]; occurrence = o; _}
-            when List.exists (Core.Occurrence.equal o) candidates && yields_alike fd.type_ member.type_ ->
-            fits := o :: !fits
+            when List.exists (Core.Occurrence.equal o) candidates ->
+            single := o :: !single;
+            if yields_alike fd.type_ member.type_ then alike := o :: !alike
           | _ -> () );
           Base.Core_util.ast_iter walk e
         in
         if candidates <> [] then walk fd.body;
-        match List.find_opt (fun o -> List.exists (Core.Occurrence.equal o) !fits) candidates with
-        | Some o -> Core.Ref.User.Map.add r o m
-        | None -> m )
+        let first found = List.find_opt (fun o -> List.exists (Core.Occurrence.equal o) found) candidates in
+        match (first !alike, first !single) with
+        | Some o, _ | None, Some o -> Core.Ref.User.Map.add r (o, Option.has_some (first !alike)) m
+        | None, None -> m )
       defs Core.Ref.User.Map.empty
   in
+  let adopted_alike = Core.Ref.User.Map.fold (fun _ (o, alike) l -> if alike then o :: l else l) adopted [] in
+  let adopted = Core.Ref.User.Map.map fst adopted in
   (* A definition off every group that does not recurse only by tail calls
      resumes nowhere but in its local fixpoints. *)
   let resumes =
@@ -1762,6 +1769,7 @@ let analyze ~suspension groups program =
     resumes;
     adoptable;
     adopted;
+    adopted_alike;
     kinds;
     calls;
     let_lambdas =
@@ -1829,6 +1837,7 @@ let equal a b =
        a.resumes b.resumes
   && Core.Ref.User.Map.equal (List.equal Core.Occurrence.equal) a.adoptable b.adoptable
   && Core.Ref.User.Map.equal Core.Occurrence.equal a.adopted b.adopted
+  && List.equal Core.Occurrence.equal a.adopted_alike b.adopted_alike
   && Core.Ref.User.Map.equal ( = ) a.kinds b.kinds
   && Core.Ref.User.Map.equal (List.equal Core.Occurrence.equal) a.calls b.calls
   && List.equal Core.Occurrence.equal a.let_lambdas b.let_lambdas
@@ -1954,6 +1963,8 @@ let strategy_at t ~pointer_fields (occurrence, member) =
 let adoptable_in t r = Option.default [] (Core.Ref.User.Map.find_opt r t.adoptable)
 
 let adopted t r = Core.Ref.User.Map.find_opt r t.adopted
+
+let adopted_yields_alike t o = List.exists (Core.Occurrence.equal o) t.adopted_alike
 
 (* Copies of a fixpoint share its occurrence, and plan alike. *)
 let adoptable_at t (occurrence, member) =

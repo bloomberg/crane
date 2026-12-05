@@ -100,19 +100,6 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F>
-    requires std::is_invocable_r_v<T1, F &, T1 &&, const A &>
-  T1 fold_left(F &&f, T1 a0) const {
-    const List<A> *cur = this;
-    T1 cur_a0 = std::move(a0);
-    while (const auto *c = std::get_if<Cons>(&cur->v())) {
-      const auto &[b, l0] = *c;
-      cur = l0.get();
-      cur_a0 = f(std::move(cur_a0), b);
-    }
-    return cur_a0;
-  }
 };
 
 /// `sum_e` calls its partner `sum_md` as an operand, and `sum_md` calls `sum_e`

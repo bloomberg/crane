@@ -74,11 +74,31 @@ LoopifyNestedListLocalFix::size(const LoopifyNestedListLocalFix::mterm &t) {
     const LoopifyNestedListLocalFix::mterm *t;
   };
 
-  struct _after_size {
+  struct _call_fold_right {
+    const List<LoopifyNestedListLocalFix::mterm> *l0;
+    uint64_t a0;
+  };
+
+  struct _after_first_size {
     std::shared_ptr<List<LoopifyNestedListLocalFix::mterm>> l;
   };
 
-  using _frame = std::variant<_call, _after_size>;
+  struct _after_second_fold_right {
+    uint64_t size_a;
+  };
+
+  struct _after_first_size_in_Cons {
+    uint64_t a0;
+    const List<LoopifyNestedListLocalFix::mterm> *l1;
+  };
+
+  struct _after_second_fold_right_in_Cons {
+    uint64_t size_b;
+  };
+
+  using _frame = std::variant<
+      _call, _call_fold_right, _after_first_size, _after_second_fold_right,
+      _after_first_size_in_Cons, _after_second_fold_right_in_Cons>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&t});
@@ -92,17 +112,44 @@ LoopifyNestedListLocalFix::size(const LoopifyNestedListLocalFix::mterm &t) {
       } else {
         const auto &[a, l] =
             std::get<LoopifyNestedListLocalFix::mterm::MAdd>(t.v());
-        _stack.emplace_back(_after_size{l});
+        _stack.emplace_back(_after_first_size{l});
         _stack.emplace_back(_call{a.get()});
       }
-    } else {
-      auto [l] = std::move(std::get<_after_size>(_popped));
+    } else if (std::holds_alternative<_call_fold_right>(_popped)) {
+      const List<LoopifyNestedListLocalFix::mterm> &l0 =
+          *std::get<_call_fold_right>(_popped).l0;
+      auto [_, a0] = std::move(std::get<_call_fold_right>(_popped));
       _stack.pop_back();
-      _result = _result + l->template fold_right<uint64_t>(
-                              [](const LoopifyNestedListLocalFix::mterm &x,
-                                 uint64_t acc) { return size(x) + acc; },
-                              UINT64_C(0)) +
-                1;
+      if (std::holds_alternative<List<LoopifyNestedListLocalFix::mterm>::Nil>(
+              l0.v())) {
+        _result = a0;
+      } else {
+        const auto &[b, l1] =
+            std::get<List<LoopifyNestedListLocalFix::mterm>::Cons>(l0.v());
+        _stack.emplace_back(_after_first_size_in_Cons{a0, l1.get()});
+        _stack.emplace_back(_call{&b});
+      }
+    } else if (std::holds_alternative<_after_first_size>(_popped)) {
+      auto [l] = std::move(std::get<_after_first_size>(_popped));
+      _stack.pop_back();
+      _stack.emplace_back(_after_second_fold_right{_result});
+      _stack.emplace_back(_call_fold_right{crane_raw(l), UINT64_C(0)});
+    } else if (std::holds_alternative<_after_second_fold_right>(_popped)) {
+      auto [size_a] = std::move(std::get<_after_second_fold_right>(_popped));
+      _stack.pop_back();
+      _result = size_a + _result + 1;
+    } else if (std::holds_alternative<_after_first_size_in_Cons>(_popped)) {
+      const List<LoopifyNestedListLocalFix::mterm> &l1 =
+          *std::get<_after_first_size_in_Cons>(_popped).l1;
+      auto [a0, _] = std::move(std::get<_after_first_size_in_Cons>(_popped));
+      _stack.pop_back();
+      _stack.emplace_back(_after_second_fold_right_in_Cons{_result});
+      _stack.emplace_back(_call_fold_right{&l1, a0});
+    } else {
+      auto [size_b] =
+          std::move(std::get<_after_second_fold_right_in_Cons>(_popped));
+      _stack.pop_back();
+      _result = size_b + _result;
     }
   }
   return _result;

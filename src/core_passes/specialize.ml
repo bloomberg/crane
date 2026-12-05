@@ -483,10 +483,87 @@ let enclosed_uses members e =
     None], each call of [eval] then a step of the loop rather than a call
     from inside a continuation the loop never sees.  The unfolded call is
     normalized on its own, and nothing else in [body] is. *)
+(* How many uses of the functions [members] [e] makes as values: inside a
+   lambda, or named without being called.  A local fixpoint's body is not
+   enclosed here: a machine of theirs may adopt it as an entry. *)
+let value_uses members e =
+  let n = ref 0 in
+  let member g = List.exists (same g) members in
+  let rec go enclosed e =
+    match e with
+    | Core.Expr.Global {callee = g; _} when member g -> incr n
+    | Core.Expr.Apply {callee = Core.Expr.Global {callee = g; _}; arguments} when member g ->
+      if enclosed then incr n;
+      List.iter (go enclosed) arguments
+    | Core.Expr.Lambda {body; _} -> go true body
+    | Core.Expr.Fixpoint g | Core.Expr.Cofixpoint g ->
+      Array.iter (fun (m : _ Core.Recursion.Member.at) -> go enclosed (snd (Base.Core_util.collect_lams m.body))) g.members
+    | e -> Base.Core_util.ast_iter (go enclosed) e
+  in
+  go false e;
+  !n
+
+(* [a], a function of [members] named as a value, as the lambda calling it
+   with one argument, at the type [defs] gives it where [a] is used. *)
+let eta_member defs members a =
+  match a with
+  | Core.Expr.Global ({callee = g; _} as use) when List.exists (same g) members -> (
+    match Option.map Base.Core_util.core_resolve (call_type defs use 0) with
+    | Some (Core.Type.Arrow {parameter = d; _}) ->
+      Core.Expr.Lambda
+        { parameter = Core.Binder_name.Generated (Id.of_string "x");
+          parameter_type = d;
+          body = Core.Expr.Apply {callee = Base.Core_util.ast_lift 1 a; arguments = [Core.Expr.fresh_rel 1]} }
+    | _ -> a )
+  | a -> a
+
+(* The call [use args] of the fixpoint defined as [fd], one of whose
+   arguments is a function of [members] or a lambda calling one, specialized
+   to it ({!specialize}): a local fixpoint applied to the other arguments,
+   normalized on its own, which calls [members] where the call ran the
+   closure.  [None] unless that takes a use of [members] as a value away. *)
+let specialize_traversal defs members (fd : Core.Recursion.Definition.extracted) use args =
+  (* A lambda reading a variable of the scope would make the copy a
+     fixpoint capturing it, which a machine adopting it carries in its
+     frames at the type the scope binds it; only a closed one is taken. *)
+  let closes a =
+    match a with
+    | Core.Expr.Global {callee = g; _} -> List.exists (same g) members
+    | Core.Expr.Lambda _ -> value_uses members a > 0 && not (Base.Core_util.ast_occurs_itvl 1 max_int a)
+    | _ -> false
+  in
+  (* A function generic in a type constructor -- a monad, say -- is left
+     alone: the specialized copy would be read at the constructor applied,
+     which type reconstruction does not recover for its body. *)
+  let higher_kinded = Base.Core_util.exists_core_type (function Core.Type.Variable_app _ -> true | _ -> false) fd.type_ in
+  if Base.Table.is_custom fd.entity || higher_kinded || List.exists (same fd.entity) members
+     || not (List.exists closes args)
+  then None
+  else
+    let before = List.fold_left (fun n a -> n + value_uses members a) 0 args in
+    match specialize fd.entity fd use (List.map (eta_member defs members) args) with
+    | Some spec ->
+      let spec = Base.Core_util.normalize spec in
+      if value_uses members spec < before then Some spec else None
+    | None -> None
+
 let unfold_continuations defs members body =
   let left = ref budget in
   let rec go e =
     match e with
+    | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args}
+      when !left > 0
+           && (match Core.Ref.User.Map.find_opt use.callee defs with Some (Fix _) -> true | _ -> false) -> (
+      let specialized =
+        match Core.Ref.User.Map.find_opt use.callee defs with
+        | Some (Fix fd) -> specialize_traversal defs members fd use args
+        | Some (Term _) | None -> None
+      in
+      match specialized with
+      | Some e' ->
+        decr left;
+        go e'
+      | None -> Base.Core_util.ast_map go e )
     | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args}
       when !left > 0
            && (match Core.Ref.User.Map.find_opt use.callee defs with Some (Term _) -> true | _ -> false)

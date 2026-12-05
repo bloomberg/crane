@@ -270,6 +270,18 @@ let definition_calls ~unit r =
 let survivors ~unit (f : func) =
   calls_checker (List.concat_map (fun (r, _) -> definition_calls ~unit r) (Cpp_ir.Function.path_entries f.path))
 
+(** The functions of the recursive group of the function [f], a lifted
+    helper's none: what its finished body may not name as a value
+    ({!Analysis.names_as_value}). *)
+let group_of ~unit (f : func) =
+  match Cpp_ir.Function.path_entries f.path with
+  | [(r, _)] when Option.is_empty (Base.Lifted.of_ref r) ->
+    Option.cata
+      (fun (g : Core_plan.Recursion.group) -> g.members)
+      [r]
+      (Core_plan.Recursion.group_of (Unit_plan.Context.recursion unit) r)
+  | _ -> []
+
 (** {!survivors} of the method [mf]. *)
 let method_survivors ~unit (mf : meth) = calls_checker (Option.cata (definition_calls ~unit) [] mf.globref)
 
@@ -793,7 +805,7 @@ let modulo_cons_chains = function
 let function_modes (f : func) params = param_modes ~what:(fundef_display_name f.path) f.modes params
 
 let after_tail_loop ~unit ?(strategy = Tail) ?survived ~tparams (f : func) params loop =
-  report_outcome ?survived ~name:(fundef_display_name f.path) ~check:(survivors ~unit f) ~strategy
+  report_outcome ?survived ~values:(group_of ~unit f) ~name:(fundef_display_name f.path) ~check:(survivors ~unit f) ~strategy
     (loopify_inner_lambdas ~unit ~tparams ~outer_env:params loop)
 
 let modulo_cons_loop ~unit ~jumped ?cursor ~varying ~parts ~shapes ~tparams check (f : func) params body =
@@ -881,9 +893,9 @@ let record_unlowered ~unit ?(unlowered = Left None) (f : func) body =
   | No_loop, _ -> ()
   | Suspended _, _ -> record_outcome name deferred_cofixpoint
   | (Tail_loop | Modulo_cons _ | Frame_stack), Declined why -> record_outcome name (Declined why)
-  | Tail_loop, Left survived -> ignore (report_outcome ?survived ~name ~check ~strategy:Tail body)
+  | Tail_loop, Left survived -> ignore (report_outcome ?survived ~values:(group_of ~unit f) ~name ~check ~strategy:Tail body)
   | (Modulo_cons _ | Frame_stack), Left survived ->
-    ignore (report_outcome ?survived ~name ~check ~strategy:Frame body)
+    ignore (report_outcome ?survived ~values:(group_of ~unit f) ~name ~check ~strategy:Frame body)
 
 let lower_local_tail_loops ~unit ~tparams stmts = loopify_inner_lambdas ~unit ~tail_only:true ~tparams stmts
 
