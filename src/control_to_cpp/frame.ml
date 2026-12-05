@@ -598,7 +598,8 @@ module Adopted = struct
     modes : Cpp_ir.Param_mode.t list;  (** How each of {!Adopted.params} is passed *)
     ret : ty option;
         (** The body's result type, where its lambda records one.  The entry
-            shares the machine's one [_result], so it must be the function's. *)
+            shares the machine's [_result] where it is the function's, and
+            has a result slot of its own otherwise ({!adopted_slot}). *)
     captures : Id.t list;
         (** Free variables the body takes from the enclosing scope.  The entry's
             frame carries these alongside {!Adopted.params}: they are in scope for a
@@ -625,6 +626,17 @@ end
     through.  Lowercase and prefixed, so it cannot collide with the [_call_]
     frame struct nor with a binder translation emits. *)
 let adopted_entry_id name = Id.of_string ("_adopted_" ^ name)
+
+(** The result slot of the machine of [unit] adopting [ad] whose function
+    returns [ret_ty]: the function's [_result] where the recursion plan has
+    [ad] yield its type ({!Core_plan.Recursion.adopted_yields_alike}), the
+    two perhaps spelled apart, or where its lambda records no type, and else
+    one of its own, [_result_<name>]. *)
+let adopted_slot ~unit ~ret_ty ad =
+  match ad.Adopted.ret with
+  | Some ty when not (Core_plan.Recursion.adopted_yields_alike (Unit_plan.Context.recursion unit) ad.fixpoint) ->
+    (Id.of_string (Id.to_string id_result ^ "_" ^ ad.name), ty)
+  | Some _ | None -> (id_result, ret_ty)
 
 (** The calls reaching [ad], reported as targeting machine entry [entry].
 
@@ -801,9 +813,14 @@ type enter_rewrite_ctx = {
       (** The machine's entry points, indexed by {!Analysis.call_site.entry} *)
   env : (Id.t * ty) list;
       (** Type environment — changes when entering sub-scopes *)
-  result_ty : ty;
-      (** The type the machine's [_result] is declared at: a call's value as
-          the machine resumes with it *)
+  handler_entry : int;
+      (** The entry whose handler, or a continuation of whose handler, is
+          being rewritten: its returns assign that entry's result slot *)
+  results : (Id.t * ty) list;
+      (** Each entry's result slot, by entry index, and the type it is
+          declared at: a call's value as the machine resumes with it.
+          Entries returning one type share a slot, [_result] that of the
+          function's own *)
   binders : (Id.t * Core.Binder.t option) list;
       (** The Core binder each local in scope stands for, innermost first,
           where translation declared it for one ({!Core.Binder}) *)
@@ -1091,6 +1108,9 @@ let resume_disagreement =
 (* Report {!resume_disagreement} under [CRANE_CHECK_IR]. *)
 let resume_violation () = Base.Probe.violation "resume plan" (Pp.str resume_disagreement)
 
+(** The result slot of entry [i] ({!enter_rewrite_ctx.results}). *)
+let result_slot ctx i = List.nth ctx.results i
+
 (** Rewrite a single return statement for the [_call] handler in frame-based
     non-tail recursion transformation.
 
@@ -1109,9 +1129,13 @@ let rec rewrite_enter_lambda_return ctx stmt =
   | Return (Some e) -> (
     match check e with
     | Some cs ->
+      (* A tail call leaves its result where the caller's goes: in one slot,
+         or the call is not a tail call of this machine. *)
+      if not (Id.equal (fst (result_slot ctx cs.entry)) (fst (result_slot ctx ctx.handler_entry))) then
+        raise (Not_linearisable "a tail call enters an entry returning another type");
       ctx.entered ~resumes:false e;
       [make_stack_push (make_enter_for ctx ~called:e cs)]
-    | None -> assign_result e )
+    | None -> assign_result ~slot:(fst (result_slot ctx ctx.handler_entry)) e )
   | If {condition = cond; then_ = then_br; else_ = else_br} ->
     let rw_stmts = rewrite_enter_stmts ctx in
     let rw_then = rw_stmts then_br in
@@ -1250,7 +1274,7 @@ and rewrite_enter_stmts ctx stmts =
        reads, whose handler binds [id] to the call's result and runs the
        rest, pushed under [enter], the call's re-entry.  [cast] is what the
        statement casts the call's result to, if anything. *)
-    let make_cont_handler ~cast enter =
+    let make_cont_handler ~cast ~slot:(id_result, result_ty) enter =
       let result r = match cast with Some ty -> Cpp_ir.Coercion.cast_box ty r | None -> r in
       (* Which Core values cross the call, in what order the frame keeps
          them, and which it binds again instead -- those no re-entry changes,
@@ -1346,7 +1370,7 @@ and rewrite_enter_stmts ctx stmts =
       let rest_env =
         let bound =
           match (tgt, cast) with
-          | Declare_deduced _, None -> [(id, ctx.result_ty)]
+          | Declare_deduced _, None -> [(id, result_ty)]
           | Declare (ty, _), _ when ty <> Auto -> [(id, ty)]
           | _ -> []
         in
@@ -1487,7 +1511,7 @@ and rewrite_enter_stmts ctx stmts =
     ( match (planned_resume ctx id tgt e, call) with
     | Some true, Some cs ->
       ctx.entered ~resumes:true called;
-      make_cont_handler ~cast (make_enter_for ctx ~called cs)
+      make_cont_handler ~cast ~slot:(result_slot ctx cs.entry) (make_enter_for ctx ~called cs)
     | Some false, None -> Bind_variable (id, tgt, e) :: rewrite_enter_stmts ctx rest
     | Some _, _ ->
       resume_violation ();
@@ -2034,12 +2058,18 @@ let frame_scrutinee : scrutinee =
     call each.
 
     @param struct_defs The struct definitions ([_call], [_after_f], etc.)
-    @param ret_ty      Return type for the [_result] declaration
+    @param results     The result slots, by entry, each with its type: the
+                       first, [_result], is what the function returns
     @param init_push   The initial stack-push statement
     @param branches    One [branch] per frame type, in dispatch order
     @return Complete statement list for the loopified function body *)
-let make_loop_and_return struct_defs ret_ty init_push branches =
-  let result_decl = Declare_value_initialized (id_result, ret_ty) in
+let make_loop_and_return struct_defs results init_push branches =
+  let slots =
+    List.fold_left
+      (fun acc (id, ty) -> if List.mem_assoc id acc then acc else acc @ [(id, ty)])
+      [] results
+  in
+  let result_decls = List.map (fun (id, ty) -> Declare_value_initialized (id, ty)) slots in
   let frame_ty = External (Id.to_string id_Frame, []) in
   (* [crane::small_vector] rather than [std::vector]: the frame stack is only
      as deep as the recursion it replaced, so for the overwhelming majority of
@@ -2067,8 +2097,8 @@ let make_loop_and_return struct_defs ret_ty init_push branches =
      holds. *)
   let loop_comment = "_stack holds the calls still to run and the work left after each." in
   (Comment loop_comment :: struct_defs)
+  @ result_decls
   @ [
-      result_decl;
       stack_decl;
       init_push;
       While
@@ -2471,7 +2501,8 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
   in
   let ctx = { unit; check = check; entries = entries;
                env = bound_params ~pointer_safe:pointer_safe_varying own_entry env;
-               result_ty = ret_ty;
+               handler_entry = 0;
+               results = (id_result, ret_ty) :: Option.cata (fun (ad, _) -> [adopted_slot ~unit ~ret_ty ad]) [] adopted;
                binders = List.map (fun (id, b) -> (id, Some b)) binders;
                callees = fn_name :: Option.cata (fun (ad, _) -> [Some ad.Adopted.name]) [] adopted;
                frames_ref = frames_ref;
@@ -2503,6 +2534,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
     | Some (ad, en) ->
       let ctx1 =
         { ctx with
+          handler_entry = 1;
           env = bound_params ~pointer_safe:adopted_pointers en (env @ en.params);
           binders =
             List.map (fun (id, _) -> (id, List.assoc_opt id ad.binders)) en.params @ ctx.binders;
@@ -2702,7 +2734,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
       frames
   in
   let machine =
-    make_loop_and_return struct_defs ret_ty init_push
+    make_loop_and_return struct_defs ctx.results init_push
       (enter_branches @ call_branches)
     |> unmove_invariant_params (Id.Set.diff invariant_params final_movable)
   in

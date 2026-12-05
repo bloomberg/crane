@@ -185,9 +185,16 @@ val strategy_of_let : t -> Core.Occurrence.t -> strategy option
 val adoptable_in : t -> Names.GlobRef.t -> Core.Occurrence.t list
 
 (** The fixpoint the machine of [r] adopts, if it is a machine: the first of
-    {!adoptable_in} of a single member yielding what [r] does.  Its resume
-    points read a call of it as entering the machine. *)
+    {!adoptable_in} of a single member yielding what [r] does, else the
+    first of a single member, whose returns the machine keeps in a result
+    slot of their own ({!Control_to_cpp.Frame}).  Its resume points read a
+    call of it as entering the machine. *)
 val adopted : t -> Names.GlobRef.t -> Core.Occurrence.t option
+
+(** Whether the fixpoint [o] some machine adopts ({!adopted}) yields what
+    the machine's function does, every abbreviation unfolded
+    ({!yields_alike}): the machine keeps both in one result slot. *)
+val adopted_yields_alike : t -> Core.Occurrence.t -> bool
 
 (** [splice_partners ~loopified ~inlines p]: [p], a program being
     normalized, with the partners of each function [loopified] says it

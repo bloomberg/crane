@@ -149,7 +149,13 @@ obtain a `normalized program`, which every backend entry point takes, is
   parameter it matches reduced, `[n] ++ r` to `n :: r`), `knot` (well-founded
   recursion tied directly), `continuations` (in a loopified recursive
   function, a call of a non-recursive definition passed a closure calling the
-  function unfolded, `bind (eval a) (fun x => ..)` to a match on `eval a`),
+  function unfolded, `bind (eval a) (fun x => ..)` to a match on `eval a`,
+  and a call of a recursive function passed such a closure (closed, and
+  not generic in a type constructor), or the function itself, unchanged to
+  every recursive call specialized to it as a local fixpoint, `map (fun c
+  => flatten (fst c)) cs` to a fixpoint calling `flatten`, which the
+  function's machine adopts; a method's machine adopts nothing, so in a
+  method the copy is a local loop of its own),
   `fix_shape`, `prune` (the dead-code elimination
   of `modutil` again, for what the passes after it stopped naming: the
   functional of a well-founded recursion `knot` tied), `fresh_occurrences`,
@@ -434,12 +440,18 @@ Control is lowered during generation:
 planned ControlIR loop into a CppIR loop, using the Loopify transforms
 (`control_to_cpp/tail.ml`; `control_to_cpp/tmc.ml` with
 [`control_to_cpp/reuse_cursor.ml`](../src/control_to_cpp/reuse_cursor.ml);
-`control_to_cpp/frame.ml`; a frame machine whose frames would all be empty
+`control_to_cpp/frame.ml`, whose machine keeps a result slot per type its
+entries return: `_result`, and `_result_<fixpoint>` for an adopted local
+fixpoint returning another type, which its returns assign and a resume
+after a call of it reads (a machine adopts one local fixpoint; a partner
+entered by splicing must still yield the function's type); a frame machine whose frames would all be empty
 and resume alike, `S (length l)`, is a tail loop counting its pending
 continuations instead, `control_to_cpp/pending.ml`).
 [`control_to_cpp/loopify.ml`](../src/control_to_cpp/loopify.ml) lowers the
 local fixpoints inside a loop and records each function's outcome for
-`Set Crane Loopify Diagnostics`. A recursive group is lowered once all its
+`Set Crane Loopify Diagnostics`; a function named as a value in its own
+finished body (passed to `map`, say) is reported declined, since what it is
+passed to still calls it on the C++ stack. A recursive group is lowered once all its
 members are generated.
 
 ### 6.4 CppIR

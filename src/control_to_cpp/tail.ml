@@ -357,12 +357,12 @@ let move_if_lvalue = function
   | Local _ as e -> Move e
   | e -> e
 
-(** Assign [expr] to the [_result] accumulator variable:
-    the statement list [[\[_result = expr;\]]].  Used by the frame machine
-    ({!Frame}), which keeps a [_result]; the tail loop returns
-    directly ({!return_result}). *)
-let assign_result expr =
-  [Expression (Binary (Assign, Local (id_result), move_if_lvalue expr))]
+(** Assign [expr] to the result slot [slot], [_result] by default: the
+    statement list [[\[_result = expr;\]]].  Used by the frame machine
+    ({!Frame}), which keeps a result slot per type its entries return; the
+    tail loop returns directly ({!return_result}). *)
+let assign_result ?(slot = id_result) expr =
+  [Expression (Binary (Assign, Local slot, move_if_lvalue expr))]
 
 (** Return [expr] directly from the tail-recursion [while (true)] loop, which
     leaves both the loop and the function.  Used only in tail-recursion

@@ -79,10 +79,9 @@ val tail_loop :
 (** [lower ~methods plan p] lowers the loops the plan [plan] of the
     normalized program [p] takes.  A function generated as a method,
     [methods] says, adopts nothing into its machine, as Loopify lowers a
-    method ({!Control_to_cpp.Loopify.transform_method_own}); nor does a machine adopt a
-    fixpoint returning another type than its function -- told apart with
-    every abbreviation unfolded, as the C++ does not spell them -- for a
-    machine has one result. *)
+    method ({!Control_to_cpp.Loopify.transform_method_own}).  Any other
+    machine adopts the fixpoint {!Core_plan.Recursion.adopted} names, which
+    may return another type than its function. *)
 val lower : methods:(Names.GlobRef.t -> bool) -> Core_plan.Recursion.t -> Core_passes.Phase.normalized Core_passes.Phase.program -> t
 
 (** The loop [l] in [t], if it is lowered: a [Control_ir.Term.Loop]. *)

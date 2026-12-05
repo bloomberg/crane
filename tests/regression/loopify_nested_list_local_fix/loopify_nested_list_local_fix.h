@@ -85,45 +85,6 @@ public:
 
   // ACCESSORS
   const variant_t &v() const { return v_; }
-
-  template <typename T1, typename F>
-    requires std::is_invocable_r_v<T1, F &, A &, T1 &&>
-  T1 fold_right(F &&f, T1 a0) const {
-    const List<A> *_self = this;
-
-    // _stack holds the calls still to run and the work left after each.
-    struct _call {
-      const List<A> *_self;
-    };
-
-    struct _after_fold_right {
-      A b;
-    };
-
-    using _frame = std::variant<_call, _after_fold_right>;
-    T1 _result{};
-    crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{_self});
-    while (!_stack.empty()) {
-      _frame &_popped = _stack.back();
-      if (std::holds_alternative<_call>(_popped)) {
-        auto [_self] = std::move(std::get<_call>(_popped));
-        _stack.pop_back();
-        if (std::holds_alternative<Nil>(_self->v())) {
-          _result = a0;
-        } else {
-          const auto &[b, l0] = std::get<Cons>(_self->v());
-          _stack.emplace_back(_after_fold_right{b});
-          _stack.emplace_back(_call{l0.get()});
-        }
-      } else {
-        auto [b] = std::move(std::get<_after_fold_right>(_popped));
-        _stack.pop_back();
-        _result = f(b, std::move(_result));
-      }
-    }
-    return _result;
-  }
 };
 
 struct LoopifyNestedListLocalFix {

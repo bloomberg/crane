@@ -1208,21 +1208,37 @@ struct StNestedFixMismatch {
 
     uint64_t rose_size() const {
       const auto &[_, ks] = std::get<RNode>(this->v());
-      return ks->template fold_right<uint64_t>(
-          [](const rose &k, uint64_t a) { return k.rose_size() + a; },
-          UINT64_C(0)) +
-             1;
+      uint64_t _tmp3;
+      auto fold_right0_impl = [](auto &_self_fold_right0, uint64_t a1,
+                                 const List<rose> &l) -> uint64_t {
+        if (std::holds_alternative<List<rose>::Nil>(l.v())) {
+          return a1;
+        }
+        const auto &[b, l0] = std::get<List<rose>::Cons>(l.v());
+        return b.rose_size() + _self_fold_right0(_self_fold_right0, a1, *l0);
+      };
+      auto fold_right0 = [&](uint64_t a1, const List<rose> &l) -> uint64_t {
+        return fold_right0_impl(fold_right0_impl, a1, l);
+      };
+      _tmp3 = fold_right0(UINT64_C(0), *ks);
+      return _tmp3 + 1;
     }
 
     uint64_t rose_obs() const {
       const auto &[n, ks] = std::get<RNode>(this->v());
-      uint64_t add2 =
-          n + ks->template fold_left<uint64_t>(
-                  [](uint64_t a, const rose &k) {
-                    uint64_t add1 = a * 3 + k.rose_obs();
-                    return add1 % 10007;
-                  },
-                  UINT64_C(1));
+      uint64_t _tmp2;
+      auto fold_left0 = [&](const List<rose> &l, uint64_t a0) -> uint64_t {
+        const List<rose> *cur_l = &l;
+        while (const auto *c = std::get_if<List<rose>::Cons>(&cur_l->v())) {
+          const auto &[b, l0] = *c;
+          uint64_t add1 = a0 * 3 + b.rose_obs();
+          a0 = add1 % 10007;
+          cur_l = l0.get();
+        }
+        return a0;
+      };
+      _tmp2 = fold_left0(*ks, UINT64_C(1));
+      uint64_t add2 = n + _tmp2;
       return add2 % 10007;
     }
 
