@@ -948,6 +948,32 @@ let classify check body =
     else
       Nontail_recursion
 
+(** Whether [body] names one of the functions [refs] otherwise than as the
+    callee of a call: as a value, passed to what may call it -- [map f l]
+    runs [f] on the C++ stack, one frame per call it makes. *)
+let names_as_value refs body =
+  let named r = List.exists (Base.Common.globref_equal r) refs in
+  let rec in_expr e =
+    match e with
+    | Entity (r, _, _) -> named r
+    | Call (_, Entity (r, _, _), args) when named r -> List.exists in_expr args
+    | e -> (
+      try
+        iter_expr_children ~on_expr:(fun e -> if in_expr e then raise Exit) ~on_stmts:(fun ss -> if List.exists in_stmt ss then raise Exit) e;
+        false
+      with Exit -> true )
+  and in_stmt s =
+    try
+      iter_stmt_children ~on_expr:(fun e -> if in_expr e then raise Exit) ~on_stmts:(fun ss -> if List.exists in_stmt ss then raise Exit) s;
+      false
+    with Exit -> true
+  in
+  refs <> [] && List.exists in_stmt body
+
+(** Why a function named as a value in its own finished body is not
+    linearised ({!names_as_value}). *)
+let survived_as_value = "the function is passed as a value, which still recurses on the C++ stack"
+
 (** Record what happened to one recursive function, checking the postcondition.
 
     [strategy] is the outcome the pass {e believes} it achieved.  Before
@@ -959,18 +985,21 @@ let classify check body =
 
     @param survived Reason to record if a call did survive, when the caller
                     knows something sharper than "a self-call remains"
+    @param values   The functions whose loop this is: one of them named as a
+                    value in [body] is a decline too ({!names_as_value})
     @param name     Display name of the function, for the report
     @param check    The same call checker the transform was driven by
     @param strategy What the transform says it did
     @param body     The {e transformed} body
     @return [body], unchanged *)
-let report_outcome ?survived ~name ~check ~strategy body =
+let report_outcome ?survived ?(values = []) ~name ~check ~strategy body =
   let outcome =
     match strategy with
     | Declined _ -> strategy
     | _ when classify check body <> No_recursion ->
       Declined
         (Option.default survived_generically survived)
+    | _ when names_as_value values body -> Declined survived_as_value
     | _ -> strategy
   in
   record_outcome name outcome;

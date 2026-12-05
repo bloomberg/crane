@@ -31,13 +31,21 @@ LoopifyPartnerSelfInClosure::sum_e(const LoopifyPartnerSelfInClosure::e &x) {
                 m->v())) {
           const auto &[l] =
               std::get<LoopifyPartnerSelfInClosure::md::MNode>(m->v());
-          _result =
-              UINT64_C(1) +
-              l->template fold_left<uint64_t>(
-                  [](uint64_t acc, const LoopifyPartnerSelfInClosure::md &m0) {
-                    return acc + sum_md(m0);
-                  },
-                  UINT64_C(0));
+          uint64_t _tmp3;
+          auto fold_left = [&](const List<LoopifyPartnerSelfInClosure::md> &l0,
+                               uint64_t a0) -> uint64_t {
+            const List<LoopifyPartnerSelfInClosure::md> *cur_l0 = &l0;
+            while (const auto *c =
+                       std::get_if<List<LoopifyPartnerSelfInClosure::md>::Cons>(
+                           &cur_l0->v())) {
+              const auto &[b, l1] = *c;
+              a0 = a0 + sum_md(b);
+              cur_l0 = l1.get();
+            }
+            return a0;
+          };
+          _tmp3 = fold_left(*l, UINT64_C(0));
+          _result = 1 + _tmp3;
         } else {
           const auto &[x0] =
               std::get<LoopifyPartnerSelfInClosure::md::MConst>(m->v());
@@ -60,9 +68,20 @@ LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
     const LoopifyPartnerSelfInClosure::md *m;
   };
 
+  struct _call_fold_left {
+    uint64_t a0;
+    const List<LoopifyPartnerSelfInClosure::md> *l0;
+  };
+
   struct _after_sum_md {};
 
-  using _frame = std::variant<_call, _after_sum_md>;
+  struct _after_first_sum_md {
+    uint64_t a0;
+    const List<LoopifyPartnerSelfInClosure::md> *l1;
+  };
+
+  using _frame =
+      std::variant<_call, _call_fold_left, _after_sum_md, _after_first_sum_md>;
   uint64_t _result{};
   crane::small_vector<_frame> _stack;
   _stack.emplace_back(_call{&m});
@@ -77,11 +96,7 @@ LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
           std::holds_alternative<LoopifyPartnerSelfInClosure::md::MNode>(m.v())) {
         const auto &[l] =
             std::get<LoopifyPartnerSelfInClosure::md::MNode>(m.v());
-        _result = l->template fold_left<uint64_t>(
-            [](uint64_t acc, const LoopifyPartnerSelfInClosure::md &m0) {
-              return acc + sum_md(m0);
-            },
-            UINT64_C(0));
+        _stack.emplace_back(_call_fold_left{UINT64_C(0), l.get()});
       } else {
         const auto &[x] =
             std::get<LoopifyPartnerSelfInClosure::md::MConst>(m.v());
@@ -96,9 +111,29 @@ LoopifyPartnerSelfInClosure::sum_md(const LoopifyPartnerSelfInClosure::md &m) {
           _stack.emplace_back(_call{m0.get()});
         }
       }
-    } else {
+    } else if (std::holds_alternative<_call_fold_left>(_popped)) {
+      const List<LoopifyPartnerSelfInClosure::md> &l0 =
+          *std::get<_call_fold_left>(_popped).l0;
+      auto [a0, _] = std::move(std::get<_call_fold_left>(_popped));
+      _stack.pop_back();
+      if (std::holds_alternative<List<LoopifyPartnerSelfInClosure::md>::Nil>(
+              l0.v())) {
+        _result = a0;
+      } else {
+        const auto &[b, l1] =
+            std::get<List<LoopifyPartnerSelfInClosure::md>::Cons>(l0.v());
+        _stack.emplace_back(_after_first_sum_md{a0, l1.get()});
+        _stack.emplace_back(_call{&b});
+      }
+    } else if (std::holds_alternative<_after_sum_md>(_popped)) {
       _stack.pop_back();
       ++_result;
+    } else {
+      const List<LoopifyPartnerSelfInClosure::md> &l1 =
+          *std::get<_after_first_sum_md>(_popped).l1;
+      auto [a0, _] = std::move(std::get<_after_first_sum_md>(_popped));
+      _stack.pop_back();
+      _stack.emplace_back(_call_fold_left{a0 + _result, &l1});
     }
   }
   return _result;

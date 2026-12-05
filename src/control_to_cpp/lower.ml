@@ -561,6 +561,18 @@ let machine ~unit r =
    local tail loops alone. *)
 let lowers_local_machines ~all_locals r = all_locals && Base.Table.should_loopify r && not (Option.has_some (Base.Lifted.of_ref r))
 
+(* Whether the machine of the definition [r] may adopt a local fixpoint: a
+   method's adopts none ({!Loopify.transform_method_own}). *)
+let adopts r = Option.is_empty (Unit_plan.Cpp_state.is_registered_method r)
+
+(* Whether some machine may adopt the local fixpoint [occurrence] of the
+   definition [owner] ({!Core_plan.Recursion.adoptable_somewhere}), the
+   machine of a method excepted ({!adopts}). *)
+let adopted_somewhere ~unit ~owner ~lifted occurrence =
+  let plan = Unit_plan.Context.recursion unit in
+  if Option.cata adopts true owner then Core_plan.Recursion.adoptable_somewhere plan ~lifted occurrence
+  else Core_plan.Recursion.adoptable_by_fixpoint plan ~lifted occurrence
+
 (* How {!local_loop} lowers the local fixpoint [member], if at all.  The
    function a fixpoint is in the flow of adopts it only where it is a
    machine itself, which a local tail loop is never lowered inside. *)
@@ -569,10 +581,10 @@ let local_lowering ~unit ~owner ~all_locals ~lifted ~member:((occurrence, _) as 
     ~pointer_fields:(Analysis.constructor_pointer_fields unit) member with
   | Some Tail_loop ->
     if (Core_plan.Recursion.adoptable_by_fixpoint (Unit_plan.Context.recursion unit)) ~lifted occurrence
-      || Option.cata (machine ~unit) false owner then None
+      || Option.cata (fun r -> machine ~unit r && adopts r) false owner then None
     else Some Tail
   | Some (Modulo_cons _ | Frame_stack)
-    when (not ((Core_plan.Recursion.adoptable_somewhere (Unit_plan.Context.recursion unit)) ~lifted occurrence))
+    when (not (adopted_somewhere ~unit ~owner ~lifted occurrence))
          && Option.cata (lowers_local_machines ~all_locals) false owner ->
     Some Frames
   | Some (No_loop | Modulo_cons _ | Frame_stack | Suspended _) | None -> None

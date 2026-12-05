@@ -64,12 +64,20 @@ LoopifyMutualPartialApp::sum_e(const LoopifyMutualPartialApp::e<uint64_t> &x) {
                        LoopifyMutualPartialApp::md<uint64_t>::MNode>(m->v())) {
           const auto &[l] =
               std::get<LoopifyMutualPartialApp::md<uint64_t>::MNode>(m->v());
-          _result = l->template fold_left<uint64_t>(
-              [](uint64_t acc,
-                 const LoopifyMutualPartialApp::md<uint64_t> &m0) {
-                return acc + sum_md(m0);
-              },
-              UINT64_C(0));
+          auto fold_left =
+              [&](const List<LoopifyMutualPartialApp::md<uint64_t>> &l0,
+                  uint64_t a0) -> uint64_t {
+                const List<LoopifyMutualPartialApp::md<uint64_t>> *cur_l0 = &l0;
+                while (const auto *c = std::get_if<
+                           List<LoopifyMutualPartialApp::md<uint64_t>>::Cons>(
+                           &cur_l0->v())) {
+                  const auto &[b, l1] = *c;
+                  a0 = a0 + sum_md(b);
+                  cur_l0 = l1.get();
+                }
+                return a0;
+              };
+          _result = fold_left(*l, UINT64_C(0));
         } else {
           const auto &[a, b] =
               std::get<LoopifyMutualPartialApp::md<uint64_t>::MPair>(m->v());
@@ -154,11 +162,20 @@ uint64_t LoopifyMutualPartialApp::sum_md(
               m.v())) {
         const auto &[l] =
             std::get<LoopifyMutualPartialApp::md<uint64_t>::MNode>(m.v());
-        _result = l->template fold_left<uint64_t>(
-            [](uint64_t acc, const LoopifyMutualPartialApp::md<uint64_t> &m0) {
-              return acc + sum_md(m0);
-            },
-            UINT64_C(0));
+        auto fold_left =
+            [&](const List<LoopifyMutualPartialApp::md<uint64_t>> &l0,
+                uint64_t a0) -> uint64_t {
+              const List<LoopifyMutualPartialApp::md<uint64_t>> *cur_l0 = &l0;
+              while (const auto *c = std::get_if<
+                         List<LoopifyMutualPartialApp::md<uint64_t>>::Cons>(
+                         &cur_l0->v())) {
+                const auto &[b, l1] = *c;
+                a0 = a0 + sum_md(b);
+                cur_l0 = l1.get();
+              }
+              return a0;
+            };
+        _result = fold_left(*l, UINT64_C(0));
       } else {
         const auto &[a, b] =
             std::get<LoopifyMutualPartialApp::md<uint64_t>::MPair>(m.v());
