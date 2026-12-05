@@ -2340,10 +2340,18 @@ let plan_referenced_names s =
         (fun j _ -> name Cons (GlobRef.ConstructRef (ind, j + 1)))
         mip.Declarations.mind_consnames
   in
-  let rec ty : Core.Type.t -> unit = function
+  (* What a type alias unfolds to, which code holding a value of the alias
+     may write in its place: a loop frame's field. *)
+  let unfolded = ref Cset_env.empty in
+  let rec alias_body kn =
+    if not (Cset_env.mem kn !unfolded) then begin
+      unfolded := Cset_env.add kn !unfolded;
+      Option.iter ty (Base.Table.lookup_typedef_unchecked kn)
+    end
+  and ty : Core.Type.t -> unit = function
     | Core.Type.Global_app {head = r; type_arguments = ts; index_arguments = vs} ->
       name Type r;
-      (match r with GlobRef.IndRef ind -> constructors ind | _ -> ());
+      (match r with GlobRef.IndRef ind -> constructors ind | GlobRef.ConstRef kn -> alias_body kn | _ -> ());
       List.iter ty ts;
       List.iter term vs
     | Core.Type.Arrow {parameter = a; result = b} ->
@@ -2364,6 +2372,10 @@ let plan_referenced_names s =
   and pattern = function
     | Core.Pattern.Constructor {constructor = r; fields = ps} ->
       name Cons r;
+      (* A field the pattern binds has its constructor's argument type, which
+         nothing in the term spells but the code holding the field may write:
+         a loop frame storing it across an iteration. *)
+      Option.iter (List.iter ty) (Base.Table.get_ctor_ip_types_opt r);
       List.iter pattern ps
     | Core.Pattern.Tuple ps -> List.iter pattern ps
     | Core.Pattern.Bound_variable _ | Core.Pattern.Wildcard -> ()

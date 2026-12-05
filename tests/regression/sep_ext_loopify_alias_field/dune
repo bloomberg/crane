@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h SepExtAliasFieldInstr.cpp SepExtAliasFieldInstr.h SepExtAliasFieldOps.cpp SepExtAliasFieldOps.h SepExtAliasFieldTree.cpp SepExtAliasFieldTree.h SepExtLoopifyAliasField.cpp SepExtLoopifyAliasField.h)
+ (deps SepExtAliasFieldInstr.vo SepExtAliasFieldOps.vo SepExtAliasFieldTree.vo SepExtLoopifyAliasField.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h SepExtAliasFieldInstr.cpp SepExtAliasFieldInstr.h SepExtAliasFieldOps.cpp SepExtAliasFieldOps.h SepExtAliasFieldTree.cpp SepExtAliasFieldTree.h SepExtLoopifyAliasField.cpp SepExtLoopifyAliasField.h)))
+(rule
+ (targets sep_ext_loopify_alias_field.t.exe)
+ (deps sep_ext_loopify_alias_field.t.cpp Datatypes.cpp Datatypes.h SepExtAliasFieldInstr.cpp SepExtAliasFieldInstr.h SepExtAliasFieldOps.cpp SepExtAliasFieldOps.h SepExtAliasFieldTree.cpp SepExtAliasFieldTree.h SepExtLoopifyAliasField.cpp SepExtLoopifyAliasField.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_loopify_alias_field.t.exe sep_ext_loopify_alias_field.t.cpp SepExtLoopifyAliasField.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_loopify_alias_field.t.exe)
+ (action (run ./sep_ext_loopify_alias_field.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtAliasFieldInstr.vo SepExtAliasFieldOps.vo SepExtAliasFieldTree.vo SepExtLoopifyAliasField.vo)
+ (action (progn)))
