@@ -240,12 +240,13 @@ Local Open Scope pstring_scope.
        PureOperation
          [{| argument_name := "n"; argument_use := Read |}]
          ReturnValue [] |}.
-(** [Z.to_nat] sends negatives to [0] and saturates at [UINT_MAX]:
-    [mpz_class::get_ui] keeps only the low word, and a silently wrapped
-    result would be wrong (CWE-190/CWE-681). *)
+(** [Z.to_nat] sends negatives to [0] and is otherwise the same
+    [mpz_class]: [nat] is [mpz_class] here ([Mapping.NatGMP]), so nothing
+    is clamped.  Both branches are [mpz_class], so an expression-template
+    argument never decides the conditional's type. *)
 #[export] Instance gmp_z_to_nat_mapping : OperationMapping (Ref Z.to_nat) :=
-  {| operation_headers := ["climits"];
-     operation_cpp := Expr "(%arg(z) < 0 ? 0 : (%arg(z) > mpz_class(UINT_MAX) ? UINT_MAX : static_cast<unsigned int>(%arg(z).get_ui())))";
+  {| operation_headers := [];
+     operation_cpp := Expr "(%arg(z) < 0 ? mpz_class(0) : mpz_class(%arg(z)))";
      operation_contract :=
        PureOperation
          [{| argument_name := "z"; argument_use := Read |}]
