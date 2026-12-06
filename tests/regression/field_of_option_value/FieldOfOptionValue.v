@@ -1,9 +1,9 @@
 (** Crane bug, found adding views to qedb: a match that applies a record
     field accessor to the value taken out of an option, [Some v => [f v]],
-    extracts the field read as [*_cs.f], which C++ parses as [*(_cs.f)]:
-    [error: no member named 'f' in 'std::optional<...r>'] and
-    [indirection requires pointer operand].  Expected: [(*_cs).f] or
-    [_cs->f]; [m = 1].  Present at 7d09795d1. *)
+    read the field as [*_cs.f], which C++ parses as [*(_cs.f)]: no member
+    [f] in the [std::optional].  The view [*%scrut] reaches the printer as
+    the text [" *"] before the scrutinee, and the leading space hid the
+    prefix operator; it now writes [( *_cs).f]. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std Mapping.NatInt.
 From Stdlib Require Import List.
