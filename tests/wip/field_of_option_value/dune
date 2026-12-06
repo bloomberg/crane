@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets field_of_option_value.cpp field_of_option_value.h)
+ (deps FieldOfOptionValue.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} field_of_option_value.cpp field_of_option_value.h)))
+(rule
+ (targets field_of_option_value.t.exe)
+ (deps field_of_option_value.t.cpp field_of_option_value.cpp field_of_option_value.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} field_of_option_value.t.exe field_of_option_value.t.cpp field_of_option_value.cpp)))
+(rule
+ (alias runtest)
+ (deps field_of_option_value.t.exe)
+ (action (run ./field_of_option_value.t.exe)))
+(rule
+ (alias runtest)
+ (deps FieldOfOptionValue.vo)
+ (action (progn)))
