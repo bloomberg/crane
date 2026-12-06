@@ -11,6 +11,7 @@
 /// otherwise, `N.to_nat` and `Pos.to_nat` are the value itself, and
 /// `nat_of_int` goes through `long`, which holds every `int`.
 
+#include <cstdint>
 #include <gmpxx.h>
 
 struct ZToNatSaturatesGmp {

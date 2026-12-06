@@ -1,6 +1,7 @@
 #pragma once
 /// @file
 
+#include <cstdint>
 #include <persistent_array.h>
 
 struct persistent_array_ {

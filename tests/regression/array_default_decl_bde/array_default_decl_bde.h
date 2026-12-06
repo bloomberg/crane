@@ -15,6 +15,7 @@
 /// building the empty array.
 
 #include <bsl_concepts.h>
+#include <bsl_cstdint.h>
 #include <bsl_functional.h>
 #include <bsl_iostream.h>
 #include <bsl_memory.h>

@@ -148,6 +148,13 @@ module Ir = struct
          their count ({!Emit.Print}): an array read as a string stops at a
          NUL. *)
       | Literal (String s) when String.contains (Pstring.to_string s) '\000' -> std "string"
+      (* Spelled through the primitive integer type's mapping
+         ([INT64_C(5)]), whose type need not be written anywhere else. *)
+      | Literal (Uint63 _) ->
+        let int63 = "num.int63.type" in
+        if Rocqlib.has_ref int63 then List.iter std (Base.Mapping_plan.headers (Rocqlib.lib_ref int63))
+      (* [INT64_C(5)], [UINT64_C(5)], [int8_t{5}]: the [<cstdint>] names. *)
+      | Literal (Integer ((I8 | I16 | I64 | U8 | U16 | U64), _)) -> std "cstdint"
       | Lambda {capture = Written (By_copy {moved = _ :: _; _}); _} -> std "utility"
       | Allocate (Heap, _) -> std "memory"
       | Allocate (Arena_scoped, _) ->
