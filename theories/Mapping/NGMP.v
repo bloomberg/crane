@@ -2,7 +2,10 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (** Extraction of [N] (binary natural numbers) to GMP [mpz_class].
 
-    Maps [positive] and [N] to [mpz_class] from [<gmpxx.h>].
+    Maps [positive] and [N] to [mpz_class] from [<gmpxx.h>].  The [nat]
+    conversions ([N.of_nat], [N.to_nat], [Pos.of_nat], [Pos.to_nat]) take
+    [nat] to be [mpz_class] too, so import [Mapping.NatGMP] (as
+    [Mapping.ZGMP] does) to use them.
 
     Requirements:
     - GMP library installed with C++ bindings (libgmpxx)
@@ -348,11 +351,11 @@ Local Open Scope pstring_scope.
        PureOperation
          [{| argument_name := "n"; argument_use := Read |}]
          ReturnValue [] |}.
-(** [N.to_nat] saturates at [UINT_MAX]: [mpz_class::get_ui] keeps only the
-    low word, and a silently wrapped result would be wrong (CWE-190/CWE-681). *)
+(** [N.to_nat] is the same [mpz_class], exactly: like [N.of_nat], it
+    takes [nat] to be [mpz_class] ([Mapping.NatGMP]). *)
 #[export] Instance gmp_n_to_nat_mapping : OperationMapping (Ref N.to_nat) :=
-  {| operation_headers := ["climits"];
-     operation_cpp := Expr "(%arg(a) > mpz_class(UINT_MAX) ? UINT_MAX : static_cast<unsigned int>(%arg(a).get_ui()))";
+  {| operation_headers := [];
+     operation_cpp := Expr "mpz_class(%arg(a))";
      operation_contract :=
        PureOperation
          [{| argument_name := "a"; argument_use := Read |}]
@@ -365,10 +368,10 @@ Local Open Scope pstring_scope.
        PureOperation
          [{| argument_name := "n"; argument_use := Read |}]
          ReturnValue [] |}.
-(** [Pos.to_nat] saturates at [UINT_MAX], as [N.to_nat] does. *)
+(** [Pos.to_nat] is the same [mpz_class], exactly, as [N.to_nat] is. *)
 #[export] Instance gmp_pos_to_nat_mapping : OperationMapping (Ref Pos.to_nat) :=
-  {| operation_headers := ["climits"];
-     operation_cpp := Expr "(%arg(x) > mpz_class(UINT_MAX) ? UINT_MAX : static_cast<unsigned int>(%arg(x).get_ui()))";
+  {| operation_headers := [];
+     operation_cpp := Expr "mpz_class(%arg(x))";
      operation_contract :=
        PureOperation
          [{| argument_name := "x"; argument_use := Read |}]

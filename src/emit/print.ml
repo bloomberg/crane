@@ -87,8 +87,11 @@ and foreign_prefix_operator (e : expr) =
   match e with
   | Mapped_operation (_, e) -> foreign_prefix_operator e
   | Foreign (_, fr) -> (
-    match fr.pieces with
-    | Text lit :: _ -> String.length lit > 0 && String.contains "*&!-~" lit.[0]
+    (* Spaced or split as the mapping wrote it: [" *"], or [""; "*"]. *)
+    match List.filter (fun (p : I.Foreign.piece) -> p <> Text "") fr.pieces with
+    | Text lit :: _ ->
+      let lit = String.trim lit in
+      String.length lit > 0 && String.contains "*&!-~" lit.[0]
     | _ -> false )
   | _ -> false
 
@@ -937,7 +940,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     let args_s = pp_list (pp_delimited ctx env args) ts in
     str "(*" ++ pp_cpp_expr ctx env args e ++ str ")(" ++ args_s ++ str ")"
   | Projection {projection; record; args = projection_args} ->
-    pp_cpp_expr ctx env args record ++ str "." ++ str (projection_field_name projection)
+    pp_member_of ctx env args record (str (projection_field_name projection))
     ++
       (if projection_args = [] then mt () else str "(" ++ pp_list (pp_delimited ctx env args) projection_args ++ str ")")
   | Call (_, f, ts) ->
@@ -1071,17 +1074,7 @@ and pp_cpp_expr ctx env args (t : expr) =
     | e when foreign_prefix_operator e ->
       str "(" ++ pp_cpp_expr ctx env args e ++ str ")." ++ Id.print id
     | _ -> pp_cpp_expr ctx env args e ++ str "." ++ Id.print id )
-  | Project (e, id, _) ->
-    let field_name = str (short_name ctx Type id) in
-    ( match e with
-    | Dereference This -> str "this->" ++ field_name
-    | _ when Option.has_some (dereferenced e) ->
-      pp_object ctx env args (Option.get (dereferenced e)) ++ str "->" ++ field_name
-    | Dereference _ | Foreign_text _ ->
-      str "(" ++ pp_cpp_expr ctx env args e ++ str ")." ++ field_name
-    | e when foreign_prefix_operator e ->
-      str "(" ++ pp_cpp_expr ctx env args e ++ str ")." ++ field_name
-    | _ -> pp_cpp_expr ctx env args e ++ str "." ++ field_name )
+  | Project (e, id, _) -> pp_member_of ctx env args e (str (short_name ctx Type id))
   | Literal (String s) ->
     let text = Pstring.to_string s in
     let quoted = str (I.String_literal.quote text) in
@@ -1438,6 +1431,17 @@ and pp_delimited ctx env args (e : expr) =
     | Some pieces -> pp_cpp_expr ctx env args (Foreign (form, {fr with pieces}))
     | None -> pp_cpp_expr ctx env args e )
   | _ -> pp_cpp_expr ctx env args e
+
+(** The member [field] of [e]: of a pointer it dereferences, with [->]; of
+    a prefix operator's result, parenthesised ([*_cs.f] reads [f] of [_cs]). *)
+and pp_member_of ctx env args (e : expr) field =
+  match e with
+  | Dereference This -> str "this->" ++ field
+  | _ when Option.has_some (dereferenced e) ->
+    pp_object ctx env args (Option.get (dereferenced e)) ++ str "->" ++ field
+  | Dereference _ | Foreign_text _ -> str "(" ++ pp_cpp_expr ctx env args e ++ str ")." ++ field
+  | e when foreign_prefix_operator e -> str "(" ++ pp_cpp_expr ctx env args e ++ str ")." ++ field
+  | _ -> pp_cpp_expr ctx env args e ++ str "." ++ field
 
 and pp_object ctx env args (e : expr) =
   match e with

@@ -182,10 +182,13 @@ From Stdlib Require PeanoNat.
 From Corelib Require Import PrimInt63.
 (** Reads a primitive [int] as a [nat]; realised in C++ only. *)
 Axiom nat_of_int : int -> nat.
-(** [nat_of_int] constructs an [mpz_class], exactly. *)
+(** [nat_of_int] constructs an [mpz_class], exactly, through [long]:
+    gmpxx has no [long long] constructor, so one from an [int64_t] that is
+    [long long] (macOS) is ambiguous, and a [long] (64 bits on every LP64
+    target) holds every [int], 0 to 2^63 - 1. *)
 #[export] Instance gmp_nat_of_int_mapping : OperationMapping (Ref nat_of_int) :=
   {| operation_headers := [];
-     operation_cpp := Expr "mpz_class(%arg(x))";
+     operation_cpp := Expr "mpz_class(static_cast<long>(%arg(x)))";
      operation_contract :=
        PureOperation
          [{| argument_name := "x"; argument_use := Read |}]
