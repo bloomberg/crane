@@ -90,8 +90,9 @@ GMP_INCLUDE=$(dep_include_dir "$GMP_PREFIX")
 # Detect Homebrew LLVM
 HB_LLVM="${HB_LLVM:-/opt/homebrew/opt/llvm}"
 
-# Build the compiler command
-if [ -d "$HB_LLVM" ]; then
+# Build the compiler command: [CXX] first, as compile-std.sh does (CI sets
+# it to a clang new enough for C++26; its default clang++ is older).
+if [ -z "${CXX:-}" ] && [ -d "$HB_LLVM" ]; then
     CXX="$HB_LLVM/bin/clang++"
     # On macOS, Homebrew clang may not find the SDK automatically
     SYSROOT_FLAGS=()
@@ -133,7 +134,7 @@ if [ -d "$HB_LLVM" ]; then
         -lgmpxx -lgmp
     )
 else
-    CXX="clang++"
+    CXX="${CXX:-clang++}"
     CXX_FLAGS=(
         -std=c++2c
         -"$OPT_LEVEL"
