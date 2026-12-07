@@ -14,8 +14,10 @@
  ; never fixed.  Disable a warning in `-w` if it is genuinely not worth acting
  ; on; do not let one stand as a warning.  `-alert @all` covers deprecation,
  ; which means a Rocq release retiring an API we call breaks the build rather
- ; than logging at it.
- (flags :standard -rectypes -w -9-27+60 -warn-error +a -alert @all)
+ ; than logging at it.  Warning 58 (no cmx file) is off: it reports how the
+ ; environment installed a dependency (a findlib built without -opaque and
+ ; without its .cmx, as in the rocq/rocq-prover images), not Crane's code.
+ (flags :standard -rectypes -w -9-27-58+60 -warn-error +a -alert @all)
 
  (libraries
    rocq-runtime.lib
