@@ -292,7 +292,7 @@ Section Simulation.
   Proof.
     induction f as [|f IH]; intros s m x Hrep Hs Hx; cbn [find_ST find_fun].
     - apply spec_ret. auto.
-    - apply spec_bind. eapply spec_read; [ eassumption | exact Hx |].
+    - apply spec_bind. apply (spec_read m s x _ Hrep Hx).
       pose proof (Hs x Hx) as Hp. unfold par in Hp.
       destruct (get s x) as [p k]. cbn in Hp |- *. destruct (p =? x).
       + apply spec_ret. auto.
@@ -357,29 +357,95 @@ Section Simulation.
       intros m'' bs ->. apply spec_ret. reflexivity.
   Qed.
 
+  (* TODO before merge move to larger utils portion. *)
+  Ltac bind_split split_tactic pre_tactic :=
+    split_tactic ;[ pre_tactic | intros ]
+    ;cbv beta match.
+
+  Ltac head_bind_skip :=
+    bind_split ltac:(eapply (eutt_eq_bind' _ ltac:(refine_arg))) ltac:(reflexivity).
+
+  Lemma eutt_eq_interp_if {U} {E0 E1 : Type -> Type}
+    (test : bool)
+    (t1 t2 : itree E0 U)
+    (h : forall T : Type@{interp.u0}, E0 T -> itree E1 T)
+    :
+    interp h (if test
+    then t1
+    else t2)
+    ≈
+    (if test then interp h t1 else interp h t2).
+  Proof. destruct test; reflexivity. Qed.
+
+  Lemma interp_ret_eutt {E F R} {f : E ~> itree F} (x: R):
+    interp f (Ret x) ≈ Ret x.
+  Proof. rewrite unfold_interp. reflexivity. Qed.
+
+
+  Section InterpRecArr.
+
+    Context {E : Type -> Type}.
+    Context `{ST.stE ST.model_refs (fun _ : nat => node) -< E}. (* TODO: generalize beyond node *) 
+    Context {A : Type}.
+    Context {B : Type}.
+    Context (rec_body : A -> itree (callE A B +' E) B).
+    
+    Lemma interp_rec_read_array {v : nat} :
+      interp (recursive rec_body) (ST.read_array arr v)
+        ≈
+      ST.read_array arr v.
+    Proof.
+      unfold ST.read_array at 1. cbn.
+      rewrite InterpFacts.interp_trigger. cbn.
+      reflexivity.
+    Qed.
+
+    Lemma interp_rec_write_array {i : nat} (v : node) :
+      interp (recursive rec_body) (ST.write_array arr i v)
+        ≈
+      ST.write_array arr i v.
+    Proof.
+      unfold ST.write_array at 1. cbn.
+      rewrite InterpFacts.interp_trigger. cbn.
+      reflexivity.
+    Qed.
+
+    Lemma interp_rec_new_array {len : nat} (def : node) : 
+      interp (recursive rec_body) (ST.new_array (R := ST.model_refs) len def)
+        ≈
+      ST.new_array len def.
+    Proof.
+      unfold ST.new_array at 1. cbn.
+      rewrite InterpFacts.interp_trigger. cbn.
+      reflexivity.
+    Qed.
+  End InterpRecArr.
 
 
   Lemma find_sim_rec f : forall s m x, rep m s -> Closed n s -> x < n ->
     spec (E := exceptE Err) (find_ST_rec arr f) m
       (fun m' r => r = fst (find_fun f s x) /\ rep m' (snd (find_fun f s x))).
   Proof.
-    induction f as [|f IH]; intros s m x Hrep Hs Hx; cbn [find_ST_rec find_fun].
-    - eapply (spec_eutt_rewrite).   
-      symmetry.
-      unfold find_ST_rec.
-      
-
-      apply spec_ret. auto.
-    - apply spec_bind. eapply spec_read; [ eassumption | exact Hx |].
-      pose proof (Hs x Hx) as Hp. unfold par in Hp.
-      destruct (get s x) as [p k]. cbn in Hp |- *. destruct (p =? x).
-      + apply spec_ret. auto.
-      + apply spec_bind. eapply spec_weaken; [| apply IH; eassumption ].
-        intros m' r [-> Hrep']. destruct (find_fun f s p) as [r s'']. cbn in *.
-        apply spec_bind. eapply spec_write; [ eassumption | exact Hx |].
-        intros m'' Hrep''. apply spec_ret. auto.
-  Qed.
-
+    intros s m x Hrep Hs Hx.
+    eapply spec_eutt_rewrite.
+    unfold find_ST_rec.
+    rewrite rec_as_interp. 
+    rewrite InterpFacts.interp_bind.
+    rewrite interp_rec_read_array.
+    etransitivity.
+    head_bind_skip.
+    eapply eutt_eq_interp_if.
+    + head_bind_skip.
+      eapply eutt_eq_if.
+      * apply interp_ret_eutt.
+      * rewrite InterpFacts.interp_bind.
+        rewrite interp_recursive_call.
+        head_bind_skip.
+        rewrite InterpFacts.interp_bind.
+        rewrite interp_rec_write_array.
+        head_bind_skip.
+        apply interp_ret_eutt.
+        Abort.
   
 
 End Simulation.
@@ -423,20 +489,6 @@ Proof.
   destruct (run (fun R => union_find_ST_fuel (R := R) n ops)
               (fun bs => bs = union_find_fun n ops)) as (bs & Hrun & ->).
   - unfold union_find_ST_fuel. apply spec_bind.
-    eapply spec_weaken; [| apply make_sim ].
-    intros m a (base & -> & Hrep). apply run_sim; auto. intros x Hx. exact Hx.
-  - symmetry. exact Hrun.
-Qed.
-
-(** The imperative union-find with rec computes the pure one. *)
-Theorem union_find_fun_eq_union_find_ST_rec : forall (n : nat) (ops : list op),
-    Forall (op_ok n) ops ->
-    Ret (union_find_fun n ops) ≈ ST.run (fun R => union_find_ST_rec (R := R) n ops).
-Proof.
-  intros n ops Hok.
-  destruct (run (fun R => union_find_ST_rec (R := R) n ops)
-              (fun bs => bs = union_find_fun n ops)) as (bs & Hrun & ->).
-  - unfold union_find_ST_rec. apply spec_bind.
     eapply spec_weaken; [| apply make_sim ].
     intros m a (base & -> & Hrep). apply run_sim; auto. intros x Hx. exact Hx.
   - symmetry. exact Hrun.

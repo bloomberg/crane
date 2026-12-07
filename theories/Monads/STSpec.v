@@ -188,8 +188,8 @@ Section Spec.
   
   Lemma spec_eutt_rewrite {A} (t t' : itree E' A) m Q :
     t ≈ t' -> 
-    spec t m Q ->
-    spec t' m Q.  
+    spec t' m Q ->
+    spec t m Q.  
     Proof.
       intros Hrewrite spec_t.
       unfold spec in *.
@@ -197,7 +197,7 @@ Section Spec.
       exists m_t,v_t.
       split.
       - etransitivity.   
-        rewrite <- Hrewrite.
+        rewrite Hrewrite.
         eapply Q_interp.
         reflexivity.
       - assumption.  

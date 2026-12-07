@@ -145,11 +145,11 @@ Section Imperative.
     Context (n : nat) (a : ST.array node).
 
     Definition find_ST_body (x : nat) : itree ((callE nat nat) +' E0) nat :=
-      '(p, k) <- ST.read_array a x;;
-      if p =? x then Ret x
+      u <- ST.read_array a x;;
+      if (fst u) =? x then Ret x
       else
-        r <- call p;;
-        ST.write_array a x (r, k);;
+        r <- call (fst u);;
+        ST.write_array a x (r, (snd u));;
         Ret r.
 
     Definition find_ST_rec (x : nat) : itree E0 nat :=
