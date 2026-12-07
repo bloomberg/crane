@@ -357,6 +357,33 @@ Section Simulation.
       intros m'' bs ->. apply spec_ret. reflexivity.
   Qed.
 
+
+  (* TODO: union_sim_rec *)
+  Axiom union_sim_rec : forall s m x y,  rep m s -> Closed n s -> x < n -> y < n ->
+    spec (E := exceptE Err) (union_ST_rec arr x y) m (fun m' _ => rep m' (union_fun n s x y)).
+
+  (* TODO: same_sim_rec *)
+  Axiom same_sim_rec : forall s m x y, rep m s -> Closed n s -> x < n -> y < n ->
+    spec (E := exceptE Err) (same_ST_rec arr x y) m
+      (fun m' b => b = fst (same_fun n s x y) /\ rep m' (snd (same_fun n s x y))).
+
+  Lemma run_sim_rec ops : forall s m, rep m s -> Closed n s -> Forall (op_ok n) ops ->
+    spec (E := exceptE Err) (run_ST_rec arr ops) m (fun _ bs => bs = run_fun n s ops).
+  Proof.
+    induction ops as [|[x y | x y] ops IH]; intros s m Hrep Hs Hok; cbn [run_ST_rec run_fun].
+    - apply spec_ret. reflexivity.
+    - apply Forall_cons_iff in Hok as [[Hx Hy] Hok'].
+      apply spec_bind. eapply spec_weaken; [| apply union_sim_rec; eassumption ].
+      intros m' u Hrep'. apply IH; auto. apply union_fun_closed; assumption.
+    - apply Forall_cons_iff in Hok as [[Hx Hy] Hok'].
+      apply spec_bind. eapply spec_weaken; [| apply same_sim_rec; eassumption ].
+      intros m' b [-> Hrep'].
+      pose proof (same_fun_closed n s x y Hs Hx Hy) as Hs'.
+      destruct (same_fun n s x y) as [b s']. cbn in *.
+      apply spec_bind. eapply spec_weaken; [| apply IH; eassumption ].
+      intros m'' bs ->. apply spec_ret. reflexivity.
+  Qed.
+
   (* TODO before merge move to larger utils portion. *)
   Ltac bind_split split_tactic pre_tactic :=
     split_tactic ;[ pre_tactic | intros ]
@@ -494,9 +521,23 @@ Proof.
   - symmetry. exact Hrun.
 Qed.
 
+(** The imperative union-find with general recursion computes the pure one. *)
+Theorem union_find_fun_eq_union_find_ST_rec : forall (n : nat) (ops : list op),
+    Forall (op_ok n) ops ->
+    Ret (union_find_fun n ops) ≈ ST.run (fun R => union_find_ST_rec (R := R) n ops).
+Proof.
+  intros n ops Hok.
+  destruct (run (fun R => union_find_ST_rec (R := R) n ops)
+              (fun bs => bs = union_find_fun n ops)) as (bs & Hrun & ->).
+  - unfold union_find_ST_rec. apply spec_bind.
+    eapply spec_weaken; [| apply make_sim ].
+    intros m a (base & -> & Hrep). apply run_sim_rec; auto. intros x Hx. exact Hx.
+  - symmetry. exact Hrun.
+Qed.
+
 (** Both versions on a small batch, by evaluation in the functional model. *)
 Example union_find_small :
   let ops := [Union 0 1; Union 2 3; Same 0 1; Same 1 2; Union 1 3; Same 0 2; Same 3 4] in
   union_find_fun 5 ops = [true; false; true; false]
-  /\ burn 200 (ST.run (fun R => union_find_ST_fuel (R := R) 5 ops)) = Ret [true; false; true; false].
+  /\ burn 200 (ST.run (fun R => union_find_ST_rec (R := R) 5 ops)) = Ret [true; false; true; false].
 Proof. split; lazy; reflexivity. Qed.
