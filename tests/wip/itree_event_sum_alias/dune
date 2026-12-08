@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_event_sum_alias.cpp itree_event_sum_alias.h)
+ (deps ItreeEventSumAlias.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_event_sum_alias.cpp itree_event_sum_alias.h)))
+(rule
+ (targets itree_event_sum_alias.t.exe)
+ (deps itree_event_sum_alias.t.cpp itree_event_sum_alias.cpp itree_event_sum_alias.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_event_sum_alias.t.exe itree_event_sum_alias.t.cpp itree_event_sum_alias.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_event_sum_alias.t.exe)
+ (action (run ./itree_event_sum_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeEventSumAlias.vo)
+ (action (progn)))
