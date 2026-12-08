@@ -342,10 +342,24 @@ let bool_literal (e : expr) : bool option =
     match String.trim t with "true" -> Some true | "false" -> Some false | _ -> None )
   | _ -> None
 
+(* Whether [e]'s C++ type may differ from the type it states: a mapping's
+   text yielding a value whose copies duplicate it, as GMP's [a - e], an
+   expression template ({!Base.Table.duplicates_value}), or a text built
+   from one, as [std::make_pair(a - e, b)].  Two such values of one stated
+   type need not have one C++ type, which a conditional between them
+   needs. *)
+let rec may_be_proxy (e : expr) =
+  match e with
+  | Mapped_operation (_, e) -> may_be_proxy e
+  | Foreign (_, fr) ->
+    Option.cata Base.Table.duplicates_value false fr.yields || List.exists may_be_proxy fr.values
+  | _ -> false
+
 (* [return c ? a : b;] for [if (c) return a; return b;]: two prvalues of
-   one stated type, each small; [return c;] or its negation where they are
-   [true] and [false], and [c] a [bool] or, where the return type is
-   [stated], converted to one. *)
+   one stated type, each small and neither possibly a proxy
+   ({!may_be_proxy}); [return c;] or its negation where they are [true]
+   and [false], and [c] a [bool] or, where the return type is [stated],
+   converted to one. *)
 let choice ~stated c (a : expr) (b : expr) : stmt option =
   let condition c = Simplify.is_bool c || (stated && converts_to_bool c) in
   match (bool_literal a, bool_literal b) with
@@ -353,7 +367,9 @@ let choice ~stated c (a : expr) (b : expr) : stmt option =
   | Some false, Some true when condition c -> Option.map (fun c -> (Return (Some c) : stmt)) (negation c)
   | _ -> (
     match (returned_type a, returned_type b) with
-    | Some t, Some t' when t = t' && size a <= choice_size && size b <= choice_size -> Some (Return (Some (Conditional (c, a, b))))
+    | Some t, Some t'
+      when t = t' && size a <= choice_size && size b <= choice_size && not (may_be_proxy a || may_be_proxy b) ->
+      Some (Return (Some (Conditional (c, a, b))))
     | _ -> None )
 
 (* A function's return type is stated; a lambda's where it declares one. *)
