@@ -157,7 +157,7 @@ Section Spec.
 
   Context {E : Type -> Type} `{exceptE Err -< E} {V : nat -> Type}.
   (** The effects of a program in the model. *)
-  Notation E' := (ST.stE ST.model_refs V +' E).
+  Abbreviation E' := (ST.stE ST.model_refs V +' E).
 
   (** [t] run from [m] returns, without raising, a final store and result
       satisfying [Q]. *)

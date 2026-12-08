@@ -36,8 +36,8 @@ Definition const_type : nat -> Type :=
   fun _ => list (K * V).
 
 (** A bucket: a TVar holding an association list. *)
-#[local] Notation bucket := (STM.tvar (list (K * V))).
-#[local] Notation stmE := (STM.stmE R const_type).
+#[local] Abbreviation bucket := (STM.tvar (list (K * V))).
+#[local] Abbreviation stmE := (STM.stmE R const_type).
 
 
 
@@ -142,7 +142,7 @@ Definition max : int -> int -> int := fun a b =>
 
 End STM.
 
-#[local] Notation runStmE := (STM.runStmE R const_type).
+#[local] Abbreviation runStmE := (STM.runStmE R const_type).
 
 (** Running transactions and IO events: building a table needs both. *)
 Definition runStmIOE := runStmE +' ioE.

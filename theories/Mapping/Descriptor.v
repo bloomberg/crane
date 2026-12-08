@@ -137,6 +137,9 @@ Inductive UnOp : Type :=
     operation creating a value whose C++ type depends on the type arguments
     ([std::vector<A>], but [std::valarray<bool>]) leaves the spelling to the
     type (only in an operation's body). *)
+(* Registering an All scheme for the container would change the generated
+   eliminators of this nested type; keep the non-nested ones. *)
+#[warnings="-register-all"]
 Inductive Term : Type :=
 | Arg (name : string)
 | IntLit (t : IntType) (value : Z)

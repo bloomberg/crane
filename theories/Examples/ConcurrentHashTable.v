@@ -35,11 +35,11 @@ Module CHT.
 
 (** The value types of a table's TVars: every bucket holds an association
     list. *)
-Notation bucket_type K V := (fun _ : nat => list (K * V)).
+Abbreviation bucket_type K V := (fun _ : nat => list (K * V)).
 (** A bucket: a TVar holding an association list. *)
-Notation bucket R K V := (@STM.tvar R (list (K * V))).
+Abbreviation bucket R K V := (@STM.tvar R (list (K * V))).
 (** The events of a transaction on a table's buckets. *)
-Notation stmE R K V := (STM.stmE R (bucket_type K V)).
+Abbreviation stmE R K V := (STM.stmE R (bucket_type K V)).
 
 Open Scope int63.
 

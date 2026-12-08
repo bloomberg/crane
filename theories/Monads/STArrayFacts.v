@@ -134,7 +134,7 @@ Section NatArrays.
 
   Context {E : Type -> Type} `{exceptE Err -< E}.
   (** The store holds only [nat]s. *)
-  Notation V := (fun _ : nat => nat).
+  Abbreviation V := (fun _ : nat => nat).
 
   (** The cells [base .. base + |full| - 1] hold [full]. *)
   Definition arr_rep (m : mem V) (base : nat) (full : list nat) : Prop :=

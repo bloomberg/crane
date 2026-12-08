@@ -162,6 +162,7 @@ Module DefsFn (Ty : Sigma).
 
     (** [regex_eq e e = true] for all [e]; by induction using [regex_eq_correct]. *)
     Lemma regex_eq_refl : forall e, regex_eq e e = true.
+      Proof.
       intros. induction e; auto.
       - simpl. dm.
       - simpl. apply Bool.andb_true_iff. split; auto.

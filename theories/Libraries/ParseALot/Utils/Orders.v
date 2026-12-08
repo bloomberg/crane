@@ -205,6 +205,7 @@ Module Option_as_UOT (E : UsualOrderedType) <: UsualOrderedType.
 
   (** Comparison function for [option E.t]; uses [E.compare] for the [Some/Some] branch. *)
   Definition compare (x y : t) : Compare lt eq x y.
+    Proof.
     refine (match x as x' return x = x' -> _ with
             | None =>
               fun heq =>
@@ -229,6 +230,7 @@ Module Option_as_UOT (E : UsualOrderedType) <: UsualOrderedType.
 
   (** Decidable equality on [option E.t]; uses [E.eq_dec] for the [Some/Some] branch. *)
   Definition eq_dec (x y : t) : {x = y} + {x <> y}.
+    Proof.
     refine (match x as x' return x = x' -> _ with
             | None =>
               fun heq =>
@@ -353,6 +355,7 @@ Module List_as_UOT (E : UsualOrderedType) <: UsualOrderedType.
 
   (** Lexicographic comparison function on lists, defined by recursion mirroring [lt]. *)
   Fixpoint compare (xs ys : list E.t) : Compare lt eq xs ys.
+    Proof.
     refine (match xs as xs' return xs = xs' -> _ with
             | [] =>
               fun heq =>
@@ -390,6 +393,7 @@ Module List_as_UOT (E : UsualOrderedType) <: UsualOrderedType.
 
   (** Decidable equality on lists, defined by recursion using [E.eq_dec] at each head. *)
   Fixpoint eq_dec (xs ys : t) : {xs = ys} + {xs <> ys}.
+    Proof.
     refine (match xs as xs' return xs = xs' -> _ with
             | [] =>
               fun heq =>
@@ -484,6 +488,7 @@ Module Pair_as_UOT (A : UsualOrderedType) (B : UsualOrderedType) <: UsualOrdered
 
   (** Comparison function for pairs, branching first on [A.compare] then on [B.compare]. *)
   Definition compare (x y : t) : Compare lt eq x y.
+    Proof.
     refine (match x, y with
             | (a, b), (a', b') =>
               match A.compare a a' with
@@ -512,6 +517,7 @@ Module Pair_as_UOT (A : UsualOrderedType) (B : UsualOrderedType) <: UsualOrdered
 
   (** Decidable equality on pairs, using [A.eq_dec] and [B.eq_dec]. *)
   Definition eq_dec (x y : t) : {x = y} + {x <> y}.
+    Proof.
     refine (match x, y with
             | (a, b), (a', b') =>
               match A.eq_dec a a' with

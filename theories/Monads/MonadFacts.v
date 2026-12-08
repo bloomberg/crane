@@ -149,6 +149,7 @@ Lemma Ret_is_ret {R : Type} (x : R) : ((Ret x) : itree E R)  = ret x.
 
 (** Left identity, stated with Crane's [Ret]. *)
 Theorem bind_Ret_l : forall A B (f : A -> itree E B) (x : A), bind (Ret x) f ≈ f x.
+  Proof.
   setoid_rewrite Ret_is_ret.
   setoid_rewrite Monad.bind_ret_l.
   reflexivity.
@@ -157,6 +158,7 @@ Theorem bind_Ret_l : forall A B (f : A -> itree E B) (x : A), bind (Ret x) f ≈
 
 (** Right identity, stated with Crane's [Ret]. *)
 Theorem bind_Ret_r : forall A (x : itree E A), bind x (fun y => Ret y) ≈ x.
+  Proof.
   intros A x. setoid_rewrite Monad.bind_ret_r. reflexivity. Qed.
 
 End EquationalTheory.

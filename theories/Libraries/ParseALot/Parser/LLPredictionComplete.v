@@ -1490,7 +1490,7 @@ Module LLPredictionCompleteFn (Import D : Defs.T).
     eexists; split; eauto; simpl.
     eapply svd_terminal_head__svd_tl in hd'; eauto.
     destruct hd' as (vs' & heq & hd').
-    rewrite cast_ss_refl in heq; inv heq.
+    rewrite cast_ss_refl in heq; inversion heq; subst.
     exists ts'; exists wsuf; eexists; repeat split; eauto.
     t'.
     eapply lfas_eq; eauto.

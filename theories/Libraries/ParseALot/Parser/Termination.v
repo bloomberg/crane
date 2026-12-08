@@ -197,6 +197,7 @@ Module TerminationFn (Export D : Defs.T).
       -> NtSet.In x s'
       -> NtSet.cardinal (NtSet.diff s (NtSet.remove x s')) <=
          S (NtSet.cardinal (NtSet.diff s s')).
+    Proof.
     intros x s s' hi hm.
     rewrite diff_remove_equal_add_diff; auto.
     rewrite add_cardinal_2; auto.

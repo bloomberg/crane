@@ -582,6 +582,7 @@ Module SllPredictionFn (Import D : Defs.T).
     Qed.
 
     Definition compare (x y : sll_subparser) : Compare lt eq x y.
+      Proof.
       refine (match x, y with
               | sll_sp pred (fr, frs), sll_sp pred' (fr', frs') =>
                 match P.compare (pred, fr :: frs) (pred', fr' :: frs') with
@@ -593,6 +594,7 @@ Module SllPredictionFn (Import D : Defs.T).
     Defined.
 
     Definition eq_dec (x y : sll_subparser) : {x = y} + {x <> y}.
+      Proof.
       refine (match x, y with
               | sll_sp pred (fr, frs), sll_sp pred' (fr', frs') =>
                 match P.eq_dec (pred, fr :: frs) (pred', fr' :: frs') with

@@ -577,7 +577,7 @@ Module CanonNFFn (R : Regex.T) (TabTy : Table R).
       So the closure obligation reduces from "every reachable state" to "every
       single atom": if each atom's derivative stays inside [Atoms e], so does
       every state's. These lemmas perform that reduction. *)
-  Notation atoms x := (mkIterUnion' (canon x)).
+  Abbreviation atoms x := (mkIterUnion' (canon x)).
 
   Lemma atoms_incl_Union : forall u v,
       incl (atoms (Union u v)) (atoms u ++ atoms v).

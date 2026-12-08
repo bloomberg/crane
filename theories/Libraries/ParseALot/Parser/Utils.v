@@ -63,6 +63,7 @@ End all_equal.
 (** Dependent map: applies [f a h] to each element [a] of [l], threading membership proofs [h : In a l]. *)
 Definition dmap {A B : Type} :
   forall (l : list A) (f : forall (x : A), In x l -> B), list B.
+  Proof.
   refine(fix dmap (l : list A) (f : forall x, In x l -> B) :=
            match l as l' return l = l' -> _ with
            | []     => fun _ => []

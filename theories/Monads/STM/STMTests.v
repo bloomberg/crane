@@ -24,10 +24,10 @@ Import ITreeNotations.
 Section example.
 
   (** Every TVar holds a [nat]. *)
-  Notation nats := (fun _ : nat => nat).
+  Abbreviation nats := (fun _ : nat => nat).
 
   (** Programs: transactions in threads, polymorphic in their TVars. *)
-  Notation prog V := (forall R : STM.TVars, itree (STM.runStmE R V +' forkE) unit).
+  Abbreviation prog V := (forall R : STM.TVars, itree (STM.runStmE R V +' forkE) unit).
 
   (** One Fibonacci step on the pair [(x0, x1)]. *)
   Definition fib_trans {R : STM.TVars} (x0 x1 : STM.tvar nat) : itree (STM.stmE R nats) unit :=
@@ -120,7 +120,7 @@ Section example.
       empty one, or putting into a full one, retries. *)
 
   (** Code [0] holds numbers, every other code an optional number. *)
-  Notation D := (fun i : nat => match i return Type with 0 => nat | S _ => option nat end).
+  Abbreviation D := (fun i : nat => match i return Type with 0 => nat | S _ => option nat end).
 
   (** Numbers are stored at code [0] of [D]. *)
   #[local] Instance code_d_nat : ST.Code D nat := {| ST.code := 0; ST.code_ok := eq_refl |}.

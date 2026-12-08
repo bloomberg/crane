@@ -31,6 +31,7 @@ Module CSV_Symbol_Types <: SymbolTypes.
 
   (** Comparison function on CSV terminals, computed via their string names. *)
   Definition compareT : forall (x y : terminal), comparison.
+    Proof.
     intros x y; destruct x eqn:hx; destruct y eqn:hy; all_terminal_comparisons x y.
   Defined.
 
@@ -80,6 +81,7 @@ Module CSV_Symbol_Types <: SymbolTypes.
 
   (** Comparison function on CSV nonterminals, computed via their string names. *)
   Definition compareNT (x y : nonterminal) : comparison.
+    Proof.
     destruct x eqn:hx; destruct y eqn:hy; all_nonterminal_comparisons x y.
   Defined.
 

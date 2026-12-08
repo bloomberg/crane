@@ -24,6 +24,9 @@ Definition nodupKeys {A : Type} (prs : list (string * A)) : bool :=
   nodupKeys' prs StringSet.empty.
 
 (** Inductive type representing a JSON value. *)
+(* Registering an All scheme for the container would change the generated
+   eliminators of this nested type; keep the non-nested ones. *)
+#[warnings="-register-all"]
 Inductive json_value :=
 | JAssoc  : list (string * json_value) -> json_value
 | JBool   : bool -> json_value
@@ -65,6 +68,7 @@ Module JSON_Symbol_Types <: SymbolTypes.
 
   (** Comparison function on JSON terminals, computed via their string names. *)
   Definition compareT : forall (x y : terminal), comparison.
+    Proof.
     intros x y; destruct x eqn:hx; destruct y eqn:hy; all_terminal_comparisons x y.
   Defined.
 
@@ -118,6 +122,7 @@ Module JSON_Symbol_Types <: SymbolTypes.
 
   (** Comparison function on JSON nonterminals, computed via their string names. *)
   Definition compareNT (x y : nonterminal) : comparison.
+    Proof.
     destruct x eqn:hx; destruct y eqn:hy; all_nonterminal_comparisons x y.
   Defined.
 

@@ -35,7 +35,7 @@ Section Interp.
 
   Context {V : nat -> Type} {E : Type -> Type} `{exceptE Err -< E}.
   (** The effects of a program in the model. *)
-  Notation E' := (ST.stE ST.model_refs V +' E).
+  Abbreviation E' := (ST.stE ST.model_refs V +' E).
 
   (** [Ret] leaves the store alone, up to strong bisimulation. *)
   Lemma interp_ret {R} (r : R) (m : mem V) :
@@ -137,7 +137,7 @@ Section Unfold.
 
   Context {V : nat -> Type} {E : Type -> Type} `{exceptE Err -< E}.
   (** The effects of a program in the model. *)
-  Notation E' := (ST.stE ST.model_refs V +' E).
+  Abbreviation E' := (ST.stE ST.model_refs V +' E).
 
   (** One step of [ST.interp]. *)
   Lemma interp_unfold {R} (t : itree E' R) (m : mem V) :

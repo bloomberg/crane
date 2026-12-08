@@ -113,6 +113,7 @@ Class Ix (T : Type)
 #[export] Instance cmp_dec_nat : CmpDec eq Nat.le := {| cmp_dec := Nat.compare |}.
 (** [Nat.compare] agrees with [eq] and [Nat.le]. *)
 #[export] Instance cmp_dec_correct : CmpDec_Correct cmp_dec_nat.
+  Proof.
   econstructor. intros.
   destruct (cmp_dec x y) eqn:Heq
   + inversion Heq.
@@ -217,6 +218,7 @@ Proof. lia. Qed.
     map_over_indices_makes_incr_seq := _;
     rangeSize_is_length_of_range := _
   |}.
+Proof.
 - intros l u i.
   assert (forall l u i, In i (seq l (1 + u - l)) <-> l <= i /\ i <= u).
   {

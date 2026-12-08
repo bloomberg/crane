@@ -126,6 +126,7 @@ Module DefsFn (Export Ty : SymbolTypes).
              (x y : nonterminal)
              (heq : x = y)
              (v   : nt_semty x) : nt_semty y.
+    Proof.
     subst; auto.
   Defined.
 
@@ -224,6 +225,7 @@ Module DefsFn (Export Ty : SymbolTypes).
 
     (** Three-way comparison for symbols, compatible with [lt] and [eq]. *)
     Definition compare (x y : symbol) : Compare lt eq x y.
+      Proof.
       refine (match x as x' return x = x' -> _ with
               | T a =>
                 fun he => 
@@ -255,6 +257,7 @@ Module DefsFn (Export Ty : SymbolTypes).
 
     (** Decidable equality for symbols. *)
     Definition eq_dec (x y : symbol) : {x = y} + {x <> y}.
+      Proof.
       refine (match x as x' return x = x' -> _ with
               | T a =>
                 fun he =>
@@ -326,6 +329,7 @@ Module DefsFn (Export Ty : SymbolTypes).
              (ys  : list symbol)
              (heq : xs = ys)
              (vs  : symbols_semty xs): symbols_semty ys.
+    Proof.
     subst; exact vs.
   Defined.
 
@@ -420,6 +424,7 @@ Module DefsFn (Export Ty : SymbolTypes).
            (vs'   : symbols_semty ys)
            (heq   : xs = []),
       symbols_semty (xs ++ ys).
+    Proof.
     intros xs ys vs vs' heq; subst; auto.
   Defined.
 
@@ -432,6 +437,7 @@ Module DefsFn (Export Ty : SymbolTypes).
            (f         : forall xs ys, symbols_semty xs -> symbols_semty ys -> symbols_semty (xs ++ ys))
            (heq       : xs = x :: xs'),
       symbols_semty (xs ++ ys).
+    Proof.
     intros x xs' xs ys vs vs' f heq; subst.
     destruct vs as (v, vs).
     unfold symbols_semty; constructor.
@@ -580,6 +586,7 @@ Module DefsFn (Export Ty : SymbolTypes).
            (vs : symbols_semty xs)
            (heq : xs = []),
       symbols_semty (rev xs).
+    Proof.
     intros; subst; auto.
   Defined.
 
@@ -592,6 +599,7 @@ Module DefsFn (Export Ty : SymbolTypes).
            (vs  : symbols_semty xs)
            (f   : forall xs, symbols_semty xs -> symbols_semty (rev xs)),
       symbols_semty (rev xs).
+    Proof.
     intros xs x xs' heq vs f; subst; sis.
     destruct vs as (v, vs).
     exact (concat_tuple (rev xs') [x] (f xs' vs) (v, tt)).
@@ -872,6 +880,7 @@ Module DefsFn (Export Ty : SymbolTypes).
              (x y  : production)
              (heq  : x = y)
              (p    : predicate_semty x) : predicate_semty y.
+    Proof.
     subst; exact p.
   Defined.
 
@@ -940,6 +949,7 @@ Module DefsFn (Export Ty : SymbolTypes).
              (x y  : production)
              (heq  : x = y)
              (f    : action_semty x) : action_semty y.
+    Proof.
     subst; exact f.
   Defined.
 
@@ -980,6 +990,7 @@ Module DefsFn (Export Ty : SymbolTypes).
              (p p' : production)
              (heq  : p = p')
              (fs   : production_semty p) : production_semty p'.
+    Proof.
     subst; auto.
   Defined.
 
@@ -1181,6 +1192,7 @@ Module DefsFn (Export Ty : SymbolTypes).
            (hw   : grammar_wf gr)
            (hf   : PM.find p gr = Some (@existT _ _ p' fs)),
       production_semty p.
+    Proof.
     intros g p p' fs hw hf.
     apply PMF.find_mapsto_iff in hf.
     apply hw in hf; subst; auto.
@@ -1973,6 +1985,9 @@ Module DefsFn (Export Ty : SymbolTypes).
 
   (* Concrete syntax trees *)
   (** A concrete syntax tree: either a [leaf] terminal or a [node] nonterminal with children. *)
+  (* Registering an All scheme for the container would change the generated
+     eliminators of this nested type; keep the non-nested ones. *)
+  #[warnings="-register-all"]
   Inductive tree    := leaf : terminal -> tree
                      | node : nonterminal -> list tree -> tree.
 
@@ -2144,6 +2159,7 @@ Module DefsFn (Export Ty : SymbolTypes).
 
     (** Three-way comparison for SLL frames, compatible with [lt] and [eq]. *)
     Definition compare (x y : sll_frame) : Compare lt eq x y.
+      Proof.
       refine (match x, y with
               | sll_fr o suf, sll_fr o' suf' =>
                 match P.compare (o, suf) (o', suf') with
@@ -2156,6 +2172,7 @@ Module DefsFn (Export Ty : SymbolTypes).
       
     (** Decidable equality for SLL frames. *)
     Definition eq_dec (x y : sll_frame) : {x = y} + {x <> y}.
+      Proof.
       refine (match x, y with
               | sll_fr o suf, sll_fr o' suf' =>
                 match P.eq_dec (o, suf) (o', suf') with

@@ -6,6 +6,9 @@ From Crane.Libraries.ParseALot.Parser Require Import Tactics Utils Defs Main.
 Import ListNotations.
 
 (** Inductive type representing an XML element tree node or leaf. *)
+(* Registering an All scheme for the container would change the generated
+   eliminators of this nested type; keep the non-nested ones. *)
+#[warnings="-register-all"]
 Inductive xml_tree : Type :=
 | XmlNode (name : string) (attrs : list (string * string)) (children : list xml_tree)
 | XmlLeaf (name : string) (attrs : list (string * string)).
@@ -43,6 +46,7 @@ Module XML_Symbol_Types <: SymbolTypes.
 
   (** Comparison function on XML terminals, computed via their string names. *)
   Definition compareT : forall (x y : terminal), comparison.
+    Proof.
     intros x y; destruct x eqn:hx; destruct y eqn:hy; all_terminal_comparisons x y.
   Defined.
 
@@ -96,6 +100,7 @@ Module XML_Symbol_Types <: SymbolTypes.
 
   (** Comparison function on XML nonterminals, computed via their string names. *)
   Definition compareNT (x y : nonterminal) : comparison.
+    Proof.
     destruct x eqn:hx; destruct y eqn:hy; all_nonterminal_comparisons x y.
   Defined.
 

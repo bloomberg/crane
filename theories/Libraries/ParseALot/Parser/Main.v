@@ -121,6 +121,9 @@ End Make.
 
 (** Module type signature for [Make], usable for abstraction or sharing constraints. *)
 Module Type MakeT (D : Defs.T).
+  (* CoLoR's FSetUtil.Make, reached through D, implicitly creates the rewrite
+     database mem each time it is instantiated. *)
+  #[warnings="-already-declared-rewrite-hint-db"]
   Include      D.
   Include Make D.
 End MakeT.
