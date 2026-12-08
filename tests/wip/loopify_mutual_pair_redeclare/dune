@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_mutual_pair_redeclare.cpp loopify_mutual_pair_redeclare.h)
+ (deps LoopifyMutualPairRedeclare.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_mutual_pair_redeclare.cpp loopify_mutual_pair_redeclare.h)))
+(rule
+ (targets loopify_mutual_pair_redeclare.t.exe)
+ (deps loopify_mutual_pair_redeclare.t.cpp loopify_mutual_pair_redeclare.cpp loopify_mutual_pair_redeclare.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_mutual_pair_redeclare.t.exe loopify_mutual_pair_redeclare.t.cpp loopify_mutual_pair_redeclare.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_mutual_pair_redeclare.t.exe)
+ (action (run ./loopify_mutual_pair_redeclare.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMutualPairRedeclare.vo)
+ (action (progn)))
