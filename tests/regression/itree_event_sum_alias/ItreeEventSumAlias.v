@@ -1,10 +1,10 @@
-(** Crane bug, found moving qedb's driver into Rocq: a named sum of mapped event
-    families (each an [event_family] mapping, so its C++ type is empty), [Definition bothE := aE +' bE], extracts to an invalid alias
-    [using bothE = Sum1<, Sum1<...>>] with empty template arguments, which
-    does not compile wherever the alias is emitted.  qedb works around it
-    with [Crane Extract Skip] on the alias.  Expected: the alias is either
-    skipped automatically or spelled validly; [m = 1].
-    Present at 8c32e821f. *)
+(** Regression, found moving qedb's driver into Rocq: a named sum of
+    mapped event families (each an [event_family] mapping, so its C++ type
+    is empty), [Definition bothE := aE +' bE], extracted to the invalid
+    alias [using bothE = Sum1<, , X>]; qedb worked around it with
+    [Crane Extract Skip] on the alias.  An event family has no C++ type, so
+    an alias mentioning one is now not written, as an alias of a skipped
+    type is not; [m = 1]. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Extraction Mapping.Std Mapping.NatInt Monads.ITree Mapping.Descriptor Mapping.Cpp.
 From Stdlib Require Import List.
@@ -21,7 +21,7 @@ Definition bothE := aE +' bE.
 
 Module ItreeEventSumAlias.
 Definition m : nat := 1.
-Definition uses : itree bothE nat := trigger (inl1 A).
+Definition uses : itree bothE nat := embed A.
 End ItreeEventSumAlias.
 
 Crane Extraction "itree_event_sum_alias" ItreeEventSumAlias.

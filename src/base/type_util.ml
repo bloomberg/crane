@@ -910,7 +910,8 @@ let ref_has_no_cpp_name r =
   in
   Table.has_no_spelling r || ((not (Option.has_some (Table.find_custom_opt r))) && mp_skipped (modpath_of_r r))
 
-(** Whether [ty] mentions anywhere a global with no C++ name.
+(** Whether [ty] mentions anywhere a global with no C++ name, or an event
+    family ({!Mapping_plan.is_event_family}), whose C++ type is empty.
 
     Asked of the type {e as the printer will write it}, not as it stands: an
     application of a nameless constructor comes out as its arguments, so the
@@ -932,7 +933,10 @@ let has_no_cpp_spelling (ty : Cpp_ir.Lowered.Type.t) =
       ty
   in
   Cpp_ir.Types.exists
-    (fun (t : Cpp_ir.Lowered.Type.t) -> match t with Entity_application (r, _, _) -> ref_has_no_cpp_name r | _ -> false)
+    (fun (t : Cpp_ir.Lowered.Type.t) ->
+      match t with
+      | Entity_application (r, _, _) -> ref_has_no_cpp_name r || Mapping_plan.is_event_family r
+      | _ -> false )
     as_printed
 
 (** Whether a Core type's result is a skipped type -- a [ReSum] instance, say,
