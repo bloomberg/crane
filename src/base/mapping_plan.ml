@@ -773,6 +773,16 @@ let view_arguments (type p) plan k (ty : p Cpp_ir.Type.t) : p Cpp_ir.Type.t list
 
 let type_text plan = text_of_type_expr plan.canonical
 
+let is_event_family g =
+  match inductive_of g with
+  | Some _ -> false
+  | None -> is_type_head g && match (find g).canonical with Name "" -> true | _ -> false
+
+let is_event_constructor g =
+  match inductive_of g with Some i -> is_event_family i | None -> false
+
+let () = Cpp_ir.Variables.performs := is_event_constructor
+
 let constructor_count ((mind, i) : inductive) =
   let mib = Global.lookup_mind mind in
   Array.length mib.Declarations.mind_packets.(i).Declarations.mind_consnames

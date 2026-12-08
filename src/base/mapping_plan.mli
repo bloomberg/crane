@@ -228,6 +228,14 @@ val view_type : t -> view_kind -> 'p Cpp_ir.Type.t list -> 'p Cpp_ir.Type.t
     and which those arguments select; [None] when there is none. *)
 val view_arguments : t -> view_kind -> 'p Cpp_ir.Type.t -> 'p Cpp_ir.Type.t list option
 
+(** Whether [g] heads an event family: a mapped type with no C++ type
+    ([event_family]), each constructor the C++ that performs the event. *)
+val is_event_family : Names.GlobRef.t -> bool
+
+(** Whether [g] is a constructor of an {!is_event_family}: its text
+    performs the event, so it is an effect, not a value. *)
+val is_event_constructor : Names.GlobRef.t -> bool
+
 (** The canonical type in the legacy type-template vocabulary
     ([std::optional<%t0>]), for the readers that reason about a mapping's
     text; the type itself is built by {!cpp_type}. *)

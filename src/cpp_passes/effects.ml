@@ -62,6 +62,7 @@ type t = {function_values : call}
 
 let callee fx (r : GlobRef.t) : call =
   match r with
+  | ConstructRef _ when Base.Mapping_plan.is_event_constructor r -> Effectful
   | ConstructRef _ -> Pure
   | _ when Base.Table.is_mapped_operation r -> of_bool ((Op.find r).purity <> Pure)
   | _ -> (
@@ -120,6 +121,10 @@ let node fx (e : expr) : node =
   match e with
   | Lambda _ -> Defers
   | Call (_, Lambda l, _) -> Runs_in_place l.body
+  (* An event's constructor performs it ({!Base.Mapping_plan.is_event_constructor}). *)
+  | Entity ((ConstructRef _ as r), _, _) | Call (_, Entity ((ConstructRef _ as r), _, _), _)
+    when Base.Mapping_plan.is_event_constructor r ->
+    Calls Effectful
   | Call ({constructs = Some _; _}, _, _) -> Calls Pure
   | Call (_, Entity (r, _, _), _) | Method_call {method_ = r; _} -> Calls (callee fx r)
   | Call (_, (Allocate _ | Runtime _ | Variant_get _ | Holds_alternative _), _) -> Calls Pure

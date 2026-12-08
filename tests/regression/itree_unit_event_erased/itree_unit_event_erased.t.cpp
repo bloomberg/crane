@@ -7,5 +7,7 @@ int main() {
   using M = ItreeUnitEventErased;
   M::tick();
   assert(probe_count == 1);
+  M::ask();
+  assert(probe_count == 2);
   return 0;
 }

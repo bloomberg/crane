@@ -324,11 +324,19 @@ let declared : type p. p Stmt.t list -> Id.t list =
   iter_declarations (fun x -> if not (mem x !acc) then acc := x :: !acc) stmts;
   List.rev !acc
 
+(** Whether the mapped constructor [r] performs something rather than
+    building a value: an event's ({!Base.Mapping_plan.is_event_constructor},
+    which sets this). *)
+let performs : (GlobRef.t -> bool) ref = ref (fun _ -> false)
+
 (** Whether evaluating [e] has no effect: a variable, a literal, a
     constructor applied to pure arguments (built by its mapping's operators
     included), an aggregate of them, an operator other than assignment,
     address-of or a step on them. *)
 let rec pure : type p. p Expr.t -> bool = function
+  | Entity ((GlobRef.ConstructRef _ as r), _, _) | Call (_, Entity ((GlobRef.ConstructRef _ as r), _, _), _)
+    when !performs r ->
+    false
   | Local _ | Literal _ | Enum_value _ | Numeral _ | Entity (GlobRef.ConstructRef _, _, _) -> true
   | Aggregate a -> List.for_all pure a.values
   | Local_aggregate a -> List.for_all pure a.values

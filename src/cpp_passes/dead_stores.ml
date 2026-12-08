@@ -13,8 +13,13 @@ module Map = Cpp_ir.Map
 open Local_facts
 
 (* Whether [e] is a call, which a statement may evaluate for its effect
-   alone. *)
-let a_call (e : expr) = match e with Call _ | Method_call _ | Erased_call _ | Tolerant_call _ -> true | _ -> false
+   alone, or an event an event family's constructor performs. *)
+let a_call (e : expr) =
+  match e with
+  | Call _ | Method_call _ | Erased_call _ | Tolerant_call _ -> true
+  | Entity ((ConstructRef _ as r), _, _) | Foreign (_, {custom = ConstructRef _ as r; _}) ->
+    Base.Mapping_plan.is_event_constructor r
+  | _ -> false
 
 (* Dead stores dropped: see [dead_stores.mli]. *)
 let decl (d : decl) : decl =
