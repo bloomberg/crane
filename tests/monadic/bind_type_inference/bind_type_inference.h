@@ -75,11 +75,10 @@ struct BindTypeInference {
 
   static int64_t test1();
 
-  template <typename A, typename B, typename F>
-    requires std::is_invocable_r_v<B, F &, A &&>
-  static B transform(const A &ma, F &&f) {
-    A x = ma;
-    return f(std::move(x));
+  template <typename A, typename B, typename F, typename G>
+    requires std::is_invocable_r_v<B, G &, A &&>
+  static B transform(F &&ma, G &&f) {
+    return f(ma(std::monostate{}));
   }
 
   static int64_t test2();

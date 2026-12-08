@@ -89,11 +89,10 @@ struct MonadicClosure {
   static int64_t capture_bind();
 
   /// 2. Higher-order function taking a pure callback
-  template <typename A, typename B, typename F>
+  template <typename A, typename B, typename F, typename G>
     requires std::is_invocable_r_v<B, F &, A &&>
-  static B apply_after_effect(F &&f, const A &m) {
-    A x = m;
-    return f(std::move(x));
+  static B apply_after_effect(F &&f, G &&m) {
+    return f(m(std::monostate{}));
   }
 
   static int64_t test_apply_after();

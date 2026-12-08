@@ -76,19 +76,14 @@ uint64_t MonadicVoidEdge::mixed_binds() {
   return a + b;
 }
 
-void MonadicVoidEdge::sequence_effects(const std::monostate &e1,
-                                       const std::monostate &) {
-  e1;
-}
-
 void MonadicVoidEdge::test_sequence() {
   sequence_effects(
-      []() {
+      [](std::monostate) {
         std::cout << "first" << '\n';
         return std::monostate{};
-      }(),
-      []() {
+      },
+      [](std::monostate) {
         std::cout << "second" << '\n';
         return std::monostate{};
-      }());
+      });
 }

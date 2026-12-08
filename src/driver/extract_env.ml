@@ -1260,6 +1260,9 @@ let report_body_generations fn =
 let core_passes cx to_appear : Core.Program.extracted Base.Pipeline_trace.pass list =
   let open Base.Pipeline_trace in
   [ pass "rank_storage" Core_passes.Rank_storage.structure;
+    (* An action a definition takes is taken suspended, so it runs where the
+       definition runs it, before anything inlines or simplifies. *)
+    pass "suspended_actions" Core_passes.Suspended_actions.structure;
     pass "modutil" (Core_passes.Modutil.optimize_struct to_appear);
     (* An instance written inline in an instance's field is declared on its
        own, ahead of the instance, so that it has a struct to be named by. *)

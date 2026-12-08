@@ -107,8 +107,13 @@ struct MonadicVoidEdge {
   static List<std::monostate> unit_in_list();
   /// 12. Mixed: some binds void, some value, interleaved
   static uint64_t mixed_binds();
+
   /// 13. Function that takes itree as argument and sequences
-  static void sequence_effects(const std::monostate &e1,
-                               const std::monostate &e2);
+  template <typename F, typename G>
+  static void sequence_effects(F &&e1, G &&e2) {
+    e1(std::monostate{});
+    e2(std::monostate{});
+  }
+
   static void test_sequence();
 };

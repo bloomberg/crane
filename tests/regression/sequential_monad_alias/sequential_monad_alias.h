@@ -8,5 +8,9 @@ struct SequentialMonadAlias {
   static void aliased();
   static void direct();
   static void both();
-  static void twice(const std::monostate &m);
+
+  template <typename F> static void twice(F &&m) {
+    m(std::monostate{});
+    m(std::monostate{});
+  }
 };

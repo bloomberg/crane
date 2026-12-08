@@ -85,11 +85,10 @@ public:
 
 struct EffectPoly {
   /// 1. Polymorphic monadic map
-  template <typename A, typename B, typename F>
+  template <typename A, typename B, typename F, typename G>
     requires std::is_invocable_r_v<B, F &, A &&>
-  static B map_result(F &&f, const A &m) {
-    A a = m;
-    return f(std::move(a));
+  static B map_result(F &&f, G &&m) {
+    return f(m(std::monostate{}));
   }
 
   static uint64_t test_map_result();
@@ -100,11 +99,24 @@ struct EffectPoly {
   static uint64_t test_lift_nat();
   static std::string test_lift_string();
   static bool test_lift_bool();
+
   /// 3. Monadic when / guard
-  static void when_(bool b, std::monostate action);
+  template <typename F> static void when_(bool b, F &&action) {
+    if (b) {
+      action(std::monostate{});
+    }
+  }
+
   static void test_when();
+
   /// 4. Monadic unless
-  static void unless(bool b, std::monostate action);
+  template <typename F> static void unless(bool b, F &&action) {
+    if (b) {
+      return;
+    }
+    action(std::monostate{});
+  }
+
   static void test_unless();
   /// 5. Monadic sequence of list of actions
   static void sequence_void(const List<std::monostate> &actions);

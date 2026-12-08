@@ -18,11 +18,13 @@ int64_t MonadicClosure::test_apply_after() {
       [](std::string _x0) -> int64_t {
         return static_cast<int64_t>(std::string_view{_x0}.size());
       },
-      []() -> std::string {
-        std::string _r;
-        std::getline(std::cin, _r);
-        return _r;
-      }());
+      [](std::monostate) {
+        return []() -> std::string {
+          std::string _r;
+          std::getline(std::cin, _r);
+          return _r;
+        }();
+      });
 }
 
 crane::fn<std::string(std::string)> MonadicClosure::make_greeter() {

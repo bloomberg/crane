@@ -9,5 +9,7 @@ int main() {
   assert(probe_count == 0);
   M::prog(true);
   assert(probe_count == 1);
+  M::prog_rep(Nat::s(Nat::s(Nat::o())));
+  assert(probe_count == 3);
   return 0;
 }

@@ -1,7 +1,9 @@
 #include "effect_poly.h"
 
 uint64_t EffectPoly::test_map_result() {
-  return map_result<uint64_t, uint64_t>([](uint64_t x) { return x + 1; }, 41);
+  return map_result<uint64_t, uint64_t>(
+      [](uint64_t x) { return x + 1; },
+      [](std::monostate) { return UINT64_C(41); });
 }
 
 uint64_t EffectPoly::test_lift_nat() { return lift_pure<uint64_t>(42); }
@@ -12,31 +14,18 @@ std::string EffectPoly::test_lift_string() {
 
 bool EffectPoly::test_lift_bool() { return lift_pure<bool>(true); }
 
-void EffectPoly::when_(bool b, std::monostate action) {
-  if (b) {
-    action;
-  }
-}
-
 void EffectPoly::test_when() {
-  when_(true, []() {
+  when_(true, [](std::monostate) {
     std::cout << "guarded" << '\n';
     return std::monostate{};
-  }());
-}
-
-void EffectPoly::unless(bool b, std::monostate action) {
-  if (b) {
-    return;
-  }
-  action;
+  });
 }
 
 void EffectPoly::test_unless() {
-  unless(false, []() {
+  unless(false, [](std::monostate) {
     std::cout << "unguarded" << '\n';
     return std::monostate{};
-  }());
+  });
 }
 
 void EffectPoly::sequence_void(const List<std::monostate> &actions) {
