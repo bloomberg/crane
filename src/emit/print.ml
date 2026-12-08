@@ -29,6 +29,14 @@ open Base.Table
 open Base.Common
 open Unit_plan.Cpp_state
 open Unit_plan.Cpp_names
+
+(* Whether the ITree library is loaded but [itree] has no type mapping in
+   force: Crane.Monads.ITree, whose mappings are export instances, is not
+   imported where the extraction runs. *)
+let itree_unmapped () =
+  match Nametab.global (Libnames.qualid_of_string "ITree.Core.ITreeDefinition.itree") with
+  | itree -> not (Base.Mapping_plan.is_type_head itree)
+  | exception Not_found -> false
 module I = Cpp_ir
 
 type ty = I.Resolved.Type.t
@@ -586,6 +594,13 @@ let rec pp_cpp_type ?(lead = true) ctx par vl (t : ty) =
          for one written outside a declaration), and one mapped to nothing
          has no spelling to print: the [Apply] arm writes such a head's
          arguments, and anywhere else it is refused at the seam. *)
+      | Some _ when Base.Table.has_no_spelling r && itree_unmapped () ->
+        CErrors.user_err
+          Pp.(
+            strbrk "Crane: " ++ GlobRef.print r
+            ++ strbrk " reached the generated code, as it does when the ITree library is used but its mappings \
+                      are not in force where Crane Extraction runs: they are export instances. Import \
+                      Crane.Monads.ITree (or Crane.Monads.ITreeReified) there." )
       | Some _ when Base.Table.has_no_spelling r ->
         CErrors.anomaly Pp.(str "a type mapped to nothing reached the printer: " ++ GlobRef.print r)
       | Some _ ->
