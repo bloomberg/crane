@@ -1119,6 +1119,13 @@ val text_value_type : Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Type.t option
     one it is built at, its elements erased there. *)
 val duplicates_value : Cpp_ir.Lowered.Type.t -> bool
 
+(** Whether [e]'s C++ type may differ from the type it states: a mapping's
+    text yielding a value whose copies duplicate it ({!duplicates_value}),
+    as GMP's [a - e], an expression template, or a text built from one, as
+    [std::make_pair(a - e, b)].  Two such values of one stated type need not
+    have one C++ type, which a conditional between them needs. *)
+val may_be_proxy : Cpp_ir.Lowered.Expr.t -> bool
+
 (** How many times a call of [r] evaluates its argument [i]: an inline
     custom's text splices it as often as it names it (an argument past the
     last one named is the result's, once); an operation mapping evaluates

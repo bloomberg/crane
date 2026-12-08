@@ -1953,16 +1953,19 @@ let chosen_values (l : phase Lambda.t) : (expr * expr * expr) option =
     Some (scrutinee, e1, e2)
   | _ -> None
 
-(* A branch of a choice, converted to the function type the lambda's return
-   type joined its callables at: the conditional has no return type to convert
-   them, and two callables -- two closures, a closure and a function name --
-   have no common type of their own.  A branch that already is that function
-   value is left alone. *)
-let at_join_type (ret : ty option) (e : expr) : expr =
+(* A branch of a choice, converted to the type the lambda's return type
+   joined its values at: the conditional has no return type to convert them.
+   Two callables -- two closures, a closure and a function name -- have no
+   common type of their own, nor do two proxies of one value, as GMP's
+   [a + b] and [a - b] ({!Base.Table.may_be_proxy}); [proxies] says whether
+   either branch is one.  A branch that already is that function value is
+   left alone. *)
+let at_join_type ~proxies (ret : ty option) (e : expr) : expr =
   let rec bare (t : ty) = match t with Const t | Reference (_, t) -> bare t | t -> t in
   match (Option.map bare ret, e) with
   | Some (Function _ as ft), Converting_construct (ft', [_]) when ft' = ft -> e
   | Some (Function _ as ft), _ -> Converting_construct (ft, [e])
+  | Some t, _ when proxies && Base.Table.duplicates_value t -> Converting_construct (t, [e])
   | _ -> e
 
 (* The guards read the lambda as written, before anything nested inside it is
@@ -1974,8 +1977,17 @@ let lower_conditionals (d : settled) : settled =
     | Call (_, Lambda l, []) -> (
       match chosen_values l with
       | Some (c, e1, e2) ->
-        let e2 = at_join_type l.return_type (fe e2) in
-        let e1 = at_join_type l.return_type (fe e1) in
+        let proxies = Base.Table.may_be_proxy e1 || Base.Table.may_be_proxy e2 in
+        (* Undeclared, the join is the value either branch's text computes. *)
+        let ret =
+          match l.return_type with
+          | Some _ as t -> t
+          | None when proxies -> (
+            match Base.Table.text_value_type e1 with Some _ as t -> t | None -> Base.Table.text_value_type e2 )
+          | None -> None
+        in
+        let e2 = at_join_type ~proxies ret (fe e2) in
+        let e1 = at_join_type ~proxies ret (fe e1) in
         Conditional (fe c, e1, e2)
       | None -> Map.expr (rw ()) e )
     | e -> Map.expr (rw ()) e

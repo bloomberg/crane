@@ -3188,6 +3188,15 @@ let rec duplicates_value : Cpp_ir.Lowered.Type.t -> bool = function
   | Const t | In_namespace (_, t) -> duplicates_value t
   | _ -> false
 
+let rec may_be_proxy (e : Cpp_ir.Lowered.Expr.t) =
+  match e with
+  | Mapped_operation (_, e) -> may_be_proxy e
+  | Foreign (_, fr) -> Option.cata duplicates_value false fr.yields || List.exists may_be_proxy fr.values
+  (* The same text before it is instantiated. *)
+  | Call (_, Entity (_, _, Some {inline = Some _; _}), args) ->
+    Option.cata duplicates_value false (text_value_type e) || List.exists may_be_proxy args
+  | _ -> false
+
 let argument_evaluations r =
   if Mapping_operation.is_operation_head r then fun _ -> 1
   else match inline_template r with Some t -> Cpp_ir.Foreign.evaluations t | None -> fun _ -> 1
