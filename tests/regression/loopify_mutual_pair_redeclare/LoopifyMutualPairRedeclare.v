@@ -1,3 +1,14 @@
+(** From qedb, with [Set Crane Loopify]: [walk_tag] splices [walk]'s body
+    in as the value [let (w, s3)] destructures, and Normalize copied that
+    destructuring into each branch of the spliced match.  It went in after
+    the branch's lets but not through its one-branch matches, so in the
+    [Wrap] branch the whole [let (x0, s3) := walk_tag g s2 in let (y, s4) :=
+    walk_tag g s3 in (x0 + y, s4)] became the value of a temporary.  The
+    temporary was declared before the first call's frame and assigned after
+    the second, and its value's binders shared the block of [w] and [s3]:
+    the C++ read an undeclared [_tmp9] and declared [s4] twice.  The copy now
+    goes through one-branch matches as through lets, after the last call,
+    and [walk (Wrap (Tag (Leaf 1) (Leaf 2))) 0] is [(10, 8)]. *)
 From Stdlib Require Import Nat List.
 Import ListNotations.
 

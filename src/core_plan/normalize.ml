@@ -209,6 +209,14 @@ let into_branches ~fresh ~rty (id, ty, occ) branches rest =
       let rec plug m = function
         | Core.Expr.Let {binder = x; binder_type = tx; value = a; body = b; occurrence = o} ->
           Core.Expr.Let {binder = x; binder_type = tx; value = a; body = plug (m + 1) b; occurrence = o}
+        | Core.Expr.Match ({branches = [|({binders = xs; body = b; _} as br)|]; _} as mt) ->
+          (* A match of one branch destructures, as a let binds: [let (x, s) :=
+             walk t s0 in k] binds [x] and [s] like any let.  Left as the
+             value of [id], its calls would run inside that value, its
+             binders in the block the copy is declared in. *)
+          Core.Expr.Match
+            { mt with
+              branches = [|{br with Core.Match.Branch.result_type = rty; body = plug (m + List.length xs) b}|] }
         | b ->
           Core.Expr.Let {binder = id; binder_type = ty; value = b; body = below_first (n + m) rest; occurrence = occ}
       in
@@ -236,8 +244,9 @@ let arrow_result ty =
    are no turns of a loop ({!Recursion.match_bound_in_place}).  Where
    the scope's type is known ([expected], a branch's annotation), what
    follows such a match is copied into each of its branches instead, after
-   the branch's own bindings: [let t := match x with p => b in k] becomes
-   [match x with p => let t := b in k], evaluated in the same order, as
+   the branch's own bindings, its lets and one-branch matches:
+   [let t := match x with p => b in k] becomes [match x with p => let t :=
+   b in k], evaluated in the same order, as
    long as the copies stay within {!duplication_budget}. *)
 let rec scope cx ~group ~depth ?expected e =
   let group_call = group_call cx group ~depth in
