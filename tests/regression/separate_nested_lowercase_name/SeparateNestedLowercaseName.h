@@ -5,7 +5,7 @@
 /// parametric inductive's struct is named `F_`, but `Q`'s destructor (the loop
 /// that releases children) spells it `f_`, "use of undeclared identifier 'f_';
 /// did you mean 'F_'?". Inside a `Module` the struct is `f_` and it compiles.
-/// Expected: compiles. Crane as installed in /tmp/crane-install.
+/// Expected: compiles.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -110,10 +110,10 @@ public:
       if (auto *_alt = std::get_if<QNode>(&_v)) {
         if (_alt->a0 && _alt->a0.use_count() == 1) {
           std::atomic_thread_fence(std::memory_order_acquire);
-          crane::small_vector<std::shared_ptr<Datatypes::List<f_<Q>>>> _hw1;
-          if (auto *_ha7 = std::get_if<Datatypes::List<f_<Q>>::Cons>(
+          crane::small_vector<std::shared_ptr<Datatypes::List<F_<Q>>>> _hw1;
+          if (auto *_ha7 = std::get_if<Datatypes::List<F_<Q>>::Cons>(
                   &_alt->a0->r_items.v_mut())) {
-            if (auto *_ha9 = std::get_if<f_<Q>::FNode>(&_ha7->a.v_mut())) {
+            if (auto *_ha9 = std::get_if<F_<Q>::FNode>(&_ha7->a.v_mut())) {
               _stack.push_back(std::make_shared<Q>(std::move(_ha9->a0)));
             }
             _hw1.push_back(std::move(_ha7->l));
@@ -127,8 +127,8 @@ public:
             std::atomic_thread_fence(std::memory_order_acquire);
             auto &_hw1e = *_hw1p;
             if (auto *_ha3 =
-                    std::get_if<Datatypes::List<f_<Q>>::Cons>(&_hw1e.v_mut())) {
-              if (auto *_ha5 = std::get_if<f_<Q>::FNode>(&_ha3->a.v_mut())) {
+                    std::get_if<Datatypes::List<F_<Q>>::Cons>(&_hw1e.v_mut())) {
+              if (auto *_ha5 = std::get_if<F_<Q>::FNode>(&_ha3->a.v_mut())) {
                 _stack.push_back(std::make_shared<Q>(std::move(_ha5->a0)));
               }
               _hw1.push_back(std::move(_ha3->l));

@@ -1160,7 +1160,12 @@ let live_inductive_head ctx r : Cpp_resolution.head =
       if not (Base.Cpp_name.equal qualified cap) then unqualified_head qualified
       else {(unqualified_head cap) with outer = global_scopes_for ctx.unit r cap}
   else if needs_ns then unqualified_head (Base.Cpp_name.inside name class_ type_name)
-  else {(unqualified_head type_name) with outer = global_scopes_for ctx.unit r type_name}
+  else
+    (* A local inductive is spelled as {!inductive_name} spells it, which is
+       capitalised under cross-file qualification ([F_] for [f_], separate
+       extraction), as its struct is declared and its other uses name it. *)
+    let n = if local_at ctx r then name else type_name in
+    {(unqualified_head n) with outer = global_scopes_for ctx.unit r n}
 
 (* {!type_head} as the resolver writes it at [c]. *)
 let live_type_head c (form : Cpp_resolution.head_form) r =
