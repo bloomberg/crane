@@ -1469,12 +1469,19 @@ and rewrite_enter_stmts ctx stmts =
           && (not (Id.Set.mem cid ctx.invariant_params))
           && match List.assoc_opt cid env with Some ty -> movable ty | None -> false
         in
+        (* The call is pushed after the frame, to run first, but built after
+           it too: a local something the call reads borrows from -- [p] of
+           [const auto &[x, l1] = p.second], the call reading [l1] -- is
+           copied into the frame, not moved, or the call would read a
+           moved-from value. *)
+        let call_reads_alias = List.exists (fun v -> Id.Set.mem v ctx.aliased) (free_vars_expr enter) in
         List.map2
           (fun cid pointer ->
             let planned =
               (not pointer)
               && (match List.assoc_opt cid env with Some ty -> movable ty | None -> false)
               && moved_by_plan cid
+              && not (call_reads_alias && Id.Set.mem cid ctx.aliased)
             in
             (* Under [CRANE_CHECK_IR], the plan moves at least what the
                C++ reading -- a local declared by value, not aliased, that

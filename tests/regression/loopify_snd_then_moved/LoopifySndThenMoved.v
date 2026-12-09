@@ -1,8 +1,10 @@
-(** Crane bug: under Set Crane Loopify, a function that binds
-    [p := build f n l], matches on [snd p] and then uses [fst p] in a
-    branch is extracted so that [p] is used after it was moved; the
-    result reads a moved-from list or tree.  Expected: [size] of the
-    tree built from [1..5] is 5 and the leftover list is empty. *)
+(** Crane bug, found by qedb: under Set Crane Loopify, a function that
+    binds [p := build f n l], matches on [snd p] and recurses on the tail
+    [l1] kept [fst p] for later by moving [p] into the frame, then built
+    the call from [l1], a reference into the moved-from [p]: a segfault.
+    A local the call reads through an alias is now copied into the frame.
+    Expected: [size] of the tree built from [1..5] is 5 and the leftover
+    list is empty. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std Mapping.NatInt.
 From Stdlib Require Import Lists.List Nat. Import ListNotations.
