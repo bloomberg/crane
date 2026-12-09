@@ -1,11 +1,12 @@
 #pragma once
 /// @file
-/// Crane bug: an inductive `q` nested in itself through a record whose field is
-/// a list of another parametric inductive `f_ q`. In a separate extraction the
-/// parametric inductive's struct is named `F_`, but `Q`'s destructor (the loop
-/// that releases children) spells it `f_`, "use of undeclared identifier 'f_';
-/// did you mean 'F_'?". Inside a `Module` the struct is `f_` and it compiles.
-/// Expected: compiles.
+/// Crane bug, found by qedb: an inductive `q` nested in itself through a record
+/// whose field is a list of another parametric inductive `f_ q`. In a separate
+/// extraction the parametric inductive's struct is named `F_`, but `Q`'s
+/// destructor (the loop that releases children) spelled it `f_`: "use of
+/// undeclared identifier 'f_'". The inductive head of a local inductive ignored
+/// cross-file qualification, which capitalises it everywhere else; it now
+/// spells it `F_` too.
 
 #include "crane_fn.h"
 #include "small_vector.h"
