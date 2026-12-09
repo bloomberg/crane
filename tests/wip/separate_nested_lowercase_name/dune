@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h SeparateNestedLowercaseName.cpp SeparateNestedLowercaseName.h)
+ (deps SeparateNestedLowercaseName.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h SeparateNestedLowercaseName.cpp SeparateNestedLowercaseName.h)))
+(rule
+ (targets separate_nested_lowercase_name.t.exe)
+ (deps separate_nested_lowercase_name.t.cpp Datatypes.cpp Datatypes.h SeparateNestedLowercaseName.cpp SeparateNestedLowercaseName.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} separate_nested_lowercase_name.t.exe separate_nested_lowercase_name.t.cpp SeparateNestedLowercaseName.cpp)))
+(rule
+ (alias runtest)
+ (deps separate_nested_lowercase_name.t.exe)
+ (action (run ./separate_nested_lowercase_name.t.exe)))
+(rule
+ (alias runtest)
+ (deps SeparateNestedLowercaseName.vo)
+ (action (progn)))
