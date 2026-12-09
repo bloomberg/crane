@@ -186,7 +186,7 @@ Section Spec.
   Proof. intros HQ (m' & v & Ht & Hv). exists m', v. auto. Qed.
 
   
-  Lemma spec_eutt_rewrite {A} (t t' : itree E' A) m Q :
+  Lemma spec_eutt_rewrite {A} {t t' : itree E' A} {m Q} :
     t ≈ t' -> 
     spec t' m Q ->
     spec t m Q.  

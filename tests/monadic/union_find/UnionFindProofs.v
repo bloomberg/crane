@@ -296,7 +296,10 @@ Section Simulation.
       pose proof (Hs x Hx) as Hp. unfold par in Hp.
       destruct (get s x) as [p k]. cbn in Hp |- *. destruct (p =? x).
       + apply spec_ret. auto.
-      + apply spec_bind. eapply spec_weaken; [| apply IH; eassumption ].
+      + apply spec_bind. eapply spec_weaken.
+        2 : {
+          apply IH; eassumption.
+        }
         intros m' r [-> Hrep']. destruct (find_fun f s p) as [r s'']. cbn in *.
         apply spec_bind. eapply spec_write; [ eassumption | exact Hx |].
         intros m'' Hrep''. apply spec_ret. auto.
@@ -306,15 +309,17 @@ Section Simulation.
     spec (E := exceptE Err) (union_ST n arr x y) m (fun m' _ => rep m' (union_fun n s x y)).
   Proof.
     intros Hrep Hs Hx Hy. unfold union_ST, union_fun.
-    apply spec_bind. eapply spec_weaken; [| apply find_sim; eassumption ].
+    apply spec_bind. eapply spec_weaken; [| apply (find_sim n s m x Hrep Hs Hx)].
     intros m1 r1 [-> Hrep1].
     destruct (find_fun_closed n n s x Hs Hx) as [Hrx Hs1].
     destruct (find_fun n s x) as [rx s1]. cbn [fst snd] in *.
-    apply spec_bind. eapply spec_weaken; [| apply find_sim; eassumption ].
+    apply spec_bind. eapply spec_weaken;
+      [| apply (find_sim n s1 m1 y Hrep1 Hs1 Hy); eassumption ].
     intros m2 r2 [-> Hrep2].
     destruct (find_fun_closed n n s1 y Hs1 Hy) as [Hry Hs2].
     destruct (find_fun n s1 y) as [ry s2]. cbn [fst snd] in *.
-    destruct (rx =? ry); [ apply spec_ret; exact Hrep2 |].
+    destruct (rx =? ry).
+    apply spec_ret. exact Hrep2.
     apply spec_bind. eapply spec_read; [ eassumption | exact Hrx |].
     destruct (get s2 rx) as [px kx]. cbn beta iota.
     apply spec_bind. eapply spec_read; [ eassumption | exact Hry |].
@@ -331,11 +336,11 @@ Section Simulation.
       (fun m' b => b = fst (same_fun n s x y) /\ rep m' (snd (same_fun n s x y))).
   Proof.
     intros Hrep Hs Hx Hy. unfold same_ST, same_fun.
-    apply spec_bind. eapply spec_weaken; [| apply find_sim; eassumption ].
+    apply spec_bind. eapply spec_weaken; [| apply (find_sim n s m x Hrep Hs Hx)].
     intros m1 r1 [-> Hrep1].
     destruct (find_fun_closed n n s x Hs Hx) as [_ Hs1].
     destruct (find_fun n s x) as [rx s1]. cbn [fst snd] in *.
-    apply spec_bind. eapply spec_weaken; [| apply find_sim; eassumption ].
+    apply spec_bind. eapply spec_weaken; [| apply (find_sim n s1 m1 y Hrep1 Hs1 Hy)].
     intros m2 r2 [-> Hrep2].
     destruct (find_fun n s1 y) as [ry s2]. apply spec_ret. auto.
   Qed.
@@ -358,31 +363,6 @@ Section Simulation.
   Qed.
 
 
-  (* TODO: union_sim_rec *)
-  Axiom union_sim_rec : forall s m x y,  rep m s -> Closed n s -> x < n -> y < n ->
-    spec (E := exceptE Err) (union_ST_rec arr x y) m (fun m' _ => rep m' (union_fun n s x y)).
-
-  (* TODO: same_sim_rec *)
-  Axiom same_sim_rec : forall s m x y, rep m s -> Closed n s -> x < n -> y < n ->
-    spec (E := exceptE Err) (same_ST_rec arr x y) m
-      (fun m' b => b = fst (same_fun n s x y) /\ rep m' (snd (same_fun n s x y))).
-
-  Lemma run_sim_rec ops : forall s m, rep m s -> Closed n s -> Forall (op_ok n) ops ->
-    spec (E := exceptE Err) (run_ST_rec arr ops) m (fun _ bs => bs = run_fun n s ops).
-  Proof.
-    induction ops as [|[x y | x y] ops IH]; intros s m Hrep Hs Hok; cbn [run_ST_rec run_fun].
-    - apply spec_ret. reflexivity.
-    - apply Forall_cons_iff in Hok as [[Hx Hy] Hok'].
-      apply spec_bind. eapply spec_weaken; [| apply union_sim_rec; eassumption ].
-      intros m' u Hrep'. apply IH; auto. apply union_fun_closed; assumption.
-    - apply Forall_cons_iff in Hok as [[Hx Hy] Hok'].
-      apply spec_bind. eapply spec_weaken; [| apply same_sim_rec; eassumption ].
-      intros m' b [-> Hrep'].
-      pose proof (same_fun_closed n s x y Hs Hx Hy) as Hs'.
-      destruct (same_fun n s x y) as [b s']. cbn in *.
-      apply spec_bind. eapply spec_weaken; [| apply IH; eassumption ].
-      intros m'' bs ->. apply spec_ret. reflexivity.
-  Qed.
 
   (* TODO before merge move to larger utils portion. *)
   Ltac bind_split split_tactic pre_tactic :=
@@ -448,31 +428,123 @@ Section Simulation.
     Qed.
   End InterpRecArr.
 
-
-  Lemma find_sim_rec f : forall s m x, rep m s -> Closed n s -> x < n ->
-    spec (E := exceptE Err) (find_ST_rec arr f) m
-      (fun m' r => r = fst (find_fun f s x) /\ rep m' (snd (find_fun f s x))).
-  Proof.
-    intros s m x Hrep Hs Hx.
-    eapply spec_eutt_rewrite.
-    unfold find_ST_rec.
-    rewrite rec_as_interp. 
-    rewrite InterpFacts.interp_bind.
-    rewrite interp_rec_read_array.
-    etransitivity.
-    head_bind_skip.
-    eapply eutt_eq_interp_if.
-    + head_bind_skip.
+  Lemma unfold_find_ST_rec x :
+    find_ST_rec (R := ST.model_refs) arr x
+    ≈
+    (arg <- ST.read_array arr x;;
+          (if fst arg =? x
+            then Ret x
+            else
+            arg0 <- find_ST_rec arr (fst arg);;
+            ST.write_array arr x (arg0, snd arg);;
+            Ret arg0)).
+    Proof.
+      unfold find_ST_rec.
+      rewrite rec_as_interp. 
+      rewrite InterpFacts.interp_bind.
+      rewrite interp_rec_read_array.
+      etransitivity.
+      head_bind_skip.
+      eapply eutt_eq_interp_if.
+      head_bind_skip.
       eapply eutt_eq_if.
-      * apply interp_ret_eutt.
-      * rewrite InterpFacts.interp_bind.
-        rewrite interp_recursive_call.
-        head_bind_skip.
-        rewrite InterpFacts.interp_bind.
-        rewrite interp_rec_write_array.
-        head_bind_skip.
-        apply interp_ret_eutt.
-        Abort.
+      apply interp_ret_eutt.
+      rewrite InterpFacts.interp_bind.
+      rewrite interp_recursive_call.
+      head_bind_skip.
+      rewrite InterpFacts.interp_bind.
+      rewrite interp_rec_write_array.
+      head_bind_skip.
+      apply interp_ret_eutt.
+    Qed.
+
+
+  Lemma find_sim_rec f : forall s m x, rep m s -> Closed n s -> x < n -> f > n ->
+    spec (E := exceptE Err) (find_ST_rec arr x) m
+      (fun m' r => r = fst (find_fun f s x) /\ rep m' (snd (find_fun f s x))).
+    induction f as [|f IH]; intros s m x Hrep Hs Hx Hf; cbn [find_fun find_ST].
+    - inversion Hf. 
+    - 
+      (* unfold recursion one step. *)
+      apply (spec_eutt_rewrite (unfold_find_ST_rec x)).
+
+      apply spec_bind. apply (spec_read m s x _ Hrep Hx).
+      pose proof (Hs x Hx) as Hp. unfold par in Hp.
+      destruct (get s x) as [p k]. cbn in Hp. do 2 unfold fst at 1.
+      destruct (p =? x).
+      + apply spec_ret. auto.
+      + apply spec_bind. eapply spec_weaken. 
+        2 : {
+          apply IH; try eassumption. 
+          admit.
+        }
+        intros m' r [-> Hrep']. destruct (find_fun f s p) as [r s'']. cbn in *.
+        apply spec_bind. eapply spec_write; [ eassumption | exact Hx |].
+        intros m'' Hrep''. apply spec_ret. auto.
+    Abort.
+
+
+  Axiom find_sim_rec : forall f s m x, rep m s -> Closed n s -> x < n ->
+    spec (E := exceptE Err) (find_ST_rec arr x) m
+      (fun m' r => r = fst (find_fun f s x) /\ rep m' (snd (find_fun f s x))).
+
+  Lemma union_sim_rec s m x y : rep m s -> Closed n s -> x < n -> y < n ->
+    spec (E := exceptE Err) (union_ST_rec arr x y) m (fun m' _ => rep m' (union_fun n s x y)).
+  Proof.
+    intros Hrep Hs Hx Hy. unfold union_ST_rec, union_fun.
+    apply spec_bind. eapply spec_weaken;
+      [| apply (find_sim_rec n s m x Hrep Hs Hx)].
+    intros m1 r1 [-> Hrep1].
+    destruct (find_fun_closed n n s x Hs Hx) as [Hrx Hs1].
+    destruct (find_fun n s x) as [rx s1]. cbn [fst snd] in *.
+    apply spec_bind. eapply spec_weaken;
+      [| apply (find_sim_rec n s1 m1 y Hrep1 Hs1 Hy)]. 
+    intros m2 r2 [-> Hrep2].
+    destruct (find_fun_closed n n s1 y Hs1 Hy) as [Hry Hs2].
+    destruct (find_fun n s1 y) as [ry s2]. cbn [fst snd] in *.
+    destruct (rx =? ry); [ apply spec_ret; exact Hrep2 |].
+    apply spec_bind. eapply spec_read; [ eassumption | exact Hrx |].
+    destruct (get s2 rx) as [px kx]. cbn beta iota.
+    apply spec_bind. eapply spec_read; [ eassumption | exact Hry |].
+    destruct (get s2 ry) as [py ky]. cbn beta iota.
+    destruct (kx <? ky); [| destruct (ky <? kx)].
+    - eapply spec_write; eauto.
+    - eapply spec_write; eauto.
+    - apply spec_bind. eapply spec_write; [ eassumption | exact Hry |].
+      intros m3 Hrep3. eapply spec_write; eauto.
+   Qed.
+
+
+  Lemma same_sim_rec  s m x y: rep m s -> Closed n s -> x < n -> y < n ->
+    spec (E := exceptE Err) (same_ST_rec arr x y) m
+      (fun m' b => b = fst (same_fun n s x y) /\ rep m' (snd (same_fun n s x y))).
+  Proof.
+    intros Hrep Hs Hx Hy. unfold same_ST, same_fun.
+    apply spec_bind. eapply spec_weaken; [| apply (find_sim_rec n s m x Hrep Hs Hx)].
+    intros m1 r1 [-> Hrep1].
+    destruct (find_fun_closed n n s x Hs Hx) as [_ Hs1].
+    destruct (find_fun n s x) as [rx s1]. cbn [fst snd] in *.
+    apply spec_bind. eapply spec_weaken; [| apply (find_sim_rec n s1 m1 y Hrep1 Hs1 Hy) ].
+    intros m2 r2 [-> Hrep2].
+    destruct (find_fun n s1 y) as [ry s2]. apply spec_ret. auto.
+  Qed.
+
+  Lemma run_sim_rec ops : forall s m, rep m s -> Closed n s -> Forall (op_ok n) ops ->
+    spec (E := exceptE Err) (run_ST_rec arr ops) m (fun _ bs => bs = run_fun n s ops).
+  Proof.
+    induction ops as [|[x y | x y] ops IH]; intros s m Hrep Hs Hok; cbn [run_ST_rec run_fun].
+    - apply spec_ret. reflexivity.
+    - apply Forall_cons_iff in Hok as [[Hx Hy] Hok'].
+      apply spec_bind. eapply spec_weaken; [| apply union_sim_rec; eassumption ].
+      intros m' u Hrep'. apply IH; auto. apply union_fun_closed; assumption.
+    - apply Forall_cons_iff in Hok as [[Hx Hy] Hok'].
+      apply spec_bind. eapply spec_weaken; [| apply same_sim_rec; eassumption ].
+      intros m' b [-> Hrep'].
+      pose proof (same_fun_closed n s x y Hs Hx Hy) as Hs'.
+      destruct (same_fun n s x y) as [b s']. cbn in *.
+      apply spec_bind. eapply spec_weaken; [| apply IH; eassumption ].
+      intros m'' bs ->. apply spec_ret. reflexivity.
+  Qed.
   
 
 End Simulation.
@@ -541,3 +613,4 @@ Example union_find_small :
   union_find_fun 5 ops = [true; false; true; false]
   /\ burn 200 (ST.run (fun R => union_find_ST_rec (R := R) 5 ops)) = Ret [true; false; true; false].
 Proof. split; lazy; reflexivity. Qed.
+
