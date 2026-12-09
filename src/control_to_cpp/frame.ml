@@ -869,6 +869,10 @@ type enter_rewrite_ctx = {
           declaration or a structured binding names.  A frame saving the
           first copies what it names; moving the second would empty what a
           reference still reads. *)
+  borrows : (Id.t * Id.t list) list;
+      (** Each reference among [aliased] with the locals it was bound into:
+          [l1] of [const auto &[x, l1] = std::get<Cons>(_sv.v())] with
+          [_sv], [_sv] of [auto &&_sv = p.second] with [p]. *)
 }
 
 (** [aliased] with [ids] among them. *)
@@ -892,6 +896,51 @@ let aliased_after aliased = function
     Id.Set.remove id aliased
   | Structured_binding (_, ids, e) -> with_aliased aliased (ids @ free_vars_expr e)
   | _ -> aliased
+
+(** The locals a reference bound to [e] may point into: the root of a place
+    -- a field, a member, what a pointer points at, a variant's alternative,
+    a mapping's view of its arguments -- and none of a call, whose result
+    is a value of its own, kept alive by the reference. *)
+let rec place_roots (e : expr) : Id.t list =
+  match e with
+  | Local x -> [x]
+  | Dereference e | Move e | Member (e, _) | Project (e, _, _) | Access (_, e, _) | Access_call (_, e, _, _)
+  | Index (e, _) | Variant_get (_, Some e) | Variant_get_if (_, e) | Mapped_operation (_, e) ->
+    place_roots e
+  | Projection {record; _} -> place_roots record
+  | Call (_, Variant_get (_, None), args)
+  | Foreign (_, {values = args; _})
+  | Call (_, Entity (_, _, Some {inline = Some _; _}), args) ->
+    List.concat_map place_roots args
+  (* A member function of a place may return a reference into it: [p.v()]. *)
+  | Call (_, ((Access _ | Access_call _ | Member _ | Project _ | Projection _) as f), _) -> place_roots f
+  | Call (_, Entity (r, _, _), args) when Base.Table.is_any_custom r ->
+    (* A mapping's text, instantiated or not, may be a view of what it is
+       applied to: [snd p] is [p.second]. *)
+    List.concat_map place_roots args
+  | Call _ | Named_call _ | Method_call _ -> []
+  | e -> free_vars_expr e
+
+(** [borrows] once [stmt] has run ({!enter_rewrite_ctx.borrows}). *)
+let borrows_after borrows = function
+  | Bind_variable (id, Declare (ty, _), e) when is_borrowed ty ->
+    (id, place_roots e) :: borrows
+  | Structured_binding (_, ids, e) ->
+    let from = place_roots e in
+    List.map (fun id -> (id, from)) ids @ borrows
+  | _ -> borrows
+
+(** The locals the locals [ids] read borrow from, through one reference or
+    more ({!enter_rewrite_ctx.borrows}). *)
+let borrowed_from borrows ids =
+  let rec go seen = function
+    | [] -> seen
+    | id :: rest ->
+      let from = List.concat_map snd (List.filter (fun (r, _) -> Id.equal r id) borrows) in
+      let fresh = List.filter (fun x -> not (Id.Set.mem x seen)) from in
+      go (List.fold_left (fun s x -> Id.Set.add x s) seen fresh) (fresh @ rest)
+  in
+  go Id.Set.empty ids
 
 (** The entry point a call site targets. *)
 let entry_of ctx cs = List.nth ctx.entries cs.entry
@@ -1165,6 +1214,14 @@ let rec rewrite_enter_lambda_return ctx stmt =
                   { ctx with env = lenv;
                     binders = List.map (fun (p : custom_param) -> (p.name, p.binder)) ps @ ctx.binders;
                                                branch_ctx = br_ctx;
+                                               borrows =
+                                                 List.map
+                                                   (fun (p : custom_param) -> (p.name, place_roots scrut))
+                                                   (List.filteri
+                                                      (fun j _ ->
+                                                        not (Cpp_ir.Foreign_template.declared_by_value m.template i j))
+                                                      ps)
+                                                 @ ctx.borrows;
                                                aliased =
                                                  with_aliased ctx.aliased
                                                    (free_vars_expr scrut
@@ -1204,9 +1261,16 @@ let rec rewrite_enter_lambda_return ctx stmt =
           (free_vars_expr scrut.expr
           @ Option.List.cons br.var (List.map (fun (fb : field_binding) -> fb.name) br.field_bindings))
       in
+      let branch_borrows =
+        List.map
+          (fun id -> (id, place_roots scrut.expr))
+          (Option.List.cons br.var (List.map (fun (fb : field_binding) -> fb.name) br.field_bindings))
+        @ ctx.borrows
+      in
       let rw = rewrite_enter_stmts { ctx with env = branch_env;
                                               binders = branch_binders;
                                               branch_ctx = br_ctx;
+                                              borrows = branch_borrows;
                                               aliased = branch_aliased } in
       { br with body = rw br.body }
     in
@@ -1409,6 +1473,9 @@ and rewrite_enter_stmts ctx stmts =
                   | Declare (_, b) | Declare_deduced (_, b) -> (id, b) :: ctx.binders
                   | Existing -> ctx.binders
                   | Declare_static _ -> (id, None) :: ctx.binders);
+               borrows =
+                 List.fold_left borrows_after ctx.borrows
+                   (bindings @ remat_stmts @ [Bind_variable (id, handler_ty, Local id_result)]);
                aliased =
                  List.fold_left aliased_after ctx.aliased
                    (bindings @ remat_stmts @ [Bind_variable (id, handler_ty, Local id_result)]) }
@@ -1470,18 +1537,18 @@ and rewrite_enter_stmts ctx stmts =
           && match List.assoc_opt cid env with Some ty -> movable ty | None -> false
         in
         (* The call is pushed after the frame, to run first, but built after
-           it too: a local something the call reads borrows from -- [p] of
-           [const auto &[x, l1] = p.second], the call reading [l1] -- is
-           copied into the frame, not moved, or the call would read a
-           moved-from value. *)
-        let call_reads_alias = List.exists (fun v -> Id.Set.mem v ctx.aliased) (free_vars_expr enter) in
+           it too: a local that something the call reads borrows from -- [p]
+           of [auto &&_sv = p.second; const auto &[x, l1] = ...(_sv)], the
+           call reading [l1] -- is copied into the frame, not moved, or the
+           call would read a moved-from value. *)
+        let lent = borrowed_from ctx.borrows (free_vars_expr enter) in
         List.map2
           (fun cid pointer ->
             let planned =
               (not pointer)
               && (match List.assoc_opt cid env with Some ty -> movable ty | None -> false)
               && moved_by_plan cid
-              && not (call_reads_alias && Id.Set.mem cid ctx.aliased)
+              && not (Id.Set.mem cid lent && Id.Set.mem cid ctx.aliased)
             in
             (* Under [CRANE_CHECK_IR], the plan moves at least what the
                C++ reading -- a local declared by value, not aliased, that
@@ -1613,6 +1680,7 @@ and rewrite_enter_stmts ctx stmts =
           bound = bound_after ctx.bound stmt;
           env = updated_env;
           binders = declared_binders ctx.binders stmt;
+          borrows = borrows_after ctx.borrows stmt;
           aliased = aliased_after ctx.aliased stmt }
         rest
 
@@ -2524,6 +2592,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
                points_into = points_into;
                entering = Option.bind loop
                  (fun l -> Option.map Control_ir.Term.continues ((Core_to_control.Lower_control.loop (Unit_plan.Context.control unit)) l));
+               borrows = [];
                aliased = aliased_params ~pointer_safe:pointer_safe_varying own_entry }
   in
   (* The body is a sequence like any other: a recursive call bound at its top
