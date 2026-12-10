@@ -5,16 +5,35 @@
 type extracted = Core.Phase.extracted * [`Extracted]
 type frozen = Core.Phase.frozen * [`Frozen]
 
-type normalizing = { structure : Core.Program.t; splices : Splices.t }
+type type_index = Core.Type.t Core.Ref.Can.Map.t
 
-type 'phase program = Program : { structure : 'g Core.Program.at } -> ('g * _) program
+type normalizing = {
+  structure : Core.Program.t;
+  splices : Splices.t;
+  types : type_index;
+  opens : Base.Core_util.Supply.t;
+}
 
-let extracted structure = Program { structure }
+(* What a program carries at its phase: nothing as extracted; frozen, the
+   index of the types its globals are registered at, frozen with it, and
+   the supply its open annotations go on being drawn from. *)
+type _ facts =
+  | No_facts : [`Extracted] facts
+  | Frozen_facts : { types : type_index; opens : Base.Core_util.Supply.t } -> [`Frozen] facts
+
+type 'phase program = Program : { structure : 'g Core.Program.at; facts : 't facts } -> ('g * 't) program
+
+let extracted structure = Program { structure; facts = No_facts }
 let structure (type g t) (Program p : (g * t) program) : g Core.Program.at = p.structure
+let types (Program {facts = Frozen_facts f; _} : frozen program) = f.types
+let open_supply (Program {facts = Frozen_facts f; _} : frozen program) = f.opens
+
+let normalizing (Program {structure; facts = Frozen_facts f} : frozen program) =
+  {structure; splices = Splices.empty; types = f.types; opens = f.opens}
 
 let partition (type g t) keep (Program p : (g * t) program) : (g * t) program * (g * t) program =
   let kept, rest = List.partition (fun (mp, _) -> keep mp) p.structure in
-  (Program { structure = kept }, Program { structure = rest })
+  (Program { p with structure = kept }, Program { p with structure = rest })
 
 let partition_items (type g t) keep (Program p : (g * t) program) : (g * t) program * (g * t) program =
   let split (mp, sel) =
@@ -22,10 +41,10 @@ let partition_items (type g t) keep (Program p : (g * t) program) : (g * t) prog
     ((if kept = [] then [] else [(mp, kept)]), if rest = [] then [] else [(mp, rest)])
   in
   let kept, rest = List.split (List.map split p.structure) in
-  (Program { structure = List.concat kept }, Program { structure = List.concat rest })
+  (Program { p with structure = List.concat kept }, Program { p with structure = List.concat rest })
 
 let modules (type g t) (Program p : (g * t) program) : (Names.ModPath.t * (g * t) program) list =
-  List.map (fun ((mp, _) as m) -> (mp, Program { structure = [m] })) p.structure
+  List.map (fun ((mp, _) as m) -> (mp, Program { p with structure = [m] })) p.structure
 
 (** [iter_types f p] calls [f] on every type annotation of the structure:
     declared types, the types bodies annotate, constructor argument types and
@@ -107,8 +126,10 @@ let zonk (Program p : extracted program) : frozen program =
     | Core.Signature.Declaration.Value {entity = r; body = b; type_ = t} ->
       Core.Signature.Declaration.Value {entity = r; body = body b; type_ = ty t}
   in
-  Base.Table.freeze_types ty;
-  Program { structure = Core.Retype.program ~spec ~with_type:ty decl p.structure }
+  let types = Base.Table.freeze_types ty in
+  Program
+    { structure = Core.Retype.program ~spec ~with_type:ty decl p.structure;
+      facts = Frozen_facts {types; opens = Base.Core_util.current_supply ()} }
 
 (** No reference is declared twice. *)
 let check_declared_once (Program p : frozen program) =

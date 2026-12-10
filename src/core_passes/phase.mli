@@ -34,10 +34,21 @@ type frozen = Core.Phase.frozen * [`Frozen]
     and a tag naming the phase. *)
 type 'phase program
 
+(** The types the globals of a frozen program are registered at, frozen
+    with it by the one freezer that froze its annotations. *)
+type type_index = Core.Type.t Core.Ref.Can.Map.t
+
 (** A program being normalized ({!Core_plan.Normal_form}): its structure,
     and what splicing decided about the partners of its loopified functions
     so far ({!Splices}). *)
-type normalizing = { structure : Core.Program.t; splices : Splices.t }
+type normalizing = {
+  structure : Core.Program.t;
+  splices : Splices.t;
+  types : type_index;  (** the frozen program's ({!types}) *)
+  opens : Base.Core_util.Supply.t;
+      (** the supply the open annotations normalization mints are drawn
+          from ({!open_supply}) *)
+}
 
 (** The immediate result of extraction. *)
 val extracted : Core.Program.extracted -> extracted program
@@ -63,6 +74,19 @@ val freeze : extracted program -> frozen program
     replay leaves the metavariable supply as it found it.  An anomaly names
     the broken invariant. *)
 val check_normal_form : replay:(normalizing -> normalizing) -> normalizing -> unit
+
+(** The frozen types of the frozen program's globals: the index froze with
+    the program ({!freeze}), so the two cross into the backend together. *)
+val types : frozen program -> type_index
+
+(** The supply the open annotations minted after the program was frozen
+    are drawn from: the one its extraction ended with, which numbered its
+    metavariables. *)
+val open_supply : frozen program -> Base.Core_util.Supply.t
+
+(** [p], as normalization starts it: nothing spliced yet, with its types
+    and its supply. *)
+val normalizing : frozen program -> normalizing
 
 (** The structure, at the grammar phase the program's phase holds. *)
 val structure : ('g * _) program -> 'g Core.Program.at

@@ -41,6 +41,7 @@ type group = {
   fresh : unit -> Core.Binder_name.t;
   effects : Effects.t;
   splices : Core_passes.Splices.t;
+  opens : Base.Core_util.Supply.t;  (** what the open annotations it mints are drawn from *)
 }
 
 (* A supply of the declaration's temporaries, numbered from 1, so no two of
@@ -82,7 +83,7 @@ let group_call cx group ~depth e =
       (* What it yields, or, where the fixpoint's type does not say, an open
          annotation of the temporary's own: the program is frozen. *)
       Some
-        (Option.default (Base.Core_util.new_open ())
+        (Option.default (Base.Core_util.Supply.fresh_open group.opens)
            (Base.Type_util.core_codomain_after (List.length value_args) l.type_))
     | _ -> None )
   | _ -> None
@@ -121,11 +122,11 @@ let held group ~reading e ty =
   if not boxed_only then Some ty
   else
     match reading with
-    | Stored -> Some (Base.Core_util.new_open ())
+    | Stored -> Some (Base.Core_util.Supply.fresh_open group.opens)
     | Coerced into -> (
       match Base.Core_util.type_simpl into with
       | Core.Type.Variable _ | Core.Type.Variable_app _ -> None
-      | _ -> Some (Base.Core_util.new_open ()) )
+      | _ -> Some (Base.Core_util.Supply.fresh_open group.opens) )
     | Passed -> None
 
 (* Whether [e], at binder depth [depth], calls one of [group]'s functions
@@ -282,7 +283,7 @@ let rec scope cx ~group ~depth ?expected e =
            call into it. *)
         let value_args = List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args in
         take e'
-          (Option.default (Base.Core_util.new_open ())
+          (Option.default (Base.Core_util.Supply.fresh_open group.opens)
              (Base.Type_util.core_codomain_after (List.length value_args) (Core.Recursion.Group.selected_member g).type_))
       | _ -> e' )
     | Core.Expr.Construct {result_type = ty;
@@ -447,15 +448,16 @@ let loopified ~methods r =
 (* The body [b] of a declaration of type [ty], normalized against the
    top-level functions [globals] it recurses through, in a program of effect
    operations [effects] whose partners splicing decided [splices]. *)
-let body cx ~effects ~splices ~globals ty b =
-  scope cx ~group:{globals;
+let body cx ~opens ~effects ~splices ~globals ty b =
+  scope cx ~group:{opens;
+                globals;
                 own_tvars = Base.Core_util.type_maxvar ty;
                 locals = [];
                 fresh = temporaries ();
                 effects;
                 splices} ~depth:0 ~expected:ty b
 
-let decl cx ~effects ~splices ~methods = function
+let decl cx ~opens ~effects ~splices ~methods = function
   | Core.Decl.Recursive_group fds when Core.Nonempty.exists (fun (fd : Core.Recursion.Definition.t) ->
     loopified ~methods fd.entity) fds ->
     (* A group is normalized whole: loopification inlines one member's
@@ -464,11 +466,11 @@ let decl cx ~effects ~splices ~methods = function
     Core.Decl.Recursive_group
       (Core.Nonempty.map
          (fun (fd : Core.Recursion.Definition.t) ->
-           {fd with Core.Recursion.Definition.body = body cx ~effects ~splices ~globals fd.type_ fd.body} )
+           {fd with Core.Recursion.Definition.body = body cx ~opens ~effects ~splices ~globals fd.type_ fd.body} )
          fds)
   | Core.Decl.Value {entity = r; body = b; type_ = ty} when loopified ~methods r ->
     (* No recursion of its own, but a local fixpoint in it is loopified. *)
-    Core.Decl.Value {entity = r; body = body cx ~effects ~splices ~globals:[] ty b; type_ = ty}
+    Core.Decl.Value {entity = r; body = body cx ~opens ~effects ~splices ~globals:[] ty b; type_ = ty}
   | d -> d
 
 (* The names the last [n] parameters of the global [body] applies have in
@@ -590,7 +592,7 @@ type prefix_work = {params : int; ty : Core.Type.t; body : Core.Expr.t}
 
 let max_inlined_prefix = 60
 
-let prefix_work_candidates struc =
+let prefix_work_candidates ~types struc =
   let defs = ref [] in
   let rec elems l =
     List.iter
@@ -610,9 +612,9 @@ let prefix_work_candidates struc =
   in
   List.iter (fun (_, l) -> elems l) struc;
   let value_arity g =
-    match Base.Table.find_type g with
-    | ty -> List.length (Base.Type_util.core_value_domains (Base.Core_util.type_simpl ty))
-    | exception Not_found -> max_int
+    match Core.Ref.Can.Map.find_opt g types with
+    | Some ty -> List.length (Base.Type_util.core_value_domains (Base.Core_util.type_simpl ty))
+    | None -> max_int
   in
   let written_args args = List.length (List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args) in
   (* [known] are the candidates found so far: a call that stops where one
@@ -737,8 +739,8 @@ and declined cands e =
     Core.Expr.Apply {callee = Core.Expr.Global use; arguments = List.map (inline_prefix_work cands) args}
   | _ -> Base.Core_util.ast_map (inline_prefix_work cands) e
 
-let eta_expand struc =
-  let cands = prefix_work_candidates struc in
+let eta_expand ~types struc =
+  let cands = prefix_work_candidates ~types struc in
   let struc =
     if Core.Ref.User.Map.is_empty cands then struc
     else
@@ -793,6 +795,7 @@ let structure cx (program : Core_passes.Phase.normalizing) : Core_passes.Phase.n
       ~inlines:(fun r -> Method_registry.is_registered_method methods r = None)
       program
   in
-  {structure = Core_passes.Modutil.map_struct_decls
-    (decl cx ~effects:(Effects.analyze struc) ~splices ~methods:(methods_of cx struc)) struc;
+  {program with
+   structure = Core_passes.Modutil.map_struct_decls
+    (decl cx ~opens:program.opens ~effects:(Effects.analyze struc) ~splices ~methods:(methods_of cx struc)) struc;
    splices}

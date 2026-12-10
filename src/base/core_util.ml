@@ -134,67 +134,83 @@ let is_tmp = function
 
 (** {1 Operations upon Core types (with meta)} *)
 
-let meta_count = ref 0
-
-(** Metavariables standing for an application whose head is itself an
-    unresolved metavariable, keyed by that head and the arguments.  See
-    {!apply_core_type}. *)
-let pending_applications : (Core.Extracted.Meta.t * Core.Type.extracted list * Core.Type.extracted) list ref = ref []
-
 (** An open annotation standing for an application whose head is an open
     annotation, keyed by the head's id and the arguments, which may be of
     either phase. *)
 type pending_open = Pending_open : int * 'p Core.Type.at list * Core.Open.t -> pending_open
 
-(** The {!pending_open} applications made so far. *)
-let pending_opens : pending_open list ref = ref []
+(** What reconstructing a definition's types draws on, in one value: the
+    numbers of the metavariables it makes, the metavariables standing for
+    applications whose head is itself unresolved (see {!apply_core_type}),
+    and their open counterparts, and the variables of the type
+    abstractions ({!Core.Expr.Type_lambda}) reconstruction is under,
+    innermost first -- those a metavariable made now may be solved to read
+    ({!Core.Type.Skolem}).  A definition's extraction starts a fresh one
+    ({!reset_meta_count}); freezing hands the one it ends with to the
+    passes after it, whose open annotations it goes on numbering. *)
+module Supply = struct
+  type t = {
+    mutable count : int;
+    mutable pending_applications : (Core.Extracted.Meta.t * Core.Type.extracted list * Core.Type.extracted) list;
+    mutable pending_opens : pending_open list;
+    mutable skolem_scope : Id.t list;
+  }
 
-let reset_meta_count () =
-  meta_count := 0;
-  pending_applications := [];
-  pending_opens := []
+  let create () = {count = 0; pending_applications = []; pending_opens = []; skolem_scope = []}
+
+  (* The supply reconstruction draws on now. *)
+  let current = ref (create ())
+
+  let next s =
+    s.count <- s.count + 1;
+    s.count
+
+  (** A fresh open annotation drawn from [s]. *)
+  let fresh_open s = Core.Type.Open (Core.Open.fresh (next s))
+end
+
+let reset_meta_count () = Supply.current := Supply.create ()
+
+let current_supply () = !Supply.current
 
 let preserving_meta_supply f =
-  let count = !meta_count and pending = !pending_applications and opens = !pending_opens in
+  let s = !Supply.current in
+  let count = s.count and pending = s.pending_applications and opens = s.pending_opens in
   Fun.protect
     ~finally:(fun () ->
-      meta_count := count;
-      pending_applications := pending;
-      pending_opens := opens )
+      s.count <- count;
+      s.pending_applications <- pending;
+      s.pending_opens <- opens )
     f
 
-(** The variables of the type abstractions ({!Core.Expr.Type_lambda})
-    reconstruction is under, innermost first: those a metavariable made now
-    may be solved to read ({!Core.Type.Skolem}). *)
-let skolem_scope : Id.t list ref = ref []
-
 (** [under_skolem x f] runs [f] in the body of a type abstraction whose
-    variable is [x] ({!skolem_scope}). *)
+    variable is [x]. *)
 let under_skolem x f =
-  let saved = !skolem_scope in
-  skolem_scope := x :: saved;
-  Fun.protect ~finally:(fun () -> skolem_scope := saved) f
+  let s = !Supply.current in
+  let saved = s.skolem_scope in
+  s.skolem_scope <- x :: saved;
+  Fun.protect ~finally:(fun () -> s.skolem_scope <- saved) f
 
-(** Creates a fresh type metavariable for unification, scoped at
-    {!skolem_scope}.  Once the program is frozen nothing can solve one, so
-    what is made instead is the open annotation an unsolved metavariable
-    becomes ({!Core.Type.Open}). *)
+(** Creates a fresh type metavariable for unification, scoped at the
+    supply's skolem scope.  Once the program is frozen nothing can solve
+    one, so what is made instead is the open annotation an unsolved
+    metavariable becomes ({!Core.Type.Open}). *)
 let new_meta _ : Core.Type.extracted =
-  incr meta_count;
-  if Core.Extracted.Meta.is_frozen () then Core.Type.Open (Core.Open.fresh !meta_count)
-  else Core.Type.Meta (Core.Extracted.Meta.fresh ~scope:!skolem_scope !meta_count)
+  let s = !Supply.current in
+  let n = Supply.next s in
+  if Core.Extracted.Meta.is_frozen () then Core.Type.Open (Core.Open.fresh n)
+  else Core.Type.Meta (Core.Extracted.Meta.fresh ~scope:s.skolem_scope n)
 
 (** A fresh open annotation, which a type of any phase may hold: what
     {!new_meta} makes once the program is frozen. *)
-let new_open () =
-  incr meta_count;
-  Core.Type.Open (Core.Open.fresh !meta_count)
+let new_open () = Supply.fresh_open !Supply.current
 
 (** {!new_meta} at the phase of the cell [m], which is extracted. *)
 let new_meta_like (m : 'p Core.Extracted.Meta.cell) : 'p Core.Type.at =
-  incr meta_count;
-  if Core.Extracted.Meta.is_frozen () then Core.Type.Open (Core.Open.fresh !meta_count)
-  else Core.Type.Meta (Core.Extracted.Meta.fresh_like m ~scope:!skolem_scope !meta_count)
+  let s = !Supply.current in
+  let n = Supply.next s in
+  if Core.Extracted.Meta.is_frozen () then Core.Type.Open (Core.Open.fresh n)
+  else Core.Type.Meta (Core.Extracted.Meta.fresh_like m ~scope:s.skolem_scope n)
 
 (** Structural equality on Core types, of any two phases. *)
 let rec eq_core_type : 'p 'q. 'p Core.Type.at -> 'q Core.Type.at -> bool =
@@ -356,12 +372,13 @@ let pending_application (head : Core.Extracted.Meta.t) args =
   match
     List.find_opt
       (fun ((h : Core.Extracted.Meta.t), a, _) -> Int.equal head.id h.id && List.equal eq_core_type a args)
-      !pending_applications
+      !Supply.current.pending_applications
   with
   | Some (_, _, u) -> u
   | None ->
     let u = new_meta () in
-    pending_applications := (head, args, u) :: !pending_applications;
+    let s = !Supply.current in
+    s.pending_applications <- (head, args, u) :: s.pending_applications;
     u
 
 (** {!pending_application} for the open annotation [id] as the head: an
@@ -372,13 +389,13 @@ let pending_open_application id args =
       (fun (Pending_open (id', a, o)) ->
         if Int.equal id id' && List.length a = List.length args && List.for_all2 eq_core_type a args then Some o
         else None )
-      !pending_opens
+      !Supply.current.pending_opens
   with
   | Some o -> Core.Type.Open o
   | None ->
-    incr meta_count;
-    let o = Core.Open.fresh !meta_count in
-    pending_opens := Pending_open (id, args, o) :: !pending_opens;
+    let s = !Supply.current in
+    let o = Core.Open.fresh (Supply.next s) in
+    s.pending_opens <- Pending_open (id, args, o) :: s.pending_opens;
     Core.Type.Open o
 
 (** Apply a type to [args], contracting the application when the head is
@@ -734,7 +751,7 @@ and discharge_pending_applications () =
         | Some head -> ( try mgu (Core.Type.Meta h, head) with Impossible -> () )
         | None -> () )
       | _ -> () )
-    !pending_applications
+    !Supply.current.pending_applications
 
 (* The head [M] of the pending application [M args] unified with the type
    constructor application [G ts], where the arguments name a quantified

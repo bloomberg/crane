@@ -397,7 +397,8 @@ let inspect_type id {read} =
 let add_frozen_type id ty = glob_tys := Core.Ref.Can.Map.add id (Frozen_type ty) !glob_tys
 
 let freeze_types f =
-  glob_tys := Core.Ref.Can.Map.map (function Extracted_type t -> Frozen_type (f t) | r -> r) !glob_tys
+  glob_tys := Core.Ref.Can.Map.map (function Extracted_type t -> Frozen_type (f t) | r -> r) !glob_tys;
+  Core.Ref.Can.Map.filter_map (fun _ -> function Frozen_type t -> Some t | Extracted_type _ -> None) !glob_tys
 
 (* The custom extraction mappings, by global; declared here, ahead of their
    commands, because whether a class is kept depends on them.  A mapping is

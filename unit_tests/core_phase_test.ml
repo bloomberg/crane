@@ -123,7 +123,7 @@ let () =
       (Core.Expr.Lambda {parameter = Core.Binder_name.Anonymous; parameter_type = nat; body = Core.Expr.fresh_rel 1})
         (Core.Type.Arrow {parameter = nat; result = nat})] in
   let start () : Core_passes.Phase.normalizing =
-    {structure = Core_passes.Phase.structure (frozen fine); splices = Core_passes.Splices.empty} in
+    Core_passes.Phase.normalizing (frozen fine) in
   let failure replay p =
     match Core_passes.Phase.check_normal_form ~replay p with
     | () -> None

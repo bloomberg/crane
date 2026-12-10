@@ -1228,8 +1228,9 @@ val add_frozen_type : GlobRef.t -> Core.Type.t -> unit
 
 (** [freeze_types f] freezes every type registered since the last call with
     [f], which {!Core_passes.Phase.freeze} gives: from then on {!find_type}
-    answers it. *)
-val freeze_types : (Core.Type.extracted -> Core.Type.t) -> unit
+    answers it.  The index of every frozen type, which the frozen program
+    carries ({!Core_passes.Phase.types}). *)
+val freeze_types : (Core.Type.extracted -> Core.Type.t) -> Core.Type.t Core.Ref.Can.Map.t
 
 (** [add_type r ty] records [ty] as the type registered for [r], in the
     current session only: the cache {!register_glob_def} fills, without the

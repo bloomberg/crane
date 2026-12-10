@@ -6,7 +6,8 @@ type t = Core_passes.Phase.normalizing
 let passes lowering : Core_passes.Phase.normalizing Base.Pipeline_trace.pass list =
   let rewriting f (p : Core_passes.Phase.normalizing) = {p with structure = f p.structure} in
   Base.Pipeline_trace.
-    [ pass "eta_expand" (rewriting Normalize.eta_expand);
+    [ pass "eta_expand" (fun (p : Core_passes.Phase.normalizing) ->
+          {p with structure = Normalize.eta_expand ~types:p.types p.structure});
       pass "let_lambdas" (rewriting Normalize.let_lambdas);
       pass "spines" (rewriting Core_passes.Spines.structure);
       pass "normalize" (Normalize.structure lowering);
@@ -23,7 +24,7 @@ let pass_names =
 
 let normalize lowering frozen =
   let schedule = Base.Pipeline_trace.run ~stage:"normalize" (passes lowering) in
-  let p = schedule { structure = Core_passes.Phase.structure frozen; splices = Core_passes.Splices.empty } in
+  let p = schedule (Core_passes.Phase.normalizing frozen) in
   if Sys.getenv_opt "CRANE_CHECK_IR" <> None then Core_passes.Phase.check_normal_form ~replay:schedule p;
   p
 

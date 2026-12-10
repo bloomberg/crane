@@ -50,8 +50,25 @@ val core_tvars : 'p Core.Type.at -> IntSet.t
 
 (** {2 Utility functions over Core types with meta} *)
 
-(** Reset the meta variable counter. *)
+(** What reconstructing a definition's types draws on: the numbers of the
+    metavariables and open annotations it makes, the applications whose
+    head is unresolved that it stands for by one of its own, and the type
+    abstractions it is under ({!under_skolem}).  A definition's extraction
+    starts a fresh one ({!reset_meta_count}); freezing hands the one it ends
+    with to the passes after it ({!Core_passes.Phase.open_supply}), which
+    draw the open annotations they mint from it explicitly. *)
+module Supply : sig
+  type t
+
+  (** A fresh open annotation drawn from the supply. *)
+  val fresh_open : t -> 'p Core.Type.at
+end
+
+(** Start a fresh supply, for the definition about to be extracted. *)
 val reset_meta_count : unit -> unit
+
+(** The supply reconstruction draws on now. *)
+val current_supply : unit -> Supply.t
 
 (** [preserving_meta_supply f] is [f ()], with the metavariable counter and
     the pending applications put back as they were: open annotations are

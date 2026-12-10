@@ -1532,8 +1532,8 @@ let splice_member ~suspension ~inlines ~defs ~members (fd : Core.Recursion.Defin
     Some ([], None, fd.body)
   | spliced -> spliced
 
-let splice_partners ~suspension ~loopified ~inlines ({structure = struc;
-                                          splices} : Core_passes.Phase.normalizing) : Core_passes.Phase.normalizing =
+let splice_partners ~suspension ~loopified ~inlines (({structure = struc; splices; _} as program) :
+    Core_passes.Phase.normalizing) : Core_passes.Phase.normalizing =
   let groups = Recursive_groups.analyze struc in
   let originals = ref Core.Ref.User.Map.empty in
   Core_passes.Modutil.struct_iter
@@ -1579,7 +1579,8 @@ let splice_partners ~suspension ~loopified ~inlines ({structure = struc;
     | Some (_, Some body) -> {fd with Core.Recursion.Definition.body = body}
     | Some (_, None) | None -> fd
   in
-  { structure =
+  { program with
+    structure =
       Core_passes.Modutil.map_struct_decls
         (function
           | Core.Decl.Recursive_group fds -> Core.Decl.Recursive_group (Core.Nonempty.map splice fds)

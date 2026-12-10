@@ -38,8 +38,10 @@ type lowering = {
     compose id fs] -- is replaced by the definition's body at the arguments
     written, so the computation is made once where the application stands,
     as in Rocq, and not again at every application of the closure the
-    eta-expanded definition would have been wrapped in. *)
-val eta_expand : Core.Program.t -> Core.Program.t
+    eta-expanded definition would have been wrapped in.  How many value
+    parameters a callee takes is read off [types], the frozen program's
+    index ({!Core_passes.Phase.types}). *)
+val eta_expand : types:Core_passes.Phase.type_index -> Core.Program.t -> Core.Program.t
 
 (** [let_lambdas s] puts every let-bound lambda in [s]'s definitions as it is
     generated ({!Elaborate.generated_definition}): an alias of a

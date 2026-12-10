@@ -919,8 +919,13 @@ Ordinary constant extraction now owns a reconstruction session. The session hold
 own binder count and the fills deferred for open constructor type parameters, and term extraction
 receives it as an explicit argument. The constant solves its session's fills when its body is
 extracted. A value extracted inside a type and a term shown by proof display each get a session
-of their own, so no global list of fills remains. Meta creation, pending applications and the skolem
-scope still live in `Base.Core_util`. [Constant extraction](../src/rocq_to_core/extraction.ml)
+of their own, so no global list of fills remains. The metavariable counter, the pending
+applications and the skolem scope are now one `Base.Core_util.Supply` value, which each
+definition's extraction starts fresh. Freezing returns the frozen type index together with the
+program, both frozen by one freezer, and hands the program the supply its extraction ended with.
+Normalization reads callee types from that index and draws its open annotations from that supply
+explicitly. Other backend readers still use the table and the current supply.
+[Constant extraction](../src/rocq_to_core/extraction.ml) · [Phase API](../src/core_passes/phase.mli)
 
 An ordinary constant's body is extracted under one binder layout. `body_layout` pairs each
 lambda the body binds with its Core arrow, its signature entry and the declaration schema's binder
