@@ -21,7 +21,7 @@ let dfun r body : Cpp_ir.Lowered.Decl.t =
       shape = Definition ([], body);
       binders = [];
       modes = [];
-      loop = None;
+      control = Control_ir.Outcome.Generated;
       after_declaration = false }
 
 let check name cond =

@@ -166,8 +166,11 @@ val local_loop :
     of the inductive [r] of variables [vars], with each method made of a
     function the recursion plan lowers to a loop -- a tail loop, one tail
     modulo cons, or a machine with a stack -- and Loopify would loopify,
-    lowered to that loop, recording it ({!Cpp_ir.Field.Method}),
-    as Loopify lowers a method: its receiver the loop's first variable.
+    lowered to that loop, as Loopify lowers a method: its receiver the
+    loop's first variable.  Each method made of a function carries what
+    came of it ({!Cpp_ir.Field.Method}'s [control]): lowered, kept where the
+    configuration loopifies none of it, declined with a reason, or a
+    committed loop that could not be built, which {!check_lowered} reports.
     [merged] says whether the struct is merged into its module's, whose
     members Loopify loopifies only where it loopifies everything. *)
 val lower_struct_methods :

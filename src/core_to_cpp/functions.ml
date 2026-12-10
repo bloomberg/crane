@@ -1590,7 +1590,7 @@ let gen_dfun cx ~minted n b cty ty temps =
         shape = Definition (List.rev scope.ids, finish_fn_body cx scope.cod (guarded (sigma_asserts @ body)));
         binders = parameter_binders cx env scope.ids;
         modes = scope.modes;
-        loop = None;
+        control = Control_ir.Outcome.Generated;
         after_declaration = false }
   in
   let inner =
@@ -1827,7 +1827,7 @@ let thunk n ret body : Cpp_ir.Lowered.Decl.t =
       shape = Definition ([], [Return (Some body)]);
       binders = [];
       modes = [];
-      loop = None;
+      control = Control_ir.Outcome.Generated;
       after_declaration = false }
 
 (** The initialiser of a baked constant ([Crane Bake]): the extraction
@@ -2062,7 +2062,7 @@ let gen_spec__inner cx n b ty =
             shape = Definition ([], []);
             binders = [];
             modes = [];
-            loop = None;
+            control = Control_ir.Outcome.Generated;
             after_declaration = false }
       in
       (templated inner, empty_env ())

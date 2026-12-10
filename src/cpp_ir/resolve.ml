@@ -334,7 +334,7 @@ let method_ (m : l Method.t) : r Method.t =
     binders = m.binders;
     modes = m.modes;
     receiver_binder = m.receiver_binder;
-    loop = m.loop }
+    control = m.control }
 
 (** [out_of_line o] is the out-of-line member [o] at the resolved phase. *)
 let out_of_line : l Out_of_line.t -> r Out_of_line.t = function
@@ -392,7 +392,7 @@ let function_ (f : l Function.t) : r Function.t =
       | Declaration ps -> Declaration (list (fun (x, t) -> (x, type_ t)) ps) );
     binders = f.binders;
     modes = f.modes;
-    loop = f.loop;
+    control = f.control;
     after_declaration = f.after_declaration }
 
 (** [decl d] is [d] at the resolved phase; raises {!Owed} also at a callable

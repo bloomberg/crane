@@ -1260,9 +1260,10 @@ and Method : sig
         (** how each parameter is passed, by the parameter's name *)
     receiver_binder : Core.Binder.t option;
         (** the Core binder the receiver stands for, where there is one *)
-    loop : Control_ir.Loop.t option;
-        (** the ControlIR loop the body already is, where it was lowered
-            from there; no later pass lowers its control *)
+    control : Control_ir.Outcome.t;
+        (** what control lowering made of the method: the ControlIR loop
+            the body already is, where it was lowered from there (no later
+            pass lowers its control), or why it is left as generated *)
   }
 end =
   Method
@@ -1412,9 +1413,10 @@ and Function : sig
     modes : (Id.t * Param_mode.t) list;
         (** how each parameter of a definition is passed, by the
             parameter's name *)
-    loop : Control_ir.Loop.t option;
-        (** the ControlIR loop the body already is, where it was lowered
-            from there; no later pass lowers its control *)
+    control : Control_ir.Outcome.t;
+        (** what control lowering made of the function: the ControlIR loop
+            the body already is, where it was lowered from there (no later
+            pass lowers its control), or why it is left as generated *)
     after_declaration : bool;
         (** a definition written after a declaration of it: the declaration
             is what a reader meets, and carries its comment *)

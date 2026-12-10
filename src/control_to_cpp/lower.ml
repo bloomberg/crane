@@ -472,7 +472,7 @@ let rec lower_function ~unit ~tparams (f : func) {loop = l; lowering; varying; p
       if Base.Probe.checking () then check_jumps ~loop:"tail loop" f ~continues ~jumped:(List.rev !jumps);
       match Loopify.after_tail_loop ~unit ~tparams f params loop with
       | exception Analysis.Not_linearisable why -> Error (Loopify.Declined why)
-      | body -> Ok {f with shape = Definition (List.rev params, body); loop = Some l.loop} ) )
+      | body -> Ok {f with shape = Definition (List.rev params, body); control = Lowered l.loop} ) )
 
 (* The function [f] lowered to the loop [l] tail modulo cons, building the
    cells of its turns [into] around the calls they continue by. *)
@@ -491,7 +491,7 @@ and lower_modulo_cons ~unit ~tparams (f : func) params body l ?cursor ~varying ~
     if Base.Probe.checking () then check_jumps ~loop:"loop tail modulo cons" f ~continues ~jumped:(List.rev !jumps);
     match Loopify.after_tail_loop ~unit ~strategy:Tmc ~tparams f params loop with
     | exception Analysis.Not_linearisable why -> Error (Loopify.Declined why)
-    | body -> Ok {f with shape = Definition (List.rev params, body); loop = Some l.loop} )
+    | body -> Ok {f with shape = Definition (List.rev params, body); control = Lowered l.loop} )
 
 (* The function [f] lowered to the machine with a stack of frames of its
    loop [l], entered by the calls made of [l]'s Continues of it, and by
@@ -519,7 +519,7 @@ and lower_frames ~unit ~tparams (f : func) params body (l : Control_ir.Term.loop
   | Ok (machine, survived) -> (
     match Loopify.after_tail_loop ~unit ~strategy:Frame ?survived ~tparams f params machine with
     | exception Analysis.Not_linearisable why -> Error (Loopify.Declined why)
-    | body -> Ok {f with shape = Definition (List.rev params, body); loop = Some l.loop} )
+    | body -> Ok {f with shape = Definition (List.rev params, body); control = Lowered l.loop} )
 
 (* The function a generated declaration is, with the template parameters
    it is generated under. *)
@@ -532,6 +532,10 @@ let rec with_function f : decl -> decl = function
   | Template (tparams, c, d) -> Template (tparams, c, with_function f d)
   | Function _ -> Function f
   | d -> d
+
+(* The declaration [d] with the function it is carrying the outcome [o]. *)
+let with_control (o : Control_ir.Outcome.t) d =
+  match function_of d with Some (_, f) -> with_function {f with control = o} d | None -> d
 
 (* Whether Loopify loopifies the definition [r]: a method as its struct's
    methods are loopified. *)
@@ -713,26 +717,30 @@ let method_positions r (l : Control_ir.Term.loop) (m : meth) =
   in
   if List.for_all Option.has_some positions then Some positions else None
 
-(* The method [m] lowered to its loop, where it is one: the struct it is a
-   member of declared under [tparams], its receiver a [self_ty].  It is
-   Loopify's method transform: a tail loop varying the receiver and the
-   parameters its ControlIR varies, a loop tail modulo cons or a machine
-   taking the calls its ControlIR continues by
-   ({!Loopify.transform_method_own}), pointing where every call passes a
-   value stored in what the caller passed ({!parts_passed}) wherever its
-   receiver and parameters each stand for a parameter of the loop.  A
-   method the transform leaves as it was is declined -- a receiver a frame
-   cannot point at -- and left to Loopify, which declines it. *)
-let lower_method ~unit ~tparams ~self_ty (m : meth) =
+(* What control lowering decides of the method [m], before it builds
+   anything: no loop planned for it ([Unplanned]), a supported decline
+   with its reason, a committed loop its receiver and parameters stand for
+   none of the parameters of ([Unplaced]), or the machine input it selects:
+   the loop, and the transform that builds the machine from it. *)
+type method_choice =
+  | Unplanned
+  | Decline of Control_ir.Loop.t * string
+  | Unplaced of Control_ir.Loop.t * string
+  | Machine of Control_ir.Loop.t * (unit -> Analysis.field)
+
+(* The choice for the method [m]: the struct it is a member of declared
+   under [tparams], its receiver a [self_ty].  The machine is Loopify's
+   method transform: a tail loop varying the receiver and the parameters
+   its ControlIR varies, a loop tail modulo cons or a machine taking the
+   calls its ControlIR continues by ({!Loopify.transform_method_own}),
+   pointing where every call passes a value stored in what the caller
+   passed ({!parts_passed}) wherever its receiver and parameters each stand
+   for a parameter of the loop.  A receiver a frame cannot point at is
+   declined. *)
+let choose_method ~unit ~tparams ~self_ty (m : meth) =
   match Option.bind m.globref (fun r -> Option.map (fun planned -> (r, planned)) (method_loop ~unit r)) with
-  | None ->
-    Loopify.record_unlowered_method ~unit m;
-    None
+  | None -> Unplanned
   | Some (r, (l, lowering)) -> (
-    let unlowered why =
-      Verdicts.record l.loop (Unlowered why);
-      None
-    in
     let positions = method_positions r l m in
     let planned = Option.map (planned_at ~unit l lowering) positions in
     (* A frame or a cell keeps a pointer to the receiver across turns, which
@@ -770,32 +778,37 @@ let lower_method ~unit ~tparams ~self_ty (m : meth) =
         List.mapi (fun k (part, pointer) -> part || (k > 0 && pointer)) (List.combine parts own)
       | (Frames | Modulo_cons | Tail), _ -> parts
     in
-    let transform =
-      match (lowering, planned) with
-      | _ when Option.has_some value_receiver -> None
-      | _, Some {varying; parts; cursor; moves; _} ->
-        let parts = pointed parts in
-        Some (fun () -> Loopify.transform_method_own ~unit ?cursor ~moves ~varying ~parts ~park ~tparams ~self_ty m)
-      | _, None -> None
-    in
-    match (transform, value_receiver) with
-    | None, Some why ->
-      Analysis.record_outcome (Id.to_string m.name) (Declined why);
-      Verdicts.record l.loop (Declined why);
-      None
-    | None, None ->
-      Loopify.record_unlowered_method ~unit m;
-      unlowered "its receiver and parameters stand for none of its loop's"
-    | Some transform, _ -> (
-      match transform () with
-      | exception Analysis.Not_linearisable why -> unlowered why
-      | Method m' when compare m' m <> 0 ->
-        Verdicts.record l.loop Lowered;
-        Some
-          { m' with
-            body = Loopify.lower_local_tail_loops ~unit ~tparams:(tparams @ m.type_params) m'.body;
-            loop = Some l.loop }
-      | _ -> unlowered "Loopify's method transform left it" ) )
+    match (value_receiver, planned) with
+    | Some why, _ -> Decline (l.loop, why)
+    | None, Some {varying; parts; cursor; moves; _} ->
+      let parts = pointed parts in
+      Machine (l.loop, fun () -> Loopify.transform_method_own ~unit ?cursor ~moves ~varying ~parts ~park ~tparams ~self_ty m)
+    | None, None -> Unplaced (l.loop, "its receiver and parameters stand for none of its loop's") )
+
+(* The method [m] as control lowering leaves it, carrying the outcome
+   ({!Control_ir.Outcome}): lowered to its loop where {!choose_method}
+   selects a machine and the transform makes one, otherwise as generated,
+   and left to Loopify, which declines it. *)
+let lower_method ~unit ~tparams ~self_ty (m : meth) : meth =
+  let failed loop why = {m with control = Failed (loop, why)} in
+  match choose_method ~unit ~tparams ~self_ty m with
+  | Unplanned ->
+    Loopify.record_unlowered_method ~unit m;
+    m
+  | Decline (loop, why) ->
+    Analysis.record_outcome (Id.to_string m.name) (Declined why);
+    {m with control = Declined (loop, why)}
+  | Unplaced (loop, why) ->
+    Loopify.record_unlowered_method ~unit m;
+    failed loop why
+  | Machine (loop, transform) -> (
+    match transform () with
+    | exception Analysis.Not_linearisable why -> failed loop why
+    | Method m' when compare m' m <> 0 ->
+      { m' with
+        body = Loopify.lower_local_tail_loops ~unit ~tparams:(tparams @ m.type_params) m'.body;
+        control = Lowered loop }
+    | _ -> failed loop "Loopify's method transform left it" )
 
 let lower_struct_methods ~unit ~merged inductive vars fields =
   let tparams = List.map (fun v -> ((Typename, v) : Analysis.param_kind * Id.t)) vars in
@@ -807,12 +820,11 @@ let lower_struct_methods ~unit ~merged inductive vars fields =
     (fun (((f, vis, tag) as field) : Analysis.phase Cpp_ir.Field.member) ->
       match f with
       | Method ({globref = Some r; _} as m) ->
-        if loopified r then
-          match lower_method ~unit ~tparams ~self_ty m with Some m -> (Cpp_ir.Field.Method m, vis, tag) | None -> field
-        else begin
-          Verdicts.record (Control_ir.Loop.Function r) Kept;
-          field
-        end
+        let m =
+          if loopified r then lower_method ~unit ~tparams ~self_ty m
+          else {m with control = Kept (Control_ir.Loop.Function r)}
+        in
+        (Cpp_ir.Field.Method m, vis, tag)
       | _ -> field )
     fields
 
@@ -876,12 +888,8 @@ let lower_lifted ~unit d =
       | Declaration _ -> None )
   in
   match decided with
-  | Some (loop, Ok f') ->
-    Verdicts.record loop Lowered;
-    with_function f' d
-  | Some (loop, Error unlowered) ->
-    Verdicts.record loop (Unlowered (reason unlowered));
-    lower_locals ~unit ~unlowered d
+  | Some (_, Ok f') -> with_function f' d
+  | Some (loop, Error unlowered) -> with_control (Failed (loop, reason unlowered)) (lower_locals ~unit ~unlowered d)
   | None -> lower_locals ~unit d
 
 let lower_group ~unit decls =
@@ -890,23 +898,18 @@ let lower_group ~unit decls =
   in
   List.map
     (fun d ->
-      let verdict v =
-        match Cpp_ir.Globrefs.declared d with
-        | Some r when loopified d -> Verdicts.record (Control_ir.Loop.Function r) v
-        | Some _ | None -> ()
-      in
       let lowered =
         match function_of d with
         | Some (tparams, f) -> lowered_or_left (lower_function ~unit ~tparams f) (planned ~unit f)
         | None -> Error (Loopify.Left None)
       in
       match lowered with
-      | Ok f ->
-        verdict Lowered;
-        with_function f d
-      | Error unlowered ->
-        verdict (Unlowered (reason unlowered));
-        lower_locals ~unit ~unlowered d )
+      | Ok f -> with_function f d
+      | Error unlowered -> (
+        let d' = lower_locals ~unit ~unlowered d in
+        match Cpp_ir.Globrefs.declared d with
+        | Some r when loopified d -> with_control (Failed (Control_ir.Loop.Function r, reason unlowered)) d'
+        | Some _ | None -> d' ) )
     decls
 
 
@@ -1014,22 +1017,36 @@ let check_lowered ~unit (decl : Ir.Decl.t) =
     | Some (Declined _ | Kept) -> ()
     | None -> if committed then violation l "the plan commits to a loop control lowering never decided on"
   in
-  let lowered = function Some Verdicts.Lowered -> true | Some (Declined _ | Unlowered _ | Kept) | None -> false in
+  (* A function or method carries its outcome, which the check reads: one
+     left as generated after the plan committed it to a loop is a
+     violation, and so is one never decided on that the plan commits. *)
+  let carried : Control_ir.Outcome.t -> unit = function
+    | Failed (l, why) -> violation l ("a loop the plan commits to was left as generated (" ^ why ^ ")")
+    | Lowered _ | Declined _ | Kept _ | Generated -> ()
+  in
+  let never_decided l ~committed =
+    if committed then violation l "the plan commits to a loop control lowering never decided on"
+  in
   let function_ (f : Ir.phase Cpp_ir.Function.t) =
     match (f.shape, f.path.inner) with
     | Definition (_, body), [] -> (
       let r = fst f.path.outer in
-      match (f.loop, Option.bind (Base.Lifted.of_ref r) Base.Lifted.fixpoint) with
-      | Some l, _ -> emitted l ~recorded:lowered body
-      | None, Some (o, m) -> unlowered (Member (o, m)) ~committed:(Option.has_some (lifted_loop ~unit r))
-      | None, None -> unlowered (Function r) ~committed:(Option.has_some (planned_loop ~unit r)) )
+      match f.control with
+      | Lowered l -> emitted l ~recorded:(fun _ -> true) body
+      | Generated -> (
+        match Option.bind (Base.Lifted.of_ref r) Base.Lifted.fixpoint with
+        | Some (o, m) -> never_decided (Member (o, m)) ~committed:(Option.has_some (lifted_loop ~unit r))
+        | None -> never_decided (Function r) ~committed:(Option.has_some (planned_loop ~unit r)) )
+      | outcome -> carried outcome )
     | (Definition _ | Declaration _), _ -> ()
   in
+  (* A method carries its outcome: the check reads that, not the verdicts. *)
   let method_ (m : Ir.phase Cpp_ir.Field.Method.t) =
-    match (m.loop, m.globref) with
-    | Some l, _ -> emitted l ~recorded:lowered m.body
-    | None, Some r -> unlowered (Function r) ~committed:(Option.has_some (method_loop ~unit r))
-    | None, None -> ()
+    match (m.control, m.globref) with
+    | Lowered l, _ -> emitted l ~recorded:(fun _ -> true) m.body
+    | Generated, Some r -> never_decided (Function r) ~committed:(Option.has_some (method_loop ~unit r))
+    | Generated, None -> ()
+    | outcome, _ -> carried outcome
   in
   (* A local fixpoint lowered with the machine it is in is one control
      lowering kept for that machine. *)

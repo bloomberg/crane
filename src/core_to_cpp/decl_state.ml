@@ -788,6 +788,6 @@ let conversion_to_other_instantiation cx ~leading ~name ~templates ~vars ~fields
         binders = [];
         modes = [];
         receiver_binder = None;
-        loop = None }
+        control = Control_ir.Outcome.Generated }
     in
     ([(Method method_, Public, Accessors)] : Cpp_ir.Lowered.phase Cpp_ir.Field.member list)

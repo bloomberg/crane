@@ -5,7 +5,9 @@
     finished program is checked against under [CRANE_CHECK_IR]
     ({!Lower.check_lowered}), in place of running Loopify
     again to see what it would change.  Written only while the checks run,
-    for one generated file. *)
+    for one generated file.  Only local fixpoints record here: a function
+    or a method carries its outcome on the declaration
+    ({!Control_ir.Outcome}), which the check reads. *)
 
 type t =
   | Lowered  (** made the loop the recursion plan commits to *)

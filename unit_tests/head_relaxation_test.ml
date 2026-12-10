@@ -27,7 +27,7 @@ let fn ret params body : Cpp_ir.Lowered.Decl.t =
       shape = Definition (params, body);
       binders = [];
       modes = [];
-      loop = None;
+      control = Control_ir.Outcome.Generated;
       after_declaration = false }
 
 let () =

@@ -717,7 +717,7 @@ let gen_instance_struct cx ?(bodies = true) (name : GlobRef.t) (body : Core.Expr
               binders = [];
               modes = List.map (fun (x, _) -> (x, instance_param_mode)) cpp_params;
               receiver_binder = None;
-              loop = None }
+              control = Control_ir.Outcome.Generated }
           in
           Some
             ( ((Method method_, Public, Untagged) : Cpp_ir.Lowered.phase Cpp_ir.Field.member),

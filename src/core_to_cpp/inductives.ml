@@ -962,7 +962,7 @@ let generate_method cx name vars ((func_ref, _, ty, this_pos) as candidate) =
           binders = parameter_binders cx env params;
           modes;
           receiver_binder = Option.bind this_arg_id (local_binder cx env);
-          loop = None },
+          control = Control_ir.Outcome.Generated },
       Public,
       Untagged )
     : Cpp_ir.Lowered.phase Cpp_ir.Field.member )
@@ -1233,7 +1233,7 @@ let static_method ~name ~ret ~params ~body : Cpp_ir.Lowered.phase F.Method.t =
     binders = [];
     modes = [];
     receiver_binder = None;
-    loop = None }
+    control = Control_ir.Outcome.Generated }
 
 (** [accessor ~no_pure name ret body] is the member [name] of the struct
     returning [ret] by [body], called on [this] and taking nothing else:
@@ -1257,7 +1257,7 @@ let accessor ?(is_const = true) ?(is_inline = false) ?(section = F.Section.Acces
         binders = [];
         modes = [];
         receiver_binder = None;
-        loop = None },
+        control = Control_ir.Outcome.Generated },
     Public,
     section )
 

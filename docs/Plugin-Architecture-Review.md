@@ -895,6 +895,15 @@ reports a change in the top-level elements before it compares fingerprints, and 
 exercise that validator directly. [Normalized program](../src/core_plan/normal_form.mli) ·
 [Phase API](../src/core_passes/phase.mli)
 
+Method loop lowering now chooses before it builds. `choose_method` returns no planned loop, a
+supported decline with its reason, a committed loop the method's parameters cannot be placed in, or
+the selected machine input. Each generated method, top-level function and lifted helper carries a
+`Control_ir.Outcome` in place of its bare loop field: lowered, kept, declined, a failure after
+commitment, or never considered. The control check reads that outcome from the declaration it
+checks, so those paths no longer record or read the per-file verdict registry. Local fixpoints still
+use it, because a machine that adopts a kept fixpoint rebuilds its lambda later in Loopify.
+[Outcome](../src/control_ir/outcome.mli) · [Method lowering](../src/control_to_cpp/lower.ml)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight
