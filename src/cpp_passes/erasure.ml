@@ -1771,11 +1771,19 @@ let invoke_capturing_initialisers (d : settled) : settled =
   in
   let rec decl : decl -> decl = function
     | Variable a when (not (invoked_in_place a.init)) && expr_contains_capturing_lambda a.init ->
+      (* Declared at the variable's type where the initialiser may be a
+         proxy of a value ({!Base.Table.may_be_proxy}): GMP's [x * 3]
+         refers to temporaries the lambda destroys when it returns. *)
+      let return_type =
+        let rec bare (t : ty) = match t with Const t -> bare t | t -> t in
+        let t = bare a.type_ in
+        if Base.Table.may_be_proxy a.init && Base.Table.duplicates_value t then Some t else None
+      in
       let returning : expr =
         Lambda
           { params = [];
             type_params = [];
-            return_type = None;
+            return_type;
             body = [Return (Some a.init)];
             capture = Written Nothing;
             moved = [];
