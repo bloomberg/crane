@@ -75,11 +75,12 @@ val plan_callables :
 (** Generate every function the renders write, and every instance's struct,
     before either file is rendered, for both files
     ({!Entities.generating_ahead}), in the unit given.  Returns the structure
-    the files write: the given one without the type declarations of the
+    the files write, together with its finished C++ program. The structure
+    omits the type declarations of the
     libraries [prunable] admits that nothing written names
     ({!Unused_types}). *)
 val generate_ahead :
-  Core_to_cpp.Lowering_state.t -> Unit_plan.Context.planned -> prunable:(Names.ModPath.t -> bool) -> Core.Program.t -> Core.Program.t
+  Core_to_cpp.Lowering_state.t -> Unit_plan.Context.planned -> prunable:(Names.ModPath.t -> bool) -> Core.Program.t -> Core.Program.t * Cpp_passes.Unit_program.t
 
 (** Generate what one declaration, an element of the module [module_], is
     written as, before it is rendered, and finish it into the unit's
@@ -89,17 +90,17 @@ val generate_decl_ahead : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.plan
 
 (** The files the names of the unit [s] are written through, read off what
     {!generate_ahead} generated: what its files include. *)
-val files_named_ahead : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> Core.Program.t -> Names.ModPath.t list
+val files_named_ahead : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> Cpp_passes.Unit_program.t -> Core.Program.t -> Names.ModPath.t list
 
 (** The customs the unit's files write, read off what {!generate_ahead}
     generated in the unit given: whose imports its files include. *)
-val customs_written_ahead : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> Core.Ref.User.Set.t
+val customs_written_ahead : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> Cpp_passes.Unit_program.t -> Core.Ref.User.Set.t
 
 (** Plan, from what {!generate_ahead} finished, which globals the unit's
-    function bodies read ({!Unit_plan.Cpp_state.read_by_a_function}): every installed
+    function bodies read ({!Unit_plan.Cpp_state.read_by_a_function}): every finished
     declaration's but a variable's, whose initialiser is not a function
     body. *)
-val plan_function_reads : unit -> unit
+val plan_function_reads : Cpp_passes.Unit_program.t -> unit
 
 (** Plan, before either file is rendered and from what {!generate_ahead}
     generated, where the header writes what it does not write in place --
@@ -109,7 +110,7 @@ val plan_function_reads : unit -> unit
     static function declarations whose types are declared by the file's
     forward declarations and name nothing inside another struct.  [u] is
     the unit's context. *)
-val plan_file_layout : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> Core.Program.t -> unit
+val plan_file_layout : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> Cpp_passes.Unit_program.t -> Core.Program.t -> unit
 
 (** The plan of the synthesised templates each file writes, before either
     is rendered ({!Leaf_plan.plan_ctor_aliases}). *)

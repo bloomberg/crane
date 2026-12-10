@@ -834,6 +834,12 @@ together. Inductives outside the classification scan, including functor-body dec
 existing name lookup. [Planned unit API](../src/unit_plan/context.mli) ·
 [Generation entry points](../src/emit/files.mli)
 
+Whole-unit generation now returns the pruned Core structure and finished C++ program together.
+File dependency discovery, custom mapping discovery, function-read planning, promoted imports and
+each renderer's initializer-order check read that program explicitly. The installed program still
+serves individual entity lookup and checking how declarations finish when regenerated.
+[Finished program API](../src/cpp_passes/unit_program.mli) · [File generation](../src/emit/files.mli)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

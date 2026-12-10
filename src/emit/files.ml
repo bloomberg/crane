@@ -1763,13 +1763,13 @@ let finish_ahead ?(unused = fun _ -> Base.Entity_id.Set.empty) cx u (aheads : En
     (Cpp_passes.Unit_program.demands program
     @ List.concat_map (Cpp_passes.Demands.of_modtype_concept u) (Entities.generated_concepts ())
     @ List.concat_map (Cpp_passes.Demands.of_type u) (Entities.generated_record_field_types ()));
-  unused
+  (unused, program)
 
 (** Generate and finish the one declaration [d], an element of [module_]. *)
 let generate_decl_ahead cx plan ~module_ d =
   Core_to_cpp.Lowering_state.with_generation_plan cx plan @@ fun () ->
   let u = Unit_plan.Context.planned_context plan in
-  generating_ahead @@ fun () -> ignore (finish_ahead cx u [Entities.generate_ahead cx ~module_ d] : Base.Entity_id.Set.t)
+  generating_ahead @@ fun () -> ignore (finish_ahead cx u [Entities.generate_ahead cx ~module_ d])
 
 (** What the modules of the structure [s] name around their declarations,
     as {!pp_structure_elem} writes them: the concept constraining a functor's
@@ -1817,14 +1817,14 @@ let structure_module_names cx s =
 
 (** The files the unit [s], of context [u], names are written through, read off what was
     generated ahead of its files where the printer writes it
-    ({!Cpp_passes.Demands.globals_of_decl}): the installed finished program's, the
+    ({!Cpp_passes.Demands.globals_of_decl}): the finished program's, the
     types of the eponymous record fields generated with it, and what the
     module-type concepts generated with it name; and off the modules of [s]
     ({!structure_module_names}). *)
-let files_named_ahead cx u s =
+let files_named_ahead cx u program s =
   let unit_files = List.filter_map (fun (mp, _) -> if is_modfile mp then Some mp else None) s in
   let globals =
-    Cpp_passes.Unit_program.installed_globals ()
+    Cpp_passes.Unit_program.globals program
     @ List.concat_map Cpp_passes.Demands.globals_of_type (Entities.generated_record_field_types ())
   in
   let keys = List.map snd (List.concat_map (Concepts.concept_body_names cx u) (Entities.generated_concepts ())) in
@@ -1834,12 +1834,12 @@ let files_named_ahead cx u s =
 
 (** The customs the unit's files write, read off what was generated ahead of
     them as resolving it asks for their texts ({!Leaf_plan.global_names}):
-    the installed finished program's declarations, the types of the
+    the finished program's declarations, the types of the
     eponymous record fields generated with it, and the module-type concepts
     generated with it ({!Concepts.concept_body_names}). *)
-let customs_written_ahead cx u =
+let customs_written_ahead cx u program =
   let globals =
-    List.concat_map (Leaf_plan.declaration_globals u) (Cpp_passes.Unit_program.installed_finished ())
+    List.concat_map (Leaf_plan.declaration_globals u) (Cpp_passes.Unit_program.finished program)
     @ List.concat_map Leaf_plan.type_globals (Entities.generated_record_field_types ())
   in
   let keys =
@@ -1851,12 +1851,12 @@ let customs_written_ahead cx u =
     Core.Ref.User.Set.empty keys
 
 (** Plan what the unit's function bodies read ({!Unit_plan.Cpp_state.plan_function_reads}):
-    the globals every installed declaration but a variable's names.  A
+    the globals every finished declaration but a variable's names.  A
     variable's initialiser is not a function body: what it reads it reads
     where the variable is initialised, and so is defined there before it.
     Struct fields carry no initialiser, so a struct counts whole (its
     methods). *)
-let plan_function_reads () =
+let plan_function_reads program =
   let rec function_globals : Cpp_ir.Resolved.Decl.t -> _ = function
     | Variable _ -> []
     | Template (_, _, d) -> function_globals d
@@ -1869,7 +1869,7 @@ let plan_function_reads () =
   Unit_plan.Cpp_state.plan_function_reads
     (List.fold_left
        (fun reads d -> List.fold_right Core.Ref.Can.Set.add (function_globals d) reads)
-       Core.Ref.Can.Set.empty (Cpp_passes.Unit_program.installed_finished ()))
+       Core.Ref.Can.Set.empty (Cpp_passes.Unit_program.finished program))
 
 let generate_ahead cx plan ~prunable s =
   Core_to_cpp.Lowering_state.with_generation_plan cx plan @@ fun () ->
@@ -1934,7 +1934,7 @@ let generate_ahead cx plan ~prunable s =
     s;
   let aheads = List.rev !aheads in
   let roots = List.concat_map Cpp_passes.Demands.globals_of_type (Entities.generated_record_field_types ()) in
-  let unused = finish_ahead ~unused:(Unused_types.decide ~prunable ~roots s) cx u aheads in
+  let unused, program = finish_ahead ~unused:(Unused_types.decide ~prunable ~roots s) cx u aheads in
   let s = Unused_types.without unused s in
   let named = List.filter_map (function Unit_plan.Cpp_resolution.Module p -> Some p | _ -> None) (structure_module_names cx s) in
   let rec modules parent acc = function
@@ -1976,7 +1976,7 @@ let generate_ahead cx plan ~prunable s =
         | Core.Module.Structure_item.Declaration d -> Entities.regenerate_ahead cx ~module_ d
         | _ -> ())
       s );
-  s
+  (s, program)
 
 (** The declarations the header writes in the struct of the module [mp] of
     elements [sel], read off what was generated ahead of the files
@@ -2056,7 +2056,7 @@ let promoted_alias_import files id =
     Asked of what was generated ahead of the files, in the context the
     header writes each struct in ({!walk_as_rendered}), before either file is
     rendered. *)
-let plan_file_layout cx (u : Unit_plan.Context.t) s =
+let plan_file_layout cx (u : Unit_plan.Context.t) program s =
   let hoists ~wrapper mp sel =
     (wrapper
     || (match mp with MPdot (parent, _) -> is_modfile parent | MPfile _ | MPbound _ -> false)
@@ -2158,7 +2158,7 @@ let plan_file_layout cx (u : Unit_plan.Context.t) s =
     let files = toplevel_visibility (List.filter_map (fun (mp, _) -> if is_modfile mp then Some mp else None) s) in
     List.sort_uniq String.compare
       (List.filter_map (promoted_alias_import files)
-         ( Cpp_passes.Unit_program.installed_promoted ()
+         ( Cpp_passes.Unit_program.promoted program
          @ List.concat_map Cpp_passes.Demands.promoted_of_type (Entities.generated_record_field_types ()) ))
   in
   let forward =
@@ -3346,7 +3346,7 @@ let gathered l = (List.map fst l, moved_together (List.map snd l))
    defines them: C++ initialises the variables of a translation unit in the
    order they are defined.  Checked on the scheduled file, under
    [CRANE_CHECK_IR]. *)
-let check_value_order cx scheduled =
+let check_value_order cx program scheduled =
   if Base.Probe.checking () then begin
     let values =
       List.filter_map
@@ -3386,7 +3386,7 @@ let check_value_order cx scheduled =
         | Member_definition _ -> m
         | d -> ( match Cpp_ir.Globrefs.declared d with Some r -> add r d m | None -> m )
       in
-      List.fold_left index Core.Ref.Can.Map.empty (Cpp_passes.Unit_program.installed_finished ())
+      List.fold_left index Core.Ref.Can.Map.empty (Cpp_passes.Unit_program.finished program)
     in
     (* The values of the file [r]'s initialiser reads, directly or through a
        function: what a value reads is its own to check. *)
@@ -3437,7 +3437,7 @@ let check_value_order cx scheduled =
     @return Pretty-printer document for the complete output file (header or
             implementation), including lifted declarations and deferred
             out-of-line function definitions. *)
-let do_struct_with_decl_tracking cx u ~is_header f s =
+let do_struct_with_decl_tracking cx u program ~is_header f s =
   (* The file is written from its start, threaded through everything the
      driver writes. *)
   let file = if is_header then Base.Common.Intf else Base.Common.Impl in
@@ -3839,7 +3839,7 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
   in
   let written = if is_header then Base.Common.Intf else Base.Common.Impl in
   let scheduled = Entities.resolve cx ~file:written (Cpp_ast.schedule ~templates ~forwards unit) in
-  check_value_order cx scheduled;
+  check_value_order cx program scheduled;
   let print () = Cpp_ast.print ~write:(Entities.write_unprinted cx ~file:written) scheduled in
   let file = print () in
   (* Printing a scheduled unit is a function of it: printed again, with
@@ -3860,16 +3860,16 @@ let do_struct_with_decl_tracking cx u ~is_header f s =
 
 (** Main entry point: render structure to C++ implementation file, in the
     unit given. *)
-let pp_struct cx u s =
-  do_struct_with_decl_tracking cx u
+let pp_struct cx u program s =
+  do_struct_with_decl_tracking cx u program
     ~is_header:false
     (pp_structure_elem cx ~is_header:false (impl_decls cx))
     s
 
 (** Main entry point: render structure to C++ header file, in the unit
     given. *)
-let pp_hstruct cx u s =
-  do_struct_with_decl_tracking cx u
+let pp_hstruct cx u program s =
+  do_struct_with_decl_tracking cx u program
     ~is_header:true
     (pp_structure_elem cx ~is_header:true (header_decls cx))
     s
@@ -3882,8 +3882,8 @@ let cpp_descr =
     file_suffix = ".cpp";
     file_naming = file_of_modfile;
     preamble;
-    pp_struct = (fun cx s -> pp_struct cx (Core_to_cpp.Lowering_state.unit_context cx) s);
-    pp_hstruct = (fun cx s -> pp_hstruct cx (Core_to_cpp.Lowering_state.unit_context cx) s);
+    pp_struct = (fun cx program s -> pp_struct cx (Core_to_cpp.Lowering_state.unit_context cx) program s);
+    pp_hstruct = (fun cx program s -> pp_hstruct cx (Core_to_cpp.Lowering_state.unit_context cx) program s);
     sig_suffix = Some ".h";
     sig_preamble = preamble;
     (* A declaration printed on its own is written at the start of an

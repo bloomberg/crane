@@ -1629,34 +1629,33 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
      same: rendering is a function of the frozen plan alone. *)
   (* The structure the files write, once generating ahead has decided which
      types nothing written names ({!Emit.Unused_types}). *)
-  let written = ref struc in
-  let render_impl () =
-    Base.Pipeline_trace.event "emit" "render_impl";
-    d.pp_struct cx !written
-  in
-  let render_intf () =
-    Base.Pipeline_trace.event "emit" "render_intf";
-    d.pp_hstruct cx !written
-  in
   let intf_first = Sys.getenv_opt "CRANE_RENDER_ORDER" = Some "intf-first" in
   (* Every function is generated before either render, reading the plans
      emission reads, and each pass is handed the position it plans for. *)
   end_planning ();
   Base.Pipeline_trace.event "emit" "generate_ahead";
-  written := Emit.Files.generate_ahead cx generation ~prunable struc;
-  let unused = Emit.Unused_types.unused_in ~written:!written struc in
+  let written, program = Emit.Files.generate_ahead cx generation ~prunable struc in
+  let render_impl () =
+    Base.Pipeline_trace.event "emit" "render_impl";
+    d.pp_struct cx program written
+  in
+  let render_intf () =
+    Base.Pipeline_trace.event "emit" "render_intf";
+    d.pp_hstruct cx program written
+  in
+  let unused = Emit.Unused_types.unused_in ~written struc in
   report_unused unused;
   let plans = Core_to_cpp.Lowering_state.plans cx in
   with_plans cx {plans with analysis = Option.map (Emit.Unused_types.analysis_without unused) plans.analysis}
   @@ fun () ->
-  Base.Common.plan_written_files (Emit.Files.files_named_ahead cx u !written);
-  Base.Table.plan_written_customs (Emit.Files.customs_written_ahead cx u);
+  Base.Common.plan_written_files (Emit.Files.files_named_ahead cx u program written);
+  Base.Table.plan_written_customs (Emit.Files.customs_written_ahead cx u program);
   Base.Table.check_written_mapping_headers ();
-  Emit.Files.plan_function_reads ();
+  Emit.Files.plan_function_reads program;
   Base.Pipeline_trace.event "emit" "plan_file_layout";
-  Emit.Files.plan_file_layout cx u !written;
+  Emit.Files.plan_file_layout cx u program written;
   Base.Pipeline_trace.event "emit" "plan_ctor_aliases";
-  let ctor_aliases = Emit.Files.plan_ctor_aliases cx !written in
+  let ctor_aliases = Emit.Files.plan_ctor_aliases cx written in
   with_plans cx {(Core_to_cpp.Lowering_state.plans cx) with ctor_aliases = Some ctor_aliases} @@ fun () ->
   let generated_checkpoint = checkpoint () in
   let body_impl, body_hstruct =

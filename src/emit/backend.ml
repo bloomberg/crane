@@ -36,8 +36,8 @@ type 'context t = {
   file_naming : ModPath.t -> string;
   (* the second argument is a comment to add to the preamble *)
   preamble : Id.t -> string option -> ModPath.t list -> unsafe_needs -> Pp.t;
-  pp_struct : 'context -> Core.Program.t -> Pp.t;
-  pp_hstruct : 'context -> Core.Program.t -> Pp.t;
+  pp_struct : 'context -> Cpp_passes.Unit_program.t -> Core.Program.t -> Pp.t;
+  pp_hstruct : 'context -> Cpp_passes.Unit_program.t -> Core.Program.t -> Pp.t;
   (* Concerning a possible interface file *)
   sig_suffix : string option;
   (* the second argument is a comment to add to the preamble *)

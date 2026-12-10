@@ -142,6 +142,11 @@ let empty =
 let entities t = List.rev t.entities
 let declarations t = t.declarations
 
+let finished t = List.map (fun d -> d.finished) t.declarations
+
+let promoted t = t.promoted
+
+
 let helpers t =
   List.filter_map
     (fun {id; finished; _} -> match id.owner with Generated h -> Some (h, finished) | Source _ -> None)
@@ -362,12 +367,6 @@ let install t = program := t
 let record_entry_point e = program := { !program with entry_point = Some e }
 
 let entry_point () = !program.entry_point
-
-let installed_globals () = !program.globals
-
-let installed_finished () = List.map (fun d -> d.finished) !program.declarations
-
-let installed_promoted () = !program.promoted
 
 let finishes_as ~check_control u d f =
   compare f (settle ~converts:!program.converts ~lists:!program.lists (Pipeline.finish ~check_control u d)) = 0

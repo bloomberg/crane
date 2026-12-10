@@ -130,6 +130,12 @@ val entities : t -> entity list
     finished. *)
 val declarations : t -> declaration list
 
+(** The finished declarations of the given program, in finishing order. *)
+val finished : t -> Cpp_ir.Resolved.Decl.t list
+
+(** The promoted type variables its declarations write, in finishing order. *)
+val promoted : t -> Names.Id.t list
+
 (** The finished helpers of a program, in the order they were finished. *)
 val helpers : t -> (Base.Generated_entity_id.t * Cpp_ir.Resolved.Decl.t) list
 
@@ -222,17 +228,6 @@ val finishes_as :
 (** [refinish u jobs] finishes [jobs], of the unit [u], again, in order, and fails unless each
     comes out as it is in the installed program, under the same {!id}. *)
 val refinish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> job list -> unit
-
-(** {!globals} of the installed program. *)
-val installed_globals : unit -> Names.GlobRef.t list
-
-(** The declarations of the installed program, in the order they were
-    finished. *)
-val installed_finished : unit -> Cpp_ir.Resolved.Decl.t list
-
-(** The promoted type variables the installed program's declarations write
-    ({!Demands.promoted_of_decl}), in the order they were finished. *)
-val installed_promoted : unit -> Names.Id.t list
 
 (** {2 Checking what the files took} *)
 
