@@ -705,8 +705,8 @@ struct BranchCallablesCurriedJoin {
       return 0;
     } else {
       crane::fn<uint64_t(List<tree>, uint64_t)> cf =
-          [](const List<tree> &, uint64_t) { return UINT64_C(0); };
-      crane::fn<List<tree>(List<uint64_t>)> cg = [](const List<uint64_t> &) {
+          [](List<tree>, uint64_t) { return UINT64_C(0); };
+      crane::fn<List<tree>(List<uint64_t>)> cg = [](List<uint64_t>) {
         return List<tree>::cons(tree::leaf(), List<tree>::nil());
       };
       List<uint64_t> c = List<uint64_t>::cons(1, List<uint64_t>::nil());
@@ -724,8 +724,8 @@ struct BranchCallablesCurriedJoin {
       }
     } else {
       crane::fn<uint64_t(List<tree>, uint64_t)> cf =
-          [](const List<tree> &, uint64_t) { return UINT64_C(0); };
-      crane::fn<List<tree>(List<uint64_t>)> cg = [](const List<uint64_t> &) {
+          [](List<tree>, uint64_t) { return UINT64_C(0); };
+      crane::fn<List<tree>(List<uint64_t>)> cg = [](List<uint64_t>) {
         return List<tree>::cons(tree::leaf(), List<tree>::nil());
       };
       List<uint64_t> c = List<uint64_t>::cons(1, List<uint64_t>::nil());
@@ -743,7 +743,7 @@ struct BranchCallablesCurriedJoin {
   /// branch's Core type; a `fold_left` step.
   static inline const uint64_t v5 = []() {
     crane::fn<String(ptree<bool>, bool)> w =
-        [](const ptree<bool> &, bool) { return String::emptystring(); };
+        [](ptree<bool>, bool) { return String::emptystring(); };
     auto &&_sv = w(ptree<bool>::pleaf(), true);
     if (std::holds_alternative<String::EmptyString>(_sv.v())) {
       return UINT64_C(1);

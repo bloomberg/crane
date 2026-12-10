@@ -95,7 +95,7 @@ struct BranchCallablesDistinctTypes {
   };
 
   static inline const uint64_t t = []() {
-    crane::fn<pt(uint64_t)> w = [](uint64_t) {
+    crane::fn<pt(uint64_t)> w = [](uint64_t) -> pt {
       if (!(true)) {
         return pt{1, true};
       } else {

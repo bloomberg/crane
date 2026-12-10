@@ -34,7 +34,7 @@ struct PolyComposedLambdaTparam {
     requires Sz<SzI, A>
   static std::pair<bool, uint64_t> f(A a, uint64_t x) {
     crane::fn<std::pair<bool, uint64_t>(A)> cf =
-        [](const A &) { return std::make_pair(true, UINT64_C(0)); };
+        [](A) { return std::make_pair(true, UINT64_C(0)); };
     crane::fn<A(uint64_t)> cg = [=, a = std::move(a)](uint64_t) { return a; };
     return cf(cg(x));
   }

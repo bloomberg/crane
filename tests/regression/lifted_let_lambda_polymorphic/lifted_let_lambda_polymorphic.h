@@ -98,9 +98,7 @@ struct LiftedLetLambdaPolymorphic {
           return f(g(x));
         };
     return List<crane::fn<A(A)>>::cons(
-        [=, compose = std::move(compose)](A _pa0) {
-          return compose(op, op, _pa0);
-        },
+        [=](A _pa0) { return compose(op, op, _pa0); },
         List<crane::fn<A(A)>>::cons(op, List<crane::fn<A(A)>>::nil()));
   }
 

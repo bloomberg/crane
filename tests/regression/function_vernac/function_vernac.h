@@ -240,9 +240,7 @@ struct FunctionVernac {
       return r_div2_4;
     }
     uint64_t n1 = n0 - 1;
-    crane::fn<P(P)> r_div2_6 = [=, r_div2_3 = std::move(r_div2_3)](P _pa0) {
-      return r_div2_3(n1, _pa0);
-    };
+    crane::fn<P(P)> r_div2_6 = [=](P _pa0) { return r_div2_3(n1, _pa0); };
     return r_div2_6(div2_rect<P>(r_div2_0, r_div2_1, r_div2_2, n1));
   }
 
@@ -407,9 +405,9 @@ struct FunctionVernac {
     }
     const auto &[n, l0] = std::get<List<uint64_t>::Cons>(l.v());
     const List<uint64_t> &l0_value = *l0;
-    crane::fn<P(P)> r_list_sum_4 = [=, l0_value = l0_value,
-                                    r_list_sum_2 = std::move(r_list_sum_2)](
-        P _pa0) { return r_list_sum_2(n, l0_value, _pa0); };
+    crane::fn<P(P)> r_list_sum_4 = [=, l0_value = l0_value](P _pa0) {
+      return r_list_sum_2(n, l0_value, _pa0);
+    };
     return r_list_sum_4(list_sum_rect<P>(r_list_sum_0, r_list_sum_1, l0_value));
   }
 

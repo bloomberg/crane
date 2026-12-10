@@ -5,7 +5,9 @@ FixAccMatchNoneErased::run(const List<uint64_t> &n) {
   crane::fn<std::pair<std::optional<std::string>, uint64_t>(
       List<std::string>, std::pair<std::optional<std::string>, uint64_t>)> go =
       [](const List<std::string> &l,
-         std::pair<std::optional<std::string>, uint64_t> acc) {
+         std::pair<std::optional<std::string>,
+                   uint64_t> acc)
+          -> std::pair<std::optional<std::string>, uint64_t> {
         if (std::holds_alternative<List<std::string>::Nil>(l.v())) {
           return acc;
         }

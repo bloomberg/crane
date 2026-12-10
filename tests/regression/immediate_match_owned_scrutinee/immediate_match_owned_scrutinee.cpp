@@ -11,7 +11,7 @@ Nat ImmediateMatchOwnedScrutinee::count(const List<Nat> &l) {
 std::optional<Nat> ImmediateMatchOwnedScrutinee::pred_count(List<Nat> l) {
   Nat n = count(l);
   crane::fn<Nat(Nat)> g =
-      [=, l = std::move(l)](const Nat &) { return Nat::s(count(l)); };
+      [=, l = std::move(l)](Nat) { return Nat::s(count(l)); };
   return std::make_optional<Nat>([&]() {
     if (std::holds_alternative<Nat::O>(n.v())) {
       return Nat::o();

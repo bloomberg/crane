@@ -33,7 +33,9 @@ struct FixAccEmptyErased {
               std::deque<std::string>,
               std::pair<std::optional<uint64_t>, uint64_t>)> go =
               [](const std::deque<std::string> &l,
-                 std::pair<std::optional<uint64_t>, uint64_t> acc) {
+                 std::pair<std::optional<uint64_t>,
+                           uint64_t> acc)
+                  -> std::pair<std::optional<uint64_t>, uint64_t> {
                 if (l.empty()) {
                   return acc;
                 } else {
@@ -59,7 +61,9 @@ struct FixAccEmptyErased {
               std::deque<std::string>,
               std::pair<uint64_t, std::deque<uint64_t>>)> go =
               [](const std::deque<std::string> &l,
-                 std::pair<uint64_t, std::deque<uint64_t>> acc) {
+                 std::pair<uint64_t,
+                           std::deque<uint64_t>> acc)
+                  -> std::pair<uint64_t, std::deque<uint64_t>> {
                 if (l.empty()) {
                   return acc;
                 } else {

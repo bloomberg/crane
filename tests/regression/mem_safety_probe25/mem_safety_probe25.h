@@ -119,7 +119,7 @@ struct MemSafetyProbe25 {
     std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> match_then_pair() const {
       tree _self_val = *this;
       crane::fn<uint64_t(uint64_t)> f =
-          [=, _self_val = std::move(_self_val)](uint64_t x) {
+          [=, _self_val = std::move(_self_val)](uint64_t x) -> uint64_t {
             if (std::holds_alternative<Leaf>(_self_val.v())) {
               return x;
             }

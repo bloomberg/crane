@@ -163,8 +163,7 @@ struct RocqStringTypeUndeclared {
   };
 
   static inline const uint64_t t = []() {
-    crane::fn<pt(List<String>)> w =
-        [](const List<String> &) { return pt{7, true}; };
+    crane::fn<pt(List<String>)> w = [](List<String>) { return pt{7, true}; };
     return w(List<String>::nil()).px;
   }();
 };
