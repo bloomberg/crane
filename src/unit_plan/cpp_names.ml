@@ -1092,7 +1092,17 @@ let inductive_scope ctx r = named ctx (Inductive_scope r)
 let unqualified_head head : Cpp_resolution.head = {outer = []; head; typename = false; templated = false}
 
 (* The head of the type [Core.Type.Global_app (r, _, _)] that no custom mapping inlines. *)
-let live_glob_head ctx r : Cpp_resolution.head =
+let rec live_glob_head ctx r : Cpp_resolution.head =
+  match r with
+  (* An inductive spelled bare where it was lowered (in its own module) is
+     the same type as the one its namespace qualifies: written where it is
+     not local, it is qualified as that one is. *)
+  | GlobRef.IndRef _
+    when snd (inductive_name ctx r) && (not (is_record_inductive r)) && not (is_enum_inductive r) ->
+    live_inductive_head ctx r
+  | _ -> live_bare_glob_head ctx r
+
+and live_bare_glob_head ctx r : Cpp_resolution.head =
   let bare = inductive_type_name ctx r in
   let enclosing = struct_scopes_for ctx r bare @ global_scopes_for ctx.unit r bare in
   (* The wrapper qualifier is the last resort: the two qualifiers above say
@@ -1109,7 +1119,7 @@ let live_glob_head ctx r : Cpp_resolution.head =
    prefix. EXCEPTION: Eponymous records are merged into the module struct,
    so we use just the capitalized name without namespace qualification
    (CHT, not CHT::cHT). *)
-let live_inductive_head ctx r : Cpp_resolution.head =
+and live_inductive_head ctx r : Cpp_resolution.head =
   let name, needs_ns = inductive_name ctx r in
   let class_ s = Base.Cpp_name.Class s in
   let type_name = global_name ctx Type r in
