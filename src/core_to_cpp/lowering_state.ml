@@ -391,6 +391,7 @@ type translation_ctx = {
 type t = {
   mutable ctx : translation_ctx;
   mutable lifted : Cpp_ir.Lowered.Decl.t list option;
+  mutable entry_point : Cpp_passes.Unit_program.entry_point option ref option;
   pp_cpp_type : Unit_plan.Context.t -> Unit_plan.Cpp_state.plans -> bool -> Names.Id.t list -> Cpp_ir.Resolved.Type.t -> Pp.t;
       (** The printer's spelling of a finished type ({!Emit.Print.pp_cpp_type}),
           for a [CRANE_CHECK_IR] report to quote.  The printer comes after
@@ -433,7 +434,21 @@ let create ~pp_cpp_type () =
           planned_calls = [];
           reuse_token = None };
       threaded = {match_param_counter = 0; cs_counter = 0} };
-    lifted = None }
+    lifted = None;
+    entry_point = None }
+
+(** Collect the entry-point request of one generation walk. Bodies generated
+    for planning or checks outside that walk do not contribute to its result. *)
+let collecting_entry_point cx f =
+  let saved = cx.entry_point in
+  let entry_point = ref None in
+  cx.entry_point <- Some entry_point;
+  Fun.protect ~finally:(fun () -> cx.entry_point <- saved) (fun () ->
+    let value = f () in
+    (value, !entry_point))
+
+let record_entry_point cx request =
+  Option.iter (fun entry_point -> entry_point := Some request) cx.entry_point
 
 (** Update the input part of the context with [f]. *)
 let set_input cx f = cx.ctx <- { cx.ctx with input = f cx.ctx.input }

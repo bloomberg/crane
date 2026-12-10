@@ -838,7 +838,7 @@ Whole-unit generation returns the pruned Core structure and finished C++ program
 File dependency discovery, custom mapping discovery, function-read planning, promoted imports and
 each renderer's initializer-order check read that program explicitly. Individual declaration lookup,
 reverse-order finishing checks, and standalone previews now use the supplied program too. Its entry
-point travels with the declarations. A unit-local accumulator records ahead-of-time generation. [Finished program API](../src/cpp_passes/unit_program.mli) ·
+point travels with the declarations. [Finished program API](../src/cpp_passes/unit_program.mli) ·
 [File generation](../src/emit/files.mli)
 
 Each whole file now has an abstract prepared value containing its scheduled, resolved C++ AST,
@@ -859,6 +859,11 @@ the header and implementation observations to check them against generation, and
 observations independently on repeated preparation. The scoped observer keeps planning and preview
 walks out of the finished files' checks. [File preparation](../src/emit/files.mli) ·
 [Entity-use checks](../src/cpp_passes/unit_program.mli)
+
+Finishing now takes one generation value containing entities, lifted helpers, jobs and the entry-point
+request. It checks duplicate helper identities while packaging the generation. The lowering context
+collects entry-point requests only for the current generation walk. Neither entity registration nor
+entry-point selection needs a separate unit reset. [Generation API](../src/cpp_passes/unit_program.mli)
 
 ## Checks performed for this review
 

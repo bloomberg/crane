@@ -168,16 +168,12 @@ let generated_declarations t =
   List.fold_left (fun s h -> Id_set.add (helper_declaration h) s)
     (List.fold_left of_entity Id_set.empty t.entities) t.lifted
 
-type generations = {
-  ahead_entities : entity list;
-  ahead_helpers : helper list;
-  ahead_entry_point : entry_point option;
+type generation = {
+  source_entities : entity list;
+  lifted_helpers : helper list;
+  main : entry_point option;
+  jobs : job list;
 }
-
-(** The generations recorded ahead of the files, read once by finishing. *)
-let generated =
-  Base.State.cell Base.State.Unit
-    {ahead_entities = []; ahead_helpers = []; ahead_entry_point = None}
 
 type uses = {
   used_owners : Owner_set.t;
@@ -218,20 +214,23 @@ let record e =
    on -- a method's helpers to the inductive that takes the method -- but a
    second declaration of the same helper is a second generation of it, and
    both would be written. *)
-let record_helper_ahead h =
-  let t = !generated in
-  match List.find_opt (fun h' -> Base.Generated_entity_id.equal h'.helper_id h.helper_id) t.ahead_helpers with
-  | None -> generated := {t with ahead_helpers = h :: t.ahead_helpers}
-  | Some h' ->
-    if h'.helper_decl != h.helper_decl then
-      let id = Base.Generated_entity_id.pp h.helper_id in
-      Base.Probe.violation "lifted helpers" Pp.(str "two generations lifted the helper " ++ id)
-
-let record_lifted_ahead ds = List.iter (fun d -> Option.iter record_helper_ahead (helper d)) ds
-
-let record_ahead e =
-  List.iter record_helper_ahead e.helpers;
-  generated := {!generated with ahead_entities = e :: !generated.ahead_entities}
+let generation ~entities ~helpers ~entry_point jobs =
+  let add_helper seen h =
+    match List.find_opt (fun h' -> Base.Generated_entity_id.equal h'.helper_id h.helper_id) seen with
+    | None -> h :: seen
+    | Some h' ->
+      if h'.helper_decl != h.helper_decl then (
+        let id = Base.Generated_entity_id.pp h.helper_id in
+        Base.Probe.violation "lifted helpers" Pp.(str "two generations lifted the helper " ++ id));
+      seen
+  in
+  let lifted = List.fold_left (fun seen e -> List.fold_left add_helper seen e.helpers) [] entities in
+  let lifted_helpers =
+    List.fold_left
+      (fun seen d -> match helper d with Some h -> add_helper seen h | None -> seen)
+      lifted helpers
+  in
+  {source_entities = entities; lifted_helpers; main = entry_point; jobs}
 
 (* [compare] rather than [=]: a NaN literal is equal to itself. *)
 let same_source d d' = d == d' || compare d d' = 0
@@ -300,7 +299,7 @@ let converted u (ds : Cpp_ir.Resolved.Decl.t list) =
   List.exists erases ds
   || match List.iter (Cpp_ir.Children.decl v) ds with () -> false | exception Found -> true
 
-let finish ~check_control u jobs =
+let finish ~check_control u generation =
   let finished = ref [] in
   let sources = ref Id_map.empty in
   List.iter
@@ -322,17 +321,16 @@ let finish ~check_control u jobs =
         Base.Probe.hit "cpp_ir" (fun () -> "converted");
         finished := (id, f) :: !finished;
         sources := Id_map.add id d !sources )
-    jobs;
+    generation.jobs;
   (* Another unit including this one's header may convert where this one
      does not. *)
   let converts = Base.Table.modular () || converted u (List.map snd !finished) in
   let lists = if Base.Table.modular () then Every else Only (listed (List.map snd !finished)) in
   let declarations = List.rev_map (fun (id, f) -> {id; finished = settle ~converts ~lists f}) !finished in
   let newest_first f = List.fold_left (fun acc d -> List.rev_append (f d.finished) acc) [] declarations in
-  let {ahead_entities; ahead_helpers; ahead_entry_point} = !generated in
-  { entities = ahead_entities;
-    lifted = ahead_helpers;
-    entry_point = ahead_entry_point;
+  { entities = List.rev generation.source_entities;
+    lifted = generation.lifted_helpers;
+    entry_point = generation.main;
     dropped = Id_set.empty;
     declarations;
     by_id = List.fold_left (fun m d -> Id_map.add d.id d m) Id_map.empty declarations;
@@ -385,8 +383,6 @@ let check_finished t =
     if not (Id_set.is_empty unfinished) then
       Base.Probe.violation "unit program" Pp.(str "declarations generated and not finished: " ++ show unfinished)
   end
-
-let record_entry_point e = generated := {!generated with ahead_entry_point = Some e}
 
 let entry_point program = program.entry_point
 

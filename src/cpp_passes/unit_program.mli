@@ -8,9 +8,8 @@
     CppIR, and the printer's renders read it.
 
     The walk ahead of the files generates every declaration the files write,
-    and records each source declaration's generation as an {!entity}
-    ({!record_ahead}), with the helpers lifted out of its bodies
-    ({!record_lifted_ahead}); nothing records a helper as it is lifted.  An
+    and returns a {!generation} containing each source declaration's
+    {!entity}, its lifted helpers, and the jobs to finish. An
     entity names the declarations its generation gives to finish by their
     {!id}.  {!Emit.Files.generate_ahead} then finishes all of them at once
     ({!finish}), each {!Pipeline.finish}ed once under its id, and
@@ -147,24 +146,30 @@ val demands : t -> Base.Table.header list
     ({!Demands.globals_of_decl}). *)
 val globals : t -> Names.GlobRef.t list
 
-(** {2 Building the unit's program}
+(** {2 Building the unit's program} *)
 
-    The unit's program is accumulated as the walk ahead of the files
-    generates it. That accumulator is emptied with the other per-unit
-    state. Finishing returns a snapshot as a value. *)
+(** A monadic [main] the unit's [.cpp] ends with an [int main()] wrapper
+    around: the function [name] the wrapper calls, a member of the
+    struct [struct_] if there is one, and whether what it returns is a
+    reified tree the wrapper runs ([->run()]) rather than a monad erased to
+    a plain call. *)
+type entry_point = {
+  name : Names.Id.t;
+  struct_ : Names.Id.t option;
+  runs_tree : bool;
+}
 
-(** [record_ahead e] adds [e], and the helpers lifted out of it, to the
-    unit's program as the walk ahead of the files generates it. *)
-val record_ahead : entity -> unit
+(** The entities, helpers, and finishing jobs produced by a generation walk. *)
+type generation
 
-(** [record_lifted_ahead ds] adds the helpers among [ds], lifted by some
-    generation of the walk ahead of the files, to the unit's program.  Under
-    [CRANE_CHECK_IR] a helper is lifted by one generation: a second
-    declaration of one already recorded is a violation, the same declaration
-    handed on to another generation is not. *)
-val record_lifted_ahead : Cpp_ir.Lowered.Decl.t list -> unit
+(** Package one unit's generation in traversal order. A helper can be handed
+    on by reference to the same declaration. A second declaration under its
+    identity is a violation under [CRANE_CHECK_IR]. *)
+val generation :
+  entities:entity list -> helpers:Cpp_ir.Lowered.Decl.t list ->
+  entry_point:entry_point option -> job list -> generation
 
-(** [finish u jobs] is the program of the unit [u] with [jobs] finished,
+(** [finish u generation] is the program of the unit [u] with its jobs finished,
     each once, in order: a job whose {!id} an earlier one finished already is that
     declaration.  What {!Demands} reads is read off the finished
     declaration.  Each struct's conversions between instantiations of its
@@ -175,7 +180,7 @@ val record_lifted_ahead : Cpp_ir.Lowered.Decl.t list -> unit
     at type arguments from one value.  Under
     [CRANE_CHECK_IR], two different declarations under one id are a
     violation. *)
-val finish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> job list -> t
+val finish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> generation -> t
 
 (** [without u drop t] is [t] without the source entities [drop] admits:
     their generations, their declarations and the helpers lifted out of
@@ -190,21 +195,6 @@ val without : Unit_plan.Context.t -> (Base.Entity_id.t -> bool) -> t -> t
     declarations its generations gave: those its entities name, and each
     lifted helper's. *)
 val check_finished : t -> unit
-
-(** A monadic [main] the unit's [.cpp] ends with an [int main()] wrapper
-    around: the function [name] the wrapper calls, a member of the
-    struct [struct_] if there is one, and whether what it returns is a
-    reified tree the wrapper runs ([->run()]) rather than a monad erased to
-    a plain call. *)
-type entry_point = {
-  name : Names.Id.t;
-  struct_ : Names.Id.t option;
-  runs_tree : bool;
-}
-
-(** [record_entry_point e]: generating the unit's [main] called for the
-    wrapper [e]. *)
-val record_entry_point : entry_point -> unit
 
 (** The wrapper the unit's generations called for, if any. *)
 val entry_point : t -> entry_point option

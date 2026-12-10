@@ -1743,15 +1743,12 @@ let finishing (aheads : Entities.ahead list) =
         List.map (fun d -> Cpp_passes.Unit_program.job (Entities.helper_id d) d) a.helpers @ a.handed_on )
       aheads
 
-(** Record the unit's program ({!Cpp_passes.Unit_program.record_ahead}) and finish
-    what was generated ahead, [aheads] in the order generated, all at once
-    ({!Cpp_passes.Unit_program.finish}), then dropping the
-    entities [unused] finds in it ({!Unused_types}). *)
-let finish_ahead ?(unused = fun _ -> Base.Entity_id.Set.empty) cx u (aheads : Entities.ahead list) =
-  List.iter (fun (a : Entities.ahead) -> List.iter Cpp_passes.Unit_program.record_ahead a.entities) aheads;
+(** Finish what the walk generated, then drop entities the files do not use. *)
+let finish_ahead ?(unused = fun _ -> Base.Entity_id.Set.empty) u ~entry_point (aheads : Entities.ahead list) =
+  let entities = List.concat_map (fun (a : Entities.ahead) -> a.entities) aheads in
   let helpers = List.concat_map (fun (a : Entities.ahead) -> a.helpers) aheads in
-  Cpp_passes.Unit_program.record_lifted_ahead helpers;
-  let program = Cpp_passes.Unit_program.finish ~check_control:Control_to_cpp.Lower.check_lowered u (finishing aheads) in
+  let generation = Cpp_passes.Unit_program.generation ~entities ~helpers ~entry_point (finishing aheads) in
+  let program = Cpp_passes.Unit_program.finish ~check_control:Control_to_cpp.Lower.check_lowered u generation in
   Cpp_passes.Unit_program.check_finished program;
   let unused = unused program in
   let program = Cpp_passes.Unit_program.without u (fun e -> Base.Entity_id.Set.mem e unused) program in
@@ -1769,7 +1766,11 @@ let headers_ahead u program =
 let generate_decl_ahead cx plan ~module_ d =
   Core_to_cpp.Lowering_state.with_generation_plan cx plan @@ fun () ->
   let u = Unit_plan.Context.planned_context plan in
-  generating_ahead @@ fun () -> snd (finish_ahead cx u [Entities.generate_ahead cx ~module_ d])
+  generating_ahead @@ fun () ->
+  let ahead, entry_point =
+    Core_to_cpp.Lowering_state.collecting_entry_point cx (fun () -> Entities.generate_ahead cx ~module_ d)
+  in
+  snd (finish_ahead u ~entry_point [ahead])
 
 (** What the modules of the structure [s] name around their declarations,
     as {!pp_structure_elem} writes them: the concept constraining a functor's
@@ -1882,59 +1883,62 @@ let generate_ahead cx plan ~prunable s =
   let aheads = ref [] in
   let later (a : Entities.ahead) = aheads := a :: !aheads in
   let lifted helpers = later {Entities.nothing_ahead with helpers} in
-  ignore @@ walk_as_rendered cx ~modtype:(Entities.modtype_concept cx)
-    ~classes:(fun ~module_ ->
-      List.iter (fun (_, r, fields) ->
-          let d = Entities.concept cx ~module_ r fields in
-          later
-            { Entities.nothing_ahead with
-              entities = [Entities.entity r [Entities.concept_id r] []];
-              finishing = [Cpp_passes.Unit_program.job (Entities.concept_id r) d] } ) )
-    ~after_module:(fun ~module_ frame _ ->
-      convert_eponymous_record_fields cx ~module_ frame;
-      Option.iter
-        (fun (r, vars, candidates) ->
-          let fields, hs = Entities.record_methods cx ~module_ r vars candidates in
-          later
-            { Entities.nothing_ahead with
-              entities = record_method_entities r fields hs;
-              finishing =
-                (if fields <> [] then [Entities.record_methods_finishing r vars fields] else []);
-              helpers = hs } )
-        (eponymous_record_methods frame) )
-    ~after_wrapper:(fun () ->
-      let elements = List.rev !wrapper_functions in
-      later (Entities.functions_ahead elements);
-      wrapper_functions := [] )
-    ~decl:(fun ~wrapper ~module_ se ->
-      match se with
-      | Core.Module.Structure_item.Declaration (Core.Decl.Inductive {entity = kn; definition = ind} as d) ->
-        List.iter
-          (fun (ind_ref, vars, candidate) ->
-            lifted (Core_to_cpp.Lower_decl.generate_method_ahead cx ind_ref vars candidate) )
-          (registered_methods cx kn ind);
-        later (Entities.generate_ahead cx ~module_ d)
-      | Core.Module.Structure_item.Declaration (Core.Decl.Type_alias _ as d) ->
-        later (Entities.generate_ahead cx ~module_ d)
-      | _ when wrapper -> (
-        match wrapper_element cx ~module_ se with
-        | Wrapper_functions (fallback, generate) ->
-          wrapper_functions := (fallback, generate ()) :: !wrapper_functions
-        | Wrapper_instance (r, a, t) ->
-          (* Lifted out of the wrapper whole, after its helpers. *)
-          let ds, hs = Entities.instance_entity ~lifted:true cx ~module_ r a t in
-          later
-            { Entities.nothing_ahead with
-              entities = [Entities.entity r (Entities.instance_ids r ds) hs];
-              helpers = hs;
-              handed_on = Entities.instance_jobs r ds }
-        | Wrapper_nothing -> () )
-      | Core.Module.Structure_item.Declaration d -> later (Entities.generate_ahead cx ~module_ d)
-      | _ -> ())
-    s;
+  let (), entry_point =
+    Core_to_cpp.Lowering_state.collecting_entry_point cx @@ fun () ->
+    ignore @@ walk_as_rendered cx ~modtype:(Entities.modtype_concept cx)
+      ~classes:(fun ~module_ ->
+        List.iter (fun (_, r, fields) ->
+            let d = Entities.concept cx ~module_ r fields in
+            later
+              { Entities.nothing_ahead with
+                entities = [Entities.entity r [Entities.concept_id r] []];
+                finishing = [Cpp_passes.Unit_program.job (Entities.concept_id r) d] } ) )
+      ~after_module:(fun ~module_ frame _ ->
+        convert_eponymous_record_fields cx ~module_ frame;
+        Option.iter
+          (fun (r, vars, candidates) ->
+            let fields, hs = Entities.record_methods cx ~module_ r vars candidates in
+            later
+              { Entities.nothing_ahead with
+                entities = record_method_entities r fields hs;
+                finishing =
+                  (if fields <> [] then [Entities.record_methods_finishing r vars fields] else []);
+                helpers = hs } )
+          (eponymous_record_methods frame) )
+      ~after_wrapper:(fun () ->
+        let elements = List.rev !wrapper_functions in
+        later (Entities.functions_ahead elements);
+        wrapper_functions := [] )
+      ~decl:(fun ~wrapper ~module_ se ->
+        match se with
+        | Core.Module.Structure_item.Declaration (Core.Decl.Inductive {entity = kn; definition = ind} as d) ->
+          List.iter
+            (fun (ind_ref, vars, candidate) ->
+              lifted (Core_to_cpp.Lower_decl.generate_method_ahead cx ind_ref vars candidate) )
+            (registered_methods cx kn ind);
+          later (Entities.generate_ahead cx ~module_ d)
+        | Core.Module.Structure_item.Declaration (Core.Decl.Type_alias _ as d) ->
+          later (Entities.generate_ahead cx ~module_ d)
+        | _ when wrapper -> (
+          match wrapper_element cx ~module_ se with
+          | Wrapper_functions (fallback, generate) ->
+            wrapper_functions := (fallback, generate ()) :: !wrapper_functions
+          | Wrapper_instance (r, a, t) ->
+            (* Lifted out of the wrapper whole, after its helpers. *)
+            let ds, hs = Entities.instance_entity ~lifted:true cx ~module_ r a t in
+            later
+              { Entities.nothing_ahead with
+                entities = [Entities.entity r (Entities.instance_ids r ds) hs];
+                helpers = hs;
+                handed_on = Entities.instance_jobs r ds }
+          | Wrapper_nothing -> () )
+        | Core.Module.Structure_item.Declaration d -> later (Entities.generate_ahead cx ~module_ d)
+        | _ -> ())
+      s
+  in
   let aheads = List.rev !aheads in
   let roots = List.concat_map Cpp_passes.Demands.globals_of_type (Entities.generated_record_field_types ()) in
-  let unused, program = finish_ahead ~unused:(Unused_types.decide ~prunable ~roots s) cx u aheads in
+  let unused, program = finish_ahead ~unused:(Unused_types.decide ~prunable ~roots s) u ~entry_point aheads in
   let headers = headers_ahead u program in
   let s = Unused_types.without unused s in
   let named = List.filter_map (function Unit_plan.Cpp_resolution.Module p -> Some p | _ -> None) (structure_module_names cx s) in
