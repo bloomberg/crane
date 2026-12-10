@@ -3611,6 +3611,73 @@ let detect_sigma_assertions env sg kn typ =
   in
   walk env 1 0 typ
 
+(** One binder the body of an ordinary constant is extracted under
+    ({!extract_std_constant}): the name it binds, its Core type, whether a
+    call passes an argument for it, and the declaration's schema binder at
+    the same position of the product spine ({!Core.Schema.binders}), where
+    the schema has one -- an eta-expanded binder, or one an abbreviation's
+    unfolding uncovers past the spine, has none. *)
+type body_binder = {
+  name : Core.Binder_name.t;
+  type_ : Core.Type.extracted;
+  argument : Core.Signature.Argument.t;
+  source : Core.Schema.binder_info option;
+}
+
+(** The binders of a constant's body, outermost first, and the type of the
+    body under them.  Made by {!body_layout}, which pairs each lambda with
+    its arrow, signature entry and schema binder by position once: the
+    signature, the type environment, the names and the expunged term are
+    all read off it. *)
+type body_layout = {
+  binders : body_binder list;
+  result : Core.Type.extracted;
+}
+
+(** [body_layout ?schema ~rels ~arrows ~signature result]: the layout of the
+    lambdas [rels] (innermost first, as {!decompose_lambda_n} gives them) of
+    a constant whose expanded type takes [arrows] to [result], a call
+    passing them as [signature] says, paired with [schema]'s binders where
+    the arrows are the schema's.  An anomaly unless the type has an arrow
+    and the signature an entry for every lambda. *)
+let body_layout ?schema ~rels ~arrows ~signature result =
+  let n = List.length rels in
+  if List.compare_length_with arrows n < 0 || List.compare_length_with signature n < 0 then
+    CErrors.anomaly Pp.(str "Crane: the body of a constant binds more lambdas than its type has arrows.");
+  let arrows, rest = List.chop n arrows in
+  let sources = Option.cata Core.Schema.binders [] schema in
+  let binders =
+    List.mapi
+      (fun i ((x, _), (type_, argument)) ->
+        { name = Core.Binder_name.Source (id_of_name x.binder_name);
+          type_;
+          argument;
+          source = List.nth_opt sources i } )
+      (List.combine (List.rev rels) (List.combine arrows (List.firstn n signature)))
+  in
+  {binders; result = type_recomp (rest, result)}
+
+(** The signature a call to the constant reads off its layout. *)
+let layout_signature layout = List.map (fun b -> b.argument) layout.binders
+
+(** Under [CRANE_CHECK_IR]: each binder of [layout] a call passes an
+    argument for exactly where the declaration's schema says a call does. *)
+let check_body_layout kn layout =
+  if Base.Probe.checking () then
+    List.iteri
+      (fun i b ->
+        match b.source with
+        | Some {Core.Schema.role; _} ->
+          let passed = match b.argument with Core.Signature.Argument.Runtime -> true | Erased _ -> false in
+          let declared = match role with Core.Schema.Value -> true | Erased _ -> false in
+          if passed <> declared then
+            Base.Probe.violation "binder layout"
+              Pp.(
+                str "the body of " ++ Names.Constant.print kn ++ str " binds its binder " ++ int (i + 1)
+                ++ str (if passed then " as passed, which its schema erases" else " as erased, which its schema passes") )
+        | None -> () )
+      layout.binders
+
 (** Extracts a standard (non-record) constant definition, handling lambda
     decomposition and type expunging.
     @param env Rocq environment for type and term extraction
@@ -3678,14 +3745,11 @@ let extract_std_constant env sg kn body typ =
     else
       (rels, c)
   in
-  let n = List.length rels in
-  let s = List.firstn n s in
-  let l, l' = List.chop n l in
-  let t' = type_recomp (l', t') in
+  let layout = body_layout ?schema:(if singleton then None else Some schema) ~rels ~arrows:l ~signature:s t' in
+  check_body_layout kn layout;
+  let s = layout_signature layout and t' = layout.result in
   (* The initial type environment. *)
-  let type_env = List.fold_left Type_env.push_std_type Type_env.empty l in
-  (* The lambdas names. *)
-  let ids = List.map (fun (n, _) -> Core.Binder_name.Source (id_of_name n.binder_name)) rels in
+  let type_env = List.fold_left (fun e b -> Type_env.push_std_type e b.type_) Type_env.empty layout.binders in
   (* The according Rocq environment. *)
   let env = push_rels_assum rels env in
   (* The real extraction: *)
@@ -3702,7 +3766,7 @@ let extract_std_constant env sg kn body typ =
      inside a lambda whose return type is a dependent/erased type). *)
   finish_session session;
   (* Expunging term and type from dummy lambdas. *)
-  let trm = term_expunge s (List.combine ids (List.rev l), e) in
+  let trm = term_expunge s (List.rev_map (fun b -> (b.name, b.type_)) layout.binders, e) in
   (* Only the arrows the short type writes are expunged from it. *)
   let s =
     if not singleton then s

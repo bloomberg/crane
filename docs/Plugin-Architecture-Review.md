@@ -921,6 +921,15 @@ extracted. A value extracted inside a type and a term shown by proof display eac
 of their own, so no global list of fills remains. Meta creation, pending applications and the skolem
 scope still live in `Base.Core_util`. [Constant extraction](../src/rocq_to_core/extraction.ml)
 
+An ordinary constant's body is extracted under one binder layout. `body_layout` pairs each
+lambda the body binds with its Core arrow, its signature entry and the declaration schema's binder
+at the same position once. The signature, the type environment, the binder names and the expunged
+term are read from that layout instead of separately chopped and zipped lists. Under
+`CRANE_CHECK_IR`, each binder's role is checked against the schema's role, and the regression
+suite reports no disagreement. Constructors, local mutual fixpoints and the typed-fit follow-up
+remain separate slices. [Constant extraction](../src/rocq_to_core/extraction.ml) ·
+[Schema](../src/core/schema.mli)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight
