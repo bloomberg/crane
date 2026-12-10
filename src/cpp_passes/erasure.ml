@@ -341,9 +341,9 @@ let resolving = rewriter ~expr:resolve_expr ~stmt:resolve_stmt ~type_:same_type 
 let check_boxed_callable_reads d =
   let rec expr (e : expr) =
     (match e with
-    | Any_cast (ty, payload) when needs_callable_adapter ty payload ->
+    | Any_cast (ty, _) when boxed_whole_readable ty ->
       Base.Probe.violation "boxed callable recovery"
-        Pp.(str "a direct cast requests a different signature from the stored boxed callable")
+        Pp.(str "a direct cast reads a callable at a signature a boxed callable is not stored under")
     | _ -> ());
     Cpp_ir.Children.expr visitor e
   and visitor : phase Cpp_ir.Children.visitor =

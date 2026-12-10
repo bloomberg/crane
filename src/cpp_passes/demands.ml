@@ -262,9 +262,25 @@ module Ir = struct
           pieces
       | Match (scrut, branches, default) ->
         expr scrut.expr;
-        List.iter
-          (fun (br : _ Stmt.Match.branch) ->
-            ty br.ctor_type;
+        let n = List.length branches in
+        (* The constructor's type is written where the printer writes it
+           ({!Emit.Print}): in the test of every branch but an exhaustive
+           match's last, and in a branch's binding unless it binds the fields
+           of a flat scrutinee -- a struct of one constructor, destructured as
+           it is -- or binds nothing. *)
+        let spells_ctor_type i (br : _ Stmt.Match.branch) =
+          let tested = not (i = n - 1 && default = None) in
+          let bound =
+            match (br.field_bindings, br.var) with
+            | _ :: _, _ -> not scrut.flat
+            | [], Some _ -> true
+            | [], None -> false
+          in
+          tested || bound
+        in
+        List.iteri
+          (fun i (br : _ Stmt.Match.branch) ->
+            if spells_ctor_type i br then ty br.ctor_type;
             List.iter expr br.extra_conditions;
             List.iter stmt br.body )
           branches;

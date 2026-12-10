@@ -806,8 +806,19 @@ The branch also fixes recovery of whole-boxed callables at flat, multi-argument 
 finishing check detects a direct cast that requests a different signature from a visible whole-boxed
 producer. The runtime helper adapts this representation when recovering a callable from dynamic storage.
 Regression coverage exercises flat binary recovery and the same rank-2 callback at `nat` and `bool`
-both directly and through storage. Propagating payload evidence across binders, fields and separate
-compilation, and extending the call plan to higher-order applications, are subsequent slices.
+both directly and through storage. A read does not depend on payload evidence. The cast pass
+gives every read of a callable at a signature the boxed form is not stored under the tolerant
+caster, which reads the stored signature first and adapts a whole-boxed callable otherwise. That is
+right whatever produced the value. Under `CRANE_CHECK_IR`, a direct cast at such a signature is
+now a violation for any producer, not just a visible one, and none occurs across the corpus.
+Regressions read boxed callables through a local, a record field and a dependent pair, both in one
+file and from a separately extracted file. The separate case exposed a planning disagreement:
+generation counted the constructor type of a match that destructures a flat struct, which the
+printer never writes, so it planned the file as naming `Specif`. Demands now counts a constructor
+type only where the printer writes it. Evidence that a producer stored exactly the signature read
+would only let such a read use the strict cast, which is an optimisation, not a correctness gap.
+[Boxed callable reads](../tests/regression/boxed_callable_evidence) ·
+[Across files](../tests/regression/sep_ext_boxed_callable)
 [Boxed callable regression](../tests/regression/id_any_cast_flat_fn) ·
 [Rank-2 callback regression](../tests/regression/rank2_box_variable_at_quantifier)
 

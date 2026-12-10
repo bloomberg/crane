@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets boxed_callable_evidence.cpp boxed_callable_evidence.h)
+ (deps BoxedCallableEvidence.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} boxed_callable_evidence.cpp boxed_callable_evidence.h)))
+(rule
+ (targets boxed_callable_evidence.t.exe)
+ (deps boxed_callable_evidence.t.cpp boxed_callable_evidence.cpp boxed_callable_evidence.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} boxed_callable_evidence.t.exe boxed_callable_evidence.t.cpp boxed_callable_evidence.cpp)))
+(rule
+ (alias runtest)
+ (deps boxed_callable_evidence.t.exe)
+ (action (run ./boxed_callable_evidence.t.exe)))
+(rule
+ (alias runtest)
+ (deps BoxedCallableEvidence.vo)
+ (action (progn)))
