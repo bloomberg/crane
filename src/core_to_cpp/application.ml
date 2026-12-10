@@ -78,19 +78,6 @@ let made_of occurrence : Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Expr.t = functi
 let erased_lambda (l : Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t) ~params ~ret ~body : Cpp_ir.Lowered.Expr.t =
   Lambda {l with type_params = []; params; return_type = ret; body}
 
-(** The instance parameter, the class and its one method, where the variable
-   [i], read at [occ] at the head of an application, is a singleton class's
-   dictionary, as Core decided it ({!Core_plan.Elaborate.singleton_dictionary_call});
-   {!Calls.singleton_dictionary} is the traversal's own reading, checked against
-   it. *)
-let singleton_call cx env i occ =
-  let live () =
-    Option.map (fun (_, c, m) -> (c, m))
-      (Calls.singleton_dictionary cx env (Core.Expr.Bound_variable {index = i; occurrence = occ})) in
-  match Core_plan.Elaborate.singleton_dictionary_call ~walk:(elaborations cx) ~live occ with
-  | Some (c, m) -> Option.map (fun id -> (id, c, m)) (Base.Common.get_db_name_opt i env)
-  | None -> None
-
 (** Call class field [x] as a static member of the instance struct [inst].
 
    Rocq hands a projection over already applied where the instance is
@@ -2498,35 +2485,55 @@ let eta_fun cx (slot : Slot.slot) env f args :
     let e = local_call () in
     Typed.v ~ty:!partial_ty e
 
-(** The dictionary of a singleton class, the variable [i] read at [occ],
-    applied to [args]: the body of the class's projection, which calls the
-    method on the instance -- a template parameter, so a static member -- at
-    the method's own type variables. *)
-let gen_singleton_dictionary_call cx (slot : Slot.slot) env ~i ~occ ~args : Cpp_ir.Typed.t =
-  let ret = slot.Slot.ret in
-  let inst, class_ref, method_ref = Option.get (singleton_call cx env i occ) in
-  (* What the method returns: its declared type at the dictionary's
-     carrier, its own variables the projection's. *)
-  let codomain =
-    match (Base.Table.find_type method_ref, Option.map resolve_meta (get_env_type_opt cx i)) with
-    | exception Not_found -> None
-    | ty, Some (Core.Type.Global_app {type_arguments = [carrier]; _}) ->
-      Some (core_codomain (Core_plan.Query.subst_dict_carrier carrier ty))
-    | ty, _ -> Some (core_codomain ty)
+type singleton_dictionary_call = {
+  receiver : Id.t;
+  method_name : Id.t;
+  template_arguments : Cpp_ir.Lowered.Type.t list;
+  operands : Core.Expr.t list;
+  result : Cpp_ir.Lowered.Value_type.t;
+}
+
+(** A singleton class's projection calls its dictionary's method as a
+    static member. Resolve the receiver and the method's own template
+    variables in the dispatcher scope, before lowering any operand. *)
+let plan_singleton_dictionary_call cx env ~index ~occurrence ~args =
+  let live () =
+    Option.map (fun (_, c, m) -> (c, m))
+      (Calls.singleton_dictionary cx env (Core.Expr.Bound_variable {index; occurrence}))
   in
-  Cpp_ir.Typed.v ~ty:(Typed_checks.core_value_type cx env codomain) @@
-  let ipv = List.length (Base.Table.get_ind_ip_vars class_ref) in
-  let n_own = Base.Type_util.method_tvar_count class_ref (Base.Table.find_type method_ref) in
-  let tvars = get_current_type_vars cx in
-  let targs =
-    List.init n_own (fun k ->
-        Types.cpp_ir_of_core_type cx env tvars (Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic;
-                                                         variable = ipv + 1 + k}))
-  in
-  let value_args = List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args in
+  match Core_plan.Elaborate.singleton_dictionary_call ~walk:(elaborations cx) ~live occurrence with
+  | None -> None
+  | Some (class_ref, method_ref) ->
+    Option.map
+      (fun receiver ->
+        let method_type = Base.Table.find_type method_ref in
+        let result_type =
+          match Option.map resolve_meta (get_env_type_opt cx index) with
+          | Some (Core.Type.Global_app {type_arguments = [carrier]; _}) ->
+            core_codomain (Core_plan.Query.subst_dict_carrier carrier method_type)
+          | _ -> core_codomain method_type
+        in
+        let carrier_params = List.length (Base.Table.get_ind_ip_vars class_ref) in
+        let method_params = Base.Type_util.method_tvar_count class_ref method_type in
+        let tvars = get_current_type_vars cx in
+        let template_arguments =
+          List.init method_params (fun k ->
+            Types.cpp_ir_of_core_type cx env tvars
+              (Core.Type.Variable
+                 {rigidity = Core.Type.Rigidity.Schematic; variable = carrier_params + 1 + k}))
+        in
+        { receiver;
+          method_name = Base.Common.id_of_global Term method_ref;
+          template_arguments;
+          operands = List.filter (fun arg -> not (Base.Core_util.is_erased_value arg)) args;
+          result = Typed_checks.core_value_type cx env (Some result_type) })
+      (Base.Common.get_db_name_opt index env)
+
+let gen_singleton_dictionary_call cx ~ret env plan : Cpp_ir.Typed.t =
+  Cpp_ir.Typed.v ~ty:plan.result @@
   Cpp_ir.Build.call
-    (Scope (Local inst, Base.Common.id_of_global Term method_ref, targs))
-    (List.map (fun e -> (gen_expr_typed cx (Slot.at ~ret ()) env e).expr) value_args)
+    (Scope (Local plan.receiver, plan.method_name, plan.template_arguments))
+    (List.map (fun e -> (gen_expr_typed cx (Slot.at ~ret ()) env e).expr) plan.operands)
 
 (** A class field projected through the instance [use] applied to [args]
     names, as Core decided it ({!Core_plan.Elaborate.static_projection_call}); a

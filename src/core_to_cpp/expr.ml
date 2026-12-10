@@ -296,13 +296,6 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
         | e, _ when is_lambda e -> Typed_checks.adapted_to (Some into) e
         | _ -> read )
       | _ -> read )
-  (* A singleton class's dictionary applied, which is the body of the class's
-     projection: the method, called on the instance -- a template parameter,
-     so a static member -- at the method's own type variables, which here are
-     the projection's, numbered past the class's parameters. *)
-  | Core.Expr.Apply {callee = Core.Expr.Bound_variable {index = i; occurrence = occ};
-                     arguments = args} when singleton_call cx env i occ <> None ->
-    typed_form @@ Application.gen_singleton_dictionary_call cx (Slot.at ~ret ()) env ~i ~occ ~args
   (* Every application translation is handed is canonical
      ({!Core_passes.Spines}): no head here is a global already applied, a
      coercion, or a one-branch match, and no numeral literal is spelled
@@ -348,6 +341,10 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
     | None -> typed_form @@ Application.gen_application cx slot env callee args )
   | Core.Expr.Apply {callee = Core.Expr.Instantiate {value; type_argument; _}; arguments = args} ->
     typed_form @@ Application.gen_instantiated cx slot env ~value ~type_argument args
+  | Core.Expr.Apply {callee = (Core.Expr.Bound_variable {index; occurrence} as f); arguments = args} -> (
+    match Application.plan_singleton_dictionary_call cx env ~index ~occurrence ~args with
+    | Some plan -> typed_form @@ Application.gen_singleton_dictionary_call cx ~ret env plan
+    | None -> typed_form @@ Application.gen_application cx slot env f args )
   | Core.Expr.Apply {callee = f; arguments = args} ->
     typed_form @@ Application.gen_application cx slot env f args
   | Core.Expr.Type_lambda {quantifier; body} -> typed_form @@ Lambda.gen_type_lambda cx slot env ~quantifier ~body

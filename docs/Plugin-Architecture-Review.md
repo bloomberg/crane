@@ -808,6 +808,12 @@ instance. Partial projections still plan the application introduced inside their
 [Projection planning](../src/core_plan/query.ml) ·
 [Projection lowering](../src/core_to_cpp/application.ml)
 
+Singleton dictionary dispatch now lowers from one plan carrying the selected receiver and method,
+written template arguments, surviving operands, and result representation. It reuses Core's method
+selection and the existing carrier substitution. The regression exercises both a polymorphic method
+with a value argument and a nullary polymorphic method.
+[Singleton method regression](../tests/regression/singleton_class_poly_method)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight
