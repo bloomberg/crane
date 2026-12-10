@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets deque_length_gmp.cpp deque_length_gmp.h)
+ (deps DequeLengthGmp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deque_length_gmp.cpp deque_length_gmp.h)))
+(rule
+ (targets deque_length_gmp.t.exe)
+ (deps deque_length_gmp.t.cpp deque_length_gmp.cpp deque_length_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} deque_length_gmp.t.exe deque_length_gmp.t.cpp deque_length_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps deque_length_gmp.t.exe)
+ (action (run ./deque_length_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps DequeLengthGmp.vo)
+ (action (progn)))

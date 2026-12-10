@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets bake_gmp_literal_header.cpp bake_gmp_literal_header.h)
+ (deps BakeGmpLiteralHeader.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bake_gmp_literal_header.cpp bake_gmp_literal_header.h)))
+(rule
+ (targets bake_gmp_literal_header.t.exe)
+ (deps bake_gmp_literal_header.t.cpp bake_gmp_literal_header.cpp bake_gmp_literal_header.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} bake_gmp_literal_header.t.exe bake_gmp_literal_header.t.cpp bake_gmp_literal_header.cpp)))
+(rule
+ (alias runtest)
+ (deps bake_gmp_literal_header.t.exe)
+ (action (run ./bake_gmp_literal_header.t.exe)))
+(rule
+ (alias runtest)
+ (deps BakeGmpLiteralHeader.vo)
+ (action (progn)))

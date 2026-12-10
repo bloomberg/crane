@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets nat_mod_operand_ternary_gmp.cpp nat_mod_operand_ternary_gmp.h)
+ (deps NatModOperandTernaryGmp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nat_mod_operand_ternary_gmp.cpp nat_mod_operand_ternary_gmp.h)))
+(rule
+ (targets nat_mod_operand_ternary_gmp.t.exe)
+ (deps nat_mod_operand_ternary_gmp.t.cpp nat_mod_operand_ternary_gmp.cpp nat_mod_operand_ternary_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} nat_mod_operand_ternary_gmp.t.exe nat_mod_operand_ternary_gmp.t.cpp nat_mod_operand_ternary_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps nat_mod_operand_ternary_gmp.t.exe)
+ (action (run ./nat_mod_operand_ternary_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps NatModOperandTernaryGmp.vo)
+ (action (progn)))

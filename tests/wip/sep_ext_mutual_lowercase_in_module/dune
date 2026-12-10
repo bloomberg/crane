@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets SepExtMutualLowercaseInModule.cpp SepExtMutualLowercaseInModule.h)
+ (deps SepExtMutualLowercaseInModule.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} SepExtMutualLowercaseInModule.cpp SepExtMutualLowercaseInModule.h)))
+(rule
+ (targets sep_ext_mutual_lowercase_in_module.t.exe)
+ (deps sep_ext_mutual_lowercase_in_module.t.cpp SepExtMutualLowercaseInModule.cpp SepExtMutualLowercaseInModule.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_mutual_lowercase_in_module.t.exe sep_ext_mutual_lowercase_in_module.t.cpp SepExtMutualLowercaseInModule.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_mutual_lowercase_in_module.t.exe)
+ (action (run ./sep_ext_mutual_lowercase_in_module.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtMutualLowercaseInModule.vo)
+ (action (progn)))

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets inlined_fix_string_list_any_cast.cpp inlined_fix_string_list_any_cast.h)
+ (deps InlinedFixStringListAnyCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} inlined_fix_string_list_any_cast.cpp inlined_fix_string_list_any_cast.h)))
+(rule
+ (targets inlined_fix_string_list_any_cast.t.exe)
+ (deps inlined_fix_string_list_any_cast.t.cpp inlined_fix_string_list_any_cast.cpp inlined_fix_string_list_any_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} inlined_fix_string_list_any_cast.t.exe inlined_fix_string_list_any_cast.t.cpp inlined_fix_string_list_any_cast.cpp)))
+(rule
+ (alias runtest)
+ (deps inlined_fix_string_list_any_cast.t.exe)
+ (action (run ./inlined_fix_string_list_any_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps InlinedFixStringListAnyCast.vo)
+ (action (progn)))

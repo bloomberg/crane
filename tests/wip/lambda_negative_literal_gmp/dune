@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets lambda_negative_literal_gmp.cpp lambda_negative_literal_gmp.h)
+ (deps LambdaNegativeLiteralGmp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} lambda_negative_literal_gmp.cpp lambda_negative_literal_gmp.h)))
+(rule
+ (targets lambda_negative_literal_gmp.t.exe)
+ (deps lambda_negative_literal_gmp.t.cpp lambda_negative_literal_gmp.cpp lambda_negative_literal_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} lambda_negative_literal_gmp.t.exe lambda_negative_literal_gmp.t.cpp lambda_negative_literal_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps lambda_negative_literal_gmp.t.exe)
+ (action (run ./lambda_negative_literal_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps LambdaNegativeLiteralGmp.vo)
+ (action (progn)))

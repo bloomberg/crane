@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets st_array_size_gmp.cpp st_array_size_gmp.h)
+ (deps StArraySizeGmp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_array_size_gmp.cpp st_array_size_gmp.h)))
+(rule
+ (targets st_array_size_gmp.t.exe)
+ (deps st_array_size_gmp.t.cpp st_array_size_gmp.cpp st_array_size_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} st_array_size_gmp.t.exe st_array_size_gmp.t.cpp st_array_size_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps st_array_size_gmp.t.exe)
+ (action (run ./st_array_size_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps StArraySizeGmp.vo)
+ (action (progn)))

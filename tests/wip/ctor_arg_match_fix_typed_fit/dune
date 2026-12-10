@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets ctor_arg_match_fix_typed_fit.cpp ctor_arg_match_fix_typed_fit.h)
+ (deps CtorArgMatchFixTypedFit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ctor_arg_match_fix_typed_fit.cpp ctor_arg_match_fix_typed_fit.h)))
+(rule
+ (targets ctor_arg_match_fix_typed_fit.t.exe)
+ (deps ctor_arg_match_fix_typed_fit.t.cpp ctor_arg_match_fix_typed_fit.cpp ctor_arg_match_fix_typed_fit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ctor_arg_match_fix_typed_fit.t.exe ctor_arg_match_fix_typed_fit.t.cpp ctor_arg_match_fix_typed_fit.cpp)))
+(rule
+ (alias runtest)
+ (deps ctor_arg_match_fix_typed_fit.t.exe)
+ (action (run ./ctor_arg_match_fix_typed_fit.t.exe)))
+(rule
+ (alias runtest)
+ (deps CtorArgMatchFixTypedFit.vo)
+ (action (progn)))

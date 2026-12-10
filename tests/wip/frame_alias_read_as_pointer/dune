@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets frame_alias_read_as_pointer.cpp frame_alias_read_as_pointer.h)
+ (deps FrameAliasReadAsPointer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} frame_alias_read_as_pointer.cpp frame_alias_read_as_pointer.h)))
+(rule
+ (targets frame_alias_read_as_pointer.t.exe)
+ (deps frame_alias_read_as_pointer.t.cpp frame_alias_read_as_pointer.cpp frame_alias_read_as_pointer.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} frame_alias_read_as_pointer.t.exe frame_alias_read_as_pointer.t.cpp frame_alias_read_as_pointer.cpp)))
+(rule
+ (alias runtest)
+ (deps frame_alias_read_as_pointer.t.exe)
+ (action (run ./frame_alias_read_as_pointer.t.exe)))
+(rule
+ (alias runtest)
+ (deps FrameAliasReadAsPointer.vo)
+ (action (progn)))

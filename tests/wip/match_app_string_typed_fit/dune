@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets match_app_string_typed_fit.cpp match_app_string_typed_fit.h)
+ (deps MatchAppStringTypedFit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} match_app_string_typed_fit.cpp match_app_string_typed_fit.h)))
+(rule
+ (targets match_app_string_typed_fit.t.exe)
+ (deps match_app_string_typed_fit.t.cpp match_app_string_typed_fit.cpp match_app_string_typed_fit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} match_app_string_typed_fit.t.exe match_app_string_typed_fit.t.cpp match_app_string_typed_fit.cpp)))
+(rule
+ (alias runtest)
+ (deps match_app_string_typed_fit.t.exe)
+ (action (run ./match_app_string_typed_fit.t.exe)))
+(rule
+ (alias runtest)
+ (deps MatchAppStringTypedFit.vo)
+ (action (progn)))

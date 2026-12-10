@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets nat_sub_saturating_name.cpp nat_sub_saturating_name.h)
+ (deps NatSubSaturatingName.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nat_sub_saturating_name.cpp nat_sub_saturating_name.h)))
+(rule
+ (targets nat_sub_saturating_name.t.exe)
+ (deps nat_sub_saturating_name.t.cpp nat_sub_saturating_name.cpp nat_sub_saturating_name.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nat_sub_saturating_name.t.exe nat_sub_saturating_name.t.cpp nat_sub_saturating_name.cpp)))
+(rule
+ (alias runtest)
+ (deps nat_sub_saturating_name.t.exe)
+ (action (run ./nat_sub_saturating_name.t.exe)))
+(rule
+ (alias runtest)
+ (deps NatSubSaturatingName.vo)
+ (action (progn)))

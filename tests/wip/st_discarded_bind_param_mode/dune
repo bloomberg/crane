@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets st_discarded_bind_param_mode.cpp st_discarded_bind_param_mode.h)
+ (deps StDiscardedBindParamMode.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_discarded_bind_param_mode.cpp st_discarded_bind_param_mode.h)))
+(rule
+ (targets st_discarded_bind_param_mode.t.exe)
+ (deps st_discarded_bind_param_mode.t.cpp st_discarded_bind_param_mode.cpp st_discarded_bind_param_mode.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_discarded_bind_param_mode.t.exe st_discarded_bind_param_mode.t.cpp st_discarded_bind_param_mode.cpp)))
+(rule
+ (alias runtest)
+ (deps st_discarded_bind_param_mode.t.exe)
+ (action (run ./st_discarded_bind_param_mode.t.exe)))
+(rule
+ (alias runtest)
+ (deps StDiscardedBindParamMode.vo)
+ (action (progn)))

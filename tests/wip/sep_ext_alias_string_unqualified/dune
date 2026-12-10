@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets Ascii.cpp Ascii.h Datatypes.cpp Datatypes.h SepExtAliasStringUnqualified.cpp SepExtAliasStringUnqualified.h String_.cpp String_.h)
+ (deps SepExtAliasStringUnqualified.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Ascii.cpp Ascii.h Datatypes.cpp Datatypes.h SepExtAliasStringUnqualified.cpp SepExtAliasStringUnqualified.h String_.cpp String_.h)))
+(rule
+ (targets sep_ext_alias_string_unqualified.t.exe)
+ (deps sep_ext_alias_string_unqualified.t.cpp Ascii.cpp Ascii.h Datatypes.cpp Datatypes.h SepExtAliasStringUnqualified.cpp SepExtAliasStringUnqualified.h String_.cpp String_.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_alias_string_unqualified.t.exe sep_ext_alias_string_unqualified.t.cpp SepExtAliasStringUnqualified.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_alias_string_unqualified.t.exe)
+ (action (run ./sep_ext_alias_string_unqualified.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtAliasStringUnqualified.vo)
+ (action (progn)))

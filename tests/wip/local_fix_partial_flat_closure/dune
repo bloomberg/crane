@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets local_fix_partial_flat_closure.cpp local_fix_partial_flat_closure.h)
+ (deps LocalFixPartialFlatClosure.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_fix_partial_flat_closure.cpp local_fix_partial_flat_closure.h)))
+(rule
+ (targets local_fix_partial_flat_closure.t.exe)
+ (deps local_fix_partial_flat_closure.t.cpp local_fix_partial_flat_closure.cpp local_fix_partial_flat_closure.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_fix_partial_flat_closure.t.exe local_fix_partial_flat_closure.t.cpp local_fix_partial_flat_closure.cpp)))
+(rule
+ (alias runtest)
+ (deps local_fix_partial_flat_closure.t.exe)
+ (action (run ./local_fix_partial_flat_closure.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalFixPartialFlatClosure.vo)
+ (action (progn)))

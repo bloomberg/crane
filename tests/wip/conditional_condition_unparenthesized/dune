@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets conditional_condition_unparenthesized.cpp conditional_condition_unparenthesized.h)
+ (deps ConditionalConditionUnparenthesized.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} conditional_condition_unparenthesized.cpp conditional_condition_unparenthesized.h)))
+(rule
+ (targets conditional_condition_unparenthesized.t.exe)
+ (deps conditional_condition_unparenthesized.t.cpp conditional_condition_unparenthesized.cpp conditional_condition_unparenthesized.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} conditional_condition_unparenthesized.t.exe conditional_condition_unparenthesized.t.cpp conditional_condition_unparenthesized.cpp)))
+(rule
+ (alias runtest)
+ (deps conditional_condition_unparenthesized.t.exe)
+ (action (run ./conditional_condition_unparenthesized.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConditionalConditionUnparenthesized.vo)
+ (action (progn)))

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets Error.cpp Error.h Exception.cpp Exception.h STM.cpp STM.h SepExtStmCheckRuntimeHeader.cpp SepExtStmCheckRuntimeHeader.h)
+ (deps SepExtStmCheckRuntimeHeader.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Error.cpp Error.h Exception.cpp Exception.h STM.cpp STM.h SepExtStmCheckRuntimeHeader.cpp SepExtStmCheckRuntimeHeader.h)))
+(rule
+ (targets sep_ext_stm_check_runtime_header.t.exe)
+ (deps sep_ext_stm_check_runtime_header.t.cpp Error.cpp Error.h Exception.cpp Exception.h STM.cpp STM.h SepExtStmCheckRuntimeHeader.cpp SepExtStmCheckRuntimeHeader.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sep_ext_stm_check_runtime_header.t.exe sep_ext_stm_check_runtime_header.t.cpp SepExtStmCheckRuntimeHeader.cpp STM.cpp)))
+(rule
+ (alias runtest)
+ (deps sep_ext_stm_check_runtime_header.t.exe)
+ (action (run ./sep_ext_stm_check_runtime_header.t.exe)))
+(rule
+ (alias runtest)
+ (deps SepExtStmCheckRuntimeHeader.vo)
+ (action (progn)))

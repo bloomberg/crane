@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets constant_init_lambda_expression_template_gmp.cpp constant_init_lambda_expression_template_gmp.h)
+ (deps ConstantInitLambdaExpressionTemplateGmp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} constant_init_lambda_expression_template_gmp.cpp constant_init_lambda_expression_template_gmp.h)))
+(rule
+ (targets constant_init_lambda_expression_template_gmp.t.exe)
+ (deps constant_init_lambda_expression_template_gmp.t.cpp constant_init_lambda_expression_template_gmp.cpp constant_init_lambda_expression_template_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} constant_init_lambda_expression_template_gmp.t.exe constant_init_lambda_expression_template_gmp.t.cpp constant_init_lambda_expression_template_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps constant_init_lambda_expression_template_gmp.t.exe)
+ (action (run ./constant_init_lambda_expression_template_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConstantInitLambdaExpressionTemplateGmp.vo)
+ (action (progn)))

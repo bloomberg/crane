@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets method_loop_unused_param_name_clash.cpp method_loop_unused_param_name_clash.h)
+ (deps MethodLoopUnusedParamNameClash.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_loop_unused_param_name_clash.cpp method_loop_unused_param_name_clash.h)))
+(rule
+ (targets method_loop_unused_param_name_clash.t.exe)
+ (deps method_loop_unused_param_name_clash.t.cpp method_loop_unused_param_name_clash.cpp method_loop_unused_param_name_clash.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} method_loop_unused_param_name_clash.t.exe method_loop_unused_param_name_clash.t.cpp method_loop_unused_param_name_clash.cpp)))
+(rule
+ (alias runtest)
+ (deps method_loop_unused_param_name_clash.t.exe)
+ (action (run ./method_loop_unused_param_name_clash.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodLoopUnusedParamNameClash.vo)
+ (action (progn)))

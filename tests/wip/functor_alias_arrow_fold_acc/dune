@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets functor_alias_arrow_fold_acc.cpp functor_alias_arrow_fold_acc.h)
+ (deps FunctorAliasArrowFoldAcc.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} functor_alias_arrow_fold_acc.cpp functor_alias_arrow_fold_acc.h)))
+(rule
+ (targets functor_alias_arrow_fold_acc.t.exe)
+ (deps functor_alias_arrow_fold_acc.t.cpp functor_alias_arrow_fold_acc.cpp functor_alias_arrow_fold_acc.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} functor_alias_arrow_fold_acc.t.exe functor_alias_arrow_fold_acc.t.cpp functor_alias_arrow_fold_acc.cpp)))
+(rule
+ (alias runtest)
+ (deps functor_alias_arrow_fold_acc.t.exe)
+ (action (run ./functor_alias_arrow_fold_acc.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctorAliasArrowFoldAcc.vo)
+ (action (progn)))

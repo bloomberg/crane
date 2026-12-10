@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets mapped_op_partial_curried_default.cpp mapped_op_partial_curried_default.h)
+ (deps MappedOpPartialCurriedDefault.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mapped_op_partial_curried_default.cpp mapped_op_partial_curried_default.h)))
+(rule
+ (targets mapped_op_partial_curried_default.t.exe)
+ (deps mapped_op_partial_curried_default.t.cpp mapped_op_partial_curried_default.cpp mapped_op_partial_curried_default.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mapped_op_partial_curried_default.t.exe mapped_op_partial_curried_default.t.cpp mapped_op_partial_curried_default.cpp)))
+(rule
+ (alias runtest)
+ (deps mapped_op_partial_curried_default.t.exe)
+ (action (run ./mapped_op_partial_curried_default.t.exe)))
+(rule
+ (alias runtest)
+ (deps MappedOpPartialCurriedDefault.vo)
+ (action (progn)))
