@@ -1,16 +1,12 @@
-(** Crane bug: [twice] given a local fix over a [string -> string]
+(** Regression: [twice] given a local fix over a [string -> string]
     accumulator whose recursive call passes a [match] between a lambda and
-    the partial application [nth_or [] 0] fails the IR check: "coercion
-    position: a coercion in ... is lowered against fn(string)->string, the
-    plan's position is string".  The C++ Crane prints without the check
-    compiles and runs ([t = 0]).  Needs [string]: with [nat -> nat] it
-    passes; without the inner [match], or with [acc] in place of
-    [nth_or [] 0], it passes.  The family of
-    [local_fix_partial_flat_closure] and
-    [if_scrutinee_partial_closure_typed_fit].
-    Found by cranefuzz (round 47, FZ_SEP FZ_GMP mode, seed 47008; neither
-    is needed).
-    Expected: extraction passes [CRANE_CHECK_IR] and [t = 0]. *)
+    the partial application [nth_or [] 0].  Lowering generates an argument
+    of a local function's call under the parameter's type
+    ([fn(string)->string]), the position plan under the return type in
+    force ([string]), so the two disagreed on the coercion in the match's
+    branch (IR check: coercion position).  The position plan now walks a
+    local call's arguments as lowering does, and [t = 0].
+    Found by cranefuzz (round 47, FZ_SEP FZ_GMP mode, seed 47008). *)
 From Crane Require Import Mapping.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Corelib Require Import PrimString.

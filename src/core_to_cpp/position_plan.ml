@@ -77,6 +77,9 @@ let region cx ~ret ~outer ~reads body =
                          Core_plan.Effects.Bind use ->
       stmts ~ret lex e
     | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args} -> call ~pos ~ret ~slot lex use args
+    | Core.Expr.Apply {callee = f; arguments = args} when (match strip_magic f with Core.Expr.Bound_variable _ -> true | _ -> false) ->
+      expr ~pos:None ~ret lex f;
+      local_call ~ret lex f args
     | Core.Expr.Apply {callee = (Core.Expr.Fixpoint _ | Core.Expr.Cofixpoint _ as f); arguments = args} ->
       stmts ~ret lex f;
       List.iter (expr ~pos:None ~ret lex) args
@@ -103,6 +106,48 @@ let region cx ~ret ~outer ~reads body =
     (* A lambda's body is a region of its own, planned where it begins. *)
     | Core.Expr.Lambda _ -> ()
     | e -> Base.Core_util.ast_iter (expr ~pos:None ~ret lex) e
+  (* A local function's arguments ({!Application.eta_fun}): one of no
+     special form is generated under the parameter the binder's type
+     states, where it states one C++ writes, rather than the return type
+     in force, and a match there at that parameter. *)
+  and local_call ~ret lex f args =
+    let env = named_env lex in
+    let params =
+      match strip_magic f with
+      | Core.Expr.Bound_variable {index = j; _} ->
+        let rec params (t : Core.Type.t) =
+          match t with
+          | Arrow {parameter = t; result = rest} -> (
+            match resolve_meta t with
+            | Erased _ -> params rest
+            | t when Base.Table.is_typeclass_type t -> params rest
+            | t -> t :: params rest )
+          | Meta {contents = Some t} -> params t
+          | _ -> []
+        in
+        Option.cata params [] (Core.Lexenv.type_opt lex j)
+      | _ -> []
+    in
+    List.iteri
+      (fun i a ->
+        match a with
+        | Core.Expr.Lambda _ | Core.Expr.Coerce _ | Core.Expr.Boxed_value _ | Core.Expr.Lambda_group_barrier _
+        | Core.Expr.Bound_variable _ ->
+          expr ~pos:None ~ret lex a
+        | a when Monadic.core_value_is_void_call cx a -> expr ~pos:None ~ret lex a
+        | a ->
+          let dom =
+            match List.nth_opt params i with
+            | Some t when not (core_type_contains_erased t) -> (
+              match Types.param_expected_cpp_ty cx env params i with
+              | Some d when not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any d) -> Some d
+              | _ -> None )
+            | _ -> None
+          in
+          let ret = if Option.has_some dom then dom else ret in
+          let pos = match a with Core.Expr.Match _ -> dom | _ -> None in
+          expr ~pos ~ret lex a )
+      args
   (* A match's scrutinee, generated at no position, under the match's own
      type ({!Match_types.scrutinee_ret}; a custom match's always,
      {!Match.gen_custom_cpp_case}): a match the scrutinee is returns its
