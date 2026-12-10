@@ -1795,7 +1795,7 @@ let enum_ctor_name_of_ref kn i j =
 
 (* The printer demands no header: a unit's demands are read off what is
    generated ahead of its files ({!Cpp_passes.Demands}).  What it writes is recorded
-   under [CRANE_CHECK_IR], and only then, for {!Table.freeze_demands} to check
+   under [CRANE_CHECK_IR], and only then, for {!Table.check_written_headers} to check
    against the demands. *)
 
 let writes h = if Probe.checking () then Table.written_needs_header h

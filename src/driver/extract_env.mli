@@ -52,7 +52,7 @@
       target plan ([check_against_plan]: the inductive and
       template-parameter kinds, the decided names, the promoted inductives
       and nested structs rendered).
-    + {b Demands} are frozen ([Base.Table.freeze_demands]) and each file is written
+    + {b Header requirements} are checked ([Base.Table.check_written_headers]) and each file is written
       with the preamble its body demanded, then formatted.
 
     Each Core declaration is generated ahead of the files

@@ -556,98 +556,27 @@ let is_coinductive r =
 let has_any_coinductive () =
   Mindmap_env.exists (fun _ kind -> kind == Core.Inductive.Kind.Coinductive) !inductive_kinds
 
-(** {2 Demands}
+(** {2 Header requirements} *)
 
-    A demand is something the preamble of the generated file must provide -- a
-    standard or runtime header, a directive -- that only code generation can
-    discover.  It is raised before either file is rendered, from what was
-    generated ahead of them ({!Cpp_passes.Demands}), and read when the preamble is
-    emitted, which comes first in the file.  The printer raises none: what it
-    writes is only checked against them ({!written_needs_header}).
-
-    They share one set rather than taking a ref apiece so that clearing them
-    between files is a single call.  A per-file reset that has to name every
-    demand is one that a later demand is silently left out of, and the demand
-    then leaks from one file into the next of a separate extraction.
-
-    {!freeze_demands} closes collection once both bodies are rendered.  A
-    demand raised after that comes too late for the preamble written from the
-    demands, which is missing it; under [CRANE_CHECK_IR] that is an error
-    rather than a C++ file that does not compile. *)
-
-let raised_demands = ref CString.Set.empty
-
-let demands_frozen = ref false
-
-(* Add [d] to [set], which the preamble reads: an addition after the
-   preamble was written is one the file is missing. *)
-let raise_into set (d : string) =
-  if not (CString.Set.mem d !set) then begin
-    if !demands_frozen && Sys.getenv_opt "CRANE_CHECK_IR" <> None then
-      CErrors.user_err
-        Pp.(
-          str "Crane: demand '" ++ str d
-          ++ str "' raised after the preamble was written: no rendered body \
-                  raised it." );
-    set := CString.Set.add d !set
-  end
-
-(** [mark_demand d] records that the file being generated needs [d]. *)
-let mark_demand (d : string) = raise_into raised_demands d
-
-(** A header a generated file includes: a standard one, written [<h>], or one
-    of Crane's runtime headers, written ["h"].  The two are demanded alike and
-    included differently, so the kind travels with the name. *)
 type header = Standard of string | Runtime of string
 
-(* The standard headers demanded, every one of which the preamble includes:
-   a fixed list to filter them through would silently drop the ones it does
-   not mention, which is how [<cstdint>] went missing. *)
-let standard_headers = ref CString.Set.empty
+(* During an IR check, observe which headers the printers use and compare
+   that set with the requirements derived from the generated program. *)
+let header_observations : (header list ref) option ref = ref None
 
-let demand_header = function
-  | Standard h -> raise_into standard_headers h
-  | Runtime h -> mark_demand h
+let with_header_observations f =
+  if not (Probe.checking ()) then f (fun () -> [])
+  else
+    let observed = ref [] in
+    State.bind header_observations (Some observed) (fun () -> f (fun () -> !observed))
 
-let required_standard_headers () = CString.Set.elements !standard_headers
+let written_needs_header header =
+  match !header_observations with
+  | Some observed when not (List.mem header !observed) -> observed := header :: !observed
+  | _ -> ()
 
-let () =
-  register_census "demands" (fun () ->
-      CString.Set.cardinal !raised_demands + CString.Set.cardinal !standard_headers)
-
-(** Whether [d] has been demanded for the file being generated. *)
-let demanded (d : string) = CString.Set.mem d !raised_demands
-
-(** Every demand raised so far, sorted. *)
-let demanded_list () = CString.Set.elements !raised_demands
-
-let has_demand = function
-  | Standard h -> CString.Set.mem h !standard_headers
-  | Runtime h -> demanded h
-
-(* What the files being rendered write that needs a header, recorded under
-   [CRANE_CHECK_IR] only, to be checked against the demands when they
-   freeze. *)
-let written_needs : header list ref = ref []
-
-let checking_demands = lazy (Sys.getenv_opt "CRANE_CHECK_IR" <> None)
-
-let written_needs_header h =
-  if Lazy.force checking_demands && not (List.mem h !written_needs) then
-    written_needs := h :: !written_needs
-
-(** Start collecting demands afresh, for a new output file. *)
-let reset_demands () =
-  raised_demands := CString.Set.empty;
-  standard_headers := CString.Set.empty;
-  written_needs := [];
-  demands_frozen := false
-
-let () = on_reset reset_demands
-
-let freeze_demands () =
-  demands_frozen := true;
-  match List.filter (fun h -> not (has_demand h)) !written_needs with
+let check_written_headers ~required ~observed =
+  match List.filter (fun h -> not (List.mem h required)) observed with
   | [] -> ()
   | missing ->
     CErrors.user_err
@@ -665,23 +594,15 @@ let freeze_demands () =
    [std::function<std::any(std::any...)>] representation. *)
 let erase_fn_header = Runtime "erase_fn"
 
-let needs_erase_fn () = demanded "erase_fn"
-
 (* Arena-mode codegen emits [crane::arena_alloc], from [arena.h]. *)
 let arena_header = Runtime "arena"
-
-let needs_arena () = demanded "arena"
 
 (* [crane::small_vector], from [small_vector.h], is the small-buffer-optimized
    worklist used by the iterative destructor drain. *)
 let small_vector_header = Runtime "small_vector"
 
-let needs_small_vector () = demanded "small_vector"
-
 (* Reified [ITree<R>] types in the output need [crane_itree.h]. *)
 let itree_header = Runtime "itree_header"
-
-let needs_itree_header () = demanded "itree_header"
 
 (** Check if a Core type is a coinductive type by inspecting its global
     reference. *)

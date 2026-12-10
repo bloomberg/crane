@@ -57,8 +57,7 @@
     - {b Diagnostics}: [info_axioms], [log_axioms], [opaques], [symbols]
       (end-of-run warnings), [operations_checked] (a check made once a
       session), [census_entries] (table sizes for the late-decision check).
-    - {b State a run needs}: the unit's demands ([raised_demands],
-      [standard_headers], [demands_frozen], and [written_needs] under
+    - {b State a run needs}: the unit's written header observations (under
       [CRANE_CHECK_IR]), the declaration being generated
       ([current_decl_ref]), the file names given out ([modfile_ids],
       [modfile_mps]), the targets claimed this session
@@ -301,14 +300,10 @@ val has_any_coinductive : unit -> bool
 (** Check if a Core type is coinductive. *)
 val is_coinductive_type : 'p Core.Type.at -> bool
 
-(** {2 Demands}
+(** {2 Header requirements}
 
-    A demand is something the preamble of the generated file must provide -- a
-    standard or runtime header, a directive -- that only code generation can
-    discover.  It is raised before either file is rendered, from what was
-    generated ahead of them ({!Cpp_passes.Demands}), and read when the preamble is
-    emitted, which comes first in the file.  The printer raises none: what it
-    writes is only checked against them ({!written_needs_header}). *)
+    Generation returns the headers required by the unit. Printing can
+    independently observe the headers written C++ needs under [CRANE_CHECK_IR]. *)
 
 (** Enrol a table in the census under [name]: [size] reports how many decisions
     it currently holds. *)
@@ -322,65 +317,23 @@ val register_census : string -> (unit -> int) -> unit
     [extract_env.ml]. *)
 val census : unit -> (string * int) list
 
-(** [mark_demand d] records that the file being generated needs [d]. *)
-val mark_demand : string -> unit
-
-(** A header a generated file includes: a standard one, written [<h>], or one
-    of Crane's runtime headers, written ["h"]. *)
+(** A header a generated file needs. *)
 type header = Standard of string | Runtime of string
 
-(** Record that the file being generated includes this header. *)
-val demand_header : header -> unit
+(** Run [f] with a scoped observer for the unit's written header uses.
+    The function passed to [f] reads the observations collected so far. *)
+val with_header_observations : ((unit -> header list) -> 'a) -> 'a
 
-(** Every standard header demanded so far, sorted.  The preamble includes all
-    of them. *)
-val required_standard_headers : unit -> string list
-
-(** Whether [d] has been demanded for the file being generated. *)
-val demanded : string -> bool
-
-(** Every demand raised so far, sorted. *)
-val demanded_list : unit -> string list
-
-(** Start collecting demands afresh, for a new output file. *)
-val reset_demands : unit -> unit
-
-(** [written_needs_header h] records that what a file being rendered writes
-    needs [h].  It demands nothing: a unit's demands are read off what is
-    generated ahead of its files ({!Cpp_passes.Demands}).  Recorded under
-    [CRANE_CHECK_IR] only, for {!freeze_demands} to check. *)
+(** Record a header use in the active observer, if any. *)
 val written_needs_header : header -> unit
 
-(** Close collection: from here on the preamble may be written. A demand raised
-    afterwards is reported under [CRANE_CHECK_IR], since the preamble that has
-    already gone out is missing it; so is a header what the files write needs
-    ({!written_needs_header}) that was not demanded. *)
-val freeze_demands : unit -> unit
+(** Report observed header uses absent from the unit's requirements. *)
+val check_written_headers : required:header list -> observed:header list -> unit
 
-(** The [crane_erase_fn] runtime helper, as a demand. *)
 val erase_fn_header : header
-
-(** Check whether the [crane_erase_fn] runtime helper is needed. *)
-val needs_erase_fn : unit -> bool
-
-(** The [arena.h] runtime header (arena-mode codegen), as a demand. *)
 val arena_header : header
-
-(** Check whether the [arena.h] runtime header is needed. *)
-val needs_arena : unit -> bool
-
-(** [small_vector.h] (the destructor drain's small-buffer worklist), as a
-    demand. *)
 val small_vector_header : header
-
-(** Check whether [small_vector.h] is needed. *)
-val needs_small_vector : unit -> bool
-
-(** [crane_itree.h] (reified ITree types in output), as a demand. *)
 val itree_header : header
-
-(** Check whether [crane_itree.h] is needed. *)
-val needs_itree_header : unit -> bool
 
 (** The field references of a record or type class, [None] for an anonymous
     field; empty for anything else. *)

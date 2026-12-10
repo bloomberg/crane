@@ -213,7 +213,7 @@ it. The stages and their steps, as in the manifest:
 | Stage | Steps | What it decides |
 | --- | --- | --- |
 | `plan` | `analyze_program`, `plan_target`, `record_kinds` | `Driver.Program_facts.t` (custom references used, higher-order projections, effect elaboration via `Core_plan.Effects`) and `Driver.Target_plan.t` (the unit's configuration, inductive kinds and why they differ from extraction's); the decided kinds are written into the structure |
-| `unit` | `non_atomic_rc`, `reset_demands`, `cross_file_qualification` | per-unit configuration: whether `NonAtomicRc`/`SingleThreaded` are withheld because the unit runs on several threads |
+| `unit` | `non_atomic_rc`, `cross_file_qualification` | per-unit configuration: whether `NonAtomicRc`/`SingleThreaded` are withheld because the unit runs on several threads |
 | `represent` | `template_kinds` | kinds of inductive and alias template parameters |
 | `layout` | `prepare`, `plan_names`, `plan_referenced_names`, `plan_field_names`, `plan_pointer_fields`, `plan_unmerged_wrappers`, `plan_concept_prerequisites`, `plan_scopes`, `plan_promoted_inductives`, `plan_accessors`, `plan_nested_structs`, `plan_instance_promoted_types`, `elaborate_calls`, `plan_callables`, `decide_callables` | `Core_plan.Module_plan` (C++ names of modules, globals and constructor fields, pointer fields, wrappers, scopes, accessors, nested structs); call elaboration; one callable plan per generated function and method |
 | `elaborate` | `plan_foreign_callables` | callable plans for globals the unit calls but does not declare |
@@ -620,8 +620,10 @@ show that nothing depends on it):
    [`cpp_ast/modtype_concept.ml`](../src/cpp_ast/modtype_concept.ml) and
    spelled by [`emit/concepts.ml`](../src/emit/concepts.ml).
 
-The preamble (includes, namespace) is written after both bodies, so it
-follows from what the bodies use: a mapped type's headers are included where
+Generation returns the header requirements of both files as a value. The
+driver passes these to the preamble and, under `CRANE_CHECK_IR`, compares
+them with the header uses observed during printing. A mapped type's headers
+are included where
 one of its types is written (its canonical type, a view, a standard name's
 header) or an operation's result is one
 (`Base.Mapping_plan.written_headers`), an operation's where it is called, a

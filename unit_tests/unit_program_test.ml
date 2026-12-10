@@ -117,3 +117,16 @@ let () =
     (Option.has_some (Program.find first declaration) && Program.find second declaration = None);
   check "the entry point belongs to the finished program"
     (Option.has_some (Program.entry_point first) && Program.entry_point second = None)
+
+let () =
+  let open Base.Table in
+  let outer = Runtime "outer.h" and inner = Standard "inner" in
+  with_header_observations @@ fun outer_headers ->
+  written_needs_header outer;
+  with_header_observations (fun inner_headers ->
+    written_needs_header inner;
+    check "a nested unit observes only its own header uses" (inner_headers () = [inner]);
+    check "a missing requirement is reported"
+      (raises_user_error (fun () -> check_written_headers ~required:[outer] ~observed:(inner_headers ()))));
+  check "an outer unit keeps its observations after a nested unit" (outer_headers () = [outer]);
+  check_written_headers ~required:[outer] ~observed:(outer_headers ())

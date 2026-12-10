@@ -1746,10 +1746,7 @@ let finishing (aheads : Entities.ahead list) =
 (** Record the unit's program ({!Cpp_passes.Unit_program.record_ahead}) and finish
     what was generated ahead, [aheads] in the order generated, all at once
     ({!Cpp_passes.Unit_program.finish}), then dropping the
-    entities [unused] finds in it ({!Unused_types}).  Then demand every
-    header the files will need for what they write ({!Cpp_passes.Demands}): the
-    finished program's, and those of the module-type concepts and eponymous
-    record fields generated ahead of them. *)
+    entities [unused] finds in it ({!Unused_types}). *)
 let finish_ahead ?(unused = fun _ -> Base.Entity_id.Set.empty) cx u (aheads : Entities.ahead list) =
   List.iter (fun (a : Entities.ahead) -> List.iter Cpp_passes.Unit_program.record_ahead a.entities) aheads;
   let helpers = List.concat_map (fun (a : Entities.ahead) -> a.helpers) aheads in
@@ -1758,11 +1755,15 @@ let finish_ahead ?(unused = fun _ -> Base.Entity_id.Set.empty) cx u (aheads : En
   Cpp_passes.Unit_program.check_finished program;
   let unused = unused program in
   let program = Cpp_passes.Unit_program.without u (fun e -> Base.Entity_id.Set.mem e unused) program in
-  List.iter Base.Table.demand_header
+  (unused, program)
+
+(** Headers from the finished declarations and the leaves generated
+    separately from them, for the shared unit preamble. *)
+let headers_ahead u program =
+  List.sort_uniq Stdlib.compare
     (Cpp_passes.Unit_program.demands program
     @ List.concat_map (Cpp_passes.Demands.of_modtype_concept u) (Entities.generated_concepts ())
-    @ List.concat_map (Cpp_passes.Demands.of_type u) (Entities.generated_record_field_types ()));
-  (unused, program)
+    @ List.concat_map (Cpp_passes.Demands.of_type u) (Entities.generated_record_field_types ()))
 
 (** Generate and finish the one declaration [d], an element of [module_]. *)
 let generate_decl_ahead cx plan ~module_ d =
@@ -1934,6 +1935,7 @@ let generate_ahead cx plan ~prunable s =
   let aheads = List.rev !aheads in
   let roots = List.concat_map Cpp_passes.Demands.globals_of_type (Entities.generated_record_field_types ()) in
   let unused, program = finish_ahead ~unused:(Unused_types.decide ~prunable ~roots s) cx u aheads in
+  let headers = headers_ahead u program in
   let s = Unused_types.without unused s in
   let named = List.filter_map (function Unit_plan.Cpp_resolution.Module p -> Some p | _ -> None) (structure_module_names cx s) in
   let rec modules parent acc = function
@@ -1976,7 +1978,7 @@ let generate_ahead cx plan ~prunable s =
         | Core.Module.Structure_item.Declaration d -> Entities.regenerate_ahead cx ~module_ d
         | _ -> ())
       s );
-  (s, program)
+  (s, program, headers)
 
 (** The declarations the header writes in the struct of the module [mp] of
     elements [sel], read off what was generated ahead of the files

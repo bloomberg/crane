@@ -723,14 +723,14 @@ let header fn () =
 
 (** Generates the header file preamble: [#pragma once], includes, and BDE
     concept boilerplate (if applicable). *)
-let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.unit_config) si () =
+let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.unit_config) ~headers si () =
   (* Headers of the units that already emitted libraries this one depends on
      come first: they are the reason those declarations are absent below. *)
   let imps = List.map (fun u -> u ^ ".h") unit_includes @ get_custom_imports () in
+  let standard_headers = List.filter_map (function Base.Table.Standard h -> Some h | Runtime _ -> None) headers in
   let himports =
-    if is_bde () then
-      header_imports_bsl @ List.map bde_standard_header (Base.Table.required_standard_headers ())
-    else Base.Table.required_standard_headers ()
+    if is_bde () then header_imports_bsl @ List.map bde_standard_header standard_headers
+    else standard_headers
   in
   (* A standard header the code demands may be a mapping's import too: each
      is included once, where it first comes. *)
@@ -798,22 +798,24 @@ let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.
      rc.h's, and [crane::counting_ptr] (selected by [CRANE_COUNT_RC])
      count_rc.h's. *)
   let runtime =
+    let demanded name = List.mem (Base.Table.Runtime name) headers in
+    let needs header = List.mem header headers in
     List.filter_map
       (fun (wanted, header) -> if wanted && not (List.mem header included) then Some header else None)
-      [ (Base.Table.demanded Cpp_ir.Crane_rt.fn_header, Cpp_ir.Crane_rt.fn_header);
-        (Base.Table.demanded Cpp_ir.Crane_rt.variant_header, Cpp_ir.Crane_rt.variant_header);
-        (Base.Table.demanded Cpp_ir.Crane_rt.shared_variant_header, Cpp_ir.Crane_rt.shared_variant_header);
-        (Base.Table.demanded Cpp_ir.Crane_rt.shared_block_header, Cpp_ir.Crane_rt.shared_block_header);
-        (Base.Table.demanded Cpp_ir.Crane_rt.field_header, Cpp_ir.Crane_rt.field_header);
-        (Base.Table.demanded Cpp_ir.Crane_rt.obj_header, Cpp_ir.Crane_rt.obj_header);
-        (Base.Table.demanded Cpp_ir.Crane_rt.saturating_header, Cpp_ir.Crane_rt.saturating_header);
+      [ (demanded Cpp_ir.Crane_rt.fn_header, Cpp_ir.Crane_rt.fn_header);
+        (demanded Cpp_ir.Crane_rt.variant_header, Cpp_ir.Crane_rt.variant_header);
+        (demanded Cpp_ir.Crane_rt.shared_variant_header, Cpp_ir.Crane_rt.shared_variant_header);
+        (demanded Cpp_ir.Crane_rt.shared_block_header, Cpp_ir.Crane_rt.shared_block_header);
+        (demanded Cpp_ir.Crane_rt.field_header, Cpp_ir.Crane_rt.field_header);
+        (demanded Cpp_ir.Crane_rt.obj_header, Cpp_ir.Crane_rt.obj_header);
+        (demanded Cpp_ir.Crane_rt.saturating_header, Cpp_ir.Crane_rt.saturating_header);
         (Base.Table.has_any_coinductive (), Cpp_ir.Crane_rt.lazy_header);
-        (Base.Table.needs_itree_header (), Cpp_ir.Crane_rt.itree_header);
-        (Base.Table.needs_erase_fn (), Cpp_ir.Crane_rt.erasure_header);
-        (Base.Table.needs_arena (), "arena.h");
+        (needs Base.Table.itree_header, Cpp_ir.Crane_rt.itree_header);
+        (needs Base.Table.erase_fn_header, Cpp_ir.Crane_rt.erasure_header);
+        (needs Base.Table.arena_header, "arena.h");
         (Base.Table.non_atomic_rc_for config, "rc.h");
         (Base.Table.count_rc_for config, "count_rc.h");
-        (Base.Table.needs_small_vector (), "small_vector.h") ]
+        (needs Base.Table.small_vector_header, "small_vector.h") ]
   in
   let h =
     List.fold_left
@@ -1119,13 +1121,9 @@ let report_decided_while_rendering before =
       ^ if grown = [] then "nothing"
         else String.concat ", " (List.map (fun (name, n) -> Printf.sprintf "%s +%d" name n) grown) )
 
-(** The tables generating output ahead of the files may add to: the headers
-    what is generated needs, the customs it writes, whose imports are headers
-    too, and the names of the helpers lifted out of a body as it is
-    generated, which {!Base.Common.names_decided_while_emitting} lists for the
-    check below.  Rendering may add to none: the headers are
-    demanded from what was generated ({!Cpp_passes.Demands}). *)
-let generation_products = ["demands"; "written_customs"; "ref_renaming"; "mp_renaming"; "global_ids"]
+(** The tables generating output ahead of the files may add to: customs
+    and lifted helper names. Headers are returned as a value. *)
+let generation_products = [ "written_customs"; "ref_renaming"; "mp_renaming"; "global_ids"]
 
 let rendering_products = []
 
@@ -1136,15 +1134,13 @@ let rendering_products = []
     wrapper merged -- is taken while planning, and generating output only
     reads them.  A table that has grown since planning ended holds a decision
     that emission made, which an earlier use of the same declaration could
-    not have seen.  Generation, from [planned] to [generated], may demand
-    headers, and names the helpers it lifts out of the bodies it translates
+    not have seen.  Generation, from [planned] to [generated],
+    names the helpers it lifts out of the bodies it translates
     as it lifts them; any other name it decided is one the plan missed.
     Every body is generated, and every header it needs demanded, before the
     files are rendered, so from [generated] on nothing may be added.
 
-    The corpus satisfies this today.  Reported under [CRANE_CHECK_IR], like
-    {!Base.Table.mark_demand}'s late demands, rather than left to surface as C++
-    that does not compile. *)
+    Reported under [CRANE_CHECK_IR]. *)
 let check_no_late_decisions ~planned ~generated =
   report_decided_while_rendering generated;
   if Sys.getenv_opt "CRANE_CHECK_IR" <> None then begin
@@ -1426,9 +1422,6 @@ let unit_passes ~namespace ~config : Core.Program.t Base.Pipeline_trace.pass lis
        thread, which is what resolves a [Crane NonAtomicRc] or [Crane
        SingleThreaded] request. *)
     effect_ "non_atomic_rc" (fun _ -> Base.Table.check_non_atomic_rc_request config);
-    (* This file's demands start from nothing, so that one file's needs don't
-       leak into a later file of a separate extraction. *)
-    effect_ "reset_demands" (fun _ -> Base.Table.reset_demands ());
     (* In separate extraction, cross-module references are fully qualified
        ([Datatypes::List] rather than [List]). *)
     effect_ "cross_file_qualification" (fun _ ->
@@ -1576,6 +1569,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
     ?(report_unused = ignore)
   ?(earlier = Accumulated_plan.start ~accessors:Unit_plan.Cpp_state.no_accessors)
     (fn, si, mo) dry (loops : Core_to_control.Loop_facts.t) (core : Core_passes.Phase.normalized Core_passes.Phase.program) =
+  Base.Table.with_header_observations @@ fun observed_headers ->
   let dry = dry || Base.Probe.census_dry () in
   Base.Probe.census_unit ();
   let struc = Core_passes.Phase.structure core in
@@ -1618,8 +1612,8 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
      say what the body it precedes demands -- which headers it includes, which
      unsafe features it uses -- and the body is the only thing that knows.
      Rendering first and writing after lets the preamble follow from the body
-     that is actually written.  Everything raised after this point is too
-     late, which [freeze_demands] is there to catch.
+     that is actually written. Header requirements come from generation and
+     the printing checks compare them with observed header uses.
 
      Neither render may depend on the other having run, so
      [CRANE_RENDER_ORDER=intf-first] renders the header first: an order
@@ -1634,7 +1628,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
      emission reads, and each pass is handed the position it plans for. *)
   end_planning ();
   Base.Pipeline_trace.event "emit" "generate_ahead";
-  let written, program = Emit.Files.generate_ahead cx generation ~prunable struc in
+  let written, program, headers = Emit.Files.generate_ahead cx generation ~prunable struc in
   let unused = Emit.Unused_types.unused_in ~written struc in
   report_unused unused;
   let plans = Core_to_cpp.Lowering_state.plans cx in
@@ -1683,7 +1677,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
             ++ str " again gave another document.")
   end;
   report_body_generations fn;
-  Base.Table.freeze_demands ();
+  Base.Table.check_written_headers ~required:headers ~observed:(observed_headers ());
   Base.Common.check_written_files ();
   Base.Table.check_concurrency_decided plan.config;
   check_no_late_decisions ~planned:planned_checkpoint ~generated:generated_checkpoint;
@@ -1805,7 +1799,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
       let sig_buf = Buffer.create 65536 in
       let ft = formatter false sig_buf in
       ( try
-          pp_with ft (spec_header ~unit_includes ~file_doc:(Emit.Docs.file (unit_library core)) ~config:plan.config (Some si) ());
+          pp_with ft (spec_header ~unit_includes ~file_doc:(Emit.Docs.file (unit_library core)) ~config:plan.config ~headers (Some si) ());
           pp_with ft (d.sig_preamble mo comment opened unsafe_needs);
           pp_with ft bake_decls;
           pp_with ft ns_open;
@@ -1824,7 +1818,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
     let ft = formatter false buf in
     try
       pp_with ft (fnl2 () ++ str "/* Signature (.h) */" ++ fnl ());
-      pp_with ft (spec_header ~unit_includes ~config:plan.config None ());
+      pp_with ft (spec_header ~unit_includes ~config:plan.config ~headers None ());
       pp_with ft (d.sig_preamble mo comment opened unsafe_needs);
       pp_with ft ns_open;
       pp_with ft body_hstruct;
