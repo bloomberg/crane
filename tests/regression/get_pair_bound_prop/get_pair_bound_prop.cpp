@@ -11,7 +11,7 @@ List<uint64_t> GetPairBoundProp::set_reg(const GetPairBoundProp::state &s,
 }
 
 uint64_t GetPairBoundProp::pair_base(uint64_t r) {
-  return std::sub_sat(r, r % 2);
+  return crane::saturating_sub(r, r % 2);
 }
 
 uint64_t GetPairBoundProp::get_pair(const GetPairBoundProp::state &s,
@@ -65,7 +65,7 @@ GetPairBoundProp::execute(const GetPairBoundProp::state &s,
                  s.ex_stack, s.ex_pair_bus, s.ex_ports};
   } else if (std::holds_alternative<GetPairBoundProp::instr::SUB>(i.v())) {
     const auto &[r] = std::get<GetPairBoundProp::instr::SUB>(i.v());
-    uint64_t diff = std::sub_sat(s.ex_acc + 16, get_reg(s, r));
+    uint64_t diff = crane::saturating_sub(s.ex_acc + 16, get_reg(s, r));
     return state{diff % 16, s.ex_regs, get_reg(s, r) <= s.ex_acc,
                  (s.ex_pc + 1) % 4096, s.ex_stack, s.ex_pair_bus, s.ex_ports};
   } else if (std::holds_alternative<GetPairBoundProp::instr::IAC>(i.v())) {
@@ -85,8 +85,9 @@ GetPairBoundProp::execute(const GetPairBoundProp::state &s,
     return state{s.ex_acc, s.ex_regs, !s.ex_carry, (s.ex_pc + 1) % 4096,
                  s.ex_stack, s.ex_pair_bus, s.ex_ports};
   } else if (std::holds_alternative<GetPairBoundProp::instr::CMA>(i.v())) {
-    return state{std::sub_sat(UINT64_C(15), s.ex_acc), s.ex_regs, s.ex_carry,
-                 (s.ex_pc + 1) % 4096, s.ex_stack, s.ex_pair_bus, s.ex_ports};
+    return state{crane::saturating_sub(UINT64_C(15), s.ex_acc), s.ex_regs,
+                 s.ex_carry, (s.ex_pc + 1) % 4096, s.ex_stack, s.ex_pair_bus,
+                 s.ex_ports};
   } else if (std::holds_alternative<GetPairBoundProp::instr::CLB>(i.v())) {
     return state{0, s.ex_regs, false, (s.ex_pc + 1) % 4096, s.ex_stack,
                  s.ex_pair_bus, s.ex_ports};

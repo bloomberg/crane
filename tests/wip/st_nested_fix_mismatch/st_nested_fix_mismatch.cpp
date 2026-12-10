@@ -279,9 +279,10 @@ uint64_t StNestedFixMismatch::r7_obs(const StNestedFixMismatch::big7 &r) {
 
 uint64_t StNestedFixMismatch::g1(const uint64_t *, std::span<uint64_t> q,
                                  uint64_t acc, uint64_t) {
-  uint64_t x1 =
-      (std::sub_sat(UINT64_C(6), acc) + std::sub_sat(UINT64_C(9), acc)) % 1000;
-  uint64_t modulo1 = std::sub_sat(x1, UINT64_C(4)) % 3;
+  uint64_t x1 = (crane::saturating_sub(UINT64_C(6), acc) +
+                 crane::saturating_sub(UINT64_C(9), acc)) %
+                1000;
+  uint64_t modulo1 = crane::saturating_sub(x1, UINT64_C(4)) % 3;
   uint64_t modulo2 = 3 * x1 % 97 % 3;
   std::swap(q[modulo1], q[modulo2]);
   return (5 + x1) % 1000 * acc % 97;
@@ -363,8 +364,8 @@ uint64_t StNestedFixMismatch::st_2() {
                 }
                 return km37 * km37 % 97;
               };
-              uint64_t y45 =
-                  h39(UINT64_C(2), std::sub_sat<uint64_t>(acc35, 3), r0);
+              uint64_t y45 = h39(UINT64_C(2),
+                                 crane::saturating_sub<uint64_t>(acc35, 3), r0);
               h39(UINT64_C(5), (acc35 + y45) % UINT64_C(1000), r0);
               *r0 = y32;
               uint64_t _x1 = 3 * km37 % 97;
@@ -394,14 +395,17 @@ uint64_t StNestedFixMismatch::st_2() {
                     } else {
                       uint64_t km53 = k50 - 1;
                       _stack.emplace_back(_after_h49{});
-                      _stack.emplace_back(_call{
-                          std::sub_sat(UINT64_C(0), (y45 + x48) % 1000), km53});
+                      _stack.emplace_back(
+                          _call{crane::saturating_sub(UINT64_C(0),
+                                                      (y45 + x48) % 1000),
+                                km53});
                     }
                   } else {
                     _stack.pop_back();
                     uint64_t w56 = _result;
                     *p52_view = w56;
-                    _result = (w56 + std::sub_sat(x48, UINT64_C(1))) % 1000;
+                    _result =
+                        (w56 + crane::saturating_sub(x48, UINT64_C(1))) % 1000;
                   }
                 }
                 return _result;
@@ -417,15 +421,16 @@ uint64_t StNestedFixMismatch::st_2() {
                              const std::shared_ptr<uint64_t> &) -> uint64_t {
                 while (k59 != 0) {
                   uint64_t _x0 = g1(&*r0, *a0, std::min(y57, acc35),
-                                    std::sub_sat(y32, UINT64_C(2)));
-                  *r0 = std::sub_sat(km37, UINT64_C(1)) * std::min(acc60, y57) %
-                        UINT64_C(97);
+                                    crane::saturating_sub(y32, UINT64_C(2)));
+                  *r0 = crane::saturating_sub(km37, UINT64_C(1)) *
+                        std::min(acc60, y57) % UINT64_C(97);
                   acc60 = 0;
                   --k59;
                 }
                 return (acc35 + y57) % UINT64_C(1000);
               };
-              return h58(UINT64_C(5), std::sub_sat(UINT64_C(0), y57), r0);
+              return h58(UINT64_C(5), crane::saturating_sub(UINT64_C(0), y57),
+                         r0);
             }
             uint64_t y64 = ST::for_each_with<uint64_t, uint64_t>(
                 List<uint64_t>::cons(0, List<uint64_t>::nil()),
@@ -447,14 +452,15 @@ uint64_t StNestedFixMismatch::st_2() {
             };
             uint64_t y71 = h65(UINT64_C(4), UINT64_C(8), *a0);
             *r0 = y71;
-            return (std::sub_sat<uint64_t>(acc35, y32) +
-                    std::sub_sat(UINT64_C(3), y71)) %
+            return (crane::saturating_sub<uint64_t>(acc35, y32) +
+                    crane::saturating_sub(UINT64_C(3), y71)) %
                    1000;
           }();
           auto h73 = [&](uint64_t k74, uint64_t acc75,
                          const std::shared_ptr<uint64_t> &) -> uint64_t {
             while (k74 != 0) {
-              uint64_t x78 = std::sub_sat((z38 + acc75) % 1000, 0 * z38 % 97);
+              uint64_t x78 =
+                  crane::saturating_sub((z38 + acc75) % 1000, 0 * z38 % 97);
               acc75 = x78;
               --k74;
             }
@@ -475,7 +481,8 @@ uint64_t StNestedFixMismatch::st_2() {
   };
   uint64_t y81 = h33(UINT64_C(2), y32);
   uint64_t _x = [&]() -> uint64_t {
-    if (std::sub_sat(y32, UINT64_C(6)) < std::sub_sat(UINT64_C(2), y81)) {
+    if (crane::saturating_sub(y32, UINT64_C(6)) <
+        crane::saturating_sub(UINT64_C(2), y81)) {
       uint64_t x83 = *r0;
       uint64_t x84 = *r0;
       *r0 = UINT64_C(0);
@@ -571,7 +578,9 @@ uint64_t StNestedFixMismatch::st_2() {
                   _stack.pop_back();
                   uint64_t w110 = _result;
                   *p107_view = w110;
-                  _result = (w110 + std::sub_sat(acc100, UINT64_C(7))) % 1000;
+                  _result =
+                      (w110 + crane::saturating_sub(acc100, UINT64_C(7))) %
+                      1000;
                 }
               }
               return _result;
@@ -583,16 +592,16 @@ uint64_t StNestedFixMismatch::st_2() {
             uint64_t x114 = *r0;
             *r0 = UINT64_C(7);
             *r0 = (x114 + x114) % 1000;
-            uint64_t modulo5 = std::sub_sat(UINT64_C(8), y32) % 3;
+            uint64_t modulo5 = crane::saturating_sub(UINT64_C(8), y32) % 3;
             uint64_t modulo6 = UINT64_C(56) % UINT64_C(97) % UINT64_C(3);
             std::swap((*q102)[modulo5], (*q102)[modulo6]);
-            acc100 = (km103 + std::sub_sat(y81, y96)) % 1000;
+            acc100 = (km103 + crane::saturating_sub(y81, y96)) % 1000;
             k99 = km103;
           }
           return y32 * 6 % 97;
         };
     uint64_t y115 = h98(UINT64_C(5), y81, r0, a0);
-    return std::sub_sat(3 * y115 % 97, UINT64_C(8));
+    return crane::saturating_sub(3 * y115 % 97, UINT64_C(8));
   }();
   return y81;
 }

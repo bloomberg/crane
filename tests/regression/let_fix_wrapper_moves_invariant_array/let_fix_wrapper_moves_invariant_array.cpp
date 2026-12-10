@@ -53,7 +53,7 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
               });
           uint64_t w10 =
               _self_h1(_self_h1, km5, (3 + acc3 * 2 % 97) % 1000, q4);
-          return (w10 + std::sub_sat(acc3, km5)) % 1000;
+          return (w10 + crane::saturating_sub(acc3, km5)) % 1000;
         }
       };
   auto h1 = [&](uint64_t k2, uint64_t acc3) -> uint64_t {
@@ -62,7 +62,7 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
   uint64_t y11 = h1(UINT64_C(5), UINT64_C(0));
   uint64_t y12 = h1(UINT64_C(2), y11);
   uint64_t z13 = [&]() -> uint64_t {
-    if (std::sub_sat(UINT64_C(0), y12) % 3 == (y11 + y12) % 1000 % 3) {
+    if (crane::saturating_sub(UINT64_C(0), y12) % 3 == (y11 + y12) % 1000 % 3) {
       std::shared_ptr<std::vector<uint64_t>> _x1 =
           ST::array_of_list<uint64_t>(List<uint64_t>::nil());
       ST::for_each_with<uint64_t, std::monostate>(
@@ -81,7 +81,7 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
           List<uint64_t>::cons(y11,
                                List<uint64_t>::cons(std::min(UINT64_C(0), y11),
                                                     List<uint64_t>::nil()))));
-  return std::sub_sat((z13 + 5) % 1000, (z13 + 1) % 1000);
+  return crane::saturating_sub((z13 + 5) % 1000, (z13 + 1) % 1000);
 }
 
 List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {

@@ -350,7 +350,7 @@ uint64_t STRefLoopHelpersMismatch::st_1() {
     return _result;
   };
   uint64_t y13 = h5(UINT64_C(4), UINT64_C(9));
-  uint64_t y14 = h5(UINT64_C(1), std::sub_sat(y13, UINT64_C(3)));
+  uint64_t y14 = h5(UINT64_C(1), crane::saturating_sub(y13, UINT64_C(3)));
   auto h15 = [&](uint64_t k16, uint64_t _x0) -> uint64_t {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
@@ -375,13 +375,14 @@ uint64_t STRefLoopHelpersMismatch::st_1() {
           uint64_t km20 = k16 - 1;
           _stack.emplace_back(_after_h15{});
           _stack.emplace_back(_call{
-              std::min(6 * y14 % 97, std::sub_sat(y14, UINT64_C(9))), km20});
+              std::min(6 * y14 % 97, crane::saturating_sub(y14, UINT64_C(9))),
+              km20});
         }
       } else {
         _stack.pop_back();
         uint64_t w22 = _result;
         r0 = w22;
-        _result = (w22 + std::sub_sat(y14, UINT64_C(9))) % 1000;
+        _result = (w22 + crane::saturating_sub(y14, UINT64_C(9))) % 1000;
       }
     }
     return _result;
@@ -413,7 +414,7 @@ uint64_t STRefLoopHelpersMismatch::st_1() {
         _result0 = acc26;
       } else {
         uint64_t km28 = k25 - 1;
-        uint64_t r29 = std::sub_sat((2 + y14) % 1000, 5 * y13 % 97);
+        uint64_t r29 = crane::saturating_sub((2 + y14) % 1000, 5 * y13 % 97);
         auto h30 = [&](uint64_t k31, uint64_t, uint64_t *p33_view) -> uint64_t {
           while (k31 != 0) {
             uint64_t _x2 = *p33_view;

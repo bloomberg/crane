@@ -9,7 +9,9 @@ List<uint64_t> CpuEmulator::set_reg(const CpuEmulator::state &s, uint64_t r,
   return update_nth<uint64_t>(r, v % 16, s.ex_regs);
 }
 
-uint64_t CpuEmulator::pair_base(uint64_t r) { return std::sub_sat(r, r % 2); }
+uint64_t CpuEmulator::pair_base(uint64_t r) {
+  return crane::saturating_sub(r, r % 2);
+}
 
 uint64_t CpuEmulator::get_pair(const CpuEmulator::state &s, uint64_t r) {
   uint64_t base = pair_base(r);
@@ -60,7 +62,7 @@ CpuEmulator::state CpuEmulator::execute(const CpuEmulator::state &s,
                  s.ex_stack, s.ex_pair_bus, s.ex_ports};
   } else if (std::holds_alternative<CpuEmulator::instr::SUB>(i.v())) {
     const auto &[r] = std::get<CpuEmulator::instr::SUB>(i.v());
-    uint64_t diff = std::sub_sat(s.ex_acc + 16, get_reg(s, r));
+    uint64_t diff = crane::saturating_sub(s.ex_acc + 16, get_reg(s, r));
     return state{diff % 16, s.ex_regs, get_reg(s, r) <= s.ex_acc,
                  (s.ex_pc + 1) % 4096, s.ex_stack, s.ex_pair_bus, s.ex_ports};
   } else if (std::holds_alternative<CpuEmulator::instr::IAC>(i.v())) {
@@ -80,8 +82,9 @@ CpuEmulator::state CpuEmulator::execute(const CpuEmulator::state &s,
     return state{s.ex_acc, s.ex_regs, !s.ex_carry, (s.ex_pc + 1) % 4096,
                  s.ex_stack, s.ex_pair_bus, s.ex_ports};
   } else if (std::holds_alternative<CpuEmulator::instr::CMA>(i.v())) {
-    return state{std::sub_sat(UINT64_C(15), s.ex_acc), s.ex_regs, s.ex_carry,
-                 (s.ex_pc + 1) % 4096, s.ex_stack, s.ex_pair_bus, s.ex_ports};
+    return state{crane::saturating_sub(UINT64_C(15), s.ex_acc), s.ex_regs,
+                 s.ex_carry, (s.ex_pc + 1) % 4096, s.ex_stack, s.ex_pair_bus,
+                 s.ex_ports};
   } else if (std::holds_alternative<CpuEmulator::instr::CLB>(i.v())) {
     return state{0, s.ex_regs, false, (s.ex_pc + 1) % 4096, s.ex_stack,
                  s.ex_pair_bus, s.ex_ports};
