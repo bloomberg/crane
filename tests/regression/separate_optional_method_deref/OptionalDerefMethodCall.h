@@ -1,12 +1,11 @@
 #pragma once
 /// @file
-/// Crane bug: `low` is a method of `d`, defined in another file
+/// Regression: `low` is a method of `d`, defined in another file
 /// (OptionalDerefTy.v) under Separate Extraction. A match on an option whose
 /// Some branch wraps the method call in a constructor and whose None branch is
-/// a call becomes a ternary printing the call as star-_cs-dot-low(): member
-/// access binds tighter than unary star, so it calls `low` on the std::optional
-/// and fails to compile ("no member named 'low' in std::optional"). Expected:
-/// `f = Some 3`.
+/// a call becomes a ternary; the call's receiver, the dereferenced optional,
+/// must be parenthesised since member access binds tighter than unary star.
+/// Expected: `f = Some 3`.
 
 #include <cstdint>
 #include <memory>

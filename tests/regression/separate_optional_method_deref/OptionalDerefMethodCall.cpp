@@ -16,6 +16,7 @@ std::optional<uint64_t> pick2(uint64_t n) {
 
 std::optional<uint64_t> g(uint64_t n) {
   auto _cs = pick(n);
-  return _cs.has_value() ? std::make_optional<uint64_t>(*_cs.low()) : pick2(n);
+  return _cs.has_value() ? std::make_optional<uint64_t>((*_cs).low())
+                         : pick2(n);
 }
 } // namespace OptionalDerefMethodCall

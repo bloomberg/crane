@@ -936,7 +936,7 @@ and pp_cpp_expr ctx env args (t : expr) =
      or a block's as the whole call ({!Cpp_passes.Erasure.instantiate_foreign}). *)
   | Call (_, Entity (n, _, Some {inline = Some _; _}), _) -> Cpp_ir.Foreign.uninstantiated n
   | Method_call {method_; access; receiver; type_args; args = method_args} ->
-    pp_cpp_expr ctx env args receiver
+    pp_object ctx env args receiver
     ++ str (pp_obj_access access)
     ++ pp_member_name ctx (Id.of_string (short_name ctx Term method_)) type_args
     ++ str "("
