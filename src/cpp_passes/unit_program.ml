@@ -179,13 +179,39 @@ let generated =
   Base.State.cell Base.State.Unit
     {ahead_entities = []; ahead_helpers = []; ahead_entry_point = None}
 
-(** The entities the files have taken so far, either file, newest first. *)
-let taken : entity list ref = Base.State.cell Base.State.Unit []
+type uses = {
+  used_owners : Owner_set.t;
+  used_declarations : Id_set.t;
+}
+
+let no_uses = {used_owners = Owner_set.empty; used_declarations = Id_set.empty}
+
+let combine_uses a b =
+  {used_owners = Owner_set.union a.used_owners b.used_owners;
+   used_declarations = Id_set.union a.used_declarations b.used_declarations}
+
+let equal_uses a b =
+  Owner_set.equal a.used_owners b.used_owners
+  && Id_set.equal a.used_declarations b.used_declarations
+
+let add_use uses (e : entity) =
+  { used_owners = Owner_set.union (entity_owners e) uses.used_owners;
+    used_declarations = List.fold_left (fun ids id -> Id_set.add id ids) uses.used_declarations e.declarations }
+
+let observed_uses : uses ref option ref = ref None
+
+let observe_uses f =
+  if not (Base.Probe.checking ()) then (f (), no_uses)
+  else
+    let uses = ref no_uses in
+    Base.State.bind observed_uses (Some uses) (fun () ->
+      let value = f () in
+      (value, !uses))
 
 let record e =
-  ( match Base.Common.get_phase () with
-  | Base.Common.Emit -> taken := e :: !taken
-  | Base.Common.Plan -> CErrors.anomaly Pp.(str "Crane: a declaration was generated while planning.") );
+  (match Base.Common.get_phase () with
+  | Base.Common.Emit -> Option.iter (fun uses -> uses := add_use !uses e) !observed_uses
+  | Base.Common.Plan -> CErrors.anomaly Pp.(str "Crane: a declaration was generated while planning."));
   e
 
 (* A helper is lifted by one generation: the same declaration may be handed
@@ -382,9 +408,9 @@ let refinish ~check_control u program jobs =
           Pp.(str "Crane: a declaration was finished differently again in the reverse order.") )
     jobs
 
-let check_against_plan ~declares program =
+let check_against_plan ~declares program uses =
   if Base.Probe.checking () then
-    let emitted = Owner_set.union (owners program) (entities_owners !taken) in
+    let emitted = Owner_set.union (owners program) uses.used_owners in
     let planned = function
       | Source e -> declares (Base.Entity_id.to_ref e)
       | Generated g -> (
@@ -399,22 +425,19 @@ let check_against_plan ~declares program =
           str "Crane: emission generated entities the plan does not account for: "
           ++ prlist_with_sep (fun () -> str ", ") pp_owner (Owner_set.elements unplanned))
 
-let check_against_ahead program =
+let check_against_ahead program uses =
   if Base.Probe.checking () then
-    let declarations es =
-      List.fold_left (fun s (e : entity) -> Id_set.union s (Id_set.of_list e.declarations)) Id_set.empty es in
-    let taken_owners = entities_owners !taken and ahead_owners = entities_owners program.entities in
-    let taken_declarations = declarations !taken and ahead_declarations = declarations program.entities in
-    if not (Owner_set.equal taken_owners ahead_owners && Id_set.equal taken_declarations ahead_declarations) then
+    let ahead = List.fold_left add_use no_uses program.entities in
+    if not (equal_uses ahead uses) then
       let show pp elements s = Pp.(prlist_with_sep (fun () -> str ", ") pp (elements s)) in
       let owners = show pp_owner Owner_set.elements and ids = show pp_id Id_set.elements in
       CErrors.anomaly
         Pp.(
           str "Crane: the files took other entities than were generated ahead of them; ahead only: "
-          ++ owners (Owner_set.diff ahead_owners taken_owners)
+          ++ owners (Owner_set.diff ahead.used_owners uses.used_owners)
           ++ str " "
-          ++ ids (Id_set.diff ahead_declarations taken_declarations)
+          ++ ids (Id_set.diff ahead.used_declarations uses.used_declarations)
           ++ str "; taken only: "
-          ++ owners (Owner_set.diff taken_owners ahead_owners)
+          ++ owners (Owner_set.diff uses.used_owners ahead.used_owners)
           ++ str " "
-          ++ ids (Id_set.diff taken_declarations ahead_declarations) )
+          ++ ids (Id_set.diff uses.used_declarations ahead.used_declarations) )

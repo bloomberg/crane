@@ -3425,10 +3425,11 @@ type prepared_file = {
   forwarded_structs : GlobRef.t list;
   unit_context : Unit_plan.Context.t;
   spelling_plans : Unit_plan.Cpp_state.plans;
+  uses : Cpp_passes.Unit_program.uses;
 }
 
 (** Assemble, schedule, and resolve a translation unit for one file. *)
-let prepare_file cx u program ~is_header f s =
+let schedule_file cx u program ~is_header f s =
   Core_to_cpp.Lowering_state.with_finished_program cx program @@ fun () ->
   (* The file is written from its start, threaded through everything the
      driver writes. *)
@@ -3831,7 +3832,15 @@ let prepare_file cx u program ~is_header f s =
   in
   let scheduled = Entities.resolve cx ~file (Cpp_ast.schedule ~templates ~forwards unit) in
   check_value_order cx program scheduled;
-  {file; scheduled; forwarded_structs; unit_context = u; spelling_plans = top.plans}
+  (file, scheduled, forwarded_structs, top.plans)
+
+let prepare_file cx u program ~is_header f s =
+  let (file, scheduled, forwarded_structs, spelling_plans), uses =
+    Cpp_passes.Unit_program.observe_uses (fun () -> schedule_file cx u program ~is_header f s)
+  in
+  {file; scheduled; forwarded_structs; unit_context = u; spelling_plans; uses}
+
+let file_uses prepared = prepared.uses
 
 let print_file prepared =
   Base.State.bind Leaf_plan.forwarded_structs prepared.forwarded_structs @@ fun () ->

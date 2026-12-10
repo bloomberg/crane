@@ -73,19 +73,23 @@ let () =
   let snapshot () =
     Cpp_passes.Unit_program.finish ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached []
   in
-  let check_plan () = Cpp_passes.Unit_program.check_against_plan ~declares (snapshot ()) in
-  let check_ahead () = Cpp_passes.Unit_program.check_against_ahead (snapshot ()) in
+  let check_plan uses () = Cpp_passes.Unit_program.check_against_plan ~declares (snapshot ()) uses in
+  let check_ahead uses () = Cpp_passes.Unit_program.check_against_ahead (snapshot ()) uses in
+  let observe f = snd (Cpp_passes.Unit_program.observe_uses f) in
   Base.Common.end_planning ();
-  ignore (Cpp_passes.Unit_program.record (entity "a" [h]));
+  let used_a = observe (fun () -> ignore (Cpp_passes.Unit_program.record (entity "a" [h]))) in
   Cpp_passes.Unit_program.record_lifted_ahead [helper_decl];
-  check "emitting what the unit declares passes" (not (raises_anomaly check_plan));
+  check "emitting what the unit declares passes" (not (raises_anomaly (check_plan used_a)));
   check "the files took something generated ahead of nothing"
-    (raises_anomaly check_ahead);
+    (raises_anomaly (check_ahead used_a));
   Cpp_passes.Unit_program.record_ahead (entity "a" [h]);
   check "the files took what was generated ahead of them"
-    (not (raises_anomaly check_ahead));
-  ignore (Cpp_passes.Unit_program.record (entity "b" []));
-  check "an entity the unit does not declare is refused" (raises_anomaly check_plan);
+    (not (raises_anomaly (check_ahead used_a)));
+  let used_b = observe (fun () -> ignore (Cpp_passes.Unit_program.record (entity "b" []))) in
+  check "a second file's observations exclude the first file's"
+    (raises_anomaly (check_ahead used_b) && not (raises_anomaly (check_ahead used_a)));
+  let both = Cpp_passes.Unit_program.combine_uses used_a used_b in
+  check "an entity the unit does not declare is refused" (raises_anomaly (check_plan both));
   Base.State.reset Base.State.Unit;
   let owned =
     Base.Lifted.make ~origin:(Some (r "stray")) ~binder:(Names.Id.of_string "go")
@@ -94,7 +98,7 @@ let () =
   let owned_decl = dfun (Base.Lifted.ref_of owned) [] in
   Cpp_passes.Unit_program.record_lifted_ahead [owned_decl];
   check "a helper lifted out of nothing the unit declares or emits is refused"
-    (raises_anomaly check_plan);
+    (raises_anomaly (check_plan (observe (fun () -> ()))));
   Base.State.reset Base.State.Unit;
   let again = dfun (Base.Lifted.ref_of owned) [] in
   Cpp_passes.Unit_program.record_lifted_ahead [owned_decl; owned_decl];

@@ -1662,27 +1662,35 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
     Base.Pipeline_trace.event "emit" "render_intf";
     d.print_file file
   in
-  let prepare_and_print () =
-    let impl, intf = in_file_order prepare_impl prepare_intf in
+  let prepare () = in_file_order prepare_impl prepare_intf in
+  let print (impl, intf) =
     in_file_order (fun () -> print_impl impl) (fun () -> print_intf intf)
   in
-  let body_impl, body_hstruct = prepare_and_print () in
+  let (impl, intf) as files = prepare () in
+  let body_impl, body_hstruct = print files in
   if Sys.getenv_opt "CRANE_RENDER_TWICE" <> None then begin
     (* As documents: a string of one depends on the formatter's state. *)
     let same body again = Stdlib.compare body again = 0 in
-    let impl_again, intf_again = prepare_and_print () in
+    let (impl_file_again, intf_file_again) as again = prepare () in
+    let impl_again, intf_again = print again in
     if not (same body_impl impl_again && same body_hstruct intf_again) then
       CErrors.anomaly
         Pp.(str "Crane: rendering " ++ str (Option.default "<stdout>" fn)
-            ++ str " again gave another document.")
+            ++ str " again gave another document.");
+    let same_uses a b =
+      Cpp_passes.Unit_program.equal_uses (Emit.Files.file_uses a) (Emit.Files.file_uses b)
+    in
+    if not (same_uses impl impl_file_again && same_uses intf intf_file_again) then
+      CErrors.anomaly Pp.(str "Crane: preparing the files again used different declarations.")
   end;
+  let uses = Cpp_passes.Unit_program.combine_uses (Emit.Files.file_uses impl) (Emit.Files.file_uses intf) in
   report_body_generations fn;
   Base.Table.check_written_headers ~required:headers ~observed:(observed_headers ());
   Base.Common.check_written_files ();
   Base.Table.check_concurrency_decided plan.config;
   check_no_late_decisions ~planned:planned_checkpoint ~generated:generated_checkpoint;
-  Cpp_passes.Unit_program.check_against_plan ~declares:(declares struc) program;
-  Cpp_passes.Unit_program.check_against_ahead program;
+  Cpp_passes.Unit_program.check_against_plan ~declares:(declares struc) program uses;
+  Cpp_passes.Unit_program.check_against_ahead program uses;
   check_against_plan plan;
   check_structure_unchanged planned struc;
   if Base.Pipeline_trace.enabled () then begin

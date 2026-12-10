@@ -838,15 +838,13 @@ Whole-unit generation returns the pruned Core structure and finished C++ program
 File dependency discovery, custom mapping discovery, function-read planning, promoted imports and
 each renderer's initializer-order check read that program explicitly. Individual declaration lookup,
 reverse-order finishing checks, and standalone previews now use the supplied program too. Its entry
-point travels with the declarations. The unit-local accumulators record generations and which entities
-the files take. [Finished program API](../src/cpp_passes/unit_program.mli) ·
+point travels with the declarations. A unit-local accumulator records ahead-of-time generation. [Finished program API](../src/cpp_passes/unit_program.mli) ·
 [File generation](../src/emit/files.mli)
 
 Each whole file now has an abstract prepared value containing its scheduled, resolved C++ AST,
 spelling context, and forward-declaration set. The driver prepares the header and implementation before printing either, and the
 leaf writer uses the prepared spelling context directly. Repeat rendering checks both the prepared AST's
-printer and preparation followed by printing. Entity-use observations still flow through the
-unit-local render collector.
+printer and preparation followed by printing.
 [Prepared file interface](../src/emit/files.mli) · [Backend hooks](../src/emit/backend.ml)
 
 Generation now returns the shared header requirements derived from finished declarations, module-type
@@ -855,6 +853,12 @@ a scoped observer independently checks the requirements against C++ spelling, in
 renders. A nested observer restores the outer observer on exit. The pipeline no longer needs a
 header-demand reset step. [Header requirements](../src/cpp_passes/demands.mli) ·
 [Scoped observations](../src/base/table.mli)
+
+Each prepared file carries its own entity-use observations under `CRANE_CHECK_IR`. The driver combines
+the header and implementation observations to check them against generation, and compares each file's
+observations independently on repeated preparation. The scoped observer keeps planning and preview
+walks out of the finished files' checks. [File preparation](../src/emit/files.mli) ·
+[Entity-use checks](../src/cpp_passes/unit_program.mli)
 
 ## Checks performed for this review
 

@@ -19,8 +19,8 @@
     generation it writes from the walk ahead of the files, and numbers its
     declarations as the walk did.
 
-    Each file's render records the entities it takes ({!record}).
-    {!check_against_ahead} holds them to the entities and declarations
+    Each file's preparation returns the entities it takes ({!observe_uses}).
+    {!check_against_ahead} holds the combined uses to the entities and declarations
     generated ahead, and {!check_against_plan} holds every unit to
     "emission generates what the unit declares, and the helpers lifted out
     of it".  Both run once a unit's files are rendered, before they are
@@ -228,8 +228,17 @@ val refinish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> t 
 
 (** {2 Checking what the files took} *)
 
-(** [record e] adds [e] to what the files have taken, and returns it.
-    Nothing is generated while planning. *)
+(** Entities and declarations a file uses, recorded when checking IR. *)
+type uses
+
+val combine_uses : uses -> uses -> uses
+val equal_uses : uses -> uses -> bool
+
+(** Run a file's preparation and return its uses alongside its result. *)
+val observe_uses : (unit -> 'a) -> 'a * uses
+
+(** [record e] returns [e] and observes its use in the active file, if any.
+    A declaration taken while planning is an error. *)
 val record : entity -> entity
 
 (** When checking ({!Base.Probe.checking}), an anomaly unless every entity
@@ -237,10 +246,10 @@ val record : entity -> entity
     [declares], and every helper was lifted out of an entity the unit
     declares or generated, or out of none: emission generates what was
     planned, and the helpers its bodies lift. *)
-val check_against_plan : declares:(Names.GlobRef.t -> bool) -> t -> unit
+val check_against_plan : declares:(Names.GlobRef.t -> bool) -> t -> uses -> unit
 
 (** When checking ({!Base.Probe.checking}), an anomaly unless the entities the
     two files took, with the helpers they claimed and the declarations they
     name, are exactly those generated ahead of them: the walk ahead
     generates what the renders write, and nothing else. *)
-val check_against_ahead : t -> unit
+val check_against_ahead : t -> uses -> unit

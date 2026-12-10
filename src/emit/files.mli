@@ -32,6 +32,9 @@
 (** A scheduled, resolved file with the spelling context its printer reads. *)
 type prepared_file
 
+(** The entities used to prepare the file. *)
+val file_uses : prepared_file -> Cpp_passes.Unit_program.uses
+
 (** C++ backend hooks for file preparation, printing and the preamble. *)
 val cpp_descr : (Core_to_cpp.Lowering_state.t, prepared_file) Backend.t
 
