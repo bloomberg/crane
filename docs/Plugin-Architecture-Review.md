@@ -935,8 +935,9 @@ lowering, so the type helpers shared with reconstruction (`apply_core_type` at a
 from it even if a frontend extraction runs in between. A constancy test that minted a placeholder
 just to compare it now checks without minting. `repeat_extraction_supply` runs a declaration
 lookup, a failed extraction, a proof preview, a successful extraction and another lookup in one Rocq
-process. Backend readers of declaration types still go through `Base.Table.find_type`, which holds
-the same frozen types as the index.
+process. The driver also installs the program's frozen index for the same extent, and
+`Base.Table.find_type` answers from it, so backend readers of declaration types read the types
+that crossed with the program. A reference the index lacks still falls back to the table.
 [Constant extraction](../src/rocq_to_core/extraction.ml) · [Phase API](../src/core_passes/phase.mli)
 
 An ordinary constant's body is extracted under one binder layout. `body_layout` pairs each

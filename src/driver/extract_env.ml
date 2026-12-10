@@ -1341,6 +1341,7 @@ let check_structure_unchanged planned struc =
 let freeze cx core f =
   let frozen = Core_passes.Phase.freeze core in
   Base.Core_util.with_supply (Core_passes.Phase.open_supply frozen) @@ fun () ->
+  Base.Table.with_frozen_index (Core_passes.Phase.types frozen) @@ fun () ->
   let normalized, program =
     Core_to_cpp.Lowering_state.generating_outside_modules cx @@ fun () ->
     let lowering =

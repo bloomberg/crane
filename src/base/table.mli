@@ -1204,9 +1204,17 @@ val is_any_custom : GlobRef.t -> bool
 (** Check if reference has any kind of inline custom extraction. *)
 val is_any_inline_custom : GlobRef.t -> bool
 
-(** The frozen type registered for a reference; raises [Not_found] when
-    there is none, and is an anomaly before {!freeze_types} froze it. *)
+(** The frozen type registered for a reference: while a frozen program is
+    lowered, the one its index holds ({!with_frozen_index}); raises
+    [Not_found] when there is none, and is an anomaly before
+    {!freeze_types} froze it. *)
 val find_type : GlobRef.t -> Core.Type.t
+
+(** [with_frozen_index types f] runs [f] reading the types of the frozen
+    program's globals from its index [types] ({!Core_passes.Phase.types}),
+    which crossed into the backend with it.  A reference the index does
+    not hold is read from the table, as before. *)
+val with_frozen_index : Core.Type.t Core.Ref.Can.Map.t -> (unit -> 'a) -> 'a
 
 (** The type registered for a reference, as the extracted program reads
     it: one {!freeze_types} froze already is widened back

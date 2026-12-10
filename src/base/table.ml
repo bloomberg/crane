@@ -375,7 +375,19 @@ let () = on_reset init_glob_tys
 
 let add_type id ty = glob_tys := Core.Ref.Can.Map.add id (Extracted_type ty) !glob_tys
 
+(* The index of the frozen program being lowered, while it is
+   ({!with_frozen_index}). *)
+let frozen_index : Core.Type.t Core.Ref.Can.Map.t option ref = ref None
+
+let with_frozen_index types f =
+  let saved = !frozen_index in
+  frozen_index := Some types;
+  Fun.protect ~finally:(fun () -> frozen_index := saved) f
+
 let find_type id =
+  match Option.bind !frozen_index (Core.Ref.Can.Map.find_opt id) with
+  | Some t -> t
+  | None ->
   match Core.Ref.Can.Map.find id !glob_tys with
   | Frozen_type t -> t
   | Extracted_type _ ->
@@ -390,6 +402,9 @@ let find_extracted_type id =
 type 'a type_reader = { read : 'p. 'p Core.Type.at -> 'a }
 
 let inspect_type id {read} =
+  match Option.bind !frozen_index (Core.Ref.Can.Map.find_opt id) with
+  | Some t -> read t
+  | None ->
   match Core.Ref.Can.Map.find id !glob_tys with
   | Extracted_type t -> read t
   | Frozen_type t -> read t
