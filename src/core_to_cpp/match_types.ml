@@ -588,7 +588,17 @@ let recover_erased_scrutinee cx env ~is_magic typ (scrut : Cpp_ir.Typed.t) : Cpp
   let expr = scrut.expr in
   if is_magic then
     let cpp_ty = Types.cpp_of_core cx env typ in
-    if Cpp_ir.Types.prints_as_any cpp_ty then expr else Coerce.coerce cx ~from:Any ~into:cpp_ty expr
+    (* A coercion lowered to a value of the very type matched -- the list
+       of strings an inlined fixpoint's argument is, crossing to the same
+       list by another name -- built no box to open. *)
+    let already =
+      match scrut.ty with
+      | Typed t ->
+        let t = Base.Type_util.strip_cpp_ref_const t in
+        (not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any t)) && (Base.Type_util.cpp_ty_eq t cpp_ty || t = cpp_ty)
+      | _ -> false
+    in
+    if Cpp_ir.Types.prints_as_any cpp_ty || already then expr else Coerce.coerce cx ~from:Any ~into:cpp_ty expr
   else if Erasure.hands_back_a_box cx scrut then
     Option.default expr (Coerce.open_box cx ~into:(Types.cpp_of_core cx env typ) scrut)
   else expr
