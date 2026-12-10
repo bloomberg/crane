@@ -1106,8 +1106,9 @@ val is_mapped_operation : GlobRef.t -> bool
     borrow nor a view -- known without a hole.  The text's own C++ type
     need not be the value's: GMP's [x + y] is an expression template
     referring to its operands, temporaries among them, which a deduced
-    declaration outlives.  [None] for anything else, whose deduced type
-    is taken as its own. *)
+    declaration outlives.  A negative numeral of a mapped type is one too:
+    GMP's [-19_mpz] negates the temporary [19_mpz].  [None] for anything
+    else, whose deduced type is taken as its own. *)
 val text_value_type : Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Type.t option
 
 (** Whether [t] is a mapped type of no type argument whose copies

@@ -241,11 +241,18 @@ let declared_at cx env ~(own : Cpp_ir.Lowered.Slot_type.t) (r : Cpp_ir.Lowered.T
     lambda at the value's type, from one [return] as from several, where
     that type's copies duplicate the value ({!Base.Table.duplicates_value}):
     a scalar's text is a scalar, which C++ deduces as well. *)
-let join ?(several = false) ~own ~returned cx env rty (stmts : Cpp_ir.Lowered.Stmt.t list) :
+let rec join ?(several = false) ~own ~returned cx env rty (stmts : Cpp_ir.Lowered.Stmt.t list) :
     Cpp_ir.Lowered.Type.t option =
   let types = returned_types ~returned stmts in
   if Cpp_ir.Value_type.deduces_none types then
     if several && List.length types < 2 then None else declared_at cx env ~own (Types.cpp_of_core cx env rty)
+  else proxy_join ~returned stmts
+
+(** The part of {!join} that needs no Core type: the type of a value a
+    [return] writes as a mapping's text that may be a proxy of it, where
+    C++ has a type to deduce. *)
+and proxy_join ~returned (stmts : Cpp_ir.Lowered.Stmt.t list) : Cpp_ir.Lowered.Type.t option =
+  if Cpp_ir.Value_type.deduces_none (returned_types ~returned stmts) then None
   else
     List.find_map
       (fun e -> Option.filter Base.Table.duplicates_value (Base.Table.text_value_type e))

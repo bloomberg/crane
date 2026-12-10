@@ -3176,6 +3176,9 @@ let text_value_type (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Type.t option =
   | Call ({yields = Typed t; _}, Entity (r, _, Some {inline = Some _; _}), _)
     when plain r && not (Cpp_ir.Types.exists hole t) ->
     Some t
+  (* A negative numeral is its emitter's literal negated: GMP's [-19_mpz]
+     is an expression template over the temporary [19_mpz]. *)
+  | Numeral (r, n) when Z.sign n.value < 0 && Mapping_plan.is_type_head r -> Some (Entity_application (r, [], []))
   | _ -> None
 
 let rec duplicates_value : Cpp_ir.Lowered.Type.t -> bool = function
@@ -3195,6 +3198,7 @@ let rec may_be_proxy (e : Cpp_ir.Lowered.Expr.t) =
   (* The same text before it is instantiated. *)
   | Call (_, Entity (_, _, Some {inline = Some _; _}), args) ->
     Option.cata duplicates_value false (text_value_type e) || List.exists may_be_proxy args
+  | Numeral _ -> Option.cata duplicates_value false (text_value_type e)
   | _ -> false
 
 let argument_evaluations r =

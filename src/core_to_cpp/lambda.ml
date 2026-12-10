@@ -705,10 +705,14 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
               (* ... and where the body returns callables from more than one
                  [return], which have no common type to deduce. *)
               let core_ty = match body_expected_core_ty with Some _ as t -> t | None -> infer_core_body_type a in
-              Option.bind core_ty (fun t ->
-                match Match_types.join ~several:true ~own:Free ~returned cx env t raw_body with
-                | Some ty when Types.names_only_scoped_tvars cx ty -> Some ty
-                | _ -> None ) ) )
+              let joined =
+                match core_ty with
+                | Some t -> Match_types.join ~several:true ~own:Free ~returned cx env t raw_body
+                | None -> Match_types.proxy_join ~returned raw_body
+              in
+              match joined with
+              | Some ty when Types.names_only_scoped_tvars cx ty -> Some ty
+              | _ -> None ) )
       in
       match
         Cpp_build.mk_lambda ?tparams:(Option.map (fun x -> [x]) carrier) (List.rev cpp_args) ret_ann
