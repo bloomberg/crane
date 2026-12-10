@@ -9,9 +9,11 @@
     {!Structure.analyze} and before rendering, and records for every
     inductive declared at top level or in a module structure its
     classification ({!Cpp_ir.Inductive.Kind}: sum, enum, record,
-    eponymous record or type class).  The printer reads the classification
-    through {!Unit_plan.Cpp_names}, falling back to the live tables for an inductive
-    the scan did not see.  Nothing here qualifies or renames a name.
+    eponymous record or type class) -- in a module structure, a functor's
+    body or a module type's signature alike.  The printer reads the
+    classification through {!Unit_plan.Cpp_names}; an inductive another
+    unit or library declares is {!External}, the one case read from the
+    tables.  Nothing here qualifies or renames a name.
 
     {2 Usage}
 
@@ -34,8 +36,7 @@ open Names
 type t
 
 (** Create the cache for a structure. Called once per extraction pass, after
-    {!Structure.analyze}.  Inductives inside functor bodies are not
-    scanned.  A record is eponymous as [layout] says
+    {!Structure.analyze}.  A record is eponymous as [layout] says
     ({!Module_plan.is_eponymous_record}).
     @return a freshly built name resolution cache *)
 val create : Module_plan.layout -> Core.Program.t -> t
@@ -45,3 +46,14 @@ val create : Module_plan.layout -> Core.Program.t -> t
     @param r the inductive reference to look up
     @return [Some kind] if the classification has been registered, [None] otherwise *)
 val get_ind_kind : t -> GlobRef.t -> Cpp_ir.Inductive.Kind.t option
+
+(** How the unit's rendering classifies a reference: an inductive the unit
+    declares, by its kind; any other reference -- one another unit or
+    library declares -- [External], which the tables classify.  The scan
+    covers every form of structure, so a unit's inductive is never
+    [External]. *)
+type answer =
+  | Unit of Cpp_ir.Inductive.Kind.t
+  | External
+
+val classify : t -> GlobRef.t -> answer

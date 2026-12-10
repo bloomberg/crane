@@ -18,9 +18,18 @@ module Kind = Cpp_ir.Inductive.Kind
     indexed by GlobRef. *)
 type t = {ind_kinds : Kind.t Core.Ref.User.Tbl.t}
 
+type answer =
+  | Unit of Kind.t
+  | External
+
 (** Retrieves the inductive kind classification for a type reference. Returns
     None if the reference is not an inductive type. *)
 let get_ind_kind t r = Core.Ref.User.Tbl.find_opt t.ind_kinds r
+
+(* The scan reaches every inductive the structure declares -- its matches
+   name every form a structure, a module expression and a module type
+   take -- so one it did not see is declared elsewhere. *)
+let classify t r = match get_ind_kind t r with Some k -> Unit k | None -> External
 
 (** Classifies packet [i] of an inductive using side-effect-free queries. *)
 let classify_inductive layout (kn : MutInd.t) (i : int) (ind : Core.Inductive.t) : Kind.t =
@@ -36,28 +45,50 @@ let classify_inductive layout (kn : MutInd.t) (i : int) (ind : Core.Inductive.t)
     Type_class (List.map (fun (f : Core.Record.Field.t) -> f.projection) fields)
 
 (** Creates a name resolution cache from a Core structure. Pre-computes type
-    classifications for every inductive at top level or in a module structure,
-    without side effects. *)
+    classifications for every inductive the structure declares -- at top
+    level, in a module, a functor's body or a module type -- without side
+    effects. *)
 let create layout s =
   let ind_kinds = Core.Ref.User.Tbl.create 64 in
   (* Pre-classify all inductive types using side-effect-free queries only. We do
      NOT call pp_global_name or pp_global here: those have side effects on
      Base.Common.ml's renaming tables that would change the output. *)
+  let inductive kn (ind : Core.Inductive.t) =
+    Array.iteri
+      (fun i _p -> Core.Ref.User.Tbl.replace ind_kinds (GlobRef.IndRef (kn, i)) (classify_inductive layout kn i ind))
+      ind.Core.Inductive.packets
+  in
   let rec scan_sel sel =
     List.iter
       (fun (_l, se) ->
         match se with
         | Core.Module.Structure_item.Declaration (Core.Decl.Inductive {entity = kn; definition = ind}) ->
-          Array.iteri
-            (fun i _p ->
-              Core.Ref.User.Tbl.replace ind_kinds (GlobRef.IndRef (kn, i)) (classify_inductive layout kn i ind) )
-            ind.Core.Inductive.packets
-        | Core.Module.Structure_item.Module m ->
-          ( match m.Core.Module.expr with
-          | Core.Module.Expr.Structure {path = _mp; items = inner_sel} -> scan_sel inner_sel
-          | _ -> () )
-        | _ -> () )
+          inductive kn ind
+        | Core.Module.Structure_item.Declaration _ -> ()
+        | Core.Module.Structure_item.Module m -> scan_expr m.Core.Module.expr; scan_type m.type_
+        | Core.Module.Structure_item.Module_type t -> scan_type t )
       sel
+  (* A functor's body is a structure like any other: its inductives are
+     the unit's, written once in the functor's template. *)
+  and scan_expr = function
+    | Core.Module.Expr.Structure {items; _} -> scan_sel items
+    | Core.Module.Expr.Functor {parameter_type; body; _} -> scan_type parameter_type; scan_expr body
+    | Core.Module.Expr.Apply {functor_; argument} -> scan_expr functor_; scan_expr argument
+    | Core.Module.Expr.Path _ -> ()
+  (* A module type's inductives are written in its concept. *)
+  and scan_type = function
+    | Core.Module.Type.Signature {items; _} ->
+      List.iter
+        (fun (_l, item) ->
+          match item with
+          | Core.Module.Signature_item.Declaration (Core.Signature.Declaration.Inductive {entity = kn; definition = ind}) ->
+            inductive kn ind
+          | Core.Module.Signature_item.Declaration _ -> ()
+          | Core.Module.Signature_item.Module t | Core.Module.Signature_item.Module_type t -> scan_type t )
+        items
+    | Core.Module.Type.Functor {parameter_type; result; _} -> scan_type parameter_type; scan_type result
+    | Core.Module.Type.Refined {base; _} -> scan_type base
+    | Core.Module.Type.Path _ -> ()
   in
   List.iter (fun (_mp, sel) -> scan_sel sel) s;
   {ind_kinds}

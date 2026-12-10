@@ -256,8 +256,9 @@ val is_eponymous_record_cached : Core_plan.Module_plan.layout -> Names.GlobRef.t
 (** Whether the global is a global-scope enum, in the layout given. *)
 val is_global_scope_enum_cached : Core_plan.Module_plan.layout -> Names.GlobRef.t -> bool
 
-(** Cached in the unit's context: the C++ inductive kind of the global, if any. *)
-val get_ind_kind_cached : Context.t -> Names.GlobRef.t -> Cpp_ir.Inductive.Kind.t option
+(** How the unit classifies [r] ({!Core_plan.Name_resolution.classify});
+    [External] before the unit is planned. *)
+val classify_cached : Context.t -> Names.GlobRef.t -> Core_plan.Name_resolution.answer
 
 (** Cached in the unit's context: whether the global is an enum. *)
 val is_enum_cached : Context.t -> Names.GlobRef.t -> bool

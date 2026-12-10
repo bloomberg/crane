@@ -827,26 +827,27 @@ let is_eponymous_record_cached layout r = Core_plan.Module_plan.is_eponymous_rec
 (** {!Core_plan.Module_plan.is_global_scope_enum} of [layout]. *)
 let is_global_scope_enum_cached layout r = Core_plan.Module_plan.is_global_scope_enum layout r
 
-(** The C++ inductive kind of [r], as the cache classifies it; [None]
-    where no cache is installed or it does not classify [r]. *)
-let get_ind_kind_cached u : GlobRef.t -> Cpp_ir.Inductive.Kind.t option =
-  with_cache u Core_plan.Name_resolution.get_ind_kind (fun _ -> None)
+(** How [r] is classified: as the unit's cache says, where the unit is
+    planned; [External] for an inductive another unit or library declares,
+    and before planning (a detached preview), where the tables answer. *)
+let classify_cached u : GlobRef.t -> Core_plan.Name_resolution.answer =
+  with_cache u Core_plan.Name_resolution.classify (fun _ -> Core_plan.Name_resolution.External)
 
-(** Whether [r] is an enum, as the cache classifies it, falling back to
-    [is_enum_inductive]. *)
+(** Whether [r] is an enum, as the unit classifies it, or the tables for an
+    external one. *)
 let is_enum_cached u (r : GlobRef.t) : bool =
-  match get_ind_kind_cached u r with
-  | Some Enum -> true
-  | Some _ -> false
-  | None -> is_enum_inductive r
+  match classify_cached u r with
+  | Unit Enum -> true
+  | Unit _ -> false
+  | External -> is_enum_inductive r
 
-(** Whether [r] is a record, eponymous or not, as the cache classifies it,
-    falling back to {!is_record_inductive}. *)
+(** Whether [r] is a record, eponymous or not, as the unit classifies it,
+    or the tables for an external one. *)
 let is_record_cached u (r : GlobRef.t) : bool =
-  match get_ind_kind_cached u r with
-  | Some (Record _ | Eponymous_record _) -> true
-  | Some _ -> false
-  | None -> is_record_inductive r
+  match classify_cached u r with
+  | Unit (Record _ | Eponymous_record _) -> true
+  | Unit _ -> false
+  | External -> is_record_inductive r
 
 (** How an inductive's struct is spelled where it is declared. *)
 type struct_spelling =

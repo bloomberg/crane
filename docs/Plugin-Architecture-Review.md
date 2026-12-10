@@ -849,8 +849,11 @@ translated call the walk did not reach with that arity is now always a violation
 File generation and single-declaration previews now require a planned unit. Its constructor takes name
 classification, scope layout, and call elaboration as inputs, verifies that local callable planning ran,
 and builds the foreign and projection ABI plans. Generation binds the unit context and elaboration
-together. Inductives outside the classification scan, including functor-body declarations, still use their
-existing name lookup. [Planned unit API](../src/unit_plan/context.mli) ·
+together. The unit's name classification now scans every inductive its structure declares, including
+those in functor bodies and module-type signatures. A lookup answers with the unit's classification or
+an explicit `External` case for an inductive another unit or library declares, which is the only case
+read from the tables. Before a unit is planned, as in a detached preview, every reference takes the
+`External` path. [Planned unit API](../src/unit_plan/context.mli) ·
 [Generation entry points](../src/emit/files.mli)
 
 Whole-unit generation returns the pruned Core structure and finished C++ program together.
