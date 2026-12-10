@@ -57,7 +57,7 @@ let rec type_of ~(arg_type : int -> It.t option) (e : t) : It.t option =
   | Binop ((Add | Subtract | Multiply | Divide | Modulo | Bit_and | Bit_or | Bit_xor), a, b) -> (
     match (ty a, ty b) with Some a, Some b -> common (promote a) (promote b) | _ -> None )
   | Binop ((Shift_left | Shift_right), a, _) -> Option.map promote (ty a)
-  (* [std::add_sat] and its kin take two operands of one type. *)
+  (* [crane::saturating_add] and its kin take two operands of one type. *)
   | Saturating (_, a, b) -> ( match (ty a, ty b) with Some a, Some b when a = b -> Some a | _ -> None )
   | Cond (_, a, b) -> ( match (ty a, ty b) with Some a, Some b when a = b -> Some a | _ -> None )
   | Convert (_, Plan (Int t), _) -> Some t
@@ -99,7 +99,8 @@ let failing fail fmt =
 let resolve ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
   let failf fmt = failing fail fmt in
   let plain = Mapping_validate.no_hole ~fail in
-  (* [<numeric>] declares [std::saturate_cast] and [std::add_sat]. *)
+  (* [<numeric>] declares the saturating functions ([crane::saturating_add]
+     calls one). *)
   let saturates () =
     if not (List.mem "numeric" headers) then
       failf "operation_cpp saturates, which needs <numeric>; list \"numeric\" in operation_headers."
@@ -193,7 +194,10 @@ let resolve ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type (body : C
 
 (* {1 Folding} *)
 
-let saturating_callee = function Add_sat -> "std::add_sat" | Sub_sat -> "std::sub_sat" | Mul_sat -> "std::mul_sat"
+let saturating_callee = function
+  | Add_sat -> Cpp_ir.Crane_rt.saturating_add
+  | Sub_sat -> Cpp_ir.Crane_rt.saturating_sub
+  | Mul_sat -> Cpp_ir.Crane_rt.saturating_mul
 
 (* R4: the literal [a o b], [a] of type [ta] and [b] of type [tb], as C++
    computes it; [None] where the operator is not arithmetic, a comparison or
@@ -320,7 +324,7 @@ let rec fold ~fail ~arg_type ?arg_literal (e : t) : t =
     let b = fold b in
     match (literal a, literal b) with
     (* R4: clamped to the operands' one type; [char] is not an operand
-       [std::add_sat] takes. *)
+       [crane::saturating_add] takes. *)
     | Some (ta, x), Some (tb, y) when ta = tb && ta <> Char ->
       let r = match o with Add_sat -> Z.add x y | Sub_sat -> Z.sub x y | Mul_sat -> Z.mul x y in
       Lit (ta, It.saturate ta r)

@@ -40,7 +40,7 @@ Local Open Scope pstring_scope.
 #[export] Instance std_pos_max_mapping : OperationMapping (Ref Pos.max) := pos_max_mapping std_flavour.
 (** [N.add] is [+]; wraps at 2^32. *)
 #[export] Instance std_n_add_mapping : OperationMapping (Ref N.add) := n_add_mapping.
-(** [N.sub] is [-], floored at [0]: [std::sub_sat]. *)
+(** [N.sub] is [-], floored at [0]: [crane::saturating_sub]. *)
 #[export] Instance std_n_sub_mapping : OperationMapping (Ref N.sub) :=
   pure ["numeric"] ["n"; "m"] (Crane.Cpp.Binop (Crane.Cpp.Sub Crane.Cpp.Saturating) (Crane.Cpp.Arg "n") (Crane.Cpp.Arg "m")).
 (** [N.mul] is [*]; wraps at 2^32. *)
@@ -51,7 +51,7 @@ Local Open Scope pstring_scope.
 #[export] Instance std_n_modulo_mapping : OperationMapping (Ref N.modulo) := n_modulo_mapping.
 (** [N.succ] is [n + 1]; wraps at 2^32. *)
 #[export] Instance std_n_succ_mapping : OperationMapping (Ref N.succ) := n_succ_mapping.
-(** [N.pred] is [n - 1], floored at [0]: [std::sub_sat]. *)
+(** [N.pred] is [n - 1], floored at [0]: [crane::saturating_sub]. *)
 #[export] Instance std_n_pred_mapping : OperationMapping (Ref N.pred) :=
   pure ["numeric"] ["n"] (Crane.Cpp.Binop (Crane.Cpp.Sub Crane.Cpp.Saturating) (Crane.Cpp.Arg "n") (Crane.Cpp.IntLit Crane.Cpp.U32 1)).
 (** [N.eqb] is [==]. *)

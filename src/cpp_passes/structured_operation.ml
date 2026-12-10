@@ -98,7 +98,7 @@ let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(result 
       | Some l, None -> ( match go b with Literal (Characters _) as b -> Binary (o, go a, b) | b -> Binary (o, l, b) )
       | None, Some l -> ( match go a with Literal (Characters _) as a -> Binary (o, a, go b) | a -> Binary (o, a, l) )
       | _ -> Binary (o, go a, go b) )
-    (* At the operands' one type, where it is known: [std::sub_sat]
+    (* At the operands' one type, where it is known: [crane::saturating_sub]
        deduces it from both operands, which a value of another integer type
        a mapping supplies for an argument -- a [std::size_t] length --
        would contradict.  Where both operands are evidently of it the

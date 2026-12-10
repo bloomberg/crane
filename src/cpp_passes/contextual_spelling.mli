@@ -31,7 +31,7 @@
        A>{.., 0}], whose field is of the numeral's type, or of a variable
        of the inductive the class's type arguments give that type;}
     {- an argument of a saturating operator whose type is stated,
-       [std::sub_sat<uint64_t>(n, 1)];}
+       [crane::saturating_sub<uint64_t>(n, 1)];}
     {- a value an operation mapping stores as a component
        ({!Base.Mapping_operation.stored}): [arr[i] = 0], the element a new
        array is filled with;}
@@ -62,11 +62,11 @@
     [p] is a local declared a counted pointer: the overload [crane_raw]
     chooses is the one its declared type states.
 
-    {b A saturating operator's type}, [std::sub_sat<uint64_t>(a, b)], which
+    {b A saturating operator's type}, [crane::saturating_sub<uint64_t>(a, b)], which
     a structured mapping writes where its operands' one type is known
     ({!Structured_operation}), goes where both operands evidently have it --
     a local declared at it, a numeral of it, an operator on such -- and
-    deduction gives it: [std::sub_sat(hi, lo)].
+    deduction gives it: [crane::saturating_sub(hi, lo)].
 
     A pass of {!Pipeline}, after the mappings are instantiated
     ({!Erasure.instantiate_foreign}), so that it sees the operators a

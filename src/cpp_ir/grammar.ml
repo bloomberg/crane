@@ -283,7 +283,7 @@ and Integer_conversion : sig
   type t =
     | Exact  (** the mapping asserts the value is preserved *)
     | Wrap  (** modulo two to the target's width *)
-    | Saturate  (** clamped to the target's range, [std::saturate_cast] *)
+    | Saturate  (** clamped to the target's range, [crane::saturating_cast] *)
     | To_enum  (** to an enumeration *)
 end =
   Integer_conversion
@@ -862,7 +862,7 @@ and Expr : sig
         (** an inline mapping's term template instantiated at one use *)
     | Integer_conversion : Integer_conversion.t * 'p Type.t * 'p t -> 'p t
         (** a value converted to an integer or enumeration type:
-            [static_cast<T>(e)], or [std::saturate_cast<T>(e)] *)
+            [static_cast<T>(e)], or [crane::saturating_cast<T>(e)] *)
     | Index : 'p t * 'p t -> 'p t  (** [e[i]] *)
     | Named_call : string * 'p Type.t list * 'p t list -> 'p t
         (** a function named by its C++ name, with explicit template

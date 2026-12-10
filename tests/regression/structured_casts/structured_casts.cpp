@@ -9,11 +9,11 @@ int64_t StructuredCasts::f_wrap_i8(int64_t x) {
 }
 
 int64_t StructuredCasts::f_sat_u8(int64_t x) {
-  return static_cast<int64_t>(std::saturate_cast<uint8_t>(x));
+  return static_cast<int64_t>(crane::saturating_cast<uint8_t>(x));
 }
 
 int64_t StructuredCasts::f_sat_i8(int64_t x) {
-  return static_cast<int64_t>(std::saturate_cast<int8_t>(x));
+  return static_cast<int64_t>(crane::saturating_cast<int8_t>(x));
 }
 
 bool StructuredCasts::f_is_size_max(int64_t x) {

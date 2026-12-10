@@ -81,10 +81,10 @@ Import Crane.Cpp.
 (** [Nat.double] is [n + n]; wraps at 2^64. *)
 #[export] Instance std_nat_double_mapping : OperationMapping (Ref Nat.double) :=
   pure [] ["n"] (Binop (Add Unchecked) (Arg "n") (Arg "n")).
-(** [Nat.pred] is [std::sub_sat(n, 1)], keeping [pred 0 = 0]. *)
+(** [Nat.pred] is [crane::saturating_sub(n, 1)], keeping [pred 0 = 0]. *)
 #[export] Instance std_nat_pred_mapping : OperationMapping (Ref Nat.pred) :=
   pure ["numeric"] ["n"] (Binop (Sub Saturating) (Arg "n") (IntLit U64 1)).
-(** [Nat.sub] truncates at [0]: it is [std::sub_sat]. *)
+(** [Nat.sub] truncates at [0]: it is [crane::saturating_sub]. *)
 #[export] Instance std_nat_sub_mapping : OperationMapping (Ref Nat.sub) :=
   pure ["numeric"] ["n"; "m"] (Binop (Sub Saturating) (Arg "n") (Arg "m")).
 (** [Nat.max] is [std::max]. *)

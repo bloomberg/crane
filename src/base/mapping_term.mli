@@ -43,8 +43,8 @@ type ty =
   | Result  (** the type the use yields *)
   | Plan of Mapping_plan.type_expr  (** [Parameter i] is the call's type argument [i] *)
 
-(** A saturating operator, [std::add_sat], [std::sub_sat], [std::mul_sat]
-    of [<numeric>]. *)
+(** A saturating operator, [crane::saturating_add], [crane::saturating_sub],
+    [crane::saturating_mul] (saturating.h, over [<numeric>]). *)
 type saturating = Add_sat | Sub_sat | Mul_sat
 
 type t =

@@ -516,9 +516,9 @@ type the operation's type parameter `A` is instantiated at, as in
 `I8`..`I64`, `U8`..`U64`, `Size` (`std::size_t`, distinct from `U64`),
 `Char` and `UChar`. An overflow mode `o` is `Unchecked` (C++'s own),
 `Wrapping` (modulo two to the width; the operands must be of one known
-integer type) or `Saturating` (`std::add_sat` ...). A conversion `k` is
+integer type) or `Saturating` (`crane::saturating_add` ...). A conversion `k` is
 `Exact` (the mapping asserts the value is preserved), `Wrap` (C++'s integral
-conversion), `Saturate` (`std::saturate_cast`) or `ToEnum`; the first three
+conversion), `Saturate` (`crane::saturating_cast`) or `ToEnum`; the first three
 convert to an `Int`, or to `ResultType` where the result's type is mapped to
 an `Int`. Saturation needs `"numeric"` in `operation_headers`.
 

@@ -6,4 +6,4 @@
 include Grammar.Integer_conversion
 
 (** The C++ cast that spells the conversion. *)
-let cast = function Exact | Wrap | To_enum -> "static_cast" | Saturate -> "std::saturate_cast"
+let cast = function Exact | Wrap | To_enum -> "static_cast" | Saturate -> Crane_rt.saturating_cast

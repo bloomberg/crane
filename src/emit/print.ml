@@ -1318,10 +1318,12 @@ and pp_cpp_expr ctx env args (t : expr) =
     str (spell_unop op) ++ operand
   | Literal (Integer (t, v)) -> str (I.Integer_type.spell_literal t v)
   | Integer_conversion (k, ty, e) ->
+    if k = Saturate then writes (Base.Table.Runtime Cpp_ir.Crane_rt.saturating_header);
     str (I.Integer_conversion.cast k) ++ str "<" ++ pp_cpp_type ctx false [] ty ++ str ">("
     ++ pp_delimited ctx env args e ++ str ")"
   | Index (a, i) -> pp_object ctx env args a ++ str "[" ++ pp_delimited ctx env args i ++ str "]"
   | Named_call (f, tys, es) ->
+    Option.iter (fun h -> writes (Base.Table.Runtime h)) (Cpp_ir.Crane_rt.header_of_name f);
     let templates =
       match tys with [] -> mt () | _ -> str "<" ++ pp_list (pp_cpp_type ctx false []) tys ++ str ">"
     in

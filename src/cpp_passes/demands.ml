@@ -137,7 +137,8 @@ module Ir = struct
                 string_literal e )
               (List.nth_opt fr.values i)
           | Yields -> Option.iter ty fr.yields
-          | Text _ | Result | Statement_end -> () )
+          | Text lit -> List.iter rt (Cpp_ir.Crane_rt.headers_written lit)
+          | Result | Statement_end -> () )
         fr.pieces
     and visitor = {Children.expr = (fun e -> expr e); stmt = (fun s -> stmt s); type_ = (fun t -> ty t)}
     and expr (e : expr) =
@@ -171,6 +172,8 @@ module Ir = struct
         match String.split_on_char ':' (String.sub f 5 (String.length f - 5)) with
         | name :: _ -> Option.iter std (Cpp_ir.Foreign_template.standard_header_of name)
         | [] -> () )
+      | Named_call (f, _, _) -> Option.iter rt (Cpp_ir.Crane_rt.header_of_name f)
+      | Integer_conversion (Saturate, _, _) -> rt Cpp_ir.Crane_rt.saturating_header
       | Abort _ -> std "stdexcept"
       | Variant_get _ | Holds_alternative _ | Variant_get_if _ -> variant ()
       | Runtime h -> (

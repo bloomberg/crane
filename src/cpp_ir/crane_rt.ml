@@ -41,6 +41,21 @@ let shared_variant_header = "shared_variant.h"
 let shared_block_header = "shared_block.h"
 let field = "crane::field"
 let field_header = "field.h"
+let saturating_add = "crane::saturating_add"
+let saturating_sub = "crane::saturating_sub"
+let saturating_mul = "crane::saturating_mul"
+let saturating_cast = "crane::saturating_cast"
+let saturating_header = "saturating.h"
+
+let header_of_name name =
+  if List.mem name [saturating_add; saturating_sub; saturating_mul; saturating_cast] then Some saturating_header
+  else None
+
+let headers_written text =
+  List.sort_uniq String.compare
+    (List.filter_map
+       (fun name -> if CString.string_contains ~where:text ~what:name then header_of_name name else None)
+       [saturating_add; saturating_sub; saturating_mul; saturating_cast])
 
 let includes =
   [ (erasure_header, [obj_header; fn_header]);

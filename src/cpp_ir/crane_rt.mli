@@ -150,6 +150,25 @@ val field_header : string  (** [field.h] -- {!field} and [crane::unbox]. *)
 val fn_header : string
 (** [fn.h], the header declaring {!fn}; demanded by the type printer. *)
 
+val saturating_add : string
+val saturating_sub : string
+val saturating_mul : string
+
+val saturating_cast : string
+(** [crane::saturating_add], [crane::saturating_sub], [crane::saturating_mul],
+    [crane::saturating_cast]: the saturation arithmetic of [<numeric>], under
+    whichever name the library declares (the C++26 draft's [std::sub_sat] or
+    the final [std::saturating_sub]). *)
+
+val saturating_header : string  (** [saturating.h] -- the saturating functions. *)
+
+(** The runtime header declaring [name], one of the names above that a
+    mapped operation's text may write. *)
+val header_of_name : string -> string option
+
+(** The runtime headers declaring the names above that [text] writes. *)
+val headers_written : string -> string list
+
 (** [includes_header h h'] holds when the runtime header [h] includes [h'],
     directly or through another, unconditionally: a file including [h] needs
     no [#include] of [h']. *)

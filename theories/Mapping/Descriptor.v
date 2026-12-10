@@ -100,14 +100,14 @@ with TypeArgument : Type :=
 (** How a value is converted to an integer type: [Exact] asserts the value
     is preserved (the mapping's claim, not checked); [Wrap] reduces it
     modulo two to the target's width, as C++ converts an integer;
-    [Saturate] clamps it to the target's range ([std::saturate_cast]);
+    [Saturate] clamps it to the target's range ([crane::saturating_cast]);
     [ToEnum] converts to an enumeration. *)
 Inductive Conversion : Type :=
 | Exact | Wrap | Saturate | ToEnum.
 
 (** What an arithmetic operator does on overflow: what C++ does
     ([Unchecked]), wrap modulo two to the width, or saturate
-    ([std::add_sat] ...). *)
+    ([crane::saturating_add] ...). *)
 Inductive Overflow : Type :=
 | Unchecked | Wrapping | Saturating.
 

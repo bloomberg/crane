@@ -806,6 +806,7 @@ let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.
         (Base.Table.demanded Cpp_ir.Crane_rt.shared_block_header, Cpp_ir.Crane_rt.shared_block_header);
         (Base.Table.demanded Cpp_ir.Crane_rt.field_header, Cpp_ir.Crane_rt.field_header);
         (Base.Table.demanded Cpp_ir.Crane_rt.obj_header, Cpp_ir.Crane_rt.obj_header);
+        (Base.Table.demanded Cpp_ir.Crane_rt.saturating_header, Cpp_ir.Crane_rt.saturating_header);
         (Base.Table.has_any_coinductive (), Cpp_ir.Crane_rt.lazy_header);
         (Base.Table.needs_itree_header (), Cpp_ir.Crane_rt.itree_header);
         (Base.Table.needs_erase_fn (), Cpp_ir.Crane_rt.erasure_header);

@@ -390,6 +390,7 @@ Generated code includes these by name, so `theories/cpp` (or
 | `shared_variant.h`, `word.h` | `crane::shared_variant` (`Set Crane SharedVariant`) |
 | `crane_variant.h` | `crane::variant` (`Set Crane FastVariant`) |
 | `field.h` | `crane::field<T>` (`Set Crane BoxedFields`) |
+| `saturating.h` | `crane::saturating_add`, `_sub`, `_mul`, `_cast`: the saturation arithmetic of `<numeric>` under whichever name the library declares (the C++26 draft's `std::add_sat` or the final `std::saturating_add`) |
 | `rc.h` | `crane::rc<T>`, single-allocation non-atomic counting (`Set Crane NonAtomicRc`) |
 | `pool.h` | the per-thread (or, under `SingleThreaded`, global) heap of small blocks |
 | `lazy.h` | `crane::lazy<T>`, a memoising thunk for coinductive values |
