@@ -77,15 +77,18 @@ and continue_ = {
 (** The next turn of a loop building what this one returns, tail modulo
     cons: the constructors [cells], outermost first, each held in the hole
     of the one around it, are made with the innermost's hole left empty,
-    and [next] continues the loop to fill it. *)
+    and [next] continues the loop to fill it.  There is at least one: a
+    turn building no cell is a plain {!Continue}. *)
 and continue_into = {
-  cells : cell list;
+  cells : cell Core.Nonempty.t;
   next : continue_;
 }
 
 (** The constructor [constructor] applied to [arguments], in its declared
-    order, with its argument [hole] left out: the hole. *)
-and cell = {
+    order, with its argument [hole] left out: the hole.  Made by {!cell},
+    which checks the hole is a position among the constructor's
+    arguments. *)
+and cell = private {
   constructor : Names.GlobRef.t;
   hole : int;
   arguments : Core.Expr.t list;
@@ -114,6 +117,12 @@ and entry = {
   name : (Core.Binder_name.t * Core.Type.t) option;
   scope : t;
 }
+
+(** [cell ~constructor ~hole arguments] is the cell of [constructor]
+    applied to [arguments] around the hole at [hole]: the arguments
+    before it, then the hole, then the rest.  Raises [Invalid_argument]
+    unless [hole] is between [0] and the number of [arguments]. *)
+val cell : constructor:Names.GlobRef.t -> hole:int -> Core.Expr.t list -> cell
 
 (** The occurrences of the calls [t] continues a loop by, in order, those
     resumed after and those of its entries' loops included. *)

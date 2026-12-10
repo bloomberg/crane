@@ -183,7 +183,7 @@ let chain_shapes chains =
 let control_shapes into =
   List.map
     (fun (c : Control_ir.Term.continue_into) ->
-      { constructors = List.map (fun (cell : Control_ir.Term.cell) -> (cell.constructor, cell.hole)) c.cells;
+      { constructors = List.map (fun (cell : Control_ir.Term.cell) -> (cell.constructor, cell.hole)) (Core.Nonempty.to_list c.cells);
         call = Some c.next.occurrence } )
     into
 

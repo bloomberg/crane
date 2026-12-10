@@ -56,10 +56,14 @@ let tail_loop ?(modulo_cons = false) ?(frames = false) ?adopted ~effects ~target
       let calling = List.filteri (fun _ (_, a) -> calls callee ~depth a > 0) (List.mapi (fun i a -> (i, a)) args) in
       match calling with
       | [(hole, a)] when calls callee ~depth a = 1 -> (
-        let cell = {constructor; hole; arguments = List.filteri (fun i _ -> i <> hole) args} in
+        let cell = Control_ir.Term.cell ~constructor ~hole (List.filteri (fun i _ -> i <> hole) args) in
         match call callee ~depth a with
-        | Some (target, occurrence, arguments) -> Some {cells = [cell]; next = {target; occurrence; arguments}}
-        | None -> Option.map (fun c -> {c with cells = cell :: c.cells}) (chain callee depth a) )
+        | Some (target, occurrence, arguments) ->
+          Some {cells = Core.Nonempty.singleton cell; next = {target; occurrence; arguments}}
+        | None ->
+          Option.map
+            (fun c -> {c with cells = Core.Nonempty.of_list_exn (cell :: Core.Nonempty.to_list c.cells)})
+            (chain callee depth a) )
       | _ -> None )
     | _ -> None
   (* The calls of the loops [callee] names in [e], under [depth] binders,
@@ -339,7 +343,7 @@ let held_occurrences t =
     | Return v -> ast v
     | Continue c -> continue_ c
     | Continue_into c ->
-      List.iter (fun (cell : Control_ir.Term.cell) -> List.iter ast cell.arguments) c.cells;
+      Core.Nonempty.iter (fun (cell : Control_ir.Term.cell) -> List.iter ast cell.arguments) c.cells;
       continue_ c.next
     | Resume r ->
       go r.value;

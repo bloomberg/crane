@@ -138,7 +138,7 @@ let () =
                                                 occurrence = Core.Occurrence.fresh ()}];
                                   occurrence = Core.Occurrence.fresh ()} in
   ( match lower_cons body with
-  | Term.Continue_into {cells = [outer; inner]; next} ->
+  | Term.Continue_into {cells = {head = outer; tail = [inner]}; next} ->
     check "each cell's hole is the argument holding the call" (outer.hole = 1 && inner.hole = 1);
     check "a cell keeps its other arguments" (List.length outer.arguments = 1);
     check "the chain continues by the call" (Core.Occurrence.equal next.occurrence (Core.Global_use.occurrence u))
@@ -302,3 +302,12 @@ let () =
     check "the let's binder is the entry's name" (x = id "g");
     check "a call by that name enters it" (Core.Occurrence.equal c.occurrence g_read)
   | _ -> check "a let binding an adopted fixpoint is an entry" false
+
+(* A cell's hole is one of the constructor's argument positions: before
+   the arguments written, between two, or after the last. *)
+let () =
+  let a = Core.Expr.fresh_rel 1 and b = Core.Expr.fresh_rel 2 in
+  let made hole = match Term.cell ~constructor:cons ~hole [a; b] with _ -> true | exception Invalid_argument _ -> false in
+  check "a hole among the arguments makes a cell" (made 0 && made 1 && made 2);
+  check "a hole past the arguments is refused" (not (made 3));
+  check "a negative hole is refused" (not (made (-1)))

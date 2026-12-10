@@ -225,7 +225,7 @@ let steps ~pointer_fields ~in_place (l : Term.loop) cursor =
   in
   let recycle env result (into : Term.continue_into) field =
     ( match result with
-    | Some ty when into.cells <> [] && Base.Core_util.eq_core_type ty cursor_type -> ()
+    | Some ty when Base.Core_util.eq_core_type ty cursor_type -> ()
     | Some _ | None -> raise Not_walked );
     let cells_read_first =
       List.concat
@@ -237,7 +237,7 @@ let steps ~pointer_fields ~in_place (l : Term.loop) cursor =
                  let j = if m < cell.hole then m else m + 1 in
                  if read_first (reads env a) then Some (k, j) else None )
                (List.mapi (fun m a -> (m, a)) cell.arguments) )
-           into.cells )
+           (Core.Nonempty.to_list into.cells) )
     in
     step env into.next field (Recycle {cells_read_first})
   in

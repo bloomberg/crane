@@ -44,7 +44,7 @@ and continue_ = {
 }
 
 and continue_into = {
-  cells : cell list;
+  cells : cell Core.Nonempty.t;
   next : continue_;
 }
 
@@ -68,6 +68,12 @@ and entry = {
 }
 
 (* The turns [t] continues a loop by, in order. *)
+
+let cell ~constructor ~hole arguments =
+  if hole < 0 || hole > List.length arguments then
+    invalid_arg (Printf.sprintf "Control_ir.Term.cell: hole %d among %d arguments" hole (List.length arguments));
+  {constructor; hole; arguments}
+
 let turns t =
   let rec go acc = function
     | Loop l -> go acc l.body

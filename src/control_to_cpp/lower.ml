@@ -175,47 +175,89 @@ let method_resumes ~unit r ~inductive ~receiver ~depth =
     Some (resumes_of ~unit ~origin:r ~depth ~available:(invariant_at l ~first:0) ~parameters:(0, l) (), both)
   | Some _ | None -> None
 
-(* A loop as it is lowered, and for each C++ parameter of what it is
-   lowered from, whether the loop varies it -- some Continue changes the
-   parameter of the loop it stands for -- and whether every Continue passes
-   it a value stored in what the caller passed for it
-   ({!Control_ir.Term.parts_passed}).  A parameter standing for none of the
-   loop's is neither.  A loop built tail modulo cons may recycle the cells
-   of an input it walks into its own ({!Reuse_cursor}).  A tail loop moves
-   a parameter into its own next value at a Continue where the plan says
-   so ({!Ownership_ir.Region.continue_moves}). *)
+(* The C++ parameter slots of what a loop is lowered from, in order, each
+   standing for the parameter of the loop at its position, or for none of
+   them: checked against the loop when made, so a builder handed slots
+   reads each position as one of the loop's parameters, and no two slots
+   as one. *)
+module Slots : sig
+  type t = private int option list
+
+  (* [make l positions] are the slots [positions], where each position is
+     one of [l]'s parameters and none is two slots'. *)
+  val make : Control_ir.Term.loop -> int option list -> t option
+end = struct
+  type t = int option list
+
+  let make (l : Control_ir.Term.loop) positions =
+    let n = List.length l.parameters in
+    let taken = List.filter_map Fun.id positions in
+    if List.for_all (fun i -> 0 <= i && i < n) taken && List.compare_lengths (List.sort_uniq compare taken) taken = 0
+    then Some positions
+    else None
+end
+
+(* What building a committed loop needs beyond its loop and slots, by the
+   way it is lowered: a tail loop, which parameter each Continue moves into
+   its own next value ({!Ownership_ir.Region.continue_moves}); a loop tail
+   modulo cons, the cells of an input it walks that it may recycle into its
+   own ({!Reuse_cursor}); a machine, the one further loop its ControlIR
+   enters it by, where it has one (a machine has at most one entry). *)
+type machine =
+  | Tail_jumps of { moves : (Core.Occurrence.t * Ownership_ir.Region.Continue_move.t list) list }
+  | Cells of { cursor : Reuse_cursor.t option }
+  | Frame_machine of { entry : Control_ir.Term.loop option }
+
+(* A committed loop as it is built: the loop, the slots of what it is
+   lowered from, and for each slot whether the loop varies it -- some
+   Continue changes the parameter of the loop it stands for -- and whether
+   every Continue passes it a value stored in what the caller passed for it
+   ({!Control_ir.Term.parts_passed}); a slot standing for none of the
+   loop's is neither.  Made only by {!planned_at}, so the flags and the
+   strategy's input are those of the slots. *)
 type planned = {
   loop : Control_ir.Term.loop;
-  lowering : lowering;
+  slots : Slots.t;
   varying : bool list;
   parts : bool list;
-  cursor : Reuse_cursor.t option;
-  moves : (Core.Occurrence.t * Ownership_ir.Region.Continue_move.t list) list;
+  machine : machine;
 }
 
 (* [l] lowered as [lowering] from what takes C++ parameters standing, in
-   order, for the parameters of [l] at [positions], or for none of them. *)
+   order, for the parameters of [l] at [positions], or for none of them;
+   [None] where [positions] are not slots of [l] ({!Slots.make}), or a
+   machine is entered by more than one further loop. *)
 let planned_at ~unit (l : Control_ir.Term.loop) lowering positions =
-  let at flags = List.map (function Some i -> List.nth flags i | None -> false) positions in
-  { loop = l;
-    lowering;
-    varying = at (List.map not (Control_ir.Term.invariant_parameters l));
-    parts = at (parts_passed ~unit l);
-    cursor =
-      ( match lowering with
-      | Modulo_cons ->
-        Option.bind
-          (Reuse_cursor.plan ~pointer_fields:(Analysis.constructor_pointer_fields unit) ~in_place l)
-          (fun c -> Reuse_cursor.positioned c positions)
-      | Tail | Frames -> None );
-    moves =
-      ( match lowering with
-      | Tail ->
-        List.map
-          (fun (o, moves) ->
-            (o, List.map (function Some i -> List.nth moves i | None -> Ownership_ir.Region.Continue_move.Keep) positions))
-          (Ownership_ir.Region.continue_moves ~effects:(Unit_plan.Context.loop_effects unit) l)
-      | Modulo_cons | Frames -> [] ) }
+  Option.map
+    (fun (slots : Slots.t) ->
+      let positions = (slots :> int option list) in
+      let at flags = List.map (function Some i -> List.nth flags i | None -> false) positions in
+      { loop = l;
+        slots;
+        varying = at (List.map not (Control_ir.Term.invariant_parameters l));
+        parts = at (parts_passed ~unit l);
+        machine =
+          ( match lowering with
+          | Modulo_cons ->
+            Cells
+              { cursor =
+                  Option.bind
+                    (Reuse_cursor.plan ~pointer_fields:(Analysis.constructor_pointer_fields unit) ~in_place l)
+                    (fun c -> Reuse_cursor.positioned c positions) }
+          | Tail ->
+            Tail_jumps
+              { moves =
+                  List.map
+                    (fun (o, moves) ->
+                      ( o,
+                        List.map
+                          (function Some i -> List.nth moves i | None -> Ownership_ir.Region.Continue_move.Keep)
+                          positions ))
+                    (Ownership_ir.Region.continue_moves ~effects:(Unit_plan.Context.loop_effects unit) l) }
+          | Frames -> Frame_machine {entry = List.nth_opt (Control_ir.Term.entries l.body) 0} ) } )
+    (match (lowering, Control_ir.Term.entries l.body) with
+     | Frames, _ :: _ :: _ -> None
+     | (Frames | Tail | Modulo_cons), _ -> Slots.make l positions)
 
 (* The position among the parameters of the loop [l] of the parameter of
    the function [r] the Core binder [b] is, where it is one. *)
@@ -238,7 +280,7 @@ let planned ~unit (f : func) =
     let r = fst f.path.outer in
     Option.bind (planned_loop ~unit r) (fun (l, lowering) ->
         let positions = List.map (fun p -> position r l (binder_of f.binders p)) (loop_params params) in
-        if List.for_all Option.has_some positions then Some (planned_at ~unit l lowering positions) else None )
+        if List.for_all Option.has_some positions then planned_at ~unit l lowering positions else None )
   | (Definition _ | Declaration _), _ -> None
 
 (* The jump a C++ call is, where it is made of one of the Continues
@@ -450,14 +492,15 @@ let frame_owned_parameters ~unit r ~params ~modes ~binders =
    arguments than it has parameters, say -- for the reason [why]
    ({!Loopify.unlowered}).  The lowerings below take the parameters as
    {!loop_params} has them. *)
-let rec lower_function ~unit ~tparams (f : func) {loop = l; lowering; varying; parts; cursor; moves} =
-  match (f.shape, lowering) with
+let rec lower_function ~unit ~tparams (f : func) {loop = l; slots = _; varying; parts; machine} =
+  match (f.shape, machine) with
   | Declaration _, _ -> Error (Loopify.Left None)
-  | Definition (params, body), Modulo_cons ->
+  | Definition (params, body), Cells {cursor} ->
     lower_modulo_cons ~unit ~tparams f (loop_params params) body l ?cursor ~varying ~parts
       (Control_ir.Term.continues_into l.body)
-  | Definition (params, body), Frames -> lower_frames ~unit ~tparams f (loop_params params) body l ~varying ~parts
-  | Definition (params, body), Tail -> (
+  | Definition (params, body), Frame_machine {entry} ->
+    lower_frames ~unit ~tparams f (loop_params params) body l ~entry ~varying ~parts
+  | Definition (params, body), Tail_jumps {moves} -> (
     let params = loop_params params in
     let continues = Control_ir.Term.continues l.body in
     let jumps = ref [] in
@@ -497,7 +540,7 @@ and lower_modulo_cons ~unit ~tparams (f : func) params body l ?cursor ~varying ~
    loop [l], entered by the calls made of [l]'s Continues of it, and by
    those of the entry it adopts, if it has one: the body Loopify finds of
    it ({!Loopify.frame_machine}). *)
-and lower_frames ~unit ~tparams (f : func) params body (l : Control_ir.Term.loop) ~varying ~parts =
+and lower_frames ~unit ~tparams (f : func) params body (l : Control_ir.Term.loop) ~entry ~varying ~parts =
   let own = Control_ir.Term.continues_of l.loop l.body in
   let exposed = Analysis.expose_tail_calls (jump own) body in
   let parts, entered_pointers =
@@ -506,12 +549,11 @@ and lower_frames ~unit ~tparams (f : func) params body (l : Control_ir.Term.loop
     | None -> (parts, None)
   in
   let machine () =
-    match Control_ir.Term.entries l.body with
-    | [] -> Loopify.frame_machine ~unit ~loop:l.loop ~varying ~parts ~tparams (jump own) f params exposed
-    | [entry] ->
+    match entry with
+    | None -> Loopify.frame_machine ~unit ~loop:l.loop ~varying ~parts ~tparams (jump own) f params exposed
+    | Some (entry : Control_ir.Term.loop) ->
       Loopify.frame_machine ~unit ~loop:l.loop ~entry:entry.loop ?entered_pointers ~varying ~parts ~tparams (jump own) f
         params exposed
-    | _ :: _ :: _ -> Error (Loopify.Left None)
   in
   match machine () with
   | exception Analysis.Not_linearisable why -> Error (Loopify.Declined why)
@@ -742,7 +784,7 @@ let choose_method ~unit ~tparams ~self_ty (m : meth) =
   | None -> Unplanned
   | Some (r, (l, lowering)) -> (
     let positions = method_positions r l m in
-    let planned = Option.map (planned_at ~unit l lowering) positions in
+    let planned = Option.bind positions (planned_at ~unit l lowering) in
     (* A frame or a cell keeps a pointer to the receiver across turns, which
        one made in a turn -- a call's result, a binder of a match on one --
        does not outlive.  A tail loop parks such a receiver, before the
@@ -780,8 +822,10 @@ let choose_method ~unit ~tparams ~self_ty (m : meth) =
     in
     match (value_receiver, planned) with
     | Some why, _ -> Decline (l.loop, why)
-    | None, Some {varying; parts; cursor; moves; _} ->
+    | None, Some {varying; parts; machine; _} ->
       let parts = pointed parts in
+      let cursor = match machine with Cells {cursor} -> cursor | Tail_jumps _ | Frame_machine _ -> None in
+      let moves = match machine with Tail_jumps {moves} -> moves | Cells _ | Frame_machine _ -> [] in
       Machine (l.loop, fun () -> Loopify.transform_method_own ~unit ?cursor ~moves ~varying ~parts ~park ~tparams ~self_ty m)
     | None, None -> Unplaced (l.loop, "its receiver and parameters stand for none of its loop's") )
 
@@ -883,7 +927,7 @@ let lower_lifted ~unit d =
             ( l.loop,
               lowered_or_left
                 (lower_function ~unit ~tparams f)
-                (Option.map (planned_at ~unit l lowering) (lifted_positions l (loop_params params))) ) )
+                (Option.bind (lifted_positions l (loop_params params)) (planned_at ~unit l lowering)) ) )
           (lifted_loop ~unit (fst f.path.outer))
       | Declaration _ -> None )
   in

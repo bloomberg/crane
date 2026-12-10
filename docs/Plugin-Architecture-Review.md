@@ -904,6 +904,16 @@ checks, so those paths no longer record or read the per-file verdict registry. L
 use it, because a machine that adopts a kept fixpoint rebuilds its lambda later in Loopify.
 [Outcome](../src/control_ir/outcome.mli) · [Method lowering](../src/control_to_cpp/lower.ml)
 
+A committed loop is now built from a plan whose C++ parameter slots are checked against the loop:
+each slot stands for one of the loop's parameters, and no two slots stand for the same one. The plan
+carries a strategy-specific input. A tail loop has its Continue moves, a loop tail modulo cons has
+its reuse cursor, and a frame machine has the one further loop that enters it. A machine entered by
+more than one loop has no plan. The builders no longer receive options that apply only to another
+strategy. A `Continue_into` holds a nonempty chain of cells, since a turn that builds no cell is a
+plain `Continue`. A cell is made through `Control_ir.Term.cell`, which checks that the hole is one
+of the constructor's argument positions. [Loop plans](../src/control_to_cpp/lower.ml) ·
+[ControlIR](../src/control_ir/term.mli)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

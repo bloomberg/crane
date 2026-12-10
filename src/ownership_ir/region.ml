@@ -1442,7 +1442,7 @@ let turn_term ?(arguments = fun (c : Control_ir.Term.continue_) -> c.arguments) 
     | Continue c -> Core.Expr.Apply {callee = Core.Expr.Erased_value Core.Erasure_reason.Proof; arguments = arguments c}
     | Continue_into {cells; next} ->
       Core.Expr.Tuple
-        (List.concat_map (fun (c : Control_ir.Term.cell) -> c.arguments) cells
+        (List.concat_map (fun (c : Control_ir.Term.cell) -> c.arguments) (Core.Nonempty.to_list cells)
           @ [Core.Expr.Apply {callee = Core.Expr.Erased_value Core.Erasure_reason.Proof; arguments = arguments next}])
     | Resume _ | Entry _ -> raise Unplanned_turn
   in

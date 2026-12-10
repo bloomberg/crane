@@ -29,7 +29,8 @@ let plan ?(parameters = [(id "l", lst)]) body =
   Control_to_cpp.Reuse_cursor.plan ~pointer_fields ~in_place:(fun _ _ -> false) {loop = target; parameters; body}
 
 let app f args = Core.Expr.Apply {callee = Core.Expr.Global (Core.Global_use.monomorphic (r f)); arguments = args}
-let cell ?(hole = 1) arguments : Term.cell = {constructor = cons; hole; arguments}
+let cell ?(hole = 1) arguments : Term.cell = Term.cell ~constructor:cons ~hole arguments
+let cells l = Core.Nonempty.of_list_exn l
 let continue_ occurrence arguments : Term.continue_ = {target; occurrence; arguments}
 
 (* match <scrutinee> with nil => nil | cons x xs => <body>, [body] under x
@@ -71,7 +72,7 @@ let () =
   let o = Core.Occurrence.fresh () in
   let map =
     on_list (Core.Expr.fresh_rel 1)
-      (Continue_into {cells = [cell [app "g" [Core.Expr.fresh_rel 2]]]; next = continue_ o [Core.Expr.fresh_rel 1]}) in
+      (Continue_into {cells = cells ([cell [app "g" [Core.Expr.fresh_rel 2]]]); next = continue_ o [Core.Expr.fresh_rel 1]}) in
   ( match plan map with
   | Some c ->
     check "map walks its one parameter" (c.parameter = 0);
@@ -83,7 +84,7 @@ let () =
   let whole =
     on_list (Core.Expr.fresh_rel 1)
       (Continue_into
-        {cells = [cell [app "sum" [Core.Expr.fresh_rel 3]]]; next = continue_ o [Core.Expr.fresh_rel 1]}) in
+        {cells = cells ([cell [app "sum" [Core.Expr.fresh_rel 3]]]); next = continue_ o [Core.Expr.fresh_rel 1]}) in
   check "the outermost cell reads the walked list first" (steps_of (plan whole) = [(o, [(0, 0)], [])]);
 
   (* let s = sum l in cons s (f xs): the let is evaluated where it stands,
@@ -97,7 +98,7 @@ let () =
            { binder = id "s";
              binder_type = ty;
              value;
-             body = Continue_into {cells = [cell [cell_arg]]; next = continue_ o [Core.Expr.fresh_rel 2]} }) )
+             body = Continue_into {cells = cells ([cell [cell_arg]]); next = continue_ o [Core.Expr.fresh_rel 2]} }) )
   in
   let o, summed = under_let (app "sum" [Core.Expr.fresh_rel 3]) (Core.Expr.fresh_rel 1) in
   check "a let holding a call's value reads nothing of the cell later" (steps_of (plan summed) = [(o, [], [])]);
@@ -119,7 +120,7 @@ let () =
   let stutter =
     on_list (Core.Expr.fresh_rel 1)
       (Continue_into
-        {cells = [cell [app "S" [Core.Expr.fresh_rel 2]]; cell [Core.Expr.fresh_rel 2]];
+        {cells = cells ([cell [app "S" [Core.Expr.fresh_rel 2]]; cell [Core.Expr.fresh_rel 2]]);
           next = continue_ o [Core.Expr.fresh_rel 1]})
   in
   check "an inner cell reads the rebuilt cell first" (steps_of (plan stutter) = [(o, [(1, 0)], [])]);
@@ -130,7 +131,7 @@ let () =
   let scale =
     on_list (Core.Expr.fresh_rel 1)
       (Continue_into
-         { cells = [cell [app "mul" [Core.Expr.fresh_rel 2; Core.Expr.fresh_rel 4]]];
+         { cells = cells ([cell [app "mul" [Core.Expr.fresh_rel 2; Core.Expr.fresh_rel 4]]]);
            next = continue_ o [app "add" [Core.Expr.fresh_rel 4; Core.Expr.fresh_rel 2]; Core.Expr.fresh_rel 1] })
   in
   let parameters = [(id "acc", nat); (id "l", lst)] in
@@ -158,7 +159,7 @@ let () =
              [ { binders = [];
                  result_type = lst;
                  pattern = Core.Pattern.Wildcard;
-                 body = Continue_into {cells = [cell [Core.Expr.fresh_rel 2]];
+                 body = Continue_into {cells = cells ([cell [Core.Expr.fresh_rel 2]]);
                                        next = continue_ kept [Core.Expr.fresh_rel 1]} };
                {binders = [];
                 result_type = lst;
@@ -180,7 +181,7 @@ let () =
              [ { binders = [];
                  result_type = lst;
                  pattern = Core.Pattern.Wildcard;
-                 body = Continue_into {cells = [cell [Core.Expr.fresh_rel 4]];
+                 body = Continue_into {cells = cells ([cell [Core.Expr.fresh_rel 4]]);
                                        next = continue_ kept [Core.Expr.fresh_rel 4; Core.Expr.fresh_rel 1]} };
                { binders = [];
                  result_type = lst;
@@ -201,7 +202,7 @@ let () =
   let swap =
     on_list (Core.Expr.fresh_rel 1)
       (on_list (Core.Expr.fresh_rel 1)
-         (Continue_into {cells = [cell [Core.Expr.fresh_rel 2]; cell [Core.Expr.fresh_rel 4]];
+         (Continue_into {cells = cells ([cell [Core.Expr.fresh_rel 2]; cell [Core.Expr.fresh_rel 4]]);
                          next = continue_ (Core.Occurrence.fresh ()) [Core.Expr.fresh_rel 1]}))
   in
   check "walking on to a field of another cell declines the cursor" (plan swap = None);
@@ -209,7 +210,7 @@ let () =
   (* A cell of another type has no room for the cursor's. *)
   let resized =
     on_list ~result:other (Core.Expr.fresh_rel 1)
-      (Continue_into {cells = [cell [Core.Expr.fresh_rel 2]];
+      (Continue_into {cells = cells ([cell [Core.Expr.fresh_rel 2]]);
                       next = continue_ (Core.Occurrence.fresh ()) [Core.Expr.fresh_rel 1]})
   in
   check "a cell of another type declines the cursor" (plan resized = None);
@@ -225,12 +226,12 @@ let () =
              [ {binders = [];
                 result_type = lst;
                 pattern = Core.Pattern.Wildcard;
-                body = Continue_into {cells = [cell [Core.Expr.fresh_rel 2]];
+                body = Continue_into {cells = cells ([cell [Core.Expr.fresh_rel 2]]);
                                       next = continue_ o [Core.Expr.fresh_rel 1]}};
                { binders = [];
                  result_type = lst;
                  pattern = Core.Pattern.Wildcard;
-                 body = Continue_into {cells = [cell [Core.Expr.fresh_rel 2]];
+                 body = Continue_into {cells = cells ([cell [Core.Expr.fresh_rel 2]]);
                                        next = continue_ (Core.Occurrence.fresh ()) [Core.Expr.fresh_rel 3]} } ] })
   in
   check "a turn passing the walked list on as it is takes no step"
@@ -240,7 +241,7 @@ let () =
   let both =
     on_list (Core.Expr.fresh_rel 2)
       (on_list (Core.Expr.fresh_rel 3)
-         (Continue_into {cells = [cell [Core.Expr.fresh_rel 2]];
+         (Continue_into {cells = cells ([cell [Core.Expr.fresh_rel 2]]);
                          next = continue_ (Core.Occurrence.fresh ()) [Core.Expr.fresh_rel 3; Core.Expr.fresh_rel 1]}))
   in
   check "two walked parameters have no cursor" (plan ~parameters:[(id "a", lst); (id "b", lst)] both = None)
