@@ -1997,14 +1997,16 @@ let eta_fun cx (slot : Slot.slot) env f args :
     (* The callee's own function type, with an alias standing for one expanded
        -- a single-method class is its method, so [Iter M] {e is} the arrow the
        call goes through. *)
-    let erased_callee =
+    let local_head =
       match f with
-      | Core.Expr.Bound_variable {index = i; _}
-      | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = i; _}; _}
-      | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = i; _}; _}
-      | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = i; _}; _} -> erased_member cx i
-      | _ -> false
+      | Core.Expr.Bound_variable {index; occurrence}
+      | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index; occurrence}; _}
+      | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index; occurrence}; _}
+      | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index; occurrence}; _} ->
+        Some (index, occurrence)
+      | _ -> None
     in
+    let erased_callee = Stdlib.Option.fold ~none:false ~some:(fun (i, _) -> erased_member cx i) local_head in
     let callee_fun_core_ty =
       match f with
         | Core.Expr.Instantiate _ -> Typed_checks.core_type_of cx f
@@ -2023,19 +2025,11 @@ let eta_fun cx (slot : Slot.slot) env f args :
                taken: any other binder either carries its arrows in the term or
                is generalised into a deduced callable, which takes each
                argument at the type the argument already has. *)
-            ( match f with
-            (* A member of a group recursing at a ground instance takes its
-               arguments adapted to its erased parameters
-               ({!erased_member_types}). *)
-            | Core.Expr.Bound_variable {index = i; _}
-            | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = i; _}; _}
-            | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = i; _}; _}
-            | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = i; _}; _} when erased_callee ->
-              get_env_type_opt cx i
-            | Core.Expr.Bound_variable {index = i; _}
-            | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = i; _}; _}
-            | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = i; _}; _}
-            | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = i; _}; _} -> (
+            ( match local_head with
+            (* A member recursing at a ground instance takes its arguments
+               adapted to its erased parameters ({!erased_member_types}). *)
+            | Some (i, _) when erased_callee -> get_env_type_opt cx i
+            | Some (i, _) -> (
               match get_env_type_opt cx i with
               | Some (Core.Type.Global_app {head = GlobRef.ConstRef _; _} as ty) -> (
                 match expand_core_fun_alias ty with
@@ -2058,26 +2052,14 @@ let eta_fun cx (slot : Slot.slot) env f args :
       in
       match callee_fun_core_ty with Some fty -> extract_params fty | None -> []
     in
-    let callee_rel_idx = match f with
-      | Core.Expr.Bound_variable {index = i; _}
-      | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = i; _}; _}
-      | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = i; _}; _}
-      | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = i; _}; _} -> Some i
-      | _ -> None
-    in
+    let callee_rel_idx = Option.map fst local_head in
     let callee_env_ty =
       match callee_rel_idx with
       | Some i -> (try Some (get_env_type cx i) with _ -> None)
       | None -> None
     in
     let callee_cpp_erased =
-      match f with
-      | Core.Expr.Bound_variable {index = i; occurrence = occ}
-      | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = i; occurrence = occ}; _}
-      | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = i; occurrence = occ}; _}
-      | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = i; occurrence = occ}; _} ->
-        Binders.read_is_boxed cx i occ
-      | _ -> false
+      Stdlib.Option.fold ~none:false ~some:(fun (i, occ) -> Binders.read_is_boxed cx i occ) local_head
     in
     (* A pattern binder whose definition-site field type is a type variable
        still has a concrete C++ type when the scrutinee instantiates that
@@ -2168,11 +2150,8 @@ let eta_fun cx (slot : Slot.slot) env f args :
        object, not the erased signature. *)
     let declared_dom i =
       match
-        match f with
-        | Core.Expr.Bound_variable {index = j; occurrence = occ}
-        | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = j; occurrence = occ}; _}
-        | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = j; occurrence = occ}; _}
-        | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = j; occurrence = occ}; _} ->
+        match local_head with
+        | Some (j, occ) ->
           let respelled = Option.map Types.default_tvar_names in
           respelled
             (Binders.planned_binder_type cx ~use:"declared domain"
@@ -2190,12 +2169,9 @@ let eta_fun cx (slot : Slot.slot) env f args :
        the type its binding site recorded.  Only a type that states every
        part: an erased one says less than the argument's annotation. *)
     let declared_core_params =
-      match (callee_param_tys, f) with
+      match (callee_param_tys, local_head) with
       | (_ :: _ as l), _ -> l
-      | [], (Core.Expr.Bound_variable {index = j; _}
-            | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = j; _}; _}
-            | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = j; _}; _}
-            | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = j; _}; _}) ->
+      | [], Some (j, _) ->
         let rec params = function
           | Core.Type.Arrow {parameter = t; result = rest} -> (
             match resolve_meta t with
@@ -2208,13 +2184,25 @@ let eta_fun cx (slot : Slot.slot) env f args :
         (match get_env_type_opt cx j with Some t -> params t | None -> [])
       | [], _ -> []
     in
-    let declared_core_dom i =
-      match List.nth_opt declared_core_params i with
-      | Some t when not (core_type_contains_erased t) -> Some t
-      | _ -> arg_slot.Slot.expected_core_ty
+    (* Pair the surviving operands with both types of evidence. The
+       instantiated parameter controls adaptation. The binder's declaration
+       can additionally guide how a lambda or value is constructed. *)
+    let rec plan_operands parameters declared = function
+      | [] -> []
+      | operand :: rest ->
+        let take = function [] -> (None, []) | t :: ts -> (Some t, ts) in
+        let parameter, parameters = take parameters in
+        let declared_type, declared = take declared in
+        (operand, parameter, declared_type) :: plan_operands parameters declared rest
     in
+    let operands = plan_operands callee_param_tys declared_core_params args in
     let args =
-      List.mapi (fun i x ->
+      List.mapi (fun i (x, parameter, declared_type) ->
+      let declared_core_dom =
+        match declared_type with
+        | Some t when not (core_type_contains_erased t) -> Some t
+        | _ -> arg_slot.Slot.expected_core_ty
+      in
       let value : Cpp_ir.Typed.t =
         match x with
         | e when Monadic.core_value_is_void_call cx e ->
@@ -2228,17 +2216,17 @@ let eta_fun cx (slot : Slot.slot) env f args :
            than the lambda's own binders. *)
         | Core.Expr.Lambda _ ->
           let expected_core_ty =
-            match declared_core_dom i with
+            match declared_core_dom with
             | Some t when not (core_type_contains_erased ~in_arrows:true t) -> Some t
             | _ -> None
           in
           gen_expr_typed cx (Slot.at ~ret ?expected_ty:(declared_dom i) ~slot:{arg_slot with Slot.expected_core_ty} ()) env x
         | Core.Expr.Coerce _ | Core.Expr.Boxed_value _ | Core.Expr.Lambda_group_barrier _ ->
-          let expected = Types.param_expected_cpp_ty cx env callee_param_tys i in
+          let expected = Types.expected_argument_type cx env parameter in
           gen_expr_typed cx (Slot.at ~ret ?expected_ty:expected ~slot:arg_slot ()) env x
         | Core.Expr.Bound_variable {index = j; occurrence = occ} when Binders.read_is_boxed cx j occ ->
           let inner = (gen_expr_typed cx (Slot.at ~ret ~slot:arg_slot ()) env x).expr in
-          let expected = Types.param_expected_cpp_ty cx env callee_param_tys i in
+          let expected = Types.expected_argument_type cx env parameter in
           Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated
             ( match expected with
               | Some ty ->
@@ -2261,9 +2249,9 @@ let eta_fun cx (slot : Slot.slot) env f args :
              generated, and a match there, an immediately invoked lambda,
              returns to it ({!Calls.argument_position}). *)
           let dom =
-            match List.nth_opt declared_core_params i with
+            match declared_type with
             | Some t when not (core_type_contains_erased t) -> (
-              match Types.param_expected_cpp_ty cx env declared_core_params i with
+              match Types.expected_argument_type cx env declared_type with
               | Some d when not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any d) -> Some d
               | _ -> None )
             | _ -> None
@@ -2272,7 +2260,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
           let expected_ty = match x with Core.Expr.Match _ -> dom | _ -> None in
           let value =
             gen_expr_typed cx
-              (Slot.at ~ret ?expected_ty ~slot:{arg_slot with Slot.expected_core_ty = declared_core_dom i} ())
+              (Slot.at ~ret ?expected_ty ~slot:{arg_slot with Slot.expected_core_ty = declared_core_dom} ())
               env x
           in
           (* A value evidently a box -- what a callable recovered from
@@ -2282,25 +2270,17 @@ let eta_fun cx (slot : Slot.slot) env f args :
           | None -> value )
       in
       let expr = value.expr in
-      match List.nth_opt callee_param_tys i with
+      match parameter with
       | Some param_ty when erased_callee -> adapt_to_erased_param cx env ~value param_ty x expr
       | Some param_ty -> Coerce.at_param cx env ~value param_ty x expr
-      | None -> expr) args
+      | None -> expr) operands
     in
     (* Detect over-application: when a local variable's C++ type has fewer
        value-domain arrows than the number of Core arguments, the call must be split
        into a primary call and a chained application of excess args. Example: [f
        : A -> State S B] applied as [f(a, s')] becomes [f(a)(s')]. *)
     let n_value_dom =
-      let rel_idx_f = match f with
-        | Core.Expr.Bound_variable {index = i; occurrence = occ}
-        | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = i; occurrence = occ}; _}
-        | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = i; occurrence = occ}; _}
-        | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = i; occurrence = occ}; _} ->
-          Some (i, occ)
-        | _ -> None
-      in
-      match rel_idx_f with
+      match local_head with
       | Some (i, occ) ->
         ( match get_env_type_opt cx i with
           | None -> List.length args
@@ -2337,13 +2317,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
     (* The callee's Core type, from its binder: its first [k] value
        domains, and what it returns past them. *)
     let binder_core_type =
-      match f with
-      | Core.Expr.Bound_variable {index = i; _}
-      | Core.Expr.Coerce {value = Core.Expr.Bound_variable {index = i; _}; _}
-      | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {index = i; _}; _}
-      | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {index = i; _}; _} ->
-        Option.map expand_core_fun_alias (get_env_type_opt cx i)
-      | _ -> None
+      Option.bind callee_rel_idx (fun i -> Option.map expand_core_fun_alias (get_env_type_opt cx i))
     in
     let rec value_domains k : Core.Type.t -> Core.Type.t list * Core.Type.t = function
       | Core.Type.Arrow {parameter = t; result = rest} when k > 0 -> (

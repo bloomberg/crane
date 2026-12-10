@@ -814,6 +814,12 @@ selection and the existing carrier substitution. The regression exercises both a
 with a value argument and a nullary polymorphic method.
 [Singleton method regression](../tests/regression/singleton_class_poly_method)
 
+Local callable lowering now takes one reading of the callee's binder and occurrence, including reads
+wrapped in a coercion, box, or lambda-group barrier. It pairs each surviving operand with both its
+instantiated parameter, used for adaptation, and the declaration evidence used to construct the
+operand. When a parameter is absent, the operand stays in the plan so arguments applied to the
+callable result are preserved. [Local callable lowering](../src/core_to_cpp/application.ml)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight
