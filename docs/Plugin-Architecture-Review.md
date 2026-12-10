@@ -827,6 +827,13 @@ projection producer. Other producers that extend existing applications still use
 compatibility path. [Global-use API](../src/core/global_use.mli) ·
 [Elaboration test](../unit_tests/elaborated_call_test.ml)
 
+File generation and single-declaration previews now require a planned unit. Its constructor takes name
+classification, scope layout, and call elaboration as inputs, verifies that local callable planning ran,
+and builds the foreign and projection ABI plans. Generation binds the unit context and elaboration
+together. Inductives outside the classification scan, including functor-body declarations, still use their
+existing name lookup. [Planned unit API](../src/unit_plan/context.mli) ·
+[Generation entry points](../src/emit/files.mli)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

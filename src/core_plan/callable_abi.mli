@@ -291,6 +291,9 @@ val decide :
   unit ->
   decided
 
+(** Require that local ABI planning ran, including for a unit without callables. *)
+val require_local_plans : decided -> unit
+
 (** Checks the head a declaration is generated with against its plan in
     [d], adding nothing: under [CRANE_CHECK_IR] a different head, or a
     declaration generated with no plan, is an error. *)

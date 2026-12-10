@@ -64,6 +64,23 @@ type t = {
   std_names : std_names;
 }
 
+type planned = {context : t; elaborations : Core_plan.Elaborate.t}
+
+let prepare_generation u ~names ~scopes ~elaborations ~foreign_abi ~projection_abi =
+  Core_plan.Callable_abi.require_local_plans u.callables;
+  let references = Core_plan.Elaborate.referenced elaborations in
+  let foreign = Core_plan.Callable_abi.with_foreign u.callables foreign_abi references in
+  let projections =
+    List.filter
+      (fun r -> Base.Table.is_inline_custom r || Base.Table.singleton_method_class r <> None)
+      references
+  in
+  let callables = Core_plan.Callable_abi.with_projections foreign projection_abi projections in
+  {context = {u with names = Some names; scopes = Core_plan.Scope_plan.bound_of scopes; callables}; elaborations}
+
+let planned_context plan = plan.context
+let planned_elaborations plan = plan.elaborations
+
 let make ~config =
   { config;
     callables = Core_plan.Callable_abi.undecided;

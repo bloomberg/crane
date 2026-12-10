@@ -292,6 +292,7 @@ let equal a b = GlobRef.UserOrd.equal a.callee b.callee && same_head a b
 (* The plans by callee; the callables a function with no plan is assumed to
    deduce, by callee; the methods of each instance's struct, by name. *)
 type decided = {
+  local_plans_ready : bool;
   plans : t GlobRef.Map_env.t;
   assumed : Param_pos.orig Param_pos.pos list Core.Ref.User.Map.t;
   instance_methods : (Id.t * t) list Core.Ref.User.Map.t;
@@ -309,7 +310,8 @@ type decided = {
 }
 
 let undecided =
-  { plans = GlobRef.Map_env.empty;
+  { local_plans_ready = false;
+    plans = GlobRef.Map_env.empty;
     assumed = Core.Ref.User.Map.empty;
     instance_methods = Core.Ref.User.Map.empty;
     foreign = GlobRef.Map_env.empty;
@@ -381,7 +383,11 @@ let decide ?(earlier_modes = GlobRef.Map_env.empty) ~callables ~assumed ~instanc
         Core.Ref.User.Map.add instance methods m )
       Core.Ref.User.Map.empty instance_methods
   in
-  {undecided with plans; assumed; instance_methods; foreign_found = ref 0; earlier_modes}
+  {undecided with local_plans_ready = true; plans; assumed; instance_methods; foreign_found = ref 0; earlier_modes}
+
+let require_local_plans d =
+  if not d.local_plans_ready then
+    CErrors.anomaly Pp.(str "Crane: generation started before local callables were planned.")
 
 let lookup d r = GlobRef.Map_env.find_opt r d.plans
 

@@ -79,13 +79,13 @@ val plan_callables :
     libraries [prunable] admits that nothing written names
     ({!Unused_types}). *)
 val generate_ahead :
-  Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> prunable:(Names.ModPath.t -> bool) -> Core.Program.t -> Core.Program.t
+  Core_to_cpp.Lowering_state.t -> Unit_plan.Context.planned -> prunable:(Names.ModPath.t -> bool) -> Core.Program.t -> Core.Program.t
 
 (** Generate what one declaration, an element of the module [module_], is
     written as, before it is rendered, and finish it into the unit's
     program: the walk {!generate_ahead} would make for a structure holding
     only it, in the unit given. *)
-val generate_decl_ahead : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.t -> module_:Names.ModPath.t -> Core.Decl.t -> unit
+val generate_decl_ahead : Core_to_cpp.Lowering_state.t -> Unit_plan.Context.planned -> module_:Names.ModPath.t -> Core.Decl.t -> unit
 
 (** The files the names of the unit [s] are written through, read off what
     {!generate_ahead} generated: what its files include. *)

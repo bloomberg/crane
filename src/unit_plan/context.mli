@@ -99,6 +99,24 @@ type t = {
           unit is configured. *)
 }
 
+(** The input to generation, after layout and call elaboration. *)
+type planned
+
+(** Complete a unit's layout workspace with its name classification and scopes,
+    and plan the foreign and projection callables reached by elaboration.
+    The ABI derivation functions run in the unit's planning context. *)
+val prepare_generation :
+  t ->
+  names:Core_plan.Name_resolution.t ->
+  scopes:Core_plan.Scope_plan.t ->
+  elaborations:Core_plan.Elaborate.t ->
+  foreign_abi:(Names.GlobRef.t -> Core_plan.Callable_abi.t) ->
+  projection_abi:(Names.GlobRef.t -> Core_plan.Callable_abi.t) ->
+  planned
+
+val planned_context : planned -> t
+val planned_elaborations : planned -> Core_plan.Elaborate.t
+
 (** [make ~config] is the context of a unit configured as [config], with
     no plan decided. *)
 val make : config:Base.Table.unit_config -> t

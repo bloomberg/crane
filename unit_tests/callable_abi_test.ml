@@ -95,3 +95,10 @@ let () =
     (List.map Core.Scheme.Var.ordinal (dictionary_carriers f) = [1]);
   check "omissions are part of the plan"
     (not (equal f (foreign ~kept:(fun v -> omitted v = None) ~callee ~scheme:(Some scheme) ())))
+
+let () =
+  check "generation rejects an undecided local ABI"
+    (match require_local_plans undecided with
+    | () -> false
+    | exception e when CErrors.is_sync_anomaly e -> true);
+  require_local_plans (decide ~callables:[] ~assumed:[] ~instance_methods:[] ())

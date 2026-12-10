@@ -981,10 +981,10 @@ let layout_pass_names =
     in it. *)
 let plan_layout cx u (acc : Accumulated_plan.t) struc k =
   Base.Pipeline_trace.event "layout" prepare_layout;
-  let modules, names, analysis = Emit.Files.prepare_structure cx u struc in
+  let modules, name_resolution, analysis = Emit.Files.prepare_structure cx u struc in
   let acc = {acc with modules = Core_plan.Module_plan.extend acc.modules modules} in
   with_plans cx {Unit_plan.Cpp_state.no_plans with analysis = Some analysis} @@ fun () ->
-  with_plan cx {u with names = Some names} acc @@ fun u ->
+  with_plan cx {u with names = Some name_resolution} acc @@ fun u ->
   Base.Pipeline_trace.event "layout" plan_names;
   let module_names = Emit.Files.plan_module_names struc in
   let names = Emit.Files.plan_names struc in
@@ -1084,7 +1084,8 @@ let plan_layout cx u (acc : Accumulated_plan.t) struc k =
       instance_promoted_types },
     planned,
     assumed,
-    elaborations )
+    elaborations,
+    name_resolution )
 
 (** The tables' sizes ({!Base.Table.census}), and how many names emission had
     decided ({!Base.Common.names_decided_while_emitting}), at one point of a
@@ -1444,26 +1445,14 @@ let represent_pass_names = [template_kinds]
 let plan_foreign_callables = "plan_foreign_callables"
 let elaborate_pass_names = [plan_foreign_callables]
 
-(** The unit's context [u] with the plans of the callables of the globals
-    the unit's [elaborations] name that it does not declare, and of the
-    calls of class fields it may project through an instance. *)
-let elaborate_unit cx (u : Unit_plan.Context.t) elaborations =
+(** Plan the foreign and projected callables of a laid-out unit before
+    handing it to generation. *)
+let elaborate_unit cx (u : Unit_plan.Context.t) ~names ~scopes elaborations =
   Core_to_cpp.Lowering_state.generating_outside_modules cx @@ fun () ->
   Base.Pipeline_trace.event "elaborate" plan_foreign_callables;
-  let foreign =
-    Core_plan.Callable_abi.with_foreign u.callables
-      (fun r -> Core_to_cpp.Calls.callee_abi cx ~instances:0 r)
-      (Core_plan.Elaborate.referenced elaborations)
-  in
-  with_context cx {u with callables = foreign} @@ fun u ->
-  (* Every global a call may project through an instance
-     ({!Core_plan.Query.static_projection}). *)
-  { u with
-    callables =
-      Core_plan.Callable_abi.with_projections u.callables Core_to_cpp.Calls.projection_abi
-        (List.filter
-           (fun r -> Base.Table.is_inline_custom r || Base.Table.singleton_method_class r <> None)
-           (Core_plan.Elaborate.referenced elaborations) ) }
+  Unit_plan.Context.prepare_generation u ~names ~scopes ~elaborations
+    ~foreign_abi:(Core_to_cpp.Calls.callee_abi cx ~instances:0)
+    ~projection_abi:Core_to_cpp.Calls.projection_abi
 
 (** Decide the kinds of the template parameters of the unit's inductives and
     type aliases, into [plan].  They are decided from the inductive kinds
@@ -1619,9 +1608,11 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
   ignore (Base.Pipeline_trace.run ~stage:"unit" (unit_passes ~namespace ~config:plan.config) struc);
   let plan = plan_representation cx plan struc in
   let planned = observed_fingerprint ~stage:"unit" struc in
-  plan_layout cx u earlier struc @@ fun u acc (modules, representation, callables, assumed, elaborations) ->
+  plan_layout cx u earlier struc @@ fun u acc (modules, representation, callables, assumed, elaborations, name_resolution) ->
   let plan = Target_plan.with_layout plan modules representation callables assumed in
-  with_context cx (elaborate_unit cx u elaborations) @@ fun u ->
+  let generation = elaborate_unit cx u ~names:name_resolution ~scopes:representation.scopes elaborations in
+  Core_to_cpp.Lowering_state.with_generation_plan cx generation @@ fun () ->
+  let u = Unit_plan.Context.planned_context generation in
   let planned_checkpoint = checkpoint () in
   (* Both bodies are rendered before either file is opened.  A preamble has to
      say what the body it precedes demands -- which headers it includes, which
@@ -1652,7 +1643,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
      emission reads, and each pass is handed the position it plans for. *)
   end_planning ();
   Base.Pipeline_trace.event "emit" "generate_ahead";
-  written := Emit.Files.generate_ahead cx u ~prunable struc;
+  written := Emit.Files.generate_ahead cx generation ~prunable struc;
   let unused = Emit.Unused_types.unused_in ~written:!written struc in
   report_unused unused;
   let plans = Core_to_cpp.Lowering_state.plans cx in
@@ -2613,11 +2604,12 @@ let print_one_decl cx loops struc mp decl =
       plans = Unit_plan.Cpp_state.no_plans }
   @@ fun () ->
   plan_layout cx u (Accumulated_plan.start ~accessors:Unit_plan.Cpp_state.no_accessors) struc
-  @@ fun u _ (_, _, _, _, elaborations) ->
-  with_context cx (elaborate_unit cx u elaborations) @@ fun u ->
+  @@ fun u _ (_, representation, _, _, elaborations, name_resolution) ->
+  let generation = elaborate_unit cx u ~names:name_resolution ~scopes:representation.scopes elaborations in
+  Core_to_cpp.Lowering_state.with_generation_plan cx generation @@ fun () ->
   end_planning ();
   let ans =
-    Emit.Files.generate_decl_ahead cx u ~module_:mp decl;
+    Emit.Files.generate_decl_ahead cx generation ~module_:mp decl;
     d.pp_decl cx ~module_:mp decl
   in
   (* The one box the printers rely on: inside it every break is a newline,

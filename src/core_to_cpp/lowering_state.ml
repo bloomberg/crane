@@ -614,6 +614,14 @@ let with_unit_facts cx (facts : unit_facts) (f : unit -> 'a) : 'a =
 (** The facts of the unit being lowered ({!input.unit}). *)
 let unit_facts cx = cx.ctx.input.unit
 
+(** Bind the context and call elaborations of the same planned unit. *)
+let with_generation_plan cx plan f =
+  with_unit_facts cx
+    { (unit_facts cx) with
+      context = Unit_plan.Context.planned_context plan;
+      elaborations = Some (Unit_plan.Context.planned_elaborations plan) }
+    f
+
 (** Whether the unit uses the projection [r] as a function value, which is
     then written as a standalone function ({!unit_facts}). *)
 let is_higher_order_projection cx r = Core.Ref.User.Set.mem r cx.ctx.input.unit.higher_order_projections

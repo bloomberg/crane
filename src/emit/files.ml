@@ -1766,7 +1766,9 @@ let finish_ahead ?(unused = fun _ -> Base.Entity_id.Set.empty) cx u (aheads : En
   unused
 
 (** Generate and finish the one declaration [d], an element of [module_]. *)
-let generate_decl_ahead cx u ~module_ d =
+let generate_decl_ahead cx plan ~module_ d =
+  Core_to_cpp.Lowering_state.with_generation_plan cx plan @@ fun () ->
+  let u = Unit_plan.Context.planned_context plan in
   generating_ahead @@ fun () -> ignore (finish_ahead cx u [Entities.generate_ahead cx ~module_ d] : Base.Entity_id.Set.t)
 
 (** What the modules of the structure [s] name around their declarations,
@@ -1869,7 +1871,9 @@ let plan_function_reads () =
        (fun reads d -> List.fold_right Core.Ref.Can.Set.add (function_globals d) reads)
        Core.Ref.Can.Set.empty (Cpp_passes.Unit_program.installed_finished ()))
 
-let generate_ahead cx u ~prunable s =
+let generate_ahead cx plan ~prunable s =
+  Core_to_cpp.Lowering_state.with_generation_plan cx plan @@ fun () ->
+  let u = Unit_plan.Context.planned_context plan in
   generating_ahead @@ fun () ->
   (* Everything is generated first, and finished after ({!finish_ahead}).  A
      wrapper's functions are finished as one group, as {!file_views} finishes
