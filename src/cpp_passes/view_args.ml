@@ -395,6 +395,24 @@ let view_params u taken (l : Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t) =
     let binders = List.map (fun (x, b) -> (rename x, b)) l.binders in
     {l with params; modes; binders; body = List.map fs l.body}
 
+(* The declaration [tgt] of a local bound to the lambda [l], for the lambda
+   [l'] {!view_params} made of it.  Its calls pass what [l'] takes, so a
+   declaration stating the signature -- a let-bound lambda's
+   [crane::fn<R(Args)>], spelled from the Core type -- states the views
+   [l'] takes, or the calls would pass a view where it takes the canonical
+   value.  [None] where the declaration states the signature some other
+   way: the lambda then keeps its parameters. *)
+let redeclared tgt (l : Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t) (l' : Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t) :
+    Cpp_ir.Lowered.phase Cpp_ir.Grammar.Binding.t option =
+  if l' == l then Some tgt
+  else
+    match tgt with
+    | Declare_deduced _ | Declare (Auto, _) -> Some tgt
+    | Declare (Function (doms, cod), b) when List.length doms = List.length l.params ->
+      let doms = List.map2 (fun d ((t, _), (t', _)) -> if t == t' then d else t') doms (List.combine l.params l'.params) in
+      Some (Declare (Function (doms, cod), b))
+    | _ -> None
+
 (* [body] with every local lambda only called directly taking its
    parameters by view where {!view_params} admits them. *)
 let local_view_params u params (body : stmt list) : stmt list =
@@ -404,7 +422,9 @@ let local_view_params u params (body : stmt list) : stmt list =
     | [] -> []
     | Bind_variable (f, tgt, Lambda l) :: rest when l.type_params = [] && direct_calls f rest ->
       let rest = stmts rest in
-      Bind_variable (f, tgt, Cpp_ir.Map.expr (rw ()) (Lambda (view_params u taken l))) :: rest
+      let l' = view_params u taken l in
+      let tgt, l = match redeclared tgt l l' with Some tgt -> (tgt, l') | None -> (tgt, l) in
+      Bind_variable (f, tgt, Cpp_ir.Map.expr (rw ()) (Lambda l)) :: rest
     | s :: rest ->
       let s = fs s in
       s :: stmts rest

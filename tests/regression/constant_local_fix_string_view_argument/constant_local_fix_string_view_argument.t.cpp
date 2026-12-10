@@ -4,6 +4,7 @@
 
 int main() {
   assert(ConstantLocalFixStringViewArgument::k1.empty());
+  assert(ConstantLocalFixStringViewArgument::k2(3u).empty());
   assert(ConstantLocalFixStringViewArgument::t == 0u);
   return 0;
 }
