@@ -197,9 +197,18 @@ let expand ?(alias = false) fresh (l : lambda) args =
     fresh.count <- fresh.count + 1;
     let prefix = Printf.sprintf "_lc%d" fresh.count in
     let aliased = if alias then aliased_params l params args else [] in
+    (* One minted name per binder name: [prefixed] alone is not injective
+       ([_lc1] before [_x] and before [x] are both [_lc1_x]). *)
     let minted =
-      List.map (fun x -> (x, Base.Generated_name.prefixed prefix x))
+      List.fold_left
+        (fun minted x ->
+          if List.mem_assoc x minted then minted
+          else
+            let taken = IdSet.of_list (List.map snd minted) in
+            (x, Base.Common.rename_id (Base.Generated_name.prefixed prefix x) taken) :: minted )
+        []
         (List.filter (fun x -> not (List.mem_assoc x aliased)) (List.map fst params) @ List.concat_map V.declared_here l.body)
+      |> List.rev
     in
     fresh.minted <- List.rev_append minted fresh.minted;
     let renamed = aliased @ minted in

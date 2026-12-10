@@ -1,13 +1,16 @@
-(** Crane bug: a definition whose result is a function of [tree] becomes a
-    method of [tree], the eta-expanded argument being [*this].  Its body
-    turns a local fix into a loop, and the fix's unused accumulator
-    parameter and the unused receiver are both named [_x0]:
+(** A definition whose result is a function of [tree] becomes a method of
+    [tree], the eta-expanded argument being [*this].  Its body turns a local
+    fix into a loop, called once and opened in place, its parameters bound
+    to the call's arguments.  The fix's unused accumulator (an anonymous
+    binder, [_x]) and its eta-expanded parameter ([x]) were renamed apart
+    as [_lc1] before each, which spells both [_lc1_x], so they came back
+    under one name:
       const crane::fn<std::optional<uint64_t>(tree)> &_x0 = [](...) {...};
       const tree &_x0 = *this;
-    "redefinition of '_x0' with a different type".  Needs a second (nested)
-    inductive [rose] in the module; without it [g] is not a method of
-    [tree] and compiles.  Giving the accumulator a use (returning [acc])
-    compiles too.
+    Opening a lambda now mints one distinct name per binder name; the
+    receiver is [x0].  Needs a second (nested) inductive [rose] in the
+    module, without which [g] is not a method of [tree] and its argument
+    is no [*this] needing a binding.
     Found by cranefuzz (round 46, FZ_SEP mode, seed 46007; not specific to
     separate extraction).
     Expected: compiles; [t = 1]. *)
