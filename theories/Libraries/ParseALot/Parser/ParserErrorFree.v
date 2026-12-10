@@ -48,6 +48,7 @@ Module ParserErrorFreeFn (Import D : Defs.T).
            (rm   : rhs_map)
            (hr   : rhs_map_correct rm gr)
            (cm   : closure_map)
+           (n    : nat)
            (x    : nonterminal)
            (tri  : nat * nat * nat)
            (ha   : Acc lex_nat_triple tri)
@@ -62,9 +63,9 @@ Module ParserErrorFreeFn (Import D : Defs.T).
            (ha'  : Acc lex_nat_triple (parser_meas rm sk ts vi)),
       tri = parser_meas rm sk ts vi
       -> stack_wf gr sk
-      -> multistep gr hw rm hr cm x sk ts vi un ca hc hk hb ha' <> result_error _ invalid_state.
+      -> multistep gr hw rm hr cm n x sk ts vi un ca hc hk hb ha' <> result_error _ invalid_state.
   Proof.
-    intros gr hw rm hr cm x tri ha'.
+    intros gr hw rm hr cm n x tri ha'.
     induction ha' as [tri hlt IH].
     intros sk ts vi un ca hc hk hb ha ? hw' hm; subst. 
     apply multistep_cases in hm.
@@ -144,6 +145,7 @@ Module ParserErrorFreeFn (Import D : Defs.T).
            (rm     : rhs_map)
            (hr     : rhs_map_correct rm gr)
            (cm     : closure_map)
+           (n      : nat)
            (x      : nonterminal)
            (tri    : nat * nat * nat)
            (ha     : Acc lex_nat_triple tri)
@@ -159,10 +161,10 @@ Module ParserErrorFreeFn (Import D : Defs.T).
            (y      : nonterminal),
       tri = parser_meas rm sk ts vi
       -> unavailable_nts_are_open_calls gr vi sk
-      -> multistep gr hw rm hr cm x sk ts vi un ca hc hk hb ha' = result_error _ (left_recursion y)
+      -> multistep gr hw rm hr cm n x sk ts vi un ca hc hk hb ha' = result_error _ (left_recursion y)
       -> left_recursive gr (NT y).
   Proof.
-    intros gr hw rm hr cm x tri ha'; induction ha' as [tri hlt IH].
+    intros gr hw rm hr cm n x tri ha'; induction ha' as [tri hlt IH].
     intros sk ts vi un ca hc hk hb ha y ? hu hm; subst.
     apply multistep_cases in hm.
     destruct hm as [hs | hm].
@@ -221,6 +223,7 @@ Module ParserErrorFreeFn (Import D : Defs.T).
            (rm     : rhs_map)
            (hr     : rhs_map_correct rm gr)
            (cm     : closure_map)
+           (n      : nat)
            (x      : nonterminal)
            (tri    : nat * nat * nat)
            (a      : Acc lex_nat_triple tri)
@@ -238,9 +241,9 @@ Module ParserErrorFreeFn (Import D : Defs.T).
       -> closure_map_correct gr cm 
       -> tri = parser_meas rm sk ts vi
       -> stack_wf gr sk
-      -> multistep gr hw rm hr cm x sk ts vi un ca hc hk hb a' <> result_error _ (prediction_err e).
+      -> multistep gr hw rm hr cm n x sk ts vi un ca hc hk hb a' <> result_error _ (prediction_err e).
   Proof.
-    intros gr hw rm hr cm x tri ha.
+    intros gr hw rm hr cm n x tri ha.
     induction ha as [tri hlt IH].
     intros sk ts vi un ca hc hk hb ha' e hn hcm ? hw' hm; subst.
     apply multistep_cases in hm.

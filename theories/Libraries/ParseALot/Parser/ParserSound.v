@@ -1002,6 +1002,7 @@ Module ParserSoundFn (Import D : Defs.T).
            (rm     : rhs_map)
            (hr     : rhs_map_correct rm gr)
            (cm     : closure_map)
+           (n      : nat)
            (x      : nonterminal)
            (tri    : nat * nat * nat)
            (ha     : Acc lex_nat_triple tri)
@@ -1020,13 +1021,13 @@ Module ParserSoundFn (Import D : Defs.T).
       -> closure_map_complete gr cm
       -> stack_wf gr sk
       -> unique_stack_prefix_derivation gr w sk ts un
-      -> multistep gr hw rm hr cm x sk ts vi un ca hc hk hb ha' = unique x v
+      -> multistep gr hw rm hr cm n x sk ts vi un ca hc hk hb ha' = unique x v
       -> sem_value_derivation gr (NT x) w v 
          /\ (forall v',
                 sem_value_derivation gr (NT x) w v'
                 -> v' = v).
   Proof.
-    intros gr hw rm hr cm x tri ha.
+    intros gr hw rm hr cm n x tri ha.
     induction ha as [tri hlt IH].
     intros w ts vi sk un ca hc hk hb ha' v ? hn hc' hw' hu hm; subst.
     apply multistep_cases in hm.
@@ -1072,6 +1073,7 @@ Module ParserSoundFn (Import D : Defs.T).
            (hr     : rhs_map_correct rm gr)
            (x      : nonterminal)
            (cm     : closure_map)
+           (n      : nat)
            (w ts   : list token)
            (vi     : NtSet.t)
            (sk     : parser_stack)
@@ -1086,7 +1088,7 @@ Module ParserSoundFn (Import D : Defs.T).
       -> closure_map_complete gr cm
       -> stack_wf gr sk
       -> unique_stack_prefix_derivation gr w sk ts un
-      -> multistep gr hw rm hr cm x sk ts vi un ca hc hk hb ha = unique x v
+      -> multistep gr hw rm hr cm n x sk ts vi un ca hc hk hb ha = unique x v
       -> sem_value_derivation gr (NT x) w v
          /\ (forall v',
                 sem_value_derivation gr (NT x) w v'
@@ -1517,6 +1519,7 @@ Module ParserSoundFn (Import D : Defs.T).
            (rm     : rhs_map)
            (hr     : rhs_map_correct rm gr)
            (cm     : closure_map)
+           (n      : nat)
            (x      : nonterminal)
            (tri    : nat * nat * nat)
            (a      : Acc lex_nat_triple tri)
@@ -1535,14 +1538,14 @@ Module ParserSoundFn (Import D : Defs.T).
       -> stack_wf gr sk
       -> stack_prefix_derivation gr w sk wsuf
       -> ambiguous_stack_prefix_derivation gr w sk wsuf un
-      -> multistep gr hw rm hr cm x sk wsuf vi un ca hc hk hb a' = ambig x v
+      -> multistep gr hw rm hr cm n x sk wsuf vi un ca hc hk hb a' = ambig x v
       -> sem_value_derivation gr (NT x) w v
          /\ (exists t t' : tree,
                 tree_derivation gr (NT x) w t
                 /\ tree_derivation gr (NT x) w t'
                 /\ t <> t').
   Proof.
-    intros gr hw rm hr cm x tri a.
+    intros gr hw rm hr cm n x tri a.
     induction a as [tri hlt IH].
     intros w wsuf vi sk un ca hc hk hb a' v ? hn hw' hd ha hm; subst.
     apply multistep_cases in hm.
@@ -1582,6 +1585,7 @@ Module ParserSoundFn (Import D : Defs.T).
            (rm     : rhs_map)
            (hr     : rhs_map_correct rm gr)
            (cm     : closure_map)
+           (n      : nat)
            (x      : nonterminal)
            (w wsuf : list token)
            (vi     : NtSet.t)
@@ -1597,7 +1601,7 @@ Module ParserSoundFn (Import D : Defs.T).
       -> stack_wf gr sk
       -> stack_prefix_derivation gr w sk wsuf
       -> ambiguous_stack_prefix_derivation gr w sk wsuf un
-      -> multistep gr hw rm hr cm x sk wsuf vi un ca hc hk hb ha = ambig _ v
+      -> multistep gr hw rm hr cm n x sk wsuf vi un ca hc hk hb ha = ambig _ v
       -> sem_value_derivation gr (NT x) w v
          /\ (exists t t' : tree,
                 tree_derivation gr (NT x) w t

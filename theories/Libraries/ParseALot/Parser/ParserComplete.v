@@ -133,6 +133,7 @@ Module ParserCompleteFn (Import D : Defs.T).
            (rm     : rhs_map)
            (hr     : rhs_map_correct rm gr)
            (cm     : closure_map)
+           (n      : nat)
            (x      : nonterminal)
            (tri    : nat * nat * nat)
            (a      : Acc lex_nat_triple tri)
@@ -145,20 +146,20 @@ Module ParserCompleteFn (Import D : Defs.T).
            (hb     : bottom_stack_sym_eq_start_sym sk x)
            (hk     : stack_pushes_from_keyset rm sk)
            (a'     : Acc lex_nat_triple (parser_meas rm sk ts vi))
-           (s      : string),
+           (s      : parse_rejection),
       tri = parser_meas rm sk ts vi
       -> no_left_recursion gr
       -> closure_map_correct gr cm
       -> stack_wf gr sk
       -> stack_accepts_suffix gr sk ts
-      -> multistep gr hw rm hr cm x sk ts vi un ca hc hk hb a' <> result_reject _ s.
+      -> multistep gr hw rm hr cm n x sk ts vi un ca hc hk hb a' <> result_reject _ s.
   Proof.
-    intros gr hw rm hr cm x tri a'.
+    intros gr hw rm hr cm n x tri a'.
     induction a' as [tri hlt IH].
     intros sk ts vi un ca hc hk hb a s ? hn hcm hw' hg hm; subst. 
     apply multistep_cases in hm.
     destruct hm as [hs | (sk' & ts' & vi' & un' & ca' & hc' & hk' & hb' & a'' & hs & hm)]. 
-    - eapply sas__step_neq_reject; eauto.
+    - destruct hs as (r & hs & _); eapply sas__step_neq_reject; eauto.
     - eapply IH with (y := parser_meas rm sk' ts' vi'); eauto. 
       + eapply step_parser_meas_lt; eauto. 
       + eapply step_preserves_stack_wf_invar; eauto.  
@@ -172,6 +173,7 @@ Module ParserCompleteFn (Import D : Defs.T).
            (rm     : rhs_map)
            (hr     : rhs_map_correct rm gr)
            (cm     : closure_map)
+           (n      : nat)
            (x      : nonterminal)
            (sk     : parser_stack)
            (ts     : list token)
@@ -182,12 +184,12 @@ Module ParserCompleteFn (Import D : Defs.T).
            (hk     : stack_pushes_from_keyset rm sk)
            (hb     : bottom_stack_sym_eq_start_sym sk x)
            (a      : Acc lex_nat_triple (parser_meas rm sk ts vi))
-           (s      : string),
+           (s      : parse_rejection),
       no_left_recursion gr
       -> closure_map_correct gr cm
       -> stack_wf gr sk
       -> stack_accepts_suffix gr sk ts
-      -> multistep gr hw rm hr cm x sk ts vi un ca hc hk hb a <> result_reject _ s.
+      -> multistep gr hw rm hr cm n x sk ts vi un ca hc hk hb a <> result_reject _ s.
   Proof.
     intros; eapply sas__multistep_doesn't_reject'; eauto.
   Qed.
