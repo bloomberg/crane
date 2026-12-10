@@ -1353,9 +1353,9 @@ let planned_header_scope mp =
 
 (* The position at file scope of the header from which an element of the
    module [mp] is written, as planned. *)
-let header_element_position cx u mp =
+let header_element_position u plans mp =
   let {in_struct; concepts_hoisted} = planned_header_scope mp in
-  { (file_start u (Core_to_cpp.Lowering_state.plans cx) Intf) with
+  { (file_start u plans Intf) with
     in_struct = in_struct;
     concepts_hoisted = concepts_hoisted;
     in_template = Core_plan.Scope_plan.templated u.Unit_plan.Context.scopes mp }
@@ -1398,16 +1398,15 @@ let planned_visibility (u : Unit_plan.Context.t) mp =
 
 (* The position a declaration spelled [spelling] is written at in [file],
    a function of the plan alone: nothing installed around it reaches it. *)
-let spelling_position cx ~file spelling =
-  let u = Core_to_cpp.Lowering_state.unit_context cx in
+let spelling_position_in u plans ~file spelling =
   let element mp c = {c with module_ = Some mp; visibility = Some (planned_visibility u mp)} in
   match ((file : Base.Common.file), (spelling : Cpp_ast.spelling)) with
-  | Intf, Element_of mp -> element mp (header_element_position cx u mp)
-  | Intf, Member_of mp -> element mp {(header_element_position cx u mp) with in_struct = true}
+  | Intf, Element_of mp -> element mp (header_element_position u plans mp)
+  | Intf, Member_of mp -> element mp {(header_element_position u plans mp) with in_struct = true}
   (* The implementation writes every element of a module at file scope:
      what it defines out of line is qualified by the scope its plan gives
      it ({!Core_plan.Scope_plan.of_declaration}). *)
-  | Impl, Element_of mp -> element mp (file_start u (Core_to_cpp.Lowering_state.plans cx) Impl)
+  | Impl, Element_of mp -> element mp (file_start u plans Impl)
   | Impl, Member_of mp ->
     CErrors.anomaly
       Pp.(str "Crane: the implementation writes a member of the struct of " ++ str (ModPath.to_string mp)
@@ -1415,9 +1414,13 @@ let spelling_position cx ~file spelling =
   (* A synthesised template is written where it is declared, whatever is
      around it. *)
   | _, Template_in declared ->
-    Leaf_plan.ctor_alias_render_ctx (file_start u (Core_to_cpp.Lowering_state.plans cx) file) declared
+    Leaf_plan.ctor_alias_render_ctx (file_start u plans file) declared
 
 (* [k] of the position of [spelling] in [file]. *)
+let spelling_position cx ~file spelling =
+  spelling_position_in (Core_to_cpp.Lowering_state.unit_context cx)
+    (Core_to_cpp.Lowering_state.plans cx) ~file spelling
+
 let at_spelling cx ~file spelling k = k (spelling_position cx ~file spelling)
 
 (* The live name of [key] at [frame] inside the position of [spelling] in
@@ -1450,10 +1453,14 @@ let names_into_a_struct_as_written cx ~file spelling decl =
                                                                                            decl})) in
   at_spelling cx ~file spelling (fun ctx -> Leaf_plan.resolved_names_into_a_struct ctx names decl)
 
-let write_unprinted cx ~file spelling u =
-  at_spelling cx ~file spelling (fun ctx ->
-      Leaf_plan.print_unprinted ctx ~modtype_concept:(Concepts.pp_modtype_concept cx)
-        ~assertion:Concepts.pp_assertion u )
+let write_prepared u plans ~file spelling leaf =
+  let ctx = spelling_position_in u plans ~file spelling in
+  Leaf_plan.print_unprinted ctx ~modtype_concept:Concepts.pp_modtype_concept
+    ~assertion:Concepts.pp_assertion leaf
+
+let write_unprinted cx ~file =
+  write_prepared (Core_to_cpp.Lowering_state.unit_context cx)
+    (Core_to_cpp.Lowering_state.plans cx) ~file
 
 type group = {source : ModPath.t; declarations : rendered}
 type section = group list

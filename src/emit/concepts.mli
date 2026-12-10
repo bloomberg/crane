@@ -15,7 +15,7 @@ open Names
     declaring it, with the concepts its nested module types are hoisted into
     ahead of it, naming what [names] names ({!names_requested}). *)
 val pp_modtype_concept :
-  Core_to_cpp.Lowering_state.t -> Unit_plan.Cpp_state.render_ctx ->
+  Unit_plan.Cpp_state.render_ctx ->
   names:Unit_plan.Cpp_resolution.table ->
   params:ModPath.t list ->
   ModPath.t ->

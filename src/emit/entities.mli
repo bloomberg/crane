@@ -242,6 +242,11 @@ val names_into_a_struct_as_written :
     ({!Cpp_ast.print}). *)
 val write_unprinted : Core_to_cpp.Lowering_state.t -> file:Base.Common.file -> Cpp_ast.spelling -> Cpp_ast.unprinted -> Pp.t
 
+(** Print a resolved leaf with the spelling context captured for its file. *)
+val write_prepared :
+  Unit_plan.Context.t -> Unit_plan.Cpp_state.plans -> file:Base.Common.file ->
+  Cpp_ast.spelling -> Cpp_ast.unprinted -> Pp.t
+
 (** Where the header declares one of a module's concepts.  No concept can
     be declared inside a struct, so a module nested in one declares its
     concepts at file scope.  Otherwise a concept goes ahead of the module's

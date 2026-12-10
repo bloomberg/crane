@@ -130,8 +130,8 @@ let modtype_concept_names cx u ~path ~params (c : Cpp_ast.Modtype_concept.t) =
 (** A type of a module-type concept's requirements, spelled from inside the
     concept ({!Cpp_ast.Modtype_concept.concept_type}), naming what [names] names at
     [frame]. *)
-let rec pp_concept_type cx ctx names frame (t : Cpp_ast.Modtype_concept.concept_type) : Pp.t =
-  let pp_concept_type = pp_concept_type cx ctx names frame in
+let rec pp_concept_type ctx names frame (t : Cpp_ast.Modtype_concept.concept_type) : Pp.t =
+  let pp_concept_type = pp_concept_type ctx names frame in
   match t with
   | Member {member; enum; arguments} ->
     pp_member_type ~enum (name_in ctx names frame (Global (Type, member))) member (List.map pp_concept_type arguments)
@@ -177,9 +177,9 @@ let rec pp_concept_type cx ctx names frame (t : Cpp_ast.Modtype_concept.concept_
     member or, inside a template where it becomes a Meyers singleton, a
     nullary accessor; which one a functor body uses is decided by
     per-reference resolution later, so both are accepted. *)
-let pp_requirement cx ctx names frame : Cpp_ast.Modtype_concept.requirement -> Pp.t =
+let pp_requirement ctx names frame : Cpp_ast.Modtype_concept.requirement -> Pp.t =
   let name key = name_in ctx names frame key in
-  let pp_concept_type = pp_concept_type cx ctx names frame in
+  let pp_concept_type = pp_concept_type ctx names frame in
   function
   | Inductive_member {member; enum; arity} ->
     let placeholders = List.init arity (fun _ -> pp_type ctx Any) in
@@ -268,16 +268,16 @@ let pp_requirement cx ctx names frame : Cpp_ast.Modtype_concept.requirement -> P
     innermost first.  An anonymous signature's requirements are printed with
     the signature and the functor parameters visible in it visible, which
     is the frame [names] names them at. *)
-let rec pp_constraint cx ctx names frame : Cpp_ast.Modtype_concept.constraint_ -> Pp.t list * module_constraint = function
+let rec pp_constraint ctx names frame : Cpp_ast.Modtype_concept.constraint_ -> Pp.t list * module_constraint = function
   | Named kn -> ([], Name (Base.Cpp_name.pp (name_in ctx names frame (Module kn))))
   | Requirements {signature; parameters; items} ->
     let entered = Unit_plan.Cpp_resolution.Signature {signature; parameters} in
     let frame = entered :: frame in
     enter_from ctx entered @@ fun ctx ->
     let item (hoisted, reqs) : Cpp_ast.Modtype_concept.item -> _ = function
-      | Requirement req -> (hoisted, pp_requirement cx ctx names frame req :: reqs)
+      | Requirement req -> (hoisted, pp_requirement ctx names frame req :: reqs)
       | Nested (path, c) ->
-        let inner, nested = pp_constraint cx ctx names frame c in
+        let inner, nested = pp_constraint ctx names frame c in
         let def =
           pp_concept_def (Base.Cpp_name.pp (name_in ctx names frame (Modtype_concept_declared path)))
             (concept_body_pp nested) in
@@ -311,7 +311,7 @@ let pp_refinements ctx refinements =
     of it, naming what [names] names.  The concept is over [M], the module
     it constrains, and over [params], the parameters of a functor declaring
     it, which its requirements may mention. *)
-let pp_modtype_concept cx ctx ~names ~params path (c : Cpp_ast.Modtype_concept.t) =
+let pp_modtype_concept ctx ~names ~params path (c : Cpp_ast.Modtype_concept.t) =
   let here key = Base.Cpp_name.pp (name_in ctx names [] key) in
   let name = here (Modtype_concept_declared path) in
   let head =
@@ -329,7 +329,7 @@ let pp_modtype_concept cx ctx ~names ~params path (c : Cpp_ast.Modtype_concept.t
     ++ prlist (fun c -> str " && " ++ c) (pp_refinements ctx refinements)
     ++ str ";"
   | Constraint c ->
-    let hoisted, body = pp_constraint cx ctx names [] c in
+    let hoisted, body = pp_constraint ctx names [] c in
     prlist_with_sep (fun () -> fnl () ++ fnl ()) identity
       (hoisted @ [head ++ pp_concept_clause name (concept_body_pp body)])
 

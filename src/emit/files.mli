@@ -29,10 +29,11 @@
        resolution and scheduling, and its printing;}
     {- {!Concepts}: module-type concepts as text.}} *)
 
-(** Language descriptor for C++. Provides the preamble, file suffix,
-    pretty-printers, and other hooks that {!Driver.Extract_env} needs to drive a full
-    extraction pass. *)
-val cpp_descr : Core_to_cpp.Lowering_state.t Backend.t
+(** A scheduled, resolved file with the spelling context its printer reads. *)
+type prepared_file
+
+(** C++ backend hooks for file preparation, printing and the preamble. *)
+val cpp_descr : (Core_to_cpp.Lowering_state.t, prepared_file) Backend.t
 
 (** The methods registered for the inductives of a structure
     ({!Core_plan.Method_registry.create}), decided outside every module body. *)

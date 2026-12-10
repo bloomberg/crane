@@ -1635,14 +1635,6 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
   end_planning ();
   Base.Pipeline_trace.event "emit" "generate_ahead";
   let written, program = Emit.Files.generate_ahead cx generation ~prunable struc in
-  let render_impl () =
-    Base.Pipeline_trace.event "emit" "render_impl";
-    d.pp_struct cx program written
-  in
-  let render_intf () =
-    Base.Pipeline_trace.event "emit" "render_intf";
-    d.pp_hstruct cx program written
-  in
   let unused = Emit.Unused_types.unused_in ~written struc in
   report_unused unused;
   let plans = Core_to_cpp.Lowering_state.plans cx in
@@ -1658,19 +1650,33 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
   let ctor_aliases = Emit.Files.plan_ctor_aliases cx program written in
   with_plans cx {(Core_to_cpp.Lowering_state.plans cx) with ctor_aliases = Some ctor_aliases} @@ fun () ->
   let generated_checkpoint = checkpoint () in
-  let body_impl, body_hstruct =
+  let in_file_order impl intf =
     if intf_first then
-      let intf = render_intf () in
-      (render_impl (), intf)
+      let header = intf () in
+      (impl (), header)
     else
-      let impl = render_impl () in
-      (impl, render_intf ())
+      let implementation = impl () in
+      (implementation, intf ())
   in
+  let prepare_impl () = d.prepare_impl cx program written in
+  let prepare_intf () = d.prepare_intf cx program written in
+  let print_impl file =
+    Base.Pipeline_trace.event "emit" "render_impl";
+    d.print_file file
+  in
+  let print_intf file =
+    Base.Pipeline_trace.event "emit" "render_intf";
+    d.print_file file
+  in
+  let prepare_and_print () =
+    let impl, intf = in_file_order prepare_impl prepare_intf in
+    in_file_order (fun () -> print_impl impl) (fun () -> print_intf intf)
+  in
+  let body_impl, body_hstruct = prepare_and_print () in
   if Sys.getenv_opt "CRANE_RENDER_TWICE" <> None then begin
     (* As documents: a string of one depends on the formatter's state. *)
     let same body again = Stdlib.compare body again = 0 in
-    let impl_again = render_impl () in
-    let intf_again = render_intf () in
+    let impl_again, intf_again = prepare_and_print () in
     if not (same body_impl impl_again && same body_hstruct intf_again) then
       CErrors.anomaly
         Pp.(str "Crane: rendering " ++ str (Option.default "<stdout>" fn)

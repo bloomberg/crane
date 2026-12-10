@@ -842,6 +842,13 @@ point travels with the declarations. The unit-local accumulators record generati
 the files take. [Finished program API](../src/cpp_passes/unit_program.mli) ·
 [File generation](../src/emit/files.mli)
 
+Each whole file now has an abstract prepared value containing its scheduled, resolved C++ AST,
+spelling context, and forward-declaration set. The driver prepares the header and implementation before printing either, and the
+leaf writer uses the prepared spelling context directly. Repeat rendering checks both the prepared AST's
+printer and preparation followed by printing. Header demands and render observations still flow
+through the existing unit-local collectors.
+[Prepared file interface](../src/emit/files.mli) · [Backend hooks](../src/emit/backend.ml)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

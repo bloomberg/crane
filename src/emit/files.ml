@@ -19,8 +19,8 @@
     structure elements of each module, the wrapper modules' header and
     implementation views ({!pp_wrapper_module_dual}), and the assembly of
     the CppAST translation unit that is scheduled, resolved and printed
-    ({!do_struct_with_decl_tracking}, entry points {!pp_struct} and
-    {!pp_hstruct}).  Lower-level work is delegated to:
+    ({!prepare_file}, entry points {!prepare_impl} and
+    {!prepare_intf}).  Lower-level work is delegated to:
     {ul
     {- {!Unit_plan.Cpp_state}: per-unit render state and plans;}
     {- {!Unit_plan.Cpp_names}: name resolution and qualification;}
@@ -2098,7 +2098,7 @@ let plan_file_layout cx (u : Unit_plan.Context.t) program s =
   (* What a declaration of [mp]'s writes is asked as an element of [mp]: the
      inductives its body spells bare are read off that position. *)
   (* The header writes every wrapper module's functions before any module's
-     types ({!do_struct_with_decl_tracking}), and so defines the structs
+     types ({!prepare_file}), and so defines the structs
      lifted out of them first. *)
   let defines ~lifted at mp env d =
     let pass = if lifted then 0 else 1 in
@@ -3417,29 +3417,16 @@ let check_value_order cx program scheduled =
       values
   end
 
-(** Main structure renderer with declaration tracking.
+type prepared_file = {
+  file : Base.Common.file;
+  scheduled : Cpp_ast.scheduled;
+  forwarded_structs : GlobRef.t list;
+  unit_context : Unit_plan.Context.t;
+  spelling_plans : Unit_plan.Cpp_state.plans;
+}
 
-    PASS 1: Render every wrapper module's functions. PASS 2: Render types,
-    writing a wrapper module's declarations into the struct planned for them.
-    PASS 3: Emit deferred function definitions.
-
-    This three-pass approach resolves forward reference issues while maintaining
-    proper C++ declaration order.
-
-    @param is_header  When [true] render the header pass (struct definitions,
-                      concept declarations, inline specs); when [false] render
-                      the implementation pass (out-of-line function bodies).
-    @param f          Structure-element callback, typically
-                      [pp_structure_elem ~is_header impl_decls] or the [header_decls]
-                      variant; called for each [(label, Core.Module.Structure_item.t)] pair
-                      with the module it is an element of.
-    @param s          The flat extraction structure: a list of
-                      [(module_path, structure_elem list)] pairs produced by the
-                      extraction pipeline.
-    @return Pretty-printer document for the complete output file (header or
-            implementation), including lifted declarations and deferred
-            out-of-line function definitions. *)
-let do_struct_with_decl_tracking cx u program ~is_header f s =
+(** Assemble, schedule, and resolve a translation unit for one file. *)
+let prepare_file cx u program ~is_header f s =
   Core_to_cpp.Lowering_state.with_finished_program cx program @@ fun () ->
   (* The file is written from its start, threaded through everything the
      driver writes. *)
@@ -3485,8 +3472,10 @@ let do_struct_with_decl_tracking cx u program ~is_header f s =
      everything else stays where it is.  Placing an element gives what
      stays and what it moved ({!moved}), the concepts it declares, which go
      to the top of the file, among them. *)
-  Leaf_plan.forwarded_structs :=
-    if is_header then List.map (fun (f : Leaf_plan.forward_declaration) -> f.ref) !file_layout.forward_decls else [];
+  let forwarded_structs =
+    if is_header then List.map (fun (f : Leaf_plan.forward_declaration) -> f.ref) !file_layout.forward_decls else []
+  in
+  Base.State.bind Leaf_plan.forwarded_structs forwarded_structs @@ fun () ->
   (* The body of each wrapper module the header writes into a struct a
      declaration writes around an inductive, by the struct's name. *)
   let wrapper_bodies parts =
@@ -3550,8 +3539,6 @@ let do_struct_with_decl_tracking cx u program ~is_header f s =
         (Cpp_ast.elements ~source (Cpp_ast.concat Pp.fnl stand_ins), moved) )
     else (p, {nothing_moved with concepts = c})
   in
-  Print.start_ctor_alias_census ();
-  Print.start_file_scope_census ();
   Entities.start_render ~file;
   (* [ppl] writes each module's elements in the visibility planned for it
      ({!Unit_plan.Cpp_state.element_position}); what follows only assembles what was written
@@ -3840,10 +3827,18 @@ let do_struct_with_decl_tracking cx u program ~is_header f s =
         !file_layout.forward_decls
     else []
   in
-  let written = if is_header then Base.Common.Intf else Base.Common.Impl in
-  let scheduled = Entities.resolve cx ~file:written (Cpp_ast.schedule ~templates ~forwards unit) in
+  let scheduled = Entities.resolve cx ~file (Cpp_ast.schedule ~templates ~forwards unit) in
   check_value_order cx program scheduled;
-  let print () = Cpp_ast.print ~write:(Entities.write_unprinted cx ~file:written) scheduled in
+  {file; scheduled; forwarded_structs; unit_context = u; spelling_plans = top.plans}
+
+let print_file prepared =
+  Base.State.bind Leaf_plan.forwarded_structs prepared.forwarded_structs @@ fun () ->
+  Print.start_ctor_alias_census ();
+  Print.start_file_scope_census ();
+  let write =
+    Entities.write_prepared prepared.unit_context prepared.spelling_plans ~file:prepared.file
+  in
+  let print () = Cpp_ast.print ~write prepared.scheduled in
   let file = print () in
   (* Printing a scheduled unit is a function of it: printed again, with
      nothing reset in between, it gives the same document and decides
@@ -3857,22 +3852,20 @@ let do_struct_with_decl_tracking cx u program ~is_header f s =
     if state () <> before then
       CErrors.anomaly (str "Crane: printing a scheduled translation unit decided something.")
   end;
-  Leaf_plan.check_ctor_alias_plan top.plans ~file:written;
-  Print.check_file_scope_types ~file:written;
+  Leaf_plan.check_ctor_alias_plan prepared.spelling_plans ~file:prepared.file;
+  Print.check_file_scope_types ~file:prepared.file;
   file ++ fnl ()
 
-(** Main entry point: render structure to C++ implementation file, in the
-    unit given. *)
-let pp_struct cx u program s =
-  do_struct_with_decl_tracking cx u program
+(** Prepare the implementation of the given unit. *)
+let prepare_impl cx u program s =
+  prepare_file cx u program
     ~is_header:false
     (pp_structure_elem cx ~is_header:false (impl_decls cx))
     s
 
-(** Main entry point: render structure to C++ header file, in the unit
-    given. *)
-let pp_hstruct cx u program s =
-  do_struct_with_decl_tracking cx u program
+(** Prepare the header of the given unit. *)
+let prepare_intf cx u program s =
+  prepare_file cx u program
     ~is_header:true
     (pp_structure_elem cx ~is_header:true (header_decls cx))
     s
@@ -3885,8 +3878,9 @@ let cpp_descr =
     file_suffix = ".cpp";
     file_naming = file_of_modfile;
     preamble;
-    pp_struct = (fun cx program s -> pp_struct cx (Core_to_cpp.Lowering_state.unit_context cx) program s);
-    pp_hstruct = (fun cx program s -> pp_hstruct cx (Core_to_cpp.Lowering_state.unit_context cx) program s);
+    prepare_impl = (fun cx program s -> prepare_impl cx (Core_to_cpp.Lowering_state.unit_context cx) program s);
+    prepare_intf = (fun cx program s -> prepare_intf cx (Core_to_cpp.Lowering_state.unit_context cx) program s);
+    print_file;
     sig_suffix = Some ".h";
     sig_preamble = preamble;
     (* A declaration printed on its own is written at the start of an

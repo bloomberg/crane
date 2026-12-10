@@ -21,12 +21,12 @@ type unsafe_needs = {
 (** A backend descriptor: the set of hooks the generic extraction driver
     uses to render a {!Core.Program.t} for one concrete output language.  It
     bundles the reserved [keywords], source-file conventions
-    ([file_suffix], [file_naming], [preamble]) and printers ([pp_struct],
-    [pp_hstruct]), the optional interface-file conventions ([sig_suffix],
+    ([file_suffix], [file_naming], [preamble]) and file preparation and printing ([prepare_impl],
+    [prepare_intf], [print_file]), the optional interface-file conventions ([sig_suffix],
     [sig_preamble]), and [pp_decl] for printing one declaration in
     isolation.  The printers render in a context ['context], the unit's
     lowering context, which holds what the unit's planning decided. *)
-type 'context t = {
+type ('context, 'prepared_file) t = {
   keywords : Id.Set.t;
   global_scope_keywords : Id.Set.t;
       (** Names refused only to a declaration the backend emits at global
@@ -36,8 +36,9 @@ type 'context t = {
   file_naming : ModPath.t -> string;
   (* the second argument is a comment to add to the preamble *)
   preamble : Id.t -> string option -> ModPath.t list -> unsafe_needs -> Pp.t;
-  pp_struct : 'context -> Cpp_passes.Unit_program.t -> Core.Program.t -> Pp.t;
-  pp_hstruct : 'context -> Cpp_passes.Unit_program.t -> Core.Program.t -> Pp.t;
+  prepare_impl : 'context -> Cpp_passes.Unit_program.t -> Core.Program.t -> 'prepared_file;
+  prepare_intf : 'context -> Cpp_passes.Unit_program.t -> Core.Program.t -> 'prepared_file;
+  print_file : 'prepared_file -> Pp.t;
   (* Concerning a possible interface file *)
   sig_suffix : string option;
   (* the second argument is a comment to add to the preamble *)
