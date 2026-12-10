@@ -352,7 +352,10 @@ let pattern_field_pins cx ~scrut_pinned ~cname ~typ ~env ~n_fields
        two different erasures from the [pair<any, any>] its producer stored. *)
     (* An unresolved argument of a custom-extracted scrutinee does not count:
        see [opaque_arg_is_a_box]. *)
-    if List.exists arg_is_a_box args then
+    (* An argument that names an erased family ([payload_ty<A>]) is spelled
+       through its alias in the instantiation, so it says nothing of the
+       others: [SigT<uint64_t, payload_ty<A>>] keeps its witness unboxed. *)
+    if List.exists (fun a -> arg_is_a_box a && not (names_erased_alias a)) args then
       (* An argument that already carries an erased component is at the shape
          its producer stored it in -- a [pair<List<any>, any>] payload is
          written down that way in the field, and reading it back as a flat

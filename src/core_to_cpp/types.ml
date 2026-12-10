@@ -438,6 +438,13 @@ let rec resolves_to_any_type cx : Cpp_ir.Lowered.Type.t -> bool = function
   | Any | Obligation Opaque_type -> true
   | Erased _ -> false
   | Entity_application (g, [], _) when Base.Table.is_erased_type_const g -> true
+  (* Applied, it is a box only where nothing realizes it: a type-level
+     [Fixpoint] taking a type argument ([curried ts R], spelled
+     [curried<R>]) is one, a mapped axiom ([TVar A]) is the C++ type its
+     mapping names. *)
+  | Entity_application (g, _ :: _, _)
+    when Base.Table.is_erased_type_const g && not (Base.Table.is_any_custom g) ->
+    true
   | Entity_application (g, [], _) ->
     let via_core_ty =
       match find_type_opt g with

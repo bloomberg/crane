@@ -53,7 +53,7 @@ struct AnyCastNested {
           crane::any_cast<std::pair<crane::obj, crane::obj>>(rest);
       return crane_any_cast<A>(v);
     } else {
-      return crane_any_cast<A>(crane_any_cast<A>(a));
+      return crane_any_cast<A>(a);
     }
   }
 
