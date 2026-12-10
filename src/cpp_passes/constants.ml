@@ -84,7 +84,7 @@ let rec hoist_body (body : stmt list) : stmt list =
     in
     Local id
   and fs s = Cpp_ir.Map.stmt (children ()) s
-  and children () = Cpp_ir.Map.make ~expr:fe ~stmt:fs ~type_:Fun.id () in
+  and children () = Cpp_ir.Map.make ~expr:fe ~stmt:fs ~type_:unmark_type () in
   let body' = List.map fs body in
   if !hoisted = [] then body
   else
@@ -107,9 +107,16 @@ let rec hoist_body (body : stmt list) : stmt list =
 and unmark (e : expr) : expr =
   match marked e with
   | Some (_, init) -> unmark init
-  | None -> Cpp_ir.Map.expr (Cpp_ir.Map.make ~stmts:hoist_body ~expr:unmark ~stmt:unmark_stmt ~type_:Fun.id ()) e
+  | None -> Cpp_ir.Map.expr (Cpp_ir.Map.make ~stmts:hoist_body ~expr:unmark ~stmt:unmark_stmt ~type_:unmark_type ()) e
 
-and unmark_stmt s = Cpp_ir.Map.stmt (Cpp_ir.Map.make ~expr:unmark ~stmt:unmark_stmt ~type_:Fun.id ()) s
+and unmark_stmt s = Cpp_ir.Map.stmt (Cpp_ir.Map.make ~expr:unmark ~stmt:unmark_stmt ~type_:unmark_type ()) s
+
+(* A type may hold an expression -- a loop's cell is made at
+   [std::decay_t<decltype(e)>] -- and [Cpp_ir.Map] does not enter it.  A
+   [decltype]'s operand is never evaluated, so a constant there is not
+   hoisted but is its initialiser: the marker has no C++ definition, and the
+   initialiser has the type it stood for. *)
+and unmark_type t = Cpp_ir.Types.rewrite (function Type_of e -> Some (Type_of (unmark e)) | _ -> None) t
 
 let decl (d : Cpp_ir.Lowered.Decl.t) =
-  Cpp_ir.Map.decl (Cpp_ir.Map.make ~stmts:hoist_body ~expr:unmark ~stmt:unmark_stmt ~type_:Fun.id ()) d
+  Cpp_ir.Map.decl (Cpp_ir.Map.make ~stmts:hoist_body ~expr:unmark ~stmt:unmark_stmt ~type_:unmark_type ()) d

@@ -579,12 +579,18 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
   | Core.Expr.Construct {arguments = ts; _} as e
     when (not slot.Slot.building_constant) && Core_plan.Elaborate.shared_constant ~walk:(elaborations cx) e
          && not (takes_reuse_token cx e) -> form @@ (
-    let built = (gen_expr_typed cx (Slot.at ~ret ?expected_ty ~slot:{slot with Slot.building_constant = true} ()) env e).expr in
-    match Cpp_passes.Coercions.head built with
+    let built = gen_expr_typed cx (Slot.at ~ret ?expected_ty ~slot:{slot with Slot.building_constant = true} ()) env e in
+    match Cpp_passes.Coercions.head built.expr with
     | Call (_, Type_member (Entity_application (n, _, _), _), _)
       when Base.Table.is_shared_variant n && ts <> [] ->
-      Cpp_ir.Build.call (Runtime (Cpp_ir.Crane_rt.Constant (constant_name e))) [built]
-    | _ -> built )
+      (* The constant is the value it builds, and says so: a pass that
+         reads the type off the node -- a loop allocating a cell for it --
+         finds it here, and does not spell it [decltype] of the marker. *)
+      Call
+        ( {(Cpp_ir.Build.signature ~nargs:1 ()) with yields = built.ty},
+          Runtime (Cpp_ir.Crane_rt.Constant (constant_name e)),
+          [built.expr] )
+    | _ -> built.expr )
   | Core.Expr.Construct {result_type = ty; constructor = r; arguments = ts; _} as construction ->
     form @@ Construction.gen_construction cx slot env ~ty ~r ~ts construction
   | Core.Expr.Match {scrutinee_type = typ;
