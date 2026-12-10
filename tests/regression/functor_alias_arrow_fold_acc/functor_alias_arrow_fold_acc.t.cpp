@@ -4,5 +4,6 @@
 
 int main() {
   assert(FunctorAliasArrowFoldAcc::r == 7u);
+  assert(FunctorAliasArrowFoldAcc::r2 == 7u);
   return 0;
 }

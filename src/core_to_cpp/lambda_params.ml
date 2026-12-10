@@ -431,6 +431,19 @@ let lambda_param_cpp_type cx env ~ns ~tvars ~rank2_carrier ~reified ~n_params ~b
          instantiates the body at [std::any] and fails inside it, where no
          [requires] can catch it. *)
       lent Auto
+    (* A function inside the binder's type -- an element of [list (nat -> st
+       nat)], [st A := nat -> A * nat] -- that the slot groups otherwise,
+       through an alias of an arrow type: as the slot groups it, which is
+       how the value passed is built. *)
+    | None
+      when (match slot_param_cpp_ty with
+            | Some d -> (
+              match Cpp_ir.Types.unqualified d with
+              | Entity_application _ -> Types.regrouped_through_aliases cx env bare_cpp_ty d
+              | _ -> false )
+            | _ -> false) ->
+      Ownership.wrap_param_by_ownership cx ~is_owned:owned
+        (Cpp_ir.Types.regroup_as bare_cpp_ty (Option.get slot_param_cpp_ty))
     | None ->
       (* A function the slot takes at fewer domains than the binder's arrows
          flatten to -- [esc : A -> cont R B], with [cont R B] an alias for a
