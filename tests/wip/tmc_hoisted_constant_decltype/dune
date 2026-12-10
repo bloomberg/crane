@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets tmc_hoisted_constant_decltype.cpp tmc_hoisted_constant_decltype.h)
+ (deps TmcHoistedConstantDecltype.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} tmc_hoisted_constant_decltype.cpp tmc_hoisted_constant_decltype.h)))
+(rule
+ (targets tmc_hoisted_constant_decltype.t.exe)
+ (deps tmc_hoisted_constant_decltype.t.cpp tmc_hoisted_constant_decltype.cpp tmc_hoisted_constant_decltype.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} tmc_hoisted_constant_decltype.t.exe tmc_hoisted_constant_decltype.t.cpp tmc_hoisted_constant_decltype.cpp)))
+(rule
+ (alias runtest)
+ (deps tmc_hoisted_constant_decltype.t.exe)
+ (action (run ./tmc_hoisted_constant_decltype.t.exe)))
+(rule
+ (alias runtest)
+ (deps TmcHoistedConstantDecltype.vo)
+ (action (progn)))
