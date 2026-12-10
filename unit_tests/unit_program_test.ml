@@ -70,16 +70,20 @@ let () =
   check "nothing is generated while planning"
     (raises_anomaly (fun () -> ignore (Cpp_passes.Unit_program.record (entity "a" []))));
   let declares r' = List.exists (Names.GlobRef.UserOrd.equal r') [r "a"; r "owner"] in
-  let check_plan () = Cpp_passes.Unit_program.check_against_plan ~declares in
+  let snapshot () =
+    Cpp_passes.Unit_program.finish ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached []
+  in
+  let check_plan () = Cpp_passes.Unit_program.check_against_plan ~declares (snapshot ()) in
+  let check_ahead () = Cpp_passes.Unit_program.check_against_ahead (snapshot ()) in
   Base.Common.end_planning ();
   ignore (Cpp_passes.Unit_program.record (entity "a" [h]));
   Cpp_passes.Unit_program.record_lifted_ahead [helper_decl];
   check "emitting what the unit declares passes" (not (raises_anomaly check_plan));
   check "the files took something generated ahead of nothing"
-    (raises_anomaly Cpp_passes.Unit_program.check_against_ahead);
+    (raises_anomaly check_ahead);
   Cpp_passes.Unit_program.record_ahead (entity "a" [h]);
   check "the files took what was generated ahead of them"
-    (not (raises_anomaly Cpp_passes.Unit_program.check_against_ahead));
+    (not (raises_anomaly check_ahead));
   ignore (Cpp_passes.Unit_program.record (entity "b" []));
   check "an entity the unit does not declare is refused" (raises_anomaly check_plan);
   Base.State.reset Base.State.Unit;
@@ -98,3 +102,18 @@ let () =
     (not (raises_user_error (fun () -> Cpp_passes.Unit_program.record_lifted_ahead [owned_decl])));
   check "a helper two generations lifted is refused"
     (raises_user_error (fun () -> Cpp_passes.Unit_program.record_lifted_ahead [again]))
+
+let () =
+  let module Program = Cpp_passes.Unit_program in
+  let finish jobs = Program.finish ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached jobs in
+  Base.State.reset Base.State.Unit;
+  let name = Names.Id.of_string "run" in
+  let declaration = {Program.owner = Source (Base.Entity_id.of_ref (r "run")); part = Declaration 0} in
+  Program.record_entry_point {name; struct_ = None; runs_tree = false};
+  let first = finish [Program.job declaration (dfun (r "run") [])] in
+  Base.State.reset Base.State.Unit;
+  let second = finish [] in
+  check "lookup follows the supplied program even after reset"
+    (Option.has_some (Program.find first declaration) && Program.find second declaration = None);
+  check "the entry point belongs to the finished program"
+    (Option.has_some (Program.entry_point first) && Program.entry_point second = None)

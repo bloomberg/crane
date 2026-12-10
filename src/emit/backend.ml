@@ -43,5 +43,5 @@ type 'context t = {
   (* the second argument is a comment to add to the preamble *)
   sig_preamble : Id.t -> string option -> ModPath.t list -> unsafe_needs -> Pp.t;
   (* for an isolated declaration print, an element of the module given *)
-  pp_decl : 'context -> module_:ModPath.t -> Core.Decl.t -> Pp.t;
+  pp_decl : 'context -> Cpp_passes.Unit_program.t -> module_:ModPath.t -> Core.Decl.t -> Pp.t;
 }

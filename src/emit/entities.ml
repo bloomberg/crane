@@ -1051,21 +1051,23 @@ let numbered ?(from = 0) owner ds = List.mapi (fun i _ -> declaration owner (fro
 (** [finished_of ~what id d] is the declaration [id] of the unit's
     program ({!Cpp_passes.Unit_program.find_declaration}), finished from [d]. *)
 let finished_of cx ~what id d =
-  match (get_phase (), Cpp_passes.Unit_program.find_declaration id) with
-  | Plan, _ -> CErrors.anomaly Pp.(str "Crane: " ++ str what ++ str " was finished while planning.")
-  | Emit, Some f ->
+  if get_phase () = Plan then
+    CErrors.anomaly Pp.(str "Crane: " ++ str what ++ str " was finished while planning.");
+  let program = Core_to_cpp.Lowering_state.finished_program cx in
+  match Cpp_passes.Unit_program.find_declaration program id with
+  | Some f ->
     let ahead = match !mode with Generating | Regenerating -> true | Peeking | Rendering -> false in
     if
       (not ahead)
       && Sys.getenv_opt "CRANE_CHECK_IR" <> None
-      && not (Cpp_passes.Unit_program.finishes_as ~check_control:Control_to_cpp.Lower.check_lowered (Core_to_cpp.Lowering_state.unit_context cx) d
+      && not (Cpp_passes.Unit_program.finishes_as ~check_control:Control_to_cpp.Lower.check_lowered (Core_to_cpp.Lowering_state.unit_context cx) program d
            f.finished)
     then
       CErrors.anomaly
         Pp.(str "Crane: " ++ str what
             ++ str " was finished differently ahead of the files and in one of them.");
     f.finished
-  | Emit, None ->
+  | None ->
     CErrors.anomaly
       Pp.(str "Crane: " ++ str what ++ str " was rendered that was not finished ahead of \
                                          the files.")

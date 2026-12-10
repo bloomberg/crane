@@ -235,6 +235,7 @@ type input = {
   (** What analysing and planning the unit decided ({!unit_facts}), set for
      the extent of the unit ({!with_unit_facts}). *)
   unit : unit_facts;
+  finished_program : Cpp_passes.Unit_program.t option;
 }
 
 (** What holds for the scope being lowered: the binders in scope and their
@@ -411,7 +412,8 @@ let create ~pp_cpp_type () =
           method_self_ns = Core.Ref.User.Set.empty;
           generating = None;
           program = no_program_facts;
-          unit = no_unit_facts };
+          unit = no_unit_facts;
+          finished_program = None };
       lexical =
         { current_type_vars = [];
           returned = None;
@@ -621,6 +623,17 @@ let with_generation_plan cx plan f =
       context = Unit_plan.Context.planned_context plan;
       elaborations = Some (Unit_plan.Context.planned_elaborations plan) }
     f
+
+(** Supply the finished declarations for an assembly or regeneration walk. *)
+let with_finished_program cx program f =
+  with_field cx (fun c -> c.input.finished_program)
+    (fun finished_program -> set_input cx (fun i -> {i with finished_program}))
+    (Some program) f
+
+let finished_program cx =
+  match cx.ctx.input.finished_program with
+  | Some program -> program
+  | None -> CErrors.anomaly Pp.(str "Crane: a declaration lookup needs a finished unit program.")
 
 (** Whether the unit uses the projection [r] as a function value, which is
     then written as a standalone function ({!unit_facts}). *)

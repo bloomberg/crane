@@ -834,11 +834,13 @@ together. Inductives outside the classification scan, including functor-body dec
 existing name lookup. [Planned unit API](../src/unit_plan/context.mli) ·
 [Generation entry points](../src/emit/files.mli)
 
-Whole-unit generation now returns the pruned Core structure and finished C++ program together.
+Whole-unit generation returns the pruned Core structure and finished C++ program together.
 File dependency discovery, custom mapping discovery, function-read planning, promoted imports and
-each renderer's initializer-order check read that program explicitly. The installed program still
-serves individual entity lookup and checking how declarations finish when regenerated.
-[Finished program API](../src/cpp_passes/unit_program.mli) · [File generation](../src/emit/files.mli)
+each renderer's initializer-order check read that program explicitly. Individual declaration lookup,
+reverse-order finishing checks, and standalone previews now use the supplied program too. Its entry
+point travels with the declarations. The unit-local accumulators record generations and which entities
+the files take. [Finished program API](../src/cpp_passes/unit_program.mli) ·
+[File generation](../src/emit/files.mli)
 
 ## Checks performed for this review
 

@@ -1745,7 +1745,7 @@ let finishing (aheads : Entities.ahead list) =
 
 (** Record the unit's program ({!Cpp_passes.Unit_program.record_ahead}) and finish
     what was generated ahead, [aheads] in the order generated, all at once
-    ({!Cpp_passes.Unit_program.finish}), installing the program without the
+    ({!Cpp_passes.Unit_program.finish}), then dropping the
     entities [unused] finds in it ({!Unused_types}).  Then demand every
     header the files will need for what they write ({!Cpp_passes.Demands}): the
     finished program's, and those of the module-type concepts and eponymous
@@ -1758,7 +1758,6 @@ let finish_ahead ?(unused = fun _ -> Base.Entity_id.Set.empty) cx u (aheads : En
   Cpp_passes.Unit_program.check_finished program;
   let unused = unused program in
   let program = Cpp_passes.Unit_program.without u (fun e -> Base.Entity_id.Set.mem e unused) program in
-  Cpp_passes.Unit_program.install program;
   List.iter Base.Table.demand_header
     (Cpp_passes.Unit_program.demands program
     @ List.concat_map (Cpp_passes.Demands.of_modtype_concept u) (Entities.generated_concepts ())
@@ -1769,7 +1768,7 @@ let finish_ahead ?(unused = fun _ -> Base.Entity_id.Set.empty) cx u (aheads : En
 let generate_decl_ahead cx plan ~module_ d =
   Core_to_cpp.Lowering_state.with_generation_plan cx plan @@ fun () ->
   let u = Unit_plan.Context.planned_context plan in
-  generating_ahead @@ fun () -> ignore (finish_ahead cx u [Entities.generate_ahead cx ~module_ d])
+  generating_ahead @@ fun () -> snd (finish_ahead cx u [Entities.generate_ahead cx ~module_ d])
 
 (** What the modules of the structure [s] name around their declarations,
     as {!pp_structure_elem} writes them: the concept constraining a functor's
@@ -1951,8 +1950,9 @@ let generate_ahead cx plan ~prunable s =
      generated again in the reverse order and must come out the same, so no
      body can depend on what happened to be generated before it. *)
   if Base.Probe.checking () then (
+    Core_to_cpp.Lowering_state.with_finished_program cx program @@ fun () ->
     Entities.regenerating @@ fun () ->
-    Cpp_passes.Unit_program.refinish ~check_control:Control_to_cpp.Lower.check_lowered u (finishing (List.rev aheads));
+    Cpp_passes.Unit_program.refinish ~check_control:Control_to_cpp.Lower.check_lowered u program (finishing (List.rev aheads));
     ignore @@ walk_as_rendered cx ~reversed:true ~modtype:(Entities.modtype_concept cx)
       ~after_module:(fun ~module_ frame _ ->
         convert_eponymous_record_fields cx ~module_ frame;
@@ -2057,6 +2057,7 @@ let promoted_alias_import files id =
     header writes each struct in ({!walk_as_rendered}), before either file is
     rendered. *)
 let plan_file_layout cx (u : Unit_plan.Context.t) program s =
+  Core_to_cpp.Lowering_state.with_finished_program cx program @@ fun () ->
   let hoists ~wrapper mp sel =
     (wrapper
     || (match mp with MPdot (parent, _) -> is_modfile parent | MPfile _ | MPbound _ -> false)
@@ -2202,7 +2203,8 @@ let plan_file_layout cx (u : Unit_plan.Context.t) program s =
     header, a module's class concepts and the fields and methods of the
     record merged into its struct, which are written with the module, in the
     scope that encloses it. *)
-let plan_ctor_aliases cx s =
+let plan_ctor_aliases cx program s =
+  Core_to_cpp.Lowering_state.with_finished_program cx program @@ fun () ->
   let written_in file =
     let found = ref [] in
     let written at ds = List.iter (fun d -> found := Leaf_plan.ctor_aliases_written at d :: !found) ds in
@@ -3438,6 +3440,7 @@ let check_value_order cx program scheduled =
             implementation), including lifted declarations and deferred
             out-of-line function definitions. *)
 let do_struct_with_decl_tracking cx u program ~is_header f s =
+  Core_to_cpp.Lowering_state.with_finished_program cx program @@ fun () ->
   (* The file is written from its start, threaded through everything the
      driver writes. *)
   let file = if is_header then Base.Common.Intf else Base.Common.Impl in
@@ -3889,7 +3892,8 @@ let cpp_descr =
     (* A declaration printed on its own is written at the start of an
        implementation, where its module is the only one visible. *)
     pp_decl =
-      (fun cx ~module_ d ->
+      (fun cx program ~module_ d ->
+        Core_to_cpp.Lowering_state.with_finished_program cx program @@ fun () ->
         let u = Core_to_cpp.Lowering_state.unit_context cx in
         let ctx =
           { (file_start u (Core_to_cpp.Lowering_state.plans cx) Base.Common.Impl) with

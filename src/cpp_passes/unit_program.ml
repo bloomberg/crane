@@ -126,19 +126,6 @@ and entry_point = {
   runs_tree : bool;
 }
 
-let empty =
-  { entities = [];
-    lifted = [];
-    declarations = [];
-    by_id = Id_map.empty;
-    demands = [];
-    globals = [];
-    promoted = [];
-    entry_point = None;
-    dropped = Id_set.empty;
-    converts = false;
-    lists = Only [] }
-
 let entities t = List.rev t.entities
 let declarations t = t.declarations
 
@@ -181,9 +168,16 @@ let generated_declarations t =
   List.fold_left (fun s h -> Id_set.add (helper_declaration h) s)
     (List.fold_left of_entity Id_set.empty t.entities) t.lifted
 
-(** The unit's program: the generations recorded ahead of the files as the
-    walk records them, then, once installed, what they finished as. *)
-let program : t ref = Base.State.cell Base.State.Unit empty
+type generations = {
+  ahead_entities : entity list;
+  ahead_helpers : helper list;
+  ahead_entry_point : entry_point option;
+}
+
+(** The generations recorded ahead of the files, read once by finishing. *)
+let generated =
+  Base.State.cell Base.State.Unit
+    {ahead_entities = []; ahead_helpers = []; ahead_entry_point = None}
 
 (** The entities the files have taken so far, either file, newest first. *)
 let taken : entity list ref = Base.State.cell Base.State.Unit []
@@ -199,9 +193,9 @@ let record e =
    second declaration of the same helper is a second generation of it, and
    both would be written. *)
 let record_helper_ahead h =
-  let t = !program in
-  match List.find_opt (fun h' -> Base.Generated_entity_id.equal h'.helper_id h.helper_id) t.lifted with
-  | None -> program := { t with lifted = h :: t.lifted }
+  let t = !generated in
+  match List.find_opt (fun h' -> Base.Generated_entity_id.equal h'.helper_id h.helper_id) t.ahead_helpers with
+  | None -> generated := {t with ahead_helpers = h :: t.ahead_helpers}
   | Some h' ->
     if h'.helper_decl != h.helper_decl then
       let id = Base.Generated_entity_id.pp h.helper_id in
@@ -211,7 +205,7 @@ let record_lifted_ahead ds = List.iter (fun d -> Option.iter record_helper_ahead
 
 let record_ahead e =
   List.iter record_helper_ahead e.helpers;
-  program := { !program with entities = e :: !program.entities }
+  generated := {!generated with ahead_entities = e :: !generated.ahead_entities}
 
 (* [compare] rather than [=]: a NaN literal is equal to itself. *)
 let same_source d d' = d == d' || compare d d' = 0
@@ -309,7 +303,11 @@ let finish ~check_control u jobs =
   let lists = if Base.Table.modular () then Every else Only (listed (List.map snd !finished)) in
   let declarations = List.rev_map (fun (id, f) -> {id; finished = settle ~converts ~lists f}) !finished in
   let newest_first f = List.fold_left (fun acc d -> List.rev_append (f d.finished) acc) [] declarations in
-  { !program with
+  let {ahead_entities; ahead_helpers; ahead_entry_point} = !generated in
+  { entities = ahead_entities;
+    lifted = ahead_helpers;
+    entry_point = ahead_entry_point;
+    dropped = Id_set.empty;
     declarations;
     by_id = List.fold_left (fun m d -> Id_map.add d.id d m) Id_map.empty declarations;
     demands = List.sort_uniq compare (newest_first (Demands.of_decl u));
@@ -362,33 +360,31 @@ let check_finished t =
       Base.Probe.violation "unit program" Pp.(str "declarations generated and not finished: " ++ show unfinished)
   end
 
-let install t = program := t
+let record_entry_point e = generated := {!generated with ahead_entry_point = Some e}
 
-let record_entry_point e = program := { !program with entry_point = Some e }
+let entry_point program = program.entry_point
 
-let entry_point () = !program.entry_point
+let finishes_as ~check_control u program d f =
+  compare f (settle ~converts:program.converts ~lists:program.lists (Pipeline.finish ~check_control u d)) = 0
 
-let finishes_as ~check_control u d f =
-  compare f (settle ~converts:!program.converts ~lists:!program.lists (Pipeline.finish ~check_control u d)) = 0
+let find_declaration program id = Id_map.find_opt id program.by_id
 
-let find_declaration id = Id_map.find_opt id !program.by_id
+let find program id = Option.map (fun d -> d.finished) (find_declaration program id)
 
-let find id = Option.map (fun d -> d.finished) (find_declaration id)
-
-let refinish ~check_control u jobs =
+let refinish ~check_control u program jobs =
   List.iter
     (fun (id, d) ->
-      match find id with
-      | Some f when finishes_as ~check_control u d f -> ()
-      | None when Id_set.mem id !program.dropped -> ()
+      match find program id with
+      | Some f when finishes_as ~check_control u program d f -> ()
+      | None when Id_set.mem id program.dropped -> ()
       | Some _ | None ->
         CErrors.anomaly
           Pp.(str "Crane: a declaration was finished differently again in the reverse order.") )
     jobs
 
-let check_against_plan ~declares =
+let check_against_plan ~declares program =
   if Base.Probe.checking () then
-    let emitted = Owner_set.union (owners !program) (entities_owners !taken) in
+    let emitted = Owner_set.union (owners program) (entities_owners !taken) in
     let planned = function
       | Source e -> declares (Base.Entity_id.to_ref e)
       | Generated g -> (
@@ -403,12 +399,12 @@ let check_against_plan ~declares =
           str "Crane: emission generated entities the plan does not account for: "
           ++ prlist_with_sep (fun () -> str ", ") pp_owner (Owner_set.elements unplanned))
 
-let check_against_ahead () =
+let check_against_ahead program =
   if Base.Probe.checking () then
     let declarations es =
       List.fold_left (fun s (e : entity) -> Id_set.union s (Id_set.of_list e.declarations)) Id_set.empty es in
-    let taken_owners = entities_owners !taken and ahead_owners = entities_owners !program.entities in
-    let taken_declarations = declarations !taken and ahead_declarations = declarations !program.entities in
+    let taken_owners = entities_owners !taken and ahead_owners = entities_owners program.entities in
+    let taken_declarations = declarations !taken and ahead_declarations = declarations program.entities in
     if not (Owner_set.equal taken_owners ahead_owners && Id_set.equal taken_declarations ahead_declarations) then
       let show pp elements s = Pp.(prlist_with_sep (fun () -> str ", ") pp (elements s)) in
       let owners = show pp_owner Owner_set.elements and ids = show pp_id Id_set.elements in

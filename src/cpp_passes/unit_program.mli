@@ -14,7 +14,7 @@
     entity names the declarations its generation gives to finish by their
     {!id}.  {!Emit.Files.generate_ahead} then finishes all of them at once
     ({!finish}), each {!Pipeline.finish}ed once under its id, and
-    installs the program ({!install}); nothing else finishes a declaration.
+    returns the finished program by value.
     A file's render finds what it writes by id ({!find}): it takes the
     generation it writes from the walk ahead of the files, and numbers its
     declarations as the walk did.
@@ -150,8 +150,8 @@ val globals : t -> Names.GlobRef.t list
 (** {2 Building the unit's program}
 
     The unit's program is accumulated as the walk ahead of the files
-    generates it, finished, and installed; it is emptied with the other
-    per-unit state. *)
+    generates it. That accumulator is emptied with the other per-unit
+    state. Finishing returns a snapshot as a value. *)
 
 (** [record_ahead e] adds [e], and the helpers lifted out of it, to the
     unit's program as the walk ahead of the files generates it. *)
@@ -191,9 +191,6 @@ val without : Unit_plan.Context.t -> (Base.Entity_id.t -> bool) -> t -> t
     lifted helper's. *)
 val check_finished : t -> unit
 
-(** Make [t] the unit's program, the one {!find} reads. *)
-val install : t -> unit
-
 (** A monadic [main] the unit's [.cpp] ends with an [int main()] wrapper
     around: the function [name] the wrapper calls, a member of the
     struct [struct_] if there is one, and whether what it returns is a
@@ -210,24 +207,24 @@ type entry_point = {
 val record_entry_point : entry_point -> unit
 
 (** The wrapper the unit's generations called for, if any. *)
-val entry_point : unit -> entry_point option
+val entry_point : t -> entry_point option
 
-(** {2 Reading the installed program} *)
+(** {2 Reading the finished program} *)
 
-(** The declaration [id] of the installed program, if it is there. *)
-val find : id -> Cpp_ir.Resolved.Decl.t option
+(** The declaration [id] of the given program, if it is there. *)
+val find : t -> id -> Cpp_ir.Resolved.Decl.t option
 
 (** {!find}, with the declaration's id. *)
-val find_declaration : id -> declaration option
+val find_declaration : t -> id -> declaration option
 
 (** [finishes_as u d f] is whether finishing [d], of the unit [u], again
     gives [f]. *)
 val finishes_as :
-  check_control:Pipeline.control_check -> Unit_plan.Context.t -> Cpp_ir.Lowered.Decl.t -> Cpp_ir.Resolved.Decl.t -> bool
+  check_control:Pipeline.control_check -> Unit_plan.Context.t -> t -> Cpp_ir.Lowered.Decl.t -> Cpp_ir.Resolved.Decl.t -> bool
 
 (** [refinish u jobs] finishes [jobs], of the unit [u], again, in order, and fails unless each
-    comes out as it is in the installed program, under the same {!id}. *)
-val refinish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> job list -> unit
+    comes out as it is in [program], under the same {!id}. *)
+val refinish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> t -> job list -> unit
 
 (** {2 Checking what the files took} *)
 
@@ -240,10 +237,10 @@ val record : entity -> entity
     [declares], and every helper was lifted out of an entity the unit
     declares or generated, or out of none: emission generates what was
     planned, and the helpers its bodies lift. *)
-val check_against_plan : declares:(Names.GlobRef.t -> bool) -> unit
+val check_against_plan : declares:(Names.GlobRef.t -> bool) -> t -> unit
 
 (** When checking ({!Base.Probe.checking}), an anomaly unless the entities the
     two files took, with the helpers they claimed and the declarations they
     name, are exactly those generated ahead of them: the walk ahead
     generates what the renders write, and nothing else. *)
-val check_against_ahead : unit -> unit
+val check_against_ahead : t -> unit

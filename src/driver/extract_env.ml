@@ -1655,7 +1655,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
   Base.Pipeline_trace.event "emit" "plan_file_layout";
   Emit.Files.plan_file_layout cx u program written;
   Base.Pipeline_trace.event "emit" "plan_ctor_aliases";
-  let ctor_aliases = Emit.Files.plan_ctor_aliases cx written in
+  let ctor_aliases = Emit.Files.plan_ctor_aliases cx program written in
   with_plans cx {(Core_to_cpp.Lowering_state.plans cx) with ctor_aliases = Some ctor_aliases} @@ fun () ->
   let generated_checkpoint = checkpoint () in
   let body_impl, body_hstruct =
@@ -1681,8 +1681,8 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
   Base.Common.check_written_files ();
   Base.Table.check_concurrency_decided plan.config;
   check_no_late_decisions ~planned:planned_checkpoint ~generated:generated_checkpoint;
-  Cpp_passes.Unit_program.check_against_plan ~declares:(declares struc);
-  Cpp_passes.Unit_program.check_against_ahead ();
+  Cpp_passes.Unit_program.check_against_plan ~declares:(declares struc) program;
+  Cpp_passes.Unit_program.check_against_ahead program;
   check_against_plan plan;
   check_structure_unchanged planned struc;
   if Base.Pipeline_trace.enabled () then begin
@@ -1753,7 +1753,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
          [_main].  Generate a [main()] wrapper.  In reified mode the wrapper
          calls [_main()->run()] to execute the ITree; in sequential mode (monad
          erased) it just calls [_main()] directly. *)
-      ( match Cpp_passes.Unit_program.entry_point () with
+      ( match Cpp_passes.Unit_program.entry_point program with
       | Some {name = main_name; struct_ = struct_qual; runs_tree = needs_run} ->
         let qualified_name =
           match struct_qual with
@@ -2608,8 +2608,8 @@ let print_one_decl cx loops struc mp decl =
   Core_to_cpp.Lowering_state.with_generation_plan cx generation @@ fun () ->
   end_planning ();
   let ans =
-    Emit.Files.generate_decl_ahead cx generation ~module_:mp decl;
-    d.pp_decl cx ~module_:mp decl
+    let program = Emit.Files.generate_decl_ahead cx generation ~module_:mp decl in
+    d.pp_decl cx program ~module_:mp decl
   in
   (* The one box the printers rely on: inside it every break is a newline,
      which is what turns {!Emit.Print.cut2} into the blank line between two
