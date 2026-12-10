@@ -104,21 +104,24 @@ let prepare_operation_args fx fresh bind discard {splices; in_place; pure} (args
 (* [e] with each argument it must evaluate once named, at every position [e]
    evaluates unconditionally; [bind x a] binds [x] to [a] ahead of [e], in
    evaluation order. *)
-let rec name_args fx fresh bind discard (e : expr) : expr =
+let rec name_args preparations fx fresh bind discard (e : expr) : expr =
   if not (Cpp_ir.Variables.evaluates_operands e) then e
   else
-    let e = Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr:(name_args fx fresh bind discard) ~stmt:Fun.id ~type_:Fun.id ()) e in
+    let e = Cpp_ir.Map.expr (Cpp_ir.Map.make ~expr:(name_args preparations fx fresh bind discard) ~stmt:Fun.id ~type_:Fun.id ()) e in
     match e with
     | Call (sg, f, args) -> (
       match (operation f, repeating_template f) with
       | Some op, _ ->
-        (* Counted in the body as folded at this call. *)
-        let op =
+        let op, prepared =
           match f with
-          | Entity (r, _, _) -> {op with splices = Structured_operation.folded_splices r ~values:args}
-          | _ -> op
+          | Entity (r, _, _) ->
+            let splices, prepared = Structured_operation.prepare_splices r ~values:args in
+            ({op with splices}, prepared)
+          | _ -> (op, None)
         in
-        Call (sg, f, prepare_operation_args fx fresh bind discard op args)
+        let args = prepare_operation_args fx fresh bind discard op args in
+        let preparation = Option.map (Structured_operation.register preparations) prepared in
+        Call ({sg with preparation}, f, args)
       | None, Some t ->
         let named =
           List.mapi
@@ -149,7 +152,7 @@ let scrutinee_first template =
 
 (* Prepare the expression at its current evaluation site. The caller
    places the statements and the expression together, in order. *)
-let prepare_expr fx fresh e =
+let prepare_expr preparations fx fresh e =
   let before = ref [] in
   let bind storage x a =
     let ty : Cpp_ir.Lowered.Type.t =
@@ -158,14 +161,14 @@ let prepare_expr fx fresh e =
     before := (Cpp_ir.Typed.bind x ty a : stmt) :: !before
   in
   let discard a = before := Expression a :: !before in
-  let expression = name_args fx fresh bind discard e in
+  let expression = name_args preparations fx fresh bind discard e in
   {before = List.rev !before; expression}
 
 (* Only the expression this statement evaluates once, as its first act,
    can place prepared bindings directly in front of the statement. *)
-let in_stmt fx fresh (s : stmt) : stmt list =
+let in_stmt preparations fx fresh (s : stmt) : stmt list =
   let place make e =
-    let {before; expression} = prepare_expr fx fresh e in
+    let {before; expression} = prepare_expr preparations fx fresh e in
     before @ [make expression]
   in
   match s with
@@ -186,11 +189,11 @@ let in_stmt fx fresh (s : stmt) : stmt list =
    has branches of two different expression-template types, which do not
    make one conditional.  The lambda returns the variable's own type, not the
    deduced one: a deduced expression template would refer to the locals it
-   has just destroyed.  An initialiser with nothing to bind is left as it
-   is. *)
-let in_init fx fresh (v : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t) : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t =
-  match prepare_expr fx fresh v.init with
-  | {before = []; _} -> v
+   has just destroyed.  An initialiser with nothing to bind needs no
+   lambda. *)
+let in_init preparations fx fresh (v : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t) : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t =
+  match prepare_expr preparations fx fresh v.init with
+  | {before = []; expression} -> {v with init = expression}
   | {before; expression} ->
     {v with init = Cpp_ir.Build.iife (Some v.type_) (before @ [Return (Some expression)])}
 
@@ -230,7 +233,7 @@ let bare_globals d =
 (* Fresh names avoid every name declared or read in a block seen so far,
    each block noted before its statements are rewritten, every global the
    declaration names bare, and C++'s reserved words. *)
-let transform_decl d =
+let transform_decl preparations d =
   let fx = Effects.of_decl d in
   let used = ref (bare_globals d) in
   let note_ids stmts =
@@ -253,13 +256,13 @@ let transform_decl d =
   in
   let rec block stmts =
     note_ids stmts;
-    List.concat_map (fun s -> in_stmt fx fresh (stmt s)) stmts
+    List.concat_map (fun s -> in_stmt preparations fx fresh (stmt s)) stmts
   and stmt s = Cpp_ir.Map.stmt (children ()) s
   and expr e = Cpp_ir.Map.expr (children ()) e
   and children () = Cpp_ir.Map.make ~stmts:block ~expr ~stmt ~type_:Fun.id () in
   let rec inits (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
     match d with
-    | Variable v -> Variable (in_init fx fresh v)
+    | Variable v -> Variable (in_init preparations fx fresh v)
     | Template (ps, c, d) -> Template (ps, c, inits d)
     | Namespace (x, ds) -> Namespace (x, List.map inits ds)
     | d -> d

@@ -74,7 +74,9 @@ and custom (c : l Foreign.custom) : r Foreign.custom = {inline = c.inline; custo
 
 (** [signature s] is a call's signature at the resolved phase. *)
 and signature (s : l Call.signature) : r Call.signature =
+  if Option.has_some s.preparation then owed "prepared operation call";
   { yields = value_type s.yields;
+    preparation = None;
     params = (match s.params with Types ts -> Types (list type_ ts) | Unknown -> Unknown);
     constructs = s.constructs;
     occurrence = s.occurrence }

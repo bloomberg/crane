@@ -14,6 +14,7 @@ let signature ?yields ?params ~nargs () : 'p Call.signature =
   { yields = (match yields with Some t -> Value_type.Typed t | None -> Value_type.Deduced Unannotated);
     params = (match params with Some ts when List.length ts = nargs -> Types ts | _ -> Unknown);
     constructs = None;
+    preparation = None;
     occurrence = None }
 
 (** [call ?yields ?params fn args] is a call of [fn] on [args], in source

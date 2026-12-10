@@ -159,7 +159,7 @@ val supply_template_args : settled -> settled
     declaration boxes nothing.  A mapping's block bound to a variable becomes
     the declaration of the variable, and each custom match is instantiated on
     its instantiated scrutinee. *)
-val instantiate_foreign : settled -> settled
+val instantiate_foreign : Structured_operation.preparations -> settled -> settled
 
 (** [bind_scrutinees_in_place decl]: a value bound to a variable only to be
     taken apart by the structured binding that follows is taken apart where

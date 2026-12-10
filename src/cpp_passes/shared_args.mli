@@ -50,4 +50,4 @@
     body is visited before anything nested in it, and a parameter its body
     does not read is written unnamed, so nothing in scope at the binding
     shares its name. *)
-val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
+val transform_decl : Structured_operation.preparations -> Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

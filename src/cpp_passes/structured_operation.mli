@@ -6,11 +6,11 @@
     applications are instantiated ({!Erasure.instantiate_foreign}): the body
     as CppIR, each [Arg] the call's argument at its position, already
     evaluated once where the body names it more than once
-    ({!Shared_args}, which reads {!Base.Mapping_operation.splices}).
+    ({!Shared_args}).
 
-    Conversions are folded again at the use ({!Base.Mapping_term.fold}),
-    where an argument the call supplies as an integer literal is known: R1
-    makes a conversion of it a literal of the target type.
+    Folding at a call uses the integer literals the call supplies
+    ({!Base.Mapping_term.fold}). For prepared operations, expansion uses
+    the folded body that determined the splice counts.
 
     The lowered body is wrapped in {!Cpp_ir.Expr.Mapped_operation}, which
     names the operation, so that its headers are included. *)
@@ -26,11 +26,30 @@ val literal_value : expr -> Z.t option
     call is lowered from. *)
 val structured : Names.GlobRef.t -> bool
 
-(** How many times the body of the operation mapping [r] names each
-    argument at a call to [values], once folded there
-    ({!Base.Mapping_term.fold}): a literal argument may decide a
-    conditional, as [y] of [y != 0 ? x % y : x]. *)
-val folded_splices : Names.GlobRef.t -> values:expr list -> int -> int
+type prepared
+
+
+(** The folded bodies associated with lowered call keys in one declaration. *)
+type preparations
+
+val create_preparations : unit -> preparations
+
+(** Count splices in the folded body. Return that body for eligible
+    structured conditionals so expansion can consume the same decision. *)
+val prepare_splices : Names.GlobRef.t -> values:expr list -> (int -> int) * prepared option
+
+val register : preparations -> prepared -> Cpp_ir.Lowered.phase Cpp_ir.Grammar.Call.preparation
+
+val lookup :
+  preparations -> Names.GlobRef.t -> Cpp_ir.Lowered.phase Cpp_ir.Grammar.Call.preparation -> prepared
+
+val lower_prepared :
+  prepared ->
+  instantiate:(expr -> expr) ->
+  types:ty list ->
+  yields:ty option ->
+  values:expr list ->
+  expr
 
 (** The typed-mapped head of [t] and its type arguments, through [const]
     and a namespace; [None] where [t] is not a typed-mapped type. *)

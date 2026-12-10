@@ -593,7 +593,7 @@ let self_call_rewriter ?(passing = true) (selves : local_fix_self list) :
       (List.find_opt (fun s -> Id.equal id s.fix_id) selves)
   in
   let call occurrence f args : Cpp_ir.Lowered.Expr.t =
-    Call ({yields = Deduced Unannotated; params = Unknown; constructs = None; occurrence}, f, args)
+    Call ({yields = Deduced Unannotated; params = Unknown; constructs = None; preparation = None; occurrence}, f, args)
   in
   (* The self id this application spine calls, the fixpoint it calls, the
      Core call the spine is made of, which its innermost call records, and

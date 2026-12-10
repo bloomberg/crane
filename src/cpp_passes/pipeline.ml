@@ -94,7 +94,8 @@ let immortal_globals = Base.Pipeline_trace.pass "immortal_globals" Erasure.immor
     computed ({!Erasure.bind_scrutinees_in_place}). *)
 let scrutinee_bindings = Base.Pipeline_trace.pass "scrutinee_bindings" Erasure.bind_scrutinees_in_place
 
-let foreign = Base.Pipeline_trace.pass "foreign" Erasure.instantiate_foreign
+let foreign_name = "foreign"
+let foreign preparations = Base.Pipeline_trace.pass foreign_name (Erasure.instantiate_foreign preparations)
 
 (** A local's address dereferenced, written once the mappings' texts are,
     is the local itself ({!Erasure.drop_local_derefs}). *)
@@ -197,7 +198,7 @@ type control_check = unit:Unit_plan.Context.t -> Cpp_ir.Lowered.Decl.t -> unit
 
 (** Every pass before the {!Erasure} seam, in the order they run, over a
     declaration of the unit [u]. *)
-let lowered_passes ~check_control u : Cpp_ir.Lowered.Decl.t Base.Pipeline_trace.pass list =
+let lowered_passes ~check_control preparations u : Cpp_ir.Lowered.Decl.t Base.Pipeline_trace.pass list =
   [ (* Control is lowered as it is generated, from its ControlIR
        ({!Control_to_cpp.Lower}): nothing is left here to lower.  Under
        [CRANE_CHECK_IR] what is emitted must be what control lowering
@@ -226,7 +227,7 @@ let lowered_passes ~check_control u : Cpp_ir.Lowered.Decl.t Base.Pipeline_trace.
     (* An argument a mapping would splice, and so evaluate, more than once is
        named once -- after the temporaries went back, so that none of them is
        put back into the text that repeats it. *)
-    on_decl "shared_args" Shared_args.transform_decl;
+    on_decl "shared_args" (Shared_args.transform_decl preparations);
     (* An argument its callee writes or replaces in place binds a mutable
        lvalue: one that is not a variable the caller may write is
        materialised for the call. *)
@@ -306,14 +307,15 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     parameters are named, a member definition names the members of its own
     struct bare.  [u] is
     the unit the declaration is of. *)
-let instantiation_passes u =
-  [scrutinee_bindings; foreign; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; list_literals; depth; loop_shape; trailing_returns; common_suffixes; branch_order; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
+let instantiation_passes preparations u =
+  [scrutinee_bindings; foreign preparations; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; list_literals; depth; loop_shape; trailing_returns; common_suffixes; branch_order; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
 
 let pass_names =
-  Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached)
+  let preparations = Structured_operation.create_preparations () in
+  Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) preparations Unit_plan.Context.detached)
   @ [seam]
   @ Base.Pipeline_trace.names (settled_passes Unit_plan.Context.detached)
-  @ Base.Pipeline_trace.names (instantiation_passes Unit_plan.Context.detached)
+  @ Base.Pipeline_trace.names (instantiation_passes preparations Unit_plan.Context.detached)
 
 (** {2 What the printer is not owed}
 
@@ -357,7 +359,7 @@ let describe : obligation -> string = function
   | Unlowered_conditional -> "a choice written as an invoked lambda, owed by " ^ conditionals.name
   | Move_under_access -> "a member read of a moved object, owed by " ^ access_moves.name
   | Undecided_constexpr -> "an undecided constexpr eligibility, owed by " ^ constexpr.name
-  | Uninstantiated_mapping -> "an uninstantiated mapping, owed by " ^ foreign.name
+  | Uninstantiated_mapping -> "an uninstantiated mapping, owed by " ^ foreign_name
   | Unlowered_qualifier -> "a type qualifier in value position, owed by " ^ qualifiers.name
   | Unslotted_pointer -> "a pointer's unchosen slot, owed by " ^ (pointer_slots Unit_plan.Context.detached).name
   | Unnamed_scrutinee -> "a match's unnamed scrutinee, owed by " ^ scrutinees.name
@@ -398,7 +400,7 @@ let owes u (decl : Erasure.settled) (o : obligation) =
   | Unlowered_conditional -> rewrites conditionals
   | Move_under_access -> rewrites access_moves
   | Undecided_constexpr -> rewrites constexpr
-  | Uninstantiated_mapping -> rewrites foreign
+  | Uninstantiated_mapping -> rewrites (foreign (Structured_operation.create_preparations ()))
   | Unlowered_qualifier -> rewrites qualifiers
   | Unslotted_pointer -> rewrites (pointer_slots u)
   | Unnamed_scrutinee -> rewrites scrutinees
@@ -508,7 +510,8 @@ let finish ~check_control u decl =
     Ownership_ir.Move_check.check_modes decl;
     check_deduced_bindings decl
   end;
-  let decl = run Fun.id (lowered_passes ~check_control u) decl in
+  let preparations = Structured_operation.create_preparations () in
+  let decl = run Fun.id (lowered_passes ~check_control preparations u) decl in
   if checking then check_deduced_bindings decl;
   let settled = Erasure.materialise decl in
   let inj (d : Erasure.settled) = (d :> Cpp_ir.Lowered.Decl.t) in
@@ -516,7 +519,7 @@ let finish ~check_control u decl =
   let decl = run inj (settled_passes u) settled in
   let early, late = List.partition checked_before_instantiation obligations in
   if checking then check_settled u early decl;
-  let decl = run inj (instantiation_passes u) decl in
+  let decl = run inj (instantiation_passes preparations u) decl in
   if checking then begin
     Erasure.check_boxed_callable_reads (inj decl);
     Borrow_projection.check_decl (inj decl);

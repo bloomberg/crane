@@ -193,7 +193,7 @@ let same_type (t : ty) = t
 
 (** A call of [f] on [args], with nothing known of its signature. *)
 let call (f : expr) (args : expr list) : expr =
-  Call ({yields = Deduced Unannotated; params = Unknown; constructs = None; occurrence = None}, f, args)
+  Call ({yields = Deduced Unannotated; params = Unknown; constructs = None; preparation = None; occurrence = None}, f, args)
 
 let lambda_needs_capture = Cpp_ir.Variables.lambda_needs_capture
 
@@ -703,7 +703,7 @@ let is_templated : phase Cpp_ir.Foreign.custom option -> bool = function
   | Some {inline = Some {form = Templated; _}; _} -> true
   | _ -> false
 
-let rec instantiated_type ~boxing (t : ty) : ty =
+let rec instantiated_type preparations ~boxing (t : ty) : ty =
   Types.rewrite
     (fun (t : ty) ->
       match t with
@@ -711,7 +711,7 @@ let rec instantiated_type ~boxing (t : ty) : ty =
          skipped module's) is the identity on what it is applied to: its
          argument is the whole of what there is to write. *)
       | Apply (Entity_application (r, _, _), [arg]) when Base.Type_util.ref_has_no_cpp_name r ->
-        Some (instantiated_type ~boxing arg)
+        Some (instantiated_type preparations ~boxing arg)
       (* A typed-mapped type constructor ([itree E] as a monad's carrier)
          is its type at the carrier's sentinel in each missing argument,
          which a synthesised template abstracts ({!Emit.Leaf_plan}). *)
@@ -721,7 +721,7 @@ let rec instantiated_type ~boxing (t : ty) : ty =
          ({!Emit.Leaf_plan.ctor_alias_at}). *)
       | Type_constructor (Entity_application (r, (_ :: _ as tys), _)) when Base.Mapping_plan.is_type_head r ->
         let plan = Base.Mapping_plan.find r in
-        let tys = List.map (instantiated_type ~boxing) tys in
+        let tys = List.map (instantiated_type preparations ~boxing) tys in
         let tys = tys @ List.init (max 0 (plan.type_arity - List.length tys)) (fun _ : ty -> Any) in
         let last = List.length tys - 1 in
         let tys = List.mapi (fun i (t : ty) : ty -> if i = last then Carrier_parameter else t) tys in
@@ -734,11 +734,11 @@ let rec instantiated_type ~boxing (t : ty) : ty =
         (* An element recursing through the container is boxed, as the
            element hole of a constructor's text is ({!boxed_by}). *)
         let boxed i = boxing && recurses_boxed (Option.default (Any : ty) (List.nth_opt tys i)) in
-        Some (Base.Mapping_plan.cpp_type ~boxed plan (List.map (instantiated_type ~boxing) tys))
+        Some (Base.Mapping_plan.cpp_type ~boxed plan (List.map (instantiated_type preparations ~boxing) tys))
       (* Written through the inductive's own head. *)
       | In_namespace ((GlobRef.IndRef _ as r), Entity_application (r', tys, args)) when Base.Common.globref_equal r r' ->
-        let args = List.map (instantiated_expr ~boxing) args in
-        Some (In_namespace (r, Entity_application (r', List.map (instantiated_type ~boxing) tys, args)))
+        let args = List.map (instantiated_expr preparations ~boxing) args in
+        Some (In_namespace (r, Entity_application (r', List.map (instantiated_type preparations ~boxing) tys, args)))
       | Entity_application (r, tys, args) -> (
         match Base.Table.inline_custom_text r with
         (* An empty text is a global removed from the output, written as
@@ -746,40 +746,40 @@ let rec instantiated_type ~boxing (t : ty) : ty =
         | Some s when s <> "" ->
           let tokens =
             Cpp_ir.Foreign_template.term_template (Cpp_ir.Foreign_template.custom_template_with_args s (List.length tys)) in
-          Some (Foreign (instantiated_foreign ~boxing r tokens tys args None))
+          Some (Foreign (instantiated_foreign preparations ~boxing r tokens tys args None))
         | Some _ | None ->
-          let args = List.map (instantiated_expr ~boxing) args in
-          Some (Entity_application (r, List.map (instantiated_type ~boxing) tys, args)) )
-      | Type_of e -> Some (Type_of (instantiated_expr ~boxing e))
+          let args = List.map (instantiated_expr preparations ~boxing) args in
+          Some (Entity_application (r, List.map (instantiated_type preparations ~boxing) tys, args)) )
+      | Type_of e -> Some (Type_of (instantiated_expr preparations ~boxing e))
       | _ -> None )
     t
 
 (* Each element hole is decided on the argument the use supplies, before
    that argument is itself instantiated. *)
-and instantiated_foreign ~boxing r tokens tys values yields : phase Cpp_ir.Foreign.t =
+and instantiated_foreign preparations ~boxing r tokens tys values yields : phase Cpp_ir.Foreign.t =
   let element i = Option.map wrapper_pieces (boxed_by ~boxing r tys i) in
   let pieces = foreign_pieces ~element tokens in
-  let yields = Option.map (instantiated_type ~boxing) yields in
-  let values = List.map (instantiated_expr ~boxing) values in
-  let types = List.map (instantiated_type ~boxing) tys in
+  let yields = Option.map (instantiated_type preparations ~boxing) yields in
+  let values = List.map (instantiated_expr preparations ~boxing) values in
+  let types = List.map (instantiated_type preparations ~boxing) tys in
   {custom = r; types; values; yields; pieces}
 
 (* A [%result] block's statements, each element hole decided on the
    argument the use supplies. *)
-and instantiated_block ~boxing r text tys values yields : phase Cpp_ir.Foreign.t =
+and instantiated_block preparations ~boxing r text tys values yields : phase Cpp_ir.Foreign.t =
   let element i = Option.map wrapper_pieces (boxed_by ~boxing r tys i) in
   let pieces =
     List.concat_map
       (fun stmt -> foreign_pieces ~element stmt @ [Cpp_ir.Foreign.Statement_end])
       (Cpp_ir.Foreign_template.block_statements text)
   in
-  let yields = Option.map (instantiated_type ~boxing) yields in
-  let values = List.map (instantiated_expr ~boxing) values in
-  let types = List.map (instantiated_type ~boxing) tys in
+  let yields = Option.map (instantiated_type preparations ~boxing) yields in
+  let values = List.map (instantiated_expr preparations ~boxing) values in
+  let types = List.map (instantiated_type preparations ~boxing) tys in
   {custom = r; types; values; yields; pieces}
 
 (* A text with no hole, applied to the type arguments [tys]: [text<t0, t1>]. *)
-and bare_callee ~boxing r text tys : phase Cpp_ir.Foreign.t =
+and bare_callee preparations ~boxing r text tys : phase Cpp_ir.Foreign.t =
   let applied : Cpp_ir.Foreign.piece list =
     match tys with
     | [] -> []
@@ -789,9 +789,9 @@ and bare_callee ~boxing r text tys : phase Cpp_ir.Foreign.t =
       @ [Cpp_ir.Foreign.Text ">"]
   in
   let pieces = Cpp_ir.Foreign.Text text :: applied in
-  {custom = r; types = List.map (instantiated_type ~boxing) tys; values = []; yields = None; pieces}
+  {custom = r; types = List.map (instantiated_type preparations ~boxing) tys; values = []; yields = None; pieces}
 
-and instantiated_expr ~boxing (e : expr) : expr =
+and instantiated_expr preparations ~boxing (e : expr) : expr =
   match e with
   (* An operation with a structured body is lowered from it, given exactly
      its arguments. *)
@@ -800,24 +800,32 @@ and instantiated_expr ~boxing (e : expr) : expr =
          && Base.Table.inline_custom_arity n = Some (List.length args)
          && Structured_operation.structured n ->
     let result = match res.yields with Typed t -> Some t | _ -> None in
-    let yields = Option.map (instantiated_type ~boxing) result in
-    let values = List.map (instantiated_expr ~boxing) args in
-    Structured_operation.lower n ~instantiate:(instantiated_expr ~boxing) ~types:(List.map (instantiated_type ~boxing) tys) ~result ~yields ~values
+    let yields = Option.map (instantiated_type preparations ~boxing) result in
+    let values = List.map (instantiated_expr preparations ~boxing) args in
+    let instantiate = instantiated_expr preparations ~boxing in
+    let types = List.map (instantiated_type preparations ~boxing) tys in
+    (match res.preparation with
+    | Some key ->
+      let prepared = Structured_operation.lookup preparations n key in
+      Structured_operation.lower_prepared prepared ~instantiate ~types ~yields ~values
+    | None -> Structured_operation.lower n ~instantiate ~types ~result ~yields ~values)
+  | Call ({preparation = Some _; _}, _, _) ->
+    CErrors.anomaly Pp.(str "a prepared structured operation lost its callee or arity")
   | Entity (n, tys, Some {inline = Some _; custom_yields})
     when Base.Table.is_mapped_operation n
          && Base.Table.inline_custom_arity n = Some 0
          && Structured_operation.structured n ->
-    let yields = Option.map (instantiated_type ~boxing) custom_yields in
+    let yields = Option.map (instantiated_type preparations ~boxing) custom_yields in
     (* Named with no argument, an operation is the value of its result
        type, whatever arrows its Core type had. *)
     let result = Option.map (function (Function (_, t) : ty) -> t | t -> t) custom_yields in
-    Structured_operation.lower n ~instantiate:(instantiated_expr ~boxing) ~types:(List.map (instantiated_type ~boxing) tys) ~result ~yields ~values:[]
+    Structured_operation.lower n ~instantiate:(instantiated_expr preparations ~boxing) ~types:(List.map (instantiated_type preparations ~boxing) tys) ~result ~yields ~values:[]
   (* The successor on an integer type is [n + 1]
      ({!Base.Mapping_plan.successor}), an operator the passes after this one
      read. *)
   | Call (_, Entity ((GlobRef.ConstructRef k as n), _, Some {inline = Some _; _}), [arg])
     when Base.Mapping_plan.successor k <> None ->
-    Mapped_operation (n, Binary (Add, instantiated_expr ~boxing arg, Literal (Int 1)))
+    Mapped_operation (n, Binary (Add, instantiated_expr preparations ~boxing arg, Literal (Int 1)))
   | Call (res, Entity (n, tys, Some {inline = Some ({form = Templated; _} as tmpl); _}), args) ->
     let tokens = Cpp_ir.Foreign_template.term_template tmpl.text in
     (* An argument past the last one the text names is not its own: the
@@ -827,37 +835,37 @@ and instantiated_expr ~boxing (e : expr) : expr =
       else List.fold_left (fun n -> function Cpp_ir.Foreign_template.Arg i -> max n (i + 1) | _ -> n) 0 tokens
     in
     let yields = match res.yields with Typed t -> Some t | _ -> None in
-    Foreign (Call, instantiated_foreign ~boxing n tokens tys (CList.firstn (min named (List.length args)) args) yields)
+    Foreign (Call, instantiated_foreign preparations ~boxing n tokens tys (CList.firstn (min named (List.length args)) args) yields)
   | Entity (x, tys, Some {inline = Some {form = Block; text; _}; custom_yields}) ->
-    value_block (instantiated_block ~boxing x text tys [] custom_yields)
+    value_block (instantiated_block preparations ~boxing x text tys [] custom_yields)
   (* Every argument of a block's call is its own, spliced or not. *)
   | Call (res, Entity (n, tys, Some {inline = Some {form = Block; text; _}; _}), args) ->
     let yields = match res.yields with Typed t -> Some t | _ -> None in
-    value_block (instantiated_block ~boxing n text tys args yields)
+    value_block (instantiated_block preparations ~boxing n text tys args yields)
   (* A text that places nothing is a callee: the call stays a call, of the
      text applied to the type arguments, and its arguments are written as a
      call's, not spliced. *)
   | Call (res, Entity (n, tys, Some {inline = Some {form = Bare_callee; text; _}; _}), args) ->
-    Map.expr (instantiating ~boxing) (Call (res, Foreign (Constant, bare_callee ~boxing n text tys), args))
+    Map.expr (instantiating preparations ~boxing) (Call (res, Foreign (Constant, bare_callee preparations ~boxing n text tys), args))
   | Entity (x, tys, (Some {inline = Some tmpl; _} as ci)) when is_templated ci ->
-    Foreign (Constant, instantiated_foreign ~boxing x (Cpp_ir.Foreign_template.type_template tmpl.text) tys [] None)
+    Foreign (Constant, instantiated_foreign preparations ~boxing x (Cpp_ir.Foreign_template.type_template tmpl.text) tys [] None)
   (* Not applied, a callee is its text as it stands. *)
   | Entity (x, _, Some {inline = Some {form = Bare_callee; text; _}; _}) ->
-    Foreign (Constant, bare_callee ~boxing x text [])
+    Foreign (Constant, bare_callee preparations ~boxing x text [])
   (* Spelled as a value, a mapped qualifier is its text as written, given
      no arguments it does not place itself. *)
   | Type_member (Entity_application (r, tys, []), id) when Base.Table.inline_template r <> None -> (
     match Base.Table.inline_template r with
     | Some {form = Templated; text; _} ->
-      Type_member (Foreign (instantiated_foreign ~boxing r (Cpp_ir.Foreign_template.type_template text) tys [] None), id)
-    | Some {form = Bare_callee; text; _} -> Type_member (Foreign (bare_callee ~boxing r text []), id)
-    | Some {form = Block; _} | None -> Type_member (Entity_application (r, List.map (instantiated_type ~boxing) tys, []), id) )
+      Type_member (Foreign (instantiated_foreign preparations ~boxing r (Cpp_ir.Foreign_template.type_template text) tys [] None), id)
+    | Some {form = Bare_callee; text; _} -> Type_member (Foreign (bare_callee preparations ~boxing r text []), id)
+    | Some {form = Block; _} | None -> Type_member (Entity_application (r, List.map (instantiated_type preparations ~boxing) tys, []), id) )
   (* For a callee generic over the element, whose declaration never boxes
      it. *)
   | Container_cast (t, e', suppress) ->
-    let e' = instantiated_expr ~boxing e' in
-    Container_cast (instantiated_type ~boxing:(boxing && not suppress) t, e', suppress)
-  | e -> Map.expr (instantiating ~boxing) e
+    let e' = instantiated_expr preparations ~boxing e' in
+    Container_cast (instantiated_type preparations ~boxing:(boxing && not suppress) t, e', suppress)
+  | e -> Map.expr (instantiating preparations ~boxing) e
 
 (* A block used as a value runs where it is written: the lambda it is
    written as captures by reference the locals its arguments read, which
@@ -866,17 +874,17 @@ and value_block (fr : phase Cpp_ir.Foreign.t) : expr =
   let reads_locals = fst (lambda_needs_capture [] (List.map (fun a : stmt -> Expression a) fr.values)) in
   Foreign (Block_value (if reads_locals then By_reference else Nothing), fr)
 
-and instantiated_stmt ~boxing (s : stmt) : stmt =
+and instantiated_stmt preparations ~boxing (s : stmt) : stmt =
   match s with
   (* The variable the block assigns is declared in front of it. *)
   | Foreign_block b ->
     let value : expr =
-      Foreign (Statements, instantiated_block ~boxing b.custom b.template b.type_args b.values (Some b.result_type)) in
-    Cpp_ir.Typed.bind ?binder:(b.binder) (b.result) (instantiated_type ~boxing b.result_type) (value)
-  | s -> Map.stmt (instantiating ~boxing) s
+      Foreign (Statements, instantiated_block preparations ~boxing b.custom b.template b.type_args b.values (Some b.result_type)) in
+    Cpp_ir.Typed.bind ?binder:(b.binder) (b.result) (instantiated_type preparations ~boxing b.result_type) (value)
+  | s -> Map.stmt (instantiating preparations ~boxing) s
 
-and instantiating ~boxing =
-  rewriter ~expr:(instantiated_expr ~boxing) ~stmt:(instantiated_stmt ~boxing) ~type_:(instantiated_type ~boxing) ()
+and instantiating preparations ~boxing =
+  rewriter ~expr:(instantiated_expr preparations ~boxing) ~stmt:(instantiated_stmt preparations ~boxing) ~type_:(instantiated_type preparations ~boxing) ()
 
 (* A match's pieces with the scrutinee [scrut] parenthesised where it is
    written with a leading prefix pointer operator and a postfix operator
@@ -983,12 +991,12 @@ let conditional_match (m : phase Custom_match.t) : stmt list option =
    that is written.  Its children are instantiated first, the scrutinee
    included: a scrutinee computed by a local function or an invoked lambda
    holds custom matches of its own. *)
-let instantiate_foreign (d : settled) : settled =
+let instantiate_foreign preparations (d : settled) : settled =
   let boxing = true in
   let rec fss (ss : stmt list) : stmt list =
     List.concat_map
       (fun s ->
-        match Map.stmt (rw ()) (instantiated_stmt ~boxing s) with
+        match Map.stmt (rw ()) (instantiated_stmt preparations ~boxing s) with
         | Custom_match m -> (
           match conditional_match m with
           | Some ss -> ss
@@ -998,7 +1006,7 @@ let instantiate_foreign (d : settled) : settled =
   and fe e = Map.expr (rw ()) e
   and fs s = match fss [s] with [s] -> s | ss -> Block ss
   and rw () = rewriter ~stmts:fss ~expr:fe ~stmt:fs ~type_:same_type () in
-  Map.decl (rw ()) (Map.decl (instantiating ~boxing) d)
+  Map.decl (rw ()) (Map.decl (instantiating preparations ~boxing) d)
 
 (** A value bound to a variable only to be taken apart by the structured
     binding that follows -- [std::pair<A, B> x_ = a[i]; const auto &[p, k] =
@@ -1205,7 +1213,9 @@ let pointer_slots u () =
 
 let lower_pointer_slots u (d : settled) : settled = Map.decl (pointer_slots u () ()) d
 
-let instantiate_type u t = (pointer_slots u () ()).type_ (instantiated_type ~boxing:true t)
+let instantiate_type u t =
+  let preparations = Structured_operation.create_preparations () in
+  (pointer_slots u () ()).type_ (instantiated_type preparations ~boxing:true t)
 
 (** {2 Unused bindings} *)
 
@@ -1669,7 +1679,7 @@ let rec decide_captures (d : settled) : settled =
         | _ -> fe thunk
       in
       Call
-        ( {yields = Typed ty; params = Unknown; constructs = None; occurrence = None},
+        ( {yields = Typed ty; params = Unknown; constructs = None; preparation = None; occurrence = None},
           qualified ty (Id.of_string "lazy_"),
           [thunk] )
     | _ -> (

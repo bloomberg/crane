@@ -40,30 +40,59 @@ let rec plan_of_type t =
     | _ -> Some plan )
   | None -> None
 
-let folded_splices r ~(values : expr list) =
-  let op = Base.Mapping_operation.find r in
-  match op.body with
-  | Text _ -> Base.Mapping_operation.splices op
-  | Structured body ->
-    let values = Array.of_list values in
-    let arg_type i = Option.bind (List.nth_opt op.arguments i) (fun (a : Base.Mapping_operation.argument) -> a.integer) in
-    let arg_literal i = if i < Array.length values then literal_value values.(i) else None in
-    let fail d =
-      CErrors.user_err Pp.(str "Crane: the operation mapping of" ++ spc () ++ Printer.pr_global r ++ str ":" ++ spc () ++ d)
-    in
-    T.splices (T.fold ~fail ~arg_type ~arg_literal body)
+let argument_type (op : Base.Mapping_operation.t) i =
+  Option.bind (List.nth_opt op.arguments i) (fun a -> a.integer)
 
-let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(result : ty option) ~(yields : ty option)
-    ~(values : expr list) : expr =
-  let op = Base.Mapping_operation.find r in
+let fold r op values =
   let values = Array.of_list values in
-  let arg_type i = Option.bind (List.nth_opt op.arguments i) (fun (a : Base.Mapping_operation.argument) -> a.integer) in
   let arg_literal i = if i < Array.length values then literal_value values.(i) else None in
   let fail d =
     CErrors.user_err Pp.(str "Crane: the operation mapping of" ++ spc () ++ Printer.pr_global r ++ str ":" ++ spc () ++ d)
   in
-  let fold = T.fold ~fail ~arg_type ~arg_literal in
-  let body = fold body in
+  T.fold ~fail ~arg_type:(argument_type op) ~arg_literal
+
+type prepared = {callee : GlobRef.t; body : T.t}
+type preparations = (int, prepared) Hashtbl.t
+
+let create_preparations () = Hashtbl.create 8
+
+(* The initial family is integer conditionals over read-only value operands.
+   It does not require view conversion or in-place preparation. *)
+let prepare_splices r ~(values : expr list) =
+  let op = Base.Mapping_operation.find r in
+  match op.body with
+  | Text _ -> (Base.Mapping_operation.splices op, None)
+  | Structured body ->
+    let folded = fold r op values body in
+    let prepared =
+      match body with
+      | Cond (Binop (Not_equal, Arg _, Lit _), Binop ((Divide | Modulo), Arg _, Arg _), (Arg _ | Lit _))
+        when op.purity = Pure && op.result_view = None
+                    && Base.Table.inline_custom_arity r = Some (List.length values)
+                    && List.for_all
+                         (fun (a : Base.Mapping_operation.argument) ->
+                           (a.use = Read || a.use = Read_canonical) && a.view = None && Option.has_some a.integer)
+                         op.arguments ->
+        Some {callee = r; body = folded}
+      | _ -> None
+    in
+    (T.splices folded, prepared)
+
+let register preparations prepared : Cpp_ir.Lowered.phase Cpp_ir.Grammar.Call.preparation =
+  let id = Hashtbl.length preparations in
+  Hashtbl.add preparations id prepared;
+  Prepared_operation id
+
+let lookup preparations r (Cpp_ir.Grammar.Call.Prepared_operation id : Cpp_ir.Lowered.phase Cpp_ir.Grammar.Call.preparation) =
+  match Hashtbl.find_opt preparations id with
+  | Some p when GlobRef.CanOrd.equal r p.callee -> p
+  | _ -> CErrors.anomaly Pp.(str "missing prepared structured operation: " ++ GlobRef.print r)
+
+let lower_folded r body ~construction ~(instantiate : expr -> expr) ~(types : ty list)
+    ~(yields : ty option) ~(values : expr list) : expr =
+  let op = Base.Mapping_operation.find r in
+  let values = Array.of_list values in
+  let arg_type = argument_type op in
   let rec cpp_type : T.ty -> ty = function
     | Result -> (
       match yields with
@@ -123,12 +152,25 @@ let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(result 
     | Build (t, args) -> Converting_construct (cpp_type t, List.map go args)
     | Enum_value (t, x) -> Type_member (cpp_type t, Id.of_string_soft x)
     | Verbatim s -> Foreign_text s
-    | Construct_result _ -> (
-      match Option.bind result plan_of_type with
-      | Some plan -> go (fold (Base.Mapping_operation.construction op plan))
-      | None -> CErrors.anomaly Pp.(str "a structured operation constructs a result that is not a mapped type: " ++ GlobRef.print r) )
+    | Construct_result _ -> go (construction ())
   in
   Mapped_operation (r, go body)
+
+let lower_term r body ~instantiate ~types ~result ~yields ~values =
+  let op = Base.Mapping_operation.find r in
+  let fold = fold r op values in
+  let construction () =
+    match Option.bind result plan_of_type with
+    | Some plan -> fold (Base.Mapping_operation.construction op plan)
+    | None -> CErrors.anomaly Pp.(str "a structured operation constructs a result that is not a mapped type: " ++ GlobRef.print r)
+  in
+  lower_folded r (fold body) ~construction ~instantiate ~types ~yields ~values
+
+let lower_prepared {callee; body} ~instantiate ~types ~yields ~values =
+  let construction () =
+    CErrors.anomaly Pp.(str "a prepared integer conditional constructs a mapped type: " ++ GlobRef.print callee)
+  in
+  lower_folded callee body ~construction ~instantiate ~types ~yields ~values
 
 let lower r ~instantiate ~types ~result ~yields ~values =
   match (Base.Mapping_operation.find r).body with

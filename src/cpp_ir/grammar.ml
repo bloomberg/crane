@@ -502,6 +502,9 @@ end =
   Access
 
 and Call : sig
+  (** A reference to a structured body prepared for this declaration. *)
+  type _ preparation = Prepared_operation : int -> lowered preparation
+
   (** What lowering knew about a call. *)
   type 'p signature = {
     yields : 'p Value_type.t;
@@ -512,6 +515,7 @@ and Call : sig
         (** the constructor a factory call builds *)
     occurrence : Core.Occurrence.t option;
         (** the Core call the call is made of *)
+    preparation : 'p preparation option;
   }
 
   (** The callee's parameter types, aligned with the arguments. *)

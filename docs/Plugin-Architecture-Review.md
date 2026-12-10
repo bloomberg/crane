@@ -259,7 +259,7 @@ expression. This is one operand preparation problem with two placements.
   typed mappings, including zero-use operands with effects and in-place arguments. For structured
   operations, bind the result to the folded splice plan already used by the compiler.
   [Mapping operation contracts](../src/base/mapping_operation.ml) ·
-  [Structured operation folding](../src/cpp_passes/structured_operation.ml#L43)
+  [Structured operation folding](../src/cpp_passes/structured_operation.ml)
 - Keep placement explicit. Have the surrounding lowering context place the ordered preparation either in a
   statement sequence or in an expression scope. A preparation for a conditional branch or short-circuit
   operand belongs inside the branch's evaluation context. Hoisting such a prelude unconditionally can change
@@ -666,11 +666,19 @@ compile in isolation. Check a separately extracted dependency and a record or wr
    in-place slot in separate cases. Inspect lifetime and type in emitted code for computed GMP operands,
    and use a block-template test to check the scope of newly named locals.
 
+The first migration covers saturated, pure integer division and remainder mappings with a
+structured guard, as used by `Mapping.NatInt`. At evaluation sites visited by `Shared_args`,
+operand preparation and foreign expansion use the same folded body. The call retains the
+rewritable operands and type arguments, and a lowered-only key identifies the body in a
+declaration-local table. The resolved grammar has no inhabitant for that key. Calls under lazy
+expressions that the preparation walk skips still use the existing expansion path. Extending
+the guarantee to those sites requires branch-local operand placement.
+
 **Done when** the two GMP fixtures use the shared preparation, the migrated expansion cannot bypass it,
 and the runtime checks establish evaluation count and branch ordering. Preserve the narrow input and
 output types for this mapping family before considering similar changes for other finishing passes.
 [Shared argument pass](../src/cpp_passes/shared_args.ml) ·
-[Structured expansion](../src/cpp_passes/structured_operation.ml#L43) ·
+[Structured expansion](../src/cpp_passes/structured_operation.ml) ·
 [Finishing order](../src/cpp_passes/pipeline.ml#L200)
 
 ### PR 7. Put Core phase construction behind the production schedules
