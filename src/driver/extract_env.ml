@@ -2185,7 +2185,8 @@ let print_per_library cx ~dry loops (core : Core_passes.Phase.normalized Core_pa
         List.iter
           (fun {Core.Recursion.Definition.entity = r; type_ = ty; _} ->
             let is_function = match ty with Core.Type.Arrow _ -> true | _ -> false in
-            if in_template && not is_function then
+            (* A type class instance is written as a struct, not a value. *)
+            if in_template && not is_function && not (Core_to_cpp.Instances.is_typeclass_instance ty) then
               accessors := Unit_plan.Cpp_state.add_accessor_ref !accessors r )
           (Base.Core_util.term_defs d)
       | Core.Module.Structure_item.Module m ->
@@ -2323,7 +2324,8 @@ let print_per_library cx ~dry loops (core : Core_passes.Phase.normalized Core_pa
     | Core.Module.Structure_item.Declaration ((Core.Decl.Value _ | Core.Decl.Recursive_group _) as d) when in_struct ->
       List.iter
         (fun {Core.Recursion.Definition.entity = r; type_ = ty; _} ->
-          if (match ty with Core.Type.Arrow _ -> false | _ -> true) then
+          if (match ty with Core.Type.Arrow _ -> false | _ -> true)
+             && not (Core_to_cpp.Instances.is_typeclass_instance ty) then
             accessors := Unit_plan.Cpp_state.add_accessor !accessors (Base.Table.modpath_of_r r) (Base.Table.label_of_r r) )
         (Base.Core_util.term_defs d)
     | _ -> ()
