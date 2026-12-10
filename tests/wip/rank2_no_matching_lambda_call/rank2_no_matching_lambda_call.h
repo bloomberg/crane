@@ -533,8 +533,8 @@ struct Rank2NoMatchingLambdaCall {
           auto [v, tree_obs_result] =
               std::move(std::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          uint64_t add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
-          _result = add1 % 10007;
+          _result = (tree_obs_result * UINT64_C(7) + v + _result * 3) %
+                    UINT64_C(10007);
         }
       }
       return _result;
@@ -637,8 +637,7 @@ struct Rank2NoMatchingLambdaCall {
     static uint64_t sz(List<T1> l) {
       return l.template fold_left<uint64_t>(
           [=](uint64_t a, const T1 &x) {
-            uint64_t add1 = a + SzI::sz(x);
-            return add1 % 10007;
+            return (a + SzI::sz(x)) % UINT64_C(10007);
           },
           UINT64_C(0));
     }
@@ -648,9 +647,9 @@ struct Rank2NoMatchingLambdaCall {
     requires Sz<SzI, T1> && Sz<SzI0, T2>
   struct sz_pair {
     static uint64_t sz(std::pair<T1, T2> p) {
-      uint64_t add1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
-                      SzI0::sz(std::move(p.second));
-      return add1 % 10007;
+      return (SzI::sz(std::move(p.first)) * UINT64_C(3) +
+              SzI0::sz(std::move(p.second))) %
+             UINT64_C(10007);
     }
   };
 
@@ -757,10 +756,7 @@ struct Rank2NoMatchingLambdaCall {
 
     uint64_t ob_ptree(const crane::fn<uint64_t(A)> &f) const {
       return this->template pfold<uint64_t>(
-          [=, f = f](uint64_t a, const A &x) {
-            uint64_t add1 = a * 7 + f(x);
-            return add1 % 10007;
-          },
+          [=, f = f](uint64_t a, const A &x) { return (a * 7 + f(x)) % 10007; },
           UINT64_C(3));
     }
 
@@ -1180,14 +1176,12 @@ struct Rank2NoMatchingLambdaCall {
 
     uint64_t rose_obs() const {
       const auto &[n, ks] = std::get<RNode>(this->v());
-      uint64_t add2 =
-          n + ks->template fold_left<uint64_t>(
-                  [](uint64_t a, const rose &k) {
-                    uint64_t add1 = a * 3 + k.rose_obs();
-                    return add1 % 10007;
-                  },
-                  UINT64_C(1));
-      return add2 % 10007;
+      return (n + ks->template fold_left<uint64_t>(
+                      [](uint64_t a, const rose &k) {
+                        return (a * 3 + k.rose_obs()) % UINT64_C(10007);
+                      },
+                      UINT64_C(1))) %
+             UINT64_C(10007);
     }
 
     template <typename P, typename F> P rose_rec(F &&rNode) const {
@@ -1515,8 +1509,7 @@ struct Rank2NoMatchingLambdaCall {
       requires std::is_invocable_r_v<uint64_t, F &, const A &>
     uint64_t ob_two(F &&f) const {
       const auto &[x, y] = *this;
-      uint64_t add1 = f(x) * 5 + f(y);
-      return add1 % 10007;
+      return (f(x) * 5 + f(y)) % 10007;
     }
 
     template <typename T1, typename F> T1 two_rec(F &&two0) const {
@@ -1547,8 +1540,7 @@ struct Rank2NoMatchingLambdaCall {
                           const List<A> &l) {
     return l.template fold_left<uint64_t>(
         [=, f = f](uint64_t a, const A &x) {
-          uint64_t add1 = a * 3 + f(x) + 1;
-          return add1 % 10007;
+          return (a * 3 + f(x) + 1) % 10007;
         },
         UINT64_C(1));
   }
@@ -1590,7 +1582,7 @@ struct Rank2NoMatchingLambdaCall {
   }
 
   template <typename F> static uint64_t use_option_list(F &&h) {
-    uint64_t add1 =
+    return (
         ob_list<uint64_t>(
             [](uint64_t n) { return n; },
             h(std::type_identity<uint64_t>{},
@@ -1599,22 +1591,21 @@ struct Rank2NoMatchingLambdaCall {
         ob_list<std::pair<uint64_t, bool>>(
             [](std::pair<uint64_t, bool> p) { return p.first + b2n(p.second); },
             h(std::type_identity<std::pair<uint64_t, bool>>{},
-              std::optional<std::pair<uint64_t, bool>>()));
-    return add1 % 10007;
+              std::optional<std::pair<uint64_t, bool>>()))) %
+           10007;
   }
 
   template <typename F> static uint64_t rank3_5(F &&k) {
-    uint64_t add1 =
-        k([](auto &&a0)
-               -> decltype(auto) {
-                return nt2<crane::obj>(std::forward<decltype(a0)>(a0));
-              }) *
-        7 +
-        k([](auto &&a0)
-               -> decltype(auto) {
-                return nt2<crane::obj>(std::forward<decltype(a0)>(a0));
-              });
-    return add1 % 10007;
+    return (k([](auto &&a0)
+                   -> decltype(auto) {
+                    return nt2<crane::obj>(std::forward<decltype(a0)>(a0));
+                  }) *
+            7 +
+            k([](auto &&a0)
+                   -> decltype(auto) {
+                    return nt2<crane::obj>(std::forward<decltype(a0)>(a0));
+                  })) %
+           10007;
   }
 
   static inline const uint64_t t_1 =

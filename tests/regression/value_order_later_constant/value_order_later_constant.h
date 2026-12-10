@@ -524,10 +524,7 @@ struct ValueOrderLaterConstant {
         return go9(List<List<tree>>::nil(), true);
       }() ? List<List<uint64_t>>::nil() : List<List<uint64_t>>::nil());
       return w36.template fold_left<uint64_t>(
-          [](uint64_t w38, uint64_t e) {
-            uint64_t add1 = w38 * 3 + e;
-            return add1 % 10007;
-          },
+          [](uint64_t w38, uint64_t e) { return (w38 * 3 + e) % 10007; },
           UINT64_C(1));
     }();
   }();

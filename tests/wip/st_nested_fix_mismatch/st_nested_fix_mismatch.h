@@ -578,8 +578,8 @@ struct StNestedFixMismatch {
           auto [v, tree_obs_result] =
               std::move(std::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          uint64_t add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
-          _result = add1 % 10007;
+          _result = (tree_obs_result * UINT64_C(7) + v + _result * 3) %
+                    UINT64_C(10007);
         }
       }
       return _result;
@@ -682,8 +682,7 @@ struct StNestedFixMismatch {
     static uint64_t sz(List<T1> l) {
       return l.template fold_left<uint64_t>(
           [=](uint64_t a, const T1 &x) {
-            uint64_t add1 = a + SzI::sz(x);
-            return add1 % 10007;
+            return (a + SzI::sz(x)) % UINT64_C(10007);
           },
           UINT64_C(0));
     }
@@ -693,9 +692,9 @@ struct StNestedFixMismatch {
     requires Sz<SzI, T1> && Sz<SzI0, T2>
   struct sz_pair {
     static uint64_t sz(std::pair<T1, T2> p) {
-      uint64_t add1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
-                      SzI0::sz(std::move(p.second));
-      return add1 % 10007;
+      return (SzI::sz(std::move(p.first)) * UINT64_C(3) +
+              SzI0::sz(std::move(p.second))) %
+             UINT64_C(10007);
     }
   };
 
@@ -1231,15 +1230,13 @@ struct StNestedFixMismatch {
         const List<rose> *cur_l = &l;
         while (const auto *c = std::get_if<List<rose>::Cons>(&cur_l->v())) {
           const auto &[b, l0] = *c;
-          uint64_t add1 = a0 * 3 + b.rose_obs();
-          a0 = add1 % 10007;
+          a0 = (a0 * 3 + b.rose_obs()) % UINT64_C(10007);
           cur_l = l0.get();
         }
         return a0;
       };
       _tmp2 = fold_left0(*ks, UINT64_C(1));
-      uint64_t add2 = n + _tmp2;
-      return add2 % 10007;
+      return (n + _tmp2) % 10007;
     }
 
     template <typename P, typename F> P rose_rec(F &&rNode) const {

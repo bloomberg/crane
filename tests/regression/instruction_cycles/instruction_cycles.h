@@ -169,10 +169,8 @@ struct InstructionCycles {
       }
       const auto &[cond, _] = std::get<JCN1>(this->v());
       uint64_t c1 = cond / 8;
-      uint64_t div1 = cond / 4;
-      uint64_t c2 = div1 % 2;
-      uint64_t div2 = cond / 2;
-      uint64_t c3 = div2 % 2;
+      uint64_t c2 = cond / 4 % 2;
+      uint64_t c3 = cond / 2 % 2;
       uint64_t c4 = cond % 2;
       bool base_cond = (s.acc1 == 0 && c2 == 1) || (s.carry1 && c3 == 1) ||
                        (!s.test_pin1 && c4 == 1);
@@ -439,8 +437,7 @@ struct InstructionCycles {
 
     state5 execute5(state5 s) const {
       if (std::holds_alternative<INC5>(this->v())) {
-        uint64_t add1 = s.acc5 + 1;
-        return state5{add1 % 16, s.carry5, s.test5};
+        return state5{(s.acc5 + 1) % 16, s.carry5, s.test5};
       } else {
         return s;
       }

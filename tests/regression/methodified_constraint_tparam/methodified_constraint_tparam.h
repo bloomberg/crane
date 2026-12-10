@@ -149,8 +149,8 @@ struct MethodifiedConstraintTparam {
           auto [v, tree_obs_result] =
               std::move(std::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          uint64_t add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
-          _result = add1 % 10007;
+          _result = (tree_obs_result * UINT64_C(7) + v + _result * 3) %
+                    UINT64_C(10007);
         }
       }
       return _result;

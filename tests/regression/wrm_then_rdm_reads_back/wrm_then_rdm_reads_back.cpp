@@ -14,8 +14,7 @@ uint64_t WrmThenRdmReadsBack::get_reg_pair(const WrmThenRdmReadsBack::state &s,
 WrmThenRdmReadsBack::state
 WrmThenRdmReadsBack::execute_src(const WrmThenRdmReadsBack::state &s,
                                  uint64_t r) {
-  auto get_reg_pair1 = get_reg_pair(s, r);
-  return state{s.regs, s.acc, s.ram, get_reg_pair1 % UINT64_C(16)};
+  return state{s.regs, s.acc, s.ram, get_reg_pair(s, r) % 16};
 }
 
 WrmThenRdmReadsBack::state

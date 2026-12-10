@@ -7,8 +7,7 @@ ConstraintSubstitutionObj::tree_obs(const ConstraintSubstitutionObj::tree &t) {
   }
   const auto &[l, v, r] =
       std::get<ConstraintSubstitutionObj::tree::Node>(t.v());
-  uint64_t add1 = tree_obs(*l) * 7 + v + tree_obs(*r) * 3;
-  return add1 % 10007;
+  return (tree_obs(*l) * 7 + v + tree_obs(*r) * 3) % 10007;
 }
 
 int64_t ConstraintSubstitutionObj::h2a(uint64_t) { return 0; }

@@ -2,8 +2,7 @@
 
 StepsCounterUnroll::state
 StepsCounterUnroll::step(const StepsCounterUnroll::state &s) {
-  uint64_t add1 = s.pc + 1;
-  return state{add1 % 4096};
+  return state{(s.pc + 1) % 4096};
 }
 
 StepsCounterUnroll::state

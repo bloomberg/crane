@@ -193,9 +193,9 @@ struct ConstraintSubstitutionObj {
     requires Sz<SzI, T1> && Sz<SzI0, T2>
   struct sz_pair {
     static uint64_t sz(std::pair<T1, T2> p) {
-      uint64_t add1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
-                      SzI0::sz(std::move(p.second));
-      return add1 % 10007;
+      return (SzI::sz(std::move(p.first)) * UINT64_C(3) +
+              SzI0::sz(std::move(p.second))) %
+             UINT64_C(10007);
     }
   };
 

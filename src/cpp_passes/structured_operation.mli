@@ -26,6 +26,12 @@ val literal_value : expr -> Z.t option
     call is lowered from. *)
 val structured : Names.GlobRef.t -> bool
 
+(** How many times the body of the operation mapping [r] names each
+    argument at a call to [values], once folded there
+    ({!Base.Mapping_term.fold}): a literal argument may decide a
+    conditional, as [y] of [y != 0 ? x % y : x]. *)
+val folded_splices : Names.GlobRef.t -> values:expr list -> int -> int
+
 (** The typed-mapped head of [t] and its type arguments, through [const]
     and a namespace; [None] where [t] is not a typed-mapped type. *)
 val mapped_type : ty -> (Names.GlobRef.t * ty list) option

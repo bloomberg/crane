@@ -559,8 +559,8 @@ struct Rank2ObjMemberNt5 {
           auto [v, tree_obs_result] =
               std::move(std::get<_after_second_tree_obs>(_popped));
           _stack.pop_back();
-          uint64_t add1 = tree_obs_result * UINT64_C(7) + v + _result * 3;
-          _result = add1 % 10007;
+          _result = (tree_obs_result * UINT64_C(7) + v + _result * 3) %
+                    UINT64_C(10007);
         }
       }
       return _result;
@@ -663,8 +663,7 @@ struct Rank2ObjMemberNt5 {
     static uint64_t sz(List<T1> l) {
       return l.template fold_left<uint64_t>(
           [=](uint64_t a, const T1 &x) {
-            uint64_t add1 = a + SzI::sz(x);
-            return add1 % 10007;
+            return (a + SzI::sz(x)) % UINT64_C(10007);
           },
           UINT64_C(0));
     }
@@ -674,9 +673,9 @@ struct Rank2ObjMemberNt5 {
     requires Sz<SzI, T1> && Sz<SzI0, T2>
   struct sz_pair {
     static uint64_t sz(std::pair<T1, T2> p) {
-      uint64_t add1 = SzI::sz(std::move(p.first)) * UINT64_C(3) +
-                      SzI0::sz(std::move(p.second));
-      return add1 % 10007;
+      return (SzI::sz(std::move(p.first)) * UINT64_C(3) +
+              SzI0::sz(std::move(p.second))) %
+             UINT64_C(10007);
     }
   };
 
@@ -783,10 +782,7 @@ struct Rank2ObjMemberNt5 {
 
     uint64_t ob_ptree(const crane::fn<uint64_t(A)> &f) const {
       return this->template pfold<uint64_t>(
-          [=, f = f](uint64_t a, const A &x) {
-            uint64_t add1 = a * 7 + f(x);
-            return add1 % 10007;
-          },
+          [=, f = f](uint64_t a, const A &x) { return (a * 7 + f(x)) % 10007; },
           UINT64_C(3));
     }
 
@@ -1206,14 +1202,12 @@ struct Rank2ObjMemberNt5 {
 
     uint64_t rose_obs() const {
       const auto &[n, ks] = std::get<RNode>(this->v());
-      uint64_t add2 =
-          n + ks->template fold_left<uint64_t>(
-                  [](uint64_t a, const rose &k) {
-                    uint64_t add1 = a * 3 + k.rose_obs();
-                    return add1 % 10007;
-                  },
-                  UINT64_C(1));
-      return add2 % 10007;
+      return (n + ks->template fold_left<uint64_t>(
+                      [](uint64_t a, const rose &k) {
+                        return (a * 3 + k.rose_obs()) % UINT64_C(10007);
+                      },
+                      UINT64_C(1))) %
+             UINT64_C(10007);
     }
 
     template <typename P, typename F> P rose_rec(F &&rNode) const {
@@ -1568,8 +1562,7 @@ struct Rank2ObjMemberNt5 {
       requires std::is_invocable_r_v<uint64_t, F &, const A &>
     uint64_t ob_two(F &&f) const {
       const auto &[x, y] = *this;
-      uint64_t add1 = f(x) * 5 + f(y);
-      return add1 % 10007;
+      return (f(x) * 5 + f(y)) % 10007;
     }
 
     template <typename T1, typename F> T1 two_rec(F &&two0) const {
@@ -1600,8 +1593,7 @@ struct Rank2ObjMemberNt5 {
                           const List<A> &l) {
     return l.template fold_left<uint64_t>(
         [=, f = f](uint64_t a, const A &x) {
-          uint64_t add1 = a * 3 + f(x) + 1;
-          return add1 % 10007;
+          return (a * 3 + f(x) + 1) % 10007;
         },
         UINT64_C(1));
   }
@@ -1639,16 +1631,15 @@ struct Rank2ObjMemberNt5 {
   }
 
   template <typename F> static uint64_t use_two_box(F &&h) {
-    uint64_t add1 =
-        h(two<std::pair<uint64_t, bool>>::two0(
-            std::make_pair(UINT64_C(8), false),
-            std::make_pair(UINT64_C(8), false)))
-            .ob_box([](std::pair<uint64_t, bool> p) {
-              return p.first + b2n(p.second);
-            }) *
-        UINT64_C(3) +
-        h(two<uint64_t>::two0(3, 9)).ob_box([](uint64_t n) { return n; });
-    return add1 % 10007;
+    return (h(two<std::pair<uint64_t, bool>>::two0(
+                std::make_pair(UINT64_C(8), false),
+                std::make_pair(UINT64_C(8), false)))
+                .ob_box([](std::pair<uint64_t, bool> p) {
+                  return p.first + b2n(p.second);
+                }) *
+            UINT64_C(3) +
+            h(two<uint64_t>::two0(3, 9)).ob_box([](uint64_t n) { return n; })) %
+           UINT64_C(10007);
   }
 
   static inline const uint64_t t_3 = []() {

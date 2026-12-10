@@ -93,8 +93,7 @@ Rank2BindFrontDeletedCall::mt_obs(const Rank2BindFrontDeletedCall::mterm &t) {
   } else {
     const auto &[a, l] =
         std::get<Rank2BindFrontDeletedCall::mterm::MAdd>(t.v());
-    uint64_t add1 = mt_obs(*a) * 5 + ml_obs(*l);
-    return add1 % 10007;
+    return (mt_obs(*a) * 5 + ml_obs(*l)) % 10007;
   }
 }
 
@@ -104,27 +103,26 @@ Rank2BindFrontDeletedCall::ml_obs(const Rank2BindFrontDeletedCall::mlist &l) {
     return 1;
   }
   const auto &[t, r] = std::get<Rank2BindFrontDeletedCall::mlist::MCons>(l.v());
-  uint64_t add1 = mt_obs(*t) * 3 + ml_obs(*r);
-  return add1 % 10007;
+  return (mt_obs(*t) * 3 + ml_obs(*r)) % 10007;
 }
 
 uint64_t
 Rank2BindFrontDeletedCall::r7_obs(const Rank2BindFrontDeletedCall::big7 &r) {
-  uint64_t add1 =
-      r.r7a + (r.r7b ? UINT64_C(100) : UINT64_C(0)) +
-      r.r7c.template fold_left<uint64_t>(
-          [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
-          UINT64_C(0)) *
-      UINT64_C(3) +
-      [&]() -> uint64_t {
-        if (r.r7d.has_value()) {
-          const uint64_t &n = *r.r7d;
-          return n * UINT64_C(7) + UINT64_C(1);
-        }
-        return 0;
-      }() + BinInt::to_nat(BinInt::abs(r.r7e)) * 11 + r.r7f.px * 13 +
-       r.r7g.tree_obs();
-  return add1 % 10007;
+  return (r.r7a + (r.r7b ? UINT64_C(100) : UINT64_C(0)) +
+          r.r7c.template fold_left<uint64_t>(
+              [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+              UINT64_C(0)) *
+          UINT64_C(3) +
+          [&]() -> uint64_t {
+            if (r.r7d.has_value()) {
+              const uint64_t &n = *r.r7d;
+              return n * UINT64_C(7) + UINT64_C(1);
+            }
+            return 0;
+          }() +
+          BinInt::to_nat(BinInt::abs(r.r7e)) * 11 + r.r7f.px * 13 +
+          r.r7g.tree_obs()) %
+         UINT64_C(10007);
 }
 
 uint64_t Rank2BindFrontDeletedCall::b2n(bool b) {

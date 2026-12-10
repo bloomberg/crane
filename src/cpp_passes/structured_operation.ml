@@ -40,6 +40,19 @@ let rec plan_of_type t =
     | _ -> Some plan )
   | None -> None
 
+let folded_splices r ~(values : expr list) =
+  let op = Base.Mapping_operation.find r in
+  match op.body with
+  | Text _ -> Base.Mapping_operation.splices op
+  | Structured body ->
+    let values = Array.of_list values in
+    let arg_type i = Option.bind (List.nth_opt op.arguments i) (fun (a : Base.Mapping_operation.argument) -> a.integer) in
+    let arg_literal i = if i < Array.length values then literal_value values.(i) else None in
+    let fail d =
+      CErrors.user_err Pp.(str "Crane: the operation mapping of" ++ spc () ++ Printer.pr_global r ++ str ":" ++ spc () ++ d)
+    in
+    T.splices (T.fold ~fail ~arg_type ~arg_literal body)
+
 let lower_term r body ~(instantiate : expr -> expr) ~(types : ty list) ~(result : ty option) ~(yields : ty option)
     ~(values : expr list) : expr =
   let op = Base.Mapping_operation.find r in

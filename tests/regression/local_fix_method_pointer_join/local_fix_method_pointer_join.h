@@ -254,8 +254,7 @@ struct LocalFixMethodPointerJoin {
           return sz_nat::sz;
         }
       }();
-      uint64_t add1 = w177(UINT64_C(0)) + w177(UINT64_C(3));
-      return add1 % 10007;
+      return (w177(UINT64_C(0)) + w177(UINT64_C(3))) % 10007;
     }();
   }();
 };

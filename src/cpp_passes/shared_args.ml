@@ -120,7 +120,14 @@ let rec name_args fx fresh bind discard (e : expr) : expr =
     match e with
     | Call (sg, f, args) -> (
       match (operation f, repeating_template f) with
-      | Some op, _ -> Call (sg, f, prepare_operation_args fx fresh bind discard op args)
+      | Some op, _ ->
+        (* Counted in the body as folded at this call. *)
+        let op =
+          match f with
+          | Entity (r, _, _) -> {op with splices = Structured_operation.folded_splices r ~values:args}
+          | _ -> op
+        in
+        Call (sg, f, prepare_operation_args fx fresh bind discard op args)
       | None, Some t ->
         let named =
           List.mapi
@@ -142,6 +149,13 @@ let rec name_args fx fresh bind discard (e : expr) : expr =
 let local_type (a : expr) : Cpp_ir.Lowered.Type.t =
   match Base.Table.text_value_type a with Some t -> t | None -> Auto
 
+(* Whether a match template evaluates its scrutinee as its first act: it
+   names [%scrut] before any branch. *)
+let scrutinee_first template =
+  match Str.search_forward (Str.regexp_string "%scrut") template 0 with
+  | i -> not (Base.Common.contains_substring (String.sub template 0 i) "%br")
+  | exception Not_found -> false
+
 (* The statements a rewrite of [s] puts ahead of it, and [s] rewritten: only
    where [s] evaluates its expression once, as its first act. *)
 let in_stmt fx fresh (s : stmt) : stmt list =
@@ -158,6 +172,9 @@ let in_stmt fx fresh (s : stmt) : stmt list =
     | Expression e -> Expression (e' e)
     | Bind_variable (y, t, e) -> Bind_variable (y, t, e' e)
     | If i -> If {i with condition = e' i.condition}
+    (* A mapped match whose template reads its scrutinee before any branch,
+       as [bool]'s [if (%scrut) ...]. *)
+    | Custom_match m when scrutinee_first m.template -> Custom_match {m with scrutinee = e' m.scrutinee}
     | s -> s
   in
   List.rev !bound @ [s]

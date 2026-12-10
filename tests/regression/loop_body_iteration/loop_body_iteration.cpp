@@ -6,8 +6,7 @@ uint64_t LoopBodyIteration::get_reg0(const LoopBodyIteration::state &s) {
 
 LoopBodyIteration::state
 LoopBodyIteration::count_loop_body(const LoopBodyIteration::state &s) {
-  uint64_t add1 = get_reg0(s) + 1;
-  return state{update_nth<uint64_t>(0, add1 % 16, s.regs_)};
+  return state{update_nth<uint64_t>(0, (get_reg0(s) + 1) % 16, s.regs_)};
 }
 
 LoopBodyIteration::state
