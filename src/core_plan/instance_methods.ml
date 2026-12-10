@@ -66,6 +66,19 @@ let layers ty body =
   in
   strip_outer_layers ty body [] []
 
+(* The fixpoints a singleton class's instance is written as, each with the
+   method substituted for its self-reference: made once per fixpoint, so
+   that the walk of the instance's calls and their generation read one
+   term, whose calls have one occurrence each. *)
+module Fixpoint_bodies = Ephemeron.K1.Make (struct
+  type t = Core.Expr.t
+
+  let equal = ( == )
+  let hash = Hashtbl.hash
+end)
+
+let as_method_bodies : (GlobRef.t * GlobRef.t * Core.Expr.t) list Fixpoint_bodies.t = Fixpoint_bodies.create 16
+
 let record_body name class_ref inner_ty lam_params inner_body =
   let inner_body =
     match inner_body with
@@ -75,15 +88,26 @@ let record_body name class_ref inner_ty lam_params inner_body =
     | b -> b
   in
   let as_method m = function
-    | Core.Expr.Fixpoint {members = [|{body = c; _}|]; _} | Core.Expr.Cofixpoint {members = [|{body = c; _}|]; _}
-      when lam_params = [] ->
-      let n_class = Base.Type_util.projection_class_arity m in
-      let erased = List.init n_class (fun _ -> Core.Expr.Erased_value Core.Erasure_reason.Type_argument) in
-      Base.Core_util.ast_subst
-        (Core.Expr.Apply
-           { callee = Core.Expr.Global (Base.Core_util.open_reference m);
-             arguments = erased @ [Core.Expr.Global (Base.Core_util.open_reference name)] })
-        c
+    | ( Core.Expr.Fixpoint {members = [|{body = c; _}|]; _} | Core.Expr.Cofixpoint {members = [|{body = c; _}|]; _} )
+      as fix
+      when lam_params = [] -> (
+      let made = Option.default [] (Fixpoint_bodies.find_opt as_method_bodies fix) in
+      match
+        List.find_opt (fun (m', name', _) -> GlobRef.CanOrd.equal m m' && GlobRef.CanOrd.equal name name') made
+      with
+      | Some (_, _, b) -> b
+      | None ->
+        let n_class = Base.Type_util.projection_class_arity m in
+        let erased = List.init n_class (fun _ -> Core.Expr.Erased_value Core.Erasure_reason.Type_argument) in
+        let b =
+          Base.Core_util.ast_subst
+            (Core.Expr.Apply
+               { callee = Core.Expr.Global (Base.Core_util.open_reference m);
+                 arguments = erased @ [Core.Expr.Global (Base.Core_util.open_reference name)] })
+            c
+        in
+        Fixpoint_bodies.replace as_method_bodies fix ((m, name, b) :: made);
+        b )
     | b -> b
   in
   (* Built by the class's own constructor (or the construction this

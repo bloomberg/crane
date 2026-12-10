@@ -228,5 +228,6 @@ val shared_constant : walk:t option -> Core.Expr.t -> bool
 val match_kind : walk:t option -> Core.Type.t -> Core.Match.Branch.t array -> Core.Occurrence.t -> Match_kind.t
 
 (** How many calls the unit's elaborations [t] planned, and how many
-    emission found there or elaborated itself. *)
+    emission found there.  A source call emission reaches unplanned is an
+    anomaly, so there is no other count. *)
 val report : t -> string

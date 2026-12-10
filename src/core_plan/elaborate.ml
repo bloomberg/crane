@@ -952,9 +952,9 @@ let structure ~methods struc =
 
 let referenced t = GlobRef.Set_env.elements t.named
 
-type tally = {found : int; recomputed : int; taken : int; live : int}
+type tally = {found : int; taken : int}
 
-let no_tally = {found = 0; recomputed = 0; taken = 0; live = 0}
+let no_tally = {found = 0; taken = 0}
 let tally = Base.State.cell Base.State.Unit no_tally
 
 (* The walk [walk] says the unit has had, none before it is walked. *)
@@ -982,6 +982,12 @@ let roles t (use : Core.Global_use.t) n =
 (* The callers select cached roles by this application's arity. *)
 let from_cached_roles use args roles = of_operands use (List.combine args roles)
 
+(* A source call emission reaches without the plan the unit's walk made for
+   it: the walk and emission disagree about the program, which no answer
+   computed here would hide. *)
+let unplanned what detail =
+  CErrors.anomaly Pp.(str "Crane (" ++ str what ++ str "): " ++ detail ++ str " Core planned nothing for it.")
+
 let elaboration ~walk ~lex (use : Core.Global_use.t) args =
   let t = walk_of walk in
   let elaborate () = elaborate_arguments ~lex use args in
@@ -1006,12 +1012,8 @@ let elaboration ~walk ~lex (use : Core.Global_use.t) args =
       tally := {!tally with found = !tally.found + 1};
       from_core roles
     | None ->
-      tally := {!tally with recomputed = !tally.recomputed + 1};
-      Base.Probe.violation "elaborated calls"
-        Pp.(
-          str "a call to " ++ str (Base.Table.kername_of_global use.callee)
-          ++ str " is translated where Core elaboration did not reach it." );
-      elaborate () )
+      unplanned "elaborated calls"
+        Pp.(str "a call to " ++ str (Base.Table.kername_of_global use.callee) ++ str " is translated where") )
 
 (* The instantiation planned for the application, with [n] arguments, that
    names its callee by [use]: [`Planned] where every entry the walk made
@@ -1069,21 +1071,11 @@ let instantiation ~walk ~lex ~expected_core ~stated_core ~caller ~scope (use : C
       tally := {!tally with taken = !tally.taken + 1};
       from_core p
     | (`Ambiguous _ | `Unwalked) as why ->
-      tally := {!tally with live = !tally.live + 1};
-      Base.Probe.hit "elab-plan" (fun () ->
-          (match why with
-           | `Ambiguous sites ->
-             "ambiguous "
-             ^ String.concat "," (List.map (function Body -> "body" | Type_term -> "type") sites)
-             ^ " "
-           | `Unwalked -> "unwalked ")
-          ^ Base.Table.kername_of_global use.callee);
-      Base.Probe.violation "planned instantiations"
+      unplanned "planned instantiations"
         (describe
            ( match why with
-           | `Ambiguous _ -> " has no single instantiation planned for it."
-           | `Unwalked -> " is translated where Core elaboration did not reach it." ) );
-      live () )
+           | `Ambiguous _ -> " has several instantiations planned, and"
+           | `Unwalked -> " is instantiated where" ) ) )
 
 let planned_instantiation ~walk use args =
   let t = walk_of walk in
@@ -1106,6 +1098,8 @@ let lookup what ~walk ~equal ~live planned =
     if Base.Probe.checking () && not (equal p (live ())) then
       Base.Probe.violation what (Pp.str "the answer translation's environment gives differs from Core's");
     p
+  | None when Option.has_some walk && Base.Common.get_phase () = Base.Common.Emit ->
+    unplanned what (Pp.str "a node is translated where")
   | None ->
     Base.Probe.hit "elab-fact" (fun () -> phase ^ String.map (function ' ' -> '_' | c -> c) what ^ " live");
     live ()
@@ -1133,29 +1127,33 @@ let entry_fact ~walk ~equal fact (use : Core.Global_use.t) n =
            else None )
          entries )
 
+(* [lookup] of a fact about the call [use args]: a call lowering built
+   itself ({!Core.Global_use.eta_expanded}) is new where it stands, so its
+   answer is synthesized there, which is no fallback. *)
+let call_fact what ~walk ~equal ~live fact (use : Core.Global_use.t) args =
+  match use.origin with
+  | Eta_expanded -> live ()
+  | Program -> lookup what ~walk ~equal ~live (entry_fact ~walk ~equal fact use (List.length args))
+
 let closed_instance_call ~walk ~lex use args =
-  lookup "closed instance calls" ~walk ~equal:Bool.equal
+  call_fact "closed instance calls" ~walk ~equal:Bool.equal
     ~live:(fun () -> builds_closed_instance ~lex use args)
-    (entry_fact ~walk ~equal:Bool.equal (fun e -> e.closed_instance) use (List.length args))
+    (fun e -> e.closed_instance) use args
 
 let static_projection_call ~walk ~lex use args =
-  let live () = static_projection ~lex use args in
-  match use.Core.Global_use.origin with
-  | Eta_expanded -> live ()
-  | Program ->
-    let equal = Option.equal Elaborated_call.same_static_projection in
-    lookup "static projections" ~walk ~equal ~live
-      (entry_fact ~walk ~equal (fun e -> e.static_projection) use (List.length args))
+  call_fact "static projections" ~walk ~equal:(Option.equal Elaborated_call.same_static_projection)
+    ~live:(fun () -> static_projection ~lex use args)
+    (fun e -> e.static_projection) use args
 
 let closed_head_call ~walk ~lex use args =
-  lookup "closed heads" ~walk ~equal:Bool.equal
+  call_fact "closed heads" ~walk ~equal:Bool.equal
     ~live:(fun () -> closed_head ~lex use (elaborate_arguments ~lex use args))
-    (entry_fact ~walk ~equal:Bool.equal (fun e -> e.closed_head) use (List.length args))
+    (fun e -> e.closed_head) use args
 
 let member_template_call ~walk ~lex use args =
-  lookup "member template projections" ~walk ~equal:Bool.equal
+  call_fact "member template projections" ~walk ~equal:Bool.equal
     ~live:(fun () -> member_template_projection ~lex (elaborate_arguments ~lex use args))
-    (entry_fact ~walk ~equal:Bool.equal (fun e -> e.member_template) use (List.length args))
+    (fun e -> e.member_template) use args
 
 let singleton_dictionary_call ~walk ~live occ =
   let planned =
@@ -1199,6 +1197,5 @@ let match_kind ~walk ty branches occ =
 let report t =
   let n = Core.Ref.User.Map.fold (fun _ l acc -> acc + List.length l) t.calls 0 in
   Printf.sprintf
-    "elaborated calls: %d planned; emission found %d, elaborated %d itself; took %d instantiations planned, \
-     %d instantiated itself"
-    n !tally.found !tally.recomputed !tally.taken !tally.live
+    "elaborated calls: %d planned; emission found %d and took %d instantiations planned"
+    n !tally.found !tally.taken

@@ -176,13 +176,15 @@ let () =
   Base.Common.end_planning ();
   let walk = Some elaborated in
   ignore (Core_plan.Elaborate.elaboration ~walk ~lex:Core.Lexenv.empty rewritten [a]);
-  ignore (Core_plan.Elaborate.elaboration ~walk ~lex:Core.Lexenv.empty again [a]);
+  check "a source call the walk did not see is refused, not elaborated again"
+    (match Core_plan.Elaborate.elaboration ~walk ~lex:Core.Lexenv.empty again [a] with
+     | _ -> false
+     | exception e when CErrors.is_sync_anomaly e -> true);
   (* The argument, a global named unapplied, is planned as its call with no
      arguments. *)
-  check "a call whose use was rewritten is found planned, one built afresh is not"
+  check "a call whose use was rewritten is found planned"
     (Core_plan.Elaborate.report elaborated
-    = "elaborated calls: 2 planned; emission found 1, elaborated 1 itself; took 0 instantiations planned, \
-       0 instantiated itself");
+    = "elaborated calls: 2 planned; emission found 1 and took 0 instantiations planned");
   (* Its instantiation is the walk's, taken at the argument nodes being
      translated, which a rewrite rebuilt. *)
   let a' = match a with Core.Expr.Global u -> Core.Expr.Global (Core.Global_use.map_types Fun.id u) | e -> e in
@@ -196,8 +198,7 @@ let () =
           (Core_plan.Elaborate.elaborate_arguments ~lex:Core.Lexenv.empty rewritten [a']) )
     && List.equal ( == ) inst.call.args [a']
     && Core_plan.Elaborate.report elaborated
-       = "elaborated calls: 2 planned; emission found 2, elaborated 1 itself; took 1 instantiations planned, \
-          0 instantiated itself");
+       = "elaborated calls: 2 planned; emission found 2 and took 1 instantiations planned");
   let synthesized = Core.Global_use.eta_expanded use in
   check "an eta-generated application has a fresh use with the same type evidence"
     (not (Core.Occurrence.equal synthesized.occurrence use.occurrence)
