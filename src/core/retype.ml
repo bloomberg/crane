@@ -34,9 +34,9 @@ let expr_leaf : 'p Expr.at -> 'q Expr.at = fun e -> Obj.magic e
     instantiation. *)
 let global_use f (u : _ Global_use.at) =
   match u.instance with
-  | Global_use.Monomorphic -> Global_use.make u.callee Global_use.Monomorphic u.occurrence
+  | Global_use.Monomorphic -> Global_use.make ~origin:u.origin u.callee Global_use.Monomorphic u.occurrence
   | Global_use.Polymorphic inst ->
-    Global_use.make u.callee (Global_use.Polymorphic (Scheme.Instantiation.map f inst)) u.occurrence
+    Global_use.make ~origin:u.origin u.callee (Global_use.Polymorphic (Scheme.Instantiation.map f inst)) u.occurrence
 
 (** [expr f e] is [e] with [f] applied to every annotation: binder types,
     the types of uses, constructions, matches, branches, coercions,

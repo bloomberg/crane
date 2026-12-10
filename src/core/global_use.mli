@@ -14,10 +14,13 @@ type 'p instance = 'p Grammar.Global_use.instance =
   | Polymorphic of 'p Type.at Scheme.Instantiation.t
 
 (** A global named at a use: read anywhere, built only here. *)
+type origin = Grammar.Global_use.origin = Program | Eta_expanded
+
 type 'p at = 'p Grammar.Global_use.at = private {
   callee : GlobRef.t;
   instance : 'p instance;
   occurrence : Occurrence.t;
+  origin : origin;
 }
 
 (** A use in the frozen program ({!Phase.frozen}). *)
@@ -57,6 +60,10 @@ val occurrence : 'p at -> Occurrence.t
 
 (** The use, as a new occurrence: for a copy that is new terms. *)
 val refresh : 'p at -> 'p at
+
+(** A fresh occurrence for a call introduced by eta expansion during
+    lowering. Its arguments and destination are planned in the new scope. *)
+val eta_expanded : t -> t
 
 (** Maps every type of the instantiation, keeping the scheme, the slots'
     evidence, the holes and the occurrence. *)

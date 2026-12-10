@@ -1006,12 +1006,13 @@ let elaboration ~walk ~lex (use : Core.Global_use.t) args =
           ++ str " elaborated from Core disagrees with its elaboration where it is translated." );
     call
   in
-  match Base.Common.get_phase () with
-  | Base.Common.Plan -> (
+  match (use.origin, Base.Common.get_phase ()) with
+  | Core.Global_use.Eta_expanded, _ -> elaborate ()
+  | Program, Base.Common.Plan -> (
     match roles t use (List.length args) with
     | Some roles -> from_core roles
     | None -> elaborate () )
-  | Base.Common.Emit -> (
+  | Program, Base.Common.Emit -> (
     match roles t use (List.length args) with
     | Some roles ->
       tally := {!tally with found = !tally.found + 1};
@@ -1067,12 +1068,15 @@ let instantiation ~walk ~lex ~expected_core ~stated_core ~caller ~scope (use : C
     end;
     p
   in
-  match Base.Common.get_phase () with
-  | Base.Common.Plan -> (
+  match (use.origin, Base.Common.get_phase ()) with
+  | Core.Global_use.Eta_expanded, _ ->
+    Base.Probe.hit "elab-plan" (fun () -> "eta-expanded " ^ Base.Table.kername_of_global use.callee);
+    live ()
+  | Program, Base.Common.Plan -> (
     match planned t use (List.length args) with
     | `Planned p -> from_core p
     | `Ambiguous _ | `Unwalked -> live () )
-  | Base.Common.Emit -> (
+  | Program, Base.Common.Emit -> (
     match planned t use (List.length args) with
     | `Planned p ->
       tally := {!tally with taken = !tally.taken + 1};
@@ -1149,10 +1153,13 @@ let closed_instance_call ~walk ~lex use args =
     (entry_fact ~walk ~equal:Bool.equal (fun e -> e.closed_instance) use (List.length args))
 
 let static_projection_call ~walk ~lex use args =
-  let equal = Option.equal Elaborated_call.same_static_projection in
-  lookup "static projections" ~walk ~equal
-    ~live:(fun () -> static_projection ~lex use args)
-    (entry_fact ~walk ~equal (fun e -> e.static_projection) use (List.length args))
+  let live () = static_projection ~lex use args in
+  match use.Core.Global_use.origin with
+  | Eta_expanded -> live ()
+  | Program ->
+    let equal = Option.equal Elaborated_call.same_static_projection in
+    lookup "static projections" ~walk ~equal ~live
+      (entry_fact ~walk ~equal (fun e -> e.static_projection) use (List.length args))
 
 let closed_head_call ~walk ~lex use args =
   lookup "closed heads" ~walk ~equal:Bool.equal

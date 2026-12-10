@@ -120,7 +120,8 @@ val roles : t -> Core.Global_use.t -> int -> Elaborated_call.role list option
     none, as elaborated here in [lex] -- which under [CRANE_CHECK_IR] is a
     violation: every call emission translates was elaborated from Core.
     Planning takes the roles alike, and elaborates a call they have none for
-    itself, which is no violation there. *)
+    itself, which is no violation there. Eta-generated uses select the lexical
+    elaboration directly, without consulting the program walk. *)
 val elaboration : walk:t option -> lex:Core.Lexenv.t -> Core.Global_use.t -> Core.Expr.t list -> Elaborated_call.t
 
 (** [instantiation ~walk ~lex ~expected_core ~stated_core ~caller ~scope use args]
@@ -134,7 +135,8 @@ val elaboration : walk:t option -> lex:Core.Lexenv.t -> Core.Global_use.t -> Cor
     call translation extended itself.  Under [CRANE_CHECK_IR] a planned one
     is checked against that one.  Planning takes a planned instantiation
     alike, and instantiates a call it has none for itself, which is no
-    violation there. *)
+    violation there. A use introduced by eta expansion is planned at its
+    new position directly. *)
 val instantiation :
   walk:t option ->
   lex:Core.Lexenv.t ->

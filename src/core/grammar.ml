@@ -486,6 +486,8 @@ and Global_use : sig
     | Monomorphic
     | Polymorphic of 'p Type.at Scheme.Instantiation.t
 
+  type origin = Program | Eta_expanded
+
   (** A global named at a use: the callee, and what the use means for the
       callee's type scheme.  Built only through {!Core.Global_use}; a reader
       that needs only the callee matches [Global {callee; _}] and never sees
@@ -494,10 +496,13 @@ and Global_use : sig
     callee : GlobRef.t;
     instance : 'p instance;
     occurrence : Occurrence.t;
+    origin : origin;
   }
 
-  val make : GlobRef.t -> 'p instance -> Occurrence.t -> 'p at
+  val make : ?origin:origin -> GlobRef.t -> 'p instance -> Occurrence.t -> 'p at
 end = struct
+  type origin = Program | Eta_expanded
+
   type 'p instance =
     | Monomorphic
     | Polymorphic of 'p Type.at Scheme.Instantiation.t
@@ -506,9 +511,10 @@ end = struct
     callee : GlobRef.t;
     instance : 'p instance;
     occurrence : Occurrence.t;
+    origin : origin;
   }
 
-  let make callee instance occurrence = {callee; instance; occurrence}
+  let make ?(origin = Program) callee instance occurrence = {callee; instance; occurrence; origin}
 end
 
 and Match : sig

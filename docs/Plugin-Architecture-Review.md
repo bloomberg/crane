@@ -820,6 +820,13 @@ instantiated parameter, used for adaptation, and the declaration evidence used t
 operand. When a parameter is absent, the operand stays in the plan so arguments applied to the
 callable result are preserved. [Local callable lowering](../src/core_to_cpp/application.ml)
 
+Calls introduced when eta-expanding a partial static projection now get a fresh global-use occurrence
+marked as generated. Elaboration uses the new call's lexical scope and destination, with separate
+accounting from a source call the ahead-of-time walk missed. This first migration covers the static
+projection producer. Other producers that extend existing applications still use the arity-based
+compatibility path. [Global-use API](../src/core/global_use.mli) ·
+[Elaboration test](../unit_tests/elaborated_call_test.ml)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

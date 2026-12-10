@@ -7,10 +7,13 @@ type 'p instance = 'p Grammar.Global_use.instance =
   | Monomorphic
   | Polymorphic of 'p Type.at Scheme.Instantiation.t
 
+type origin = Grammar.Global_use.origin = Program | Eta_expanded
+
 type 'p at = 'p Grammar.Global_use.at = private {
   callee : GlobRef.t;
   instance : 'p instance;
   occurrence : Occurrence.t;
+  origin : origin;
 }
 
 type t = Phase.frozen at
@@ -18,7 +21,9 @@ type extracted = Phase.extracted at
 
 let callee g = g.callee
 let occurrence g = g.occurrence
-let refresh g = Grammar.Global_use.make g.callee g.instance (Occurrence.fresh ())
+let refresh g = Grammar.Global_use.make ~origin:g.origin g.callee g.instance (Occurrence.fresh ())
+
+let eta_expanded g = Grammar.Global_use.make ~origin:Eta_expanded g.callee g.instance (Occurrence.fresh ())
 let monomorphic callee = Grammar.Global_use.make callee Monomorphic (Occurrence.fresh ())
 
 let polymorphic callee inst =
@@ -64,7 +69,7 @@ let written_evidence g =
 let map_types f g =
   match g.instance with
   | Monomorphic -> g
-  | Polymorphic inst -> Grammar.Global_use.make g.callee (Polymorphic (Scheme.Instantiation.map f inst)) g.occurrence
+  | Polymorphic inst -> Grammar.Global_use.make ~origin:g.origin g.callee (Polymorphic (Scheme.Instantiation.map f inst)) g.occurrence
 
 let slot_types g =
   List.rev

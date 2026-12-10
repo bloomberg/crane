@@ -2521,9 +2521,10 @@ let gen_instance_projection cx (slot : Slot.slot) env ~use ~args
       ~ty:(Typed_checks.core_value_type cx env projection.codomain)
       (project_through_instance cx (Slot.at ~ret ()) env use args projection)
   | missing ->
+    Base.Probe.hit "eta-expanded-projection" (fun () -> Base.Table.kername_of_global use.callee);
     let k = List.length missing in
     let call =
-      Core.Expr.Apply {callee = Core.Expr.Global use;
+      Core.Expr.Apply {callee = Core.Expr.Global (Core.Global_use.eta_expanded use);
                        arguments = List.map (Base.Core_util.ast_lift k) args
                          @ List.init k (fun i -> Core.Expr.fresh_rel (k - i))}
     in

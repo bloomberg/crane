@@ -197,7 +197,21 @@ let () =
     && List.equal ( == ) inst.call.args [a']
     && Core_plan.Elaborate.report elaborated
        = "elaborated calls: 2 planned; emission found 2, elaborated 1 itself; took 1 instantiations planned, \
-          0 instantiated itself")
+          0 instantiated itself");
+  let synthesized = Core.Global_use.eta_expanded use in
+  check "an eta-generated application has a fresh use with the same type evidence"
+    (not (Core.Occurrence.equal synthesized.occurrence use.occurrence)
+     && synthesized.instance = use.instance
+     && (Core.Global_use.map_types Fun.id synthesized).origin = Eta_expanded);
+  let before = Core_plan.Elaborate.report elaborated in
+  let inst =
+    Core_plan.Elaborate.instantiation ~walk ~lex:Core.Lexenv.empty ~expected_core:None ~stated_core:None
+      ~caller:None ~scope:[] synthesized [a; a']
+  in
+  check "eta-generated applications instantiate without counting as missed source calls"
+    (List.equal ( == ) inst.call.regular [a]
+     && List.equal ( == ) inst.call.excess [a']
+     && Core_plan.Elaborate.report elaborated = before)
 
 (* The semantic half of planning a call is decided from Core alone: the
    callee's declared type, the call's reading of its variables, and the
