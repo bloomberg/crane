@@ -3024,7 +3024,8 @@ and pp_leaf_decl ctx env (d : decl) =
       ++ note
       ++ str ";" )
   | Struct_forward_declaration (tparams, r) ->
-    (pp_template_header ctx tparams ++ str "struct " ++ str (declared_name ctx Type r) ++ str ";")
+    (* Named as the definition below is ({!struct_definition_name}). *)
+    (pp_template_header ctx tparams ++ str "struct " ++ struct_definition_name ctx r ++ str ";")
   | Member_definition {owner = dm_owner; enclosing = dm_enclosing; type_params = dm_tparams; member = dm_field} ->
     (* The struct is behind us, so its own name is no longer in scope: the
        member is written under the qualifier that names it from outside.

@@ -3,6 +3,6 @@
 #include <cassert>
 
 int main() {
-  assert(SepExtMutualLowercaseInModule::SepMutual::r == 6u);
+  assert(SepExtMutualLowercaseInModule::SepMutual::r() == 6u);
   return 0;
 }
