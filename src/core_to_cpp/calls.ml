@@ -1889,21 +1889,27 @@ let record_call_sig ?(written : Cpp_ir.Lowered.Type.t option) ?declared_arity cx
     in
     let over_applied =
       match (declared_arity, beyond f) with
-      | Some k, Some n -> drop (k + n + List.length args) core_ty
+      | Some k, Some n -> Some (drop (k + n + List.length args) core_ty)
       | _ -> None
     in
     ( match
         match (written, over_applied) with
         | Some t, _ -> t
-        (* Where the codomain's head is a carrier the call leaves to its
-           dictionary ([M (S * R)]), what is left says nothing: the
-           codomain does. *)
-        | None, Some t -> (
+        (* An over-application past every arrow the callee's type has: what
+           the arguments past them are applied to is a variable's
+           instantiation the type does not spell ([div2_rect]'s motive, at
+           a function of the result), so nothing here says what it yields. *)
+        | None, Some None -> raise Not_found
+        | None, Some (Some t) -> (
           match cpp_of t with
           | (Erased _ | Any | Obligation _ | Auto) -> cpp_of (core_codomain core_ty)
           | c -> c )
+        (* Where the codomain's head is a carrier the call leaves to its
+           dictionary ([M (S * R)]), what is left says nothing: the
+           codomain does. *)
         | None, None -> cpp_of (core_codomain core_ty)
       with
+    | exception Not_found -> e
     | exception e' when CErrors.noncritical e' -> e
     | ty ->
       let params =

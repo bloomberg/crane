@@ -79,11 +79,7 @@ CraneTestsRegression.lifted_spec_before_class_concept.LiftedSpecBeforeClassConce
 CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda	is_zero	argument	unrelated	CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda.PromotedFieldCtorTargInLambda.memM<prom:state,ns (Corelib.Init.Datatypes.nat, 0)<>>	(CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda.PromotedFieldCtorTargInLambda.memS, 0)<(CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda.PromotedFieldCtorTargInLambda.St, 0)<ns (Corelib.Init.Datatypes.nat, 0)<>>,ns (Corelib.Init.Datatypes.nat, 0)<>>
 CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda	read_size	argument	unrelated	(CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda.PromotedFieldCtorTargInLambda.memS, 0)<(CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda.PromotedFieldCtorTargInLambda.St, 0)<inst:_tcI0::ptr>,(CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda.PromotedFieldCtorTargInLambda.St, 0)<inst:_tcI0::ptr>>	CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda.PromotedFieldCtorTargInLambda.memS_mon<(CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInLambda.PromotedFieldCtorTargInLambda.St, 0)<inst:_tcI0::ptr>>
 
-# tvar (5): a type variable against a concrete type
-CraneTestsRegression.function_vernac.FunctionVernac	R_div2_correct	destination	unrelated	T1	(CraneTestsRegression.function_vernac.FunctionVernac.FunctionVernac.R_div2, 0)<>
-CraneTestsRegression.function_vernac.FunctionVernac	R_list_sum_correct	destination	unrelated	T1	(CraneTestsRegression.function_vernac.FunctionVernac.FunctionVernac.R_list_sum, 0)<>
-CraneTestsRegression.todo_inline_custom_poly_id.TodoInlineCustomPolyId	test_value	destination	unrelated	T1	(Corelib.Init.Datatypes.bool, 0)<>
-CraneTestsRegression.todo_inline_custom_poly_id.TodoInlineCustomPolyId	test_value	destination	unrelated	T1	(Corelib.Init.Datatypes.nat, 0)<>
+# tvar (1): a type variable against a concrete type
 CraneTestsRegression.undeducible_tt_return.UndeducibleTtReturn	use	destination	unrelated	app(T3)<ns (Corelib.Init.Datatypes.nat, 0)<>>	(Corelib.Init.Datatypes.option, 0)<ns (Corelib.Init.Datatypes.nat, 0)<>>
 
 # other (6): a value type synthesised wrong: a dead branch, a match result, a section alias
