@@ -1,12 +1,11 @@
-(** Crane bug: [twice] given a [match] whose branches are a lambda and a
-    partial application ([nth_or [] m]), all under an [if] that is the
-    scrutinee of an outer [match], fails the IR check: "typed fit,
-    destination, unrelated, fn <- closure".  The C++ Crane prints without
-    the check is right ([t = 12]).  The [if] in the scrutinee is needed:
-    the same [twice] call matched on directly, returned, or with [option]
-    elements passes; [sum nat nat] or [sum _ Z] elements fail.
-    Found by cranefuzz (round 46, FZ_SEP mode, seed 46007).
-    Expected: extraction passes [CRANE_CHECK_IR] and [t = 12]. *)
+(** Regression: [twice] given a [match] whose branches are a lambda and a
+    partial application ([nth_or [] m]), under an [if] that is the
+    scrutinee of an outer [match].  The scrutinee was lowered under the
+    enclosing function's return type ([nat]), which reached [twice]'s
+    function argument as [fn(nat)->nat] and failed the IR check (typed fit,
+    destination, unrelated, fn <- closure).  A scrutinee is now lowered
+    under the type matched ([sum nat nat]), and [t = 12].
+    Found by cranefuzz (round 46, FZ_SEP mode, seed 46007). *)
 From Crane Require Import Mapping.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.

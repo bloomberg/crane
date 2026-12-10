@@ -618,7 +618,7 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
         CErrors.anomaly (Pp.str "gen_case_cpp: enum type expected to be a Global_app")
     in
     let scrutinee =
-      Match_types.recover_erased_scrutinee cx env ~is_magic:scrut_is_wrapped_case typ (gen_expr_typed cx (Slot.at ~ret ()) env t)
+      Match_types.recover_erased_scrutinee cx env ~is_magic:scrut_is_wrapped_case typ (gen_expr_typed cx (Slot.at ~ret:(Match_types.scrutinee_ret cx env ~ret typ) ()) env t)
     in
     let rec gen_enum_branches ~ret = function
       | [] -> []
@@ -695,7 +695,7 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
        read of it as one in place, never moved ({!Ownership_ir.Region.Inspected}). *)
     let scrut_expr =
       Match_types.recover_erased_scrutinee cx env ~is_magic:scrut_is_wrapped_case typ
-        (gen_expr_typed cx (Slot.at ~ret ()) env t)
+        (gen_expr_typed cx (Slot.at ~ret:(Match_types.scrutinee_ret cx env ~ret typ) ()) env t)
     in
     (* A shared variant is matched by reading: a field taken out of it is a
        count bump, while decomposing it through [v_mut()] would first copy a
@@ -1557,12 +1557,7 @@ let inspected_record cx ~ret env ~is_typeclass ~typ t =
   (* Not a tail position: what the enclosing body returns says nothing
      about the record, which is of the type matched (as for a custom
      match's scrutinee, {!gen_custom_cpp_case}). *)
-  let ret =
-    if is_typeclass then ret
-    else
-      let own = Types.cpp_of_core cx env typ in
-      if Cpp_ir.Types.prints_as_any own then ret else Some own
-  in
+  let ret = if is_typeclass then ret else Match_types.scrutinee_ret cx env ~ret typ in
   let x = gen_expr_typed cx (Slot.at ~ret ()) env t in
   if is_typeclass then x.expr else Match_types.recover_erased_scrutinee cx env ~is_magic:false typ x
 

@@ -1511,7 +1511,10 @@ let gen_construction cx (slot : Slot.slot) env ~ty ~r ~ts (construction : Core.E
           (fun i e ->
             let expected_ty, slot = record_field cx env ~is_boxed:(Binders.read_is_boxed cx) ty r
               ~slot i e in
-            gen_stored_value_typed cx (Slot.at ~ret ~slot ?expected_ty ()) env e)
+            (* A field returns its own value, as a constructor argument
+               does ({!gen_and_wrap}): the enclosing [ret] must not reach
+               a match it is. *)
+            gen_stored_value_typed cx (Slot.at ~ret:None ~slot ?expected_ty ()) env e)
           ts
       in
       match ty with

@@ -563,6 +563,14 @@ let record_field_cpp_ty cx env typ fld : Cpp_ir.Lowered.Type.t option =
     | None -> None )
   | _ -> None
 
+(** The return type a match's scrutinee [t] of Core type [typ] is
+    generated under: not a tail position, so not the enclosing body's
+    [ret] -- a call in it would take its instantiation from that result --
+    but the type matched, where it is not a box. *)
+let scrutinee_ret cx env ~ret typ =
+  let own = Types.cpp_of_core cx env typ in
+  if Cpp_ir.Types.prints_as_any own then ret else Some own
+
 (** [recover_erased_scrutinee env ~is_magic typ expr] casts a scrutinee that is
     carried at runtime as [std::any] -- an existential witness, say -- back to
     [typ], the inductive recovered from the branch patterns.  Neither the

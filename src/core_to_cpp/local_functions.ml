@@ -885,12 +885,17 @@ let gen_let_lambda cx (slot : Slot.slot) env (k : Destination.t) ~x ~t ~a ~b ~le
          the same: {!Lambda.gen_lambda} unfolds it, and would write the
          binding's lambda to return the pair. *)
       let afun = Destination.bind_let cx env x_renamed t in
+      let is_function t = match Option.map (Types.unfold_cpp_typedef cx env) t with Some (Function _) -> true | _ -> false in
       let asgn =
-        match Option.map (Types.unfold_cpp_typedef cx env) ret with
-        | Some (Function _) -> gen_stmts cx (Slot.at ~ret:(Destination.stated afun) ()) env afun a
+        (* A binder stating a signature is what the lambda returns into,
+           whatever the enclosing function returns: [cg := fun _ => oget
+           .. (mkpt 0 true)] in a function returning [bool] returns a
+           [pt]. *)
+        if is_function ret || is_function (Destination.stated afun) then
+          gen_stmts cx (Slot.at ~ret:(Destination.stated afun) ()) env afun a
         (* [ret] is left for the right-hand side's legacy readers; the
            destination is the binder's. *)
-        | _ -> gen_stmts cx (Slot.at ~ret ()) env afun a
+        else gen_stmts cx (Slot.at ~ret ()) env afun a
       in
       (* When the RHS was a pair accessor on an erased argument (e.g.
          snd vs where vs : std::any), the result is std::any at runtime

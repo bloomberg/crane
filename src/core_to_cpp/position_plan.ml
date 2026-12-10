@@ -103,15 +103,18 @@ let region cx ~ret ~outer ~reads body =
     (* A lambda's body is a region of its own, planned where it begins. *)
     | Core.Expr.Lambda _ -> ()
     | e -> Base.Core_util.ast_iter (expr ~pos:None ~ret lex) e
-  (* A match's scrutinee, generated at no position, under the return type
-     in force -- but a custom match's under the match's own type
-     ({!Match.gen_custom_cpp_case}): a match the scrutinee is returns its
-     value to the template, not out of the enclosing function. *)
+  (* A match's scrutinee, generated at no position, under the match's own
+     type ({!Match_types.scrutinee_ret}; a custom match's always,
+     {!Match.gen_custom_cpp_case}): a match the scrutinee is returns its
+     value to the match, not out of the enclosing function.  A class's
+     dictionary is read under the return type in force. *)
   and scrutinee ~ret lex typ scrut branches occ =
     let ret =
       match Core_plan.Elaborate.match_kind ~walk:(elaborations cx) typ branches occ with
       | Core_plan.Match_kind.Custom -> Some (Types.cpp_of_core cx (named_env lex) typ)
-      | Core_plan.Match_kind.Record _ | Core_plan.Match_kind.Variant -> ret
+      | Core_plan.Match_kind.Record {typeclass = true; _} -> ret
+      | Core_plan.Match_kind.Record _ | Core_plan.Match_kind.Variant ->
+        Match_types.scrutinee_ret cx (named_env lex) ~ret typ
     in
     expr ~pos:None ~ret lex scrut
   (* A value a constructor stores ({!Construction.gen_stored_value}). *)
@@ -142,7 +145,7 @@ let region cx ~ret ~outer ~reads body =
       List.iteri
         (fun i e ->
           let p, s = Constructors.record_field cx env ~is_boxed ty r ~slot i e in
-          stored ~pos:p ~ret ~slot:s lex e )
+          stored ~pos:p ~ret:None ~slot:s lex e )
         ts
   (* A custom constructor, each argument where its mapping stores it
      ({!Constructors.custom_field}). *)

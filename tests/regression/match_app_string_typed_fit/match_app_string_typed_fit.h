@@ -1,0 +1,123 @@
+#pragma once
+/// @file
+/// Regression: matching on `nil ++ go [] [""]`, where `go` is a local fixpoint
+/// over a `list string` accumulator, with branches returning a `list nat`. The
+/// scrutinee was lowered under the enclosing return type, so `app`, whose
+/// arguments state no type Crane reads, was instantiated at `list nat` and the
+/// fix's `list string` put in a `list nat` slot, failing the IR check (typed
+/// fit, destination, unrelated). A scrutinee is now lowered under the type
+/// matched, and `t = [8]`. Found by cranefuzz (round 44, default mode, seed
+/// 44001).
+
+#include "crane_fn.h"
+#include <atomic>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+
+/// Polymorphic lists and some operations.
+template <typename A> struct List {
+  // TYPES
+  struct Nil {};
+
+  struct Cons {
+    A a;
+    std::shared_ptr<List<A>> l;
+  };
+
+  using variant_t = std::variant<Nil, Cons>;
+
+private:
+  // DATA
+  variant_t v_;
+
+public:
+  // CREATORS
+  List() {}
+
+  explicit List(Nil _v) : v_(_v) {}
+
+  explicit List(Cons _v) : v_(std::move(_v)) {}
+
+  static List<A> nil() { return List<A>(Nil{}); }
+
+  static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
+    return List<A>(Cons{std::move(a), l.take()});
+  }
+
+  // MANIPULATORS
+  ~List() {
+    // Release the children this node alone owns in a loop, not recursively, so
+    // a deep value cannot overflow the stack.
+    auto _next = [&](variant_t &_v) -> std::shared_ptr<List<A>> {
+      if (auto *_alt = std::get_if<Cons>(&_v)) {
+        if (_alt->l && _alt->l.use_count() == 1) {
+          std::atomic_thread_fence(std::memory_order_acquire);
+          return std::move(_alt->l);
+        }
+      }
+      return nullptr;
+    };
+    std::shared_ptr<List<A>> _cur = _next(v_mut());
+    while (_cur) {
+      _cur = _next(_cur->v_mut());
+    }
+  }
+
+  List(const List &) = default;
+  List &operator=(const List &) = default;
+  List(List &&) = default;
+  List &operator=(List &&) = default;
+
+  inline variant_t &v_mut() { return v_; }
+
+  // ACCESSORS
+  const variant_t &v() const { return v_; }
+
+  /// Concatenation of two lists.
+  List<A> app(List<A> m) const {
+    // Builds the result front to back: _write points at the empty tail the next
+    // cell fills.
+    std::optional<List<A>> _root{};
+    std::shared_ptr<List<A>> *_write = nullptr;
+    const List<A> *cur = this;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
+    }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
+    return std::move(*_root);
+  }
+};
+
+struct MatchAppStringTypedFit {
+  static inline const List<uint64_t> t = []() {
+    return std::holds_alternative<List<std::string>::Nil>(
+        List<std::string>::nil().app([&]() {
+          auto go = [&](const List<uint64_t> &l,
+                        List<std::string> acc) -> List<std::string> {
+            const List<uint64_t> *cur_l = &l;
+            while (const auto *c =
+                       std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+              const auto &[_, r] = *c;
+              cur_l = r.get();
+            }
+            return acc;
+          };
+          return go(List<uint64_t>::nil(),
+                    List<std::string>::cons("", List<std::string>::nil()));
+        }()).v()) ? List<uint64_t>::nil()
+                  : List<uint64_t>::cons(8, List<uint64_t>::nil());
+  }();
+};
