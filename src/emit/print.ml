@@ -1441,10 +1441,10 @@ and pp_delimited ctx env args (e : expr) =
   match e with
   | Conditional (c, a, b) | Mapped_operation (_, Conditional (c, a, b)) ->
     pp_cpp_expr ctx env args c ++ str " ? " ++ pp_cpp_expr ctx env args a ++ str " : " ++ pp_cpp_expr ctx env args b
-  | Foreign (((Constant | Call) as form), fr) -> (
+  | Foreign ((Constant | Call), fr) -> (
     match I.Foreign.unparenthesised fr.pieces with
-    | Some pieces -> pp_cpp_expr ctx env args (Foreign (form, {fr with pieces}))
-    | None -> pp_cpp_expr ctx env args e )
+    | Some pieces -> pp_foreign ctx env [] ~delimited:true {fr with pieces}
+    | None -> pp_foreign ctx env [] ~delimited:true fr )
   | _ -> pp_cpp_expr ctx env args e
 
 (** The member [field] of [e]: of a pointer it dereferences, with [->]; of
@@ -1510,6 +1510,10 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
   | Bind_variable (id, Declare_static ty, e) ->
     str "static " ++ pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str " = "
     ++ pp_cpp_expr ctx env args e ++ str ";"
+  | Expression (Foreign ((Constant | Call), fr)) -> pp_foreign ctx env [] ~delimited:true fr ++ str ";"
+  | Expression (Mapped_operation (r, Foreign ((Constant | Call), fr))) ->
+    Base.Common.writes_custom r;
+    pp_foreign ctx env [] ~delimited:true fr ++ str ";"
   | Expression e -> pp_cpp_expr ctx env args e ++ str ";"
   | Throw msg ->
     writes_standard "stdexcept";
@@ -1946,7 +1950,7 @@ and pp_block_statements ctx env (fr : foreign) ~result =
   in
   List.map
     (fun pieces ->
-      String.trim (Pp.string_of_ppcmds (pp_foreign ctx env [] ~result {fr with pieces})) ^ ";")
+      String.trim (Pp.string_of_ppcmds (pp_foreign ctx env [] ~delimited:true ~result {fr with pieces})) ^ ";")
     (split [] fr.pieces)
 
 (* A value argument spliced into a mapping's text: a string literal as the
@@ -1993,7 +1997,7 @@ and check_leading_pointer_operator e printed =
 (* An instantiated mapping: its pieces in order, a type hole past the
    arguments the use supplies written erased; a block's [%result] spelled
    [result]. *)
-and pp_foreign ?result ctx env vl (fr : foreign) =
+and pp_foreign ?result ?(delimited = false) ctx env vl (fr : foreign) =
   Base.Common.writes_custom fr.custom;
   let arg i = pp_cpp_type ctx false vl (Option.default I.Type.Any (List.nth_opt fr.types i)) in
   let piece ~delimited ~followed_by_dot ~followed_by_subscript : I.Foreign.piece -> _ = function
@@ -2016,9 +2020,11 @@ and pp_foreign ?result ctx env vl (fr : foreign) =
   in
   (* Whether the text around a hole delimits a whole expression there: an
      opening bracket or a comma before it, a closing one or a comma after
-     it, or nothing. *)
+     it, or nothing where the text itself is [delimited] ({!pp_delimited}).
+     A hole at the edge of a text that is an operand -- [%scrut], a
+     conditional's condition -- is an operand too. *)
   let opens = function
-    | None -> true
+    | None -> delimited
     | Some s ->
       let s = String.trim s in
       let n = String.length s in
@@ -2026,7 +2032,7 @@ and pp_foreign ?result ctx env vl (fr : foreign) =
       || (s.[n - 1] = '=' && (n = 1 || not (String.contains "=!<>+-*/%&|^" s.[n - 2])))
   in
   let closes = function
-    | None -> true
+    | None -> delimited
     | Some s ->
       let s = String.trim s in
       s = "" || String.contains ")]},;" s.[0]
