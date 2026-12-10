@@ -105,6 +105,29 @@ let finish_session s =
       Option.iter (fun r -> Core.Extracted.Meta.solve r tvar) (open_cell (Core.Type.Meta r)))
     s.tvar_fills
 
+(** One binder an eta-expansion adds around a partial application: the
+    type its parameter is resolved at, and whether a call passes it. *)
+type eta_binder = {
+  eta_type : Core.Type.extracted;
+  eta_argument : Core.Signature.Argument.t;
+}
+
+(** The binders an eta-expansion adds for the last [k] parameters of a
+    callee whose resolved parameter types are [types] and whose signature
+    is [signature]: each parameter's type paired with its signature entry
+    once, from the end of both.  An anomaly unless both have [k]. *)
+let eta_binders k ~types ~signature =
+  if List.compare_length_with types k < 0 || List.compare_length_with signature k < 0 then
+    CErrors.anomaly Pp.(str "Crane: an eta-expansion adds more binders than its callee has parameters.");
+  List.map2 (fun eta_type eta_argument -> {eta_type; eta_argument}) (List.lastn k types) (List.lastn k signature)
+
+(** [e] under lambdas binding [binders], outermost first
+    ({!Base.Core_util.anonym_or_dummy_lams_typed}). *)
+let eta_lams e binders =
+  anonym_or_dummy_lams_typed e
+    (List.map (fun b -> b.eta_type) binders)
+    (List.map (fun b -> b.eta_argument) binders)
+
 (* NB: [type_of] and [sort_of] might raise
    [SingletonInductiveBecomesProp]. This exception is caught in late
    wrappers around the exported functions of this file, in order to display the
@@ -2847,9 +2870,9 @@ and extract_cst_app ~session env sg type_env extracted_ty kn args =
     (* Recover resolved argument types from the instantiated+unified constant
        type so that eta-expansion lambdas get proper types instead of Core.Type.Axiom. *)
     let all_arg_types = List.map type_simpl (fst (type_decomp (expand env instantiated))) in
-    let missing_types = List.lastn ls' all_arg_types in
+    let binders = eta_binders ls' ~types:all_arg_types ~signature:s' in
     let arg_terms = List.map (ast_lift ls') arg_terms @ eta_args_sign ls' s' in
-    let e = anonym_or_dummy_lams_typed (apply_args head arg_terms) missing_types s' in
+    let e = eta_lams (apply_args head arg_terms) binders in
     put_magic_if ~from:a ~into:extracted_ty magic2
       (remove_n_lams (List.length optdummy) e)
 
@@ -3144,9 +3167,9 @@ and extract_cons_app ~session env sg type_env extracted_ty ((((kn, i) as ip), j)
     else (* [ params_nb <= la <= ls + params_nb ] *)
       let ls' = params_nb + ls - la in
       let s' = List.lastn ls' s in
-      (* Get the types for the missing (eta-expanded) args: the last ls' entries
-         of the resolved constructor argument types. *)
-      let missing_types = List.lastn ls' resolved_arg_types in
+      (* The missing (eta-expanded) args: the last ls' entries of the
+         resolved constructor argument types, each with its signature entry. *)
+      let binders = eta_binders ls' ~types:resolved_arg_types ~signature:s in
       let arg_terms = List.map (ast_lift ls') arg_terms @ eta_args_sign ls' s' in
       (* For the C++ backend, check if the calling context expects fewer
          arguments than the full eta-expansion provides. This happens when a
@@ -3170,24 +3193,20 @@ and extract_cons_app ~session env sg type_env extracted_ty ((((kn, i) as ip), j)
            outer lambda boundary: it only collects consecutive [Core.Expr.Lambda] nodes.
            [Core.Expr.Lambda_group_barrier] carries no coercion, so the C++ translation renders the
            inner lambda as the return value of the outer lambda. *)
-        let ca = context_arity_before_unify in
-        let outer_s = List.firstn ca s' in
-        let inner_s = List.skipn ca s' in
-        let outer_types = List.firstn ca missing_types in
-        let inner_types = List.skipn ca missing_types in
-        let inner = anonym_or_dummy_lams_typed (head arg_terms) inner_types inner_s in
+        let outer, inner = List.chop context_arity_before_unify binders in
+        let inner = eta_lams (head arg_terms) inner in
         let inner_barrier = Core.Expr.Lambda_group_barrier {value = inner; occurrence = Core.Occurrence.fresh ()} in
         put_magic_if
           ~from:a
           ~into:extracted_ty
           magic2
-          (anonym_or_dummy_lams_typed inner_barrier outer_types outer_s)
+          (eta_lams inner_barrier outer)
       else
         put_magic_if
           ~from:a
           ~into:extracted_ty
           magic2
-          (anonym_or_dummy_lams_typed (head arg_terms) missing_types s')
+          (eta_lams (head arg_terms) binders)
 
 (** {1 Extraction of a case} *)
 
@@ -3344,9 +3363,18 @@ and extract_fix ~session ?tys env sg type_env i ((fi, ti, ci) as recd) is_cofix 
       metas
   in
   let type_env = Array.fold_left Type_env.push_type type_env metas in
-  let ei = Array.map2 (extract_maybe_term ~session env sg type_env) metas ci in
-  let ids = Array.mapi (fun i x -> (id_of_name x.binder_name, metas.(i))) fi in
-  let group = Core.Recursion.Group.of_arrays ~selected:i ids ei (Core.Occurrence.fresh ()) in
+  (* Each member once: its binder's name, the type it is extracted at, and
+     its body extracted at that type. *)
+  let members =
+    Array.mapi
+      (fun j x ->
+        let type_ = metas.(j) in
+        { Core.Recursion.Member.name = id_of_name x.binder_name;
+          type_;
+          body = extract_maybe_term ~session env sg type_env type_ ci.(j) } )
+      fi
+  in
+  let group = Core.Recursion.Group.make ~selected:i members (Core.Occurrence.fresh ()) in
   if is_cofix then Core.Expr.Cofixpoint group else Core.Expr.Fixpoint group
 
 (** {1 Core declarations} *)
