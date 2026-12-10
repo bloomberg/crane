@@ -20,6 +20,9 @@ let field_read_of : expr -> expr option = function
 let rec free_to_repeat (e : expr) =
   match e with
   | Local _ | Literal _ | Enum_value _ | Numeral _ -> true
+  (* A global named, not a mapping's text: a constant is an object already
+     initialised, and reading it again neither costs nor does anything. *)
+  | Entity (_, _, (None | Some {inline = None; _})) -> true
   (* A cast the seam may still find to be none, of something free. *)
   | Dereference e | Any_cast (_, e) -> free_to_repeat e
   | e -> ( match field_read_of e with Some e -> free_to_repeat e | None -> false )
@@ -179,6 +182,20 @@ let in_stmt fx fresh (s : stmt) : stmt list =
   in
   List.rev !bound @ [s]
 
+(* A global's initialiser is an expression with no statement to put a
+   binding in front of, so when it splices an argument more than once it is
+   computed by an immediately invoked lambda that binds the argument first:
+   GMP's [N.modulo] text [(%b == 0 ? %a : %a % %b)] with an arithmetic [%a]
+   has branches of two different expression-template types, which do not
+   make one conditional.  The lambda returns the variable's own type, not the
+   deduced one: a deduced expression template would refer to the locals it
+   has just destroyed.  An initialiser with nothing to bind is left as it
+   is. *)
+let in_init fx fresh (v : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t) : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t =
+  match in_stmt fx fresh (Return (Some v.init)) with
+  | [_] -> v
+  | stmts -> {v with init = Cpp_ir.Build.iife (Some v.type_) stmts}
+
 (* What a local holding the value of [e] is called: after the function or
    field [e] reads, [f] for a function, or [value]. *)
 let rec hint (e : expr) =
@@ -242,4 +259,11 @@ let transform_decl d =
   and stmt s = Cpp_ir.Map.stmt (children ()) s
   and expr e = Cpp_ir.Map.expr (children ()) e
   and children () = Cpp_ir.Map.make ~stmts:block ~expr ~stmt ~type_:Fun.id () in
-  Cpp_ir.Map.decl (children ()) d
+  let rec inits (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
+    match d with
+    | Variable v -> Variable (in_init fx fresh v)
+    | Template (ps, c, d) -> Template (ps, c, inits d)
+    | Namespace (x, ds) -> Namespace (x, List.map inits ds)
+    | d -> d
+  in
+  inits (Cpp_ir.Map.decl (children ()) d)

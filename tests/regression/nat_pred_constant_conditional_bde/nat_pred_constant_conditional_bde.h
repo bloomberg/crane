@@ -28,9 +28,12 @@ template <class T, class U>
 concept same_as = bsl::is_same<T, U>::value && bsl::is_same<U, T>::value;
 
 struct NatPredConstantConditionalBde {
-  static inline const unsigned int t =
-      ((!(false) ? 9u : 75u) != 0 ? (!(false) ? 9u : 75u) - 1
-                                  : (!(false) ? 9u : 75u));
-  static inline const unsigned int q =
-      ((!(false) ? 2u : 3u) != 0 ? 100u / (!(false) ? 2u : 3u) : 0);
+  static inline const unsigned int t = []() -> unsigned int {
+    auto f = !(false) ? 9u : 75u;
+    return f != 0 ? f - 1 : f;
+  }();
+  static inline const unsigned int q = []() -> unsigned int {
+    auto f = !(false) ? 2u : 3u;
+    return f != 0 ? 100u / f : 0;
+  }();
 };

@@ -22,7 +22,10 @@
 
     The binding goes in front of the statement, so only a call that statement
     evaluates unconditionally, once, is rewritten: one under a conditional, a
-    short-circuit or a loop's condition is left as written.
+    short-circuit or a loop's condition is left as written.  A global's initialiser has
+    no statement in front of it, so one that binds anything is computed by an
+    immediately invoked lambda returning the global's type, which holds the
+    bindings.
 
     An operation mapping ({!Base.Mapping_operation}) is stricter: every
     argument is evaluated once, in source order, before its text, whatever the
