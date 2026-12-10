@@ -2242,7 +2242,7 @@ let fix_handler_bindings field_names cf_ps handler =
         List.exists (Id.equal field_id) ps_field_ids
       | _ -> false
     in
-    let remapped = ref [] in
+    let remapped = ref [] and handles = ref [] in
     let dereferenced : binding -> ty = function
       | Declare (Shared_pointer inner, _) -> inner
       | Declare (orig_ty, _) -> strip_ref_and_const_type orig_ty
@@ -2252,11 +2252,11 @@ let fix_handler_bindings field_names cf_ps handler =
       List.map
         (fun stmt ->
           match stmt with
-          | Bind_variable (id, ((Declare _ | Declare_deduced _) as b), Move e) when is_ps_field_access e ->
+          | Bind_variable (id, ((Declare _ | Declare_deduced _) as b), e)
+            when is_ps_field_access (match e with Move e -> e | e -> e) ->
+            let e = match e with Move e -> e | e -> e in
             remapped := id :: !remapped;
-            Bind_variable (id, Declare (Reference (Lvalue, Const (dereferenced b)), None), Dereference e)
-          | Bind_variable (id, ((Declare _ | Declare_deduced _) as b), e) when is_ps_field_access e ->
-            remapped := id :: !remapped;
+            (match b with Declare (Shared_pointer _, _) -> handles := id :: !handles | _ -> ());
             Bind_variable (id, Declare (Reference (Lvalue, Const (dereferenced b)), None), Dereference e)
           | s -> s)
         handler
@@ -2264,15 +2264,26 @@ let fix_handler_bindings field_names cf_ps handler =
     (* Rewrite Dereference(Local x) → Local x for remapped IDs.
        After rebinding as [const T &x = *_f.field], any [*x] expression that
        previously dereferenced the shared_ptr is now a double-dereference of a
-       reference, which is invalid.  Replace with [x] directly. *)
+       reference, which is invalid.  Replace with [x] directly.  A match
+       reading the variant through the pointer, [x->v()], reads it with a
+       dot now, whether its scrutinee was the handle [x] or [*x]. *)
     if !remapped = [] then fixed
     else
       let rids = !remapped in
+      let remapped_id x = List.exists (Id.equal x) rids in
+      let handle x = List.exists (Id.equal x) !handles in
       let rec fe e = match e with
-        | Dereference (Local x) when List.exists (Id.equal x) rids -> Local x
-        | e -> map_expr fe Fun.id Fun.id e
+        | Dereference (Local x) when remapped_id x -> Local x
+        | e -> map_expr fe fs Fun.id e
+      and fs s =
+        match s with
+        | Match (({expr = Local x; access = Arrow; _} as scrut), brs, default) when handle x ->
+          map_stmt fe fs Fun.id (Match ({scrut with access = Dot}, brs, default))
+        | Match (({expr = Dereference (Local x); access = Arrow; _} as scrut), brs, default)
+          when remapped_id x ->
+          map_stmt fe fs Fun.id (Match ({scrut with access = Dot}, brs, default))
+        | s -> map_stmt fe fs Fun.id s
       in
-      let rec fs s = map_stmt fe fs Fun.id s in
       List.map fs fixed
 
 (** Transform a non-tail recursive function body using an explicit frame-based stack.

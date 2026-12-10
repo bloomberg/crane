@@ -1,11 +1,12 @@
-(** Crane bug: a function with two non-tail self-calls on the same child,
-    the second's argument a match on that child, is lowered (no flags
-    needed) to a frame machine whose resume frame rebinds the child as a
-    reference, [const tree &l = *l_ptr;], while the argument still reads
-    it as a pointer, [l->v()]: "member reference type 'const tree' is not
-    a pointer".  Only when the module also declares a nested inductive
-    ([rose] over [list rose]); without it [g] is lowered differently and
-    compiles.  Present before 2cfb667d6/6650f8a47 (checked at c268e9780).
+(** Regression: a function with two non-tail self-calls on the same child,
+    the second's argument a match on that child, is lowered to a frame
+    machine whose resume frame keeps the child as a pointer and rebinds it
+    as a reference, [const tree &l = *l_ptr;].  The match in the argument
+    still read it through the pointer, [l->v()]: "member reference type
+    'const tree' is not a pointer".  The rebinding rewrote [*l] to [l] but
+    not a match's arrow access, and not inside the expression (the
+    conditional's lambda) holding the match.  A match on the rebound handle
+    now reads it with a dot, at any depth.
     Found by cranefuzz (round 45, FZ_FUN_POLY=0, seed 45006).
     Expected: compiles; [g sample 5 = 8], [g (Node Leaf 0 Leaf) 5 = 2]. *)
 From Crane Require Extraction.
