@@ -1,16 +1,17 @@
-(** Crane bug: under [Mapping.NatGMP] and [Set Crane Loopify], a
-    non-tail-recursive local fix [h] whose body runs two local loops
-    that capture its accumulator [acc] ([h31], tail-recursive, and [h37],
-    non-tail) before its own recursive call fails extraction (the frame
-    save check runs without CRANE_CHECK_IR too): "Crane IR check (frame
+(** Under [Mapping.NatGMP] and [Set Crane Loopify], a non-tail-recursive
+    local fix [h] whose body runs two local loops that capture its
+    accumulator [acc] ([h31], tail-recursive, and [h37], non-tail) before
+    its own recursive call failed extraction: "Crane IR check (frame
     save): a frame save the plan decides keeps a local the C++ reading
-    would move".  [acc] is an [mpz_class] here; under [Mapping.NatInt]
-    (a [uint64_t], bit-copied) the same program passes.  Dropping either
-    inner loop, [acc]'s use after the call, or making [h]'s call a tail
-    call passes.  The family of the recent loopify frame fixes
-    (6650f8a47, 2cfb667d6), at a non-trivially-copied type.
-    Found by cranefuzz (round 46, FZ_GMP FZ_ST mode, seed 46006).
-    Expected: extraction succeeds; [t = 26]. *)
+    would move".  The ownership plan withholds what a let-bound local
+    fixpoint closes over until the bind it is outlived at; past that bind
+    the fixpoint stayed among those withholding, so at [h37]'s bind [h31]
+    still withheld [acc], and the frame saved for [h]'s call copied the
+    [mpz_class] the C++ reading moves.  A fixpoint outlived at a bind now
+    withholds nothing in its continuation, and [acc] is moved into the
+    frame.  Under [Mapping.NatInt] (a bit-copied [uint64_t]) nothing is
+    moved, which is why only the GMP mapping showed it.
+    Found by cranefuzz (round 46, FZ_GMP FZ_ST mode, seed 46006). *)
 From ITree Require Import ITree Events.Exception.
 From Crane Require Import Extraction Mapping.NatGMP Monads.ITree Monads.Error.
 From Crane Require Monads.ST.

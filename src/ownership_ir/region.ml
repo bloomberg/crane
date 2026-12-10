@@ -1051,6 +1051,14 @@ let ownership ~effects ~n_outer ~outer ~resumes ~certain ~reads ~arms ~owned ~co
     let withheld cs = List.fold_left (fun acc c -> Levels.union acc c.withheld) Levels.empty cs in
     Levels.diff (withheld dead) (withheld live)
   in
+  (* Past the bind it is outlived at, a fixpoint withholds nothing: the
+     continuation never calls it, nor does any bind further on. *)
+  let outliving bind f =
+    let enclosing = !closures in
+    closures := List.filter (fun c -> not (List.exists (Core.Occurrence.equal bind) c.outlived_at)) enclosing;
+    f ();
+    closures := enclosing
+  in
   let rec own owned d t =
     let all = List.iter (own owned d) in
     match t with
@@ -1078,7 +1086,8 @@ let ownership ~effects ~n_outer ~outer ~resumes ~certain ~reads ~arms ~owned ~co
         let owned_k, added = after_resume (Levels.union owned (outlived_here use.occurrence)) d action use.occurrence in
         saving d action use.occurrence owned (fun () ->
             resuming added (fun () ->
-                own (if worth_moving ty then Levels.add (d + n - 1) owned_k else owned_k) (d + n) body ) ) )
+                outliving use.occurrence (fun () ->
+                    own (if worth_moving ty then Levels.add (d + n - 1) owned_k else owned_k) (d + n) body ) ) ) )
     | Core.Expr.Apply {callee = f; arguments = args} ->
       let entered = entering d f in
       Option.iter (fun call -> entry_owned := (call, Levels.union owned (frame_held_now ())) :: !entry_owned) entered;
