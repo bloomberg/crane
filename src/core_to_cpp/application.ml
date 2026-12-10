@@ -332,20 +332,35 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id pl
         match (Option.map resolve_meta (Core_plan.Param_pos.nth fn_param_core_tys_orig param_index), expr) with
         | _, Function_value _ -> expr
         | Some (Core.Type.Variable _ as orig), _ -> (
-          match Option.map resolve_meta param_core_ty with
-          | Some (Core.Type.Arrow _ as t) ->
-            let spelled =
-              match Types.template_params_of_core cx ~site:Cpp_ir.Types.Declared env [t] with
-              | [(Function _ as f)]
-                when Types.names_only_scoped_tvars cx f && not (Base.Type_util.has_tany_written f) -> (
-                (* As the call groups the variable ({!Calls.grouped_parameter}). *)
-                match Calls.grouped_parameter cx env (Lazy.force plan.Calls.grouping) orig with
-                | Some g when Cpp_ir.Types.same_arrows_unqualified f g -> Some (Cpp_ir.Types.regroup_as f g)
-                | _ -> Some f )
-              | _ -> None
-            in
+          (* A typed mapping whose C++ type is one of its components is
+             that component: [sig A P] is [A] ({!Coerce.aliases_in}). *)
+          let rec component (t : Cpp_ir.Lowered.Type.t) =
+            match t with
+            | Entity_application (g, xs, _) when Base.Mapping_plan.is_type_head g -> (
+              let plan = Base.Mapping_plan.find g in
+              match plan.canonical with Parameter _ -> component (Base.Mapping_plan.cpp_type plan xs) | _ -> t )
+            | t -> t
+          in
+          let spell t =
+            match List.map component (Types.template_params_of_core cx ~site:Cpp_ir.Types.Declared env [t]) with
+            | [(Function _ as f)]
+              when Types.names_only_scoped_tvars cx f && not (Base.Type_util.has_tany_written f) -> (
+              (* As the call groups the variable ({!Calls.grouped_parameter}). *)
+              match Calls.grouped_parameter cx env (Lazy.force plan.Calls.grouping) orig with
+              | Some g when Cpp_ir.Types.same_arrows_unqualified f g -> Some (Cpp_ir.Types.regroup_as f g)
+              | _ -> Some f )
+            | _ -> None
+          in
+          let named spelled =
             let value = if expr == arg_typed.expr then arg_typed else Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated expr in
             Coerce.into_slot ~origin:Mapping_name value (Template_parameter spelled)
+          in
+          match Option.map resolve_meta param_core_ty with
+          | Some (Core.Type.Arrow _ as t) -> named (spell t)
+          (* A type C++ spells as a function -- a [sig] over one, which is its
+             witness -- is one too. *)
+          | Some (Core.Type.Global_app _ as t) -> (
+            match spell t with Some f -> named (Some f) | None -> expr )
           | _ -> expr )
         | _ -> expr
     in
