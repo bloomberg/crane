@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets OptionalDerefMethodCall.cpp OptionalDerefMethodCall.h OptionalDerefTy.cpp OptionalDerefTy.h)
+ (deps OptionalDerefMethodCall.vo OptionalDerefTy.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} OptionalDerefMethodCall.cpp OptionalDerefMethodCall.h OptionalDerefTy.cpp OptionalDerefTy.h)))
+(rule
+ (targets separate_optional_method_deref.t.exe)
+ (deps separate_optional_method_deref.t.cpp OptionalDerefMethodCall.cpp OptionalDerefMethodCall.h OptionalDerefTy.cpp OptionalDerefTy.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} separate_optional_method_deref.t.exe separate_optional_method_deref.t.cpp OptionalDerefMethodCall.cpp OptionalDerefTy.cpp)))
+(rule
+ (alias runtest)
+ (deps separate_optional_method_deref.t.exe)
+ (action (run ./separate_optional_method_deref.t.exe)))
+(rule
+ (alias runtest)
+ (deps OptionalDerefMethodCall.vo OptionalDerefTy.vo)
+ (action (progn)))
