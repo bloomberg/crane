@@ -1941,7 +1941,11 @@ let eta_fun cx (slot : Slot.slot) env f args :
              && (match f with Lambda _ -> false | _ -> true) ->
         Typed.typed cod result
       | _ -> Typed.v ~ty:Typed.unannotated result ) )
-  | _ -> Typed.v ~ty:Typed.unannotated @@
+  | _ ->
+    (* The type of a closure over the rest of a local callee's group, where
+       the call is one: the only form below typed here. *)
+    let partial_ty = ref Typed.unannotated in
+    let local_call () : Cpp_ir.Lowered.Expr.t =
     (* Non-global callee (e.g., a local variable from Core.Expr.Bound_variable). Filter out Core.Expr.Erased_value
        args — these are erased type/prop parameters that have no runtime
        representation. Unlike the Core.Expr.Global case above, there is no use to
@@ -2362,11 +2366,24 @@ let eta_fun cx (slot : Slot.slot) env f args :
            [_pa]; what the call reads, the function included, is read where
            the closure is made, and taken by move there when the plan moves
            it. *)
-        ( match (Cpp_ir.Typed.apply ~prefix:"_pa" (callee_typed max_int core_ty) args).expr with
+        let closure = Cpp_ir.Typed.apply ~prefix:"_pa" (callee_typed max_int core_ty) args in
+        let closure =
+          match closure.expr with
           | Lambda l ->
-            Lambda
-              {l with moved = moved_names env (Ownership_ir.Region.eta_captures cx.ctx.lexical.move_plan (f :: core_args))}
-          | e -> e )
+            Cpp_ir.Typed.v ~ty:closure.ty
+              (Lambda
+                 {l with moved = moved_names env (Ownership_ir.Region.eta_captures cx.ctx.lexical.move_plan (f :: core_args))})
+          | _ -> closure
+        in
+        (* The closure takes the rest of the callee's group in one, where
+           the position may group them otherwise: a fixpoint eta-expanded
+           to take its function codomain's arguments flat, handed to a
+           slot that takes them curried ({!Coerce.into_slot}, as
+           {!Local_functions.gen_applied_fix} does). *)
+        let into = Coerce.position_cpp_ty ~ret expected_ty in
+        let e = Coerce.into_slot ~origin:Pa closure (Coerce.slot_of_expected into) in
+        partial_ty := (Typed_checks.adapted ~before:closure into e).ty;
+        e
       | _ -> Cpp_ir.Build.call (gen_callee ()) args
     else if n_args > n_value_dom && n_value_dom > 0 then
       (* Over-application: the callee's declared group, then the excess
@@ -2442,6 +2459,9 @@ let eta_fun cx (slot : Slot.slot) env f args :
         ~origin:(Carrier_result {fun_ty = callee_fun_core_ty; n_args = n})
         (Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated result)
         (Coerce.slot_of_expected (Coerce.position_cpp_ty ~ret expected_ty))
+    in
+    let e = local_call () in
+    Typed.v ~ty:!partial_ty e
 
 (** The dictionary of a singleton class, the variable [i] read at [occ],
     applied to [args]: the body of the class's projection, which calls the

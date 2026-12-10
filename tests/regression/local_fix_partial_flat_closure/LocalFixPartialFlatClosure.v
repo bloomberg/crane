@@ -1,18 +1,14 @@
-(** Crane bug: a local fixpoint returning a function of functions,
+(** Regression: a local fixpoint returning a function of functions,
     [(nat -> bool) -> (nat -> bool)], partially applied to its list and
     accumulator and handed to [twice] at [A := nat -> bool].  The fixpoint
-    is eta-expanded to take the returned function's arguments flat, so the
-    partial application is a two-argument closure
+    is eta-expanded to take the returned function's arguments flat, and the
+    closure over the rest of its arguments took them flat as well,
     [(crane::fn<bool(uint64_t)>, uint64_t) -> bool], where [twice] needs a
     callable from [A] to [A]: "no matching function for call to 'twice'"
-    (under CRANE_CHECK_IR: typed fit, destination, regroup, a closure in a
-    curried slot).  Of the family of round 43's
-    [local_fix_curried_function_list] (fixed in 6def06a61 for an argument
-    whose type differs from its parameter only in grouping), which this
-    closure escapes.  The list's [string] literal matters only in that a
-    literal [list nat] lets the call be specialised away.
-    Found by cranefuzz (round 45, default mode, seed 45003).
-    Expected: compiles; [t [1] = true], [t [] = false]. *)
+    (under CRANE_CHECK_IR: typed fit, destination, regroup).  The closure
+    is now grouped as the position takes it, one lambda per argument, and
+    [t [1] = true], [t [] = false].
+    Found by cranefuzz (round 45, default mode, seed 45003). *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.NatInt Mapping.Std.
 From Corelib Require Import PrimString.
