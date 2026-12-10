@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <algorithm>
 #include <atomic>
 #include <cstddef>
@@ -141,7 +142,8 @@ struct HistoricalEventSafetyTraceCase {
                          const PlantConfig &pconf, const State &s, uint64_t t) {
     uint64_t out = std::min(pconf.gate_capacity_cm * ctrl(s, t) / 100,
                             s.reservoir_level_cm + inflow(t));
-    uint64_t new_level = std::sub_sat(s.reservoir_level_cm + inflow(t), out);
+    uint64_t new_level =
+        crane::saturating_sub(s.reservoir_level_cm + inflow(t), out);
     uint64_t new_stage = stage_fn(out);
     return State{new_level, new_stage, ctrl(s, t)};
   }

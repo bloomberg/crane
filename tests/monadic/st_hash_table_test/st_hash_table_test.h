@@ -5,6 +5,7 @@
 /// programs are checked in the model (`ST.run_dependent`) and in C++.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
@@ -490,7 +491,8 @@ void STHashTable::alter(const t<K, A> &tbl, const K &k, F &&f) {
     if (HashTableDefs::present<A>(upd)) {
       return;
     }
-    set_count<HashableI, K, A>(tbl, s, std::sub_sat(s.count, UINT64_C(1)));
+    set_count<HashableI, K, A>(tbl, s,
+                               crane::saturating_sub(s.count, UINT64_C(1)));
   } else if (HashTableDefs::present<A>(upd)) {
     set_count<HashableI, K, A>(tbl, s, s.count + 1);
   }

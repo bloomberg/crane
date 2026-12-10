@@ -113,14 +113,14 @@ List<uint64_t> LoopifyScans::pairwise_diff(uint64_t prev,
     const auto &[x, xs] = *c;
     uint64_t diff;
     if (x < prev) {
-      uint64_t sub = std::sub_sat(prev, x);
+      uint64_t sub = crane::saturating_sub(prev, x);
       if (prev < sub) {
         diff = 0;
       } else {
         diff = sub;
       }
     } else {
-      uint64_t sub = std::sub_sat(x, prev);
+      uint64_t sub = crane::saturating_sub(x, prev);
       if (x < sub) {
         diff = 0;
       } else {

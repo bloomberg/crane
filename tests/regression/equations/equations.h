@@ -3,6 +3,7 @@
 
 #include "fn.h"
 #include "obj.h"
+#include "saturating.h"
 #include "small_vector.h"
 #include <atomic>
 #include <concepts>
@@ -46,9 +47,12 @@ struct Equations {
   template <typename F>
   static uint64_t gcd_clause_3(uint64_t n, uint64_t n0, bool refine, F &&gcd0) {
     if (refine) {
-      return gcd0(std::make_pair(n + 1, std::sub_sat<uint64_t>(n0 + 1, n + 1)));
+      return gcd0(
+          std::make_pair(n + 1,
+                         crane::saturating_sub<uint64_t>(n0 + 1, n + 1)));
     }
-    return gcd0(std::make_pair(std::sub_sat<uint64_t>(n + 1, n0 + 1), n0 + 1));
+    return gcd0(
+        std::make_pair(crane::saturating_sub<uint64_t>(n + 1, n0 + 1), n0 + 1));
   }
 
   template <typename F>
@@ -313,9 +317,10 @@ struct Equations {
             n2, n3, *hind,
             _self_f(
                 _self_f, _self_f0,
-                std::make_pair(n2 + 1, std::sub_sat<uint64_t>(n3 + 1, n2 + 1)),
-                gcd(std::make_pair(n2 + 1,
-                                   std::sub_sat<uint64_t>(n3 + 1, n2 + 1))),
+                std::make_pair(n2 + 1,
+                               crane::saturating_sub<uint64_t>(n3 + 1, n2 + 1)),
+                gcd(std::make_pair(
+                    n2 + 1, crane::saturating_sub<uint64_t>(n3 + 1, n2 + 1))),
                 *hind));
       } else {
         const auto &[n2, n3, hind] =
@@ -324,9 +329,10 @@ struct Equations {
             n2, n3, *hind,
             _self_f(
                 _self_f, _self_f0,
-                std::make_pair(std::sub_sat<uint64_t>(n2 + 1, n3 + 1), n3 + 1),
-                gcd(std::make_pair(std::sub_sat<uint64_t>(n2 + 1, n3 + 1),
-                                   n3 + 1)),
+                std::make_pair(crane::saturating_sub<uint64_t>(n2 + 1, n3 + 1),
+                               n3 + 1),
+                gcd(std::make_pair(
+                    crane::saturating_sub<uint64_t>(n2 + 1, n3 + 1), n3 + 1)),
                 *hind));
       }
     };
@@ -378,9 +384,10 @@ struct Equations {
             n2, n3, *hind,
             _self_f(
                 _self_f, _self_f0,
-                std::make_pair(n2 + 1, std::sub_sat<uint64_t>(n3 + 1, n2 + 1)),
-                gcd(std::make_pair(n2 + 1,
-                                   std::sub_sat<uint64_t>(n3 + 1, n2 + 1))),
+                std::make_pair(n2 + 1,
+                               crane::saturating_sub<uint64_t>(n3 + 1, n2 + 1)),
+                gcd(std::make_pair(
+                    n2 + 1, crane::saturating_sub<uint64_t>(n3 + 1, n2 + 1))),
                 *hind));
       } else {
         const auto &[n2, n3, hind] =
@@ -389,9 +396,10 @@ struct Equations {
             n2, n3, *hind,
             _self_f(
                 _self_f, _self_f0,
-                std::make_pair(std::sub_sat<uint64_t>(n2 + 1, n3 + 1), n3 + 1),
-                gcd(std::make_pair(std::sub_sat<uint64_t>(n2 + 1, n3 + 1),
-                                   n3 + 1)),
+                std::make_pair(crane::saturating_sub<uint64_t>(n2 + 1, n3 + 1),
+                               n3 + 1),
+                gcd(std::make_pair(
+                    crane::saturating_sub<uint64_t>(n2 + 1, n3 + 1), n3 + 1)),
                 *hind));
       }
     };

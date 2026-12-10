@@ -23,7 +23,7 @@ uint64_t LoopifyTail::nth(uint64_t n, const LoopifyTail::list<uint64_t> &l,
       return x;
     }
     cur_l = xs.get();
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
   }
   return default_;
 }

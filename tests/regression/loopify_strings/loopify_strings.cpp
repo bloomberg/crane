@@ -158,7 +158,8 @@ LoopifyStrings::string_chain_fuel(uint64_t fuel, const List<uint64_t> &s,
           _result = List<uint64_t>::nil();
         } else {
           _stack.emplace_back(_after_string_chain_fuel{});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
+          _stack.emplace_back(
+              _call{crane::saturating_sub<uint64_t>(n, 1), fuel_});
         }
       }
     } else {

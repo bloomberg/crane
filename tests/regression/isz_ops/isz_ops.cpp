@@ -18,7 +18,7 @@ uint64_t IszOps::isz_iterations(uint64_t v) {
   if (v == 0) {
     return 16;
   }
-  return std::sub_sat(UINT64_C(16), v);
+  return crane::saturating_sub(UINT64_C(16), v);
 }
 
 bool IszOps::isz_loops(const IszOps::state &s, uint64_t r) {

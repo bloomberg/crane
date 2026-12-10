@@ -540,7 +540,7 @@ uint64_t LoopifyNumbers::alternating_sum(bool sign, uint64_t acc, uint64_t n) {
     if (sign) {
       new_acc = acc + n;
     } else {
-      new_acc = std::sub_sat(acc, n);
+      new_acc = crane::saturating_sub(acc, n);
     }
     --n;
     acc = new_acc;
@@ -674,7 +674,7 @@ uint64_t LoopifyNumbers::count_down_by_fuel(uint64_t fuel, uint64_t k,
           _result = 1;
         } else {
           _stack.emplace_back(_after_count_down_by_fuel{});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, k), f});
+          _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, k), f});
         }
       }
     } else {
@@ -756,8 +756,8 @@ uint64_t LoopifyNumbers::mixed_arith_fuel(uint64_t fuel, uint64_t n) {
       _stack.pop_back();
       _stack.emplace_back(
           _after_third_mixed_arith_fuel{mixed_arith_fuel_result, _result});
-      _stack.emplace_back(
-          _call{m == UINT64_C(0) ? 0 : std::sub_sat<uint64_t>(m, 1), f});
+      _stack.emplace_back(_call{
+          m == UINT64_C(0) ? 0 : crane::saturating_sub<uint64_t>(m, 1), f});
     } else {
       auto [mixed_arith_fuel_result_0, mixed_arith_fuel_result_1] =
           std::move(std::get<_after_third_mixed_arith_fuel>(_popped));
@@ -778,7 +778,7 @@ bool LoopifyNumbers::is_even_fuel(uint64_t fuel, uint64_t n) {
     if (n == 0) {
       return true;
     }
-    uint64_t n0 = std::sub_sat(n, UINT64_C(1));
+    uint64_t n0 = crane::saturating_sub(n, UINT64_C(1));
     if (f == 0) {
       return false;
     }
@@ -786,7 +786,7 @@ bool LoopifyNumbers::is_even_fuel(uint64_t fuel, uint64_t n) {
     if (n0 == 0) {
       return false;
     }
-    n = std::sub_sat(n0, UINT64_C(1));
+    n = crane::saturating_sub(n0, UINT64_C(1));
     fuel = f0;
   }
   return true;
@@ -798,7 +798,7 @@ bool LoopifyNumbers::is_odd_fuel(uint64_t fuel, uint64_t n) {
     if (n == 0) {
       return false;
     }
-    uint64_t n0 = std::sub_sat(n, UINT64_C(1));
+    uint64_t n0 = crane::saturating_sub(n, UINT64_C(1));
     if (f == 0) {
       return true;
     }
@@ -806,7 +806,7 @@ bool LoopifyNumbers::is_odd_fuel(uint64_t fuel, uint64_t n) {
     if (n0 == 0) {
       return true;
     }
-    n = std::sub_sat(n0, UINT64_C(1));
+    n = crane::saturating_sub(n0, UINT64_C(1));
     fuel = f0;
   }
   return false;
@@ -953,7 +953,7 @@ uint64_t LoopifyNumbers::sum_divisors(uint64_t n) {
   if (n_ == 0) {
     return 0;
   }
-  return sum_divisors_aux(n_, std::sub_sat(n_, UINT64_C(1)));
+  return sum_divisors_aux(n_, crane::saturating_sub(n_, UINT64_C(1)));
 }
 
 uint64_t LoopifyNumbers::sum_odd_indices_fuel(uint64_t fuel,

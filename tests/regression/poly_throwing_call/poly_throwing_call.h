@@ -5,6 +5,7 @@
 /// `out_of_fuel<uint64_t>()`. It printed the template without the call,
 /// `return out_of_fuel<uint64_t>;`, which does not compile.
 
+#include "saturating.h"
 #include <cstdint>
 #include <numeric>
 #include <stdexcept>

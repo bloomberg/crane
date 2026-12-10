@@ -24,8 +24,8 @@ uint64_t partition(std::span<uint64_t> arr, uint64_t lo, uint64_t hi,
 
 void quicksort_ST(std::span<uint64_t> arr, uint64_t lo, uint64_t hi) {
   if (lo < hi) {
-    uint64_t p = partition(arr, lo, hi, lo + std::sub_sat(hi, lo) / 2);
-    quicksort_ST(arr, lo, std::sub_sat(p, UINT64_C(1)));
+    uint64_t p = partition(arr, lo, hi, lo + crane::saturating_sub(hi, lo) / 2);
+    quicksort_ST(arr, lo, crane::saturating_sub(p, UINT64_C(1)));
     quicksort_ST(arr, p + 1, hi);
   }
 }
@@ -86,7 +86,7 @@ List<uint64_t> STQuicksort::quicksort_ST_mine(const List<uint64_t> &xs) {
     return List<uint64_t>::nil();
   }
   std::shared_ptr<std::vector<uint64_t>> arr = ST::array_of_list<uint64_t>(xs);
-  quicksort_ST(*arr, 0, std::sub_sat<uint64_t>(xs.length(), 1));
+  quicksort_ST(*arr, 0, crane::saturating_sub<uint64_t>(xs.length(), 1));
   return ST::array_to_list<uint64_t>(*arr);
 }
 

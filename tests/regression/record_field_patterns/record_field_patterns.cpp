@@ -71,8 +71,8 @@ RecordFieldPatterns::segment_length_sq(const RecordFieldPatterns::Segment &s) {
   uint64_t y1 = seg_start0.py;
   uint64_t x2 = seg_end0.px;
   uint64_t y2 = seg_end0.py;
-  uint64_t dx = std::sub_sat(x2, x1);
-  uint64_t dy = std::sub_sat(y2, y1);
+  uint64_t dx = crane::saturating_sub(x2, x1);
+  uint64_t dy = crane::saturating_sub(y2, y1);
   return dx * dx + dy * dy;
 }
 
@@ -81,7 +81,7 @@ RecordFieldPatterns::bounded_range(const RecordFieldPatterns::Bounded &b) {
   uint64_t l = b.lo;
   uint64_t h = b.hi;
   uint64_t m = b.mid;
-  return std::sub_sat(h, l) + m;
+  return crane::saturating_sub(h, l) + m;
 }
 
 uint64_t

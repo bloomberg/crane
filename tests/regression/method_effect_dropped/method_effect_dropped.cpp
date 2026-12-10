@@ -21,5 +21,5 @@ uint64_t
 MethodEffectDropped::ordered(const MethodEffectDropped::Counter::counter &c) {
   uint64_t x = c.announce("first");
   uint64_t y = c.announce("second");
-  return std::sub_sat(y, x);
+  return crane::saturating_sub(y, x);
 }

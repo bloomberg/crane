@@ -7,7 +7,7 @@ uint64_t WrmThenRdmReadsBack::get_reg(const WrmThenRdmReadsBack::state &s,
 
 uint64_t WrmThenRdmReadsBack::get_reg_pair(const WrmThenRdmReadsBack::state &s,
                                            uint64_t r) {
-  uint64_t base = std::sub_sat(r, r % 2);
+  uint64_t base = crane::saturating_sub(r, r % 2);
   return get_reg(s, base) * 16 + get_reg(s, base + 1);
 }
 

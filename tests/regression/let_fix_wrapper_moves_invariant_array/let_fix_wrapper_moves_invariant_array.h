@@ -12,6 +12,7 @@
 /// pass.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdint>

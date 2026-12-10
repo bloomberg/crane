@@ -51,7 +51,7 @@ bool LoopifyListRelations::is_suffix_of(const List<uint64_t> &l1,
   if (len2 < len1) {
     return false;
   }
-  uint64_t diff = std::sub_sat(len2, len1);
+  uint64_t diff = crane::saturating_sub(len2, len1);
   List<uint64_t> suffix;
   auto drop = [&](const List<uint64_t> &xs) -> List<uint64_t> {
     const List<uint64_t> *cur_xs = &xs;

@@ -13,7 +13,7 @@ std::pair<uint64_t, uint64_t> LetPairShadow::add_pair(uint64_t a, uint64_t b) {
 }
 
 std::pair<uint64_t, uint64_t> LetPairShadow::sub_pair(uint64_t a, uint64_t b) {
-  return std::make_pair(std::sub_sat(a, b), a + b);
+  return std::make_pair(crane::saturating_sub(a, b), a + b);
 }
 
 uint64_t LetPairShadow::double_call_destruct(uint64_t a, uint64_t b, uint64_t c,

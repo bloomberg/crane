@@ -290,7 +290,7 @@ uint64_t log2_iter(uint64_t k, uint64_t p, uint64_t q, uint64_t r) {
 }
 
 uint64_t log2(uint64_t n) {
-  return log2_iter(std::sub_sat(n, UINT64_C(1)), 0, 1, 0);
+  return log2_iter(crane::saturating_sub(n, UINT64_C(1)), 0, 1, 0);
 }
 
 uint64_t div2(uint64_t n) {

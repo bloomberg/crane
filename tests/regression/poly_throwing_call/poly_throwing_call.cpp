@@ -8,7 +8,7 @@ uint64_t PolyThrowingCall::count(uint64_t fuel, uint64_t n) {
   if (n == 0) {
     return 0;
   }
-  uint64_t r = count(f, std::sub_sat(n, UINT64_C(1)));
+  uint64_t r = count(f, crane::saturating_sub(n, UINT64_C(1)));
   return r + 1;
 }
 

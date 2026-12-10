@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstddef>
@@ -230,7 +231,7 @@ struct LoopifyPolymorphic {
         return std::make_optional<A>(x);
       }
       cur_l = xs.get();
-      n = std::sub_sat(n, UINT64_C(1));
+      n = crane::saturating_sub(n, UINT64_C(1));
     }
     return std::optional<A>();
   }

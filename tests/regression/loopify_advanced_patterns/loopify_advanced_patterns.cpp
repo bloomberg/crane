@@ -210,7 +210,7 @@ List<uint64_t> LoopifyAdvancedPatterns::cons_computed(uint64_t n,
     const auto &[x, xs] = *c;
     uint64_t next_n;
     if (0 < n) {
-      next_n = std::sub_sat(n, UINT64_C(1));
+      next_n = crane::saturating_sub(n, UINT64_C(1));
     } else {
       next_n = n;
     }
@@ -362,7 +362,7 @@ List<uint64_t> LoopifyAdvancedPatterns::replace_at(uint64_t idx, uint64_t value,
                : _root.emplace(std::move(_cell));
     _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     cur_l = xs.get();
-    idx = std::sub_sat(idx, UINT64_C(1));
+    idx = crane::saturating_sub(idx, UINT64_C(1));
   }
   return std::move(*_root);
 }

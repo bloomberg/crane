@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstddef>
@@ -235,7 +236,7 @@ struct LoopifyGenerators {
                  : _root.emplace(std::move(_cell));
       _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
       seed = next_seed;
-      n = std::sub_sat(n, UINT64_C(1));
+      n = crane::saturating_sub(n, UINT64_C(1));
       fuel = g;
       continue;
     }
@@ -282,7 +283,7 @@ struct LoopifyGenerators {
       } else {
         auto [i] = std::move(std::get<_after_go>(_popped));
         _stack.pop_back();
-        _result = List<uint64_t>::cons(f(std::sub_sat<uint64_t>(n, i)),
+        _result = List<uint64_t>::cons(f(crane::saturating_sub<uint64_t>(n, i)),
                                        std::move(_result));
       }
     }

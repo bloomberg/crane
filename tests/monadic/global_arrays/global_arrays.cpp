@@ -32,7 +32,7 @@ uint64_t Programs::sum_list(const List<uint64_t> &xs) {
 
 List<uint64_t> Programs::swap_ends(const List<uint64_t> &xs) {
   std::shared_ptr<std::vector<uint64_t>> arr = ST::array_of_list<uint64_t>(xs);
-  std::swap((*arr)[0], (*arr)[std::sub_sat<uint64_t>(xs.length(), 1)]);
+  std::swap((*arr)[0], (*arr)[crane::saturating_sub<uint64_t>(xs.length(), 1)]);
   return ST::array_to_list<uint64_t>(*arr);
 }
 

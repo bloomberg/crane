@@ -11,21 +11,21 @@ RegisterPairOps::state RegisterPairOps::set_reg(const RegisterPairOps::state &s,
 
 uint64_t RegisterPairOps::get_reg_pair(const RegisterPairOps::state &s,
                                        uint64_t r) {
-  uint64_t base = std::sub_sat(r, r % 2);
+  uint64_t base = crane::saturating_sub(r, r % 2);
   return get_reg(s, base) * 16 + get_reg(s, base + 1);
 }
 
 RegisterPairOps::state
 RegisterPairOps::set_reg_pair(const RegisterPairOps::state &s, uint64_t r,
                               uint64_t v) {
-  uint64_t base = std::sub_sat(r, r % 2);
+  uint64_t base = crane::saturating_sub(r, r % 2);
   uint64_t hi = v / 16;
   uint64_t lo = v % 16;
   return set_reg(set_reg(s, base, hi), base + 1, lo);
 }
 
 uint64_t RegisterPairOps::pair_base(uint64_t r) {
-  return std::sub_sat(r, r % 2);
+  return crane::saturating_sub(r, r % 2);
 }
 
 uint64_t RegisterPairOps::pair_index(uint64_t r) { return r / 2; }

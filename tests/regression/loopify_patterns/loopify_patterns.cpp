@@ -55,7 +55,7 @@ uint64_t LoopifyPatterns::nested_if_fuel(uint64_t fuel, uint64_t n) {
         n = m;
       }
     } else {
-      n = m == 0 ? 0 : std::sub_sat(m, UINT64_C(1));
+      n = m == 0 ? 0 : crane::saturating_sub(m, UINT64_C(1));
     }
     fuel = f;
   }
@@ -119,14 +119,14 @@ bool LoopifyPatterns::bool_chain_fuel(uint64_t fuel, uint64_t n,
           _result = false;
         } else {
           _stack.emplace_back(_after_first_bool_chain_fuel{n, f});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), f});
+          _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 1), f});
         }
       }
     } else if (std::holds_alternative<_after_first_bool_chain_fuel>(_popped)) {
       auto [n, f] = std::move(std::get<_after_first_bool_chain_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_bool_chain_fuel{_result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), f});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 2), f});
     } else {
       auto [bool_chain_fuel_result] =
           std::move(std::get<_after_second_bool_chain_fuel>(_popped));
@@ -311,7 +311,7 @@ LoopifyPatterns::cons_computed(uint64_t n,
     const auto &[x, xs] = *c;
     uint64_t next_n;
     if (0 < n) {
-      next_n = std::sub_sat(n, UINT64_C(1));
+      next_n = crane::saturating_sub(n, UINT64_C(1));
     } else {
       next_n = n;
     }

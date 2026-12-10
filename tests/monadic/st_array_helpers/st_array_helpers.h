@@ -25,6 +25,7 @@
 /// elements a span views, so `flip` takes a `std::span<bool>`.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <algorithm>
 #include <atomic>
 #include <cstddef>

@@ -7,7 +7,7 @@ uint64_t IncXchNibble::get_reg(const IncXchNibble::state &s, uint64_t r) {
 uint64_t IncXchNibble::nibble_of_nat(uint64_t n) { return n % 16; }
 
 uint64_t IncXchNibble::get_reg_pair(const IncXchNibble::state &s, uint64_t r) {
-  uint64_t base = std::sub_sat(r, r % 2);
+  uint64_t base = crane::saturating_sub(r, r % 2);
   return get_reg(s, base) * 16 + get_reg(s, base + 1);
 }
 

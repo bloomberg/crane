@@ -2,6 +2,7 @@
 /// @file
 /// Test currying and partial application.
 
+#include "saturating.h"
 #include <cstdint>
 #include <numeric>
 #include <type_traits>

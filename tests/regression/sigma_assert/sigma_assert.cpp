@@ -15,7 +15,7 @@ uint64_t Nat::div2(uint64_t n) {
 uint64_t SigmaAssert::safe_pred(uint64_t n) {
   // Precondition: n != 0
   assert(n != 0);
-  return std::sub_sat(n, UINT64_C(1));
+  return crane::saturating_sub(n, UINT64_C(1));
 }
 
 uint64_t SigmaAssert::safe_div2(uint64_t n) {

@@ -7,6 +7,7 @@
 /// `std::shared_ptr<std::vector>`, every owner seeing the same elements.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstddef>

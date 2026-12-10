@@ -11,6 +11,7 @@
 /// same. Calling `idf S 3` directly works.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -124,7 +125,7 @@ struct PolymorphicValueEtaArity {
           [](uint64_t x) { return x + 1; },
           List<crane::fn<uint64_t(uint64_t)>>::cons(
               [](uint64_t _x0) -> uint64_t {
-                return std::sub_sat(_x0, UINT64_C(1));
+                return crane::saturating_sub(_x0, UINT64_C(1));
               },
               List<crane::fn<uint64_t(uint64_t)>>::nil()))
           .template map<crane::fn<uint64_t(uint64_t)>>(

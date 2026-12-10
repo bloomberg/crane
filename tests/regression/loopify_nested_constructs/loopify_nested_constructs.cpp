@@ -50,10 +50,10 @@ uint64_t LoopifyNestedConstructs::nested_if_fuel(uint64_t fuel, uint64_t n) {
       if (10 < n) {
         n = n / 2;
       } else {
-        n = std::sub_sat(n, UINT64_C(1));
+        n = crane::saturating_sub(n, UINT64_C(1));
       }
     } else {
-      n = std::sub_sat(n, UINT64_C(2));
+      n = crane::saturating_sub(n, UINT64_C(2));
     }
     fuel = fuel_;
   }
@@ -161,7 +161,8 @@ uint64_t LoopifyNestedConstructs::mod_pattern_fuel(uint64_t fuel, uint64_t n) {
           _result = 1;
         } else {
           _stack.emplace_back(_after_mod_pattern_fuel{n});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
+          _stack.emplace_back(
+              _call{crane::saturating_sub<uint64_t>(n, 1), fuel_});
         }
       }
     } else {
@@ -299,7 +300,8 @@ bool LoopifyNestedConstructs::chained_comp_fuel(uint64_t fuel, uint64_t n) {
           _result = true;
         } else {
           _stack.emplace_back(_after_first_chained_comp_fuel{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
+          _stack.emplace_back(
+              _call{crane::saturating_sub<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_chained_comp_fuel>(_popped)) {
@@ -307,7 +309,7 @@ bool LoopifyNestedConstructs::chained_comp_fuel(uint64_t fuel, uint64_t n) {
           std::move(std::get<_after_first_chained_comp_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_chained_comp_fuel{_result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 2), fuel_});
     } else {
       auto [chained_comp_fuel_result] =
           std::move(std::get<_after_second_chained_comp_fuel>(_popped));

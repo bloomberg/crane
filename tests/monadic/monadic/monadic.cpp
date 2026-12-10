@@ -13,7 +13,7 @@ std::optional<uint64_t> Monadic::safe_sub(uint64_t n, uint64_t m) {
   if (n < m) {
     return std::optional<uint64_t>();
   }
-  return std::make_optional<uint64_t>(std::sub_sat(n, m));
+  return std::make_optional<uint64_t>(crane::saturating_sub(n, m));
 }
 
 std::optional<uint64_t> Monadic::div_then_sub(uint64_t a, uint64_t b,

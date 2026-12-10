@@ -13,8 +13,8 @@
 
 namespace Ty {
 template <typename A> struct Forest;
-template <typename A> struct tree;
-template <typename A> struct forest;
+template <typename A> struct Tree;
+template <typename A> struct Forest;
 
 template <typename A> struct Tree {
   // TYPES

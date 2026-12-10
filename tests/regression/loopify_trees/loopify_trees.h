@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstdint>
@@ -1810,7 +1811,8 @@ struct LoopifyTrees {
               _result = 0;
             } else {
               _stack.emplace_back(_after_first_count_paths_simple{n, r.get()});
-              _stack.emplace_back(_call{l.get(), std::sub_sat<uint64_t>(n, 1)});
+              _stack.emplace_back(
+                  _call{l.get(), crane::saturating_sub<uint64_t>(n, 1)});
             }
           }
         } else if (std::holds_alternative<_after_first_count_paths_simple>(
@@ -1820,7 +1822,8 @@ struct LoopifyTrees {
           _stack.pop_back();
           const simple_tree &r = *r_ptr;
           _stack.emplace_back(_after_second_count_paths_simple{_result});
-          _stack.emplace_back(_call{r_ptr, std::sub_sat<uint64_t>(n, 1)});
+          _stack.emplace_back(
+              _call{r_ptr, crane::saturating_sub<uint64_t>(n, 1)});
         } else {
           auto [count_paths_simple_result] =
               std::move(std::get<_after_second_count_paths_simple>(_popped));

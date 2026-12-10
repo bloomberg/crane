@@ -8,6 +8,7 @@
 /// tree built from `1..5` is 5 and the leftover list is empty.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstddef>

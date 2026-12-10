@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -196,7 +197,7 @@ struct EncodeOps {
         return std::make_pair(UINT64_C(251), UINT64_C(0));
       } else if (std::holds_alternative<FIM>(this->v())) {
         const auto &[r, d] = std::get<FIM>(this->v());
-        return std::make_pair(32 + std::sub_sat(r, r % 2), d % 256);
+        return std::make_pair(32 + crane::saturating_sub(r, r % 2), d % 256);
       } else if (std::holds_alternative<JUN>(this->v())) {
         const auto &[a] = std::get<JUN>(this->v());
         return std::make_pair(64 + a / 256, a % 256);

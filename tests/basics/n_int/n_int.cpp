@@ -49,7 +49,7 @@ unsigned int NIntTest::mul_test(unsigned int n, unsigned int m) {
 }
 
 unsigned int NIntTest::sub_test(unsigned int n, unsigned int m) {
-  return std::sub_sat(n, m);
+  return crane::saturating_sub(n, m);
 }
 
 unsigned int NIntTest::div_test(unsigned int a, unsigned int b) {
@@ -64,7 +64,9 @@ bool NIntTest::leb_test(unsigned int x, unsigned int y) { return x <= y; }
 
 unsigned int NIntTest::succ_test(unsigned int n) { return n + 1u; }
 
-unsigned int NIntTest::pred_test(unsigned int n) { return std::sub_sat(n, 1u); }
+unsigned int NIntTest::pred_test(unsigned int n) {
+  return crane::saturating_sub(n, 1u);
+}
 
 unsigned int NIntTest::double_test(unsigned int n) { return n * 2u; }
 

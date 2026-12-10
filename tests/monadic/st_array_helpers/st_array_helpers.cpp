@@ -87,7 +87,7 @@ List<uint64_t> STArrayHelpers::helpers_list(const List<uint64_t> &xs) {
   std::shared_ptr<std::vector<uint64_t>> arr = ST::array_of_list<uint64_t>(xs);
   bump(*arr, 1);
   outer(*arr);
-  swap_ends(*arr, std::sub_sat<uint64_t>(xs.length(), 1));
+  swap_ends(*arr, crane::saturating_sub<uint64_t>(xs.length(), 1));
   return ST::array_to_list<uint64_t>(*arr);
 }
 

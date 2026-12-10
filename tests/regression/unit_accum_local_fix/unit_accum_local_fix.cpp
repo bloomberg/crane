@@ -17,7 +17,7 @@ uint64_t UnitAccumLocalFix::fill(uint64_t n) {
       cur_xs = t.get();
     }
   }
-  return (*a)[std::sub_sat(n, UINT64_C(1))];
+  return (*a)[crane::saturating_sub(n, UINT64_C(1))];
 }
 
 uint64_t UnitAccumLocalFix::fill_top(uint64_t n) {
@@ -27,7 +27,7 @@ uint64_t UnitAccumLocalFix::fill_top(uint64_t n) {
     (*a)[i] = i * 3;
     return std::monostate{};
   });
-  return (*a)[std::sub_sat(n, UINT64_C(1))];
+  return (*a)[crane::saturating_sub(n, UINT64_C(1))];
 }
 
 void UnitAccumLocalFix::walk_top(const List<uint64_t> &xs) {

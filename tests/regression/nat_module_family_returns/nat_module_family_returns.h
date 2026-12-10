@@ -11,6 +11,7 @@
 /// eliminators, makes `EvenT : nat -> Type` count as a value-indexed family.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdint>

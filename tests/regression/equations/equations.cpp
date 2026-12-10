@@ -31,9 +31,11 @@ uint64_t Equations::gcd(std::pair<uint64_t, uint64_t> x) {
 
 uint64_t Equations::gcd_unfold_clause_3(uint64_t n, uint64_t n0, bool refine) {
   if (refine) {
-    return gcd(std::make_pair(n + 1, std::sub_sat<uint64_t>(n0 + 1, n + 1)));
+    return gcd(
+        std::make_pair(n + 1, crane::saturating_sub<uint64_t>(n0 + 1, n + 1)));
   }
-  return gcd(std::make_pair(std::sub_sat<uint64_t>(n + 1, n0 + 1), n0 + 1));
+  return gcd(
+      std::make_pair(crane::saturating_sub<uint64_t>(n + 1, n0 + 1), n0 + 1));
 }
 
 uint64_t Equations::gcd_unfold(std::pair<uint64_t, uint64_t> p) {
@@ -64,14 +66,14 @@ Equations::gcd_graph_correct(std::pair<uint64_t, uint64_t> x) {
     bool refine = n1 + 1 < n2 + 1;
     if (refine) {
       return gcd_clause_3_graph::gcd_clause_3_graph_equation_1(n1, n2, [&]() {
-        std::pair<uint64_t, uint64_t> y =
-            std::make_pair(n1 + 1, std::sub_sat<uint64_t>(n2 + 1, n1 + 1));
+        std::pair<uint64_t, uint64_t> y = std::make_pair(
+            n1 + 1, crane::saturating_sub<uint64_t>(n2 + 1, n1 + 1));
         return gcd_graph_correct(y);
       }());
     }
     return gcd_clause_3_graph::gcd_clause_3_graph_equation_2(n1, n2, [&]() {
-      std::pair<uint64_t, uint64_t> y =
-          std::make_pair(std::sub_sat<uint64_t>(n1 + 1, n2 + 1), n2 + 1);
+      std::pair<uint64_t, uint64_t> y = std::make_pair(
+          crane::saturating_sub<uint64_t>(n1 + 1, n2 + 1), n2 + 1);
       return gcd_graph_correct(y);
     }());
   }());

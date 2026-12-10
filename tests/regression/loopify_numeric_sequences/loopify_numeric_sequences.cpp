@@ -126,7 +126,8 @@ uint64_t LoopifyNumericSequences::tribonacci_fuel(uint64_t fuel, uint64_t n) {
           _result = 1;
         } else {
           _stack.emplace_back(_after_first_tribonacci_fuel{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
+          _stack.emplace_back(
+              _call{crane::saturating_sub<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_tribonacci_fuel>(_popped)) {
@@ -134,14 +135,14 @@ uint64_t LoopifyNumericSequences::tribonacci_fuel(uint64_t fuel, uint64_t n) {
           std::move(std::get<_after_first_tribonacci_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_tribonacci_fuel{n, fuel_, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 2), fuel_});
     } else if (std::holds_alternative<_after_second_tribonacci_fuel>(_popped)) {
       auto [n, fuel_, tribonacci_fuel_result] =
           std::move(std::get<_after_second_tribonacci_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(
           _after_third_tribonacci_fuel{tribonacci_fuel_result, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 3), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 3), fuel_});
     } else {
       auto [tribonacci_fuel_result_0, tribonacci_fuel_result_1] =
           std::move(std::get<_after_third_tribonacci_fuel>(_popped));
@@ -200,7 +201,8 @@ uint64_t LoopifyNumericSequences::staircase_fuel(uint64_t fuel, uint64_t n) {
           _result = 1;
         } else {
           _stack.emplace_back(_after_first_staircase_fuel{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
+          _stack.emplace_back(
+              _call{crane::saturating_sub<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_staircase_fuel>(_popped)) {
@@ -208,14 +210,14 @@ uint64_t LoopifyNumericSequences::staircase_fuel(uint64_t fuel, uint64_t n) {
           std::move(std::get<_after_first_staircase_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_staircase_fuel{n, fuel_, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 2), fuel_});
     } else if (std::holds_alternative<_after_second_staircase_fuel>(_popped)) {
       auto [n, fuel_, staircase_fuel_result] =
           std::move(std::get<_after_second_staircase_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(
           _after_third_staircase_fuel{staircase_fuel_result, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 3), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 3), fuel_});
     } else {
       auto [staircase_fuel_result_0, staircase_fuel_result_1] =
           std::move(std::get<_after_third_staircase_fuel>(_popped));
@@ -330,7 +332,7 @@ uint64_t LoopifyNumericSequences::alternate_sum(bool sign, uint64_t acc,
     } else {
       if (x <= acc) {
         cur_l = xs.get();
-        acc = std::sub_sat(acc, x);
+        acc = crane::saturating_sub(acc, x);
       } else {
         cur_l = xs.get();
         acc = 0;
@@ -382,5 +384,5 @@ uint64_t LoopifyNumericSequences::sum_divisors(uint64_t n) {
   if (n <= 1) {
     return 0;
   }
-  return sum_divisors_aux(n, std::sub_sat(n, UINT64_C(1)));
+  return sum_divisors_aux(n, crane::saturating_sub(n, UINT64_C(1)));
 }

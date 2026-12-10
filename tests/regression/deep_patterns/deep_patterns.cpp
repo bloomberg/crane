@@ -86,9 +86,9 @@ uint64_t DeepPatterns::complex_match(
 uint64_t DeepPatterns::guarded_match(std::pair<uint64_t, uint64_t> p) {
   const auto &[a, b] = p;
   if (a <= b) {
-    return std::sub_sat(b, a);
+    return crane::saturating_sub(b, a);
   }
-  return std::sub_sat(a, b);
+  return crane::saturating_sub(a, b);
 }
 
 uint64_t DeepPatterns::match_pair_list(

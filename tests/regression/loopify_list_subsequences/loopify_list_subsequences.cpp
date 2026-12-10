@@ -175,7 +175,7 @@ uint64_t LoopifyListSubsequences::nth_elem(uint64_t n,
       return x;
     }
     cur_l = xs.get();
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
   }
   return 0;
 }

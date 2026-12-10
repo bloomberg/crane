@@ -1024,13 +1024,13 @@ std::pair<unsigned int, unsigned int> N::pos_div_eucl(unsigned int a,
     unsigned int a_ = (a - 1u) / 2u;
     auto [q, r] = pos_div_eucl(a_, b);
     unsigned int r_ = r * 2u + 1u;
-    return b <= r_ ? std::make_pair(q * 2u + 1u, std::sub_sat(r_, b))
+    return b <= r_ ? std::make_pair(q * 2u + 1u, crane::saturating_sub(r_, b))
                    : std::make_pair(q * 2u, r_);
   } else {
     unsigned int a_ = a / 2u;
     auto [q, r] = pos_div_eucl(a_, b);
     unsigned int r_ = r * 2u;
-    return b <= r_ ? std::make_pair(q * 2u + 1u, std::sub_sat(r_, b))
+    return b <= r_ ? std::make_pair(q * 2u + 1u, crane::saturating_sub(r_, b))
                    : std::make_pair(q * 2u, r_);
   }
 }
@@ -1398,7 +1398,7 @@ unsigned int N::sqrt_up(unsigned int a) {
   switch ((0 < a ? Comparison::LT
                  : (a < 0 ? Comparison::GT : Comparison::EQ))) {
   case Comparison::LT: {
-    return sqrt(std::sub_sat(a, 1u)) + 1u;
+    return sqrt(crane::saturating_sub(a, 1u)) + 1u;
   }
   default: {
     return 0;
@@ -1410,7 +1410,7 @@ unsigned int N::log2_up(unsigned int a) {
   switch ((1 < a ? Comparison::LT
                  : (a < 1 ? Comparison::GT : Comparison::EQ))) {
   case Comparison::LT: {
-    return log2(std::sub_sat(a, 1u)) + 1u;
+    return log2(crane::saturating_sub(a, 1u)) + 1u;
   }
   default: {
     return 0;
@@ -1447,7 +1447,9 @@ unsigned int N::clearbit(unsigned int a, unsigned int n) {
   return ldiff(a, shiftl(1, n));
 }
 
-unsigned int N::ones(unsigned int n) { return std::sub_sat(shiftl(1, n), 1u); }
+unsigned int N::ones(unsigned int n) {
+  return crane::saturating_sub(shiftl(1, n), 1u);
+}
 
 unsigned int N::lnot(unsigned int a, unsigned int n) {
   return lxor(a, ones(n));

@@ -145,8 +145,8 @@ uint64_t LoopifySearchOpt::knapsack_fuel(
           std::move(std::get<_after_first_knapsack_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_knapsack_fuel{value, _result});
-      _stack.emplace_back(
-          _call{&rest, std::sub_sat<uint64_t>(capacity, weight), fuel_});
+      _stack.emplace_back(_call{
+          &rest, crane::saturating_sub<uint64_t>(capacity, weight), fuel_});
     } else {
       auto [value, knapsack_fuel_result] =
           std::move(std::get<_after_second_knapsack_fuel>(_popped));
@@ -216,7 +216,8 @@ bool LoopifySearchOpt::subset_sum_fuel(uint64_t fuel, uint64_t target,
           std::move(std::get<_after_first_subset_sum_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_subset_sum_fuel{_result});
-      _stack.emplace_back(_call{&xs, std::sub_sat<uint64_t>(target, x), fuel_});
+      _stack.emplace_back(
+          _call{&xs, crane::saturating_sub<uint64_t>(target, x), fuel_});
     } else {
       auto [subset_sum_fuel_result] =
           std::move(std::get<_after_second_subset_sum_fuel>(_popped));
@@ -265,7 +266,8 @@ LoopifySearchOpt::majority(const List<uint64_t> &l) {
       if (x == cand) {
         _result = std::make_pair(cand, count + 1);
       } else if (0 < count) {
-        _result = std::make_pair(cand, std::sub_sat(count, UINT64_C(1)));
+        _result =
+            std::make_pair(cand, crane::saturating_sub(count, UINT64_C(1)));
       } else {
         _result = std::make_pair(x, UINT64_C(1));
       }

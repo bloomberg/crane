@@ -79,7 +79,7 @@ uint64_t ValidatedPumpDeliveryTraceCase::div_ceil(uint64_t a, uint64_t b) {
   if (b == 0) {
     return 0;
   }
-  return b != 0 ? std::sub_sat(a + b, UINT64_C(1)) / b : 0;
+  return b != 0 ? crane::saturating_sub(a + b, UINT64_C(1)) / b : 0;
 }
 
 bool ValidatedPumpDeliveryTraceCase::event_time_valid(
@@ -146,13 +146,14 @@ uint64_t ValidatedPumpDeliveryTraceCase::bilinear_iob_fraction(
     return 0;
   }
   if (elapsed <= pt) {
-    return std::sub_sat<uint64_t>(100, pt != 0 ? elapsed * 25 / pt : 0);
+    return crane::saturating_sub<uint64_t>(100,
+                                           pt != 0 ? elapsed * 25 / pt : 0);
   }
   if (dia <= pt) {
     return 0;
   }
-  uint64_t sub1 = std::sub_sat<uint64_t>(dia, pt);
-  return sub1 != 0 ? std::sub_sat(dia, elapsed) * 75 / sub1 : 0;
+  uint64_t sub1 = crane::saturating_sub<uint64_t>(dia, pt);
+  return sub1 != 0 ? crane::saturating_sub(dia, elapsed) * 75 / sub1 : 0;
 }
 
 ValidatedPumpDeliveryTraceCase::Insulin_twentieth
@@ -164,8 +165,9 @@ ValidatedPumpDeliveryTraceCase::bilinear_iob_from_bolus(
   }
   return div_ceil(
       event.be_dose_twentieths *
-      bilinear_iob_fraction(std::sub_sat<uint64_t>(now, event.be_time_minutes),
-                            dia, itype),
+      bilinear_iob_fraction(
+          crane::saturating_sub<uint64_t>(now, event.be_time_minutes), dia,
+          itype),
       100);
 }
 
@@ -190,7 +192,7 @@ ValidatedPumpDeliveryTraceCase::apply_sensor_margin(
     ValidatedPumpDeliveryTraceCase::Mg_dL bg,
     const ValidatedPumpDeliveryTraceCase::Mg_dL &target) {
   if (target.mg_dL_val <= bg.mg_dL_val) {
-    return Mg_dL{std::sub_sat(bg.mg_dL_val, bg.mg_dL_val * 15 / 100)};
+    return Mg_dL{crane::saturating_sub(bg.mg_dL_val, bg.mg_dL_val * 15 / 100)};
   }
   return bg;
 }
@@ -218,8 +220,8 @@ ValidatedPumpDeliveryTraceCase::correction_twentieths_full(
   if (current_bg.mg_dL_val <= target_bg.mg_dL_val) {
     return UINT64_C(0);
   }
-  return eff_isf != 0 ? std::sub_sat(current_bg.mg_dL_val,
-                                     target_bg.mg_dL_val) *
+  return eff_isf != 0 ? crane::saturating_sub(current_bg.mg_dL_val,
+                                              target_bg.mg_dL_val) *
                         200 / eff_isf
                       : 0;
 }
@@ -231,7 +233,7 @@ ValidatedPumpDeliveryTraceCase::apply_reverse_correction_twentieths(
     uint64_t isf_tenths) {
   if (current_bg.mg_dL_val < target_bg.mg_dL_val) {
     uint64_t reverse_drop =
-        std::sub_sat(target_bg.mg_dL_val, current_bg.mg_dL_val);
+        crane::saturating_sub(target_bg.mg_dL_val, current_bg.mg_dL_val);
     uint64_t reverse_units;
     if (isf_tenths == 0) {
       reverse_units = 0;
@@ -241,7 +243,7 @@ ValidatedPumpDeliveryTraceCase::apply_reverse_correction_twentieths(
     if (carb <= reverse_units) {
       return UINT64_C(0);
     }
-    return std::sub_sat(carb, reverse_units);
+    return crane::saturating_sub(carb, reverse_units);
   }
   return carb;
 }
@@ -271,7 +273,7 @@ uint64_t ValidatedPumpDeliveryTraceCase::predicted_eventual_bg_tenths(
   if (current_bg.mg_dL_val <= drop) {
     bg_after_drop = 0;
   } else {
-    bg_after_drop = std::sub_sat(current_bg.mg_dL_val, drop);
+    bg_after_drop = crane::saturating_sub(current_bg.mg_dL_val, drop);
   }
   return bg_after_drop + rise;
 }
@@ -298,19 +300,19 @@ ValidatedPumpDeliveryTraceCase::suspend_check_tenths_with_cob(
       effective_target = 0;
     } else {
       effective_target =
-          std::sub_sat(cfg.cfg_suspend_threshold_mg_dl, rise_from_cob);
+          crane::saturating_sub(cfg.cfg_suspend_threshold_mg_dl, rise_from_cob);
     }
     uint64_t safe_drop;
     if (current_bg.mg_dL_val <= effective_target) {
       safe_drop = 0;
     } else {
-      safe_drop = std::sub_sat(current_bg.mg_dL_val, effective_target);
+      safe_drop = crane::saturating_sub(current_bg.mg_dL_val, effective_target);
     }
     uint64_t safe_insulin = isf_tenths != 0 ? safe_drop * 200 / isf_tenths : 0;
     return safe_insulin <= iob_twentieths
         ? SuspendDecision::suspend_withhold()
         : SuspendDecision::suspend_reduce(
-              std::sub_sat(safe_insulin, iob_twentieths));
+              crane::saturating_sub(safe_insulin, iob_twentieths));
   }
   return SuspendDecision::suspend_none();
 }
@@ -399,7 +401,7 @@ ValidatedPumpDeliveryTraceCase::calculate_precision_bolus(
   if (raw <= iob) {
     return UINT64_C(0);
   }
-  return std::sub_sat<uint64_t>(raw, iob);
+  return crane::saturating_sub<uint64_t>(raw, iob);
 }
 
 bool ValidatedPumpDeliveryTraceCase::time_reasonable(uint64_t now) {
@@ -437,7 +439,7 @@ bool ValidatedPumpDeliveryTraceCase::bolus_too_soon(
   if (now < e.be_time_minutes) {
     return false;
   }
-  return std::sub_sat<uint64_t>(now, e.be_time_minutes) < 15;
+  return crane::saturating_sub<uint64_t>(now, e.be_time_minutes) < 15;
 }
 
 ValidatedPumpDeliveryTraceCase::Insulin_twentieth
@@ -487,7 +489,8 @@ ValidatedPumpDeliveryTraceCase::validated_precision_bolus(
   uint64_t tdd_current = input.pi_bolus_history.template fold_left<uint64_t>(
       [=](uint64_t acc,
           const ValidatedPumpDeliveryTraceCase::BolusEvent &e) -> uint64_t {
-        if (std::sub_sat<uint64_t>(input_pi_now, 1440) <= e.be_time_minutes &&
+        if (crane::saturating_sub<uint64_t>(input_pi_now, 1440) <=
+            e.be_time_minutes &&
             e.be_time_minutes <= input_pi_now) {
           return acc + e.be_dose_twentieths;
         }
@@ -510,7 +513,7 @@ ValidatedPumpDeliveryTraceCase::validated_precision_bolus(
   if (raw + tdd_current <= tdd_limit) {
     tdd_capped = raw;
   } else {
-    tdd_capped = std::sub_sat(tdd_limit, tdd_current);
+    tdd_capped = crane::saturating_sub(tdd_limit, tdd_current);
   }
   uint64_t activity_isf =
       params.prec_isf_tenths * isf_activity_modifier(input.pi_activity) / 100;
@@ -628,7 +631,7 @@ bool ValidatedPumpDeliveryTraceCase::pump_can_deliver(
 uint64_t ValidatedPumpDeliveryTraceCase::reservoir_after_bolus(
     const ValidatedPumpDeliveryTraceCase::PumpState &state, uint64_t dose) {
   if (dose <= state.ps_reservoir_twentieths) {
-    return std::sub_sat(state.ps_reservoir_twentieths, dose);
+    return crane::saturating_sub(state.ps_reservoir_twentieths, dose);
   }
   return 0;
 }

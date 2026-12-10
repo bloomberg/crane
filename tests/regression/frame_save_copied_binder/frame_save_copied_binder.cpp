@@ -121,7 +121,7 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                       uint64_t>>(std::make_pair(
                       std::make_pair(crane::cons(a, crane::list<uint64_t>{}),
                                      std::move(s_)),
-                      std::sub_sat<uint64_t>(i, 1))));
+                      crane::saturating_sub<uint64_t>(i, 1))));
             } else if (accepting(st)) {
               _result = std::make_pair(
                   c,
@@ -142,7 +142,7 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
           _stack.emplace_back(
               _after_scan{i, a, s_, st_, std::move(s), std::move(st)});
           _stack.emplace_back(
-              _call{std::move(st_), std::sub_sat<uint64_t>(i, 1),
+              _call{std::move(st_), crane::saturating_sub<uint64_t>(i, 1),
                     std::move(s_)});
         }
       }
@@ -168,7 +168,7 @@ FrameSaveCopiedBinder::scan(std::optional<uint64_t> m,
                    uint64_t>>(std::make_pair(
                    std::make_pair(crane::cons(a, crane::list<uint64_t>{}),
                                   std::move(s_)),
-                   std::sub_sat<uint64_t>(i, 1))));
+                   crane::saturating_sub<uint64_t>(i, 1))));
       } else if (accepting(st)) {
         _result = std::make_pair(
             c, std::make_optional<std::pair<

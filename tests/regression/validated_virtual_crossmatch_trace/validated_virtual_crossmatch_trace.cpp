@@ -369,7 +369,7 @@ bool ValidatedVirtualCrossmatchTraceCase::safe_to_release(
 
 bool ValidatedVirtualCrossmatchTraceCase::order_sample_valid(
     uint64_t collection_time, uint64_t current_time) {
-  return std::sub_sat(current_time, collection_time) <= 259200;
+  return crane::saturating_sub(current_time, collection_time) <= 259200;
 }
 
 bool ValidatedVirtualCrossmatchTraceCase::transfusion_order_authorized(

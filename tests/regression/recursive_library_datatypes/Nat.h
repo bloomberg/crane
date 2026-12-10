@@ -1,6 +1,7 @@
 #pragma once
 /// @file
 
+#include "saturating.h"
 #include <algorithm>
 #include <cstdint>
 #include <memory>

@@ -92,9 +92,9 @@ uint64_t LoopifyLists::sum_abs(const LoopifyLists::list<uint64_t> &l,
             std::get<LoopifyLists::list<uint64_t>::Cons>(l.v());
         uint64_t abs_val;
         if (base <= x) {
-          abs_val = std::sub_sat(x, base);
+          abs_val = crane::saturating_sub(x, base);
         } else {
-          abs_val = std::sub_sat(base, x);
+          abs_val = crane::saturating_sub(base, x);
         }
         _stack.emplace_back(_after_sum_abs{abs_val});
         _stack.emplace_back(_call{xs.get()});
@@ -1218,7 +1218,8 @@ LoopifyLists::split_at(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
           _result = std::make_pair(list<uint64_t>::nil(), l);
         } else {
           _stack.emplace_back(_after_split_at{x});
-          _stack.emplace_back(_call{xs.get(), std::sub_sat<uint64_t>(n, 1)});
+          _stack.emplace_back(
+              _call{xs.get(), crane::saturating_sub<uint64_t>(n, 1)});
         }
       }
     } else {
@@ -1288,7 +1289,7 @@ uint64_t LoopifyLists::nth(uint64_t n, const LoopifyLists::list<uint64_t> &l,
       return x;
     }
     cur_l = xs.get();
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
   }
   return default_;
 }
@@ -1317,7 +1318,7 @@ LoopifyLists::drop(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
       return *cur_l;
     }
     cur_l = xs.get();
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
   }
   return list<uint64_t>::nil();
 }
@@ -1473,7 +1474,7 @@ LoopifyLists::rotate_left_fuel(uint64_t fuel, uint64_t n,
     const auto &[x, xs] =
         std::get<LoopifyLists::list<uint64_t>::Cons>(cur_l.v());
     cur_l = app_helper(*xs, list<uint64_t>::cons(x, list<uint64_t>::nil()));
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
     --fuel;
   }
   return cur_l;
@@ -1571,7 +1572,7 @@ LoopifyLists::majority(const LoopifyLists::list<uint64_t> &l) {
       } else if (cnt == 0) {
         _result = std::make_pair(x, UINT64_C(1));
       } else {
-        _result = std::make_pair(cand, std::sub_sat(cnt, UINT64_C(1)));
+        _result = std::make_pair(cand, crane::saturating_sub(cnt, UINT64_C(1)));
       }
     }
   }
@@ -1696,7 +1697,7 @@ LoopifyLists::elem_at(uint64_t n, const LoopifyLists::list<uint64_t> &l) {
       return std::make_optional<uint64_t>(x);
     }
     cur_l = xs.get();
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
   }
   return std::optional<uint64_t>();
 }

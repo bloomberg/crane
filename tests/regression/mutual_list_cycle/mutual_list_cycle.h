@@ -171,8 +171,8 @@ public:
 };
 
 struct Branch;
-struct tree;
-struct branch;
+struct Tree;
+struct Branch;
 
 /// A mutual inductive group whose cycle runs through a container.
 ///

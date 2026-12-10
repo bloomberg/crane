@@ -13,8 +13,8 @@
 #include <variant>
 
 struct Forest;
-struct tree;
-struct forest;
+struct Tree;
+struct Forest;
 
 /// A method its struct only declares, defined after the struct, is loopified as
 /// one defined inside it. `tree` and `forest` are a mutual group at the top

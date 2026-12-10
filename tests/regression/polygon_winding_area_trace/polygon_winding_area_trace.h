@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <atomic>
 #include <crane_real.h>
 #include <cstddef>

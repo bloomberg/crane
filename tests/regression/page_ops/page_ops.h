@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <atomic>
 #include <cstdint>
 #include <initializer_list>
@@ -100,7 +101,7 @@ struct PageOps {
   static uint64_t base_for_next2(const state &s);
   static uint64_t recompose(uint64_t p);
   static inline const uint64_t max_addr =
-      std::sub_sat(Nat::pow(2, 12), UINT64_C(1));
+      crane::saturating_sub(Nat::pow(2, 12), UINT64_C(1));
 
   struct instruction {
     // TYPES

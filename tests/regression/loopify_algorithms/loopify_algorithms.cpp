@@ -183,7 +183,7 @@ List<uint64_t> LoopifyAlgorithms::differences(const List<uint64_t> &l) {
       break;
     }
     const auto &[y, _] = std::get<List<uint64_t>::Cons>(ys->v());
-    auto _cell = List<uint64_t>::Cons(std::sub_sat(y, x), nullptr);
+    auto _cell = List<uint64_t>::Cons(crane::saturating_sub(y, x), nullptr);
     List<uint64_t> &_node =
         _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
                : _root.emplace(std::move(_cell));
@@ -205,7 +205,7 @@ List<uint64_t> LoopifyAlgorithms::rotate_left_fuel(uint64_t fuel, uint64_t n,
     }
     const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l.v());
     cur_l = xs->app(List<uint64_t>::cons(x, List<uint64_t>::nil()));
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
     --fuel;
   }
   return cur_l;

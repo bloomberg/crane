@@ -11,5 +11,6 @@
 #include <bsl_utility.h>
 #include <bsl_variant.h>
 #include <bsl_vector.h>
+#include <stm_adapter.h>
 
 namespace BloombergLP {}

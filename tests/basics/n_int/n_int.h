@@ -1,6 +1,7 @@
 #pragma once
 /// @file
 
+#include "saturating.h"
 #include <numeric>
 
 /// Every definitions and early properties about positive numbers are placed in

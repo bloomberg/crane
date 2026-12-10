@@ -237,7 +237,7 @@ uint64_t LoopifyTrees::count_paths(const LoopifyTrees::tree<uint64_t> &t,
             _result = 0;
           }
         } else {
-          uint64_t remaining = std::sub_sat<uint64_t>(n, x);
+          uint64_t remaining = crane::saturating_sub<uint64_t>(n, x);
           _stack.emplace_back(
               _after_first_count_paths_in_false{r.get(), remaining});
           _stack.emplace_back(_call{remaining, l.get()});

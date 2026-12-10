@@ -10,6 +10,7 @@
 /// loop again, adding up their steps -- so a `CoFixpoint` would not do either:
 /// the guard condition rejects a recursive call on the left of a bind.
 
+#include "saturating.h"
 #include "small_vector.h"
 #include <atomic>
 #include <crane_fn.h>

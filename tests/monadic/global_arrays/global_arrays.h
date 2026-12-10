@@ -4,6 +4,7 @@
 /// `ST.run_global` and extracted to direct accesses on a `std::vector`.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>

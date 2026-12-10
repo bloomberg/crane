@@ -9,6 +9,7 @@
 
 #include "crane_fn.h"
 #include "lazy.h"
+#include "saturating.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>

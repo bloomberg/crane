@@ -99,7 +99,7 @@ LoopifySndThenMoved::build(uint64_t fuel, uint64_t n, const List<uint64_t> &l) {
         const auto &[x, l1] = std::get<List<uint64_t>::Cons>(_sv.v());
         _stack.emplace_back(_after_second_build{x, p});
         _stack.emplace_back(
-            _call{*l1, std::sub_sat<uint64_t>(m, Nat::div2(n)), f});
+            _call{*l1, crane::saturating_sub<uint64_t>(m, Nat::div2(n)), f});
       }
     } else {
       auto [x, p] = std::move(std::get<_after_second_build>(_popped));

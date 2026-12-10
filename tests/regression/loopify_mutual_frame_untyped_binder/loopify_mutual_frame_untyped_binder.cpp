@@ -64,8 +64,8 @@ uint64_t
 LoopifyMutualFrameUntypedBinder::h1b(uint64_t n12,
                                      const List<std::optional<uint64_t>> &) {
   if (n12 == 0) {
-    return std::sub_sat(UINT64_C(260),
-                        tree_obs(tree::node(tree::leaf(), 12, tree::leaf())));
+    return crane::saturating_sub(
+        UINT64_C(260), tree_obs(tree::node(tree::leaf(), 12, tree::leaf())));
   }
   uint64_t m15 = n12 - 1;
   auto f = [&]() {

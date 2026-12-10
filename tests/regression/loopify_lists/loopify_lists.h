@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include "small_vector.h"
 #include <atomic>
 #include <cstddef>
@@ -380,8 +381,8 @@ struct LoopifyLists {
       } else {
         auto [i] = std::move(std::get<_after_go>(_popped));
         _stack.pop_back();
-        _result =
-            list<A>::cons(f(std::sub_sat<uint64_t>(n, i)), std::move(_result));
+        _result = list<A>::cons(f(crane::saturating_sub<uint64_t>(n, i)),
+                                std::move(_result));
       }
     }
     return _result;

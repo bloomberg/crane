@@ -142,9 +142,9 @@ LoopifyListTransforms::sliding_pairs(const List<uint64_t> &l) {
 
 uint64_t LoopifyListTransforms::abs_diff(uint64_t x, uint64_t y) {
   if (y < x) {
-    return std::sub_sat(x, y);
+    return crane::saturating_sub(x, y);
   }
-  return std::sub_sat(y, x);
+  return crane::saturating_sub(y, x);
 }
 
 List<uint64_t>
@@ -304,7 +304,7 @@ LoopifyListTransforms::rotate_left_fuel(uint64_t fuel, uint64_t n,
     List<uint64_t> rotated =
         xs->app(List<uint64_t>::cons(x, List<uint64_t>::nil()));
     cur_l = std::move(rotated);
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
     --fuel;
   }
   return cur_l;

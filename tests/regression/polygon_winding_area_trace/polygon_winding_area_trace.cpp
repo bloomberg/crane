@@ -46,7 +46,7 @@ Real PolygonWindingAreaTraceCase::spherical_shoelace_aux(
   uint64_t n = all_pts.length();
   Real lambda_prev =
       nth_cyclic<PolygonWindingAreaTraceCase::Point>(
-          p, all_pts, std::sub_sat(idx + n, UINT64_C(1)))
+          p, all_pts, crane::saturating_sub(idx + n, UINT64_C(1)))
           .lambda;
   Real lambda_next =
       nth_cyclic<PolygonWindingAreaTraceCase::Point>(p, all_pts,

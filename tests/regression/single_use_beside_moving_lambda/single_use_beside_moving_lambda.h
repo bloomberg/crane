@@ -11,6 +11,7 @@
 /// where `array_to_list` became a generated function's call.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>

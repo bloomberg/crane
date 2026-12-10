@@ -2,12 +2,12 @@
 
 uint64_t
 PrimitiveRecTypeclass::rect_width(const PrimitiveRecTypeclass::rect &r) {
-  return std::sub_sat(r.bot_right.px, r.top_left.px);
+  return crane::saturating_sub(r.bot_right.px, r.top_left.px);
 }
 
 uint64_t
 PrimitiveRecTypeclass::rect_height(const PrimitiveRecTypeclass::rect &r) {
-  return std::sub_sat(r.bot_right.py, r.top_left.py);
+  return crane::saturating_sub(r.bot_right.py, r.top_left.py);
 }
 
 uint64_t

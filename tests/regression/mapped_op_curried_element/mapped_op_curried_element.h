@@ -30,6 +30,7 @@
 /// `maybe_get (Just plus) = 3`, `maybe_get Nothing = 1`.
 
 #include "fn.h"
+#include "saturating.h"
 #include <cstdint>
 #include <deque>
 #include <numeric>
@@ -55,7 +56,7 @@ struct MappedOpCurriedElement {
           }(
               crane::fn<uint64_t(uint64_t, uint64_t)>(
                   [](uint64_t _x0, uint64_t _x1) -> uint64_t {
-                    return std::sub_sat(_x0, _x1);
+                    return crane::saturating_sub(_x0, _x1);
                   }),
               std::deque<crane::fn<uint64_t(uint64_t, uint64_t)>>{}))) *
       100 +

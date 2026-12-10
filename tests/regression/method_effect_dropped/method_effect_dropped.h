@@ -5,6 +5,7 @@
 /// effect test took a method call as free of effects where a plain call of the
 /// same function was not, and Dead_stores dropped the call with the variable.
 
+#include "saturating.h"
 #include <cstdint>
 #include <iostream>
 #include <numeric>

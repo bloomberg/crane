@@ -204,7 +204,7 @@ List<uint64_t> LoopifyGenerators::take(uint64_t n, const List<uint64_t> &l) {
                : _root.emplace(std::move(_cell));
     _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     cur_l = xs.get();
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
   }
   return std::move(*_root);
 }

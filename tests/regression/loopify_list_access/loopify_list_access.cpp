@@ -8,7 +8,7 @@ uint64_t LoopifyListAccess::nth(uint64_t n, const List<uint64_t> &l) {
       return x;
     }
     cur_l = xs.get();
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
   }
   return 0;
 }
@@ -124,7 +124,7 @@ bool LoopifyListAccess::elem_at_eq(uint64_t idx, uint64_t val,
       return x == val;
     }
     cur_l = xs.get();
-    idx = std::sub_sat(idx, UINT64_C(1));
+    idx = crane::saturating_sub(idx, UINT64_C(1));
   }
   return false;
 }
@@ -138,7 +138,7 @@ uint64_t LoopifyListAccess::nth_default(uint64_t n, uint64_t default_,
       return x;
     }
     cur_l = xs.get();
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
   }
   return default_;
 }

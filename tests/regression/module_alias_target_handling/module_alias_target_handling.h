@@ -11,6 +11,7 @@
 /// named 'f' in 'T_Mod'".
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdint>

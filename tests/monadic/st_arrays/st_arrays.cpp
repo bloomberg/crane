@@ -15,7 +15,7 @@ std::pair<std::pair<uint64_t, uint64_t>, List<uint64_t>> array_simp_list() {
 
 List<uint64_t> swap_first_and_last_list(const List<uint64_t> &xs) {
   std::shared_ptr<std::vector<uint64_t>> arr = ST::array_of_list<uint64_t>(xs);
-  std::swap((*arr)[0], (*arr)[std::sub_sat<uint64_t>(xs.length(), 1)]);
+  std::swap((*arr)[0], (*arr)[crane::saturating_sub<uint64_t>(xs.length(), 1)]);
   return ST::array_to_list<uint64_t>(*arr);
 }
 

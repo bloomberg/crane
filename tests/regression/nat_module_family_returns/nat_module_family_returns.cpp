@@ -366,7 +366,7 @@ uint64_t Nat::log2_iter(uint64_t k, uint64_t p, uint64_t q, uint64_t r) {
 }
 
 uint64_t Nat::log2(uint64_t n) {
-  return log2_iter(std::sub_sat(n, UINT64_C(1)), 0, 1, 0);
+  return log2_iter(crane::saturating_sub(n, UINT64_C(1)), 0, 1, 0);
 }
 
 uint64_t Nat::div2(uint64_t n) {
@@ -472,7 +472,7 @@ uint64_t Nat::sqrt_up(uint64_t a) {
   switch ((0 < a ? Comparison::LT
                  : (a < 0 ? Comparison::GT : Comparison::EQ))) {
   case Comparison::LT: {
-    return sqrt(std::sub_sat(a, UINT64_C(1))) + 1;
+    return sqrt(crane::saturating_sub(a, UINT64_C(1))) + 1;
   }
   default: {
     return 0;
@@ -484,7 +484,7 @@ uint64_t Nat::log2_up(uint64_t a) {
   switch ((1 < a ? Comparison::LT
                  : (a < 1 ? Comparison::GT : Comparison::EQ))) {
   case Comparison::LT: {
-    return log2(std::sub_sat(a, UINT64_C(1))) + 1;
+    return log2(crane::saturating_sub(a, UINT64_C(1))) + 1;
   }
   default: {
     return 0;
@@ -520,7 +520,7 @@ uint64_t Nat::clearbit(uint64_t a, uint64_t n) {
 }
 
 uint64_t Nat::ones(uint64_t n) {
-  return std::sub_sat(shiftl(1, n), UINT64_C(1));
+  return crane::saturating_sub(shiftl(1, n), UINT64_C(1));
 }
 
 uint64_t Nat::lnot(uint64_t a, uint64_t n) { return lxor(a, ones(n)); }

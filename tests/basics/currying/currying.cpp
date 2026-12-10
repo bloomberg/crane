@@ -26,7 +26,9 @@ uint64_t Currying::uncurried_add3(
   return add3(a, b, c);
 }
 
-uint64_t Currying::sub(uint64_t n, uint64_t m) { return std::sub_sat(n, m); }
+uint64_t Currying::sub(uint64_t n, uint64_t m) {
+  return crane::saturating_sub(n, m);
+}
 
 uint64_t Currying::flipped_sub(uint64_t x, uint64_t x0) {
   return flip<uint64_t, uint64_t, uint64_t>(sub, x, x0);

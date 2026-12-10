@@ -18,7 +18,7 @@ uint64_t SingleUseBesideMovingLambda::count(uint64_t k) {
       std::make_shared<std::valarray<bool>>(true, 3);
   List<bool> l = ST::array_to_list<bool>(*a);
   return ST::for_each_with<uint64_t, uint64_t>(
-      ListDef::seq(0, 3), std::sub_sat(obs_list(l), k),
+      ListDef::seq(0, 3), crane::saturating_sub(obs_list(l), k),
       [=, a = std::move(a)](uint64_t s, uint64_t j) {
         bool v = (*a)[j];
         return s + obs(v);

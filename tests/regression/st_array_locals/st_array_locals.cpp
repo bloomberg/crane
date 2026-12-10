@@ -56,7 +56,7 @@ uint64_t STArrayLocals::sum_squares(uint64_t n) {
 std::pair<uint64_t, List<uint64_t>>
 STArrayLocals::reversed_sum(const List<uint64_t> &xs) {
   std::shared_ptr<std::vector<uint64_t>> arr = ST::array_of_list<uint64_t>(xs);
-  std::swap((*arr)[0], (*arr)[std::sub_sat<uint64_t>(xs.length(), 1)]);
+  std::swap((*arr)[0], (*arr)[crane::saturating_sub<uint64_t>(xs.length(), 1)]);
   uint64_t s = sum_from(*arr, 0, xs.length());
   return std::make_pair(s, ST::array_to_list<uint64_t>(*arr));
 }
@@ -69,7 +69,7 @@ std::shared_ptr<std::vector<uint64_t>> STArrayLocals::make_filled(uint64_t n,
 List<uint64_t> STArrayLocals::escaped(uint64_t n) {
   std::shared_ptr<std::vector<uint64_t>> arr = make_filled(n, 7);
   (*arr)[0] = 1;
-  std::swap((*arr)[0], (*arr)[std::sub_sat(n, UINT64_C(1))]);
+  std::swap((*arr)[0], (*arr)[crane::saturating_sub(n, UINT64_C(1))]);
   return ST::array_to_list<uint64_t>(*arr);
 }
 

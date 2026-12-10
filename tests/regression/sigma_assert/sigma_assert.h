@@ -2,6 +2,7 @@
 /// @file
 /// Test sigma type precondition extraction.
 
+#include "saturating.h"
 #include <cassert>
 #include <cstdint>
 #include <numeric>

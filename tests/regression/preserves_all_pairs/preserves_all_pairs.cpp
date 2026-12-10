@@ -9,7 +9,7 @@ uint64_t PreservesAllPairs::nibble_of_nat(uint64_t n) { return n % 16; }
 
 uint64_t PreservesAllPairs::get_reg_pair(const PreservesAllPairs::state &s,
                                          uint64_t r) {
-  uint64_t base = std::sub_sat(r, r % 2);
+  uint64_t base = crane::saturating_sub(r, r % 2);
   return get_reg(s, base) * 16 + get_reg(s, base + 1);
 }
 
@@ -25,5 +25,6 @@ PreservesAllPairs::execute_ld(const PreservesAllPairs::state &s, uint64_t r) {
 
 PreservesAllPairs::state
 PreservesAllPairs::execute_sub(const PreservesAllPairs::state &s, uint64_t r) {
-  return state{s.regs, nibble_of_nat(std::sub_sat(s.acc + 16, get_reg(s, r)))};
+  return state{s.regs,
+               nibble_of_nat(crane::saturating_sub(s.acc + 16, get_reg(s, r)))};
 }

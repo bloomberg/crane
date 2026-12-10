@@ -120,7 +120,7 @@ List<uint64_t> LoopifyListWindows::differences(const List<uint64_t> &l) {
       break;
     }
     const auto &[y, _] = std::get<List<uint64_t>::Cons>(xs->v());
-    auto _cell = List<uint64_t>::Cons(std::sub_sat(y, x), nullptr);
+    auto _cell = List<uint64_t>::Cons(crane::saturating_sub(y, x), nullptr);
     List<uint64_t> &_node =
         _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
                : _root.emplace(std::move(_cell));

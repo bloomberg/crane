@@ -46,7 +46,8 @@ uint64_t LoopifyMultiRecursion::mixed_arith_fuel(uint64_t fuel, uint64_t n) {
           _result = 1;
         } else {
           _stack.emplace_back(_after_first_mixed_arith_fuel{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
+          _stack.emplace_back(
+              _call{crane::saturating_sub<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_mixed_arith_fuel>(_popped)) {
@@ -54,14 +55,14 @@ uint64_t LoopifyMultiRecursion::mixed_arith_fuel(uint64_t fuel, uint64_t n) {
           std::move(std::get<_after_first_mixed_arith_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_mixed_arith_fuel{n, fuel_, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 2), fuel_});
     } else if (std::holds_alternative<_after_second_mixed_arith_fuel>(_popped)) {
       auto [n, fuel_, mixed_arith_fuel_result] =
           std::move(std::get<_after_second_mixed_arith_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(
           _after_third_mixed_arith_fuel{mixed_arith_fuel_result, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 3), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 3), fuel_});
     } else {
       auto [mixed_arith_fuel_result_0, mixed_arith_fuel_result_1] =
           std::move(std::get<_after_third_mixed_arith_fuel>(_popped));
@@ -112,7 +113,8 @@ bool LoopifyMultiRecursion::bool_or_chain_fuel(uint64_t fuel, uint64_t n,
           _result = false;
         } else {
           _stack.emplace_back(_after_first_bool_or_chain_fuel{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
+          _stack.emplace_back(
+              _call{crane::saturating_sub<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_bool_or_chain_fuel>(_popped)) {
@@ -120,7 +122,7 @@ bool LoopifyMultiRecursion::bool_or_chain_fuel(uint64_t fuel, uint64_t n,
           std::move(std::get<_after_first_bool_or_chain_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_bool_or_chain_fuel{n, _result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 2), fuel_});
     } else {
       auto [n, bool_or_chain_fuel_result] =
           std::move(std::get<_after_second_bool_or_chain_fuel>(_popped));
@@ -172,7 +174,8 @@ bool LoopifyMultiRecursion::bool_and_chain_fuel(uint64_t fuel, uint64_t n) {
           _result = true;
         } else {
           _stack.emplace_back(_after_first_bool_and_chain_fuel{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
+          _stack.emplace_back(
+              _call{crane::saturating_sub<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (
@@ -181,7 +184,7 @@ bool LoopifyMultiRecursion::bool_and_chain_fuel(uint64_t fuel, uint64_t n) {
           std::move(std::get<_after_first_bool_and_chain_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_bool_and_chain_fuel{_result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 2), fuel_});
     } else {
       auto [bool_and_chain_fuel_result] =
           std::move(std::get<_after_second_bool_and_chain_fuel>(_popped));
@@ -433,7 +436,8 @@ uint64_t LoopifyMultiRecursion::hofstadter_q_fuel(uint64_t fuel, uint64_t n) {
           _result = 1;
         } else {
           _stack.emplace_back(_after_first_hofstadter_q_fuel{n, fuel_});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), fuel_});
+          _stack.emplace_back(
+              _call{crane::saturating_sub<uint64_t>(n, 1), fuel_});
         }
       }
     } else if (std::holds_alternative<_after_first_hofstadter_q_fuel>(_popped)) {
@@ -442,20 +446,20 @@ uint64_t LoopifyMultiRecursion::hofstadter_q_fuel(uint64_t fuel, uint64_t n) {
       _stack.pop_back();
       uint64_t q1 = _result;
       _stack.emplace_back(_after_second_hofstadter_q_fuel{n, fuel_, q1});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 2), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 2), fuel_});
     } else if (std::holds_alternative<_after_second_hofstadter_q_fuel>(_popped)) {
       auto [n, fuel_, q1] =
           std::move(std::get<_after_second_hofstadter_q_fuel>(_popped));
       _stack.pop_back();
       uint64_t q2 = _result;
       _stack.emplace_back(_after_third_hofstadter_q_fuel{n, fuel_, q2});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, q1), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, q1), fuel_});
     } else if (std::holds_alternative<_after_third_hofstadter_q_fuel>(_popped)) {
       auto [n, fuel_, q2] =
           std::move(std::get<_after_third_hofstadter_q_fuel>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_fourth_hofstadter_q_fuel{_result});
-      _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, q2), fuel_});
+      _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, q2), fuel_});
     } else {
       auto [hofstadter_q_fuel_result] =
           std::move(std::get<_after_fourth_hofstadter_q_fuel>(_popped));

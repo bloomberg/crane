@@ -2,6 +2,7 @@
 /// @file
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -150,7 +151,7 @@ template <typename A> A Vector::nth(uint64_t, const T0<A> &v0, const T &p) {
     return x;
   }
   const auto &[n0, p_] = std::get<T::FS>(p.v());
-  return nth<A>(std::sub_sat<uint64_t>(n0 + 1, 1), *v_, *p_);
+  return nth<A>(crane::saturating_sub<uint64_t>(n0 + 1, 1), *v_, *p_);
 }
 
 template <typename A, typename B, typename F>

@@ -14,7 +14,7 @@ LocalTailLoopCallsBack::find(const LocalTailLoopCallsBack::tree &t,
       if (cur_k0 == 0) {
         return find(t_, cur_k0);
       }
-      cur_k0 = std::sub_sat(cur_k0, UINT64_C(1));
+      cur_k0 = crane::saturating_sub(cur_k0, UINT64_C(1));
       cur_ts = ts_.get();
     }
     return std::optional<uint64_t>();

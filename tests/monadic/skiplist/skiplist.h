@@ -1,6 +1,7 @@
 #pragma once
 /// @file
 
+#include "saturating.h"
 #include "shared_block.h"
 #include <cstdint>
 #include <memory>
@@ -634,7 +635,7 @@ template <typename K, typename V> struct SkipList {
       return;
     }
     SkipList<int, int>::template extend_path_aux<T1, T2>(
-        path, head, std::sub_sat(needed, UINT64_C(1)), currentMax + 1);
+        path, head, crane::saturating_sub(needed, UINT64_C(1)), currentMax + 1);
   }
 
   template <typename T1, typename T2>
@@ -853,7 +854,7 @@ template <typename K, typename V> struct SkipList {
   template <typename T1, typename T2>
   static SkipList<T1, T2> create(const T1 &dummyKey, const T2 &dummyVal) {
     std::shared_ptr<SkipNode<T1, T2>> headNode = SkipNode<T1, T2>::create(
-        dummyKey, dummyVal, std::sub_sat<uint64_t>(16u, 1));
+        dummyKey, dummyVal, crane::saturating_sub<uint64_t>(16u, 1));
     stm::TVar<uint64_t> lvlTV = stm::newTVar<uint64_t>(UINT64_C(0));
     return SkipList<T1, T2>{std::move(headNode), 16u, std::move(lvlTV),
                             stm::newTVar<uint64_t>(UINT64_C(0))};

@@ -16,7 +16,7 @@ uint64_t eval(std::span<const uint64_t> vars, const Expr &e) {
     const auto &[a, b] = std::get<Expr::Sub>(e.v());
     uint64_t x = eval(vars, *a);
     uint64_t y = eval(vars, *b);
-    return std::sub_sat(x, y);
+    return crane::saturating_sub(x, y);
   } else if (std::holds_alternative<Expr::Mul>(e.v())) {
     const auto &[a, b] = std::get<Expr::Mul>(e.v());
     uint64_t x = eval(vars, *a);

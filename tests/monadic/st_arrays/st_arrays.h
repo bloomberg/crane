@@ -4,6 +4,7 @@
 /// swap and read back its elements. Proofs are in `STArraysProofs`.
 
 #include "crane_fn.h"
+#include "saturating.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>

@@ -9,7 +9,7 @@ uint64_t LoopifySequences::alternate_sum(uint64_t sign, uint64_t acc,
     if (sign == 1) {
       new_acc = acc + x;
     } else {
-      new_acc = std::sub_sat(acc, x);
+      new_acc = crane::saturating_sub(acc, x);
     }
     uint64_t new_sign;
     if (sign == 1) {
@@ -120,7 +120,7 @@ List<uint64_t> LoopifySequences::rotate_left_fuel(uint64_t fuel, uint64_t n,
     }
     const auto &[x, xs] = std::get<List<uint64_t>::Cons>(cur_l.v());
     cur_l = xs->app(List<uint64_t>::cons(x, List<uint64_t>::nil()));
-    n = std::sub_sat(n, UINT64_C(1));
+    n = crane::saturating_sub(n, UINT64_C(1));
     --fuel;
   }
   return cur_l;
@@ -241,7 +241,7 @@ LoopifySequences::string_chain_fuel(uint64_t fuel, const List<uint64_t> &s,
           _result = List<uint64_t>::nil();
         } else {
           _stack.emplace_back(_after_string_chain_fuel{});
-          _stack.emplace_back(_call{std::sub_sat<uint64_t>(n, 1), f});
+          _stack.emplace_back(_call{crane::saturating_sub<uint64_t>(n, 1), f});
         }
       }
     } else {
@@ -299,7 +299,7 @@ List<uint64_t> LoopifySequences::differences(const List<uint64_t> &l) {
       break;
     }
     const auto &[y, _] = std::get<List<uint64_t>::Cons>(rest->v());
-    auto _cell = List<uint64_t>::Cons(std::sub_sat(y, x), nullptr);
+    auto _cell = List<uint64_t>::Cons(crane::saturating_sub(y, x), nullptr);
     List<uint64_t> &_node =
         _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
                : _root.emplace(std::move(_cell));
@@ -336,7 +336,7 @@ List<uint64_t> LoopifySequences::replace_at(uint64_t idx, uint64_t value,
                : _root.emplace(std::move(_cell));
     _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
     cur_l = xs.get();
-    idx = std::sub_sat(idx, UINT64_C(1));
+    idx = crane::saturating_sub(idx, UINT64_C(1));
   }
   return std::move(*_root);
 }
