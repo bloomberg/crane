@@ -1,12 +1,13 @@
-(** Crane bug: an ST action whose result is discarded ([_ <- (...) ;;])
+(** Regression: an ST action whose result is discarded ([_ <- (...) ;;])
     and which runs two local loops in turn, the first effect-free with an
-    accumulator it never reads, the second allocating an array, fails the
+    accumulator it never reads, the second allocating an array, failed the
     IR check: "in act, a lambda, a mode is recorded of _x0, which is no
-    parameter".  The C++ Crane prints without the check is right ([t = 1]).
-    Each part is needed: without the outer bind, without [h]'s call before
-    [g], or without [g]'s [new_array] the check passes.
-    Found by cranefuzz (round 44, FZ_ST + FZ_GLOBAL, seed 44006); the
-    reduction no longer needs [run_global] or the environment events.
+    parameter".  The finishing pass that runs a lambda in place
+    (Local_closures) gives the locals it opens fresh names,
+    renaming an inner lambda's parameters ([_x0] to [_x2]) but not the
+    modes the lambda records of them.  The renaming now carries the modes
+    along.  The C++ was right before too ([t = 1]).
+    Found by cranefuzz (round 44, FZ_ST + FZ_GLOBAL, seed 44006).
     Expected: extraction passes [CRANE_CHECK_IR] and [t = 1]. *)
 From Stdlib Require Import PrimString.
 From ITree Require Import ITree Events.Exception.

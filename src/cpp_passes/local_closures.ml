@@ -47,7 +47,8 @@ let named_params (l : lambda) =
 
 (* [stmts] with [f] applied to every identifier they declare or read: a
    local, every kind of declaration, a match's and a mapping's binders, a
-   lambda's parameters and the names its local fixpoint goes by.  Applied to
+   lambda's parameters (with the modes it records of them) and the names
+   its local fixpoint goes by.  Applied to
    all of them alike it renames consistently, so a body comes out
    alpha-equivalent as long as [f]'s fresh names are fresh.  A type is left
    as it is.  What a lambda captures by move is a variable of the enclosing
@@ -72,6 +73,7 @@ let rename_ids f stmts =
              params = List.map (fun (t, x) -> (t, Option.map f x)) l.params;
              moved = List.map f l.moved;
              binders = keys l.binders;
+             modes = List.map (fun (x, m) -> (f x, m)) l.modes;
              fixpoint = Option.map fixpoint l.fixpoint })
     | _ -> Cpp_ir.Map.expr (m ()) e
   and stmt (s : stmt) : stmt =
