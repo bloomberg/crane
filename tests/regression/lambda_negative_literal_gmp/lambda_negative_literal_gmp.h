@@ -83,13 +83,13 @@ public:
 struct LambdaNegativeLiteralGmp {
   static inline const mpz_class t = []() -> mpz_class {
     crane::fn<mpz_class(mpz_class)> w0 =
-        [](const mpz_class &) -> mpz_class { return (-19_mpz); };
+        [](mpz_class) -> mpz_class { return (-19_mpz); };
     mpz_class abs1 = abs(w0((0_mpz)));
     return abs1 < 0 ? mpz_class(0) : mpz_class(abs1);
   }();
   static inline const mpz_class u = []() -> mpz_class {
     crane::fn<mpz_class(mpz_class)> w0 =
-        [](const mpz_class &) -> mpz_class { return (-19_mpz); };
+        [](mpz_class) -> mpz_class { return (-19_mpz); };
     mpz_class abs1 = abs(w0((1_mpz)));
     mpz_class abs2 = abs(w0((0_mpz)));
     return (abs2 < 0 ? mpz_class(0) : mpz_class(abs2)) +

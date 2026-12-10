@@ -144,7 +144,7 @@ struct FoldStepListMatchConstVMut {
   static inline const uint64_t t_2 = []() {
     return []() {
       crane::fn<List<int64_t>(List<bool>)> w62 =
-          [](const List<bool> &) { return List<int64_t>::nil(); };
+          [](List<bool>) { return List<int64_t>::nil(); };
       return ([&]() {
         List<int64_t> w63 = w62(List<bool>::nil());
         return w63.template fold_left<uint64_t>(
