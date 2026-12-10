@@ -914,6 +914,13 @@ plain `Continue`. A cell is made through `Control_ir.Term.cell`, which checks th
 of the constructor's argument positions. [Loop plans](../src/control_to_cpp/lower.ml) ·
 [ControlIR](../src/control_ir/term.mli)
 
+Ordinary constant extraction now owns a reconstruction session. The session holds the constant's
+own binder count and the fills deferred for open constructor type parameters, and term extraction
+receives it as an explicit argument. The constant solves its session's fills when its body is
+extracted. A value extracted inside a type and a term shown by proof display each get a session
+of their own, so no global list of fills remains. Meta creation, pending applications and the skolem
+scope still live in `Base.Core_util`. [Constant extraction](../src/rocq_to_core/extraction.ml)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

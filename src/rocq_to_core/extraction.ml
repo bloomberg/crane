@@ -54,35 +54,56 @@ let current_fixpoints = Base.State.cell Base.State.Extraction ([] : Constant.t l
     ({!erased_fix_types}). *)
 let let_fix_entries = ref (None : (EConstr.t * EConstr.t array list) option)
 
-(* For the C++ backend: deferred meta fills for erased constructor type params.
-   When a constructor like nil/none has a type parameter whose meta is unresolved
-   after needs_magic (because the expected type is a dependent/erased type), we
-   record the meta and its erased Rocq type here.  After the whole constant is
-   extracted ({!extract_std_constant}), any meta that is STILL None gets filled
-   with the recorded erased type.  So [nil] in the deque_action_mismatch test
-   (meta stays None) is filled with [pair<any,any>], while sigma_types (the
-   [cons] meta is resolved to [nat]) is left alone. *)
-let pending_cpp_meta_fills : (Core.Extracted.Meta.t * Core.Type.extracted) list ref = ref []
-
-(* The number of outermost binders of the constant {!extract_std_constant} is
-   extracting whose type variables are the constant's own: a constructor
-   parameter naming one of them ([@nil A] in [f {A} ...]) names the type
-   variable the constant's type numbers the same way.  [0] elsewhere. *)
-let constant_binders = ref 0
-
-(* The constructor parameters that name one of those type variables, with
-   the variable: filled like {!pending_cpp_meta_fills}, but through a meta
-   unified with another since, to the open cell it ends in -- the element
-   meta of [@nil A] is unified with the expected type's before anything
-   could constrain either. *)
-let pending_cpp_tvar_fills : (Core.Extracted.Meta.t * Core.Type.extracted) list ref = ref []
-
 (* The open cell a meta ends in: unified with another meta, it stands for
    that one. *)
 let rec open_cell = function
   | Core.Type.Meta ({contents = None; _} as r) -> Some r
   | Core.Type.Meta {contents = Some (Core.Type.Meta _ as m)} -> open_cell m
   | _ -> None
+
+(** The reconstruction state one term's extraction owns, threaded through
+    term extraction ({!extract_term}) from the definition that starts it
+    ({!extract_std_constant}) to its end, where {!finish_session} solves
+    what it deferred.  Nothing else holds it, so an extraction nested in
+    another -- a value inside a type -- has a session of its own. *)
+type session = {
+  constant_binders : int;
+      (** the number of outermost binders whose type variables are the
+          constant's own: a constructor parameter naming one of them
+          ([@nil A] in [f {A} ...]) names the type variable the constant's
+          type numbers the same way.  [0] outside a constant. *)
+  mutable meta_fills : (Core.Extracted.Meta.t * Core.Type.extracted) list;
+      (** deferred fills for erased constructor type parameters.  When a
+          constructor like nil/none has a type parameter whose meta is
+          unresolved after needs_magic (because the expected type is a
+          dependent/erased type), the meta and its erased Rocq type are
+          recorded here.  Once the term is extracted, any meta still open is
+          filled with the recorded erased type.  So [nil] in the
+          deque_action_mismatch test (meta stays open) is filled with
+          [pair<any,any>], while sigma_types (the [cons] meta is resolved to
+          [nat]) is left alone. *)
+  mutable tvar_fills : (Core.Extracted.Meta.t * Core.Type.extracted) list;
+      (** the constructor parameters that name one of the constant's type
+          variables, with the variable: filled like [meta_fills], but
+          through a meta unified with another since, to the open cell it
+          ends in -- the element meta of [@nil A] is unified with the
+          expected type's before anything could constrain either. *)
+}
+
+(** A session for a term under [constant_binders] of the constant's own
+    binders. *)
+let session ~constant_binders = {constant_binders; meta_fills = []; tvar_fills = []}
+
+(** Solve what [s] deferred: each meta still open takes its fill.  Only the
+    C++ backend defers any. *)
+let finish_session s =
+  List.iter
+    (fun ((r : Core.Extracted.Meta.t), erased) -> if r.contents = None then Core.Extracted.Meta.solve r erased)
+    s.meta_fills;
+  List.iter
+    (fun ((r : Core.Extracted.Meta.t), tvar) ->
+      Option.iter (fun r -> Core.Extracted.Meta.solve r tvar) (open_cell (Core.Type.Meta r)))
+    s.tvar_fills
 
 (* NB: [type_of] and [sort_of] might raise
    [SingletonInductiveBecomesProp]. This exception is caught in late
@@ -1192,7 +1213,12 @@ and extract_type_app env sg db (r, s) args =
             let db = Db.opaque p db in
             let ty = type_of env sg c in
             let ty = extract_type_scheme env sg db ty p in
-            Core_passes.Spines.spine (extract_term env sg Type_env.empty ty c []) :: a
+            (* A value in a type is a term of its own: what its
+               extraction deferred is solved once it is extracted. *)
+            let session = session ~constant_binders:0 in
+            let e = extract_term ~session env sg Type_env.empty ty c [] in
+            finish_session session;
+            Core_passes.Spines.spine e :: a
           with e when best_effort_failure e -> a ) )
       (List.combine s args)
       []
@@ -2111,12 +2137,12 @@ and fill_binder_type env sg t1 a =
     @param extracted_ty Expected Core type of [(c args)]; used to drive unification and insert magic coercions
     @param c The Rocq term being extracted (head of the application spine)
     @param args Arguments accumulated during [App] traversal (outermost first) *)
-and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
-  match quantified_eta env sg type_env extracted_ty c args with
-  | Some c -> extract_term env sg type_env extracted_ty c []
+and extract_term ~session env sg type_env (extracted_ty : Core.Type.extracted) c args =
+  match quantified_eta ~session env sg type_env extracted_ty c args with
+  | Some c -> extract_term ~session env sg type_env extracted_ty c []
   | None ->
   match EConstr.kind sg c with
-  | App (f, a) -> extract_term env sg type_env extracted_ty f (Array.to_list a @ args)
+  | App (f, a) -> extract_term ~session env sg type_env extracted_ty f (Array.to_list a @ args)
   | Lambda (n, t, d) when List.is_empty args && Option.has_some (expected_quantifier extracted_ty) && binds_a_type env sg t
     -> (
     (* A lambda over a type checked against a quantifier is a type
@@ -2145,7 +2171,7 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
     let env' = push_rel_assum (n, t) env in
     let body =
       under_type_lambda env' quantifier.binder (fun () ->
-          extract_term env' sg
+          extract_term ~session env' sg
             (Type_env.push_std_type type_env (Core.Type.Erased Core.Erasure_reason.Type_argument))
             (Base.Type_util.open_type_lambda quantifier) d [] )
     in
@@ -2171,7 +2197,7 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
       (* We make as many [LetIn] as possible. *)
       let l' = List.map (EConstr.Vars.lift 1) l in
       let d' = EConstr.mkLetIn (idna, a, t, applistc d l') in
-      extract_term env sg type_env extracted_ty d' []
+      extract_term ~session env sg type_env extracted_ty d' []
     | [] ->
       let env' = push_rel_assum (idna, t) env in
       let id, a =
@@ -2183,7 +2209,7 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
       let b = new_meta () in
       (* If [extracted_ty] cannot be unified with an arrow type, then magic! *)
       let magic = needs_magic (extracted_ty, Core.Type.Arrow {parameter = a; result = b}) in
-      let d' = extract_term env' sg (Type_env.push_type type_env a) b d [] in
+      let d' = extract_term ~session env' sg (Type_env.push_type type_env a) b d [] in
       if id <> Core.Binder_name.Anonymous then fill_binder_type env sg t a;
       put_magic_if ~from:(Core.Type.Arrow {parameter = a;
                                            result = b}) ~into:extracted_ty magic (Core.Expr.Lambda {parameter = id;
@@ -2216,9 +2242,9 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
             search 0 (applistc c2 args');
             let saved = !let_fix_entries in
             let_fix_entries := Some (c1, !entries);
-            Fun.protect ~finally:(fun () -> let_fix_entries := saved) (fun () -> extract_term env sg type_env a c1 [])
+            Fun.protect ~finally:(fun () -> let_fix_entries := saved) (fun () -> extract_term ~session env sg type_env a c1 [])
           | _ ->
-            let c1' = extract_term env sg type_env a c1 [] in
+            let c1' = extract_term ~session env sg type_env a c1 [] in
             fill_binder_type env sg t1 a;
             c1'
         in
@@ -2232,17 +2258,17 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
         Core.Expr.Let {binder = Core.Binder_name.Source id.binder_name;
                        binder_type = a;
                        value = c1';
-                       body = extract_term env' sg type_env' extracted_ty c2 args';
+                       body = extract_term ~session env' sg type_env' extracted_ty c2 args';
                        occurrence = Core.Occurrence.fresh ()}
       with NotDefault d ->
         let type_env' = Type_env.push_std_type type_env (Core.Type.Erased d) in
-        ast_pop (extract_term env' sg type_env' extracted_ty c2 args') )
+        ast_pop (extract_term ~session env' sg type_env' extracted_ty c2 args') )
   | Const (kn, u) ->
     let () = check_sort_poly sg (ConstRef kn) u in
-    extract_cst_app env sg type_env extracted_ty kn args
+    extract_cst_app ~session env sg type_env extracted_ty kn args
   | Construct (cp, u) ->
     let () = check_sort_poly sg (ConstructRef cp) u in
-    extract_cons_app env sg type_env extracted_ty cp args
+    extract_cons_app ~session env sg type_env extracted_ty cp args
   | Proj (p, _, c) ->
     let p = Projection.repr p in
     let term = fake_match_projection env p in
@@ -2251,7 +2277,7 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
     in
     let indf, _ = Inductiveops.dest_ind_type ind in
     let _, indargs = Inductiveops.dest_ind_family indf in
-    extract_term
+    extract_term ~session
       env
       sg
       type_env
@@ -2261,14 +2287,14 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
   | Rel n -> (
     match instantiate_quantifiers env sg ~known:(Type_env.get type_env n) (Core.Expr.fresh_rel n) args with
     | Some (head, head_ty, args) ->
-      extract_app env sg type_env extracted_ty (fun ty -> put_magic ~from:head_ty ~into:ty head) args
+      extract_app ~session env sg type_env extracted_ty (fun ty -> put_magic ~from:head_ty ~into:ty head) args
     | None ->
       (* As soon as the expected [extracted_ty] for the head is known, *)
       (* we unify it with an fresh copy of the stored type of [Rel n]. *)
       let extract_rel extracted_ty =
         put_magic ~from:(Type_env.get type_env n) ~into:extracted_ty (Core.Expr.fresh_rel n)
       in
-      extract_app env sg type_env extracted_ty extract_rel args )
+      extract_app ~session env sg type_env extracted_ty extract_rel args )
   | Case (ci, u, pms, r, iv, c0, br) ->
     (* If invert_case then this is a match that will get erased later, but right
        now we don't care. *)
@@ -2276,7 +2302,7 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
       EConstr.expand_case env sg (ci, u, pms, r, iv, c0, br)
     in
     let ip = ci.ci_ind in
-    extract_app env sg type_env extracted_ty (extract_case env sg type_env (ip, c0, br)) args
+    extract_app ~session env sg type_env extracted_ty (extract_case ~session env sg type_env (ip, c0, br)) args
   | Fix ((_, i), recd) ->
     (* The group is entered by this application, or, let-bound, by the
        applications of its name the let's body makes; one applied to
@@ -2290,7 +2316,7 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
     in
     ( match erased_fix_types env sg ~entries i recd with
     | None ->
-      extract_app env sg type_env extracted_ty (extract_fix env sg type_env i recd false) args
+      extract_app ~session env sg type_env extracted_ty (extract_fix ~session env sg type_env i recd false) args
     | Some tys ->
       (* The head's type is known before the arguments, so a coercion lands
          on the argument that needs it, as at a constant's call. *)
@@ -2304,7 +2330,7 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
       in
       let typed, rest = split doms args in
       let arg_tys = typed @ rest in
-      let head = extract_fix ~tys env sg type_env i recd false tys.(i) in
+      let head = extract_fix ~session ~tys env sg type_env i recd false tys.(i) in
       let () =
         match head with
         | Core.Expr.Fixpoint {occurrence = occ; _} | Core.Expr.Cofixpoint {occurrence = occ; _} ->
@@ -2313,10 +2339,10 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
       in
       let applied = type_recomp (arg_tys, extracted_ty) in
       let head = put_magic ~from:tys.(i) ~into:applied head in
-      apply_args head (List.map2 (extract_maybe_term env sg type_env) arg_tys args) )
+      apply_args head (List.map2 (extract_maybe_term ~session env sg type_env) arg_tys args) )
   | CoFix (i, recd) ->
-    extract_app env sg type_env extracted_ty (extract_fix env sg type_env i recd true) args
-  | Cast (c, _, _) -> extract_term env sg type_env extracted_ty c args
+    extract_app ~session env sg type_env extracted_ty (extract_fix ~session env sg type_env i recd true) args
+  | Cast (c, _, _) -> extract_term ~session env sg type_env extracted_ty c args
   | Evar _ | Meta _ -> Core.Expr.Axiom_value "evar"
   | Var v ->
     (* Only during Show Extraction *)
@@ -2330,7 +2356,7 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
     let extract_var extracted_ty =
       put_magic ~from:vty ~into:extracted_ty (Core.Expr.Global (Core.Global_use.monomorphic (GlobRef.VarRef v)))
     in
-    extract_app env sg type_env extracted_ty extract_var args
+    extract_app ~session env sg type_env extracted_ty extract_var args
   | Int i ->
     assert (args = []);
     Core.Expr.UInt63 i
@@ -2346,8 +2372,8 @@ and extract_term env sg type_env (extracted_ty : Core.Type.extracted) c args =
   | Array (_u, t, def, _ty) ->
     assert (args = []);
     let a = new_meta () in
-    let core_arr = Array.map (fun c -> extract_term env sg type_env a c []) t in
-    let def = extract_term env sg type_env a def [] in
+    let core_arr = Array.map (fun c -> extract_term ~session env sg type_env a c []) t in
+    let def = extract_term ~session env sg type_env a def [] in
     Core.Expr.Persistent_array {elements = core_arr; default = def}
   | Ind _ | Prod _ | Sort _ -> assert false
 
@@ -2366,7 +2392,7 @@ and expected_quantifier (ty : Core.Type.extracted) =
     passed where a natural transformation is expected forwards its type
     parameter.  [None] where [ty] is no quantifier, or [c args] does not
     quantify a type. *)
-and quantified_eta env sg type_env ty c args =
+and quantified_eta ~session env sg type_env ty c args =
   match expected_quantifier ty with
   | None -> None
   | Some q -> (
@@ -2455,10 +2481,10 @@ and instantiate_quantifiers env sg ~known head args =
 
 (** Extracts a term that might be logical, returning [Core.Expr.Erased_value] if the term is in
     Prop/SProp. *)
-and extract_maybe_term env sg type_env extracted_ty c =
+and extract_maybe_term ~session env sg type_env extracted_ty c =
   try
     check_default env sg (type_of env sg c);
-    extract_term env sg type_env extracted_ty c []
+    extract_term ~session env sg type_env extracted_ty c []
   with NotDefault d -> put_magic ~from:(Core.Type.Erased d) ~into:extracted_ty (Core.Expr.Erased_value d)
 
 (* We first type all arguments starting with unknown meta types. This gives us
@@ -2475,10 +2501,10 @@ and extract_maybe_term env sg type_env extracted_ty c =
     @param extracted_ty Expected Core type of the whole application
     @param mk_head Function that, given the inferred type of the head, produces the Core head expression
     @param args Rocq argument terms *)
-and extract_app env sg type_env extracted_ty mk_head args =
+and extract_app ~session env sg type_env extracted_ty mk_head args =
   let metas = List.map new_meta args in
   let type_head = type_recomp (metas, extracted_ty) in
-  let extracted_args = List.map2 (extract_maybe_term env sg type_env) metas args in
+  let extracted_args = List.map2 (extract_maybe_term ~session env sg type_env) metas args in
   apply_args (mk_head type_head) extracted_args
 
 (** {2 Auxiliary function used to extract arguments of constant or constructor}
@@ -2494,12 +2520,12 @@ and extract_app env sg type_env extracted_ty mk_head args =
     driving which positions are kept
     @param args Rocq terms to extract (parallel to [typs] and [s])
     @param typs Expected Core types for each argument after unification *)
-and make_args env sg e s args typs =
+and make_args ~session env sg e s args typs =
   let rec f = function
     | [], [], _ -> []
-    | a :: la, t :: lt, [] -> extract_maybe_term env sg e t a :: f (la, lt, [])
+    | a :: la, t :: lt, [] -> extract_maybe_term ~session env sg e t a :: f (la, lt, [])
     | a :: la, t :: lt, Core.Signature.Argument.Runtime :: s ->
-      extract_maybe_term env sg e t a :: f (la, lt, s)
+      extract_maybe_term ~session env sg e t a :: f (la, lt, s)
     | _ :: la, _ :: lt, _ :: s -> f (la, lt, s)
     | _ -> assert false
   in
@@ -2675,7 +2701,7 @@ and freeze_instantiation schema ~rigid metas written_at =
     @param extracted_ty Expected Core type of the result; drives magic insertion
     @param kn The constant being applied
     @param args Rocq arguments (may be fewer than the full arity — partial application) *)
-and extract_cst_app env sg type_env extracted_ty kn args =
+and extract_cst_app ~session env sg type_env extracted_ty kn args =
   (* First, the {!Core.Schema} of the constant, in expanded version. *)
   let schema = record_constant_type env sg kn None in
   let schema = Core.Schema.with_body (expand_values env (Core.Schema.body schema)) schema in
@@ -2785,7 +2811,7 @@ and extract_cst_app env sg type_env extracted_ty kn args =
       | Some t -> try_mgu tvar_metas.(Core.Scheme.Var.ordinal v - 1) (expand_values env t)
       | None -> () )
     (Core.Schema.vars schema);
-  let arg_terms = make_args env sg type_env s args metas in
+  let arg_terms = make_args ~session env sg type_env s args metas in
   (* The arguments are extracted, so the local unification is over: what it
      solved the scheme's variables to is frozen into the use, a variable it
      left open becoming a hole rather than a metavariable some later pass
@@ -2843,7 +2869,7 @@ and extract_cst_app env sg type_env extracted_ty kn args =
     @param extracted_ty Expected Core type of the result; drives magic insertion
     @param cp Constructor path [((kn, i), j)] — mutual inductive [kn], packet [i], constructor [j]
     @param args Rocq arguments, including inductive type parameters *)
-and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) args =
+and extract_cons_app ~session env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) args =
   (* First, we build the type of the constructor, stored in small pieces. *)
   let mi = extract_ind env kn in
   let params_nb = mi.parameter_count in
@@ -2914,7 +2940,7 @@ and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) a
   let magic1 = needs_magic (type_cons, type_recomp (metas, a)) in
   let magic2 = needs_magic (a, extracted_ty) in
   (* For C++: register any still-None type-param metas with their erased Rocq
-     type ({!pending_cpp_meta_fills}).
+     type (the session's [meta_fills]).
      After the whole constant is extracted, metas that are STILL None will be
      filled — those represent genuinely erased type positions (e.g. nil inside a
      lambda whose return type is a dependent/erased type like sem_ty TagList).
@@ -2946,7 +2972,7 @@ and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) a
                    binder [coq_arg] reads, is one of the constant's own:
                    with nothing left open or erased, it is that type. *)
                 let constant_variables_only coq_arg ty =
-                  let own n = Environ.nb_rel env - n < !constant_binders in
+                  let own n = Environ.nb_rel env - n < session.constant_binders in
                   (not (IntSet.is_empty (core_tvars ty)))
                   && Int.Set.for_all own (Termops.free_rels sg coq_arg)
                   && not
@@ -2969,11 +2995,11 @@ and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) a
                          constrains): the variable its type gives [A]. *)
                       | Core.Type.Variable {variable = v; _}
                         when (match EConstr.kind sg coq_arg with
-                              | Rel n -> Environ.nb_rel env - n < !constant_binders
+                              | Rel n -> Environ.nb_rel env - n < session.constant_binders
                               | _ -> false) ->
-                        pending_cpp_tvar_fills :=
+                        session.tvar_fills <-
                           (cell, Core.Type.Variable {rigidity = Core.Type.Rigidity.Rigid; variable = v})
-                          :: !pending_cpp_tvar_fills
+                          :: session.tvar_fills
                       (* A type built over those variables alone ([@nil (nat
                          * A)]): the same type, at the variables its type
                          gives them. *)
@@ -2983,7 +3009,7 @@ and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) a
                             Core.Type.Variable {rigidity = Core.Type.Rigidity.Rigid; variable = v}
                           | t -> t
                         in
-                        pending_cpp_tvar_fills := (cell, map_core_type rigid ty) :: !pending_cpp_tvar_fills
+                        session.tvar_fills <- (cell, map_core_type rigid ty) :: session.tvar_fills
                       (* Another type variable is not an erased position: left
                          open, it generalises with the term that names it --
                          [B] in [fun (B : Type) (x : B) => [x]], a binding of
@@ -3002,8 +3028,7 @@ and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) a
                             Core.Type.Arrow {parameter = erase_leaves a; result = erase_leaves b}
                           | _ -> Core.Type.Erased Core.Erasure_reason.Type_argument
                         in
-                        pending_cpp_meta_fills :=
-                          (r, erase_leaves concrete) :: !pending_cpp_meta_fills
+                        session.meta_fills <- (r, erase_leaves concrete) :: session.meta_fills
                       | _ -> () )
                     with e when best_effort_failure e -> () )
                 | None -> () )
@@ -3113,7 +3138,7 @@ and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) a
          (anonym_or_dummy_lams_typed head' resolved_arg_types s)
          (params_nb - la) )
   else
-    let arg_terms = make_args env sg type_env s args' metas in
+    let arg_terms = make_args ~session env sg type_env s args' metas in
     if Int.equal la (ls + params_nb) then
       put_magic_if ~from:a ~into:extracted_ty (magic2 && not magic1) (head arg_terms)
     else (* [ params_nb <= la <= ls + params_nb ] *)
@@ -3175,7 +3200,7 @@ and extract_cons_app env sg type_env extracted_ty ((((kn, i) as ip), j) as cp) a
     @param c The scrutinee term
     @param br Array of branch bodies (in functional form, one per constructor)
     @param extracted_ty Expected Core type of the whole case expression *)
-and extract_case env sg type_env (((kn, i) as ip), c, br) extracted_ty =
+and extract_case ~session env sg type_env (((kn, i) as ip), c, br) extracted_ty =
   (* [br]: bodies of each branch (in functional form) *)
   (* [ni]: number of arguments without parameters in each branch *)
   let ni = constructors_nrealargs env ip in
@@ -3197,7 +3222,7 @@ and extract_case env sg type_env (((kn, i) as ip), c, br) extracted_ty =
       let s = iterate (fun l -> Core.Signature.Argument.Erased Core.Erasure_reason.Proof :: l) ni.(0) [] in
       let extracted_ty = iterate (fun t -> Core.Type.Arrow {parameter = Core.Type.Erased Core.Erasure_reason.Proof;
                                                    result = t}) ni.(0) extracted_ty in
-      let e = extract_maybe_term env sg type_env extracted_ty br.(0) in
+      let e = extract_maybe_term ~session env sg type_env extracted_ty br.(0) in
       snd (case_expunge s e) )
     else
       let mi = extract_ind env kn in
@@ -3215,7 +3240,7 @@ and extract_case env sg type_env (((kn, i) as ip), c, br) extracted_ty =
       let type_head = Core.Type.Global_app {head = GlobRef.IndRef ip;
                                             type_arguments = Array.to_list metas;
                                             index_arguments = []} in
-      let a = extract_term env sg type_env type_head c [] in
+      let a = extract_term ~session env sg type_env type_head c [] in
       (* A type argument the head left open, at any depth: [[@None nat]]
          gives [list (option ?)], since nothing in [None] says what it holds;
          an open hole would freeze to an erased type. *)
@@ -3281,7 +3306,7 @@ and extract_case env sg type_env (((kn, i) as ip), c, br) extracted_ty =
         let s = List.map (type2sign env) oi.constructor_argument_types.(i) in
         let s = sign_with_implicits r s mi.parameter_count in
         (* Extraction of the branch (in functional form). *)
-        let e = extract_maybe_term env sg type_env (type_recomp (l, extracted_ty)) br.(i) in
+        let e = extract_maybe_term ~session env sg type_env (type_recomp (l, extracted_ty)) br.(i) in
         (* We suppress dummy arguments according to signature. *)
         let ids, e = case_expunge s e in
         {Core.Match.Branch.binders = List.rev ids;
@@ -3308,7 +3333,7 @@ and extract_case env sg type_env (((kn, i) as ip), c, br) extracted_ty =
     @param is_cofix [true] for a cofixpoint, [false] for a regular fixpoint
     @param extracted_ty Expected Core type of fixpoint component [i]
     @param tys The members' types, when {!erased_fix_types} gives them *)
-and extract_fix ?tys env sg type_env i ((fi, ti, ci) as recd) is_cofix extracted_ty =
+and extract_fix ~session ?tys env sg type_env i ((fi, ti, ci) as recd) is_cofix extracted_ty =
   let env = push_rec_types recd env in
   let metas =
     match tys with
@@ -3319,7 +3344,7 @@ and extract_fix ?tys env sg type_env i ((fi, ti, ci) as recd) is_cofix extracted
       metas
   in
   let type_env = Array.fold_left Type_env.push_type type_env metas in
-  let ei = Array.map2 (extract_maybe_term env sg type_env) metas ci in
+  let ei = Array.map2 (extract_maybe_term ~session env sg type_env) metas ci in
   let ids = Array.mapi (fun i x -> (id_of_name x.binder_name, metas.(i))) fi in
   let group = Core.Recursion.Group.of_arrays ~selected:i ids ei (Core.Occurrence.fresh ()) in
   if is_cofix then Core.Expr.Cofixpoint group else Core.Expr.Fixpoint group
@@ -3596,8 +3621,6 @@ let detect_sigma_assertions env sg kn typ =
     @return A pair [(Core.Expr.t, Core.Type.t)] of the extracted term and its Core type *)
 let extract_std_constant env sg kn body typ =
   reset_meta_count ();
-  pending_cpp_meta_fills := [];
-  pending_cpp_tvar_fills := [];
   (* The short type [t] (i.e. possibly with abbreviations). *)
   let schema = record_constant_type env sg kn (Some typ) in
   let numtvars = Core.Schema.arity schema and t = Core.Widen.type_ (Core.Schema.body schema) in
@@ -3666,31 +3689,18 @@ let extract_std_constant env sg kn body typ =
   (* The according Rocq environment. *)
   let env = push_rels_assum rels env in
   (* The real extraction: *)
+  let session = session ~constant_binders:(Environ.nb_rel env) in
   let e =
-    let saved = !constant_binders and saved_types = !signature_type_binders in
-    constant_binders := Environ.nb_rel env;
+    let saved_types = !signature_type_binders in
     signature_type_binders := Some (type_binders env);
     Fun.protect
-      ~finally:(fun () ->
-        constant_binders := saved;
-        signature_type_binders := saved_types )
-      (fun () -> extract_term env sg type_env t' c [])
+      ~finally:(fun () -> signature_type_binders := saved_types)
+      (fun () -> extract_term ~session env sg type_env t' c [])
   in
   (* For C++: fill any type-param metas that remained unresolved after full extraction.
      These represent genuinely erased type positions (e.g. the element type of nil
      inside a lambda whose return type is a dependent/erased type). *)
-  if lang () == Cpp then begin
-    List.iter
-      (fun ((r : Core.Extracted.Meta.t), erased) ->
-        if r.contents = None then Core.Extracted.Meta.solve r erased)
-      !pending_cpp_meta_fills;
-    List.iter
-      (fun ((r : Core.Extracted.Meta.t), tvar) ->
-        Option.iter (fun r -> Core.Extracted.Meta.solve r tvar) (open_cell (Core.Type.Meta r)))
-      !pending_cpp_tvar_fills
-  end;
-  pending_cpp_meta_fills := [];
-  pending_cpp_tvar_fills := [];
+  finish_session session;
   (* Expunging term and type from dummy lambdas. *)
   let trm = term_expunge s (List.combine ids (List.rev l), e) in
   (* Only the arrows the short type writes are expunged from it. *)
@@ -4132,7 +4142,10 @@ let extract_constr env sg c =
     | Logic, _ -> (Core.Expr.Erased_value Core.Erasure_reason.Proof, Core.Type.Erased Core.Erasure_reason.Proof)
     | Info, Default ->
       let extracted_ty = extract_type ~quantifiers:Kept env sg [] 1 typ [] in
-      (extract_term env sg Type_env.empty extracted_ty c [], extracted_ty)
+      let session = session ~constant_binders:0 in
+      let e = extract_term ~session env sg Type_env.empty extracted_ty c [] in
+      finish_session session;
+      (e, extracted_ty)
   with SingletonInductiveBecomesProp ind -> error_singleton_become_prop ind
 
 (** Main entry point for extracting an inductive type definition, filtering
