@@ -1615,6 +1615,27 @@ let eta_fun cx (slot : Slot.slot) env f args :
                 match Cpp_ir.Types.substitute subst (Types.cpp_of_core cx env t) with
                 | Function (_, c) when not (contains_tvar c) -> Some c
                 | _ -> None )
+              (* A mapping's text reads the values as they are: its result
+                 is the variable at the type the arguments carry it at. *)
+              | Some _ when is_inline_custom id -> (
+                match Lazy.force live_fn_ty with
+                | Some (Function (doms, cod)) when List.compare_lengths doms typed_args = 0 ->
+                  let deduced =
+                    List.concat
+                      (List.map2
+                         (fun d (a : Typed.t) ->
+                           match Cpp_ir.Value_type.arrows a.ty with
+                           | Some ar -> Cpp_ir.Types.deduce ~unknown:(fun _ -> true) d (Cpp_ir.Arrows.to_type ar)
+                           | None -> (
+                             match a.ty with
+                             | Typed t -> Cpp_ir.Types.deduce ~unknown:(fun _ -> true) d t
+                             | _ -> [] ) )
+                         doms typed_args )
+                  in
+                  (match Cpp_ir.Types.substitute (fun i -> List.assoc_opt i deduced) cod with
+                   | c when contains_tvar c || Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any c -> None
+                   | c -> Some c )
+                | _ -> None )
               | Some t -> Some (Types.cpp_of_core cx env (instantiated_codomain t))
               | None -> None
             in

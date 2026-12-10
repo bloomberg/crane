@@ -24,26 +24,17 @@ struct MappedOperationFlatLambdaArgument {
 
   static inline const uint64_t t = []() {
     return twice<crane::fn<uint64_t(uint64_t)>>(
-        []() {
-          crane::fn<uint64_t(crane::fn<uint64_t(uint64_t)>, uint64_t)> _rg =
-              [](const auto &_m, auto _d) { return _m.has_value() ? *_m : _d; }(
-                  std::optional<crane::fn<crane::fn<uint64_t(uint64_t)>(
-                      crane::fn<uint64_t(uint64_t)>)>>{crane::fn<crane::fn<
-                      uint64_t(uint64_t)>(crane::fn<uint64_t(uint64_t)>)>(
-                      [](crane::fn<uint64_t(uint64_t)> k) {
-                        return [=, k = std::move(k)](uint64_t n) {
-                          return k(n + 1);
-                        };
-                      })},
-                  crane::fn<crane::fn<uint64_t(uint64_t)>(
-                      crane::fn<uint64_t(uint64_t)>)>(
-                      [](crane::fn<uint64_t(uint64_t)> k) { return k; }));
-          return [=, _rg = std::move(_rg)](crane::fn<uint64_t(uint64_t)> _rg0_0) {
-            return [=, _rg = _rg](uint64_t _rg1_0) {
-              return _rg(_rg0_0, _rg1_0);
-            };
-          };
-        }(),
+        [](const auto &_m, auto _d) { return _m.has_value() ? *_m : _d; }(
+            std::optional<crane::fn<
+                crane::fn<uint64_t(uint64_t)>(crane::fn<uint64_t(uint64_t)>)>>{
+                crane::fn<crane::fn<uint64_t(uint64_t)>(
+                    crane::fn<uint64_t(uint64_t)>)>([](
+                    crane::fn<uint64_t(uint64_t)> k) {
+                  return [=, k = std::move(k)](uint64_t n) { return k(n + 1); };
+                })},
+            crane::fn<
+                crane::fn<uint64_t(uint64_t)>(crane::fn<uint64_t(uint64_t)>)>(
+                [](crane::fn<uint64_t(uint64_t)> k) { return k; })),
         [](uint64_t n) { return n * 2; })(UINT64_C(3));
   }();
 };
