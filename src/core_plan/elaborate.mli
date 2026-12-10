@@ -131,8 +131,8 @@ val elaboration : walk:t option -> lex:Core.Lexenv.t -> Core.Global_use.t -> Cor
     the argument nodes being translated ({!Elaborated_call.at_call}); or,
     where they planned none or disagree, {!instantiate} of its
     {!elaboration} here, with the Core types the traversal says its position
-    expects and states -- which under [CRANE_CHECK_IR] is a violation, bar a
-    call translation extended itself.  Under [CRANE_CHECK_IR] a planned one
+    expects and states -- which under [CRANE_CHECK_IR] is a violation: a
+    call translation builds itself is a fresh use ({!Core.Global_use.eta_expanded}).  Under [CRANE_CHECK_IR] a planned one
     is checked against that one.  Planning takes a planned instantiation
     alike, and instantiates a call it has none for itself, which is no
     violation there. A use introduced by eta expansion is planned at its

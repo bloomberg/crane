@@ -979,18 +979,6 @@ let roles t (use : Core.Global_use.t) n =
       Some e.roles
     | _ -> None )
 
-(* Whether [t] reached the use, as an application to fewer than [n]
-   arguments: translation applied it to the rest itself, extending it to the
-   arity its context expects -- [fun _ no => length no], simplified to [fun _
-   => length], gets its [no] back -- and a call translation built is
-   elaborated where it is translated. *)
-let extended t (use : Core.Global_use.t) n =
-  match Core.Ref.User.Map.find_opt use.callee t.calls with
-  | None -> false
-  | Some entries ->
-    let occurrence = Core.Global_use.occurrence use in
-    List.exists (fun e -> Core.Occurrence.equal e.occurrence occurrence && List.length e.roles < n) entries
-
 (* The callers select cached roles by this application's arity. *)
 let from_cached_roles use args roles = of_operands use (List.combine args roles)
 
@@ -1019,11 +1007,10 @@ let elaboration ~walk ~lex (use : Core.Global_use.t) args =
       from_core roles
     | None ->
       tally := {!tally with recomputed = !tally.recomputed + 1};
-      if not (extended t use (List.length args)) then
-        Base.Probe.violation "elaborated calls"
-          Pp.(
-            str "a call to " ++ str (Base.Table.kername_of_global use.callee)
-            ++ str " is translated where Core elaboration did not reach it." );
+      Base.Probe.violation "elaborated calls"
+        Pp.(
+          str "a call to " ++ str (Base.Table.kername_of_global use.callee)
+          ++ str " is translated where Core elaboration did not reach it." );
       elaborate () )
 
 (* The instantiation planned for the application, with [n] arguments, that
@@ -1091,12 +1078,11 @@ let instantiation ~walk ~lex ~expected_core ~stated_core ~caller ~scope (use : C
              ^ " "
            | `Unwalked -> "unwalked ")
           ^ Base.Table.kername_of_global use.callee);
-      if not (extended t use (List.length args)) then
-        Base.Probe.violation "planned instantiations"
-          (describe
-             ( match why with
-             | `Ambiguous _ -> " has no single instantiation planned for it."
-             | `Unwalked -> " is translated where Core elaboration did not reach it." ) );
+      Base.Probe.violation "planned instantiations"
+        (describe
+           ( match why with
+           | `Ambiguous _ -> " has no single instantiation planned for it."
+           | `Unwalked -> " is translated where Core elaboration did not reach it." ) );
       live () )
 
 let planned_instantiation ~walk use args =

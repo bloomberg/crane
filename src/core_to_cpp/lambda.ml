@@ -205,6 +205,16 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
           | Core.Expr.Let l, _ -> Core.Expr.Let {l with body = applied l.body (List.map succ rels)}
           | Core.Expr.Lambda {body; _}, r :: rest ->
             applied (Base.Core_util.ast_subst_each (fun () -> Core.Expr.fresh_rel r) body) rest
+          (* A global, applied or not, given the binders: a call the source
+             did not write, so a new use planned where it stands. *)
+          | Core.Expr.Global use, _ ->
+            Core_passes.Spines.apply
+              (Core.Expr.Global (Core.Global_use.eta_expanded use))
+              (List.map Core.Expr.fresh_rel rels)
+          | Core.Expr.Apply {callee = Core.Expr.Global use; arguments}, _ ->
+            Core_passes.Spines.apply
+              (Core.Expr.Global (Core.Global_use.eta_expanded use))
+              (arguments @ List.map Core.Expr.fresh_rel rels)
           | a, _ -> Core_passes.Spines.apply a (List.map Core.Expr.fresh_rel rels)
         in
         Some (fresh @ args, applied (ast_lift k a) (List.init k (fun i -> k - i)))
