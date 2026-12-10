@@ -801,6 +801,13 @@ and arguments that apply its result. It builds the closure groups from the desti
 [Global partial application](../src/core_to_cpp/application.ml) ·
 [Partial global result regression](../tests/regression/partial_global_function_result_flat)
 
+Static instance projections now plan the receiver and pair each value operand's source position with
+its instantiated parameter type. Expression dispatch passes the selected projection to lowering once.
+Lowering uses the planned operands for argument destinations, including calls through an applied
+instance. Partial projections still plan the application introduced inside their eta-expanded body.
+[Projection planning](../src/core_plan/query.ml) ·
+[Projection lowering](../src/core_to_cpp/application.ml)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

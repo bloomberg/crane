@@ -146,9 +146,9 @@ val at_call : instantiated -> t -> instantiated
     through, rather than through the field's dispatcher. *)
 type static_projection = {
   instance : int;  (** The instance's position among the arguments the call writes. *)
-  domains : Core.Type.t list;  (** The member's value parameters, at the call. *)
+  operands : (int * Core.Type.t option) list;  (** Source argument positions paired with their instantiated parameter types, when known. *)
   missing : Core.Type.t list;
-      (** The trailing ones of {!domains} the call gives no operand for, which a
+      (** The trailing parameters the call gives no operand for, which a
           partial application closes over. *)
   codomain : Core.Type.t option;  (** What the member returns, at the call. *)
 }

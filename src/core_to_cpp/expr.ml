@@ -329,32 +329,23 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
        flattening the arrows, does not say. *)
     typed_form @@ with_escape_analysis cx ~ret (fun ret -> with_region cx ~ret a (fun () ->
       Match_types.value_iife_typed cx env (infer_core_body_type a) (fun into -> gen_stmts cx (Slot.at ~ret ()) env (Destination.Return into) a) ) )
-  (* A class field is projected through the instance wherever the instance
-     survived, whatever mapping the field carries, as Core decided it
-     ({!Core_plan.Elaborate.static_projection_call}). *)
-  | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args}
-    when Core_plan.Elaborate.static_projection_call ~walk:(elaborations cx) ~lex:(current_lexenv cx ()) use args <> None ->
-    typed_form @@ Application.gen_instance_projection cx slot env ~use ~args
-  (* A closed call building a typeclass instance -- an event injection
-     [ReSum_inr] composed from instances and closed lambdas, say -- is the
-     same value every time it is evaluated, and evaluating it composes fresh
-     closures.  It is built once and kept, as a closed constructor term is
-     (see {!Cpp_passes.Constants}).  An instance is a pure value, so building it
-     once cannot drop an effect; only where it comes out as a call.  Core
-     decides which calls those are ({!Core_plan.Elaborate.closed_instance_call}). *)
-  | Core.Expr.Apply {callee = Core.Expr.Global ({callee = f; _} as use); arguments = args} as e
-    when (not slot.Slot.building_constant)
-         && Core_plan.Elaborate.closed_instance_call ~walk:(elaborations cx) ~lex:(current_lexenv cx ()) use args -> (
-    let built = gen_expr_typed cx (Slot.at ~ret ?expected_ty ~slot:{slot with Slot.building_constant = true} ()) env e in
-    (* Kept, it is the value it builds. *)
-    match Cpp_passes.Coercions.head built.expr with
-    | Call _ ->
-      Typed.rewrap
-        (fun b ->
-          Cpp_ir.Build.call
-            (Runtime (Cpp_ir.Crane_rt.Constant (String.lowercase_ascii (Id.to_string (Base.Common.label_of_r f))))) [b] )
-        built
-    | _ -> built )
+  | Core.Expr.Apply {callee = (Core.Expr.Global use as callee); arguments = args} as e -> (
+    let lex = current_lexenv cx () in
+    let walk = elaborations cx in
+    match Core_plan.Elaborate.static_projection_call ~walk ~lex use args with
+    | Some projection ->
+      typed_form @@ Application.gen_instance_projection cx slot env ~use ~args projection
+    | None when not slot.Slot.building_constant && Core_plan.Elaborate.closed_instance_call ~walk ~lex use args ->
+      (* A closed pure instance is built once and kept, like a constructor constant. *)
+      let built = gen_expr_typed cx (Slot.at ~ret ?expected_ty ~slot:{slot with Slot.building_constant = true} ()) env e in
+      let constant =
+        Base.Common.label_of_r use.callee |> Id.to_string |> String.lowercase_ascii
+      in
+      (match Cpp_passes.Coercions.head built.expr with
+      | Call _ ->
+        Typed.rewrap (fun b -> Cpp_ir.Build.call (Runtime (Cpp_ir.Crane_rt.Constant constant)) [b]) built
+      | _ -> built)
+    | None -> typed_form @@ Application.gen_application cx slot env callee args )
   | Core.Expr.Apply {callee = Core.Expr.Instantiate {value; type_argument; _}; arguments = args} ->
     typed_form @@ Application.gen_instantiated cx slot env ~value ~type_argument args
   | Core.Expr.Apply {callee = f; arguments = args} ->

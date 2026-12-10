@@ -114,13 +114,15 @@ let at_call inst call =
 
 type static_projection = {
   instance : int;
-  domains : Core.Type.t list;
+  operands : (int * Core.Type.t option) list;
   missing : Core.Type.t list;
   codomain : Core.Type.t option;
 }
 
 let same_static_projection a b =
   Int.equal a.instance b.instance
-  && List.equal Base.Core_util.eq_core_type a.domains b.domains
+  && List.equal
+       (fun (i, t) (j, u) -> Int.equal i j && Option.equal Base.Core_util.eq_core_type t u)
+       a.operands b.operands
   && List.equal Base.Core_util.eq_core_type a.missing b.missing
   && Option.equal Base.Core_util.eq_core_type a.codomain b.codomain

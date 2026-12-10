@@ -603,17 +603,16 @@ let build_template_params cx ~site env tvars tys =
     type variables the enclosing scope has in hand; see {!cpp_of_core}. *)
 let template_params_of_core cx ~site env tys = build_template_params cx ~site env (get_current_type_vars cx) tys
 
-(** [param_expected_cpp_ty env param_tys i] is the C++ type the callee declares
-    for its [i]th parameter, and so the type an argument generated for that
-    position should aim at.  [None] when the position says nothing useful:
-    either the callee has fewer parameters, or the declared type is erased and
-    naming [std::any] as the expectation would only invite a spurious box. *)
-let param_expected_cpp_ty cx env param_tys i =
-  match List.nth_opt param_tys i with
-  | Some core_ty ->
+(** A concrete expectation for a runtime argument. An absent parameter or
+    one erased to [std::any] supplies no expectation. *)
+let expected_argument_type cx env core_type =
+  Option.bind core_type (fun core_ty ->
     let cpp_ty = cpp_of_core cx env core_ty in
-    if Cpp_ir.Types.prints_as_any cpp_ty then None else Some cpp_ty
-  | None -> None
+    if Cpp_ir.Types.prints_as_any cpp_ty then None else Some cpp_ty)
+
+(** The concrete expectation for the parameter at index [i], if any. *)
+let param_expected_cpp_ty cx env param_tys i =
+  expected_argument_type cx env (List.nth_opt param_tys i)
 
 (** Follow a name for a type through to the type it stands for.  A [using]
     alias hides the arguments its right-hand side was written with, and those

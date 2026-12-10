@@ -1096,6 +1096,22 @@ let static_projection ~lex (use : Core.Global_use.t) args : Elaborated_call.stat
         | a :: rest -> if a == inst then i else position (i + 1) rest
         | [] -> assert false
       in
+      let operand_positions =
+        List.filter_map
+          (fun (i, a) ->
+            if Base.Core_util.is_erased_value a || is_typeclass_instance_arg ~lex a
+            then None
+            else Some i)
+          (List.mapi (fun i a -> (i, a)) args)
+      in
+      (* Preserve the suffix convention for mapped projections: the value
+         operands correspond to the trailing domains of the member. *)
+      let extra = List.length domains - List.length operand_positions in
+      let operands =
+        List.mapi
+          (fun i position -> (position, if extra < 0 then None else List.nth_opt domains (extra + i)))
+          operand_positions
+      in
       let codomain = Option.map core_codomain (projection_type ~lex use inst) in
-      {Elaborated_call.instance = position 0 args; domains; missing; codomain} )
+      {Elaborated_call.instance = position 0 args; operands; missing; codomain} )
     inst

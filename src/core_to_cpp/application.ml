@@ -100,16 +100,9 @@ let singleton_call cx env i occ =
 let project_through_instance cx (slot : Slot.slot) env (use : Core.Global_use.t) args (projection : Core_plan.Elaborated_call.static_projection) :
   Cpp_ir.Lowered.Expr.t =
   let ret = slot.Slot.ret in
-  let inst = List.nth args projection.instance in
+  let args = Array.of_list args in
+  let inst = args.(projection.instance) in
   let x = use.callee and tys = Base.Core_util.written_type_args use in
-  let operands =
-    List.filter
-      (fun a ->
-        match a with
-        | Core.Expr.Erased_value _ -> false
-        | _ -> not (is_typeclass_instance_arg ~lex:(current_lexenv cx ()) a) )
-      args
-  in
   (* The instance declares each method as a member template over the method's
      own type variables -- the class's parameters are the instance, not
      parameters of its methods -- so the call's type arguments minus the
@@ -127,20 +120,6 @@ let project_through_instance cx (slot : Slot.slot) env (use : Core.Global_use.t)
          ~instance:(fun _ -> None)
          ~scheme:(fun v -> Core.Scheme.Var.assoc_opt v by_var) )
   in
-  (* What each operand is written into.  [tys] leads with the carrier, which
-     is how the field's own type numbers the class parameter, so the single
-     substitution that instantiates the method also resolves [m A] -- and
-     without it an operand that spells its type for the first time, a match
-     whose branches have to agree on one return type, is built at whatever
-     the enclosing declaration returns.  An argument is not a tail position,
-     so that is never the right answer; see {!Coerce.position_cpp_ty}.
-
-     Only a suffix as long as the operand list is safe to read. *)
-  let operand_core_tys =
-    let doms = projection.domains in
-    let extra = List.length doms - List.length operands in
-    if extra >= 0 then List.filteri (fun i _ -> i >= extra) doms else []
-  in
   (* The instance is a type: an applied one -- [TFunctor_option
      TFunctor_box] -- is spelled as the template argument it would be. *)
   let inst_expr : Cpp_ir.Lowered.Expr.t =
@@ -150,14 +129,12 @@ let project_through_instance cx (slot : Slot.slot) env (use : Core.Global_use.t)
   in
   Cpp_ir.Build.call
     (Scope (inst_expr, Base.Common.id_of_global Term x, targs))
-    (List.mapi
-       (fun i a ->
-         let expected = Types.param_expected_cpp_ty cx env operand_core_tys i in
-         let slot =
-           {Slot.empty_slot with Slot.expected_core_ty = List.nth_opt operand_core_tys i}
-         in
-         (gen_expr_typed cx (Slot.at ~ret:expected ?expected_ty:expected ~slot ()) env a).expr )
-       operands )
+    (List.map
+       (fun (position, core_type) ->
+         let expected = Types.expected_argument_type cx env core_type in
+         let slot = {Slot.empty_slot with Slot.expected_core_ty = core_type} in
+         (gen_expr_typed cx (Slot.at ~ret:expected ?expected_ty:expected ~slot ()) env args.(position)).expr)
+       projection.operands)
 
 (** [gen_call_args ~slot ?expected_ty env id plan] -- the C++ arguments of
     the call of the global [id] that [plan] describes, each generated against
@@ -2554,10 +2531,9 @@ let gen_singleton_dictionary_call cx (slot : Slot.slot) env ~i ~occ ~args : Cpp_
 (** A class field projected through the instance [use] applied to [args]
     names, as Core decided it ({!Core_plan.Elaborate.static_projection_call}); a
     projection missing arguments is eta-expanded over them first. *)
-let gen_instance_projection cx (slot : Slot.slot) env ~use ~args : Cpp_ir.Typed.t =
+let gen_instance_projection cx (slot : Slot.slot) env ~use ~args
+    (projection : Core_plan.Elaborated_call.static_projection) : Cpp_ir.Typed.t =
   let ret = slot.Slot.ret in
-  let projection =
-    Option.get (Core_plan.Elaborate.static_projection_call ~walk:(elaborations cx) ~lex:(current_lexenv cx ()) use args) in
   match projection.missing with
   | [] ->
     Cpp_ir.Typed.v
