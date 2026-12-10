@@ -60,21 +60,45 @@ Section all_equal.
 
 End all_equal.
 
+(** Dependent map over a sublist: applies [f a h] to each element [a] of
+    [l], where [hs] embeds [l] into the list [l0] that [f]'s membership
+    proofs refer to. [f] is passed unchanged to the recursive call, so the
+    extracted code is a plain linear map (wrapping [f] at every step would
+    cost a closure call per preceding element). *)
+Fixpoint dmap_sub {A B : Type} (l0 : list A) (f : forall (x : A), In x l0 -> B)
+         (l : list A) : (forall x, In x l -> In x l0) -> list B :=
+  match l as l' return (forall x, In x l' -> In x l0) -> list B with
+  | []     => fun _  => []
+  | h :: t => fun hs =>
+      f h (hs h (in_eq h t))
+        :: dmap_sub l0 f t (fun x hi => hs x (in_cons h x t hi))
+  end.
+
 (** Dependent map: applies [f a h] to each element [a] of [l], threading membership proofs [h : In a l]. *)
-Definition dmap {A B : Type} :
-  forall (l : list A) (f : forall (x : A), In x l -> B), list B.
-  Proof.
-  refine(fix dmap (l : list A) (f : forall x, In x l -> B) :=
-           match l as l' return l = l' -> _ with
-           | []     => fun _ => []
-           | h :: t => fun Heq => (f h _) :: (dmap t _)
-           end eq_refl).
-  - subst.
-    apply in_eq.
-  - subst; intros x Hin.
-    apply f with (x := x).
-    apply in_cons; auto.
-Defined.
+Definition dmap {A B : Type} (l : list A) (f : forall (x : A), In x l -> B) : list B :=
+  dmap_sub l f l (fun x hi => hi).
+
+(** [dmap_sub] depends only on the values [f] takes at the proofs [hs] supplies. *)
+Lemma dmap_sub_ext :
+  forall (A B : Type) (l0 l1 l : list A)
+         (f0 : forall x, In x l0 -> B) (f1 : forall x, In x l1 -> B)
+         (hs0 : forall x, In x l -> In x l0) (hs1 : forall x, In x l -> In x l1),
+    (forall x hi, f0 x (hs0 x hi) = f1 x (hs1 x hi))
+    -> dmap_sub l0 f0 l hs0 = dmap_sub l1 f1 l hs1.
+Proof.
+  intros A B l0 l1 l; induction l as [| h t IH]; intros f0 f1 hs0 hs1 he; simpl; auto.
+  rewrite he; f_equal.
+  apply IH; intros x hi; apply he.
+Qed.
+
+(** Unfolding [dmap] on a cons cell. *)
+Lemma dmap_cons :
+  forall (A B : Type) (h : A) (t : list A) (f : forall x, In x (h :: t) -> B),
+    dmap (h :: t) f = f h (in_eq h t) :: dmap t (fun x hi => f x (in_cons h x t hi)).
+Proof.
+  intros A B h t f; unfold dmap; simpl; f_equal.
+  apply dmap_sub_ext; auto.
+Qed.
 
 (** Every element of [dmap l f] was produced by [f] applied to some member of [l]. *)
 Lemma dmap_in :
@@ -90,7 +114,8 @@ Proof.
   intros A B l f b bs hd hi; subst.
   induction l as [| a l IH].
   - inv hi.
-  - destruct hi as [hh | ht].
+  - rewrite dmap_cons in hi.
+    destruct hi as [hh | ht].
     + exists a; eexists; split; eauto.
       apply in_eq.
     + apply IH in ht; destruct ht as [a' [hi [hi' heq]]].

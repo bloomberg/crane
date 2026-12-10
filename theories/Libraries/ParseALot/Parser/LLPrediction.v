@@ -477,17 +477,16 @@ Module LLPredictionFn (Import D : Defs.T).
     intros A sp sps; induction sps as [| hd tl IH]; intros f sps'' hi ha.
     - inv hi.
     - destruct hi as [hh | ht]; subst.
-      + simpl in ha.
+      + rewrite dmap_cons in ha; simpl in ha.
         dmeq hsp; tc.
         dmeq hag; tc.
         inv ha.
         repeat eexists; eauto.
         intros sp' hi; apply in_or_app; auto.
-      + simpl in ha.
+      + rewrite dmap_cons in ha; simpl in ha.
         dmeq hsp; tc.
         dmeq hag; tc.
         inv ha.
-        unfold eq_rect_r in hag; simpl in hag.
         apply IH in hag; auto.
         destruct hag as [hi [sps' [heq hall]]].
         repeat eexists; eauto.
@@ -507,7 +506,7 @@ Module LLPredictionFn (Import D : Defs.T).
   Proof.
     intros A sp'' sps f; induction sps as [| sp sps IH]; intros sps'' ha hi.
     - inv ha; inv hi.
-    - simpl in ha.
+    - rewrite dmap_cons in ha; simpl in ha.
       dmeq hf; tc.
       dmeq ha'; tc.
       inv ha.
@@ -517,7 +516,6 @@ Module LLPredictionFn (Import D : Defs.T).
         apply in_eq.
       + apply IH in ha'; auto.
         destruct ha' as [sp' [hi [sps' [hi' [heq hi'']]]]].
-        unfold eq_rect_r in heq; simpl in heq.
         repeat eexists; eauto.
         apply in_cons; auto.
   Qed.

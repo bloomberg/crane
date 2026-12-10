@@ -552,9 +552,8 @@ Module ParserFn (Import D : Defs.T).
     forall rm cm,
       cache_stores_target_results rm cm empty_cache.
   Proof.
-    intros rm cm sps a sps' hf.
-    rewrite CacheFacts.empty_o in hf; tc.
-  Defined.
+    apply empty_cache_invar.
+  Qed.
 
   (** The initial stack [([NT x], [])] satisfies the stack-pushes-from-keyset invariant. *)
   Lemma push_invar_starts_true :
@@ -573,16 +572,18 @@ Module ParserFn (Import D : Defs.T).
   Qed.
 
   (* This curried pattern enables us to partially apply the parser to a grammar
-     and compute the closure map once, instead of each time we parse an input *)
-  (** Top-level entry point: initialises the rhs map and closure map once, then invokes [multistep] from the start state. *)
-  Definition parse (gr : grammar) (hw : grammar_wf gr) : forall (x : nonterminal), list token -> parse_result x := 
-    let rm := mk_rhs_map gr         in
-    let hr := mk_rhs_map_correct gr in
-    let cm := mk_closure_map gr     in
+     and compute the closure map and the SLL start states once, instead of
+     each time we parse an input *)
+  (** Top-level entry point: initialises the rhs map, closure map and initial prediction cache (every nonterminal's SLL start state) once, then invokes [multistep] from the start state. *)
+  Definition parse (gr : grammar) (hw : grammar_wf gr) : forall (x : nonterminal), list token -> parse_result x :=
+    let rm  := mk_rhs_map gr         in
+    let hr  := mk_rhs_map_correct gr in
+    let cm  := mk_closure_map gr     in
+    let ca0 := init_cache rm cm      in
     fun (x : nonterminal) (ts : list token) =>
       let sk0 := (Fr [] tt [NT x], []) in
-      multistep gr hw rm hr cm (List.length ts) x sk0 ts NtSet.empty true empty_cache
-                (cache_invar_starts_true rm cm)
+      multistep gr hw rm hr cm (List.length ts) x sk0 ts NtSet.empty true ca0
+                (init_cache_invar rm cm)
                 (push_invar_starts_true _ _)
                 (bottom_stack_sym_invar_start_true _)
                 (lex_nat_triple_wf _).

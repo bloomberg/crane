@@ -620,14 +620,17 @@ Module SllPredictionFn (Import D : Defs.T).
   Definition setify (sps : list sll_subparser) : SllSpSet.t :=
     fold_right SllSpSet.add SllSpSet.empty sps.
 
-  (** A cache key is a pair of (current subparser list, next terminal) used to memoize target computations. *)
-  Definition cache_key := (list sll_subparser * terminal)%type.
+  (** A cache key is a pair of (next terminal, current subparser list) used to
+      memoize target computations. The terminal comes first so that keys
+      ordering compares it, a constant-time test, before the subparser
+      lists. *)
+  Definition cache_key := (terminal * list sll_subparser)%type.
 
   (** Ordered type structure for cache keys, enabling the AVL-tree map implementation. *)
   Module CacheKeyAsUOT <: UsualOrderedType.
 
     Module L := ListAsUOT SllSubparserAsUOT.
-    Module P := PairAsUOT L TAsUOT.
+    Module P := PairAsUOT TAsUOT L.
 
     Definition t := cache_key.
 
@@ -636,8 +639,6 @@ Module SllPredictionFn (Import D : Defs.T).
     Definition eq_sym   := @eq_sym t.
     Definition eq_trans := @eq_trans t.
 
-    (* Try flipping the order of the pair,
-       in case that leads to fail fast behavior *)
     Definition lt (x y : cache_key) : Prop :=
       P.lt x y.
 
@@ -645,13 +646,13 @@ Module SllPredictionFn (Import D : Defs.T).
       forall x y z,
         lt x y -> lt y z -> lt x z.
     Proof.
-      unfold lt; intros (sps, a) (sps', a') (sps'', a''); apply P.lt_trans.
+      unfold lt; intros (a, sps) (a', sps') (a'', sps''); apply P.lt_trans.
     Qed.
 
     Lemma lt_not_eq :
       forall x y, lt x y -> ~ x = y.
     Proof.
-      unfold lt; intros (sps, a) (sps', a') hl he; inv he.
+      unfold lt; intros (a, sps) (a', sps') hl he; inv he.
       eapply P.lt_not_eq; eauto.
     Qed.
 
@@ -683,10 +684,84 @@ Module SllPredictionFn (Import D : Defs.T).
   (* A cache is a finite map with (list subparser * terminal) keys
      and (list subparser) values *)
   (** The type of the SLL prediction cache mapping (subparser list, terminal) to target subparser lists. *)
-  Definition cache : Type := Cache.t (list sll_subparser).
+  (** The prediction cache: memoized SLL targets, keyed by (subparser list,
+      terminal), and memoized SLL start states, keyed by nonterminal. A start
+      state depends only on the grammar, so [init_cache] precomputes one per
+      nonterminal and a parser reuses them across decisions and inputs. *)
+  Record cache : Type :=
+    mk_cache { cache_targets : Cache.t (list sll_subparser);
+               cache_starts  : NM.t (sum prediction_error (list sll_subparser)) }.
 
-  (** The initial empty cache containing no memoized SLL target results. *)
-  Definition empty_cache : cache := Cache.empty (list sll_subparser).
+  (** The initial empty cache containing no memoized results. *)
+  Definition empty_cache : cache :=
+    mk_cache (Cache.empty (list sll_subparser))
+             (NM.empty (sum prediction_error (list sll_subparser))).
+
+  (** Looks up a memoized SLL target. *)
+  Definition cache_find (k : cache_key) (ca : cache) : option (list sll_subparser) :=
+    Cache.find k (cache_targets ca).
+
+  (** Memoizes an SLL target. *)
+  Definition cache_add (k : cache_key) (v : list sll_subparser) (ca : cache) : cache :=
+    mk_cache (Cache.add k v (cache_targets ca)) (cache_starts ca).
+
+  (** Creates the initial SLL subparsers for nonterminal x: one per production, each predicting its own rhs. *)
+  Definition sll_init_sps (rm : rhs_map) (x : nonterminal) : list sll_subparser :=
+    map (fun rhs => sll_sp rhs (sll_fr (Some x) rhs, []))
+        (rhss_for x rm).
+
+  (** Every initial SLL subparser's prediction is a known rhs for nonterminal x. *)
+  Lemma sll_init_sps_prediction_in_rhss_for :
+    forall rm x sp,
+      In sp (sll_init_sps rm x)
+      -> In sp.(sll_pred) (rhss_for x rm).
+  Proof.
+    intros rm x sp hi; unfold sll_init_sps in hi.
+    apply in_map_iff in hi; firstorder; subst; auto.
+  Qed.
+
+  (** The initial SLL subparsers for x all satisfy the keyset push invariant. *)
+  Lemma sll_init_sps_pki :
+    forall rm x,
+      all_sll_sp_pushes_from_keyset rm (sll_init_sps rm x).
+  Proof.
+    intros rm x sp hi.
+    apply in_map_iff in hi; destruct hi as [? [heq hi]]; subst.
+    repeat red; auto.
+  Qed.
+
+  (** Computes the SLL start state for x: closure of all initial subparsers for x. *)
+  Definition sll_start_state (rm : rhs_map)
+                           (cm : closure_map)
+                           (x  : nonterminal) :
+                           sum prediction_error (list sll_subparser) :=
+    sll_closure rm cm (sll_init_sps rm x) (sll_init_sps_pki rm x).
+
+  (** Every subparser produced by sll_start_state has a prediction that is a valid rhs for x. *)
+  Lemma sll_start_state_sp_prediction_in_rhss_for :
+    forall rm cm x sp' sps',
+      sll_start_state rm cm x = inr sps'
+      -> In sp' sps'
+      -> In sp'.(sll_pred) (rhss_for x rm).
+  Proof.
+    intros rm cm x sp' sps' hs hi.
+    unfold sll_start_state in hs.
+    eapply sll_closure_preserves_prediction in hs; eauto.
+    destruct hs as [sp [hi' heq]]; rewrite heq.
+    apply sll_init_sps_prediction_in_rhss_for; auto.
+  Qed.
+
+  (** The SLL start state subparsers all satisfy the keyset push invariant. *)
+  Lemma sll_start_state_pki :
+    forall rm cm x sps,
+      sll_start_state rm cm x = inr sps
+      -> all_sll_sp_pushes_from_keyset rm sps.
+  Proof.
+    intros rm cm x sps hs sp hi.
+    eapply sll_closure_preserves_pki; eauto.
+    apply sll_init_sps_pki.
+  Qed.
+  
   
   (** Computes the SLL target: applies sll_move on terminal a then sll_closure on the result. *)
   Definition sll_target (rm   : rhs_map)
@@ -780,19 +855,83 @@ Module SllPredictionFn (Import D : Defs.T).
 
   (** The cache invariant: every stored result is a genuine sll_target success for some keyset proof. *)
   Definition cache_stores_target_results rm cm ca :=
-    forall sps a sps',
-      Cache.find (sps, a) ca = Some sps'
-      -> exists hk, sll_target rm cm a sps hk = inr sps'.
+    (forall sps a sps',
+        cache_find (a, sps) ca = Some sps'
+        -> exists hk, sll_target rm cm a sps hk = inr sps')
+    /\ (forall x r,
+           NM.find x (cache_starts ca) = Some r
+           -> r = sll_start_state rm cm x).
+
+  (** The empty cache trivially satisfies the cache invariant. *)
+  Lemma empty_cache_invar :
+    forall rm cm,
+      cache_stores_target_results rm cm empty_cache.
+  Proof.
+    intros rm cm; split.
+    - intros sps a sps' hf; unfold cache_find in hf; simpl in hf.
+      rewrite CacheFacts.empty_o in hf; tc.
+    - intros x r hf; simpl in hf.
+      rewrite NMF.empty_o in hf; tc.
+  Qed.
+
+  (** The start states of every nonterminal with right-hand sides in [rm]. *)
+  Definition mk_start_table (rm : rhs_map) (cm : closure_map) :
+    NM.t (sum prediction_error (list sll_subparser)) :=
+    NM.fold (fun x _ st => NM.add x (sll_start_state rm cm x) st)
+            rm (NM.empty (sum prediction_error (list sll_subparser))).
+
+  (** Every entry of [mk_start_table rm cm] is the start state it caches. *)
+  Lemma mk_start_table_correct :
+    forall rm cm x r,
+      NM.find x (mk_start_table rm cm) = Some r
+      -> r = sll_start_state rm cm x.
+  Proof.
+    intros rm cm; unfold mk_start_table; rewrite NM.fold_1.
+    assert (hinv :
+              forall es st,
+                (forall x r, NM.find x st = Some r -> r = sll_start_state rm cm x)
+                -> forall x r,
+                  NM.find x (fold_left
+                               (fun st' (p : nonterminal * list (list symbol)) => NM.add (fst p) (sll_start_state rm cm (fst p)) st')
+                               es st) = Some r
+                  -> r = sll_start_state rm cm x).
+    { intros es; induction es as [| (y, ys) es IH]; intros st hst x r hf; simpl in *; eauto.
+      eapply IH; [| eauto].
+      intros x' r' hf'.
+      rewrite NMF.add_o in hf'.
+      destruct (NM.E.eq_dec y x') as [he | hn]; eauto.
+      assert (heq : y = x') by exact he; subst.
+      inv hf'; auto. }
+    intros x r hf; eapply hinv; [| exact hf].
+    intros x' r' hf'; rewrite NMF.empty_o in hf'; tc.
+  Qed.
+
+  (** The cache a parser starts from: no targets, and the start state of every
+      nonterminal of [rm]. *)
+  Definition init_cache (rm : rhs_map) (cm : closure_map) : cache :=
+    mk_cache (Cache.empty (list sll_subparser)) (mk_start_table rm cm).
+
+  (** [init_cache] satisfies the cache invariant. *)
+  Lemma init_cache_invar :
+    forall rm cm,
+      cache_stores_target_results rm cm (init_cache rm cm).
+  Proof.
+    intros rm cm; split.
+    - intros sps a sps' hf; unfold cache_find in hf; simpl in hf.
+      rewrite CacheFacts.empty_o in hf; tc.
+    - intros x r hf; eapply mk_start_table_correct; eauto.
+  Qed.
   
   (** Adding a fresh sll_target result to the cache preserves the cache invariant. *)
   Lemma sll_target_add_preserves_cache_invar :
     forall rm cm ca sps a sps' hk,
       cache_stores_target_results rm cm ca
       -> sll_target rm cm a sps hk = inr sps'
-      -> cache_stores_target_results rm cm (Cache.add (sps, a) sps' ca).
+      -> cache_stores_target_results rm cm (cache_add (a, sps) sps' ca).
   Proof.
-    intros rm cm ca sps a sps' hk hc ht ka kb v hf.
-    destruct (CacheKeyAsUOT.eq_dec (ka, kb) (sps, a)) as [he | hn].
+    intros rm cm ca sps a sps' hk [hc hs] ht; split; auto.
+    intros ka kb v hf; unfold cache_find, cache_add in hf; simpl in hf.
+    destruct (CacheKeyAsUOT.eq_dec (kb, ka) (a, sps)) as [he | hn].
     - inv he; rewrite CacheFacts.add_eq_o in hf; inv hf; eauto.
     - rewrite CacheFacts.add_neq_o in hf; auto.
   Qed.
@@ -801,11 +940,11 @@ Module SllPredictionFn (Import D : Defs.T).
   Lemma cache_lookup_preserves_pki :
     forall rm cm sps a ca sps',
       cache_stores_target_results rm cm ca
-      -> Cache.find (sps, a) ca = Some sps'
+      -> cache_find (a, sps) ca = Some sps'
       -> all_sll_sp_pushes_from_keyset rm sps'.
   Proof.
     intros rm cm sps a ca sps' hc hf.
-    apply hc in hf.
+    apply (proj1 hc) in hf.
     destruct hf as [hk ht].
     eapply sll_target_preserves_pki; eauto.
   Qed.
@@ -891,8 +1030,8 @@ Module SllPredictionFn (Import D : Defs.T).
         if all_predictions_equal_b beq_gamma sll_pred sp' sps' then
           (pred_succ sp'.(sll_pred), ca)
         else
-          match Cache.find (sps, a) ca as f
-                return Cache.find (sps, a) ca = f -> _ with 
+          match cache_find (a, sps) ca as f
+                return cache_find (a, sps) ca = f -> _ with 
           | Some sps'' =>
             fun hf =>
                sll_predict' rm cm sps'' ts' ca
@@ -904,7 +1043,7 @@ Module SllPredictionFn (Import D : Defs.T).
               | inl e     => fun _ => (pred_error e, ca)
               | inr sps'' =>
                 fun ht => 
-                  let ca' := Cache.add (sps, a) sps'' ca
+                  let ca' := cache_add (a, sps) sps'' ca
                   in  sll_predict' rm cm sps'' ts' ca'
                                   (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
                                   (sll_target_add_preserves_cache_invar _ _ _ _ _ _ _ hc ht)
@@ -916,9 +1055,9 @@ Module SllPredictionFn (Import D : Defs.T).
   (** Case analysis for the continuation step of sll_predict': covers cache-hit and cache-miss paths. *)
   Lemma sll_predict'_cont_cases :
     forall rm cm sps a ts' ca hk hc fr tr pr
-           (heq : Cache.find (sps, a) ca = fr)
+           (heq : cache_find (a, sps) ca = fr)
            (heq' : sll_target rm cm a sps hk = tr),
-      match fr as f return Cache.find (sps, a) ca = f -> _ with 
+      match fr as f return cache_find (a, sps) ca = f -> _ with 
       | Some sps'' =>
         fun hf =>
           sll_predict' rm cm sps'' ts' ca
@@ -929,7 +1068,7 @@ Module SllPredictionFn (Import D : Defs.T).
           | inl e     => fun _ => (pred_error e, ca)
           | inr sps'' =>
             fun ht => 
-              let ca' := Cache.add (sps, a) sps'' ca
+              let ca' := cache_add (a, sps) sps'' ca
               in  sll_predict' rm cm sps'' ts' ca'
                               (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
                               (sll_target_add_preserves_cache_invar _ _ _ _ _ _ _ hc ht)
@@ -937,36 +1076,36 @@ Module SllPredictionFn (Import D : Defs.T).
       end heq = pr
       -> match pr with
          | (pred_succ ys, ca') =>
-           (exists sps'' (hf : Cache.find (sps, a) ca = Some sps''),
+           (exists sps'' (hf : cache_find (a, sps) ca = Some sps''),
                sll_predict' rm cm sps'' ts' ca
                            (cache_lookup_preserves_pki _ _ _ _ _ _ hc hf) hc = (pred_succ ys, ca'))
            \/ (exists sps'' (ht : sll_target rm cm a sps hk = inr sps''),
-                  sll_predict' rm cm sps'' ts' (Cache.add (sps, a) sps'' ca)
+                  sll_predict' rm cm sps'' ts' (cache_add (a, sps) sps'' ca)
                               (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
                               (sll_target_add_preserves_cache_invar _ _ _ _ _ _ _ hc ht) = (pred_succ ys, ca'))
          | (pred_ambig ys, ca') =>
-           (exists sps'' (hf : Cache.find (sps, a) ca = Some sps''),
+           (exists sps'' (hf : cache_find (a, sps) ca = Some sps''),
                sll_predict' rm cm sps'' ts' ca
                            (cache_lookup_preserves_pki _ _ _ _ _ _ hc hf) hc = (pred_ambig ys, ca'))
            \/ (exists sps'' (ht : sll_target rm cm a sps hk = inr sps''),
-                  sll_predict' rm cm sps'' ts' (Cache.add (sps, a) sps'' ca)
+                  sll_predict' rm cm sps'' ts' (cache_add (a, sps) sps'' ca)
                               (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
                               (sll_target_add_preserves_cache_invar _ _ _ _ _ _ _ hc ht) = (pred_ambig ys, ca'))
          | (pred_reject, ca') =>
-           (exists sps'' (hf : Cache.find (sps, a) ca = Some sps''),
+           (exists sps'' (hf : cache_find (a, sps) ca = Some sps''),
                sll_predict' rm cm sps'' ts' ca
                            (cache_lookup_preserves_pki _ _ _ _ _ _ hc hf) hc = (pred_reject, ca'))
            \/ (exists sps'' (ht : sll_target rm cm a sps hk = inr sps''),
-                  sll_predict' rm cm sps'' ts' (Cache.add (sps, a) sps'' ca)
+                  sll_predict' rm cm sps'' ts' (cache_add (a, sps) sps'' ca)
                               (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
                               (sll_target_add_preserves_cache_invar _ _ _ _ _ _ _ hc ht) = (pred_reject, ca'))
          | (pred_error e, ca') =>
-           (exists sps'' (hf : Cache.find (sps, a) ca = Some sps''),
+           (exists sps'' (hf : cache_find (a, sps) ca = Some sps''),
                sll_predict' rm cm sps'' ts' ca
                            (cache_lookup_preserves_pki _ _ _ _ _ _ hc hf) hc = (pred_error e, ca'))
            \/ sll_target rm cm a sps hk = inl e
            \/ (exists sps'' (ht : sll_target rm cm a sps hk = inr sps''),
-                  sll_predict' rm cm sps'' ts' (Cache.add (sps, a) sps'' ca)
+                  sll_predict' rm cm sps'' ts' (cache_add (a, sps) sps'' ca)
                               (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
                               (sll_target_add_preserves_cache_invar _ _ _ _ _ _ _ hc ht) = (pred_error e, ca'))
          end.
@@ -1012,63 +1151,28 @@ Module SllPredictionFn (Import D : Defs.T).
           eapply sll_target_preserves_prediction; eauto.
   Qed.
   
-  (** Creates the initial SLL subparsers for nonterminal x: one per production, each predicting its own rhs. *)
-  Definition sll_init_sps (rm : rhs_map) (x : nonterminal) : list sll_subparser :=
-    map (fun rhs => sll_sp rhs (sll_fr (Some x) rhs, []))
-        (rhss_for x rm).
+  (** Top-level SLL prediction for nonterminal x on token stream ts, using the closure map and cache. *)
+  (** The start state of x: the cached one if the cache has it, else computed. *)
+  Definition sll_start_state_cached (rm : rhs_map)
+                                    (cm : closure_map)
+                                    (x  : nonterminal)
+                                    (ca : cache) :
+                                    sum prediction_error (list sll_subparser) :=
+    match NM.find x (cache_starts ca) with
+    | Some r => r
+    | None   => sll_start_state rm cm x
+    end.
 
-  (** Every initial SLL subparser's prediction is a known rhs for nonterminal x. *)
-  Lemma sll_init_sps_prediction_in_rhss_for :
-    forall rm x sp,
-      In sp (sll_init_sps rm x)
-      -> In sp.(sll_pred) (rhss_for x rm).
+  (** Under the cache invariant, the cached start state is the computed one. *)
+  Lemma sll_start_state_cached_eq :
+    forall rm cm x ca,
+      cache_stores_target_results rm cm ca
+      -> sll_start_state_cached rm cm x ca = sll_start_state rm cm x.
   Proof.
-    intros rm x sp hi; unfold sll_init_sps in hi.
-    apply in_map_iff in hi; firstorder; subst; auto.
+    intros rm cm x ca [_ hs]; unfold sll_start_state_cached.
+    destruct (NM.find x (cache_starts ca)) eqn:hf; auto.
   Qed.
 
-  (** The initial SLL subparsers for x all satisfy the keyset push invariant. *)
-  Lemma sll_init_sps_pki :
-    forall rm x,
-      all_sll_sp_pushes_from_keyset rm (sll_init_sps rm x).
-  Proof.
-    intros rm x sp hi.
-    apply in_map_iff in hi; destruct hi as [? [heq hi]]; subst.
-    repeat red; auto.
-  Qed.
-
-  (** Computes the SLL start state for x: closure of all initial subparsers for x. *)
-  Definition sll_start_state (rm : rhs_map)
-                           (cm : closure_map)
-                           (x  : nonterminal) :
-                           sum prediction_error (list sll_subparser) :=
-    sll_closure rm cm (sll_init_sps rm x) (sll_init_sps_pki rm x).
-
-  (** Every subparser produced by sll_start_state has a prediction that is a valid rhs for x. *)
-  Lemma sll_start_state_sp_prediction_in_rhss_for :
-    forall rm cm x sp' sps',
-      sll_start_state rm cm x = inr sps'
-      -> In sp' sps'
-      -> In sp'.(sll_pred) (rhss_for x rm).
-  Proof.
-    intros rm cm x sp' sps' hs hi.
-    unfold sll_start_state in hs.
-    eapply sll_closure_preserves_prediction in hs; eauto.
-    destruct hs as [sp [hi' heq]]; rewrite heq.
-    apply sll_init_sps_prediction_in_rhss_for; auto.
-  Qed.
-
-  (** The SLL start state subparsers all satisfy the keyset push invariant. *)
-  Lemma sll_start_state_pki :
-    forall rm cm x sps,
-      sll_start_state rm cm x = inr sps
-      -> all_sll_sp_pushes_from_keyset rm sps.
-  Proof.
-    intros rm cm x sps hs sp hi.
-    eapply sll_closure_preserves_pki; eauto.
-    apply sll_init_sps_pki.
-  Qed.
-  
   (** Top-level SLL prediction for nonterminal x on token stream ts, using the closure map and cache. *)
   Definition sll_predict (rm : rhs_map)
                         (cm : closure_map)
@@ -1077,17 +1181,28 @@ Module SllPredictionFn (Import D : Defs.T).
                         (ca : cache)
                         (hc : cache_stores_target_results rm cm ca) :
                         prediction_result * cache :=
-    match sll_start_state rm cm x as s return sll_start_state rm cm x = s -> _ with
+    match sll_start_state_cached rm cm x ca as s
+          return sll_start_state_cached rm cm x ca = s -> _ with
     | inl msg => fun _  => (pred_error msg, ca)
-    | inr sps => fun hs => sll_predict' rm cm sps ts ca (sll_start_state_pki _ _ _ _ hs) hc
+    | inr sps =>
+      fun hs =>
+        sll_predict' rm cm sps ts ca
+                     (sll_start_state_pki _ _ _ _
+                        (eq_trans (eq_sym (sll_start_state_cached_eq _ _ _ _ hc)) hs))
+                     hc
     end eq_refl.
 
   (** Raw case analysis on sll_predict given a fixed start-state witness. *)
   Lemma sll_predict_cases' :
-    forall rm cm x ts ca hc cr pr (heq : sll_start_state rm cm x = cr),
-      match cr as s return sll_start_state rm cm x = s -> _ with
+    forall rm cm x ts ca hc cr pr (heq : sll_start_state_cached rm cm x ca = cr),
+      match cr as s return sll_start_state_cached rm cm x ca = s -> _ with
       | inl msg => fun _  => (pred_error msg, ca)
-      | inr sps => fun hs => sll_predict' rm cm sps ts ca (sll_start_state_pki _ _ _ _ hs) hc
+      | inr sps =>
+        fun hs =>
+          sll_predict' rm cm sps ts ca
+                       (sll_start_state_pki _ _ _ _
+                          (eq_trans (eq_sym (sll_start_state_cached_eq _ _ _ _ hc)) hs))
+                       hc
       end heq = pr
       -> match pr with
          | (pred_succ ys, ca') =>
@@ -1105,7 +1220,12 @@ Module SllPredictionFn (Import D : Defs.T).
                   sll_predict' rm cm sps ts ca (sll_start_state_pki _ _ _ _ hs) hc = (pred_error e, ca'))
          end.
   Proof.
-    intros rm cm x ts ca hc cr pr heq; dms; intros heq'; inv heq'; eauto.
+    intros rm cm x ts ca hc cr pr heq; destruct cr as [e | sps]; intros hp; subst pr.
+    - left; rewrite <- (sll_start_state_cached_eq _ _ _ _ hc); auto.
+    - set (hs := eq_trans (eq_sym (sll_start_state_cached_eq rm cm x ca hc)) heq).
+      destruct (sll_predict' rm cm sps ts ca (sll_start_state_pki _ _ _ _ hs) hc)
+        as [[ys | ys | | e] ca'] eqn:hp;
+        try solve [exists sps, hs; exact hp | right; exists sps, hs; exact hp].
   Qed.
 
   (** Case analysis on sll_predict: the start state either errors or passes control to sll_predict'. *)
