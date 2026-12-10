@@ -155,6 +155,9 @@ module Ir = struct
         if Rocqlib.has_ref int63 then List.iter std (Base.Mapping_plan.headers (Rocqlib.lib_ref int63))
       (* [INT64_C(5)], [UINT64_C(5)], [int8_t{5}]: the [<cstdint>] names. *)
       | Literal (Integer ((I8 | I16 | I64 | U8 | U16 | U64), _)) -> std "cstdint"
+      (* Spelled by its type's mapping ([(10_mpz)]), whose type need not be
+         written anywhere else: a [bool] constant comparing two. *)
+      | Numeral (r, _) -> List.iter std (Base.Mapping_plan.headers r)
       | Lambda {capture = Written (By_copy {moved = _ :: _; _}); _} -> std "utility"
       | Allocate (Heap, _) -> std "memory"
       | Allocate (Arena_scoped, _) ->

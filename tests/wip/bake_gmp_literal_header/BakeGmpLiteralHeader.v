@@ -12,6 +12,12 @@
     Flags, e.g. "-I<gmp>/include -L<gmp>/lib -lgmpxx -lgmp"); the failure
     is before that, at the missing header.
     Found by cranefuzz (round 47, FZ_GMP mode, seed 47002).
+    The missing header is fixed: a numeral demands its type's mapping's
+    headers.  What is left is the flags: the test sets none, and the bake
+    driver fails at "'gmpxx.h' file not found" on a GMP outside the
+    default search path (Homebrew's).  The test infrastructure has no
+    portable way to pass GMP's flags to the bake (compile-gmp.sh finds
+    GMP itself, after extraction).
     Expected: extraction succeeds; [k = false], [t = 2]. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.NatGMP.

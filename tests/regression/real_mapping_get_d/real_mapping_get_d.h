@@ -2,6 +2,7 @@
 /// @file
 
 #include <crane_real.h>
+#include <cstdint>
 
 /// `Mapping.Real` is integer-flavor-agnostic, so a program that uses `IZR`
 /// imports one as well -- here `ZInt`, which makes `from_z`'s argument an
