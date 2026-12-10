@@ -323,9 +323,12 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
   | Core.Expr.Apply {callee = (Core.Expr.Fixpoint _ | Core.Expr.Cofixpoint _); _} as a ->
     (* Nested fix application in expression context (e.g., S((fix aux ...) es)).
        Wrap in an IIFE, delegating to gen_stmts which handles Core.Expr.Apply(Core.Expr.Fixpoint
-       ...). *)
-    form @@ with_escape_analysis cx ~ret (fun ret -> with_region cx ~ret a (fun () ->
-      Match_types.value_iife cx env (infer_core_body_type a) (fun into -> gen_stmts cx (Slot.at ~ret ()) env (Destination.Return into) a) ) )
+       ...).  The IIFE yields what its returns are: a fixpoint applied
+       to fewer arguments than it takes returns the closure over the rest
+       grouped as the slot it fills takes them, which its Core type,
+       flattening the arrows, does not say. *)
+    typed_form @@ with_escape_analysis cx ~ret (fun ret -> with_region cx ~ret a (fun () ->
+      Match_types.value_iife_typed cx env (infer_core_body_type a) (fun into -> gen_stmts cx (Slot.at ~ret ()) env (Destination.Return into) a) ) )
   (* A class field is projected through the instance wherever the instance
      survived, whatever mapping the field carries, as Core decided it
      ({!Core_plan.Elaborate.static_projection_call}). *)
