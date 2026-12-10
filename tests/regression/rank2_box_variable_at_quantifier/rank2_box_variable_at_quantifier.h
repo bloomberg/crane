@@ -223,6 +223,8 @@ struct Rank2BoxVariableAtQuantifier {
     return f(x);
   }
 
+  static inline const uint64_t t_direct =
+      use([]<typename X>(const List<X> &x) -> List<X> { return nt3<X>(x); });
   static inline const uint64_t t_1 = []() {
     return app1<crane::fn<List<crane::obj>(List<crane::obj>)>>(
         [](const auto &h) {

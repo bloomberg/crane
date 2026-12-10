@@ -162,7 +162,7 @@ let project_through_instance cx (slot : Slot.slot) env (use : Core.Global_use.t)
 (** [gen_call_args ~slot ?expected_ty env id plan] -- the C++ arguments of
     the call of the global [id] that [plan] describes, each generated against
     the parameter it is passed at.  The dictionaries' promoted variables are in scope for them. *)
-let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id plan :
+let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) ?direct env id plan :
     Typed.t list =
   let ret = slot.Slot.ret in
   let {
@@ -204,7 +204,7 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id pl
         let bound = collect_tvars_set IntSet.empty receiver in
         List.filter (fun (v, _) -> not (IntSet.mem (Core.Scheme.Var.ordinal v) bound)) written_by_var )
   in
-  List.mapi (fun i core_arg : Typed.t ->
+  let generate i core_arg (position : Calls.argument_position option) : Typed.t =
     match strip_magic core_arg with
     | Core.Expr.Erased_value _ -> Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated @@ (
       (* An erased value, boxed.  At a function-typed parameter it is an
@@ -227,8 +227,16 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id pl
     let ({Calls.index = param_index; param = param_core_ty; expected = arg_expected_ty;
            ret = ret; tvar_erased = param_tvar_erased; written_by_call = param_written_by_call;
            deduced_callable = deduced_callable; expected_subst} : Calls.argument_position) =
-      Calls.argument_position cx ~ret ~local_callable:(Calls.local_callable cx env) env id
-        plan i core_arg
+      let derive () =
+        Calls.argument_position cx ~ret ~local_callable:(Calls.local_callable cx env) env id plan i core_arg
+      in
+      match position with
+      | None -> derive ()
+      | Some planned ->
+        if Base.Probe.checking () && planned <> derive () then
+          Base.Probe.violation "call argument plan"
+            Pp.(str "the planned argument destination disagrees with lowering for " ++ GlobRef.print id);
+        planned
     in
     let param_expected_subst () = expected_subst in
     (* {b Lambda arity limiting.}  When a lambda argument has more binders
@@ -679,7 +687,11 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) env id pl
     in
     Typed_checks.fit cx ~site:"argument" passed checked_slot;
     passed
-  ) regular_core_args
+  in
+  match direct with
+  | None -> List.mapi (fun i arg -> generate i arg None) regular_core_args
+  | Some (p : Lowering_state.call_arguments) ->
+    List.mapi (fun i (arg, position) -> generate i arg (Some position)) p.operands
 
 (** The call of [f] applied to [args].  A global callee is called as
     {!Calls.lower_call} plans it: missing value arguments are
@@ -764,12 +776,14 @@ let eta_fun cx (slot : Slot.slot) env f args :
       (not slot.Slot.building_constant)
         && Core_plan.Elaborate.closed_head_call ~walk:(elaborations cx) ~lex:(current_lexenv cx ()) use args
     in
+    let direct = Calls.planned_direct_arguments cx ~ret ~expected_ty use regular_core_args in
+    if Option.has_some direct then Base.Probe.hit "direct-call-plan" (fun () -> Base.Table.kername_of_global id);
     let typed_args =
       let slot = if closed_head then {slot with Slot.building_constant = true} else slot in
       with_promoted_var_map cx (instance_promoted_map @ cx.ctx.lexical.promoted_var_map)
         (fun () ->
           gen_call_args cx (Slot.at ~ret ~slot ?expected_ty ()) ~written_by_var:lowered.Calls.written_by_var
-            ~filled:lowered.Calls.filled env id plan)
+            ~filled:lowered.Calls.filled ?direct env id plan)
     in
     let args = List.map (fun (a : Typed.t) -> a.expr) typed_args in
     let ty = lowered.Calls.callee_type

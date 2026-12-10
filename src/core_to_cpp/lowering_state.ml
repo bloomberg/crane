@@ -64,6 +64,26 @@ module Planned_read = struct
   }
 end
 
+(** Where a regular argument is written, as decided for its call site. *)
+type argument_position = {
+  index : Core_plan.Param_pos.orig Core_plan.Param_pos.pos;
+  param : Core.Type.t option;
+  expected : Cpp_ir.Lowered.Type.t option;
+  ret : Cpp_ir.Lowered.Type.t option;
+  tvar_erased : bool;
+  written_by_call : bool;
+  deduced_callable : bool;
+  expected_subst : Cpp_ir.Lowered.Type.t option;
+}
+
+(** Destinations of a saturated call planned at a particular position. *)
+type call_arguments = {
+  occurrence : Core.Occurrence.t;
+  caller_result : Cpp_ir.Lowered.Type.t option;
+  destination : Cpp_ir.Lowered.Type.t option;
+  operands : (Core.Expr.t * argument_position) list;
+}
+
 (** A pattern binder's representation as {!Representation_plan} plans it:
     whether it holds a box.  [bound_boxed] is whether it holds a box at
     the Core type it is bound at, nothing pinned down: how the reuse arm,
@@ -316,6 +336,9 @@ type lexical = {
      occurrence, a region nested in another first.  Set beside
      {!planned_reads}. *)
   planned_positions : (Core.Occurrence.t * Cpp_ir.Lowered.Type.t option) list;
+  (** Regular operands of direct calls for which the position walk chooses
+     every destination. A nested region's entries come first. *)
+  planned_calls : call_arguments list;
   (** Perceus reuse: inside a [use_count() == 1]-guarded reuse arm of a
      match, the token [tok] (the moved, uniquely-owned storage the
      match frees) the constructions the arm's plan names
@@ -405,6 +428,7 @@ let create ~pp_cpp_type () =
           representation = [];
           planned_reads = [];
           planned_positions = [];
+          planned_calls = [];
           reuse_token = None };
       threaded = {match_param_counter = 0; cs_counter = 0} };
     lifted = None }
@@ -821,9 +845,9 @@ let plan_representation :
     reason as {!plan_representation}. *)
 let plan_positions :
     (t -> ret:Cpp_ir.Lowered.Type.t option -> outer:Core.Lexenv.t -> reads:(Core.Occurrence.t * Planned_read.t) list -> Core.Expr.t ->
-      (Core.Occurrence.t * Cpp_ir.Lowered.Type.t option) list)
+      (Core.Occurrence.t * Cpp_ir.Lowered.Type.t option) list * call_arguments list)
     ref =
-  ref (fun _ ~ret:_ ~outer:_ ~reads:_ _ -> [])
+  ref (fun _ ~ret:_ ~outer:_ ~reads:_ _ -> ([], []))
 
 (** [with_region ~owned ~copied ~resumes body f] runs [f], which generates
     [body] as one C++ body owning the variables at the de Bruijn indices
@@ -845,7 +869,7 @@ let with_region cx ~(ret : Cpp_ir.Lowered.Type.t option) ?(owned = []) ?(copied 
      planning it again from its own scope would read those at the types they
      are bound at, not the ones their matches pinned down.  Its plan only adds
      what the enclosing one has no answer for. *)
-  let representation, reads, positions =
+  let representation, reads, positions, calls =
     match cx.ctx.input.body_owner with
     | Some _ ->
       (* The region returns at the enclosing function's result type. *)
@@ -853,15 +877,16 @@ let with_region cx ~(ret : Cpp_ir.Lowered.Type.t option) ?(owned = []) ?(copied 
       (* A nested region's positions are planned at its own return type,
          which the enclosing walk does not know; they come first. *)
       let reads = cx.ctx.lexical.planned_reads @ reads in
-      let positions = !plan_positions cx ~ret ~outer:cx.ctx.lexical.env_types ~reads body in
-      (cx.ctx.lexical.representation @ binders, reads, positions @ cx.ctx.lexical.planned_positions)
-    | None -> ([], [], [])
+      let positions, calls = !plan_positions cx ~ret ~outer:cx.ctx.lexical.env_types ~reads body in
+      (cx.ctx.lexical.representation @ binders, reads, positions @ cx.ctx.lexical.planned_positions,
+       calls @ cx.ctx.lexical.planned_calls)
+    | None -> ([], [], [], [])
   in
   with_field cx
-    (fun c -> (c.lexical.representation, c.lexical.planned_reads, c.lexical.planned_positions))
-    (fun (r, rd, ps) ->
-      set_lexical cx (fun l -> { l with representation = r; planned_reads = rd; planned_positions = ps }))
-    (representation, reads, positions)
+    (fun c -> (c.lexical.representation, c.lexical.planned_reads, c.lexical.planned_positions, c.lexical.planned_calls))
+    (fun (r, rd, ps, cs) ->
+      set_lexical cx (fun l -> { l with representation = r; planned_reads = rd; planned_positions = ps; planned_calls = cs }))
+    (representation, reads, positions, calls)
   @@ fun () -> with_field cx (fun c -> c.lexical.move_plan) (fun p -> set_lexical cx (fun l -> { l with
     move_plan = p })) p f
 

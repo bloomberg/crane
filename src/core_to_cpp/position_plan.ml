@@ -44,6 +44,7 @@ let coerced_slot cx env ~(pos : Cpp_ir.Lowered.Type.t option) slot ~from ~into =
 
 let region cx ~ret ~outer ~reads body =
   let found = ref [] in
+  let calls = ref [] in
   let env = Base.Common.empty_env () in
   let is_boxed _ occ =
     match List.assq_opt occ reads with Some r -> r.Lowering_state.Planned_read.boxed | None -> false
@@ -261,29 +262,34 @@ let region cx ~ret ~outer ~reads body =
       in
       with_promoted_var_map cx (plan.Calls.instance_promoted @ cx.ctx.lexical.promoted_var_map)
       @@ fun () ->
-      List.iter
-        (fun a ->
-          match regular_index a with
-          | Some i when (match strip_magic a with Core.Expr.Erased_value _ -> false | _ -> true) ->
-            (* Whether a local read is a callable decides only the position
-               of that read, which holds no coercion. *)
-            let ap =
-              Calls.argument_position cx ~ret ~local_callable:(fun _ _ -> false) (named_env lex)
-                use.callee plan i a
-            in
-            let slot =
-              { slot with
-                Slot.expected_core_ty =
-                  (match ap.Calls.param with Some t when not (core_type_contains_erased t) -> Some t
-                    | _ -> slot.Slot.expected_core_ty);
-                stated_core_ty = ap.Calls.param }
-            in
-            expr ~pos:ap.Calls.expected ~ret:ap.Calls.ret ~slot lex a
-          | _ -> expr ~pos:None ~ret lex a )
-        args
+      let env = named_env lex in
+      let at_argument a (ap : Calls.argument_position) =
+        let slot =
+          { slot with
+            Slot.expected_core_ty =
+              (match ap.param with Some t when not (core_type_contains_erased t) -> Some t
+                | _ -> slot.Slot.expected_core_ty);
+            stated_core_ty = ap.param }
+        in
+        expr ~pos:ap.expected ~ret:ap.ret ~slot lex a
+      in
+      match Calls.plan_direct_arguments cx ~ret ~expected_ty:pos env use plan with
+      | Some direct ->
+        calls := direct :: !calls;
+        List.iter (fun (a, position) -> at_argument a position) direct.operands
+      | None ->
+        List.iter
+          (fun a ->
+            match regular_index a with
+            | Some i when (match strip_magic a with Core.Expr.Erased_value _ -> false | _ -> true) ->
+              (* Whether a local read is a callable decides only the position
+                 of that read, which holds no coercion. *)
+              at_argument a (Calls.argument_position cx ~ret ~local_callable:(fun _ _ -> false) env use.callee plan i a)
+            | _ -> expr ~pos:None ~ret lex a )
+          args
   in
   (* A walk that fails leaves the coercions it did not reach unplanned,
      which lowering reports. *)
   (try stmts ~ret outer body
    with e when CErrors.noncritical e -> Base.Probe.hit "magic-pos-walk" (fun () -> Printexc.to_string e));
-  !found
+  (!found, !calls)

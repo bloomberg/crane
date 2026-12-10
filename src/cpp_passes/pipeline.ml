@@ -518,6 +518,7 @@ let finish ~check_control u decl =
   if checking then check_settled u early decl;
   let decl = run inj (instantiation_passes u) decl in
   if checking then begin
+    Erasure.check_boxed_callable_reads (inj decl);
     Borrow_projection.check_decl (inj decl);
     Ownership_ir.Move_check.check_modes (inj decl);
     Ownership_ir.Move_check.check_decl u (inj decl);

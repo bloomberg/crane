@@ -821,8 +821,8 @@ and Expr : sig
     | Any_cast : 'p Type.t * 'p t -> 'p t
         (** a boxed value read at [T], a shape known exactly here *)
     | Tolerant_any_cast : 'p Type.t * 'p t -> 'p t
-        (** the same read, where the shape in the box is known only once C++
-            instantiates the enclosing template: [crane_any_cast<T>(e)] *)
+        (** a recovery through [crane_any_cast<T>(e)], which can adapt a
+            stored callable or defer the payload check until instantiation *)
     | Unbox : 'p Unbox.t * 'p t -> 'p t
         (** a value read back out of the box it is stored in, as
             resolution decided from the binders' types *)

@@ -409,8 +409,8 @@ template <class T> struct crane_boxed_callable {
 };
 template <class R, class... A> struct crane_boxed_callable<crane::fn<R(A...)>> {
   static constexpr bool reads = sizeof...(A) > 0 &&
-                                !(std::is_same_v<R, crane::obj> &&
-                                  (std::is_same_v<std::remove_cvref_t<A>, crane::obj> && ...));
+                                !std::is_same_v<crane::fn<R(A...)>,
+                                                crane::fn<crane::obj(crane::obj)>>;
   static crane::fn<R(A...)> from(crane::fn<crane::obj(crane::obj)> g) {
     return [g = std::move(g)](A... as) -> R {
       crane::obj r;

@@ -22,6 +22,9 @@ Module Rank2BoxVariableAtQuantifier.
   Definition nt3 : forall X, list X -> list X := fun X a => tl a.
   Definition use (h : forall X, list X -> list X) : nat := length (h nat [2; 3; 2]) + length (h bool [true; false]).
   Definition app1 {A : Type} (f : A -> nat) (x : A) : nat := f x.
+  (* [use] invokes [nt3] at both [nat] and [bool]. Exercise it directly,
+     through a polymorphic parameter, and as an element of a stored list. *)
+  Definition t_direct : nat := use nt3.
   Definition t_1 : nat := app1 (fun (h : forall X, list X -> list X) => use h) nt3.
   Definition t_2 : nat := fold_left (fun acc (h : forall X, list X -> list X) => acc * 5 + use h) (@cons (forall X, list X -> list X) (fun X x => nt3 X x) (@cons (forall X, list X -> list X) (fun X x => rev x) nil)) 1.
 End Rank2BoxVariableAtQuantifier.

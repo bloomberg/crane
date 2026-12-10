@@ -66,6 +66,7 @@ let expected (s : source) (from : Cpp_ir.Lowered.Value_type.t) (into : Cpp_ir.Lo
     else "regroup"
 
 let () =
+  Unix.putenv "CRANE_CHECK_IR" "1";
   let failures = ref 0 in
   List.iter
     (fun n ->
@@ -102,4 +103,32 @@ let () =
     | _ ->
       incr failures;
       prerr_endline "coercion_decide: a global taking a callable, named at its own type, is not eta-expanded" );
+  let first = Id.of_string "first" in
+  let second = Id.of_string "second" in
+  let callback =
+    Cpp_ir.Build.lambda [(Any, Some first); (Any, Some second)] (Some Any)
+      [Return (Some (Local first))] ~capture:Stored
+  in
+  let payload : Cpp_ir.Lowered.Expr.t = Erase_callable (Boxed_whole, callback) in
+  let packed : Cpp_ir.Lowered.Expr.t = Box (Any, payload) in
+  let read into = Cpp_passes.Coercions.expand (Cast_box {into; tolerant = false}) packed in
+  let flat : Cpp_ir.Lowered.Type.t = Function ([Any; Any], Any) in
+  (match read flat with
+  | Tolerant_any_cast (into, source) when into = flat && source == packed -> ()
+  | _ ->
+    incr failures;
+    prerr_endline "coercion_decide: flat erased recovery lost the boxed callable");
+  if read (Function ([Any], Any)) != payload then (
+    incr failures;
+    prerr_endline "coercion_decide: a read at the stored signature did not remove its box");
+  let check_read init =
+    Cpp_passes.Erasure.check_boxed_callable_reads
+      (Variable {ref_ = global; type_ = flat; init; constexpr = Ineligible})
+  in
+  check_read (read flat);
+  (match check_read (Any_cast (flat, packed)) with
+  | exception CErrors.UserError _ -> ()
+  | () ->
+    incr failures;
+    prerr_endline "coercion_decide: finishing accepted a direct cast to an incompatible callable");
   if !failures > 0 then exit 1 else print_endline "coercion_decide: ok"

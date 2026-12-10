@@ -26,6 +26,9 @@ type role =
       (** An argument at no value position: a dummy, or a variable bound at
           an erased type, at a domain the declaration erased. *)
 
+(** One supplied expression and its classification, in source order. *)
+type operand = Core.Expr.t * role
+
 (** How the callee numbers its dictionary parameters against the order the
     call writes its dictionaries in. *)
 type dictionary_order =
@@ -54,16 +57,13 @@ type t = private {
           are spelled in the caller's scope. *)
 }
 
-(** [of_roles ~callee ~callee_type ~dictionaries ~tyargs args roles] -- the
-    call of [callee] to [args], each with the role in [roles] at its
-    position. *)
-val of_roles :
+(** The call of [callee] to a source-ordered sequence of classified operands. *)
+val of_operands :
   callee:Names.GlobRef.t ->
   callee_type:Core.Type.t ->
   dictionaries:dictionary_order ->
   tyargs:Call_tyargs.t ->
-  Core.Expr.t list ->
-  role list ->
+  operand list ->
   t
 
 (** [with_tyargs c tyargs] is [c] reading its scheme variables as [tyargs]:

@@ -10,6 +10,8 @@ type role =
   | Excess
   | Dropped
 
+type operand = Core.Expr.t * role
+
 type dictionary_order =
   | Source_order
   | Reversed
@@ -27,8 +29,9 @@ type t = {
   tyargs : Call_tyargs.t;
 }
 
-let of_roles ~callee ~callee_type ~dictionaries ~tyargs args roles =
-  let having p = List.filter_map (fun (a, r) -> if p r then Some a else None) (List.combine args roles) in
+let of_operands ~callee ~callee_type ~dictionaries ~tyargs operands =
+  let args, roles = List.split operands in
+  let having p = List.filter_map (fun (a, r) -> if p r then Some a else None) operands in
   let instances = having (( = ) Dictionary) in
   {
     callee;

@@ -2157,7 +2157,7 @@ let plan_call cx ~ret ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t option) env (in
     substituted Core type), the C++ type it is generated against
     ([expected]), and the return type in force while it is ([ret]),
     with what {!gen_call_args} reads of these afterwards. *)
-type argument_position = {
+type argument_position = Lowering_state.argument_position = {
   index : Core_plan.Param_pos.orig Core_plan.Param_pos.pos;
   param : Core.Type.t option;
   expected : Cpp_ir.Lowered.Type.t option;
@@ -2579,6 +2579,69 @@ let argument_position cx ~ret ~local_callable env id plan i core_arg =
     written_by_call = param_written_by_call;
     deduced_callable = deduced_callable;
     expected_subst = param_expected_subst () }
+
+let direct_call_scope cx =
+  cx.ctx.lexical.current_type_vars = [] && cx.ctx.lexical.quantified = []
+  && Option.is_empty cx.ctx.lexical.rank2_carrier
+
+(** The existing position walk can supply the arguments of a direct, saturated
+    monomorphic call. Its environment is immaterial for the parameter types of
+    these calls. Higher-order operands and specialized calls still use the
+    full lexical planner. *)
+let plan_direct_arguments cx ~ret ~expected_ty env (use : Core.Global_use.t) plan =
+  let open Core_plan in
+  let inst = plan.instantiated in
+  let call = inst.Elaborated_call.call in
+  let id = use.callee in
+  let ordinary_type t =
+    let rec contains_arrow = function
+      | Core.Type.Arrow _ | Core.Type.Forall _ | Core.Type.Boxed_quantifier _ -> true
+      | t -> List.exists contains_arrow (Base.Core_util.core_type_children t)
+    in
+    not (contains_arrow (expand_core_fun_alias t) || Base.Core_util.type_maxvar t > 0 || core_type_contains_erased t)
+  in
+  match Callable_abi.lookup (Lowering_state.callables cx) id with
+  | Some abi
+    when direct_call_scope cx && Option.is_empty (Core.Global_use.instantiation use)
+         && Callable_abi.template_head abi = []
+         && (not (Base.Table.is_custom id || Base.Table.is_projection id))
+         && Option.is_empty (Unit_plan.Cpp_names.lookup_method_this_pos id)
+         && Base.Core_util.type_maxvar call.callee_type = 0
+         && call.regular <> []
+         && List.for_all (fun role -> role = Elaborated_call.Regular) call.roles
+         && List.length call.regular = Param_pos.length inst.params_orig
+         && List.for_all (fun t -> ordinary_type t && not (declaration_drops_binder t))
+              (Param_pos.to_list inst.params_orig)
+         && List.for_all
+              (fun e -> match strip_magic e with Core.Expr.Erased_value _ -> false | _ -> true)
+              call.regular ->
+    let operands =
+      List.mapi
+        (fun i a -> (a, argument_position cx ~ret ~local_callable:(fun _ _ -> false) env id plan i a))
+        call.regular
+    in
+    let precise (_, p) =
+      match p.expected with
+      | Some t ->
+        not (Cpp_ir.Types.prints_as_any t || Base.Type_util.has_no_cpp_spelling t
+             || p.deduced_callable || p.tvar_erased)
+      | None -> false
+    in
+    if List.for_all precise operands
+    then Some { occurrence = Core.Global_use.occurrence use;
+                caller_result = ret; destination = expected_ty; operands }
+    else None
+  | _ -> None
+
+let planned_direct_arguments cx ~ret ~expected_ty (use : Core.Global_use.t) args =
+  let occ = Core.Global_use.occurrence use in
+  if not (direct_call_scope cx) then None
+  else
+    List.find_opt
+      (fun p -> Core.Occurrence.equal p.occurrence occ && p.caller_result = ret
+                && p.destination = expected_ty && List.compare_lengths p.operands args = 0
+                && List.for_all2 (fun (a, _) arg -> a == arg) p.operands args)
+      cx.ctx.lexical.planned_calls
 
 (** [lower_call ~caller ~slot ?expected_ty env use args]: the call [use]
     [args] in the declaration [caller], lowered against its callee before any

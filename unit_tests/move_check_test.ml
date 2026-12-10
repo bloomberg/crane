@@ -146,7 +146,7 @@ let () =
   let decided =
     Core_plan.Callable_abi.decide
       ~callables:[Core_plan.Callable_abi.of_head ~modes:[Cpp_ir.Param_mode.owned; Cpp_ir.Param_mode.lent] ~callee:f ~scheme:None []]
-      ~assumed:[] ~instance_methods:[]
+      ~assumed:[] ~instance_methods:[] ()
   in
   let cref : ty = Reference (Lvalue, Const tree) in
   let convention name params body expected =

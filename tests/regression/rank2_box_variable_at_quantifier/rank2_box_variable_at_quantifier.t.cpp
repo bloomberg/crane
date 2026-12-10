@@ -7,6 +7,7 @@
 #include <iostream>
 
 int main() {
+  assert(Rank2BoxVariableAtQuantifier::t_direct == UINT64_C(3));
   assert(Rank2BoxVariableAtQuantifier::t_1 == UINT64_C(3));
   assert(Rank2BoxVariableAtQuantifier::t_2 == UINT64_C(45));
   std::cout << "rank2_box_variable_at_quantifier: PASSED" << std::endl;

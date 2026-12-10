@@ -62,6 +62,30 @@ let () =
     && eta.roles = [Core_plan.Elaborated_call.Regular; Dropped; Regular]);
   check "the callee's declared type is kept" (eta.callee_type = Base.Table.find_type g)
 
+let () =
+  let open Core_plan.Elaborated_call in
+  let callee = r "mixed" in
+  let tyargs = Core_plan.Call_tyargs.of_use (Core.Global_use.monomorphic callee) in
+  let first = Core.Expr.fresh_rel 1 and second = Core.Expr.fresh_rel 2 in
+  let d1 = Core.Expr.fresh_rel 3 and d2 = Core.Expr.fresh_rel 4 in
+  let excess = Core.Expr.fresh_rel 5 in
+  let erased = Core.Expr.Erased_value Core.Erasure_reason.Type_argument in
+  let call =
+    of_operands ~callee ~callee_type:nat ~dictionaries:Reversed ~tyargs
+      [(first, Regular); (d1, Dictionary); (erased, Dropped);
+       (second, Regular); (d2, Dictionary); (excess, Excess)]
+  in
+  check "one operand sequence preserves source order and separates dictionary order"
+    (call.args = [first; d1; erased; second; d2; excess]
+     && call.primary = [first; d1; second; d2]
+     && call.regular = [first; second] && call.instances = [d2; d1]
+     && call.excess = [excess]);
+  let open Core_plan.Param_pos in
+  check "a dropped operand and an overapplication do not occupy declared positions"
+    (equal (of_receiver 0) (regular_param call 0)
+     && equal (of_receiver 2) (regular_param call 1)
+     && equal (of_receiver 4) (regular_param call 2))
+
 (* A variable argument is a dictionary by the role its binder was bound
    with, not by its name: a declaration's class-typed parameter is one, a
    class-typed binder inside the body is a value. *)

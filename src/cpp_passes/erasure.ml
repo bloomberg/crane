@@ -128,9 +128,28 @@ let needs_deep_recovery : ty -> bool = function
     whole ([crane_erase_fn]'s curried [crane::fn<crane::obj(crane::obj)>]),
     which the tolerant caster reads at [ty]'s signature: any signature with
     an argument but the boxed convention's own. *)
+let rec boxed_argument_by_value : ty -> bool = function
+  | Reference _ -> false
+  | Const t | In_namespace (_, t) -> boxed_argument_by_value t
+  | t -> is_any_shaped t
+
 let boxed_whole_readable : ty -> bool = function
-  | Function ((_ :: _ as dom), cod) -> not (is_any_shaped cod && List.for_all is_any_shaped dom)
+  | Function ([arg], cod) -> not (is_any_shaped cod && boxed_argument_by_value arg)
+  | Function (_ :: _, _) -> true
   | _ -> false
+
+(* The runtime adapter can pass a generic operand through, so use the
+   boxed convention as evidence only when the actual producer has a
+   callable signature with at least one argument. *)
+let holds_boxed_callable : expr -> bool = function
+  | Box (_, Erase_callable (Boxed_whole, payload)) -> (
+    match Option.bind (Cpp_ir.Typed.carried payload) Cpp_ir.Value_type.arrows with
+    | Some {groups = (_ :: _) :: _; _} -> true
+    | _ -> false )
+  | _ -> false
+
+let needs_callable_adapter ty e =
+  boxed_whole_readable ty && holds_boxed_callable e
 
 (** [tolerant ty] — a cast to [ty] cannot be resolved now and must defer to
     [crane_any_cast].  A bare type variable is one: instantiated at
@@ -243,22 +262,23 @@ let converting_ctor (ty : ty) (args : expr list) : expr =
 let empty_box : expr = converting_ctor Any []
 
 (** [unbox ty e] -- see [cpp_erasure.mli]. *)
-let unbox (ty : ty) (e : expr) : expr =
+let cast_box ~tolerant (ty : ty) (e : expr) : expr =
   match e with
-  (* [any_cast] to an erased type does not unwrap the box: it asks whether the
-     box holds a *further* box, and throws when it does not. *)
-  | _ when Types.prints_as_any ty -> e
-  (* A cast applied straight to a box built here is dead work. *)
-  | Box (_, inner) -> inner
+  (* Removing the box is valid only if no callable adapter is needed. *)
+  | Box (_, inner) when not (needs_callable_adapter ty e) -> inner
   (* Nor is a closure built here a box: [std::any_cast] would wrap it in a
      [std::any] holding the closure type and throw -- a definitional
      instance [:= @id lit], eta-expanded, read back at [Endo<lit>]. *)
   | Lambda _ -> e
+  | _ when tolerant || needs_callable_adapter ty e -> Tolerant_any_cast (ty, e)
   | _ -> Any_cast (ty, e)
 
+let unbox (ty : ty) (e : expr) : expr =
+  (* [any_cast] to an erased type asks for a further box. *)
+  if Types.prints_as_any ty then e else cast_box ~tolerant:false ty e
+
 (** [unbox_tolerant ty e] -- see [cpp_erasure.mli]. *)
-let unbox_tolerant (ty : ty) (e : expr) : expr =
-  match e with Box (_, inner) -> inner | Lambda _ -> e | _ -> Tolerant_any_cast (ty, e)
+let unbox_tolerant ty e = cast_box ~tolerant:true ty e
 
 (* [boxed] is the set of binders in scope whose declared type is [std::any].
    It is threaded through the walk so that a binder is boxed exactly where
@@ -317,6 +337,19 @@ and resolve_stmt ?(ret = None) boxed (s : stmt) : stmt =
 let resolve_expr = resolve_expr Id.Set.empty
 let resolve_stmt = resolve_stmt ~ret:None Id.Set.empty
 let resolving = rewriter ~expr:resolve_expr ~stmt:resolve_stmt ~type_:same_type ()
+
+let check_boxed_callable_reads d =
+  let rec expr (e : expr) =
+    (match e with
+    | Any_cast (ty, payload) when needs_callable_adapter ty payload ->
+      Base.Probe.violation "boxed callable recovery"
+        Pp.(str "a direct cast requests a different signature from the stored boxed callable")
+    | _ -> ());
+    Cpp_ir.Children.expr visitor e
+  and visitor : phase Cpp_ir.Children.visitor =
+    {expr; stmt = (fun s -> Cpp_ir.Children.stmt visitor s); type_ = ignore}
+  in
+  Cpp_ir.Children.decl visitor d
 
 let rec resolve_field ((f, vis, tag) as field : phase Field.member) : phase Field.member =
   match f with

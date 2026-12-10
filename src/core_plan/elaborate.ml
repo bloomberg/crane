@@ -172,10 +172,10 @@ let classify ~lex id written =
     else if at excess_args then Elaborated_call.Excess
     else Elaborated_call.Dropped
   in
-  List.mapi (fun i _ -> role_of i) written
+  List.mapi (fun i arg -> (arg, role_of i)) written
 
-(* The call of [use] to [args], each argument in the role at its position. *)
-let of_roles (use : Core.Global_use.t) args roles =
+(* The call of [use] to its classified operands. *)
+let of_operands (use : Core.Global_use.t) operands =
   let id = use.callee in
   (* Order the instance arguments the way the callee numbered its own
      [_tcI] parameters.  [Core_to_cpp.Lower_decl.gen_dfun] iterates [collect_lams]
@@ -186,10 +186,10 @@ let of_roles (use : Core.Global_use.t) args roles =
   let dictionaries =
     if ref_returns_typeclass id then Elaborated_call.Source_order else Elaborated_call.Reversed
   in
-  Elaborated_call.of_roles ~callee:id ~callee_type:(find_type id) ~dictionaries
-    ~tyargs:(Call_tyargs.of_use use) args roles
+  Elaborated_call.of_operands ~callee:id ~callee_type:(find_type id) ~dictionaries
+    ~tyargs:(Call_tyargs.of_use use) operands
 
-let elaborate_arguments ~lex (use : Core.Global_use.t) args = of_roles use args (classify ~lex use.callee args)
+let elaborate_arguments ~lex (use : Core.Global_use.t) args = of_operands use (classify ~lex use.callee args)
 
 (* The holes of [call]'s reading of its scheme variables that its context
    states: the Core type its position expects or states for its result
@@ -499,8 +499,8 @@ let name (b : builder) r = b := {!b with named = GlobRef.Set_env.add r !b.named}
 
 let record w ~position lex (use : Core.Global_use.t) args =
   match classify ~lex use.callee args with
-  | roles ->
-    let call = of_roles use args roles in
+  | operands ->
+    let call = of_operands use operands in
     let planned =
       match
         instantiate ~lex ~expected_core:position.expected ~stated_core:position.stated ~caller:w.caller
@@ -512,7 +512,7 @@ let record w ~position lex (use : Core.Global_use.t) args =
     let others = Option.default [] (Core.Ref.User.Map.find_opt use.callee !(w.b).calls) in
     let entry =
       { occurrence = Core.Global_use.occurrence use;
-        roles;
+        roles = call.roles;
         planned;
         site = w.site;
         closed_instance = builds_closed_instance ~lex use args;
@@ -991,11 +991,14 @@ let extended t (use : Core.Global_use.t) n =
     let occurrence = Core.Global_use.occurrence use in
     List.exists (fun e -> Core.Occurrence.equal e.occurrence occurrence && List.length e.roles < n) entries
 
+(* The callers select cached roles by this application's arity. *)
+let from_cached_roles use args roles = of_operands use (List.combine args roles)
+
 let elaboration ~walk ~lex (use : Core.Global_use.t) args =
   let t = walk_of walk in
   let elaborate () = elaborate_arguments ~lex use args in
   let from_core roles =
-    let call = of_roles use args roles in
+    let call = from_cached_roles use args roles in
     if Base.Probe.checking () && not (Elaborated_call.same_roles call (elaborate ())) then
       CErrors.anomaly
         Pp.(
@@ -1096,7 +1099,7 @@ let planned_instantiation ~walk use args =
   let t = walk_of walk in
   let n = List.length args in
   match (roles t use n, planned t use n) with
-  | Some roles, `Planned p -> Some (Elaborated_call.at_call p (of_roles use args roles))
+  | Some roles, `Planned p -> Some (Elaborated_call.at_call p (from_cached_roles use args roles))
   | _ -> None
 
 (* [lookup what ~walk ~equal ~live planned] -- the answer the unit's walk

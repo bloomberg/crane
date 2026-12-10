@@ -81,8 +81,9 @@ val returns_a_box : Cpp_ir.Lowered.Expr.t -> bool
     Two readings are no reading at all, and neither is built.  [any_cast] to
     an erased type does not unwrap the box -- it asks whether the box holds a
     {e further} box, and throws when it does not -- so an erased [ty] gives
-    [e] itself.  A cast applied straight to a freshly built box is dead work,
-    so it gives back what was boxed. *)
+    [e] itself. A cast applied straight to a freshly built box gives back
+    the payload when its representation fits. Recovering a stored callable
+    at a different signature keeps the box for the runtime adapter. *)
 val unbox : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Expr.t
 
 (** [unbox_tolerant ty e] is {!unbox} through the [crane_any_cast]
@@ -91,6 +92,11 @@ val unbox : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Exp
     once C++ instantiates the surrounding template. *)
 val unbox_tolerant : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Expr.t
 
+(** Expand a planned read, preserving the box if the actual callable
+    producer and the requested signature require an adapter. *)
+val cast_box :
+  tolerant:bool -> Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Expr.t
+
 (** {2 The passes} *)
 
 (** A type at the lowered phase. *)
@@ -98,6 +104,10 @@ type ty = Cpp_ir.Lowered.Type.t
 
 (** A declaration at the lowered phase, before the seam. *)
 type decl = Cpp_ir.Lowered.Decl.t
+
+(** Check direct reads against visible boxed callable producers after
+    rewriting. A strict read must use the producer's stored signature. *)
+val check_boxed_callable_reads : decl -> unit
 
 (** A declaration whose types are all spelled the way they will be written
     out: no type of unknown representation is left.

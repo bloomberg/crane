@@ -27,9 +27,10 @@
 
 (** [region ~ret ~outer ~reads body] -- the planned position type of each
     coercion in [body], a region generated in the binders [outer] returning
-    at [ret], its variable reads planned as [reads]. *)
+    at [ret], its variable reads planned as [reads]. It also returns the
+    regular operand destinations of eligible direct calls for reuse by lowering. *)
 val region :
   Lowering_state.t -> ret:Cpp_ir.Lowered.Type.t option -> outer:Core.Lexenv.t ->
   reads:(Core.Occurrence.t * Lowering_state.Planned_read.t) list ->
   Core.Expr.t ->
-  (Core.Occurrence.t * Cpp_ir.Lowered.Type.t option) list
+  (Core.Occurrence.t * Cpp_ir.Lowered.Type.t option) list * Lowering_state.call_arguments list
