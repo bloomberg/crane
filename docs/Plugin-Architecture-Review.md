@@ -865,6 +865,12 @@ request. It checks duplicate helper identities while packaging the generation. T
 collects entry-point requests only for the current generation walk. Neither entity registration nor
 entry-point selection needs a separate unit reset. [Generation API](../src/cpp_passes/unit_program.mli)
 
+Mapped operand preparation now returns ordered statements and the rewritten expression together.
+Statements place that preparation at the existing evaluation site. A global initializer uses the same
+preparation inside a lambda with the global's declared return type. The pass distinguishes value
+storage from a reference binding and applies the same splice rules in both positions.
+[Operand preparation](../src/cpp_passes/shared_args.ml)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

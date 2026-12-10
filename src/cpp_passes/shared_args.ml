@@ -61,56 +61,44 @@ let operation : expr -> operation option = function
         pure = op.Base.Mapping_operation.purity = Base.Mapping_operation.Pure }
   | _ -> None
 
-(* An operation mapping's arguments, evaluated once each, in source order,
-   before its text: unless at most one of them computes
-   anything and the text splices that one once, or the operation is pure
-   and no computing argument has an effect (then only the arguments the
-   text repeats or drops are), each argument that is not
-   free to repeat is bound ahead of the call, in order -- or, where the text
-   does not splice it (an [Ignore] argument), evaluated as a statement and
-   discarded if it may have an effect, and dropped if it is a value.  An argument bound by value and spliced once is moved from its
-   temporary, so that a [Take] still receives an rvalue -- unless the text
-   writes or replaces it in place ([in_place]), which takes the temporary as
-   the lvalue it is. *)
+type storage = By_value | By_reference
+
+type preparation = {before : stmt list; expression : expr}
+
+(* A moved operand needs a value of its own. Otherwise an operand naming
+   storage can be held by reference. *)
+let operand_storage (a : expr) =
+  match a with Move _ -> By_value | _ -> if names_storage a then By_reference else By_value
+
+(* Decide which computing operands to name before expanding the mapping.
+   A pure operation with pure operands can leave single uses in place.
+   Other operations sequence their computing operands, except when one
+   operand is the only computation and the mapping splices it once. *)
 let prepare_operation_args fx fresh bind discard {splices; in_place; pure} (args : expr list) : expr list =
   let computing = List.filter (fun (_, a) -> not (free_to_repeat a)) (List.mapi (fun i a -> (i, a)) args) in
   match computing with
   | [] -> args
   | [(i, _)] when splices i = 1 -> args
-  | _ when pure && List.for_all (fun (_, a) -> not (Effects.may_have_effect fx a)) computing ->
-    (* A pure operation none of whose computing arguments has an effect:
-       their order is not observable, so only an argument the text splices
-       more than once is bound ahead (once), and one it does not splice is
-       evaluated and discarded; the rest are evaluated where the text places
-       them. *)
-    List.mapi
-      (fun i (a : expr) ->
-        if free_to_repeat a then a
-        else
-          match splices i with
-          | 1 -> a
-          | 0 ->
-            if Effects.may_have_effect fx a then discard a;
-            a
-          | _ ->
-            let x = fresh a in
-            bind ~by_value:(match a with Move _ -> true | a -> not (names_storage a)) x a;
-            (Local x : expr))
-      args
   | _ ->
+    let sequence = not pure || List.exists (fun (_, a) -> Effects.may_have_effect fx a) computing in
     List.mapi
-      (fun i (a : expr) ->
+      (fun i a ->
         if free_to_repeat a then a
         else
           match splices i with
           | 0 ->
             if Effects.may_have_effect fx a then discard a;
             a
-          | n ->
+          | 1 when not sequence -> a
+          | uses ->
             let x = fresh a in
-            let by_value = match a with Move _ -> true | a -> not (names_storage a) in
-            bind ~by_value x a;
-            if by_value && n = 1 && not (List.mem i in_place) then (Move (Local x) : expr) else (Local x : expr))
+            let storage = operand_storage a in
+            bind storage x a;
+            (* A [Take] spliced once can move from a value temporary.
+               In-place operands must reach the text as lvalues. *)
+            if storage = By_value && uses = 1 && not (List.mem i in_place)
+            then Move (Local x)
+            else Local x)
       args
 
 (* [e] with each argument it must evaluate once named, at every position [e]
@@ -137,7 +125,7 @@ let rec name_args fx fresh bind discard (e : expr) : expr =
             (fun i a ->
               if Cpp_ir.Foreign.evaluations t i > 1 && not (free_to_repeat a) then (
                 let x = fresh a in
-                bind ~by_value:(not (names_storage a)) x a;
+                bind (if names_storage a then By_reference else By_value) x a;
                 (Local x : expr) )
               else a )
             args
@@ -159,28 +147,37 @@ let scrutinee_first template =
   | i -> not (Base.Common.contains_substring (String.sub template 0 i) "%br")
   | exception Not_found -> false
 
-(* The statements a rewrite of [s] puts ahead of it, and [s] rewritten: only
-   where [s] evaluates its expression once, as its first act. *)
+(* Prepare the expression at its current evaluation site. The caller
+   places the statements and the expression together, in order. *)
+let prepare_expr fx fresh e =
+  let before = ref [] in
+  let bind storage x a =
+    let ty : Cpp_ir.Lowered.Type.t =
+      match storage with By_value -> local_type a | By_reference -> Reference (Forwarding, Auto)
+    in
+    before := (Cpp_ir.Typed.bind x ty a : stmt) :: !before
+  in
+  let discard a = before := Expression a :: !before in
+  let expression = name_args fx fresh bind discard e in
+  {before = List.rev !before; expression}
+
+(* Only the expression this statement evaluates once, as its first act,
+   can place prepared bindings directly in front of the statement. *)
 let in_stmt fx fresh (s : stmt) : stmt list =
-  let bound = ref [] in
-  let bind ~by_value x a =
-    let ty : Cpp_ir.Lowered.Type.t = if by_value then local_type a else Reference (Forwarding, Auto) in
-    bound := (Cpp_ir.Typed.bind (x) (ty) (a) : stmt) :: !bound
+  let place make e =
+    let {before; expression} = prepare_expr fx fresh e in
+    before @ [make expression]
   in
-  let discard a = bound := (Expression a : stmt) :: !bound in
-  let e' e = name_args fx fresh bind discard e in
-  let s : stmt =
-    match s with
-    | Return (Some e) -> Return (Some (e' e))
-    | Expression e -> Expression (e' e)
-    | Bind_variable (y, t, e) -> Bind_variable (y, t, e' e)
-    | If i -> If {i with condition = e' i.condition}
-    (* A mapped match whose template reads its scrutinee before any branch,
-       as [bool]'s [if (%scrut) ...]. *)
-    | Custom_match m when scrutinee_first m.template -> Custom_match {m with scrutinee = e' m.scrutinee}
-    | s -> s
-  in
-  List.rev !bound @ [s]
+  match s with
+  | Return (Some e) -> place (fun e -> Return (Some e)) e
+  | Expression e -> place (fun e -> Expression e) e
+  | Bind_variable (y, t, e) -> place (fun e -> Bind_variable (y, t, e)) e
+  | If i -> place (fun condition -> If {i with condition}) i.condition
+  (* A mapped match whose template reads its scrutinee before any branch,
+     as [bool]'s [if (%scrut) ...]. *)
+  | Custom_match m when scrutinee_first m.template ->
+    place (fun scrutinee -> Custom_match {m with scrutinee}) m.scrutinee
+  | s -> [s]
 
 (* A global's initialiser is an expression with no statement to put a
    binding in front of, so when it splices an argument more than once it is
@@ -192,9 +189,10 @@ let in_stmt fx fresh (s : stmt) : stmt list =
    has just destroyed.  An initialiser with nothing to bind is left as it
    is. *)
 let in_init fx fresh (v : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t) : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t =
-  match in_stmt fx fresh (Return (Some v.init)) with
-  | [_] -> v
-  | stmts -> {v with init = Cpp_ir.Build.iife (Some v.type_) stmts}
+  match prepare_expr fx fresh v.init with
+  | {before = []; _} -> v
+  | {before; expression} ->
+    {v with init = Cpp_ir.Build.iife (Some v.type_) (before @ [Return (Some expression)])}
 
 (* What a local holding the value of [e] is called: after the function or
    field [e] reads, [f] for a function, or [value]. *)
