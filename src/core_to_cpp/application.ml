@@ -1233,6 +1233,10 @@ let eta_fun cx (slot : Slot.slot) env f args :
         else
           Abort ("untranslatable curried proof term", Cpp_build.abort_ty expected_ty) )
     in
+    (* The closure a partial application is eta-expanded to, where its
+       arguments are bound once around it: what that block returns, which
+       {!Cpp_ir.Typed.carried} does not read through the bindings. *)
+    let eta_closure = ref None in
     let primary_result : Cpp_ir.Lowered.Expr.t =
       match ty with
       | Function (dom, cod) ->
@@ -1668,7 +1672,10 @@ let eta_fun cx (slot : Slot.slot) env f args :
           let eta_bind_once lam =
             match List.rev !eta_hoisted with
             | [] -> lam
-            | decls -> Cpp_ir.Build.iife None (decls @ [Return (Some lam)])
+            | decls ->
+              let e = Cpp_ir.Build.iife None (decls @ [Return (Some lam)]) in
+              eta_closure := Option.map (fun ty -> Typed.v ~ty e) (Cpp_ir.Typed.carried lam);
+              e
           in
           let call_args = args @ eta_vars in
           (* The result is the callee's, so it is read off the declaration for
@@ -1772,20 +1779,30 @@ let eta_fun cx (slot : Slot.slot) env f args :
           in
           (* A use site expecting fewer parameters than the callee takes wants
              a curried closure: the arrows past its arity belong to the
-             element type it is generic in, not to the callable itself. *)
-          ( match expected_ty with
-          | Some (Function (exp_dom, _))
-            when exp_dom <> [] && List.length exp_dom < List.length eta_args ->
-            let n = List.length exp_dom in
-            let outer = List.filteri (fun i _ -> i < n) eta_args in
-            let inner = List.filteri (fun i _ -> i >= n) eta_args in
-            eta_bind_once
-              (Cpp_ir.Build.lambda outer None
-                 [ Return
-                     (Some
-                        (eta_lambda inner ret_ty body
-                           ~capture:Stored ) ) ]
-                 ~capture:Stored )
+             element type it is generic in, not to the callable itself.  The
+             closure it returns is grouped as that position's codomain is,
+             and so on down: [map]'s element at [nat -> (F -> F)] takes
+             [_x0], then [_x1], then [_x2], where a closure taking the last
+             two at once is no [F -> F] at all (as {!Lambda}'s
+             [split_after_runtime] keeps a written lambda's binders). *)
+          let rec curried_groups params (exp : Cpp_ir.Lowered.Type.t option) =
+            match exp with
+            | Some (Function (exp_dom, exp_cod))
+              when exp_dom <> [] && List.length exp_dom < List.length params ->
+              let n = List.length exp_dom in
+              List.filteri (fun i _ -> i < n) params
+              :: curried_groups (List.filteri (fun i _ -> i >= n) params) (Some exp_cod)
+            | _ -> [params]
+          in
+          ( match curried_groups eta_args expected_ty with
+          | _ :: _ :: _ as groups ->
+            let rec nest = function
+              | [inner] -> eta_lambda inner ret_ty body ~capture:Stored
+              | outer :: rest ->
+                Cpp_ir.Build.lambda outer None [Return (Some (nest rest))] ~capture:Stored
+              | [] -> assert false
+            in
+            eta_bind_once (nest groups)
           | _ when eta_keep_moves ->
             eta_lambda eta_args ret_ty body ~capture:Runs_in_place
           | _ ->
@@ -1966,7 +1983,10 @@ let eta_fun cx (slot : Slot.slot) env f args :
           (fun t -> not (Base.Type_util.is_typeclass_type_cpp t || is_cpp_dummy_type t || is_skipped_cpp_type t))
           doms
     in
-    ( match written_fn_ty with
+    ( match !eta_closure with
+    | Some closure when closure.expr == result -> closure
+    | _ ->
+    match written_fn_ty with
     | Some (Cpp_ir.Type.Function (doms, written_cod))
       when excess_args = [] && List.length (value_domains doms) = List.length args -> (
       let crossed =

@@ -4,5 +4,6 @@
 
 int main() {
   assert(PartialGlobalFunctionResultFlat::t == 1u);
+  assert(PartialGlobalFunctionResultFlat::t2 == 1u);
   return 0;
 }

@@ -26,6 +26,13 @@ Definition t : nat :=
   if twice (hd (fun f => f) (map (nth_or (@nil (nat -> bool))) [0]))
        (fun _ => true) 5
   then 1 else 2.
+
+Definition hd_or {A : Type} (d : A) (l : list A) : A :=
+  match l with [] => d | x :: _ => x end.
+
+Definition t2 : nat :=
+  if twice (hd_or (nth_or (@nil (nat -> bool)) 0) []) (fun _ => true) 5
+  then 1 else 2.
 End PartialGlobalFunctionResultFlat.
 
 Crane Extraction "partial_global_function_result_flat" PartialGlobalFunctionResultFlat.
