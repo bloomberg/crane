@@ -1998,9 +1998,10 @@ and check_leading_pointer_operator e printed =
    arguments the use supplies written erased; a block's [%result] spelled
    [result]. *)
 and pp_foreign ?result ?(delimited = false) ctx env vl (fr : foreign) =
+  let text_delimited = delimited in
   Base.Common.writes_custom fr.custom;
   let arg i = pp_cpp_type ctx false vl (Option.default I.Type.Any (List.nth_opt fr.types i)) in
-  let piece ~delimited ~followed_by_dot ~followed_by_subscript : I.Foreign.piece -> _ = function
+  let piece ~delimited ~edge ~followed_by_dot ~followed_by_subscript : I.Foreign.piece -> _ = function
     | (Text _ | Type_argument _ | Element _) as p -> pp_type_piece fr.custom arg p
     | Yields -> (
       match fr.yields with
@@ -2009,6 +2010,12 @@ and pp_foreign ?result ?(delimited = false) ctx env vl (fr : foreign) =
         CErrors.anomaly Pp.(str "Custom syntax: %ret with no type the call yields in " ++ GlobRef.print fr.custom) )
     | Value i -> (
       match List.nth_opt fr.values i with
+      (* A conditional at the edge of a text that is itself an operand --
+         [%scrut] as a conditional's condition -- is an operand of what
+         surrounds the text, and [?:] binds looser than anything: it keeps
+         the parentheses it prints with. *)
+      | Some ((Conditional _ | Mapped_operation (_, Conditional _)) as e) when edge && not text_delimited ->
+        pp_spliced ctx env ~delimited:false ~followed_by_dot ~followed_by_subscript e
       | Some e -> pp_spliced ctx env ~delimited ~followed_by_dot ~followed_by_subscript e
       | None -> CErrors.anomaly Pp.(str "Custom syntax: unbound term argument in " ++ GlobRef.print fr.custom) )
     | Result -> (
@@ -2020,11 +2027,9 @@ and pp_foreign ?result ?(delimited = false) ctx env vl (fr : foreign) =
   in
   (* Whether the text around a hole delimits a whole expression there: an
      opening bracket or a comma before it, a closing one or a comma after
-     it, or nothing where the text itself is [delimited] ({!pp_delimited}).
-     A hole at the edge of a text that is an operand -- [%scrut], a
-     conditional's condition -- is an operand too. *)
+     it, or nothing. *)
   let opens = function
-    | None -> delimited
+    | None -> true
     | Some s ->
       let s = String.trim s in
       let n = String.length s in
@@ -2032,22 +2037,25 @@ and pp_foreign ?result ?(delimited = false) ctx env vl (fr : foreign) =
       || (s.[n - 1] = '=' && (n = 1 || not (String.contains "=!<>+-*/%&|^" s.[n - 2])))
   in
   let closes = function
-    | None -> delimited
+    | None -> true
     | Some s ->
       let s = String.trim s in
       s = "" || String.contains ")]},;" s.[0]
   in
-  let rec pieces prev acc : I.Foreign.piece list -> _ = function
+  (* Whether no text but blanks stands before or after a hole. *)
+  let blank = List.for_all (function I.Foreign.Text s -> String.trim s = "" | _ -> true) in
+  let rec pieces prev before acc : I.Foreign.piece list -> _ = function
     | [] -> acc
     | p :: rest ->
       let next = match rest with Text s :: _ -> Some s | [] -> None | _ -> Some "?" in
       let followed_by_dot = match next with Some s -> I.Written.member_follows s | None -> false in
       let followed_by_subscript = match next with Some s -> I.Written.subscript_follows s | None -> false in
       let delimited = opens prev && closes next in
+      let edge = blank before || blank rest in
       let prev' = match p with Text s -> Some s | _ -> Some "?" in
-      pieces prev' (acc ++ piece ~delimited ~followed_by_dot ~followed_by_subscript p) rest
+      pieces prev' (p :: before) (acc ++ piece ~delimited ~edge ~followed_by_dot ~followed_by_subscript p) rest
   in
-  pieces None (mt ()) fr.pieces
+  pieces None [] (mt ()) fr.pieces
 
 (** Pretty-print a type with no parenthesization and no type-variable
     context; the common-case shorthand for {!pp_cpp_type}. *)
