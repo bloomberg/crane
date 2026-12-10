@@ -932,8 +932,13 @@ lambda the body binds with its Core arrow, its signature entry and the declarati
 at the same position once. The signature, the type environment, the binder names and the expunged
 term are read from that layout instead of separately chopped and zipped lists. Under
 `CRANE_CHECK_IR`, each binder's role is checked against the schema's role, and the regression
-suite reports no disagreement. Constructors, local mutual fixpoints and the typed-fit follow-up
-remain separate slices. [Constant extraction](../src/rocq_to_core/extraction.ml) ·
+suite reports no disagreement. The eta-expansion of a partially applied constructor or constant
+pairs each added binder's resolved type with its signature entry once (`eta_binders`), and
+splits that one list where the context's arity requires. A local mutual fixpoint builds each
+member's name, type and body as one record. A clean census under `CRANE_PROBE` found 14
+typed-fit allowlist entries no longer hit; they were removed, leaving 62. The remaining entries
+are reconstruction defects that binder provenance alone does not remove, mostly erased handlers
+and higher-kinded carriers. [Constant extraction](../src/rocq_to_core/extraction.ml) ·
 [Schema](../src/core/schema.mli)
 
 ## Checks performed for this review
