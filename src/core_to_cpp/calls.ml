@@ -804,10 +804,35 @@ let regroup_by_expected cx env ?(expected : Cpp_ir.Lowered.Type.t option) (call 
       if given < count_core_value_arrows core_ty then core_drop_arrows given core_ty else core_codomain core_ty
     in
     let bound = bind [] remaining (Types.unfold_cpp_typedef cx env exp) in
+    (* A variable a named value's type fixes inside a type constructor --
+       [m : maybe A], its stored element flat -- is no choice the call
+       makes: what is passed at it already holds that grouping, and every
+       other value at the variable has to agree with it. *)
+    let fixed =
+      let params = Core_plan.Param_pos.orig_params ~expand:expand_core_fun_alias call.callee_type in
+      let rec under_constructors acc (t : Core.Type.t) =
+        match resolve_meta t with
+        | Global_app {type_arguments = ts; _} | Variable_app {arguments = ts; _} ->
+          List.fold_left (fun acc t -> IntSet.union acc (collect_tvars_set IntSet.empty t)) acc ts
+        | Arrow {parameter = a; result = b} -> under_constructors (under_constructors acc a) b
+        | _ -> acc
+      in
+      List.fold_left
+        (fun acc (i, a) ->
+          match strip_magic a with
+          | Core.Expr.Bound_variable _ | Core.Expr.Global _ -> (
+            match Core_plan.Param_pos.nth params (Core_plan.Elaborated_call.regular_param call i) with
+            | Some p -> under_constructors acc p
+            | None -> acc )
+          | _ -> acc )
+        IntSet.empty
+        (List.mapi (fun i a -> (i, a)) call.regular)
+    in
     List.map
       (fun (v, t) ->
         match List.assoc_opt (Core.Scheme.Var.ordinal v) bound with
-        | Some t' when Cpp_ir.Types.same_arrows_unqualified t t' -> (v, Cpp_ir.Types.regroup_as t t')
+        | Some t' when Cpp_ir.Types.same_arrows_unqualified t t' && not (IntSet.mem (Core.Scheme.Var.ordinal v) fixed) ->
+          (v, Cpp_ir.Types.regroup_as t t')
         | _ -> (v, t) )
       by_var
   | _ -> by_var

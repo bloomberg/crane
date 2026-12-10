@@ -1593,13 +1593,28 @@ let eta_fun cx (slot : Slot.slot) env f args :
             (List.filteri (fun i _ -> i >= n_taken) missing_args, taken eta_args, taken eta_vars)
           in
           let saturated =
-            (not (is_inline_custom id))
-            && match callee_arity with Some arity -> List.length args >= arity | None -> false
+            match callee_arity with Some arity -> List.length args >= arity | None -> false
           in
           if saturated then
-            match Cpp_ir.Build.call cglob (passed args) with
-            | Call (cs, f, a) -> Call ({cs with occurrence = Some (Core.Global_use.occurrence use)}, f, a)
-            | e -> e
+            let call =
+              if is_inline_custom id then Calls.apply_global cx id cglob (passed args)
+              else
+                match Cpp_ir.Build.call cglob (passed args) with
+                | Call (cs, f, a) -> Call ({cs with occurrence = Some (Core.Global_use.occurrence use)}, f, a)
+                | e -> e
+            in
+            (* The result is a function value at the callee's variable,
+               spelled as its values are ({!Types.template_arg_of_core_type}
+               at [Declared]: one group); a position grouping it otherwise
+               takes it regrouped. *)
+            let result_ty =
+              Option.map (fun t -> Types.cpp_of_core cx env (instantiated_codomain t)) (callee_core_type cx id)
+            in
+            match (expected_ty, result_ty) with
+            | Some (Function _ as exp), Some (Function _ as from)
+              when from <> exp && Cpp_ir.Types.same_arrows_unqualified from exp ->
+              Coerce.into_slot ~origin:Rg (Cpp_ir.Typed.typed from call) (Exactly exp)
+            | _ -> call
           else
           let eta_hoisted = ref [] in
           let args =

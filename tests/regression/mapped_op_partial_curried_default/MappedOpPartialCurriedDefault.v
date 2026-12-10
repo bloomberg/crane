@@ -1,18 +1,17 @@
-(** Crane bug: a variant of round 24's [mapped_op_curried_element] that its
-    fix misses.  An operation mapping that mixes a value of its type
-    variable with a stored element ([mb_get : maybe A -> A -> A] as
-    [_m.has_value() ? *_m : _d], over [maybe] mapped to [std::optional]),
-    at [A := nat -> nat -> nat], partially applied as [map]'s function:
-    [map (mb_get m (fun x _ => x)) l].  The stored element is the flat
-    [crane::fn<uint64_t(uint64_t, uint64_t)>], but the default is lowered
-    at the curried grouping [map]'s slot asks for
-    ([crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>]):
-    "incompatible operand types".  Fully applied, or bound by a [let] and
-    then applied, it compiles.  With [m] the result of a local fixpoint the
-    same mismatch is caught earlier by the IR check (typed fit,
-    destination, convert).
-    Found by cranefuzz (round 44/45, FZ_FUN_POLY=0, seed 45006).
-    Expected: compiles; [result = 1303]. *)
+(** Regression: a variant of round 24's [mapped_op_curried_element].  An
+    operation mapping that mixes a value of its type variable with a stored
+    element ([mb_get : maybe A -> A -> A] as [_m.has_value() ? *_m : _d],
+    over [maybe] mapped to [std::optional]), at [A := nat -> nat -> nat],
+    as [map]'s function: [map (mb_get m (fun x _ => x)) l].  The call took
+    [A]'s grouping from [map]'s slot (curried), so the default was built
+    [crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>] against the flat
+    stored element ("incompatible operand types"), and the result was
+    applied to one argument as if curried.  A variable a named value's type
+    fixes inside a type constructor ([m : maybe A]) now keeps its own
+    grouping, and the call, which fills the operation, is made once and
+    regrouped into the slot.  The same held for a plain [mb_get].
+    [result = 1303].
+    Found by cranefuzz (round 44/45, FZ_FUN_POLY=0, seed 45006). *)
 From Crane Require Import Mapping.NatInt.
 From Corelib Require Import PrimString.
 From Crane Require Import Extraction Mapping.Descriptor.
