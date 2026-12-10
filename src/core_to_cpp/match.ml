@@ -1239,7 +1239,7 @@ let gen_custom_cpp_case cx (slot : Slot.slot) env (k : Destination.t) (typ : Cor
       match Cpp_build.lift_iife_assignment cache_id None t with
       | Some stmts -> (Cpp_ir.Expr.Local cache_id, stmts)
       | None ->
-        (Cpp_ir.Expr.Local cache_id, [(Cpp_ir.Typed.bind_deduced cache_id (t) : Cpp_ir.Lowered.Stmt.t)])
+        (Cpp_ir.Expr.Local cache_id, [Cpp_build.bind_value cache_id t])
     end else begin
       (t, [])
     end
@@ -1583,7 +1583,7 @@ let record_read_once cx (slot : Slot.slot) env ~is_typeclass ~typ t : Cpp_ir.Low
     ( Move (Local cache_id),
       match Cpp_build.lift_iife_assignment cache_id None scrut with
       | Some stmts -> stmts
-      | None -> [Cpp_ir.Typed.bind_deduced cache_id (scrut)] )
+      | None -> [Cpp_build.bind_value cache_id scrut] )
 
 (** The custom match of [t] at [typ] with branches [pv] at [case_occ], in
     expression position: an immediately invoked lambda over its template's

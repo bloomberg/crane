@@ -1,7 +1,7 @@
 #include "event_match_untyped.h"
 
 Nat EventMatchUntyped::weight(const std::shared_ptr<ITree<Nat>> &t) {
-  auto _cs = t->observe();
+  itreeF_t<Nat> _cs = t->observe();
   if (std::holds_alternative<typename ITree<Nat>::Ret>(_cs)) {
     Nat r = std::get_if<typename ITree<Nat>::Ret>(&_cs)->value;
     return r;

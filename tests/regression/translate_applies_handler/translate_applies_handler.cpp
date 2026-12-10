@@ -31,7 +31,7 @@ uint64_t TranslateAppliesHandler::which_b(BE e) {
 
 uint64_t
 TranslateAppliesHandler::b_of(const std::shared_ptr<ITree<uint64_t>> &t) {
-  auto _cs = t->observe();
+  itreeF_t<uint64_t> _cs = t->observe();
   if (std::holds_alternative<typename ITree<uint64_t>::Ret>(_cs)) {
     uint64_t _x = std::get_if<typename ITree<uint64_t>::Ret>(&_cs)->value;
     return 9;

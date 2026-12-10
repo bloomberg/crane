@@ -104,9 +104,10 @@ struct BdeLoopAccFnStdString {
   last_fn(bool b, const List<unsigned int> &l,
           bsl::optional<crane::fn<bsl::string(unsigned int)>> z);
   static inline const unsigned int result = []() -> unsigned int {
-    auto _cs = bsl::make_optional<crane::fn<bsl::string(unsigned int)>>(
-        crane::fn<bsl::string(unsigned int)>(
-            [](unsigned int) { return bsl::string("a"); }));
+    bsl::optional<crane::fn<bsl::string(unsigned int)>> _cs =
+        bsl::make_optional<crane::fn<bsl::string(unsigned int)>>(
+            crane::fn<bsl::string(unsigned int)>(
+                [](unsigned int) { return bsl::string("a"); }));
     if (_cs.has_value()) {
       return 1u;
     } else {

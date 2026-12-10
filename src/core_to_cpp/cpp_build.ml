@@ -127,6 +127,16 @@ let guard_compare n (ids : (Id.t * Cpp_ir.Lowered.Type.t) list) (body : Cpp_ir.L
       [If {condition = same; then_ = [Return (Some ctor_expr)]; else_ = body}]
     | None -> body )
 
+(** [x] bound to the value of [e], to cache it: at the value's type where
+    [e] is a mapping's text computing a plain value
+    ({!Base.Table.text_value_type}) -- GMP's [a * 3] is an expression
+    template referring to a temporary dead at the end of the declaration,
+    which [auto] would keep -- and deduced otherwise. *)
+let bind_value x (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Stmt.t =
+  match Base.Table.text_value_type e with
+  | Some t -> Cpp_ir.Typed.bind x t e
+  | None -> Cpp_ir.Typed.bind_deduced x e
+
 (** When [expr] is a single-argument IIFE
     [Call(_, Lambda
       { params = [(ty, Some id)];
