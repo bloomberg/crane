@@ -674,6 +674,14 @@ declaration-local table. The resolved grammar has no inhabitant for that key. Ca
 expressions that the preparation walk skips still use the existing expansion path. Extending
 the guarantee to those sites requires branch-local operand placement.
 
+The [operand evaluation regression](../tests/regression/pure_op_hidden_effect/pure_op_hidden_effect.t.cpp)
+checks the exact sequence of operand calls for a guarded remainder, a division whose
+zero divisor folds away its numerator, and a conditional that skips the remainder.
+The [typed mapping access regression](../tests/regression/typed_mapping_access/typed_mapping_access.t.cpp)
+checks that in-place operands reach a mutable lvalue, including computed operands that
+need materialization. The [block template hygiene regression](../tests/regression/block_template_hygiene/block_template_hygiene.t.cpp)
+checks the scope of locals introduced around block results.
+
 **Done when** the two GMP fixtures use the shared preparation, the migrated expansion cannot bypass it,
 and the runtime checks establish evaluation count and branch ordering. Preserve the narrow input and
 output types for this mapping family before considering similar changes for other finishing passes.
