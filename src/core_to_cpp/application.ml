@@ -1603,12 +1603,20 @@ let eta_fun cx (slot : Slot.slot) env f args :
                 | Call (cs, f, a) -> Call ({cs with occurrence = Some (Core.Global_use.occurrence use)}, f, a)
                 | e -> e
             in
-            (* The result is a function value at the callee's variable,
-               spelled as its values are ({!Types.template_arg_of_core_type}
-               at [Declared]: one group); a position grouping it otherwise
-               takes it regrouped. *)
+            (* The result is a function value at the callee's variable, at
+               the type argument the call writes for it, else spelled as its
+               values are ({!Types.template_arg_of_core_type} at [Declared]:
+               one group); a position grouping it otherwise takes it
+               regrouped. *)
             let result_ty =
-              Option.map (fun t -> Types.cpp_of_core cx env (instantiated_codomain t)) (callee_core_type cx id)
+              match callee_core_type cx id with
+              | Some t when written_tvar_args <> [] && not (is_inline_custom id) -> (
+                let subst i = Core.Scheme.Var.assoc_tvar i written_tvar_args in
+                match Cpp_ir.Types.substitute subst (Types.cpp_of_core cx env t) with
+                | Function (_, c) when not (contains_tvar c) -> Some c
+                | _ -> None )
+              | Some t -> Some (Types.cpp_of_core cx env (instantiated_codomain t))
+              | None -> None
             in
             match (expected_ty, result_ty) with
             | Some (Function _ as exp), Some (Function _ as from)
