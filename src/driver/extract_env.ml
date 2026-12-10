@@ -1295,33 +1295,7 @@ let core_pass_names =
   let cx = translation_context () in
   Base.Pipeline_trace.names (core_passes cx ([], []))
 
-(** {!Core_plan.Normalize}, on the frozen program ({!Core_passes.Phase.normalize}), before it is
-    analysed: every consumer of the structure (the method registry built
-    before printing as much as the printer) sees the same bodies, and a body
-    an optimization introduces meets Normalize's contract like any other.
-    Each definition is first eta-expanded to its type's arity and its
-    let-bound lambdas put as they are generated, which is the body
-    translation generates, and its applications made canonical, so that is
-    the body Normalize names the calls of and splices partners into: a call
-    written in stages or through a coercion is one call there.  Normalize
-    keeps it canonical, which [CRANE_CHECK_IR] checks. *)
-let normalize_passes cx : Core_passes.Phase.normalizing Base.Pipeline_trace.pass list =
-  let rewriting f (p : Core_passes.Phase.normalizing) = {p with structure = f p.structure} in
-  let lowering =
-    { Core_plan.Normalize.app_result_type = (fun f args -> Core_to_cpp.Calls.core_app_result_type cx f args);
-      return_type_is_erased = (fun params ret -> Core_to_cpp.Lower_expr.return_type_is_erased cx params ret);
-      suspension = Core_to_cpp.Suspension.suspension cx }
-  in
-  Base.Pipeline_trace.
-    [ pass "eta_expand" (rewriting Core_plan.Normalize.eta_expand);
-      pass "let_lambdas" (rewriting Core_plan.Normalize.let_lambdas);
-      pass "spines" (rewriting Core_passes.Spines.structure);
-      pass "normalize" (Core_plan.Normalize.structure lowering);
-      effect_ "canonical" (fun (p : Core_passes.Phase.normalizing) -> Core_passes.Spines.check p.structure) ]
-
-let normalize_pass_names =
-  let cx = translation_context () in
-  Base.Pipeline_trace.names (normalize_passes cx)
+let normalize_pass_names = Core_plan.Normal_form.pass_names
 
 (** Under [CRANE_TRACE_PIPELINE], report the fingerprint of [struc]; under
     it or [CRANE_CHECK_IR], keep its elements' for
@@ -1359,7 +1333,7 @@ let check_structure_unchanged planned struc =
     planned
 
 (** [freeze core f]: [f] of the frozen program ({!Core_passes.Phase.freeze}),
-    normalized ({!Core_passes.Phase.normalize}), lowered with the facts the whole of
+    normalized ({!Core_plan.Normal_form}), lowered with the facts the whole of
     it is analysed for -- which definitions only throw, which parameters
     are owned, settled across calls, how each function recurses
     ({!Program_facts.analyze_program}), and handed with what loop lowering
@@ -1367,9 +1341,12 @@ let check_structure_unchanged planned struc =
 let freeze cx core f =
   let normalized, program =
     Core_to_cpp.Lowering_state.generating_outside_modules cx @@ fun () ->
-    let normalized =
-      Core_passes.Phase.normalize (Base.Pipeline_trace.run ~stage:"normalize" (normalize_passes cx)) (Core_passes.Phase.freeze core)
+    let lowering =
+      { Core_plan.Normalize.app_result_type = (fun f args -> Core_to_cpp.Calls.core_app_result_type cx f args);
+        return_type_is_erased = (fun params ret -> Core_to_cpp.Lower_expr.return_type_is_erased cx params ret);
+        suspension = Core_to_cpp.Suspension.suspension cx }
     in
+    let normalized = Core_plan.Normal_form.normalize lowering (Core_passes.Phase.freeze core) in
     Base.Pipeline_trace.event "core" "analyze_program";
     (normalized, Program_facts.analyze_program cx normalized)
   in
@@ -1377,13 +1354,13 @@ let freeze cx core f =
   f {Core_to_control.Loop_facts.none with recursion = program.recursion; control = program.control} normalized
 
 (** The extracted structure [struc] through the Core passes
-    ({!core_pass_names}), keeping what [to_appear] names. *)
+    ({!core_pass_names}), keeping what [to_appear] names: the program a
+    normal extraction freezes.  Proof display freezes its term as extracted
+    ({!show_extraction}). *)
 let optimize_struct cx to_appear struc =
-  let core =
-    Core_passes.Phase.optimize (Base.Pipeline_trace.run ~stage:"core" (core_passes cx to_appear)) (Core_passes.Phase.extracted struc)
-  in
-  if Base.Pipeline_trace.enabled () then ignore (observed_fingerprint ~stage:"core" (Core_passes.Phase.structure core));
-  core
+  let struc = Base.Pipeline_trace.run ~stage:"core" (core_passes cx to_appear) struc in
+  if Base.Pipeline_trace.enabled () then ignore (observed_fingerprint ~stage:"core" struc);
+  Core_passes.Phase.extracted struc
 
 (** The steps of {!analyze_and_plan}, in order. *)
 let analyze_program = "analyze_program"
@@ -1555,7 +1532,7 @@ let declares struc =
     compiled where the unit emits a module of it, else the library of the
     unit's last module, the one its dependencies precede. *)
 let unit_library core =
-  let files = List.map (fun (mp, _) -> Names.ModPath.dp mp) (Core_passes.Phase.modules core) in
+  let files = List.map (fun (mp, _) -> Names.ModPath.dp mp) (Core_plan.Normal_form.structure core) in
   let current = Lib.library_dp () in
   if List.exists (Names.DirPath.equal current) files then current
   else match List.rev files with dp :: _ -> dp | [] -> current
@@ -1568,11 +1545,11 @@ let unit_library core =
 let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(prunable = fun _ -> false)
     ?(report_unused = ignore)
   ?(earlier = Accumulated_plan.start ~accessors:Unit_plan.Cpp_state.no_accessors)
-    (fn, si, mo) dry (loops : Core_to_control.Loop_facts.t) (core : Core_passes.Phase.normalized Core_passes.Phase.program) =
+    (fn, si, mo) dry (loops : Core_to_control.Loop_facts.t) (core : Core_plan.Normal_form.t) =
   Base.Table.with_header_observations @@ fun observed_headers ->
   let dry = dry || Base.Probe.census_dry () in
   Base.Probe.census_unit ();
-  let struc = Core_passes.Phase.structure core in
+  let struc = Core_plan.Normal_form.structure core in
   Buffer.clear buf;
   let d = descr () in
   (* Empties every per-file cell, the mutual-recursion registry among them,
@@ -2096,8 +2073,8 @@ let full_extraction_exports ?(validate = true) ~opaque_access f lr =
     each in a namespace of its own: [Separate Extraction]'s layout, and
     [Extraction Library]'s.  The file of a library [dry] says is rendered but
     not written. *)
-let print_per_library cx ~dry loops (core : Core_passes.Phase.normalized Core_passes.Phase.program) =
-  let struc = Core_passes.Phase.structure core in
+let print_per_library cx ~dry loops (core : Core_plan.Normal_form.t) =
+  let struc = Core_plan.Normal_form.structure core in
   (* Run all per-unit cleanup in [~finally] so state is reset even when the
      body aborts. *)
   Fun.protect
@@ -2249,7 +2226,7 @@ let print_per_library cx ~dry loops (core : Core_passes.Phase.normalized Core_pa
           Base.Common.rename_file_namespace mp ns )
     struc;
   let print earlier (mp, unit) =
-    match (mp, Core_passes.Phase.structure unit) with
+    match (mp, Core_plan.Normal_form.structure unit) with
     | MPfile _, [(_, sel)] ->
       if not (has_real_decls sel) then earlier
       else begin
@@ -2333,7 +2310,7 @@ let print_per_library cx ~dry loops (core : Core_passes.Phase.normalized Core_pa
     | _ -> ()
   ) struc;
   (* Each unit is planned with what the units before it planned. *)
-  ignore (List.fold_left print (Accumulated_plan.start ~accessors:!accessors) (Core_passes.Phase.modules core))
+  ignore (List.fold_left print (Accumulated_plan.start ~accessors:!accessors) (Core_plan.Normal_form.modules core))
 
 (** Entry point for extracting specific references to separate files. Each Rocq
     .v file gets its own C++ output file. *)
@@ -2637,13 +2614,14 @@ let show_extraction ~pstate =
     let l = Declare.Proof.get_name pstate in
     let fake_ref = GlobRef.ConstRef (Constant.make2 mp l) in
     let decl = Core.Decl.Value {entity = fake_ref; body = ast; type_ = ty} in
-    (* Frozen and normalized unoptimised, as it is shown: that is what the
-       facts about the whole program -- its recursion plan among them --
-       that lowering the term reads are analysed from. *)
+    (* Frozen as extracted, with none of the Core passes, and normalized,
+       as it is shown: that is what the facts about the whole program -- its
+       recursion plan among them -- that lowering the term reads are
+       analysed from. *)
     freeze cx
-      (Core_passes.Phase.optimize Fun.id (Core_passes.Phase.extracted [(mp, [(l, Core.Module.Structure_item.Declaration decl)])]))
-      (fun loops frozen ->
-        let struc = Core_passes.Phase.structure frozen in
+      (Core_passes.Phase.extracted [(mp, [(l, Core.Module.Structure_item.Declaration decl)])])
+      (fun loops normalized ->
+        let struc = Core_plan.Normal_form.structure normalized in
         match struc with
         | [(_, [(_, Core.Module.Structure_item.Declaration decl)])] -> print_one_decl cx loops struc mp decl
         | _ -> assert false )

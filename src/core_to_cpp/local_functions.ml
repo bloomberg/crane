@@ -418,7 +418,7 @@ let fix_captures cx ~in_place fix = Ownership_ir.Region.captures_by_member ~in_p
     them. *)
 let ungenerated_let_lambda what =
   if Base.Probe.checking () then
-    Base.Probe.violation "let-bound lambda" Pp.(str "Core_passes.Phase.normalize left " ++ str what ++ str " to translation")
+    Base.Probe.violation "let-bound lambda" Pp.(str "normalization left " ++ str what ++ str " to translation")
 
 (** Under [CRANE_CHECK_IR], the region's plan must have decided as translation
     does whether [let _ : ty := a] binds the closure [a] to a local

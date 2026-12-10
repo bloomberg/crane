@@ -30,7 +30,7 @@ type lowering = {
 (** [eta_expand s] gives every definition in [s] a parameter at each arrow
     of its type, applying the body it writes to the ones it leaves out: the
     body translation generates, here once for every consumer instead of
-    re-derived by each.  It runs first in {!Core_passes.Phase.normalize}, so the calls
+    re-derived by each.  It runs first in {!Core_plan.Normal_form}, so the calls
     {!structure} names are those of that body.
 
     Before that, a partial application of a definition that computes ahead
@@ -67,7 +67,7 @@ val into_branches :
   Core.Match.Branch.t array option
 
 (** [structure p] normalizes every loopified fixpoint group in [p], a
-    frozen program ({!Core_passes.Phase.normalize}), once each partner a loopified
+    frozen program ({!Core_plan.Normal_form}), once each partner a loopified
     function is to have inlined is spliced into it
     ({!Recursion.splice_partners}), and records what splicing
     decided. *)

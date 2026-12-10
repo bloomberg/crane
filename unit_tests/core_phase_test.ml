@@ -18,7 +18,7 @@ let nat_ref = r "nat"
 let mp s = ModPath.MPfile (DirPath.make [Id.of_string s])
 let term name body ty =
   (Id.of_string name, Core.Module.Structure_item.Declaration (Core.Decl.Value {entity = r name; body; type_ = ty}))
-let frozen sel = Core_passes.Phase.freeze (Core_passes.Phase.optimize Fun.id (Core_passes.Phase.extracted [(mp "M", sel)]))
+let frozen sel = Core_passes.Phase.freeze (Core_passes.Phase.extracted [(mp "M", sel)])
 
 let refused sel =
   match frozen sel with
@@ -114,18 +114,26 @@ let () =
   check "modules keep each module with its own program"
     (List.map fst (Core_passes.Phase.modules two) = [mp "A"; mp "B"])
 
-(* Normalizing the frozen program checks that the result is a fixed point of
-   the pass, and leaves the metavariable supply where the pass left it. *)
+(* A normalized program is checked to be a fixed point of its schedule,
+   and the replay leaves the metavariable supply where it found it. *)
 let () =
   let nat = Core.Type.Global_app {head = nat_ref; type_arguments = []; index_arguments = []} in
   let fine =
     [term "n"
       (Core.Expr.Lambda {parameter = Core.Binder_name.Anonymous; parameter_type = nat; body = Core.Expr.fresh_rel 1})
         (Core.Type.Arrow {parameter = nat; result = nat})] in
-  let normalizes pass =
-    match Core_passes.Phase.normalize pass (frozen fine) with
-    | _ -> true
-    | exception e when CErrors.is_sync_anomaly e -> false
+  let start () : Core_passes.Phase.normalizing =
+    {structure = Core_passes.Phase.structure (frozen fine); splices = Core_passes.Splices.empty} in
+  let failure replay p =
+    match Core_passes.Phase.check_normal_form ~replay p with
+    | () -> None
+    | exception e when CErrors.is_sync_anomaly e -> Some (Pp.string_of_ppcmds (CErrors.print e))
+  in
+  let normal replay = failure replay (start ()) = None in
+  let contains s sub =
+    let n = String.length sub in
+    let rec at i = i + n <= String.length s && (String.sub s i n = sub || at (i + 1)) in
+    at 0
   in
   let coerce (p : Core_passes.Phase.normalizing) =
     { p with
@@ -140,23 +148,34 @@ let () =
             | d -> d )
           p.structure }
   in
+  let decided (p : Core_passes.Phase.normalizing) = {p with splices = Core_passes.Splices.decide (r "n") p.splices} in
   let decide_once (p : Core_passes.Phase.normalizing) =
-    if Core_passes.Splices.decided p.splices (r "n") then p else {p with splices = Core_passes.Splices.decide (r "n") p.splices}
+    if Core_passes.Splices.decided p.splices (r "n") then p else decided p
   in
   let decide_anew (p : Core_passes.Phase.normalizing) =
     {p with splices = Core_passes.Splices.decide ~entered:(Core.Occurrence.fresh ()) (r "n") p.splices} in
-  check "a pass its result is a fixed point of normalizes" (normalizes Fun.id);
-  check "a pass that would rewrite its own result is refused" (not (normalizes coerce));
-  check "a pass that decides once what it splices normalizes" (normalizes decide_once);
-  check "a pass that would splice its own result otherwise is refused" (not (normalizes decide_anew));
-  check "the splices decided are the program's"
-    (Core_passes.Splices.decided (Core_passes.Phase.splices (Core_passes.Phase.normalize decide_once (frozen fine))) (r "n"));
+  check "a program its replay leaves alone is normal" (normal Fun.id);
+  check "a program its replay would rewrite is refused" (not (normal coerce));
+  check "a program whose replay decides its splices alike is normal" (failure decide_once (decided (start ())) = None);
+  check "a program whose replay would splice it otherwise is refused" (not (normal decide_anew));
+  let dropping (p : Core_passes.Phase.normalizing) = {p with structure = []} in
+  check "a replay that drops an element reports the changed elements"
+    (match failure dropping (start ()) with
+     | Some msg -> contains msg "changes its top-level elements"
+     | None -> false);
+  let duplicating (p : Core_passes.Phase.normalizing) =
+    {p with structure = List.map (fun (mp, sel) -> (mp, sel @ [term "m" (Core.Expr.fresh_rel 1) nat])) p.structure} in
+  check "a replay that adds an element reports the changed elements"
+    (match failure duplicating (start ()) with
+     | Some msg -> contains msg "changes its top-level elements"
+     | None -> false);
   let minting s = ignore (Base.Core_util.new_meta ()); s in
+  let p = start () in
   let before = Base.Core_util.new_meta () in
-  ignore (Core_passes.Phase.normalize minting (frozen fine));
+  ignore (failure minting p);
   ( match (before, Base.Core_util.new_meta ()) with
   | Core.Type.Open o, Core.Type.Open o' ->
-    check "checking a normal form makes no number" (Core.Open.id o' = Core.Open.id o + 2)
+    check "checking a normal form makes no number" (Core.Open.id o' = Core.Open.id o + 1)
   | _ -> check "a frozen program makes open annotations" false );
   Core.Extracted.Meta.thaw ()
 

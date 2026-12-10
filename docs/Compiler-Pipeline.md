@@ -23,11 +23,10 @@ Rocq source
 Rocq kernel terms (PCUIC)
   -> extraction                        Rocq_to_core.Extraction
 Core (extracted)
-  -> Core passes                       Core_passes.Phase.optimize
-Core (optimized)
+  -> Core passes                       Driver.Extract_env.optimize_struct
   -> freeze                            Core_passes.Phase.freeze
 Core (frozen)
-  -> normalize passes                  Core_passes.Phase.normalize
+  -> normalize passes                  Core_plan.Normal_form.normalize
 Core (normalized)
   -> whole-program analysis            Driver.Program_facts.analyze_program
        recursion plan, ControlIR       Core_plan.Recursion, Core_to_control.Lower_control
@@ -54,7 +53,8 @@ Three kinds of boundary appear, and only the first introduces a new grammar:
 1. Language changes: Rocq terms to Core, Core to CppIR (with ControlIR as an
    intermediate for control), CppIR to CppAST to text.
 2. Invariant-strengthening phases over one grammar: Core's
-   `extracted`/`optimized`/`frozen`/`normalized` (`Core_passes.Phase`), and
+   `extracted`/`frozen` (`Core_passes.Phase`), the normalized program
+   (`Core_plan.Normal_form`), and
    CppIR's `Lowered`/`Resolved`.
 3. Side artifacts that describe a program without replacing it:
    `ProgramFacts`, `TargetPlan`, callable plans, the representation, position,
@@ -133,11 +133,14 @@ is built only through its family's module.
 ## 3. Core phases
 
 [`core_passes/phase.mli`](../src/core_passes/phase.mli) wraps a
-`Core.Program.t` in a phantom-indexed `'phase program`. The only way to
-obtain a `normalized program`, which every backend entry point takes, is
-`optimize`, then `freeze`, then `normalize`.
+`Core.Program.t` in a phantom-indexed `'phase program`, `extracted` or
+`frozen`. The normalized program every backend entry point takes is a
+`Core_plan.Normal_form.t` ([`core_plan/normal_form.mli`](../src/core_plan/normal_form.mli)),
+and `Normal_form.normalize` running its own schedule over a frozen program
+is the only way to make one. A normal extraction runs the Core passes
+before freezing; proof display freezes its term as extracted.
 
-- **optimize** runs the `core` pass list: `rank_storage` (a quantified
+- **Core passes** (the driver's `optimize_struct`) run the `core` pass list: `rank_storage` (a quantified
   value stored where C++ cannot make it polymorphic, boxed explicitly as a
   `Core.Type.Boxed_quantifier`), `modutil` (beta/iota, inlining,
   pruning; a use of a definition at type arguments that change its
@@ -163,12 +166,14 @@ obtain a `normalized program`, which every backend entry point takes, is
   `ir_check` ([`core_passes/check.ml`](../src/core_passes/check.ml)).
 - **freeze** checks structural invariants and removes every `Meta`: a solved
   one becomes its solution, an unsolved one an immutable `Core.Type.Open`.
-- **normalize** runs the `normalize` pass list: `eta_expand`,
+- **normalize** (`Core_plan.Normal_form`) runs the `normalize` pass list: `eta_expand`,
   `let_lambdas`, `spines` (canonical application spines; numerals folded to
   `Core.Expr.Numeral` by `Core_passes.Numeral_literal`), `normalize`
   ([`core_plan/normalize.ml`](../src/core_plan/normalize.ml): names calls and
   splices recursive partners, recorded in `Core_passes.Splices`), and the
-  `canonical` check.
+  `canonical` check. Under `CRANE_CHECK_IR`, `Core_passes.Phase.check_normal_form`
+  replays the schedule and checks that the result keeps its top-level
+  elements and is a fixed point.
 
 Shared utilities live in [`base/core_util.ml`](../src/base/core_util.ml) and,
 for Core and CppIR types, [`base/type_util.ml`](../src/base/type_util.ml).
@@ -704,7 +709,7 @@ where noted.
 | Name | Meaning | Code |
 | --- | --- | --- |
 | PCUIC | Rocq's kernel calculus, Crane's input | Rocq kernel terms |
-| Core | Crane's typed functional IR after erasure, at phases extracted, optimized, frozen, normalized | `Core`, `Core_passes.Phase` |
+| Core | Crane's typed functional IR after erasure, at phases extracted, frozen, normalized | `Core`, `Core_passes.Phase`, `Core_plan.Normal_form` |
 | ProgramFacts | analysis results, whole-program and per unit | `Driver.Program_facts` |
 | TargetPlan | backend decisions for a unit, with callable, representation, position and recursion plans | `Driver.Target_plan`, `Core_plan.Callable_abi`, `Core_to_cpp.Representation_plan`, `Core_to_cpp.Position_plan`, `Core_plan.Recursion` |
 | ControlIR | explicit loops and machines over Core terms | `Control_ir`, `Core_to_control.Lower_control` |

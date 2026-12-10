@@ -14,7 +14,7 @@
     function stay two.  Mapped definitions and projections are left alone.
 
     One of the Core passes run before the program is frozen ([core_passes]
-    in [extract_env.ml], under {!Phase.optimize}): after
+    in [extract_env.ml]): after
     [Modutil.optimize_struct], just before {!Specialize}. *)
 
 (** Every module of the structure with its coinciding definitions made

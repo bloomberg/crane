@@ -51,7 +51,7 @@ type program = {
 (** [analyze_program p] analyses the normalized program [p].  Its one write
     is the enum inductives {!Core_plan.Method_registry.create} registers
     ({!Base.Table.add_enum_inductive}), a property of their declarations. *)
-val analyze_program : Core_to_cpp.Lowering_state.t -> Core_passes.Phase.normalized Core_passes.Phase.program -> program
+val analyze_program : Core_to_cpp.Lowering_state.t -> Core_plan.Normal_form.t -> program
 
 (** What lowering reads of [program] ({!Core_to_cpp.Lowering_state.program_facts}). *)
 val lowering : program -> Core_to_cpp.Lowering_state.program_facts

@@ -1595,8 +1595,8 @@ let splice_partners ~suspension ~loopified ~inlines ({structure = struc;
    ({!splice_partners}), and only those: a partner's call that was not
    spliced stays a call of another function.  A function on no cycle calls
    no function it could recurse through. *)
-let analyze ~suspension groups program =
-  let struc = Core_passes.Phase.structure program in
+let analyze ~suspension groups (program : Core_passes.Phase.normalizing) =
+  let struc = program.structure in
   let effects = Effects.analyze struc in
   let defs = ref Core.Ref.User.Map.empty in
   let add (fd : Core.Recursion.Definition.t) = defs := Core.Ref.User.Map.add fd.entity fd !defs in
@@ -1734,7 +1734,7 @@ let analyze ~suspension groups program =
         (* The machine enters a partner's copy spliced into the body, and
            the fixpoint it adopts. *)
         let entered o =
-          Core_passes.Splices.is_entered_copy (Core_passes.Phase.splices program) o
+          Core_passes.Splices.is_entered_copy program.splices o
           || Option.cata (Core.Occurrence.equal o) false (Core.Ref.User.Map.find_opt r adopted)
         in
         resumes_of ~effects ~entered ~origin:r ~targets lex body )

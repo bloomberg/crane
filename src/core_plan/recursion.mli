@@ -57,8 +57,9 @@ type suspension = {
 
 (** [analyze ~suspension groups p] plans every function the normalized
     program [p] defines, in the recursive groups [groups], a body suspended
-    as [suspension] says. *)
-val analyze : suspension:suspension -> Recursive_groups.t -> Core_passes.Phase.normalized Core_passes.Phase.program -> t
+    as [suspension] says.  A normalized program reaches it through
+    {!Normal_form.recursion}, which reads [p] from one. *)
+val analyze : suspension:suspension -> Recursive_groups.t -> Core_passes.Phase.normalizing -> t
 
 (** Whether two plans decide every function and fixpoint alike. *)
 val equal : t -> t -> bool

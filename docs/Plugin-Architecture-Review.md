@@ -887,6 +887,14 @@ preparation inside a lambda with the global's declared return type. The pass dis
 storage from a reference binding and applies the same splice rules in both positions.
 [Operand preparation](../src/cpp_passes/shared_args.ml)
 
+The normalized program is now a `Core_plan.Normal_form.t`, made only by running the module's own
+schedule over a frozen program. `Core_passes.Phase` keeps the grammar freeze and no longer has an
+`optimized` tag or callbacks that award a phase. Normal extraction runs the Core passes before
+freezing, and proof display freezes its term as extracted. Under `CRANE_CHECK_IR`, the replay check
+reports a change in the top-level elements before it compares fingerprints, and the phase tests
+exercise that validator directly. [Normalized program](../src/core_plan/normal_form.mli) ·
+[Phase API](../src/core_passes/phase.mli)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

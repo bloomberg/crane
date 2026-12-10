@@ -82,7 +82,7 @@ val tail_loop :
     method ({!Control_to_cpp.Loopify.transform_method_own}).  Any other
     machine adopts the fixpoint {!Core_plan.Recursion.adopted} names, which
     may return another type than its function. *)
-val lower : methods:(Names.GlobRef.t -> bool) -> Core_plan.Recursion.t -> Core_passes.Phase.normalized Core_passes.Phase.program -> t
+val lower : methods:(Names.GlobRef.t -> bool) -> Core_plan.Recursion.t -> Core_plan.Normal_form.t -> t
 
 (** The loop [l] in [t], if it is lowered: a [Control_ir.Term.Loop]. *)
 val loop : t -> Control_ir.Loop.t -> Control_ir.Term.t option

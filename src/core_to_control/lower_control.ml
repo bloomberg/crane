@@ -228,7 +228,7 @@ let rec fixpoints wanted acc e =
   !acc
 
 let lower ~methods plan program =
-  let struc = Core_passes.Phase.structure program in
+  let struc = Core_plan.Normal_form.structure program in
   let effects = Core_plan.Effects.analyze struc in
   let functions, locals = Core_plan.Recursion.tail_loops plan in
   let modulo_cons, local_modulo_cons = Core_plan.Recursion.modulo_cons_loops plan in
@@ -254,7 +254,7 @@ let lower ~methods plan program =
   (* A partner's copy spliced into the body of [r] is entered by the
      machine [lowered] lowers it as ({!Core_passes.Splices.entered_copy}). *)
   let check_entered r lowered =
-    match Core_passes.Splices.entered_copy (Core_passes.Phase.splices program) r with
+    match Core_passes.Splices.entered_copy (Core_plan.Normal_form.splices program) r with
     | Some o when Base.Probe.checking () ->
       let enters t =
         List.exists (fun (e : loop) -> Loop.equal e.loop (Loop.Member (o, 0))) (Control_ir.Term.entries t) in

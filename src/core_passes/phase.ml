@@ -3,24 +3,18 @@
 
 
 type extracted = Core.Phase.extracted * [`Extracted]
-type optimized = Core.Phase.extracted * [`Optimized]
 type frozen = Core.Phase.frozen * [`Frozen]
-type normalized = Core.Phase.frozen * [`Normalized]
 
 type normalizing = { structure : Core.Program.t; splices : Splices.t }
 
-(* The splices are decided by normalizing; before it there are none. *)
-type 'phase program =
-  | Program : { structure : 'g Core.Program.at; splices : Splices.t } -> ('g * _) program
+type 'phase program = Program : { structure : 'g Core.Program.at } -> ('g * _) program
 
-let extracted structure = Program { structure; splices = Splices.empty }
-let optimize passes (Program p) = Program { p with structure = passes p.structure }
+let extracted structure = Program { structure }
 let structure (type g t) (Program p : (g * t) program) : g Core.Program.at = p.structure
-let splices (Program p) = p.splices
 
 let partition (type g t) keep (Program p : (g * t) program) : (g * t) program * (g * t) program =
   let kept, rest = List.partition (fun (mp, _) -> keep mp) p.structure in
-  (Program { p with structure = kept }, Program { p with structure = rest })
+  (Program { structure = kept }, Program { structure = rest })
 
 let partition_items (type g t) keep (Program p : (g * t) program) : (g * t) program * (g * t) program =
   let split (mp, sel) =
@@ -28,10 +22,10 @@ let partition_items (type g t) keep (Program p : (g * t) program) : (g * t) prog
     ((if kept = [] then [] else [(mp, kept)]), if rest = [] then [] else [(mp, rest)])
   in
   let kept, rest = List.split (List.map split p.structure) in
-  (Program { p with structure = List.concat kept }, Program { p with structure = List.concat rest })
+  (Program { structure = List.concat kept }, Program { structure = List.concat rest })
 
 let modules (type g t) (Program p : (g * t) program) : (Names.ModPath.t * (g * t) program) list =
-  List.map (fun ((mp, _) as m) -> (mp, Program { p with structure = [m] })) p.structure
+  List.map (fun ((mp, _) as m) -> (mp, Program { structure = [m] })) p.structure
 
 (** [iter_types f p] calls [f] on every type annotation of the structure:
     declared types, the types bodies annotate, constructor argument types and
@@ -90,7 +84,7 @@ let fail = failure "frozen"
     types its globals are registered at, which share cells with them.  An
     inductive needs nothing: its constructor types were frozen when they were
     stored. *)
-let zonk (Program p : optimized program) : frozen program =
+let zonk (Program p : extracted program) : frozen program =
   let freezer = Core.Freezer.create () in
   let ty = Core.Freezer.type_ freezer and body = Core.Freezer.expr freezer in
   let decl = function
@@ -114,7 +108,7 @@ let zonk (Program p : optimized program) : frozen program =
       Core.Signature.Declaration.Value {entity = r; body = body b; type_ = ty t}
   in
   Base.Table.freeze_types ty;
-  Program { structure = Core.Retype.program ~spec ~with_type:ty decl p.structure; splices = p.splices }
+  Program { structure = Core.Retype.program ~spec ~with_type:ty decl p.structure }
 
 (** No reference is declared twice. *)
 let check_declared_once (Program p : frozen program) =
@@ -190,7 +184,7 @@ let check_instantiations (Program p : frozen program) =
 (** [f r what o] for every occurrence [o] the body of the definition [r]
     holds, [what] saying whose: a read's, a let's, a match's, a
     construction's, a coercion's, a fixpoint's or a global use's. *)
-let iter_occurrences f (Program p : _ program) =
+let iter_occurrences f (structure : Core.Program.t) =
   Modutil.struct_iter
     (function
       | (Core.Decl.Value _ | Core.Decl.Recursive_group _) as d ->
@@ -216,7 +210,7 @@ let iter_occurrences f (Program p : _ program) =
       | Core.Decl.Inductive _ | Core.Decl.Type_alias _ -> () )
     (fun _ -> ())
     (fun _ -> ())
-    p.structure
+    structure
 
 (** No two terms of the program are one occurrence: every consumer keyed on
     occurrences -- the recursion plan's calls, ControlIR's turns, the
@@ -240,31 +234,37 @@ let freeze p =
   if Sys.getenv_opt "CRANE_CHECK_IR" <> None then begin
     check_declared_once p;
     check_instantiations p;
-    check_occurrences "frozen" p
+    check_occurrences "frozen" (structure p)
   end;
   if Base.Pipeline_trace.enabled () then
     Base.Pipeline_trace.event "freeze" (Printf.sprintf "open annotations: %d" (open_annotations p));
   p
 
-(** The top-level elements of [p] that normalizing [p] again would
-    rewrite, and whether it would decide the partners it splices alike. *)
-let not_normal pass (p : normalizing) =
-  let again = Base.Core_util.preserving_meta_supply (fun () -> pass p) in
-  ( List.filter_map
-      (fun ((l, fp), (_, fp')) -> if Core.Fingerprint.equal fp fp' then None else Some l)
-      (List.combine (Core.Fingerprint.elements p.structure) (Core.Fingerprint.elements again.structure)),
-    Splices.equal p.splices again.splices )
+(** What normalizing [p] again changes: the top-level elements it would
+    leave in another order, add or remove ([`Shape]), or else the ones it
+    would rewrite, and whether it would decide the partners it splices
+    alike. *)
+let not_normal replay (p : normalizing) =
+  let again = Base.Core_util.preserving_meta_supply (fun () -> replay p) in
+  let before = Core.Fingerprint.elements p.structure and after = Core.Fingerprint.elements again.structure in
+  if not (CList.equal Names.Id.equal (List.map fst before) (List.map fst after)) then
+    `Shape (List.map fst before, List.map fst after)
+  else
+    `Elements
+      ( List.filter_map
+          (fun ((l, fp), (_, fp')) -> if Core.Fingerprint.equal fp fp' then None else Some l)
+          (List.combine before after),
+        Splices.equal p.splices again.splices )
 
-let normalize pass (Program p : frozen program) : normalized program =
-  let n = pass { structure = p.structure; splices = p.splices } in
-  let p = Program { structure = n.structure; splices = n.splices } in
-  if Sys.getenv_opt "CRANE_CHECK_IR" <> None then begin
-    check_occurrences "normalized" p;
-    match not_normal pass n with
-    | [], true -> ()
-    | l :: _, _ ->
-      failure "normalized"
-        ("is not in normal form: normalizing " ^ Names.Id.to_string l ^ " again rewrites it")
-    | [], false -> failure "normalized" "is not in normal form: normalizing it again splices partners otherwise"
-  end;
-  p
+let check_normal_form ~replay p =
+  check_occurrences "normalized" p.structure;
+  let ids l = String.concat ", " (List.map Names.Id.to_string l) in
+  match not_normal replay p with
+  | `Elements ([], true) -> ()
+  | `Shape (before, after) ->
+    failure "normalized"
+      ("is not in normal form: normalizing it again changes its top-level elements from [" ^ ids before
+     ^ "] to [" ^ ids after ^ "]")
+  | `Elements (l :: _, _) ->
+    failure "normalized" ("is not in normal form: normalizing " ^ Names.Id.to_string l ^ " again rewrites it")
+  | `Elements ([], false) -> failure "normalized" "is not in normal form: normalizing it again splices partners otherwise"
