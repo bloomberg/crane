@@ -1094,11 +1094,15 @@ let unqualified_head head : Cpp_resolution.head = {outer = []; head; typename = 
 (* The head of the type [Core.Type.Global_app (r, _, _)] that no custom mapping inlines. *)
 let rec live_glob_head ctx r : Cpp_resolution.head =
   match r with
-  (* An inductive spelled bare where it was lowered (in its own module) is
-     the same type as the one its namespace qualifies: written where it is
-     not local, it is qualified as that one is. *)
+  (* Under cross-file qualification (separate extraction), an inductive
+     spelled bare where it was lowered (in its own module) is the same type
+     as the one its namespace qualifies: written where it is not local, it
+     is qualified as that one is, with its file's namespace. *)
   | GlobRef.IndRef _
-    when snd (inductive_name ctx r) && (not (is_record_inductive r)) && not (is_enum_inductive r) ->
+    when Base.Common.get_force_cross_file_qualification ()
+         && snd (inductive_name ctx r)
+         && (not (is_record_inductive r))
+         && not (is_enum_inductive r) ->
     live_inductive_head ctx r
   | _ -> live_bare_glob_head ctx r
 
