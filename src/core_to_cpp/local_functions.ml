@@ -63,11 +63,23 @@ let local_fix_binders cx env fix occ ids compiled =
    reads the locals [captured] stand for, in the declaration being
    generated, called [name] and encoded as [encoding]. *)
 let local_fixpoint ~name ~encoding (binder, member, _, captured) : Cpp_ir.Expr.Local_fixpoint.t option =
-  Some {binder; name; member; captured; encoding}
+  Some {binder; name; member; captured; encoding; control = Control_ir.Outcome.Generated}
 
 (** The Core binders of the parameters of a member of
     {!local_fix_binders}. *)
 let fixpoint_parameters (_, _, params, _) = params
+
+(** [stmts], the lambdas of the local fixpoint member [member] they bind
+    carrying the outcome [outcome] ({!Cpp_ir.Expr.Local_fixpoint}). *)
+let with_fixpoint_control member outcome (stmts : Cpp_ir.Lowered.Stmt.t list) =
+  List.map
+    (fun (s : Cpp_ir.Lowered.Stmt.t) ->
+      match s with
+      | Bind_variable (x, d, Lambda ({fixpoint = Some f; _} as l))
+        when Core.Occurrence.equal (fst f.member) (fst member) && snd f.member = snd member ->
+        Cpp_ir.Stmt.Bind_variable (x, d, Lambda {l with fixpoint = Some {f with control = outcome}})
+      | s -> s )
+    stmts
 
 (** The statements a local fixpoint is declared by: for a fixpoint of one
    member, its loop, lowered from its ControlIR, where it is one
@@ -94,8 +106,8 @@ let local_fix_stmts cx selves ~binders ~self_passing (impl_stmts : Cpp_ir.Lowere
         ~lifted:cx.ctx.lexical.lifted_fixpoints ~member
         ~tparams:(get_current_template_head cx) ~name:fix_id lam
     with
-    | Some loop -> [loop]
-    | None -> self_passing () )
+    | Ok loop -> [loop]
+    | Error outcome -> with_fixpoint_control member outcome (self_passing ()) )
   | _ -> self_passing ()
 
 (** How each function of the local fixpoint group whose bodies are [funs]

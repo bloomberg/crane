@@ -679,13 +679,10 @@ let local_resumes ~unit ~owner ~all_locals ~lifted ~member ~depth ~arity =
     | Some _ | None -> None )
   | _ -> None
 
-let local_loop ~unit ~owner ~all_locals ~lifted ~member ~tparams ~name (lam : lambda) : stmt option =
+let local_loop ~unit ~owner ~all_locals ~lifted ~member ~tparams ~name (lam : lambda) : (stmt, Control_ir.Outcome.t) result =
   let lowering = local_lowering ~unit ~owner ~all_locals ~lifted ~member in
   let member_loop = Control_ir.Loop.Member (fst member, snd member) in
-  let unlowered why =
-    Verdicts.record member_loop (Unlowered why);
-    None
-  in
+  let unlowered why = Error (Control_ir.Outcome.Failed (member_loop, why)) in
   (* A loop or machine leaving a call behind is a decline, as Loopify
      records it of the Y-combinator then left. *)
   let declined () =
@@ -735,19 +732,19 @@ let local_loop ~unit ~owner ~all_locals ~lifted ~member ~tparams ~name (lam : la
           if lowering = Tail then Analysis.record_outcome (Id.to_string name) Tail;
           let loop = {lam with body = body; moved = []} in
           let moved = List.filter (fun x -> List.mem x (Analysis.free_vars_expr (Lambda loop))) lam.moved in
-          Verdicts.record member_loop Lowered;
-          Some (Cpp_ir.Typed.bind_deduced name (Lambda {loop with moved = moved}))
+          let fixpoint =
+            Option.map (fun (f : Cpp_ir.Expr.Local_fixpoint.t) ->
+                {f with control = Lowered member_loop}) loop.fixpoint
+          in
+          Ok (Cpp_ir.Typed.bind_deduced name (Lambda {loop with moved = moved; fixpoint}))
         end )
   (* A loop no call continues is none: every call is where no loop takes
      it, and declines it, where Loopify reaches the fixpoint -- in a body it
      loopifies. *)
   | Some _, Some _ when Option.cata loopified false owner ->
     Analysis.record_outcome (Id.to_string name) (Declined Analysis.survived_generically);
-    Verdicts.record member_loop Kept;
-    None
-  | (Some _ | None), _ ->
-    Verdicts.record member_loop Kept;
-    None
+    Error (Kept member_loop)
+  | (Some _ | None), _ -> Error (Kept member_loop)
 
 (* The positions among the parameters of the loop [l] of those the
    receiver and the parameters of the method [m], made of the function
@@ -1044,22 +1041,13 @@ let check_lowered ~unit (decl : Ir.Decl.t) =
      where it would be a turn -- a statement's whole value -- which its
      ControlIR would have missed. *)
   let emitted l ~recorded body =
-    if not (recorded (Verdicts.find l)) then violation l "a loop was emitted that control lowering did not lower";
+    if not recorded then violation l "a loop was emitted that control lowering did not lower";
     if makes_statement_call (loop_calls ~unit l) body then
       violation l "a lowered loop still makes a call of its own where it would be a turn";
     match (Core_to_control.Lower_control.loop (Unit_plan.Context.control unit)) l with
     | Some t ->
       if keeps_call (Core_to_control.Lower_control.taken_continues t) body then violation l "a lowered loop still makes a call it takes"
     | None -> violation l "a lowered loop has no ControlIR"
-  in
-  (* The definition of the loop [l], emitted as generated: not lowered, and
-     decided on where the plan [committed] it to a loop. *)
-  let unlowered l ~committed =
-    match Verdicts.find l with
-    | Some Lowered -> violation l "a loop control lowering lowered was not emitted"
-    | Some (Unlowered why) -> violation l ("a loop the plan commits to was left as generated (" ^ why ^ ")")
-    | Some (Declined _ | Kept) -> ()
-    | None -> if committed then violation l "the plan commits to a loop control lowering never decided on"
   in
   (* A function or method carries its outcome, which the check reads: one
      left as generated after the plan committed it to a loop is a
@@ -1076,7 +1064,7 @@ let check_lowered ~unit (decl : Ir.Decl.t) =
     | Definition (_, body), [] -> (
       let r = fst f.path.outer in
       match f.control with
-      | Lowered l -> emitted l ~recorded:(fun _ -> true) body
+      | Lowered l -> emitted l ~recorded:true body
       | Generated -> (
         match Option.bind (Base.Lifted.of_ref r) Base.Lifted.fixpoint with
         | Some (o, m) -> never_decided (Member (o, m)) ~committed:(Option.has_some (lifted_loop ~unit r))
@@ -1084,10 +1072,10 @@ let check_lowered ~unit (decl : Ir.Decl.t) =
       | outcome -> carried outcome )
     | (Definition _ | Declaration _), _ -> ()
   in
-  (* A method carries its outcome: the check reads that, not the verdicts. *)
+  (* A method carries its outcome, which the check reads. *)
   let method_ (m : Ir.phase Cpp_ir.Field.Method.t) =
     match (m.control, m.globref) with
-    | Lowered l, _ -> emitted l ~recorded:(fun _ -> true) m.body
+    | Lowered l, _ -> emitted l ~recorded:true m.body
     | Generated, Some r -> never_decided (Function r) ~committed:(Option.has_some (method_loop ~unit r))
     | Generated, None -> ()
     | outcome, _ -> carried outcome
@@ -1096,18 +1084,21 @@ let check_lowered ~unit (decl : Ir.Decl.t) =
      lowering kept for that machine. *)
   let fixpoint (l : Ir.phase Cpp_ir.Expr.Lambda.t) =
     match l.fixpoint with
-    | Some {member = o, m; encoding = Lowered; _} ->
-      emitted (Member (o, m)) l.body ~recorded:(function
-        | Some (Verdicts.Lowered | Kept) -> true
-        | Some (Declined _ | Unlowered _) | None -> false )
-    | Some {member = (o, m) as member; encoding = Self_passing [_]; _} ->
-      let committed =
-        match (Core_plan.Recursion.strategy_at (Unit_plan.Context.recursion unit))
-          ~pointer_fields:(Analysis.constructor_pointer_fields unit) member with
-        | Some (Tail_loop | Modulo_cons _ | Frame_stack) -> true
-        | Some (No_loop | Suspended _) | None -> false
-      in
-      unlowered (Member (o, m)) ~committed
+    | Some {member = o, m; encoding = Lowered; control; _} ->
+      emitted (Member (o, m)) l.body
+        ~recorded:(match control with Lowered _ | Kept _ -> true | Declined _ | Failed _ | Generated -> false)
+    | Some {member = (o, m) as member; encoding = Self_passing [_]; control; _} -> (
+      match control with
+      | Lowered l -> violation l "a loop control lowering lowered was not emitted"
+      | Generated ->
+        let committed =
+          match (Core_plan.Recursion.strategy_at (Unit_plan.Context.recursion unit))
+            ~pointer_fields:(Analysis.constructor_pointer_fields unit) member with
+          | Some (Tail_loop | Modulo_cons _ | Frame_stack) -> true
+          | Some (No_loop | Suspended _) | None -> false
+        in
+        never_decided (Member (o, m)) ~committed
+      | outcome -> carried outcome )
     | Some {encoding = Self_passing _ | Knot; _} | None -> ()
   in
   let rec fields fs =

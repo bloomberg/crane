@@ -144,7 +144,9 @@ val lifted_resumes :
     constant Loopify loopifies, as Loopify
     lowers it ({!Loopify.local_frame_machine}), even where that function is a
     machine itself, whose transform takes the local machine as the closure it
-    is.  [None] where it is not one: a fixpoint that may be adopted into a
+    is.  The loop's lambda carries the outcome [Lowered].  [Error outcome]
+    where it is not one, the outcome for the Y-combinator to carry -- kept,
+    or a failure after the plan committed it: a fixpoint that may be adopted into a
     machine ({!Core_plan.Recursion.adoptable_somewhere}), a tail loop in a definition
     Loopify makes a machine with a stack of its own of, one whose loop leaves
     one of its calls behind, or that Loopify declines; it is then generated as
@@ -160,7 +162,7 @@ val local_loop :
   tparams:Cpp_ir.Lowered.phase Cpp_ir.Template.parameters ->
   name:Names.Id.t ->
   Cpp_ir.Lowered.phase Cpp_ir.Expr.Lambda.t ->
-  Cpp_ir.Lowered.Stmt.t option
+  (Cpp_ir.Lowered.Stmt.t, Control_ir.Outcome.t) result
 
 (** [lower_struct_methods ~merged r vars fields] is [fields], members of the struct
     of the inductive [r] of variables [vars], with each method made of a
@@ -201,8 +203,8 @@ val lower_lifted : unit:Unit_plan.Context.t -> Cpp_ir.Lowered.Decl.t -> Cpp_ir.L
 val lower_group : unit:Unit_plan.Context.t -> Cpp_ir.Lowered.Decl.t list -> Cpp_ir.Lowered.Decl.t list
 
 (** [check_lowered d] checks, under [CRANE_CHECK_IR], the finished
-    declaration [d] against what control lowering recorded deciding of its
-    loops ({!Verdicts}): every loop emitted -- a function's, a
+    declaration [d] against the outcome each function, method and local
+    fixpoint in it carries ({!Control_ir.Outcome}): every loop emitted -- a function's, a
     method's, a local fixpoint's -- one it lowered, or, a local fixpoint's,
     one it kept for the machine it was lowered with; every definition
     emitted as generated, one it did not lower, and one it decided on where

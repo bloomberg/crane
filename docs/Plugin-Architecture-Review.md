@@ -900,8 +900,9 @@ supported decline with its reason, a committed loop the method's parameters cann
 the selected machine input. Each generated method, top-level function and lifted helper carries a
 `Control_ir.Outcome` in place of its bare loop field: lowered, kept, declined, a failure after
 commitment, or never considered. The control check reads that outcome from the declaration it
-checks, so those paths no longer record or read the per-file verdict registry. Local fixpoints still
-use it, because a machine that adopts a kept fixpoint rebuilds its lambda later in Loopify.
+checks. A local fixpoint's lambda carries its outcome in its fixpoint record. A machine that adopts
+a kept fixpoint rebuilds the lambda and keeps that record, so the outcome reaches the check. The
+per-file verdict registry is gone.
 [Outcome](../src/control_ir/outcome.mli) · [Method lowering](../src/control_to_cpp/lower.ml)
 
 A committed loop is now built from a plan whose C++ parameter slots are checked against the loop:

@@ -583,6 +583,11 @@ and Local_fixpoint : sig
         (** the Core binder each local of the enclosing scope its Core
             fixpoint reads stands for, by the local's name *)
     encoding : encoding;
+    control : Control_ir.Outcome.t;
+        (** what control lowering made of the fixpoint: lowered to its
+            loop, kept for a machine that may adopt it, or why it is left
+            as generated.  A machine adopting it keeps it ({!Lowered}
+            encoding, the outcome unchanged). *)
   }
 end =
   Local_fixpoint
