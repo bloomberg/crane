@@ -795,6 +795,12 @@ compilation, and extending the call plan to higher-order applications, are subse
 [Boxed callable regression](../tests/regression/id_any_cast_flat_fn) ·
 [Rank-2 callback regression](../tests/regression/rank2_box_variable_at_quantifier)
 
+The first higher-order slice pairs each generated closure parameter with the expression passed to the
+callee. Global partial application splits those pairs between arguments that finish filling the callee
+and arguments that apply its result. It builds the closure groups from the destination's arrows.
+[Global partial application](../src/core_to_cpp/application.ml) ·
+[Partial global result regression](../tests/regression/partial_global_function_result_flat)
+
 ## Checks performed for this review
 
 - On the repository's Rocq 9.3.0 and OCaml 5.4.1 toolchain, the module dependency script passed. Eight

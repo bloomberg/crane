@@ -1478,62 +1478,36 @@ let eta_fun cx (slot : Slot.slot) env f args :
              is one whose substitution does not describe this call, and reading
              the result off it would be reading the same wrong thing. *)
           let decl_spoke = ref false in
-          let eta_args =
+          (* A parameter and the expression passed to the callee are planned
+             together. The declaration's refinement applies to both. *)
+          let eta_operands =
             List.mapi
               (fun i ty ->
                 let ty =
                   match slot_dom i with
                   | Some slot ->
-                    let refined =
-                      Base.Type_util.refine_param_from_slot ~tvars ~slot ty
-                    in
+                    let refined = Base.Type_util.refine_param_from_slot ~tvars ~slot ty in
                     if refined <> ty then decl_spoke := true;
                     refined
                   | None -> ty
                 in
-                let wrapped : Cpp_ir.Lowered.Type.t =
+                let erased = erased_eta_param ty in
+                let unresolved = Types.mentions_unresolved_promoted cx ty in
+                (* An erased parameter can accept the caller's instantiation
+                   and convert inside the closure. A promoted field this scope
+                   cannot spell is instead forwarded to the callee. *)
+                let parameter_type : Cpp_ir.Lowered.Type.t =
                   match ty with
                   | Shared_pointer _ -> Reference (Lvalue, Const ty)
-                  (* A parameter erased in part takes whatever instantiation
-                     the caller has and is read at this one by
-                     [crane_convert] (see crane_fn.h): a slot spelled
-                     [std::function<std::optional<box<Nat>>(...)>] cannot
-                     call a lambda declared [std::optional<box<std::any>>],
-                     because [std::optional]'s conversion between the two
-                     is disabled by the aggregate [box<std::any>]. *)
-                  | _ when erased_eta_param ty || Types.mentions_unresolved_promoted cx ty ->
-                    Reference (Lvalue, Const Auto)
+                  | _ when erased || unresolved -> Reference (Lvalue, Const Auto)
                   | _ -> ty
                 in
-                (wrapped, Some (eta_param_id i)) )
-              missing_args
-          in
-          let eta_arg_reads =
-            List.mapi
-              (fun i ty ->
-                let ty =
-                  match slot_dom i with
-                  | Some slot -> Base.Type_util.refine_param_from_slot ~tvars ~slot ty
-                  | None -> ty
+                let name = eta_param_id i in
+                let read : Cpp_ir.Lowered.Expr.t =
+                  if erased && not unresolved then Convert (ty, Local name) else Local name
                 in
-                (* The callee spells a field this scope cannot -- its own
-                   instance resolves [state] -- so converting to the spelling
-                   here would convert to the file-scope box; the argument goes
-                   through to the callee's own parameter instead. *)
-                if erased_eta_param ty && not (Types.mentions_unresolved_promoted cx ty)
-                then fun e : Cpp_ir.Lowered.Expr.t -> Convert (ty, e)
-                else fun e -> e )
+                ((parameter_type, Some name), read))
               missing_args
-          in
-          (* A closure's captures are [const] in its body, so a move of one
-             is a copy there and cannot leave the next call a moved-from
-             value.  Where the closure is single-use ([eta_keep_moves], from
-             an [Core.Expr.Let]) it borrows its scope instead and the moves are the
-             enclosing scope's own. *)
-          let eta_vars =
-            List.mapi
-              (fun i _ -> (List.nth eta_arg_reads i) (Local (eta_param_id i)))
-              eta_args
           in
           (* The closure may be called many times (it is handed to a fold or
              a map), and Rocq evaluates a partial application's arguments
@@ -1597,22 +1571,21 @@ let eta_fun cx (slot : Slot.slot) env f args :
              parameters and no more ([twice]'s [f] at a function type) is
              handed the callee's result past that group, at the grouping
              the position states, once the group fills the callee. *)
-          let untaken, eta_args, eta_vars =
-            let n_taken =
-              match (expected_ty, callee_arity) with
-              | Some (Function (exp_dom, _)), Some arity
-                when exp_dom <> []
-                     && List.length exp_dom < List.length eta_args
-                     && List.length exp_dom >= arity - List.length args ->
-                List.length exp_dom
-              | _ -> List.length eta_args
-            in
-            let taken l = List.filteri (fun i _ -> i < n_taken) l in
-            (List.filteri (fun i _ -> i >= n_taken) missing_args, taken eta_args, taken eta_vars)
+          let supplied_count = List.length args in
+          let missing_count = List.length eta_operands in
+          let remaining_callee_arity = Option.map (fun n -> max 0 (n - supplied_count)) callee_arity in
+          let closure_arity =
+            match (expected_ty, remaining_callee_arity) with
+            | Some (Function (domains, _)), Some remaining
+              when domains <> [] && List.length domains < missing_count
+                   && List.length domains >= remaining ->
+              List.length domains
+            | _ -> missing_count
           in
-          let saturated =
-            match callee_arity with Some arity -> List.length args >= arity | None -> false
-          in
+          let _, untaken = List.chop closure_arity missing_args in
+          let closure_operands = List.firstn closure_arity eta_operands in
+          let eta_args, eta_vars = List.split closure_operands in
+          let saturated = remaining_callee_arity = Some 0 in
           if saturated then
             let call =
               if is_inline_custom id then Calls.apply_global cx id cglob (passed args)
@@ -1729,9 +1702,9 @@ let eta_fun cx (slot : Slot.slot) env f args :
                  what is left over is applied to its result -- which is a
                  callable, since that is why there were missing arguments to
                  begin with. *)
-              let k = max 0 (arity - List.length args) in
-              let fill = List.filteri (fun i _ -> i < k) eta_vars in
-              let surplus = List.filteri (fun i _ -> i >= k) eta_vars in
+              let k = min (max 0 (arity - supplied_count)) closure_arity in
+              let fill, surplus = List.chop k closure_operands in
+              let fill = List.map snd fill in
               (* A call that fills the callee exactly yields the lambda's
                  result: recorded, so a mapping's [%ret] can name it. *)
               let yields = if surplus = [] && cod <> Void then Some cod else None in
@@ -1745,13 +1718,13 @@ let eta_fun cx (slot : Slot.slot) env f args :
                 match
                   Coerce.name_arrows
                     (List.filteri (fun i _ -> i < arity) decl_doms)
-                    (Function (List.map fst (List.filteri (fun i _ -> i >= k) eta_args), cod))
+                    (Function (List.map (fun ((ty, _), _) -> ty) surplus, cod))
                 with
                 | Some a -> Function_name (id, a)
                 | None -> Cpp_ir.Typed.unannotated
               in
               let filled_ty = Option.default Cpp_ir.Typed.unannotated (Cpp_ir.Typed.applied name_ty arity) in
-              (Cpp_ir.Typed.apply (Cpp_ir.Typed.v ~ty:filled_ty filled) surplus).expr
+              (Cpp_ir.Typed.apply (Cpp_ir.Typed.v ~ty:filled_ty filled) (List.map snd surplus)).expr
             | None -> made_of (Core.Global_use.occurrence use) (Cpp_ir.Build.call cglob (passed call_args))
           in
           let ret_ty, (body : Cpp_ir.Lowered.Stmt.t list) =
@@ -1804,19 +1777,19 @@ let eta_fun cx (slot : Slot.slot) env f args :
             | Some (Function (exp_dom, exp_cod))
               when exp_dom <> [] && List.length exp_dom < List.length params ->
               let n = List.length exp_dom in
-              List.filteri (fun i _ -> i < n) params
-              :: curried_groups (List.filteri (fun i _ -> i >= n) params) (Some exp_cod)
-            | _ -> [params]
+              let outer, rest = List.chop n params in
+              let inner, trailing = curried_groups rest (Some exp_cod) in
+              (outer, inner :: trailing)
+            | _ -> (params, [])
           in
           ( match curried_groups eta_args expected_ty with
-          | _ :: _ :: _ as groups ->
-            let rec nest = function
-              | [inner] -> eta_lambda inner ret_ty body ~capture:Stored
-              | outer :: rest ->
-                Cpp_ir.Build.lambda outer None [Return (Some (nest rest))] ~capture:Stored
-              | [] -> assert false
+          | outer, (inner :: trailing) ->
+            let rec nest params = function
+              | [] -> eta_lambda params ret_ty body ~capture:Stored
+              | next :: rest ->
+                Cpp_ir.Build.lambda params None [Return (Some (nest next rest))] ~capture:Stored
             in
-            eta_bind_once (nest groups)
+            eta_bind_once (nest outer (inner :: trailing))
           | _ when eta_keep_moves ->
             eta_lambda eta_args ret_ty body ~capture:Runs_in_place
           | _ ->
