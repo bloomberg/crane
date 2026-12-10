@@ -284,7 +284,7 @@ let gen_instance_struct cx ?(bodies = true) (name : GlobRef.t) (body : Core.Expr
           let method_name =
             Base.Common.id_of_global Term method_ref
           in
-          let m = Core_plan.Instance_methods.prepare_method inst method_ref field_core_ty field_body in
+          let m = Core_plan.Instance_methods.prepare_method ~opens:(Lowering_state.open_supply cx) inst method_ref field_core_ty field_body in
           let {Core_plan.Instance_methods.field_core_ty;
                subst_args;
                subst_ty;

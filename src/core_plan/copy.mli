@@ -15,9 +15,11 @@
     must not see filled.  Binders need nothing: a {!Core.Binder.t} is
     positional in the definition the copy lands in. *)
 
-(** [copy e]: [e], every occurrence in it fresh and its open annotations
-    and holes renamed apart from [e]'s. *)
-val copy : Core.Expr.t -> Core.Expr.t
+(** [copy ~opens e]: [e], every occurrence in it fresh and its open
+    annotations and holes renamed apart from [e]'s, the new open annotations
+    drawn from [opens], the program's supply
+    ({!Core_passes.Phase.normalizing}). *)
+val copy : opens:Base.Core_util.Supply.t -> Core.Expr.t -> Core.Expr.t
 
 (** [instance use body]: [body], the definition of [use]'s callee, copied
     ({!copy}) at the use: each variable of the callee's scheme the use
@@ -27,7 +29,7 @@ val copy : Core.Expr.t -> Core.Expr.t
     Substitution reaches every variable of the callee's range, as
     {!Base.Core_util.instantiate_body}'s does: a local definition's own variable
     numbered within it ({!Core_passes.Local_types}) is replaced too. *)
-val instance : Core.Global_use.t -> Core.Expr.t -> Core.Expr.t
+val instance : opens:Base.Core_util.Supply.t -> Core.Global_use.t -> Core.Expr.t -> Core.Expr.t
 
 (** [call ~ty use body args]: the call of [use]'s callee, defined as [body]
     at type [ty], to [args], as the callee's body ({!instance}) with each
@@ -37,4 +39,4 @@ val instance : Core.Global_use.t -> Core.Expr.t -> Core.Expr.t
     at.  [None] unless [args] is exactly one argument per parameter the type
     declares, each bound by a lambda of [body].  [args] stand where the call
     does, and are moved there, not copied. *)
-val call : ty:Core.Type.t -> Core.Global_use.t -> Core.Expr.t -> Core.Expr.t list -> Core.Expr.t option
+val call : opens:Base.Core_util.Supply.t -> ty:Core.Type.t -> Core.Global_use.t -> Core.Expr.t -> Core.Expr.t list -> Core.Expr.t option

@@ -197,14 +197,14 @@ let rec renamed_temporaries fresh e =
                    occurrence = occ}
   | _ -> Base.Core_util.ast_map (renamed_temporaries fresh) e
 
-let into_branches ~fresh ~rty (id, ty, occ) branches rest =
+let into_branches ~opens ~fresh ~rty (id, ty, occ) branches rest =
   if (Array.length branches - 1) * Base.Core_util.ast_size rest > duplication_budget then None
   else
     let renamed = function Core.Binder_name.Generated x when Base.Core_util.is_temporary_id x -> fresh () | id -> id in
     let branch i ({Core.Match.Branch.binders = ids; body = b; _} as br) =
       let id, rest, occ =
         if i = 0 then (id, rest, occ)
-        else (renamed id, renamed_temporaries fresh (Copy.copy rest), Core.Occurrence.fresh ())
+        else (renamed id, renamed_temporaries fresh (Copy.copy ~opens rest), Core.Occurrence.fresh ())
       in
       let n = List.length ids in
       let rec plug m = function
@@ -416,7 +416,7 @@ let rec scope cx ~group ~depth ?expected e =
                        body = rest;
                        occurrence = occ}, Some rty
         when (not (Recursion.match_bound_in_place cty branches)) && branch_reaches_call cx group ~depth branches ->
-        into_branches ~fresh:group.fresh ~rty (id, ty, occ) branches rest
+        into_branches ~opens:group.opens ~fresh:group.fresh ~rty (id, ty, occ) branches rest
         |> Option.map (fun branches ->
                Core.Expr.Match {scrutinee_type = cty; scrutinee = scrut; branches = Array.map
                      (fun ({Core.Match.Branch.binders = ids; result_type = rty; body = b; _} as br) ->

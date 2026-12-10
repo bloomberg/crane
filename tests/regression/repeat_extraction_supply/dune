@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets repeat_extraction_supply.cpp repeat_extraction_supply.h)
+ (deps RepeatExtractionSupply.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} repeat_extraction_supply.cpp repeat_extraction_supply.h)))
+(rule
+ (targets repeat_extraction_supply.t.exe)
+ (deps repeat_extraction_supply.t.cpp repeat_extraction_supply.cpp repeat_extraction_supply.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} repeat_extraction_supply.t.exe repeat_extraction_supply.t.cpp repeat_extraction_supply.cpp)))
+(rule
+ (alias runtest)
+ (deps repeat_extraction_supply.t.exe)
+ (action (run ./repeat_extraction_supply.t.exe)))
+(rule
+ (alias runtest)
+ (deps RepeatExtractionSupply.vo)
+ (action (progn)))

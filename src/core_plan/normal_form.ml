@@ -32,3 +32,5 @@ let structure (p : t) = p.structure
 let splices (p : t) = p.splices
 let modules (p : t) = List.map (fun ((mp, _) as m) -> (mp, {p with structure = [m]})) p.structure
 let recursion ~suspension groups p = Recursion.analyze ~suspension groups p
+
+let opens (p : t) = p.opens

@@ -127,6 +127,9 @@ type program_facts = {
       (** the functions named as values, whose parameters keep canonical
           forms but the leading ones every such occurrence supplies
           ({!Core_plan.Access}) *)
+  opens : Base.Core_util.Supply.t option;
+      (** the frozen program's supply ({!Core_passes.Phase.open_supply}),
+          which what lowering mints is drawn from; [None] outside a program *)
 }
 
 (** The facts of a program nothing was analysed for: lowering outside an
@@ -137,7 +140,8 @@ let no_program_facts =
     partner_closure_params = Core.Ref.User.Map.empty;
     reusing_matches = Core.Ref.User.Set.empty;
     parameter_access = Core.Ref.User.Map.empty;
-    pinned = Core.Ref.User.Map.empty }
+    pinned = Core.Ref.User.Map.empty;
+    opens = None }
 
 (** What analysing and planning the unit being extracted decided that
     lowering reads, set for the extent of the unit
@@ -622,6 +626,13 @@ let with_method_self_ns cx (ns : Core.Ref.User.Set.t) (f : unit -> 'a) : 'a =
     analysed for [facts] ({!input.program}). *)
 let with_program_facts cx (facts : program_facts) (f : unit -> 'a) : 'a =
   with_field cx (fun c -> c.input.program) (fun p -> set_input cx (fun i -> { i with program = p })) facts f
+
+(** The supply lowering draws the open annotations it mints from: the
+    program's ({!program_facts}).  An anomaly outside a program. *)
+let open_supply cx =
+  match cx.ctx.input.program.opens with
+  | Some s -> s
+  | None -> CErrors.anomaly (Pp.str "Crane: an open annotation was minted outside a frozen program.")
 
 (** [with_unit_facts facts f] runs [f] lowering a unit analysed and
     planned for [facts] ({!input.unit}). *)

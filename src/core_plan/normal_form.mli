@@ -43,3 +43,8 @@ val modules : t -> (Names.ModPath.t * t) list
 
 (** [recursion ~suspension groups p] is {!Recursion.analyze} of [p]. *)
 val recursion : suspension:Recursion.suspension -> Recursive_groups.t -> t -> Recursion.t
+
+(** The supply the program's open annotations are drawn from
+    ({!Core_passes.Phase.open_supply}), which lowering goes on drawing
+    from. *)
+val opens : t -> Base.Core_util.Supply.t

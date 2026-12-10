@@ -20,6 +20,7 @@ type program = {
   reusing_matches : Core.Ref.User.Set.t;
   recursion : Core_plan.Recursion.t;
   control : Core_to_control.Lower_control.t;
+  opens : Base.Core_util.Supply.t;
 }
 
 let analyze_program cx normalized =
@@ -39,7 +40,8 @@ let analyze_program cx normalized =
     control =
       Core_to_control.Lower_control.lower
         ~methods:(fun r -> Option.has_some (Core_plan.Method_registry.is_registered_method methods r))
-        recursion normalized }
+        recursion normalized;
+    opens = Core_plan.Normal_form.opens normalized }
 
 let lowering (program : program) : Core_to_cpp.Lowering_state.program_facts =
   { throwing_values = List.fold_left (fun s r -> Core.Ref.Can.Set.add r s) Core.Ref.Can.Set.empty program.throwing_values;
@@ -52,7 +54,8 @@ let lowering (program : program) : Core_to_cpp.Lowering_state.program_facts =
       List.fold_left
         (fun m (r, a) -> Core.Ref.User.Map.add r a m)
         Core.Ref.User.Map.empty program.parameter_access.summaries;
-    pinned = program.parameter_access.pinned }
+    pinned = program.parameter_access.pinned;
+    opens = Some program.opens }
 
 (* The custom-extracted references [struc] names, a used constructor
    adding its inductive. *)

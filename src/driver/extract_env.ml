@@ -1339,6 +1339,8 @@ let check_structure_unchanged planned struc =
     ({!Program_facts.analyze_program}), and handed with what loop lowering
     reads of that analysis ({!Core_to_control.Loop_facts}). *)
 let freeze cx core f =
+  let frozen = Core_passes.Phase.freeze core in
+  Base.Core_util.with_supply (Core_passes.Phase.open_supply frozen) @@ fun () ->
   let normalized, program =
     Core_to_cpp.Lowering_state.generating_outside_modules cx @@ fun () ->
     let lowering =
@@ -1346,7 +1348,7 @@ let freeze cx core f =
         return_type_is_erased = (fun params ret -> Core_to_cpp.Lower_expr.return_type_is_erased cx params ret);
         suspension = Core_to_cpp.Suspension.suspension cx }
     in
-    let normalized = Core_plan.Normal_form.normalize lowering (Core_passes.Phase.freeze core) in
+    let normalized = Core_plan.Normal_form.normalize lowering frozen in
     Base.Pipeline_trace.event "core" "analyze_program";
     (normalized, Program_facts.analyze_program cx normalized)
   in

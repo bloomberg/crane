@@ -420,7 +420,7 @@ let result_cpp_via_receiver cx env callee_ty args : Cpp_ir.Lowered.Type.t option
     [list nat] -- when it is the constant one, [crane::constant_tc<c>::c]. *)
 let carrier_template cx env tvars c : Cpp_ir.Lowered.Type.t =
   let carrier = Types.template_arg_of_core_type cx ~site:Through_tvar env tvars c in
-  let constant = Base.Core_util.eq_core_type (Base.Core_util.apply_core_type c [Core.Type.Unknown]) c in
+  let constant = Base.Core_util.ignores_argument c in
   Type_constructor
     (if constant then Member (External (Cpp_ir.Crane_rt.constant_tc, [carrier]), Id.of_string "c") else carrier)
 
@@ -1149,7 +1149,7 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
       IntSet.mem i hk
       && (not (Base.Core_util.is_erased_type (resolve_meta ty)))
       && (not (core_type_contains_erased ty))
-      && Base.Core_util.eq_core_type (Base.Core_util.apply_core_type ty [Core.Type.Unknown]) ty
+      && Base.Core_util.ignores_argument ty
   in
   (* The variables a call writes: those the callee's plan declares a
      parameter for.  A higher-kinded class parameter is none of them (it is

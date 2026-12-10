@@ -249,7 +249,7 @@ type method_ = {
 let args_and_ret m = split_at_arity m.declared_arity m.subst_ty
 let declared_args_and_ret m = split_at_arity m.declared_arity m.field_core_ty
 
-let prepare_method ?(freshen = true) ({class_ref; type_args; tvar_count = instance_tvar_count} as inst)
+let prepare_method ?opens ({class_ref; type_args; tvar_count = instance_tvar_count} as inst)
     method_ref field_core_ty field_body =
   (* Strip coercion wrappers from the field body -- promoted dependent
      records produce Core.Expr.Coerce due to Core.Type.Variable/Core.Type.Global_app mismatches. *)
@@ -267,7 +267,7 @@ let prepare_method ?(freshen = true) ({class_ref; type_args; tvar_count = instan
      invented parameters ([layers]) after {!Core_passes.Spines.structure} ran:
      canonical again only once its spines are read again. *)
   let field_body = Core_passes.Spines.spine (strip_magic field_body) in
-  let field_body = if freshen then Base.Core_util.freshen_metas field_body else field_body in
+  let field_body = match opens with Some opens -> Base.Core_util.freshen_opens opens field_body | None -> field_body in
   (* The class field's type loses the method's own quantifier; give it back
      before renumbering and substituting.  The instance's class arguments are
      substituted into the result further down ([subst_ty]), which gives the
@@ -612,7 +612,7 @@ let methods name body ty =
           match (field, field_ty) with
           (* A class-typed field is promoted, not generated as a method. *)
           | Some _, Core.Type.Global_app {head = r; _} when Base.Table.is_typeclass r -> None
-          | Some method_ref, _ -> Some (prepare_method ~freshen:false inst method_ref field_ty field_body)
+          | Some method_ref, _ -> Some (prepare_method inst method_ref field_ty field_body)
           | None, _ -> None
         in
         Some (lam_params, List.filter_map Fun.id (List.map2 method_of fields method_bodies))

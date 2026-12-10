@@ -51,16 +51,18 @@ val eta_expand : types:Core_passes.Phase.type_index -> Core.Program.t -> Core.Pr
     makes. *)
 val let_lambdas : Core.Program.t -> Core.Program.t
 
-(** [into_branches ~fresh ~rty (id, ty, occ) branches rest]: the branches
+(** [into_branches ~opens ~fresh ~rty (id, ty, occ) branches rest]: the branches
     of [let id : ty := match _ with branches in rest] ([occ] the let's) with
     what follows the match copied into each, after the branch's own lets:
     [p => let id : ty := b in rest], each branch now of type [rty], the type
     of [rest].  The first branch keeps [rest], [id] and [occ]; every other
-    gets a copy of [rest] with fresh occurrences ({!Copy.copy}), its
+    gets a copy of [rest] with fresh occurrences ({!Copy.copy}, its open
+    annotations drawn from [opens]), its
     temporaries, [id] if one, renamed by [fresh], and a let occurrence of its
     own.  [None] where the copies would add more than a fixed budget of
     nodes. *)
 val into_branches :
+  opens:Base.Core_util.Supply.t ->
   fresh:(unit -> Core.Binder_name.t) ->
   rty:Core.Type.t ->
   Core.Binder_name.t * Core.Type.t * Core.Occurrence.t ->

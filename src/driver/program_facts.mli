@@ -46,6 +46,10 @@ type program = {
       (** How each function recurses through itself. *)
   control : Core_to_control.Lower_control.t;
       (** The control the recursion plan lowers to ({!Control_ir}). *)
+  opens : Base.Core_util.Supply.t;
+      (** The supply the program's open annotations are drawn from
+          ({!Core_passes.Phase.open_supply}), which lowering goes on
+          drawing from. *)
 }
 
 (** [analyze_program p] analyses the normalized program [p].  Its one write

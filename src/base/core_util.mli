@@ -60,6 +60,9 @@ val core_tvars : 'p Core.Type.at -> IntSet.t
 module Supply : sig
   type t
 
+  (** A supply that has made nothing. *)
+  val create : unit -> t
+
   (** A fresh open annotation drawn from the supply. *)
   val fresh_open : t -> 'p Core.Type.at
 end
@@ -69,6 +72,14 @@ val reset_meta_count : unit -> unit
 
 (** The supply reconstruction draws on now. *)
 val current_supply : unit -> Supply.t
+
+(** [with_supply s f] runs [f] drawing on [s]: the passes after freezing
+    run under the frozen program's supply ({!Core_passes.Phase.open_supply}),
+    so that the type operations they share with reconstruction
+    ({!apply_core_type} at an open head, among them) number what they mint
+    apart from the program's annotations, whatever extraction [f] runs in
+    between.  The supply drawn on before is restored after. *)
+val with_supply : Supply.t -> (unit -> 'a) -> 'a
 
 (** [preserving_meta_supply f] is [f ()], with the metavariable counter and
     the pending applications put back as they were: open annotations are
@@ -99,6 +110,12 @@ val new_meta_like : 'p Core.Extracted.Meta.cell -> 'p Core.Type.at
     a type-level lambda whose binder extraction could not name -- has them
     filled rather than extended. *)
 val apply_core_type : 'p Core.Type.at -> 'p Core.Type.at list -> 'p Core.Type.at
+
+(** Whether applying [c] to an argument leaves it as it is: a constant type
+    function, such as [fun T => list nat], which extraction writes as its
+    body.  An unresolved head ({!Core.Type.Open}, an unsolved metavariable)
+    is not known to be one, and nothing is minted to find out. *)
+val ignores_argument : 'p Core.Type.at -> bool
 
 (** Substitute type variables using a list of types.
     @param l replacement types for [Core.Type.Variable 1], [Core.Type.Variable 2], ... in order
@@ -597,6 +614,11 @@ val ast_map_types : ('p Core.Type.at -> 'p Core.Type.at) -> 'p Core.Expr.at -> '
     one wherever [e] shares it: a pass that fills holes in the copy, as type
     recovery does, then leaves [e] itself as it was for the next pass. *)
 val freshen_metas : 'p Core.Expr.at -> 'p Core.Expr.at
+
+(** [e], frozen, with each of its open annotations replaced by a fresh one
+    drawn from [opens], the same one wherever [e] shares it: what a pass
+    after freezing copies a term with. *)
+val freshen_opens : Supply.t -> Core.Expr.t -> Core.Expr.t
 
 (** [a] with the holes of its global uses renamed apart from every other, the
     same new hole wherever [a] shares one: a copy is new uses, which leave

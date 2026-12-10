@@ -171,6 +171,11 @@ end
 
 let reset_meta_count () = Supply.current := Supply.create ()
 
+let with_supply s f =
+  let saved = !Supply.current in
+  Supply.current := s;
+  Fun.protect ~finally:(fun () -> Supply.current := saved) f
+
 let current_supply () = !Supply.current
 
 let preserving_meta_supply f =
@@ -455,6 +460,11 @@ let rec apply_core_type : type p. p Core.Type.at -> p Core.Type.at list -> p Cor
       match args with [a] -> a | _ -> Core.Type.Unknown )
     | _ -> head )
 
+
+let rec ignores_argument : type p. p Core.Type.at -> bool = function
+  | Core.Type.Meta {contents = Some u} -> ignores_argument u
+  | Core.Type.Open _ | Core.Type.Meta {contents = None} -> false
+  | c -> eq_core_type (apply_core_type c [Core.Type.Unknown]) c
 
 (** Substitutes each [Core.Type.Variable j] (either rigidity: rigidity constrains
     unification, not substitution) for which [f j] answers, leaving the
@@ -1560,6 +1570,20 @@ let rec ast_map_types f = function
     | Core.Expr.UInt63 _ | Core.Expr.Numeral _
     | Core.Expr.Float64 _
     | Core.Expr.String _ ) as a -> a
+
+let freshen_opens opens (e : Core.Expr.t) =
+  let copies = Hashtbl.create 8 in
+  let fresh : Core.Type.t -> Core.Type.t = function
+    | Core.Type.Open o -> (
+      match Hashtbl.find_opt copies (Core.Open.id o) with
+      | Some t -> t
+      | None ->
+        let t = Supply.fresh_open opens in
+        Hashtbl.add copies (Core.Open.id o) t;
+        t )
+    | t -> t
+  in
+  ast_map_types (map_core_type fresh) e
 
 let freshen_metas e =
   let copies = Hashtbl.create 8 in

@@ -108,11 +108,11 @@ val declared_args_and_ret : method_ -> Core.Type.t list * Core.Type.t
 
 (** [prepare_method inst method_ref field_core_ty field_body] -- the method
     [method_ref] of [inst], declared by the class at [field_core_ty], whose field
-    the instance's record fills with [field_body].  With [freshen] (the
-    default) the body's open annotations are given identities of their own,
+    the instance's record fills with [field_body].  Given [opens], the
+    body's open annotations are given identities of their own drawn from it,
     which each generation of the method needs. *)
 val prepare_method :
-  ?freshen:bool -> instance -> Names.GlobRef.t -> Core.Type.t -> Core.Expr.t -> method_
+  ?opens:Base.Core_util.Supply.t -> instance -> Names.GlobRef.t -> Core.Type.t -> Core.Expr.t -> method_
 
 (** One of the leading binders of a method's body, as its accessor takes it:
     a parameter, or [erased] -- no parameter, but still a binder the body

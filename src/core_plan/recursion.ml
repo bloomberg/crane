@@ -1327,7 +1327,7 @@ let uses_in e =
    unless every site is such a call, with an argument for each parameter,
    of a use that solves none of its callee's variables, whose body then
    needs no instantiation. *)
-let splice_calls (def : Core.Recursion.Definition.t) sites body =
+let splice_calls ~opens (def : Core.Recursion.Definition.t) sites body =
   let left = ref sites and copied = ref [] in
   let at use = List.exists (Core.Occurrence.equal (Core.Global_use.occurrence use)) !left in
   let exception Unspliced of string in
@@ -1335,7 +1335,7 @@ let splice_calls (def : Core.Recursion.Definition.t) sites body =
     match e with
     | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args} when at use -> (
       if solves_variables use then raise_notrace (Unspliced "instantiated");
-      match Copy.call ~ty:def.type_ use def.body args with
+      match Copy.call ~opens ~ty:def.type_ use def.body args with
       | None -> raise_notrace (Unspliced "arguments")
       | Some spliced ->
         left := List.filter (fun o -> not (Core.Occurrence.equal o (Core.Global_use.occurrence use))) !left;
@@ -1412,7 +1412,7 @@ let calls_itself_in_flow ~suspension ~defs (def : Core.Recursion.Definition.t) =
    unless every site is such a call, with an argument for each of the
    partner's parameters, of a use that solves none of its variables, as is
    every call of the partner its body makes. *)
-let adopt_calls (def : Core.Recursion.Definition.t) sites body =
+let adopt_calls ~opens (def : Core.Recursion.Definition.t) sites body =
   let partner = def.entity in
   let arity = List.length (Base.Type_util.core_domains (Base.Core_util.type_simpl def.type_)) in
   let left = ref sites in
@@ -1436,7 +1436,7 @@ let adopt_calls (def : Core.Recursion.Definition.t) sites body =
     | _ -> Base.Core_util.ast_map_lift reroute depth e
   in
   let params, inner = Base.Core_util.collect_lams body in
-  match (own 0 (Copy.copy def.body), reroute 0 (Base.Core_util.ast_lift 1 inner)) with
+  match (own 0 (Copy.copy ~opens def.body), reroute 0 (Base.Core_util.ast_lift 1 inner)) with
   | _ when arity = 0 -> Error "arguments"
   | _ when !left <> [] -> Error "unreached"
   | copy, inner ->
@@ -1478,7 +1478,7 @@ let recurses (fd : Core.Recursion.Definition.t) =
    ({!splice_partners}).  A function that does not recurse once spliced
    into makes no loop a copy would serve: it is left as it is.  [defs]
    are the program's definitions. *)
-let splice_member ~suspension ~inlines ~defs ~members (fd : Core.Recursion.Definition.t) =
+let splice_member ~opens ~suspension ~inlines ~defs ~members (fd : Core.Recursion.Definition.t) =
   let self = fd.entity in
   let own_vars = Base.Core_util.type_maxvar fd.type_ in
   let own_monad = Base.Type_util.codomain_monad fd.type_ in
@@ -1503,7 +1503,7 @@ let splice_member ~suspension ~inlines ~defs ~members (fd : Core.Recursion.Defin
         let def = Core.Ref.User.Map.find partner defs in
         if not (enterable def) then finished
         else
-          match adopt_calls def invoked body with
+          match adopt_calls ~opens def invoked body with
           | Ok (body, o) -> go opaque inlined (Some o) body
           | Error _ -> finished )
       | Some _ | None -> finished )
@@ -1517,11 +1517,11 @@ let splice_member ~suspension ~inlines ~defs ~members (fd : Core.Recursion.Defin
       else if invoked <> [] && not (inlines self) then unspliced "invoked" self
       else
         let spliced =
-          Result.bind (splice_calls def continued body) (fun (body, _) ->
+          Result.bind (splice_calls ~opens def continued body) (fun (body, _) ->
               if invoked = [] then Ok (body, entered, [])
               else if entered = None && enterable def then
-                Result.map (fun (body, o) -> (body, Some o, [])) (adopt_calls def invoked body)
-              else Result.map (fun (body, run) -> (body, entered, run)) (splice_calls def invoked body) )
+                Result.map (fun (body, o) -> (body, Some o, [])) (adopt_calls ~opens def invoked body)
+              else Result.map (fun (body, run) -> (body, entered, run)) (splice_calls ~opens def invoked body) )
         in
         match spliced with
         | Ok (body, entered, run) -> go (opaque @ run) (partner :: inlined) entered body
@@ -1549,7 +1549,7 @@ let splice_partners ~suspension ~loopified ~inlines (({structure = struc; splice
       (fun r fd ->
         match Recursive_groups.group groups r with
         | Some members when loopified r && (not (Base.Table.is_custom r)) && not (Core_passes.Splices.decided splices r) ->
-          Some (splice_member ~suspension ~inlines ~defs ~members fd)
+          Some (splice_member ~opens:program.opens ~suspension ~inlines ~defs ~members fd)
         | Some _ | None -> None )
       defs
   in

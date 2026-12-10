@@ -29,12 +29,12 @@ let rec solve_rigid rigid e =
    instantiates it: what the use solves a variable to belongs to the caller,
    whose open annotations are numbered apart from the callee's and may share
    a number with one of them. *)
-let copy_with ~types ~rigid e =
+let copy_with ~opens ~types ~rigid e =
   Core_passes.Fresh_occurrences.term
-    (solve_rigid rigid (Base.Core_util.ast_map_types types (Base.Core_util.freshen_holes (Base.Core_util.freshen_metas e))))
+    (solve_rigid rigid (Base.Core_util.ast_map_types types (Base.Core_util.freshen_holes (Base.Core_util.freshen_opens opens e))))
 
 (* A copy at no instantiation. *)
-let copy = copy_with ~types:Fun.id ~rigid:(fun _ -> None)
+let copy ~opens = copy_with ~opens ~types:Fun.id ~rigid:(fun _ -> None)
 
 (* What [use] solves its callee's variables to: a type for each annotation,
    and for each variable a rigid self-reference inside the callee leaves
@@ -52,16 +52,16 @@ let solutions use =
     in
     ((fun t -> (Base.Core_util.Partial.instantiate inst t : Core.Phase.frozen Base.Core_util.Partial.t :> Core.Type.t)), rigid)
 
-let instance use body =
+let instance ~opens use body =
   let types, rigid = solutions use in
-  copy_with ~types ~rigid body
+  copy_with ~opens ~types ~rigid body
 
 (* The lambdas of the instantiated body are peeled one per declared domain;
    each argument then stands for its parameter, by substitution or a let. *)
-let call ~ty use body args =
+let call ~opens ~ty use body args =
   let types, _ = solutions use in
   let ty = Base.Core_util.type_simpl (types ty) in
-  let params, body = Base.Type_util.collect_typed_lams ty (instance use body) in
+  let params, body = Base.Type_util.collect_typed_lams ty (instance ~opens use body) in
   let domains = Base.Type_util.core_domains ty in
   if List.length params <> List.length domains || List.length args <> List.length params then None
   else

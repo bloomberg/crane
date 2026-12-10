@@ -927,7 +927,16 @@ applications and the skolem scope are now one `Base.Core_util.Supply` value, whi
 definition's extraction starts fresh. Freezing returns the frozen type index together with the
 program, both frozen by one freezer, and hands the program the supply its extraction ended with.
 Normalization reads callee types from that index and draws its open annotations from that supply
-explicitly. Other backend readers still use the table and the current supply.
+explicitly. The backend builders that mint open annotations now take that supply as an argument:
+`Copy`, when normalization copies a continuation into branches or recursion analysis splices a
+partner's body, and instance method preparation, which reads it from the lowering context's
+program facts. The driver also installs the frozen program's supply around normalization and
+lowering, so the type helpers shared with reconstruction (`apply_core_type` at an open head) draw
+from it even if a frontend extraction runs in between. A constancy test that minted a placeholder
+just to compare it now checks without minting. `repeat_extraction_supply` runs a declaration
+lookup, a failed extraction, a proof preview, a successful extraction and another lookup in one Rocq
+process. Backend readers of declaration types still go through `Base.Table.find_type`, which holds
+the same frozen types as the index.
 [Constant extraction](../src/rocq_to_core/extraction.ml) · [Phase API](../src/core_passes/phase.mli)
 
 An ordinary constant's body is extracted under one binder layout. `body_layout` pairs each

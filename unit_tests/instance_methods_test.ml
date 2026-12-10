@@ -23,7 +23,7 @@ let class_ref =
 (* An instance of [C nat], [C] binding no variable of the instance's own. *)
 let inst = {Core_plan.Instance_methods.class_ref; type_args = [nat]; tvar_count = 0}
 let add = Core.Expr.Global (Core.Global_use.monomorphic (r "add"))
-let prepare field_ty body = Core_plan.Instance_methods.prepare_method ~freshen:false inst (r "op") field_ty body
+let prepare field_ty body = Core_plan.Instance_methods.prepare_method inst (r "op") field_ty body
 
 let () =
   let op_ty = Core.Type.Arrow {parameter = a; result = Core.Type.Arrow {parameter = a; result = a}} in
