@@ -149,11 +149,7 @@ BranchCallablesCurriedJoin::v10(const List<uint64_t> &l) {
 }
 
 uint64_t BranchCallablesCurriedJoin::v11(const List<uint64_t> &l) {
-  return app2([&]() {
-    auto _pa0 = v10(l);
-    return [=](BranchCallablesCurriedJoin::ptree<bool> _x0,
-               bool _x1) -> String { return _pa0.second(_x0, _x1); };
-  }());
+  return app2(v10(l).second);
 }
 
 uint64_t BranchCallablesCurriedJoin::v12(const List<uint64_t> &l) {

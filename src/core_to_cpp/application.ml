@@ -1618,6 +1618,13 @@ let eta_fun cx (slot : Slot.slot) env f args :
               | Some t -> Some (Types.cpp_of_core cx env (instantiated_codomain t))
               | None -> None
             in
+            (* A mapping's call yields that value, not the instantiation's
+               flattened codomain its signature was recorded at. *)
+            let call : Cpp_ir.Lowered.Expr.t =
+              match (call, result_ty) with
+              | Call (cs, f, a), Some t when is_inline_custom id -> Call ({cs with yields = Typed t}, f, a)
+              | _ -> call
+            in
             match (expected_ty, result_ty) with
             | Some (Function _ as exp), Some (Function _ as from)
               when from <> exp && Cpp_ir.Types.same_arrows_unqualified from exp ->
