@@ -1447,6 +1447,17 @@ and pp_delimited ctx env args (e : expr) =
     | None -> pp_foreign ctx env [] ~delimited:true fr )
   | _ -> pp_cpp_expr ctx env args e
 
+(* [e] where the text around it delimits it but a conditional keeps its
+   parentheses, as everywhere but {!pp_delimited}: a statement, an [if]'s
+   condition.  A mapping's text there is printed knowing it is whole. *)
+and pp_whole ctx env args (e : expr) =
+  match e with
+  | Foreign ((Constant | Call), fr) -> pp_foreign ctx env [] ~delimited:true fr
+  | Mapped_operation (r, Foreign ((Constant | Call), fr)) ->
+    Base.Common.writes_custom r;
+    pp_foreign ctx env [] ~delimited:true fr
+  | _ -> pp_cpp_expr ctx env args e
+
 (** The member [field] of [e]: of a pointer it dereferences, with [->]; of
     a prefix operator's result, parenthesised ([*_cs.f] reads [f] of [_cs]). *)
 and pp_member_of ctx env args (e : expr) field =
@@ -1510,11 +1521,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
   | Bind_variable (id, Declare_static ty, e) ->
     str "static " ++ pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str " = "
     ++ pp_cpp_expr ctx env args e ++ str ";"
-  | Expression (Foreign ((Constant | Call), fr)) -> pp_foreign ctx env [] ~delimited:true fr ++ str ";"
-  | Expression (Mapped_operation (r, Foreign ((Constant | Call), fr))) ->
-    Base.Common.writes_custom r;
-    pp_foreign ctx env [] ~delimited:true fr ++ str ";"
-  | Expression e -> pp_cpp_expr ctx env args e ++ str ";"
+  | Expression e -> pp_whole ctx env args e ++ str ";"
   | Throw msg ->
     writes_standard "stdexcept";
     str "throw "
@@ -1603,7 +1610,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     ++ str "}"
   | If {condition = cond; then_ = then_stmts; else_ = else_stmts} ->
     str "if ("
-    ++ pp_cpp_expr ctx env args cond
+    ++ pp_whole ctx env args cond
     ++ str ") {"
     ++ fnl ()
     ++ pp_list_stmt (pp_cpp_stmt ctx env args) then_stmts
