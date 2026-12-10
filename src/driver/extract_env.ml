@@ -1063,7 +1063,11 @@ let plan_layout cx u (acc : Accumulated_plan.t) struc k =
     Core_to_cpp.Lowering_state.generating_outside_modules cx (fun () -> Core_to_cpp.Calls.assumed_callables cx struc
       callables) in
   Base.Pipeline_trace.event "layout" decide_callables;
-  let u = {u with Unit_plan.Context.callables = Core_plan.Callable_abi.decide ~callables ~assumed ~instance_methods} in
+  let decided =
+    Core_plan.Callable_abi.decide ~earlier_modes:acc.callable_modes ~callables ~assumed ~instance_methods ()
+  in
+  let acc = {acc with callable_modes = Core_plan.Callable_abi.decided_modes decided} in
+  let u = {u with Unit_plan.Context.callables = decided} in
   with_context cx u @@ fun u ->
   k u acc
   ( modules,

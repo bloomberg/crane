@@ -276,15 +276,19 @@ type decided
 (** No plans. *)
 val undecided : decided
 
-(** [decide ~callables ~assumed ~instance_methods] are the plans
+(** [decide ~callables ~assumed ~instance_methods ()] are the plans
     [callables], [assumed], and [instance_methods] -- for each instance,
     each method's by name -- as one value, with no foreign or projection
-    plan.  When checking, a plan {!validate} rejects, or a
-    callee planned twice with two heads, is a violation. *)
+    plan, and with [earlier_modes], how the callables the earlier units of
+    a separate extraction generated pass their parameters ({!call_modes}).
+    When checking, a plan {!validate} rejects, or a callee planned twice
+    with two heads, is a violation. *)
 val decide :
+  ?earlier_modes:Cpp_ir.Param_mode.t list Names.GlobRef.Map_env.t ->
   callables:t list ->
   assumed:(Names.GlobRef.t * Param_pos.orig Param_pos.pos list) list ->
   instance_methods:(Names.GlobRef.t * (Names.Id.t * t) list) list ->
+  unit ->
   decided
 
 (** Checks the head a declaration is generated with against its plan in
@@ -294,6 +298,17 @@ val check : decided -> t -> unit
 
 (** The plan of a declaration. *)
 val lookup : decided -> Names.GlobRef.t -> t option
+
+(** How a call of [r] passes each argument: as [r]'s plan in [d] says, or,
+    for a callable an earlier unit of a separate extraction generated --
+    which this unit plans as foreign, and whose foreign plan does not say --
+    as that unit decided.  [None] where neither says. *)
+val call_modes : decided -> Names.GlobRef.t -> Cpp_ir.Param_mode.t list option
+
+(** The parameter modes of every callable [d] plans, and of every one an
+    earlier unit planned: what a later unit's {!decide} is given as
+    [earlier_modes]. *)
+val decided_modes : decided -> Cpp_ir.Param_mode.t list Names.GlobRef.Map_env.t
 
 (** {!lookup} for a declaration that is generated: an anomaly where planning
     made it no plan. *)

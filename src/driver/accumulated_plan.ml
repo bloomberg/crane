@@ -14,6 +14,7 @@ type t = {
   accessors : Unit_plan.Cpp_state.accessors;
   nested_structs : Unit_plan.Cpp_state.nested_struct_owner list CString.Map.t;
   instance_promoted_types : (Id.t * Core.Type.t) list Core.Ref.Can.Map.t;
+  callable_modes : Cpp_ir.Param_mode.t list GlobRef.Map_env.t;
 }
 
 let start ~accessors =
@@ -23,7 +24,8 @@ let start ~accessors =
     promoted_inductives = Core.Ref.User.Set.empty;
     accessors;
     nested_structs = CString.Map.empty;
-    instance_promoted_types = Core.Ref.Can.Map.empty }
+    instance_promoted_types = Core.Ref.Can.Map.empty;
+    callable_modes = GlobRef.Map_env.empty }
 
 let context t (u : Unit_plan.Context.t) =
   { u with

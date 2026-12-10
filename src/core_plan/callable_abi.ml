@@ -302,6 +302,10 @@ type decided = {
   (* The unit's plans of class fields called through a concrete instance, by
      field. *)
   projections : t GlobRef.Map_env.t;
+  (* How the callables the earlier units of a separate extraction generated
+     pass their parameters, by callee: a call into another file passes its
+     arguments as the declaration there takes them. *)
+  earlier_modes : Cpp_ir.Param_mode.t list GlobRef.Map_env.t;
 }
 
 let undecided =
@@ -310,7 +314,8 @@ let undecided =
     instance_methods = Core.Ref.User.Map.empty;
     foreign = GlobRef.Map_env.empty;
     foreign_found = ref 0;
-    projections = GlobRef.Map_env.empty }
+    projections = GlobRef.Map_env.empty;
+    earlier_modes = GlobRef.Map_env.empty }
 
 (* The head of [abi], one line, for a violation report. *)
 let describe abi =
@@ -358,7 +363,7 @@ let reproduces old abi =
         ++ str " where its plan, decided " ++ str (phase_name old.phase) ++ str ", says <"
         ++ str (describe old) ++ str ">" )
 
-let decide ~callables ~assumed ~instance_methods =
+let decide ?(earlier_modes = GlobRef.Map_env.empty) ~callables ~assumed ~instance_methods () =
   let plans =
     List.fold_left
       (fun m abi ->
@@ -376,9 +381,19 @@ let decide ~callables ~assumed ~instance_methods =
         Core.Ref.User.Map.add instance methods m )
       Core.Ref.User.Map.empty instance_methods
   in
-  {undecided with plans; assumed; instance_methods; foreign_found = ref 0}
+  {undecided with plans; assumed; instance_methods; foreign_found = ref 0; earlier_modes}
 
 let lookup d r = GlobRef.Map_env.find_opt r d.plans
+
+let call_modes d r =
+  match lookup d r with
+  | Some abi -> abi.modes
+  | None -> GlobRef.Map_env.find_opt r d.earlier_modes
+
+let decided_modes d =
+  GlobRef.Map_env.fold
+    (fun r abi m -> match abi.modes with Some modes -> GlobRef.Map_env.add r modes m | None -> m)
+    d.plans d.earlier_modes
 
 let unplanned what =
   CErrors.anomaly Pp.(what ++ str " has no callable plan: planning the callables missed it.")

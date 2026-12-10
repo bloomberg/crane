@@ -32,6 +32,10 @@ type t = {
   instance_promoted_types : (Id.t * Core.Type.t) list Core.Ref.Can.Map.t;
       (** The concrete types each instance gives its class's promoted
           variables. *)
+  callable_modes : Cpp_ir.Param_mode.t list GlobRef.Map_env.t;
+      (** How each callable an earlier unit generated passes its
+          parameters, by callee: a later unit plans it as foreign, and a
+          foreign plan does not say ({!Core_plan.Callable_abi.call_modes}). *)
 }
 
 (** What the first unit of an extraction starts from: [accessors], those
@@ -46,5 +50,6 @@ val context : t -> Unit_plan.Context.t -> Unit_plan.Context.t
     [t]: [t] without the facts that belong to one unit, the per-unit
     layout ({!Core_plan.Module_plan.for_next_unit}).  The callable plans are the
     unit's own ({!Unit_plan.Context.t.callables}): a callee another unit defines
-    is planned as foreign ({!Core_plan.Callable_abi.with_foreign}). *)
+    is planned as foreign ({!Core_plan.Callable_abi.with_foreign}), with
+    the parameter modes its unit decided ({!t.callable_modes}). *)
 val for_next_unit : t -> t

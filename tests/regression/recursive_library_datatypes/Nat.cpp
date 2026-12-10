@@ -168,7 +168,7 @@ Decimal::Uint to_little_uint(uint64_t n, Decimal::Uint acc) {
     return acc;
   }
   uint64_t n0 = n - 1;
-  return to_little_uint(n0, Decimal::Little::succ(std::move(acc)));
+  return to_little_uint(n0, Decimal::Little::succ(acc));
 }
 
 Decimal::Uint to_uint(uint64_t n) {
@@ -180,7 +180,7 @@ Hexadecimal::Uint to_little_hex_uint(uint64_t n, Hexadecimal::Uint acc) {
     return acc;
   }
   uint64_t n0 = n - 1;
-  return to_little_hex_uint(n0, Hexadecimal::Little::succ(std::move(acc)));
+  return to_little_hex_uint(n0, Hexadecimal::Little::succ(acc));
 }
 
 Hexadecimal::Uint to_hex_uint(uint64_t n) {

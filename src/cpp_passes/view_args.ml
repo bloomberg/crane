@@ -108,7 +108,7 @@ let targets ?(locals : locals = Id.Map.empty) (u : Unit_plan.Context.t) (f : exp
           if a.position = i then Option.map (fun c -> Op_view (r, c, tys)) a.view else None)
         op.arguments
   | Entity (r, _, _) when not (Base.Table.is_custom r) -> (
-    match Option.bind (Core_plan.Callable_abi.lookup u.callables r) Core_plan.Callable_abi.modes with
+    match Core_plan.Callable_abi.call_modes u.callables r with
     | Some modes when List.length modes = n ->
       fun i ->
         Option.bind (List.nth_opt modes i) (fun (m : Cpp_ir.Param_mode.t) ->
@@ -132,7 +132,7 @@ let invalidating (u : Unit_plan.Context.t) (f : expr) n i =
                 op.facts ))
       op.arguments
   | Entity (r, _, _) when not (Base.Table.is_custom r) -> (
-    match Option.bind (Core_plan.Callable_abi.lookup u.callables r) Core_plan.Callable_abi.modes with
+    match Core_plan.Callable_abi.call_modes u.callables r with
     | Some modes when List.length modes = n -> (
       match List.nth_opt modes i with Some m -> m.invalidates_views | None -> false )
     | _ -> false )

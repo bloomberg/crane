@@ -103,7 +103,7 @@ let in_place_positions (u : Unit_plan.Context.t) (f : expr) n =
   | Entity (r, _, Some {inline = Some _; _}) when Base.Table.is_mapped_operation r ->
     Base.Mapping_operation.in_place_positions (Base.Mapping_operation.find r)
   | Entity (r, _, _) when not (Base.Table.is_custom r) -> (
-    match Option.bind (Core_plan.Callable_abi.lookup u.callables r) Core_plan.Callable_abi.modes with
+    match Core_plan.Callable_abi.call_modes u.callables r with
     | Some modes when List.length modes = n ->
       List.concat (List.mapi (fun i (m : Cpp_ir.Param_mode.t) -> if m.form = By_reference then [i] else []) modes)
     | _ -> [] )
