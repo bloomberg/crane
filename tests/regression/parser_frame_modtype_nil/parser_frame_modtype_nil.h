@@ -106,7 +106,7 @@ template <SymbolTypes Ty> struct DefsFn {
       const frame &f = frs.front();
       std::deque<frame> frs_ = std::deque<frame>(frs.begin() + 1, frs.end());
       const auto &[_, _, suf] = f;
-      return (static_cast<uint64_t>(suf.size())) + tail_lengths(frs_);
+      return static_cast<uint64_t>(suf.size()) + tail_lengths(frs_);
     }
   }
 };
@@ -122,7 +122,7 @@ template <T D> struct ParserFn {
                              std::deque<typename D::Defs::frame>> &s) {
     const auto &[f, frs] = s;
     const auto &[_, _, suf] = f;
-    return (static_cast<uint64_t>(suf.size())) + D::Defs::tail_lengths(frs);
+    return static_cast<uint64_t>(suf.size()) + D::Defs::tail_lengths(frs);
   }
 
   static uint64_t parse(typename D::SymTy::symbol x) {

@@ -55,10 +55,13 @@ Local Open Scope pstring_scope.
 
 (** Core list functions from [Datatypes], higher-order functions from
     [List], and the string conversions.  A result is declared at [%ret],
-    the type translation recorded for the call. *)
+    the type translation recorded for the call.  [length l] is the size
+    converted to the result's type, whatever [nat] is mapped to. *)
 #[export] Instance deque_length_mapping : OperationMapping (Ref (@Datatypes.length)) :=
-  {| operation_headers := ["cstdint"];
-     operation_cpp := Expr "static_cast<uint64_t>(%arg(l).size())";
+  {| operation_headers := [];
+     operation_cpp :=
+       Structured (Crane.Cpp.Convert Crane.Cpp.Exact Crane.Cpp.ResultType
+                     (Crane.Cpp.Method (Crane.Cpp.Arg "l") "size" []));
      operation_contract :=
        PureOperation
          [{| argument_name := "l"; argument_use := Read |}]
