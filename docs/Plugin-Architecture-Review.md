@@ -838,9 +838,12 @@ callable result are preserved. [Local callable lowering](../src/core_to_cpp/appl
 
 Calls introduced when eta-expanding a partial static projection now get a fresh global-use occurrence
 marked as generated. Elaboration uses the new call's lexical scope and destination, with separate
-accounting from a source call the ahead-of-time walk missed. This first migration covers the static
-projection producer. Other producers that extend existing applications still use the arity-based
-compatibility path. [Global-use API](../src/core/global_use.mli) ·
+accounting from a source call the ahead-of-time walk missed. The static projection producer was
+migrated first. The other producer that extends an existing application, a lambda body given back
+the binders its slot's type wants, now does the same when the body's head is a global. A full
+census found no other call that reached the arity-based compatibility path, so it was deleted. A
+translated call the walk did not reach with that arity is now always a violation under
+`CRANE_CHECK_IR`. [Global-use API](../src/core/global_use.mli) ·
 [Elaboration test](../unit_tests/elaborated_call_test.ml)
 
 File generation and single-declaration previews now require a planned unit. Its constructor takes name
