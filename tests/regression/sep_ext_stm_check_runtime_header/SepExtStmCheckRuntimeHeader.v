@@ -1,9 +1,9 @@
-(** Crane bug: under Crane Separate Extraction, a program that uses
-    [STM.check] gets the library's own unit [STM.cpp], whose [check] is
+(** Under Crane Separate Extraction, a program that uses [STM.check] gets
+    the library's own unit [STM.cpp], whose [check] is
       void check(bool b) { if (b) { return; } stm::retry<std::monostate>(); }
-    but [STM.h]/[STM.cpp] do not include the STM runtime ([stm_adapter.h]):
-    "use of undeclared identifier 'stm'".  Crane Extraction into one file
-    compiles and runs (15).
+    [STM.h]/[STM.cpp] did not include the STM runtime ([stm_adapter.h]):
+    only the TVar type mapping listed it, and [check] names no TVar.  Every
+    STM operation mapping now lists [stm_adapter.h] among its headers.
     Found by cranefuzz (round 47, FZ_SEP FZ_STM mode, seed 47010).
     Expected: compiles; [t = 15]. *)
 From Stdlib Require Import PrimString.

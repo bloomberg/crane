@@ -368,40 +368,40 @@ Crane Extraction Implicit new_tvar_io [R].
 (** [new_tvar] is [stm::newTVar] at the TVar's value type, which a
     lambda's own closure type is not, taking ownership of the value. *)
 #[global] Instance new_tvar_mapping : OperationMapping (Ref (@new_tvar)) :=
-  effect_args [] (uses Take ["a"%pstring])
+  effect_args ["stm_adapter.h"%pstring] (uses Take ["a"%pstring])
     (Structured (Call "stm::newTVar" [StoredComponent "contents"] [Arg "a"]))%pstring.
 
 (** [new_tvar_io] is [stm::newTVar] too: a TVar needs no transaction to be
     made. *)
 #[global] Instance new_tvar_io_mapping : OperationMapping (Ref (@new_tvar_io)) :=
-  effect_args [] (uses Take ["a"%pstring])
+  effect_args ["stm_adapter.h"%pstring] (uses Take ["a"%pstring])
     (Structured (Call "stm::newTVar" [StoredComponent "contents"] [Arg "a"]))%pstring.
 
 (** [read_tvar] is [stm::readTVar] on the current transaction. *)
 #[global] Instance read_tvar_mapping : OperationMapping (Ref (@read_tvar)) :=
-  effect_cpp [] ["x"%pstring]
+  effect_cpp ["stm_adapter.h"%pstring] ["x"%pstring]
     (Structured (Call "stm::readTVar" [] [Arg "x"]))%pstring.
 
 (** [write_tvar] is [stm::writeTVar], taking ownership of the new value. *)
 #[global] Instance write_tvar_mapping : OperationMapping (Ref (@write_tvar)) :=
-  effect_args [] (uses ReadCanonical ["x"%pstring] ++ uses Take ["v"%pstring])
+  effect_args ["stm_adapter.h"%pstring] (uses ReadCanonical ["x"%pstring] ++ uses Take ["v"%pstring])
     (Structured (Call "stm::writeTVar" [] [Arg "x"; Arg "v"]))%pstring.
 
 (** [retry] is [stm::retry] at the expected result type; it throws to the
     enclosing [atomically]. *)
 #[global] Instance retry_mapping : OperationMapping (Ref (@retry)) :=
-  effect_cpp [] []
+  effect_cpp ["stm_adapter.h"%pstring] []
     (Structured (Call "stm::retry" [TypeParameter "A"] []))%pstring.
 
 (** [or_else] is [stm::orElse].  C++ evaluates both branches before the
     call, so a [retry] in [t1] retries the whole transaction rather than
     falling back to [t2]. *)
 #[global] Instance or_else_mapping : OperationMapping (Ref (@or_else)) :=
-  effect_cpp [] ["t1"%pstring; "t2"%pstring]
+  effect_cpp ["stm_adapter.h"%pstring] ["t1"%pstring; "t2"%pstring]
     (Structured (Call "stm::orElse" [TypeParameter "A"] [Arg "t1"; Arg "t2"]))%pstring.
 
 (** [atomically] is [stm::atomically] over a nullary lambda; the adapter
     keeps the transaction in a thread-local, so reads and writes take none. *)
 #[global] Instance atomically_mapping : OperationMapping (Ref (@atomically)) :=
-  effect_cpp [] ["t"%pstring]
+  effect_cpp ["stm_adapter.h"%pstring] ["t"%pstring]
     (Expr "stm::atomically([&] { return %arg(t); })")%pstring.
