@@ -3,7 +3,8 @@
 (** One Rocq process running every kind of Crane command that reconstructs
     types, one after another: a single declaration looked up, an extraction
     that fails part way, the extraction of a proof in progress, a
-    successful extraction, and a lookup again after it.  Each starts a
+    successful extraction, a separate extraction of the same library, and a
+    lookup again after them.  Each starts a
     reconstruction supply of its own, and freezing hands the one it ends
     with to the passes after it; a command must neither see what an
     earlier one left behind -- a failed one included -- nor disturb the
@@ -43,5 +44,8 @@ Defined.
 
 Crane Extraction "repeat_extraction_supply" RepeatExtractionSupply.
 
-(* A lookup after the extraction, of a declaration it froze. *)
+(* The same library extracted separately, into a file of its own. *)
+Crane Separate Extraction RepeatExtractionSupply.chosen.
+
+(* A lookup after the extractions, of a declaration they froze. *)
 Crane Extraction RepeatExtractionSupply.chosen.

@@ -345,7 +345,7 @@ receiver rebuilt in a turn cannot safely be held by the chosen machine. It can a
 a plan committed to a loop but positions cannot be found or the C++ transform leaves it alone. Those
 outcomes have different meanings. The current probes already know the difference and should survive the
 refactor. [ControlIR](../src/control_ir/term.mli) · [Recursion strategies](../src/core_plan/recursion.mli) ·
-[Method lowering](../src/control_to_cpp/lower.ml#L726) · [Verdicts](../src/control_to_cpp/verdicts.mli)
+[Method lowering](../src/control_to_cpp/lower.ml#L726) · [Outcome](../src/control_ir/outcome.mli)
 
 **First, make the outcome a value.** Move one path, such as method receiver selection, to return the
 selected machine input or an explicit keep/decline result, with a structured reason. Decide where the
@@ -730,7 +730,7 @@ normal extraction both use deliberate entry points, and the pass manifest retain
 verification. Unconsumed recursive calls produce a clear invariant failure. Supported declines retain the
 same behavior, and a deep-input regression exercises stack use as well as output.
 [Method loop lowering](../src/control_to_cpp/lower.ml#L726) ·
-[ControlIR](../src/control_ir/term.mli) · [Verdicts](../src/control_to_cpp/verdicts.mli) ·
+[ControlIR](../src/control_ir/term.mli) · [Outcome](../src/control_ir/outcome.mli) ·
 [Successful method loop](../tests/regression/loopify_out_of_line_method) ·
 [Frame capture](../tests/regression/loopify_frame_captured_gmp_local) ·
 [Reuse cursor](../tests/regression/loopify_reuse_cursor_reads_field) ·
@@ -934,8 +934,8 @@ program facts. The driver also installs the frozen program's supply around norma
 lowering, so the type helpers shared with reconstruction (`apply_core_type` at an open head) draw
 from it even if a frontend extraction runs in between. A constancy test that minted a placeholder
 just to compare it now checks without minting. `repeat_extraction_supply` runs a declaration
-lookup, a failed extraction, a proof preview, a successful extraction and another lookup in one Rocq
-process. The driver also installs the program's frozen index for the same extent, and
+lookup, a failed extraction, a proof preview, an ordinary extraction, a separate extraction of the
+same library and another lookup in one Rocq process, and runs the C++ both extractions produce. The driver also installs the program's frozen index for the same extent, and
 `Base.Table.find_type` answers from it, so backend readers of declaration types read the types
 that crossed with the program. A reference the index lacks still falls back to the table.
 [Constant extraction](../src/rocq_to_core/extraction.ml) · [Phase API](../src/core_passes/phase.mli)
