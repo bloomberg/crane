@@ -597,6 +597,12 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
   in
   let scrut_is_wrapped_case =
     match t with Core.Expr.Coerce _ | Core.Expr.Boxed_value _ | Core.Expr.Lambda_group_barrier _ -> true | _ -> false in
+  let scrut_built =
+    match t with
+    | Core.Expr.Coerce {value; _} | Core.Expr.Boxed_value {value; _} | Core.Expr.Lambda_group_barrier {value; _} -> (
+      match strip_magic value with Core.Expr.Construct _ -> true | _ -> false )
+    | _ -> false
+  in
   (* Check if this is an enum inductive type *)
   let is_enum =
     match typ with
@@ -618,7 +624,7 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
         CErrors.anomaly (Pp.str "gen_case_cpp: enum type expected to be a Global_app")
     in
     let scrutinee =
-      Match_types.recover_erased_scrutinee cx env ~is_magic:scrut_is_wrapped_case typ (gen_expr_typed cx (Slot.at ~ret:(Match_types.scrutinee_ret cx env ~ret typ) ()) env t)
+      Match_types.recover_erased_scrutinee cx env ~built:scrut_built ~is_magic:scrut_is_wrapped_case typ (gen_expr_typed cx (Slot.at ~ret:(Match_types.scrutinee_ret cx env ~ret typ) ()) env t)
     in
     let rec gen_enum_branches ~ret = function
       | [] -> []
@@ -694,7 +700,7 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
     (* The scrutinee is referenced across all branches, so the plan has a
        read of it as one in place, never moved ({!Ownership_ir.Region.Inspected}). *)
     let scrut_expr =
-      Match_types.recover_erased_scrutinee cx env ~is_magic:scrut_is_wrapped_case typ
+      Match_types.recover_erased_scrutinee cx env ~built:scrut_built ~is_magic:scrut_is_wrapped_case typ
         (gen_expr_typed cx (Slot.at ~ret:(Match_types.scrutinee_ret cx env ~ret typ) ()) env t)
     in
     (* A shared variant is matched by reading: a field taken out of it is a

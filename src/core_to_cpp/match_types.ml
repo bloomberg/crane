@@ -584,14 +584,18 @@ let scrutinee_ret cx env ~ret typ =
     a box -- what a callable recovered from one hands back, [id f x] with
     [id] declared at [crane::obj] ({!Erasure.hands_back_a_box}) -- is opened
     too. *)
-let recover_erased_scrutinee cx env ~is_magic typ (scrut : Cpp_ir.Typed.t) : Cpp_ir.Lowered.Expr.t =
+let recover_erased_scrutinee cx env ?(built = false) ~is_magic typ (scrut : Cpp_ir.Typed.t) : Cpp_ir.Lowered.Expr.t =
   let expr = scrut.expr in
   if is_magic then
     let cpp_ty = Types.cpp_of_core cx env typ in
-    (* A coercion lowered to a value of the very type matched -- the list
-       of strings an inlined fixpoint's argument is, crossing to the same
-       list by another name -- built no box to open. *)
+    (* A coercion around a value built here ([built]: a construction),
+       lowered to a value of the very type matched -- the list of strings
+       an inlined fixpoint's argument is, crossing to the same list by
+       another name -- built no box to open.  A variable's read is typed at
+       its binder's Core type whatever it holds, so says nothing. *)
     let already =
+      built
+      &&
       match scrut.ty with
       | Typed t ->
         let t = Base.Type_util.strip_cpp_ref_const t in
