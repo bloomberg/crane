@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_const_param_vmut.cpp loopify_const_param_vmut.h)
+ (deps LoopifyConstParamVmut.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_const_param_vmut.cpp loopify_const_param_vmut.h)))
+(rule
+ (targets loopify_const_param_vmut.t.exe)
+ (deps loopify_const_param_vmut.t.cpp loopify_const_param_vmut.cpp loopify_const_param_vmut.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_const_param_vmut.t.exe loopify_const_param_vmut.t.cpp loopify_const_param_vmut.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_const_param_vmut.t.exe)
+ (action (run ./loopify_const_param_vmut.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyConstParamVmut.vo)
+ (action (progn)))
