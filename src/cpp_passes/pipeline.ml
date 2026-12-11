@@ -312,10 +312,10 @@ let instantiation_passes preparations u =
 
 let pass_names =
   let preparations = Structured_operation.create_preparations () in
-  Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) preparations Unit_plan.Context.detached)
+  Base.Pipeline_trace.names (lowered_passes ~check_control:(fun ~unit:_ _ -> ()) preparations (Unit_plan.Context.detached ()))
   @ [seam]
-  @ Base.Pipeline_trace.names (settled_passes Unit_plan.Context.detached)
-  @ Base.Pipeline_trace.names (instantiation_passes preparations Unit_plan.Context.detached)
+  @ Base.Pipeline_trace.names (settled_passes (Unit_plan.Context.detached ()))
+  @ Base.Pipeline_trace.names (instantiation_passes preparations (Unit_plan.Context.detached ()))
 
 (** {2 What the printer is not owed}
 
@@ -354,14 +354,14 @@ let describe : obligation -> string = function
   | Implicit_boxed_read -> "an implicit boxed read, owed by " ^ boxed_reads.name
   | Missing_template_argument -> "a mapping's unsupplied type argument, owed by " ^ template_args.name
   | Unlowered_method_call ->
-    "a method called as a function, owed by " ^ (method_calls Unit_plan.Context.detached).name
+    "a method called as a function, owed by " ^ (method_calls (Unit_plan.Context.detached ())).name
   | Unlowered_projection -> "a projection called as a function, owed by " ^ projections.name
   | Unlowered_conditional -> "a choice written as an invoked lambda, owed by " ^ conditionals.name
   | Move_under_access -> "a member read of a moved object, owed by " ^ access_moves.name
   | Undecided_constexpr -> "an undecided constexpr eligibility, owed by " ^ constexpr.name
   | Uninstantiated_mapping -> "an uninstantiated mapping, owed by " ^ foreign_name
   | Unlowered_qualifier -> "a type qualifier in value position, owed by " ^ qualifiers.name
-  | Unslotted_pointer -> "a pointer's unchosen slot, owed by " ^ (pointer_slots Unit_plan.Context.detached).name
+  | Unslotted_pointer -> "a pointer's unchosen slot, owed by " ^ (pointer_slots (Unit_plan.Context.detached ())).name
   | Unnamed_scrutinee -> "a match's unnamed scrutinee, owed by " ^ scrutinees.name
   | Undecided_capture -> "an undecided lambda capture, owed by " ^ captures.name
   | Capture_outside_a_block -> "a capturing lambda in an initialiser, owed by " ^ initialisers.name

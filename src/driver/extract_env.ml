@@ -775,7 +775,7 @@ let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.
      before any runtime header, since lazy.h and crane_fn.h include fn.h
      themselves. *)
   let h =
-    if Base.Table.non_atomic_rc_for config then
+    if config.non_atomic_rc then
       h ++ str "#define CRANE_NON_ATOMIC_RC 1" ++ fnl ()
     else
       h
@@ -783,7 +783,7 @@ let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.
   (* [Crane SingleThreaded]: the block heap is one global (pool.h), likewise
      ahead of every runtime header. *)
   let h =
-    if Base.Table.single_threaded_for config then
+    if config.single_threaded then
       h ++ str "#define CRANE_SINGLE_THREADED 1" ++ fnl ()
     else
       h
@@ -813,8 +813,8 @@ let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.
         (needs Base.Table.itree_header, Cpp_ir.Crane_rt.itree_header);
         (needs Base.Table.erase_fn_header, Cpp_ir.Crane_rt.erasure_header);
         (needs Base.Table.arena_header, "arena.h");
-        (Base.Table.non_atomic_rc_for config, "rc.h");
-        (Base.Table.count_rc_for config, "count_rc.h");
+        (config.non_atomic_rc, "rc.h");
+        (config.count_rc, "count_rc.h");
         (needs Base.Table.small_vector_header, "small_vector.h") ]
   in
   let h =
@@ -1569,7 +1569,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
   in
   (* The unit's context holds what the earlier units decided from the
      start; its configuration is its plan's. *)
-  with_plan cx (Unit_plan.Cpp_state.with_std_names Unit_plan.Context.detached) earlier @@ fun u ->
+  with_plan cx (Unit_plan.Cpp_state.with_std_names (Unit_plan.Context.detached ())) earlier @@ fun u ->
   let facts, plan = analyze_and_plan struc in
   let u = Unit_plan.Cpp_state.with_std_names {u with config = plan.config; loops = {loops with effects = facts.effects}} in
   Core_to_cpp.Lowering_state.with_unit_facts cx
@@ -2582,7 +2582,7 @@ let print_one_decl cx loops struc mp decl =
   let d = descr () in
   reset_renaming_tables ();
   let facts = Program_facts.analyze struc in
-  let u = Unit_plan.Cpp_state.with_std_names {Unit_plan.Context.detached with loops = {loops with effects = facts.effects}} in
+  let u = Unit_plan.Cpp_state.with_std_names {(Unit_plan.Context.detached ()) with loops = {loops with effects = facts.effects}} in
   Core_to_cpp.Lowering_state.with_unit_facts cx
     { higher_order_projections = facts.higher_order_projections;
       effects = facts.effects;

@@ -873,6 +873,16 @@ read from the tables. Before a unit is planned, as in a detached preview, every 
 `External` path. [Planned unit API](../src/unit_plan/context.mli) ·
 [Generation entry points](../src/emit/files.mli)
 
+A unit's configuration now stores its effective runtime policies. `Base.Table.unit_config` reads the
+`NonAtomicRc` and `SingleThreaded` requests and `CRANE_COUNT_RC` once, applies the concurrency
+restriction there, and records each request it withheld. The record is private, so no other code
+can build a configuration that skips the restriction. Generation, the printer and the header preamble
+read the stored answers, and the withheld-request warnings read the recorded list. A detached
+preview builds a single-threaded configuration from the requests in effect when it runs. Only the
+program-wide ownership summary still reads the raw `NonAtomicRc` request, because it is settled
+before any unit's concurrency is decided.
+[Unit configuration](../src/base/table.mli)
+
 Whole-unit generation returns the pruned Core structure and finished C++ program together.
 File dependency discovery, custom mapping discovery, function-read planning, promoted imports and
 each renderer's initializer-order check read that program explicitly. Individual declaration lookup,

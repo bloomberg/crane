@@ -72,7 +72,7 @@ let () =
   let declares r' = List.exists (Names.GlobRef.UserOrd.equal r') [r "a"; r "owner"] in
   let snapshot ~entities ~helpers =
     let generation = Cpp_passes.Unit_program.generation ~entities ~helpers ~entry_point:None [] in
-    Cpp_passes.Unit_program.finish ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached generation
+    Cpp_passes.Unit_program.finish ~check_control:(fun ~unit:_ _ -> ()) (Unit_plan.Context.detached ()) generation
   in
   let check_plan program uses () = Cpp_passes.Unit_program.check_against_plan ~declares program uses in
   let check_ahead program uses () = Cpp_passes.Unit_program.check_against_ahead program uses in
@@ -112,7 +112,7 @@ let () =
   let module Program = Cpp_passes.Unit_program in
   let finish ~entry_point jobs =
     let generation = Program.generation ~entities:[] ~helpers:[] ~entry_point jobs in
-    Program.finish ~check_control:(fun ~unit:_ _ -> ()) Unit_plan.Context.detached generation
+    Program.finish ~check_control:(fun ~unit:_ _ -> ()) (Unit_plan.Context.detached ()) generation
   in
   Base.State.reset Base.State.Unit;
   let name = Names.Id.of_string "run" in

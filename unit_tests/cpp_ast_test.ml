@@ -432,7 +432,7 @@ let () =
 (* Entering a scope is a function from one position to the next, which
    enter_from hands on. *)
 let () =
-  let start = Unit_plan.Cpp_state.file_start Unit_plan.Context.detached Unit_plan.Cpp_state.no_plans Base.Common.Intf in
+  let start = Unit_plan.Cpp_state.file_start (Unit_plan.Context.detached ()) Unit_plan.Cpp_state.no_plans Base.Common.Intf in
   let s = Unit_plan.Cpp_names.next Unit_plan.Cpp_resolution.In_struct start in
   check "entering a struct's body is in a struct, at a frame one deeper"
     (s.in_struct && (not s.in_template) && s.frame = [Unit_plan.Cpp_resolution.In_struct]);

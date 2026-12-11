@@ -341,7 +341,7 @@ let kind_equal a b =
 let same_name (r, s) (r', s') = GlobRef.UserOrd.equal r r' && String.equal s s'
 
 let equal a b =
-  Bool.equal a.config.concurrent b.config.concurrent
+  a.config = b.config
   && List.equal
     (fun d d' -> MutInd.UserOrd.equal d.block d'.block && d.reason = d'.reason && kind_equal d.kind d'.kind)
     a.inductive_kinds b.inductive_kinds

@@ -565,8 +565,8 @@ val std_namespace : unit -> string
     [Base.Table.std_lib ()] is ["BDE"], otherwise the [std::] flavor; then, under
     [Base.Table.fast_variant ()] or [Base.Table.shared_variant ()], the [crane::]
     variant accessors (and, for the former, [crane::variant]); then, under
-    [Base.Table.count_rc_for], the counting pointer, or else under
-    [Base.Table.non_atomic_rc_for], [crane::rc] / [crane::make_rc] /
+    [Base.Table.unit_config.count_rc], the counting pointer, or else under
+    [Base.Table.unit_config.non_atomic_rc], [crane::rc] / [crane::make_rc] /
     [crane::enable_rc_from_this], in [u]'s configuration. *)
 val std_names_of : Context.t -> std_names
 

@@ -161,11 +161,11 @@ type unit_facts = {
 }
 
 (** The facts of no unit: lowering outside a unit's extent. *)
-let no_unit_facts =
+let no_unit_facts () =
   { higher_order_projections = Core.Ref.User.Set.empty;
     effects = Core_plan.Effects.empty;
     elaborations = None;
-    context = Unit_plan.Context.detached;
+    context = Unit_plan.Context.detached ();
     plans = Unit_plan.Cpp_state.no_plans }
 
 (** What the generator of a declaration says about the body it lowers, set
@@ -417,7 +417,7 @@ let create ~pp_cpp_type () =
           method_self_ns = Core.Ref.User.Set.empty;
           generating = None;
           program = no_program_facts;
-          unit = no_unit_facts;
+          unit = no_unit_facts ();
           finished_program = None };
       lexical =
         { current_type_vars = [];

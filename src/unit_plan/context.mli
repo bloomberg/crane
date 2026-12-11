@@ -46,8 +46,7 @@ val default_std_names : std_names
 type t = {
   config : Base.Table.unit_config;
       (** The unit's configuration ({!Driver.Target_plan.t.config}): whether it
-          runs on several threads, which withholds a [Crane NonAtomicRc] or
-          [Crane SingleThreaded] request. *)
+          runs on several threads, and the runtime policies that selects. *)
   callables : Core_plan.Callable_abi.decided;
       (** The callable plans decided so far: none until the unit's are
           ({!Core_plan.Callable_abi.decide}), then its own, its foreign and its
@@ -122,13 +121,14 @@ val planned_elaborations : planned -> Core_plan.Elaborate.t
 val make : config:Base.Table.unit_config -> t
 
 (** The context of a declaration extracted outside every unit: one that
-    runs on one thread. *)
-val detached : t
+    runs on one thread, under the requests in effect now
+    ({!Base.Table.single_threaded_config}). *)
+val detached : unit -> t
 
-(** {!Base.Table.non_atomic_rc_for} the unit's configuration. *)
+(** The unit's configured {!Base.Table.unit_config.non_atomic_rc}. *)
 val non_atomic_rc : t -> bool
 
-(** {!Base.Table.count_rc_for} the unit's configuration. *)
+(** The unit's configured {!Base.Table.unit_config.count_rc}. *)
 val count_rc : t -> bool
 
 (** Whether the inductive is promoted in the unit

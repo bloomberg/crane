@@ -43,7 +43,7 @@ module Ir = struct
 
   let at_type_variable : ty -> bool = function Variable _ | Apply (Variable _, _) -> true | _ -> false
 
-  let collect ?(unit = Unit_plan.Context.detached) ?(global = ignore) ?(promoted = ignore)
+  let collect ?(unit = Unit_plan.Context.detached ()) ?(global = ignore) ?(promoted = ignore)
       ?(tyctor = fun ~vl:_ ~owner:_ _ -> ()) ?(vl = []) visit =
     let found = ref [] in
     (* The names of the template parameters the type variables written are

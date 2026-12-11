@@ -9,7 +9,7 @@ module T = Cpp_ir.Type
 let check name (ty : Cpp_ir.Resolved.Type.t) expected =
   let got =
     Pp.string_of_ppcmds
-      (Emit.Print.pp_cpp_type Unit_plan.Context.detached Unit_plan.Cpp_state.no_plans false [] ty)
+      (Emit.Print.pp_cpp_type (Unit_plan.Context.detached ()) Unit_plan.Cpp_state.no_plans false [] ty)
   in
   if not (String.equal got expected) then (
     Printf.eprintf "cpp_type_printer: %s: got %S, expected %S\n" name got expected;

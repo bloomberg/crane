@@ -95,9 +95,9 @@ let make ~config =
     names = None;
     loops = Core_to_control.Loop_facts.none;
     std_names = default_std_names }
-let detached = make ~config:{Base.Table.concurrent = false}
-let non_atomic_rc u = Base.Table.non_atomic_rc_for u.config
-let count_rc u = Base.Table.count_rc_for u.config
+let detached () = make ~config:(Base.Table.single_threaded_config ())
+let non_atomic_rc u = u.config.non_atomic_rc
+let count_rc u = u.config.count_rc
 let is_promoted_inductive u r = Core.Ref.User.Set.mem r u.promoted_inductives
 
 let instance_promoted_types_of u r =

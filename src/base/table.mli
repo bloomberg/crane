@@ -887,14 +887,17 @@ val add_shared_variant : GlobRef.t -> unit
     [crane::variant] rather than [std::variant].  Never in the BDE flavor. *)
 val fast_variant : unit -> bool
 
-(** The raw [Set Crane NonAtomicRc] request, before {!non_atomic_rc_for} withholds
+(** The raw [Set Crane NonAtomicRc] request, before {!unit_config} withholds
     it from a concurrent unit.  It is program-wide, so a decision that has to
     agree across the units of one extraction reads it rather than the per-unit
     answer: the parameter ownership {!Core_plan.Ownership} settles for the whole program
     in [Driver.Extract_env.freeze], before any unit's configuration is decided, and
     {!Core_plan.Escape.is_reuse_scrutinee}'s analysis runs before any unit's concurrency
-    is decided too.  Everything a unit generates reads {!non_atomic_rc_for}. *)
+    is decided too.  Everything a unit generates reads {!unit_config.non_atomic_rc}. *)
 val non_atomic_rc_requested : unit -> bool
+
+(** A request a unit withholds because it runs on several threads. *)
+type withheld_request = Withheld_non_atomic_rc | Withheld_single_threaded
 
 (** A unit's configuration: what it decides, from the customs its program
     names, about the runtime it is written against.  [concurrent]: whether
@@ -902,37 +905,42 @@ val non_atomic_rc_requested : unit -> bool
     from a header that starts threads ([<thread>], [<future>], their BDE
     spellings) or from Crane's transactional
     memory ([stm_adapter.h]), whose values are shared by threads the caller
-    starts. *)
-type unit_config = {concurrent : bool}
+    starts.  The policies are the effective answers, selected once from the
+    requests in effect when the configuration is built: a reader never asks
+    the raw requests again. *)
+type unit_config = private {
+  concurrent : bool;
+  non_atomic_rc : bool;
+      (** Whether non-atomic reference counting ([crane::rc]) is in effect,
+          swapping [std::shared_ptr]/[std::make_shared] for
+          [crane::rc]/[crane::make_rc]: the [Set Crane NonAtomicRc] request,
+          a promise that the extracted program is single-threaded, unless
+          the unit runs on several threads. *)
+  single_threaded : bool;
+      (** Whether the runtime's block heap is one global: the [Set Crane
+          SingleThreaded] request, a promise that Crane values are used from
+          one thread at a time, unless the unit runs on several threads. *)
+  count_rc : bool;
+      (** Whether [CRANE_COUNT_RC=1] is set and the unit keeps
+          [std::shared_ptr]: every shared pointer is spelled
+          [crane::counting_ptr] (count_rc.h) so the run reports its
+          reference-count traffic.  Measurement-only. *)
+  withheld : withheld_request list;
+      (** The requests made but withheld because the unit runs on several
+          threads, each once. *)
+}
 
 (** The configuration of a unit whose program names the customs [names]
-    (the [used_customs] of {!Driver.Program_facts.t}). *)
+    (the [used_customs] of {!Driver.Program_facts.t}), under the requests
+    in effect now. *)
 val unit_config : names:Core.Ref.User.Set.t -> unit_config
 
-(** Whether non-atomic reference counting ([crane::rc]) is in effect for a
-    unit of the configuration given, swapping
-    [std::shared_ptr]/[std::make_shared] for [crane::rc]/[crane::make_rc].
-    This is the resolved answer, not the raw [Set Crane NonAtomicRc]
-    request: the request is a promise that the extracted program is
-    single-threaded, and it is withheld from a unit that runs on several
-    threads. *)
-val non_atomic_rc_for : unit_config -> bool
+(** The configuration of code that runs on one thread, as a declaration
+    extracted outside every unit, under the requests in effect now. *)
+val single_threaded_config : unit -> unit_config
 
-(** Whether the runtime's block heap is one global ([Set Crane
-    SingleThreaded]) in a unit of the configuration given: the request, a
-    promise that Crane values are used from one thread at a time, withheld
-    from a unit that runs on several threads like {!non_atomic_rc_for}. *)
-val single_threaded_for : unit_config -> bool
-
-(** Whether [CRANE_COUNT_RC=1] is set and the unit of the configuration
-    given keeps [std::shared_ptr]: spell every shared pointer
-    [crane::counting_ptr] (count_rc.h) so the run reports its
-    reference-count traffic.  Measurement-only; never true in ordinary
-    extraction. *)
-val count_rc_for : unit_config -> bool
-
-(** Warn, once per unit, if [Set Crane NonAtomicRc] was requested but withheld
-    because the unit, configured as given, is concurrent.  Call before any
+(** Warn about each request the configuration withheld
+    ({!unit_config.withheld}).  Call before any
     code generation. *)
 val check_non_atomic_rc_request : unit_config -> unit
 

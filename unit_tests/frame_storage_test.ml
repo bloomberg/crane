@@ -145,7 +145,7 @@ let () =
     (p.entered = [(4, Storage.Frame)] && p.own = [Storage.Frame]);
 
   (* A local fixpoint's plan: what translation recorded of each function. *)
-  let u = Unit_plan.Context.detached in
+  let u = Unit_plan.Context.detached () in
   let local_holdable = Control_to_cpp.Frame_storage.local_holdable u in
   let o = Core.Occurrence.fresh () in
   let member = Loop.Member (o, 0) in

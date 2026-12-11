@@ -3382,39 +3382,58 @@ let concurrency_headers =
 let runs_on_threads refs =
   StringSet.exists (fun h -> List.mem h concurrency_headers) (imports_of refs)
 
-type unit_config = {concurrent : bool}
-
-let unit_config ~names = {concurrent = runs_on_threads names}
-
-let check_concurrency_decided config =
-  if Probe.checking () && runs_on_threads (written_customs ()) && not config.concurrent then
-    Probe.violation "written customs"
-      (str "the files write a custom that runs on several threads, but the customs the program names were "
-       ++ str "found to need none, which is what a NonAtomicRc or SingleThreaded request is withheld by")
-
 (* [Crane NonAtomicRc] is a promise about the extracted program: that it is
    single-threaded, so a refcount needs no atomics. A unit that reaches a
    custom extraction spelled in terms of threads or of transactional memory
    breaks that promise, and a non-atomic refcount shared between threads
    corrupts the heap. The promise is therefore not taken on trust: it holds
    only where the customs this unit's program names say it runs on one
-   thread ({!concurrency_headers}). *)
-let non_atomic_rc_for config = non_atomic_rc_requested () && not config.concurrent
+   thread ({!concurrency_headers}).  [Crane SingleThreaded] is the same
+   kind of promise and withheld the same way.  A request withheld is
+   recorded, so the unit warns about it once ({!check_non_atomic_rc_request}). *)
+type withheld_request = Withheld_non_atomic_rc | Withheld_single_threaded
 
-let single_threaded_for config = single_threaded_requested () && not config.concurrent
+type unit_config = {
+  concurrent : bool;
+  non_atomic_rc : bool;
+  single_threaded : bool;
+  count_rc : bool;
+  withheld : withheld_request list;
+}
 
-(* [CRANE_COUNT_RC=1] swaps the shared pointer for the counting one in
+(* The one place a request meets the unit's concurrency: every reader of
+   the policy reads the answer stored here.
+
+   [CRANE_COUNT_RC=1] swaps the shared pointer for the counting one in
    count_rc.h, so a run reports its reference-count traffic.  It is an
    environment variable rather than a vernacular flag because it is a property
    of the measurement, not of the program: the same sources are extracted twice
-   and the two builds compared.
+   and the two builds compared.  It measures the [std::shared_ptr] path only.
+   A unit that asked for [Crane NonAtomicRc] keeps [crane::rc]: that flavour
+   has its own count-aware codegen (the in-place reuse helpers name
+   [crane::rc] outright), and substituting a different pointer under it would
+   not compile. *)
+let config_of ~concurrent =
+  let requested_rc = non_atomic_rc_requested () and requested_heap = single_threaded_requested () in
+  let non_atomic_rc = requested_rc && not concurrent in
+  { concurrent;
+    non_atomic_rc;
+    single_threaded = requested_heap && not concurrent;
+    count_rc = Sys.getenv_opt "CRANE_COUNT_RC" = Some "1" && not non_atomic_rc;
+    withheld =
+      (if concurrent then
+         (if requested_rc then [Withheld_non_atomic_rc] else [])
+         @ if requested_heap then [Withheld_single_threaded] else []
+       else []) }
 
-   It measures the [std::shared_ptr] path only.  A unit that asked for
-   [Crane NonAtomicRc] keeps [crane::rc]: that flavour has its own
-   count-aware codegen (the in-place reuse helpers name [crane::rc]
-   outright), and substituting a different pointer under it would not
-   compile. *)
-let count_rc_for config = Sys.getenv_opt "CRANE_COUNT_RC" = Some "1" && not (non_atomic_rc_for config)
+let unit_config ~names = config_of ~concurrent:(runs_on_threads names)
+let single_threaded_config () = config_of ~concurrent:false
+
+let check_concurrency_decided config =
+  if Probe.checking () && runs_on_threads (written_customs ()) && not config.concurrent then
+    Probe.violation "written customs"
+      (str "the files write a custom that runs on several threads, but the customs the program names were "
+       ++ str "found to need none, which is what a NonAtomicRc or SingleThreaded request is withheld by")
 
 (* [CRANE_STAMP=1] prints, as a comment at the top of every generated file, a
    digest of the plugin binary that produced it.  Like [CRANE_COUNT_RC] it is
@@ -3477,10 +3496,11 @@ let warn_single_threaded_concurrent =
          heap per thread." )
 
 let check_non_atomic_rc_request config =
-  if non_atomic_rc_requested () && config.concurrent then
-    warn_non_atomic_rc_concurrent ();
-  if single_threaded_requested () && config.concurrent then
-    warn_single_threaded_concurrent ()
+  List.iter
+    (function
+      | Withheld_non_atomic_rc -> warn_non_atomic_rc_concurrent ()
+      | Withheld_single_threaded -> warn_single_threaded_concurrent ())
+    config.withheld
 
 let extract_callback optstr x =
   if lang () != Cpp then
