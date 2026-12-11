@@ -682,7 +682,7 @@ Module SllOptimizationSoundFn (Import D : Defs.T).
   Proof.
     intros gr hw rm cm cr pre vs x suf frs ts ca hk hc rhs rhs' ca' ? hn hp hc' hw' hg hl hs; subst.
     apply ll_predict_cases in hl; destruct hl as [sps [hss hl]].
-    apply sll_predict_cases in hs; destruct hs as [sps' [hss' hs]].
+    apply sll_predict_cases in hs; destruct hs as [sps' [hss' [ca'' hs]]].
     eapply sll_predict'_ll_predict'_succ_eq; eauto.
     - eapply ll_start_state_preserves_stacks_wf_invar; eauto.
     - eapply ll_start_state_all_stacks_stable; eauto.
@@ -733,7 +733,7 @@ Module SllOptimizationSoundFn (Import D : Defs.T).
       -> ll_predict gr hw rm pre vs x suf frs ts hk <> pred_ambig ys'.
   Proof.
     intros gr hw rm cm fr pre vs x suf frs ts ca hk hc ys ca' ys' ? hp hc' hw' hs hl; subst.
-    apply sll_predict_cases in hs; destruct hs as [sps' [hss' hs]].
+    apply sll_predict_cases in hs; destruct hs as [sps' [hss' [ca'' hs]]].
     apply ll_predict_cases in hl; destruct hl as [sps [hss hl]].
     eapply sll_predict'_succ__ll_predict'_neq_ambig; eauto.
     - eapply ll_start_state_preserves_stacks_wf_invar; eauto.
