@@ -344,6 +344,14 @@ let rec scope cx ~group ~depth ?expected e =
           (* A partner's copy the machine enters stands for the partner: its
              calls are the group's. *)
           {group with locals = (depth + 1, [|{type_ = ty; arity = Base.Core_util.nb_lams fn}|]) :: group.locals}
+        | Core.Expr.Fixpoint ({members = [|{body = fn; _}|]; _} as g)
+          when fix_reaches_call cx group ~depth (Core.Recursion.Group.functions g) (Core.Recursion.Group.bodies g) ->
+          (* A local fixpoint calling back into the group is adopted by the
+             group's machine as a second entry ({!Recursion.adoptable}): a
+             call to it in the let's body is a turn of that machine, bound
+             like a call to the group, or it would run inside an expression
+             no frame resumes. *)
+          {group with locals = (depth + 1, [|{type_ = ty; arity = Base.Core_util.nb_lams fn}|]) :: group.locals}
         | _ -> group
       in
       Core.Expr.Let {binder = id;
