@@ -82,15 +82,15 @@ Module ParserCompleteFn (Import D : Defs.T).
 
   (** If the stack accepts the current suffix, [step] cannot produce a [step_reject]; acceptance rules out every rejection case. *)
   Lemma sas__step_neq_reject :
-    forall gr hw rm cm sk ts vi un ca hc hk s,
+    forall gr hw rm cm sk ts vi un ca hc hk tr s,
       no_left_recursion gr
       -> rhs_map_correct rm gr
       -> closure_map_correct gr cm
       -> stack_wf gr sk
       -> stack_accepts_suffix gr sk ts
-      -> step gr hw rm cm sk ts vi un ca hc hk <> step_reject s.
+      -> step gr hw rm cm sk ts vi un ca hc hk <> step_reject tr s.
   Proof.
-    intros gr hw rm cm sk ts vi un ca hc hk s
+    intros gr hw rm cm sk ts vi un ca hc hk tr s
            hn hr hm hw' hsas hs.
     unfold step in hs; dmeqs h; tc; inv hs; sis.
     - destruct hsas as (wpre & wsuf & vs_suf & heq & hd & heq'); subst; sis; rew_anr; subst.
@@ -123,6 +123,7 @@ Module ParserCompleteFn (Import D : Defs.T).
       apply hrc in hm'.
       destruct hm' as (yss & hm' & hi).
       apply NMF.find_mapsto_iff in hm'; tc.
+    - eapply sas_adaptive_predict_neq_reject; eauto.
     - eapply sas_adaptive_predict_neq_reject; eauto.
   Qed.
 
@@ -159,7 +160,7 @@ Module ParserCompleteFn (Import D : Defs.T).
     intros sk ts vi un ca hc hk hb a s ? hn hcm hw' hg hm; subst. 
     apply multistep_cases in hm.
     destruct hm as [hs | (sk' & ts' & vi' & un' & ca' & hc' & hk' & hb' & a'' & hs & hm)]. 
-    - destruct hs as (r & hs & _); eapply sas__step_neq_reject; eauto.
+    - destruct hs as (tr & r & hs & _); eapply sas__step_neq_reject; eauto.
     - eapply IH with (y := parser_meas rm sk' ts' vi'); eauto. 
       + eapply step_parser_meas_lt; eauto. 
       + eapply step_preserves_stack_wf_invar; eauto.  

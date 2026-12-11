@@ -38,8 +38,10 @@ Module ParserFn (Import D : Defs.T).
   (** The start symbol is fully derived, but input remains. *)
   | expected_end_of_input : reject_reason
   (** Prediction found no right-hand side of [x] consistent with the remaining
-      input. *)
-  | no_viable_alternative : nonterminal -> reject_reason
+      input. The rejection is reported where the furthest derivation prefix
+      from the parser stack died ([ll_diagnose]), and the list holds the
+      terminals that the derivations alive just before could consume there. *)
+  | no_viable_alternative : nonterminal -> list terminal -> reject_reason
   (** The semantic predicate of the reduction to [x] rejected its arguments. *)
   | predicate_failed      : nonterminal -> reject_reason
   (** [x] is not a left-hand side of the grammar. *)
@@ -64,7 +66,10 @@ Module ParserFn (Import D : Defs.T).
     match r with
     | expected_terminal a     => "expected terminal " ++ showT a
     | expected_end_of_input   => "expected end of input"
-    | no_viable_alternative x => "no viable alternative for " ++ showNT x
+    | no_viable_alternative x [] => "no viable alternative for " ++ showNT x
+    | no_viable_alternative x (a :: es) =>
+      "no viable alternative for " ++ showNT x ++ ", expected one of " ++
+      fold_left (fun acc b => acc ++ " " ++ showT b) es (showT a)
     | predicate_failed x      => "predicate failed for " ++ showNT x
     | undefined_nonterminal x => showNT x ++ " is not a left-hand side in the grammar"
     end.
@@ -91,7 +96,9 @@ Module ParserFn (Import D : Defs.T).
   (** The outcome of a single parsing step: acceptance, rejection, continuation with a new state, or an error. *)
   Inductive step_result : Type :=
   | step_accept : forall (x : nonterminal), nt_semty x -> step_result
-  | step_reject : reject_reason -> step_result
+  (** [step_reject ts' r]: rejection for reason [r], [ts'] the input left
+      where the parser stopped, a suffix of the step's input. *)
+  | step_reject : list token -> reject_reason -> step_result
   | step_k      : parser_stack -> list token -> NtSet.t -> bool -> cache -> step_result
   | step_error  : parse_error -> step_result.
 
@@ -135,7 +142,7 @@ Module ParserFn (Import D : Defs.T).
                 | [NT x], (v, tt) => step_accept x v
                 | _, _ => step_error invalid_state
                 end
-              | t :: _ => step_reject expected_end_of_input
+              | t :: _ => step_reject ts expected_end_of_input
               end
             (* nonempty stack --> return to caller frame *)
             | Fr pre_cr vs_cr (NT x :: suf_cr) :: frs' =>
@@ -148,7 +155,7 @@ Module ParserFn (Import D : Defs.T).
                   let sk' := (Fr (NT x :: pre_cr) (f vs', vs_cr) suf_cr, frs')
                   in  step_k sk' ts (NtSet.remove x vi) un ca
                 else
-                  step_reject (predicate_failed x)
+                  step_reject ts (predicate_failed x)
               (* impossible case *)
               | None =>
                 step_error invalid_state
@@ -159,13 +166,13 @@ Module ParserFn (Import D : Defs.T).
         | T a :: suf' =>
           fun _ => 
             match ts with
-            | []             => step_reject (expected_terminal a)
+            | []             => step_reject ts (expected_terminal a)
             | @existT _ _ a' v :: ts' =>
               if t_eq_dec a' a then
                 let sk' := (Fr (T a' :: pre) (v, vs) suf', frs)
                 in  step_k sk' ts' NtSet.empty un ca
               else
-                step_reject (expected_terminal a)
+                step_reject ts (expected_terminal a)
             end
         (* nonterminal case --> push a frame onto the stack *)
         | NT x :: suf' =>
@@ -174,7 +181,7 @@ Module ParserFn (Import D : Defs.T).
               (* Unreachable for a left-recursive grammar *)
               match NM.find x rm with
               | Some _ => step_error (left_recursion x) 
-              | None   => step_reject (undefined_nonterminal x)
+              | None   => step_reject ts (undefined_nonterminal x)
               end
             else
               match adaptive_predict gr hw rm cm pre vs x suf' frs ts ca hc
@@ -187,7 +194,11 @@ Module ParserFn (Import D : Defs.T).
                 let sk' := (Fr [] tt rhs, Fr pre vs (NT x :: suf') :: frs) in
                 step_k sk' ts (NtSet.add x vi) false ca'
               | (pred_reject, _)  =>
-                step_reject (no_viable_alternative x)
+                match ll_diagnose gr hw rm pre vs x suf' frs ts
+                                  (lhss_invar_eqs _ _ _ _ _ _ _ _ hk hsk hsuf) with
+                | inr (ts', es) => step_reject ts' (no_viable_alternative x es)
+                | inl _         => step_reject ts (no_viable_alternative x [])
+                end
               | (pred_error e, _) =>
                 step_error (prediction_err e) 
               end
@@ -402,7 +413,7 @@ Module ParserFn (Import D : Defs.T).
       fun hs  =>
         let v := cast_nt_semty x' x (step_accept_result_eq_start _ _ _ _ _ _ _ _ _ _ _ _ _ _ hb hs) v'
         in  if un then unique x v else ambig x v
-    | step_reject r              => fun _  => result_reject _ (reject_at n ts r)
+    | step_reject ts' r          => fun _  => result_reject _ (reject_at n ts' r)
     | step_error e               => fun _  => result_error  _ e
     | step_k sk' ts' vi' un' ca' =>
       fun hs => multistep gr hw rm hr cm n x sk' ts' vi' un' ca'
@@ -421,7 +432,7 @@ Module ParserFn (Import D : Defs.T).
         fun hs =>
           let v := cast_nt_semty x' x (step_accept_result_eq_start _ _ _ _ _ _ _ _ _ _ _ _ _ _ hb hs) v'
           in  if un then unique x v else ambig x v
-      | step_reject r                  => fun _  => result_reject _ (reject_at n ts r)
+      | step_reject ts' r              => fun _  => result_reject _ (reject_at n ts' r)
       | step_error e                   => fun _  => result_error  _ e
       | step_k sk' ts' vi' un' ca' =>
         fun hs => multistep gr hw rm hr cm n x sk' ts' vi' un' ca'
@@ -461,7 +472,7 @@ Module ParserFn (Import D : Defs.T).
         fun hs =>
           let v := cast_nt_semty x' x (step_accept_result_eq_start _ _ _ _ _ _ _ _ _ _ _ _ _ _ hb hs) v'
           in  if un then unique x v else ambig x v
-      | step_reject r                  => fun _ => result_reject _ (reject_at n ts r)
+      | step_reject ts' r              => fun _ => result_reject _ (reject_at n ts' r)
       | step_error s                   => fun _ => result_error _ s
       | step_k sk' ts' vi' un' ca' =>
         fun hs => multistep gr hw rm hr cm n x sk' ts' vi' un' ca'
@@ -479,7 +490,7 @@ Module ParserFn (Import D : Defs.T).
                        \/ (exists sk' ts' vi' un' ca' hc' hk' hb' ha',
                               sr = step_k sk' ts' vi' un' ca'
                               /\ multistep gr hw rm hr cm n x sk' ts' vi' un' ca' hc' hk' hb' ha' = ambig x f)
-         | result_reject _ s => (exists r, sr = step_reject r /\ s = reject_at n ts r)
+         | result_reject _ s => (exists ts' r, sr = step_reject ts' r /\ s = reject_at n ts' r)
                        \/ (exists sk' ts' vi' un' ca' hc' hk' hb' ha',
                               sr = step_k sk' ts' vi' un' ca'
                               /\ multistep gr hw rm hr cm n x sk' ts' vi' un' ca' hc' hk' hb' ha' = result_reject _ s)
@@ -531,8 +542,8 @@ Module ParserFn (Import D : Defs.T).
                          \/ (exists sk' ts' vi' un' ca' hc' hk' hb' ha',
                                 step gr hw rm cm sk ts vi un ca hc hk = step_k sk' ts' vi' un' ca'
                                 /\ multistep gr hw rm hr cm n x sk' ts' vi' un' ca' hc' hk' hb' ha' = ambig x f)
-         | result_reject _ s => (exists r, step gr hw rm cm sk ts vi un ca hc hk = step_reject r
-                                         /\ s = reject_at n ts r)
+         | result_reject _ s => (exists ts' r, step gr hw rm cm sk ts vi un ca hc hk = step_reject ts' r
+                                            /\ s = reject_at n ts' r)
                          \/ (exists sk' ts' vi' un' ca' hc' hk' hb' ha',
                                 step gr hw rm cm sk ts vi un ca hc hk = step_k sk' ts' vi' un' ca'
                               /\ multistep gr hw rm hr cm n x sk' ts' vi' un' ca' hc' hk' hb' ha' = result_reject x s)
@@ -599,6 +610,17 @@ Module ParserFn (Import D : Defs.T).
     unfold step in hs; dmeqs h; tc; inv hs; eauto.
   Qed.
 
+  (** The input a [step_reject] reports is a suffix of the step's input. *)
+  Lemma step_reject_suffix :
+    forall gr hw rm cm sk ts vi un ca hc hk ts' r,
+      step gr hw rm cm sk ts vi un ca hc hk = step_reject ts' r
+      -> exists pre, ts = (pre ++ ts')%list.
+  Proof.
+    intros gr hw rm cm sk ts vi un ca hc hk ts' r hs.
+    unfold step in hs; dmeqs h; tc; inv hs; try solve [exists []; auto].
+    eapply ll_diagnose_suffix; eauto.
+  Qed.
+
   (** If [multistep] rejects, started on the suffix [ts] of an input [w] of [n] tokens, the rejection splits [w] at its position: the found token is the first token after the split. *)
   Lemma multistep_reject_position :
     forall (gr  : grammar)
@@ -634,9 +656,11 @@ Module ParserFn (Import D : Defs.T).
     induction a as [tri hlt IH].
     intros sk ts vi un ca hc hk hb a' w pre r ? hw' hn hm; subst.
     apply multistep_cases in hm.
-    destruct hm as [(r' & _ & heq) | (sk' & ts' & vi' & un' & ca' & hc' & hk' & hb' & a'' & hs & hm)].
-    - subst; exists pre, ts; unfold reject_at; simpl; split; auto.
-      rewrite List.length_app; split; auto.
+    destruct hm as [(ts' & r' & hs & heq) | (sk' & ts' & vi' & un' & ca' & hc' & hk' & hb' & a'' & hs & hm)].
+    - apply step_reject_suffix in hs; destruct hs as (mid & hmid); subst.
+      exists (pre ++ mid)%list, ts'; unfold reject_at; simpl.
+      rewrite List.app_assoc; split; auto.
+      rewrite (List.length_app (pre ++ mid) ts'); split; auto.
       apply Nat.add_sub.
     - pose proof hs as hs'.
       apply step_k_input_suffix in hs'.
