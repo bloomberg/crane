@@ -2633,7 +2633,9 @@ let pp_forward_declaration ctx env : Cpp_ast.defined -> _ = function
       ++ str "struct " ++ name ++ str ";"
   | Defined_enum r -> str "enum class " ++ enum_definition_name ctx r ++ str ";"
 
-let start_file_scope_census () = file_scope_types_written := Core.Ref.Can.Set.empty
+let start_file_scope_census ?(written = Core.Ref.Can.Set.empty) () = file_scope_types_written := written
+
+let file_scope_census () = !file_scope_types_written
 
 (** Under [CRANE_CHECK_IR], the types the file [file] introduced at file
     scope must be the ones planned for it. *)

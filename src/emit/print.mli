@@ -221,8 +221,12 @@ val start_ctor_alias_census : unit -> unit
 val take_ctor_aliases_spelled : unit -> ctor_alias list
 
 (** Under [CRANE_CHECK_IR], start recording the type names the file about
-    to be written introduces at file scope. *)
-val start_file_scope_census : unit -> unit
+    to be written introduces at file scope, from [written], those it was
+    already seen to introduce while it was scheduled. *)
+val start_file_scope_census : ?written:Core.Ref.Can.Set.t -> unit -> unit
+
+(** The type names recorded since the census started. *)
+val file_scope_census : unit -> Core.Ref.Can.Set.t
 
 (** Under [CRANE_CHECK_IR], check those against the ones planned
     ({!Unit_plan.Cpp_state.file_scope_types_of}). *)

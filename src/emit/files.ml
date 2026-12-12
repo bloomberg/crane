@@ -3430,6 +3430,10 @@ type prepared_file = {
   unit_context : Unit_plan.Context.t;
   spelling_plans : Unit_plan.Cpp_state.plans;
   uses : Cpp_passes.Unit_program.uses;
+  file_scope_written : Core.Ref.Can.Set.t;
+      (** The file-scope types scheduling already wrote: a wrapper struct
+          absorbing a wrapper module is built while the file is scheduled
+          ({!Leaf_plan.write_absorbing}), not while it is printed. *)
 }
 
 (** Assemble, schedule, and resolve a translation unit for one file. *)
@@ -3839,17 +3843,19 @@ let schedule_file cx u program ~is_header f s =
   (file, scheduled, forwarded_structs, top.plans)
 
 let prepare_file cx u program ~is_header f s =
+  Print.start_file_scope_census ();
   let (file, scheduled, forwarded_structs, spelling_plans), uses =
     Cpp_passes.Unit_program.observe_uses (fun () -> schedule_file cx u program ~is_header f s)
   in
-  {file; scheduled; forwarded_structs; unit_context = u; spelling_plans; uses}
+  let file_scope_written = Print.file_scope_census () in
+  {file; scheduled; forwarded_structs; unit_context = u; spelling_plans; uses; file_scope_written}
 
 let file_uses prepared = prepared.uses
 
 let print_file prepared =
   Base.State.bind Leaf_plan.forwarded_structs prepared.forwarded_structs @@ fun () ->
   Print.start_ctor_alias_census ();
-  Print.start_file_scope_census ();
+  Print.start_file_scope_census ~written:prepared.file_scope_written ();
   let write =
     Entities.write_prepared prepared.unit_context prepared.spelling_plans ~file:prepared.file
   in
