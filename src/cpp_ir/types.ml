@@ -294,10 +294,11 @@ let deduce : type p. unknown:(int -> bool) -> p Type.t -> p Type.t -> (int * p T
  fun ~unknown pattern actual ->
   let found = ref [] in
   let rec go (p : p Type.t) (a : p Type.t) =
-    let strip : p Type.t -> p Type.t = function Const t | Reference (_, t) -> t | t -> t in
+    (* Every reference and qualifier at the top, as C++ deduces a variable
+       from an argument: [const T &] read at [T] is [T]. *)
+    let rec strip : p Type.t -> p Type.t = function Const t | Reference (_, t) -> strip t | t -> t in
     match (strip p, strip a) with
     | Variable (Index (i, _)), a when unknown i -> if not (List.mem_assoc i !found) then found := !found @ [(i, a)]
-    | (Const _ | Reference _), _ | _, (Const _ | Reference _) -> go (strip (strip p)) (strip (strip a))
     | In_namespace (_, p), a | p, In_namespace (_, a) -> go p a
     | Entity_application (r, ps, _), Entity_application (r', xs, _) when Names.GlobRef.CanOrd.equal r r' -> all ps xs
     | Named (n, ps), Named (n', xs) when Names.Id.equal n n' -> all ps xs
@@ -305,10 +306,13 @@ let deduce : type p. unknown:(int -> bool) -> p Type.t -> p Type.t -> (int * p T
     | Variant (k, ps), Variant (k', xs) when k = k' -> all ps xs
     | (Shared_pointer p, Shared_pointer a | Pointer p, Pointer a) -> go p a
     | Apply (h, ps), Apply (h', xs) -> go h h'; all ps xs
-    | (Function _ as p), (Function _ as a) -> (
-      match (spell_arrows Through_tvar p, spell_arrows Through_tvar a) with
-      | Function ([d], c), Function ([d'], c') -> go d d'; go c c'
-      | _ -> () )
+    | Function (d :: ds, c), Function (d' :: ds', c') ->
+      (* One arrow at a time, so a chain matches grouped either way; a
+         variable is bound to the function type the argument has, grouped
+         as it is. *)
+      let rest ds c : p Type.t = if ds = [] then c else Function (ds, c) in
+      go d d';
+      go (rest ds c) (rest ds' c')
     | _ -> ()
   and all ps xs = if List.compare_lengths ps xs = 0 then List.iter2 go ps xs in
   go pattern actual;
