@@ -40,3 +40,13 @@
    (run sh %{project_root}/scripts/digest-definition.sh loopify_census
     "the Loopify census log (CRANE_LOOPIFY_CENSUS)"
     --value "%{env:CRANE_LOOPIFY_CENSUS=}"))))
+
+; The C++ runtime headers the generated code and Crane Bake include, installed
+; beside the theory (user-contrib/Crane/cpp, cpp_bde), where
+; Toolchain.crane_runtime_include finds them.
+(install
+ (package rocq-crane)
+ (section lib_root)
+ (source_trees
+  (cpp as coq/user-contrib/Crane/cpp)
+  (cpp_bde as coq/user-contrib/Crane/cpp_bde)))

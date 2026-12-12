@@ -122,9 +122,14 @@ let sysroot_args =
     them. This takes the project root, drops a
     trailing [_build/default] build-context segment so a dune build maps back to
     the source tree, and appends [theories/cpp]. Recovers the
-    root from the physical location of the loaded [Crane] theory. *)
+    root from the physical location of the loaded [Crane] theory. An
+    installed theory has the headers beside it ([user-contrib/Crane/cpp],
+    theories/dune); [CRANE_RUNTIME_INCLUDE] overrides both. *)
 let crane_runtime_include () =
   let crane_dp = Names.DirPath.make [Names.Id.of_string "Crane"] in
+  match Sys.getenv_opt "CRANE_RUNTIME_INCLUDE" with
+  | Some dir when not (String.equal dir "") -> Some dir
+  | _ -> (
   match Loadpath.find_with_logical_path crane_dp with
   | [] -> None
   | lp :: _ ->
@@ -140,7 +145,10 @@ let crane_runtime_include () =
       else
         project_root
     in
-    Some (Filename.concat (Filename.concat project_root "theories") "cpp")
+    let source = Filename.concat (Filename.concat project_root "theories") "cpp" in
+    let installed = Filename.concat (Loadpath.physical lp) "cpp" in
+    if (not (Sys.file_exists source)) && Sys.file_exists installed then Some installed
+    else Some source )
 
 (** Compile or link one C++ source file with [clang++].
 
