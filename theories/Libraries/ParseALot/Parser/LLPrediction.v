@@ -1498,6 +1498,135 @@ Module LLPredictionFn (Import D : Defs.T).
     eapply ll_predict_ambig_in_rhss_for; eauto.
   Qed.
 
+  (* Rejection diagnosis *)
+
+  (** The terminal on top of a subparser's stack, if any. *)
+  Definition sp_next_terminal (sp : subparser) : option terminal :=
+    match sp with
+    | Sp _ (Fr _ _ (T a :: _), _) => Some a
+    | _ => None
+    end.
+
+  (** The terminals the subparsers [sps] can consume next, each once, in order
+      of first appearance. *)
+  Definition expected_terminals (sps : list subparser) : list terminal :=
+    rev (fold_left (fun acc sp =>
+                      match sp_next_terminal sp with
+                      | Some a => if existsb (fun b => if t_eq_dec a b then true else false) acc
+                                  then acc else a :: acc
+                      | None => acc
+                      end) sps []).
+
+  (** Runs the LL subparsers [sps] over [ts], without stopping when their
+      predictions agree, until they all die or the input ends. The result is
+      the input left where the last subparser died, and the terminals the
+      subparsers alive just before could consume there. *)
+  Fixpoint ll_diagnose'
+           (g   : grammar)
+           (hw  : grammar_wf g)
+           (rm  : rhs_map)
+           (sps : list subparser)
+           (ts  : list token)
+           (hk  : all_sp_pushes_from_keyset rm sps) :
+    sum prediction_error (list token * list terminal) :=
+    match ts with
+    | []       => inr ([], expected_terminals sps)
+    | t :: ts' =>
+      match ll_target g hw rm t sps hk as r return ll_target g hw rm t sps hk = r -> _ with
+      | inl e        => fun _ => inl e
+      | inr []       => fun _ => inr (ts, expected_terminals sps)
+      | inr (sp :: sps'') =>
+        fun ht => ll_diagnose' g hw rm (sp :: sps'') ts' (ll_target_preserves_pki _ _ _ _ _ _ hk ht)
+      end eq_refl
+    end.
+
+  (** [ll_diagnose'] from the LL start state of [x] in the parser stack. *)
+  Definition ll_diagnose
+             (g   : grammar)
+             (hw  : grammar_wf g)
+             (rm  : rhs_map)
+             (pre : list symbol)
+             (vs  : symbols_semty pre)
+             (x   : nonterminal)
+             (suf : list symbol)
+             (frs : list parser_frame)
+             (ts  : list token)
+             (hk  : stack_pushes_from_keyset rm (Fr pre vs (NT x :: suf), frs)) :
+    sum prediction_error (list token * list terminal) :=
+    match ll_start_state g hw rm pre vs x suf frs hk as s return ll_start_state g hw rm pre vs x suf frs hk = s -> _ with
+    | inl e   => fun _   => inl e
+    | inr sps => fun heq => ll_diagnose' g hw rm sps ts
+                                         (ll_start_state_preserves_pki _ _ _ _ _ _ _ _ _ _ heq)
+    end eq_refl.
+
+  (** Case analysis for one step of [ll_diagnose'] on a token [t]. *)
+  Lemma ll_diagnose'_cons_cases :
+    forall g hw rm t ts sps hk tr res (heq : ll_target g hw rm t sps hk = tr),
+      match tr as r return ll_target g hw rm t sps hk = r -> sum prediction_error (list token * list terminal) with
+      | inl e        => fun _ => inl e
+      | inr []       => fun _ => inr (t :: ts, expected_terminals sps)
+      | inr (sp :: sps'') =>
+        fun ht => ll_diagnose' g hw rm (sp :: sps'') ts (ll_target_preserves_pki _ _ _ _ _ _ hk ht)
+      end heq = res
+      -> match tr with
+         | inl e => res = inl e
+         | inr [] => res = inr (t :: ts, expected_terminals sps)
+         | inr (sp :: sps'') =>
+           exists hk', ll_diagnose' g hw rm (sp :: sps'') ts hk' = res
+         end.
+  Proof.
+    intros g hw rm t ts sps hk tr res heq; destruct tr as [e | [| sp sps'']]; intros h; subst; eauto.
+  Qed.
+
+  (** The input [ll_diagnose'] stops at is a suffix of its input. *)
+  Lemma ll_diagnose'_suffix :
+    forall g hw rm ts sps hk ts' exp,
+      ll_diagnose' g hw rm sps ts hk = inr (ts', exp)
+      -> exists pre, ts = pre ++ ts'.
+  Proof.
+    intros g hw rm ts; induction ts as [| t ts IH]; intros sps hk ts' exp hd; simpl in hd.
+    - inv hd; exists []; auto.
+    - apply ll_diagnose'_cons_cases in hd.
+      destruct (ll_target g hw rm t sps hk) as [e | [| sp sps'']]; tc.
+      + inv hd; exists []; auto.
+      + destruct hd as [hk' hd]; apply IH in hd; destruct hd as [pre heq]; subst.
+        exists (t :: pre); auto.
+  Qed.
+
+  (** Case analysis for [ll_diagnose]: a result comes from [ll_diagnose'] on the start state. *)
+  Lemma ll_diagnose_cases :
+    forall g hw rm pre vs x suf frs ts hk res,
+      ll_diagnose g hw rm pre vs x suf frs ts hk = res
+      -> (exists e, res = inl e)
+         \/ exists sps (heq : ll_start_state g hw rm pre vs x suf frs hk = inr sps),
+             ll_diagnose' g hw rm sps ts (ll_start_state_preserves_pki _ _ _ _ _ _ _ _ _ _ heq) = res.
+  Proof.
+    intros g hw rm pre vs x suf frs ts hk res hd; unfold ll_diagnose in hd.
+    assert (gen : forall cr (heq : ll_start_state g hw rm pre vs x suf frs hk = cr),
+               match cr as s return ll_start_state g hw rm pre vs x suf frs hk = s -> _ with
+               | inl e   => fun _   => inl e
+               | inr sps => fun heq => ll_diagnose' g hw rm sps ts
+                                                    (ll_start_state_preserves_pki _ _ _ _ _ _ _ _ _ _ heq)
+               end heq = res
+               -> (exists e, res = inl e)
+                  \/ exists sps (heq : ll_start_state g hw rm pre vs x suf frs hk = inr sps),
+                      ll_diagnose' g hw rm sps ts (ll_start_state_preserves_pki _ _ _ _ _ _ _ _ _ _ heq) = res).
+    { intros [e | sps] heq h; subst; eauto. }
+    eapply gen; eauto.
+  Qed.
+
+  (** The input [ll_diagnose] stops at is a suffix of its input. *)
+  Lemma ll_diagnose_suffix :
+    forall g hw rm pre vs x suf frs ts hk ts' exp,
+      ll_diagnose g hw rm pre vs x suf frs ts hk = inr (ts', exp)
+      -> exists wpre, ts = wpre ++ ts'.
+  Proof.
+    intros g hw rm pre vs x suf frs ts hk ts' exp hd; unfold ll_diagnose in hd.
+    apply ll_diagnose_cases in hd.
+    destruct hd as [(e & he) | (sps & heq & hd)]; tc.
+    eapply ll_diagnose'_suffix; eauto.
+  Qed.
+
   (* A WELL-FORMEDNESS PREDICATE OVER A SUFFIX STACK *)
 
   (* The stack predicate is defined in terms of the following

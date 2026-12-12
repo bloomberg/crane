@@ -672,6 +672,11 @@ Module SllPredictionFn (Import D : Defs.T).
   Module Cache      := FMapAVL.Make CacheKeyAsUOT.
   Module CacheFacts := FMapFacts.Facts Cache.
 
+  (** Maps keyed by terminal sequences: a row of the decision table. *)
+  Module TL   := ListAsUOT TAsUOT.
+  Module TLM  := FMapAVL.Make TL.
+  Module TLMF := FMapFacts.Facts TLM.
+
   (* Bisecting a hang under global `Set Crane Arena`: the memoization cache
      is a persistent AVL map that grows via path-copying, so its internal
      nodes are heavily aliased across many distinct top-level cache values
@@ -690,12 +695,18 @@ Module SllPredictionFn (Import D : Defs.T).
       nonterminal and a parser reuses them across decisions and inputs. *)
   Record cache : Type :=
     mk_cache { cache_targets : Cache.t (list sll_subparser);
-               cache_starts  : NM.t (sum prediction_error (list sll_subparser)) }.
+               cache_starts  : NM.t (sum prediction_error (list sll_subparser));
+               (** The decision table: for nonterminal [x] and terminals
+                   [a1 .. ak], the right-hand side [sll_predict] picks when
+                   the input starts with [a1 .. ak] followed by at least one
+                   more token ([ll_path_decision]). *)
+               cache_ll1     : NM.t (TLM.t (list symbol)) }.
 
   (** The initial empty cache containing no memoized results. *)
   Definition empty_cache : cache :=
     mk_cache (Cache.empty (list sll_subparser))
-             (NM.empty (sum prediction_error (list sll_subparser))).
+             (NM.empty (sum prediction_error (list sll_subparser)))
+             (NM.empty (TLM.t (list symbol))).
 
   (** Looks up a memoized SLL target. *)
   Definition cache_find (k : cache_key) (ca : cache) : option (list sll_subparser) :=
@@ -703,7 +714,7 @@ Module SllPredictionFn (Import D : Defs.T).
 
   (** Memoizes an SLL target. *)
   Definition cache_add (k : cache_key) (v : list sll_subparser) (ca : cache) : cache :=
-    mk_cache (Cache.add k v (cache_targets ca)) (cache_starts ca).
+    mk_cache (Cache.add k v (cache_targets ca)) (cache_starts ca) (cache_ll1 ca).
 
   (** Creates the initial SLL subparsers for nonterminal x: one per production, each predicting its own rhs. *)
   Definition sll_init_sps (rm : rhs_map) (x : nonterminal) : list sll_subparser :=
@@ -853,24 +864,424 @@ Module SllPredictionFn (Import D : Defs.T).
     eapply sll_closure_preserves_pki; eauto.
   Qed.
 
-  (** The cache invariant: every stored result is a genuine sll_target success for some keyset proof. *)
+  (** [sllc] does not depend on its proof arguments. *)
+  Lemma sllc_proof_irrel' :
+    forall rm cm pair (a : Acc lex_nat_pair pair) vi sp hk hk' a1 a2,
+      pair = sll_meas rm vi sp
+      -> sllc rm cm vi sp hk a1 = sllc rm cm vi sp hk' a2.
+  Proof.
+    intros rm cm pair a; induction a as [pair hlt IH]; intros vi sp hk hk' a1 a2 heq; subst.
+    rewrite (sllc_unfold _ _ _ _ hk a1), (sllc_unfold _ _ _ _ hk' a2).
+    destruct (sim_return cm sp); auto.
+    assert (gen :
+              forall r (hs : sll_cstep rm vi sp = r),
+                match r as r' return sll_cstep rm vi sp = r' -> closure_result sll_subparser with
+                | cstep_done       => fun _  => inr [sp]
+                | cstep_error e    => fun _  => inl e
+                | cstep_k vi' sps' =>
+                  fun hs =>
+                    aggr_closure_results
+                      (dmap sps' (fun sp' hi =>
+                                    sllc rm cm vi' sp'
+                                         (sll_cstep_preserves_pki _ _ _ _ _ _ hk hs hi)
+                                         (acc_after_sll_step _ _ _ _ _ _ hk hs hi a1)))
+                end hs
+                = match r as r' return sll_cstep rm vi sp = r' -> closure_result sll_subparser with
+                  | cstep_done       => fun _  => inr [sp]
+                  | cstep_error e    => fun _  => inl e
+                  | cstep_k vi' sps' =>
+                    fun hs =>
+                      aggr_closure_results
+                        (dmap sps' (fun sp' hi =>
+                                      sllc rm cm vi' sp'
+                                           (sll_cstep_preserves_pki _ _ _ _ _ _ hk' hs hi)
+                                           (acc_after_sll_step _ _ _ _ _ _ hk' hs hi a2)))
+                  end hs).
+    { intros [| vi' sps' | e] hs; auto.
+      f_equal; unfold dmap; apply dmap_sub_ext; intros sp' hi.
+      eapply IH; eauto.
+      eapply sll_cstep_meas_lt; eauto. }
+    apply gen.
+  Qed.
+
+  (** [sll_closure] does not depend on its proof argument. *)
+  Lemma sll_closure_proof_irrel :
+    forall rm cm sps hk hk',
+      sll_closure rm cm sps hk = sll_closure rm cm sps hk'.
+  Proof.
+    intros rm cm sps hk hk'; unfold sll_closure; f_equal.
+    unfold dmap; apply dmap_sub_ext; intros sp hi.
+    eapply sllc_proof_irrel'; eauto.
+    apply lex_nat_pair_wf.
+  Qed.
+
+  (** [sll_target] does not depend on its proof argument. *)
+  Lemma sll_target_proof_irrel :
+    forall rm cm a sps hk hk',
+      sll_target rm cm a sps hk = sll_target rm cm a sps hk'.
+  Proof.
+    intros rm cm a sps hk hk'; unfold sll_target.
+    assert (gen :
+              forall m (hm : sll_move a sps = m),
+                match m as m' return sll_move a sps = m' -> sum prediction_error (list sll_subparser) with
+                | inl e    => fun _ => inl e
+                | inr sps' =>
+                  fun hm =>
+                    match sll_closure rm cm sps' (sll_move_preserves_pki rm a sps sps' hk hm) with
+                    | inl e     => inl e
+                    | inr sps'' => inr sps''
+                    end
+                end hm
+                = match m as m' return sll_move a sps = m' -> sum prediction_error (list sll_subparser) with
+                  | inl e    => fun _ => inl e
+                  | inr sps' =>
+                    fun hm =>
+                      match sll_closure rm cm sps' (sll_move_preserves_pki rm a sps sps' hk' hm) with
+                      | inl e     => inl e
+                      | inr sps'' => inr sps''
+                      end
+                  end hm).
+    { intros [e | sps'] hm; auto.
+      rewrite (sll_closure_proof_irrel _ _ _ _ (sll_move_preserves_pki rm a sps sps' hk' hm)); auto. }
+    apply gen.
+  Qed.
+
+  (* The LL(1) decision table *)
+
+  (** The distinct terminals on top of the subparsers [sps]. *)
+  Definition sll_next_terminals (sps : list sll_subparser) : list terminal :=
+    fold_left (fun acc sp =>
+                 match sp with
+                 | sll_sp _ (sll_fr _ (T a :: _), _) =>
+                   if existsb (fun b => if t_eq_dec a b then true else false) acc
+                   then acc else a :: acc
+                 | _ => acc
+                 end) sps [].
+
+  (** Whether the subparsers [sps] predict two different right-hand sides. *)
+  Definition sll_conflict (sps : list sll_subparser) : bool :=
+    match sps with
+    | []         => false
+    | sp :: sps' => negb (all_predictions_equal_b beq_gamma sll_pred sp sps')
+    end.
+
+  (** The right-hand side every subparser of [sps] predicts after consuming
+      [a], if the SLL target is nonempty and they all agree. *)
+  Definition ll1_decision (rm : rhs_map) (cm : closure_map) (a : terminal)
+             (sps : list sll_subparser) (hk : all_sll_sp_pushes_from_keyset rm sps) :
+    option (list symbol) :=
+    match sll_target rm cm a sps hk with
+    | inr (sp :: sps') =>
+      if all_predictions_equal_b beq_gamma sll_pred sp sps' then Some sp.(sll_pred) else None
+    | _ => None
+    end.
+
+  (** The decision after the terminals [path] from the subparsers [sps]:
+      every intermediate SLL target conflicts, and the last one is decided
+      ([ll1_decision]). *)
+  Fixpoint ll_path_decision (rm : rhs_map) (cm : closure_map) (path : list terminal)
+           (sps : list sll_subparser) (hk : all_sll_sp_pushes_from_keyset rm sps) :
+    option (list symbol) :=
+    match path with
+    | [] => None
+    | a :: path' =>
+      match path' with
+      | [] => ll1_decision rm cm a sps hk
+      | _ :: _ =>
+        match sll_target rm cm a sps hk as r
+              return sll_target rm cm a sps hk = r -> option (list symbol) with
+        | inl _    => fun _ => None
+        | inr sps' =>
+          fun ht =>
+            if sll_conflict sps' then
+              ll_path_decision rm cm path' sps' (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
+            else None
+        end eq_refl
+      end
+    end.
+
+  (** One step of [ll_path_decision] on a path of at least two terminals. *)
+  Lemma ll_path_decision_cons_cons_eq :
+    forall rm cm a b q sps hk,
+      ll_path_decision rm cm (a :: b :: q) sps hk =
+      match sll_target rm cm a sps hk as r
+            return sll_target rm cm a sps hk = r -> option (list symbol) with
+      | inl _    => fun _ => None
+      | inr sps' =>
+        fun ht =>
+          if sll_conflict sps' then
+            ll_path_decision rm cm (b :: q) sps' (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
+          else None
+      end eq_refl.
+  Proof.
+    reflexivity.
+  Qed.
+
+  (** [ll_path_decision] does not depend on its proof argument. *)
+  Lemma ll_path_decision_proof_irrel :
+    forall rm cm path sps hk hk',
+      ll_path_decision rm cm path sps hk = ll_path_decision rm cm path sps hk'.
+  Proof.
+    intros rm cm path; induction path as [| a path IH]; intros sps hk hk'; auto.
+    destruct path as [| b q].
+    - cbn [ll_path_decision]; unfold ll1_decision.
+      rewrite (sll_target_proof_irrel _ _ _ _ hk hk'); auto.
+    - rewrite !ll_path_decision_cons_cons_eq.
+      assert (gen :
+                forall r1 (h1 : sll_target rm cm a sps hk = r1)
+                       r2 (h2 : sll_target rm cm a sps hk' = r2),
+                  r1 = r2
+                  -> match r1 as r return sll_target rm cm a sps hk = r -> option (list symbol) with
+                     | inl _    => fun _ => None
+                     | inr sps' =>
+                       fun ht =>
+                         if sll_conflict sps' then
+                           ll_path_decision rm cm (b :: q) sps' (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
+                         else None
+                     end h1
+                     = match r2 as r return sll_target rm cm a sps hk' = r -> option (list symbol) with
+                       | inl _    => fun _ => None
+                       | inr sps' =>
+                         fun ht =>
+                           if sll_conflict sps' then
+                             ll_path_decision rm cm (b :: q) sps' (sll_target_preserves_pki _ _ _ _ _ _ ht hk')
+                           else None
+                       end h2).
+      { intros r1 h1 r2 h2 he; revert h2; rewrite <- he; intros h2.
+        destruct r1 as [e | s1]; [reflexivity |].
+        destruct (sll_conflict s1); [apply IH | reflexivity]. }
+      apply gen; apply sll_target_proof_irrel.
+  Qed.
+
+  (** Inversion of [ll_path_decision] on a path of at least two terminals. *)
+  Lemma ll_path_decision_cons_cons :
+    forall rm cm a b q sps hk p,
+      ll_path_decision rm cm (a :: b :: q) sps hk = Some p
+      -> exists sps' (ht : sll_target rm cm a sps hk = inr sps'),
+          sll_conflict sps' = true
+          /\ ll_path_decision rm cm (b :: q) sps' (sll_target_preserves_pki _ _ _ _ _ _ ht hk) = Some p.
+  Proof.
+    intros rm cm a b q sps hk p hd; rewrite ll_path_decision_cons_cons_eq in hd.
+    revert hd.
+    assert (gen :
+              forall r (ht : sll_target rm cm a sps hk = r),
+                match r as r' return sll_target rm cm a sps hk = r' -> option (list symbol) with
+                | inl _    => fun _ => None
+                | inr sps' =>
+                  fun ht =>
+                    if sll_conflict sps' then
+                      ll_path_decision rm cm (b :: q) sps' (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
+                    else None
+                end ht = Some p
+                -> exists sps' (ht : sll_target rm cm a sps hk = inr sps'),
+                    sll_conflict sps' = true
+                    /\ ll_path_decision rm cm (b :: q) sps' (sll_target_preserves_pki _ _ _ _ _ _ ht hk) = Some p).
+    { intros [e | sps'] ht hd; tc.
+      destruct (sll_conflict sps') eqn:hc; tc.
+      exists sps', ht; auto. }
+    apply gen.
+  Qed.
+
+  (** How many tokens deep the decision table looks. *)
+  Definition ll_depth : nat := 2.
+
+  (** A conflicting target is explored a token deeper only if it has at
+      most this many subparsers: the table stays cheap to build for
+      nonterminals whose targets reach into many follow contexts. *)
+  Definition ll_expand_limit : nat := 100.
+
+  (** The decided paths from the conflicting subparsers [sps], at most
+      [fuel] terminals long, with their decisions; a deeper path goes
+      through targets of at most [ll_expand_limit] subparsers. *)
+  Fixpoint ll_paths (rm : rhs_map) (cm : closure_map) (fuel : nat)
+           (sps : list sll_subparser) (hk : all_sll_sp_pushes_from_keyset rm sps) :
+    list (list terminal * list symbol) :=
+    match fuel with
+    | 0       => []
+    | S fuel' =>
+      fold_left
+        (fun acc a =>
+           match sll_target rm cm a sps hk as r
+                 return sll_target rm cm a sps hk = r -> list (list terminal * list symbol) with
+           | inr (sp :: sps') =>
+             fun ht =>
+               if all_predictions_equal_b beq_gamma sll_pred sp sps' then
+                 ([a], sll_pred sp) :: acc
+               else if Nat.leb (List.length sps') ll_expand_limit then
+                 map (fun e => (a :: fst e, snd e))
+                     (ll_paths rm cm fuel' (sp :: sps') (sll_target_preserves_pki _ _ _ _ _ _ ht hk))
+                 ++ acc
+               else acc
+           | _ => fun _ => acc
+           end eq_refl)
+        (sll_next_terminals sps) []
+    end.
+
+  (** Every path [ll_paths] lists is nonempty and decides what it says. *)
+  Lemma ll_paths_correct :
+    forall rm cm fuel sps hk e,
+      In e (ll_paths rm cm fuel sps hk)
+      -> fst e <> [] /\ ll_path_decision rm cm (fst e) sps hk = Some (snd e).
+  Proof.
+    intros rm cm fuel; induction fuel as [| fuel IH]; intros sps hk etop hitop; simpl in hitop; [tauto |].
+    assert (hfold :
+              forall l acc,
+                (forall e, In e acc -> fst e <> [] /\ ll_path_decision rm cm (fst e) sps hk = Some (snd e))
+                -> forall e,
+                  In e (fold_left
+                          (fun acc a =>
+                             match sll_target rm cm a sps hk as r
+                                   return sll_target rm cm a sps hk = r -> list (list terminal * list symbol) with
+                             | inr (sp :: sps') =>
+                               fun ht =>
+                                 if all_predictions_equal_b beq_gamma sll_pred sp sps' then
+                                   ([a], sll_pred sp) :: acc
+                                 else if Nat.leb (List.length sps') ll_expand_limit then
+                                   map (fun e => (a :: fst e, snd e))
+                                       (ll_paths rm cm fuel (sp :: sps') (sll_target_preserves_pki _ _ _ _ _ _ ht hk))
+                                   ++ acc
+                                 else acc
+                             | _ => fun _ => acc
+                             end eq_refl) l acc)
+                  -> fst e <> [] /\ ll_path_decision rm cm (fst e) sps hk = Some (snd e)).
+    { intros l; induction l as [| a l IHl]; intros acc hacc e' hi'; simpl in hi'; auto.
+      eapply IHl; [| exact hi'].
+      assert (gen :
+                forall r (ht : sll_target rm cm a sps hk = r),
+                  forall e,
+                    In e (match r as r'
+                                return sll_target rm cm a sps hk = r' -> list (list terminal * list symbol) with
+                          | inr (sp :: sps') =>
+                            fun ht =>
+                              if all_predictions_equal_b beq_gamma sll_pred sp sps' then
+                                ([a], sll_pred sp) :: acc
+                              else if Nat.leb (List.length sps') ll_expand_limit then
+                                map (fun e => (a :: fst e, snd e))
+                                    (ll_paths rm cm fuel (sp :: sps') (sll_target_preserves_pki _ _ _ _ _ _ ht hk))
+                                ++ acc
+                              else acc
+                          | _ => fun _ => acc
+                          end ht)
+                    -> fst e <> [] /\ ll_path_decision rm cm (fst e) sps hk = Some (snd e)).
+      { intros [x | [| sp sps']] ht e0 hi; auto.
+        destruct (all_predictions_equal_b beq_gamma sll_pred sp sps') eqn:hape.
+        - destruct hi as [he | hi]; auto; subst e0; simpl; split; [congruence |].
+          unfold ll1_decision; rewrite ht, hape; auto.
+        - destruct (Nat.leb (List.length sps') ll_expand_limit); auto.
+          apply in_app_or in hi; destruct hi as [hi | hi]; auto.
+          apply in_map_iff in hi; destruct hi as ((path, p) & he & hi); subst e0; cbn [fst snd].
+          apply IH in hi; simpl in hi; destruct hi as [hne hd].
+          split; [congruence |].
+          destruct path as [| b q]; tc.
+          rewrite ll_path_decision_cons_cons_eq.
+          assert (hgen :
+                    forall r (h : sll_target rm cm a sps hk = r),
+                      r = inr (sp :: sps')
+                      -> match r as r' return sll_target rm cm a sps hk = r' -> option (list symbol) with
+                         | inl _    => fun _ => None
+                         | inr sps'' =>
+                           fun ht =>
+                             if sll_conflict sps'' then
+                               ll_path_decision rm cm (b :: q) sps'' (sll_target_preserves_pki _ _ _ _ _ _ ht hk)
+                             else None
+                         end h = Some p).
+          { intros r h hr; revert h; rewrite hr; intros h; cbv beta iota.
+            unfold sll_conflict; cbv beta iota; rewrite hape; cbn [negb]; cbv beta iota.
+            rewrite <- hd; apply ll_path_decision_proof_irrel. }
+          apply hgen; auto. }
+      intros e'' hi''; eapply gen; eauto. }
+    eapply hfold; [| exact hitop]; simpl; tauto.
+  Qed.
+
+  (** The decision table row of [x]: when its start state conflicts, every
+      decided path from it, at most [ll_depth] terminals long. *)
+  Definition ll1_row (rm : rhs_map) (cm : closure_map) (x : nonterminal) : TLM.t (list symbol) :=
+    match sll_start_state rm cm x as s return sll_start_state rm cm x = s -> TLM.t (list symbol) with
+    | inl _   => fun _  => TLM.empty (list symbol)
+    | inr sps =>
+      fun hs =>
+        if sll_conflict sps then
+          fold_left (fun row e => TLM.add (fst e) (snd e) row)
+                    (ll_paths rm cm ll_depth sps (sll_start_state_pki _ _ _ _ hs))
+                    (TLM.empty (list symbol))
+        else TLM.empty (list symbol)
+    end eq_refl.
+
+  (** Every entry of [ll1_row rm cm x] is an [ll_path_decision] from the
+      conflicting start state of [x]. *)
+  Lemma ll1_row_correct :
+    forall rm cm x path p,
+      TLM.find path (ll1_row rm cm x) = Some p
+      -> exists sps (hs : sll_start_state rm cm x = inr sps),
+          sll_conflict sps = true
+          /\ ll_path_decision rm cm path sps (sll_start_state_pki _ _ _ _ hs) = Some p.
+  Proof.
+    intros rm cm x path p; unfold ll1_row.
+    assert (hfold :
+              forall l (row0 : TLM.t (list symbol)),
+                TLM.find path (fold_left (fun row e => TLM.add (fst e) (snd e) row) l row0) = Some p
+                -> TLM.find path row0 = Some p \/ In (path, p) l).
+    { intros l; induction l as [| (path', p') l IH]; intros row0 hf; simpl in hf; auto.
+      apply IH in hf; destruct hf as [hf | hi]; simpl; auto.
+      rewrite TLMF.add_o in hf.
+      destruct (TLM.E.eq_dec path' path) as [he | hn]; auto.
+      assert (path' = path) by exact he; subst; inv hf; auto. }
+    assert (gen :
+              forall s (hs : sll_start_state rm cm x = s),
+                TLM.find path
+                  (match s as s' return sll_start_state rm cm x = s' -> TLM.t (list symbol) with
+                   | inl _   => fun _  => TLM.empty (list symbol)
+                   | inr sps =>
+                     fun hs =>
+                       if sll_conflict sps then
+                         fold_left (fun row e => TLM.add (fst e) (snd e) row)
+                                   (ll_paths rm cm ll_depth sps (sll_start_state_pki _ _ _ _ hs))
+                                   (TLM.empty (list symbol))
+                       else TLM.empty (list symbol)
+                   end hs) = Some p
+                -> exists sps (hs : sll_start_state rm cm x = inr sps),
+                    sll_conflict sps = true
+                    /\ ll_path_decision rm cm path sps (sll_start_state_pki _ _ _ _ hs) = Some p).
+    { intros [e | sps] hs hf.
+      - rewrite TLMF.empty_o in hf; tc.
+      - destruct (sll_conflict sps) eqn:hc; [| rewrite TLMF.empty_o in hf; tc].
+        exists sps, hs; split; auto.
+        apply hfold in hf; destruct hf as [hf | hi].
+        + rewrite TLMF.empty_o in hf; tc.
+        + apply ll_paths_correct in hi; simpl in hi; tauto. }
+    apply gen.
+  Qed.
+
+
+  (** The cache invariant: every stored result is a genuine sll_target
+      success for some keyset proof, every stored start state is the
+      computed one, and every table decision is an [ll_path_decision]
+      from a conflicting start state. *)
   Definition cache_stores_target_results rm cm ca :=
     (forall sps a sps',
         cache_find (a, sps) ca = Some sps'
         -> exists hk, sll_target rm cm a sps hk = inr sps')
     /\ (forall x r,
            NM.find x (cache_starts ca) = Some r
-           -> r = sll_start_state rm cm x).
+           -> r = sll_start_state rm cm x)
+    /\ (forall x row path ys,
+           NM.find x (cache_ll1 ca) = Some row
+           -> TLM.find path row = Some ys
+           -> exists sps (hs : sll_start_state rm cm x = inr sps),
+               sll_conflict sps = true
+               /\ ll_path_decision rm cm path sps (sll_start_state_pki _ _ _ _ hs) = Some ys).
 
   (** The empty cache trivially satisfies the cache invariant. *)
   Lemma empty_cache_invar :
     forall rm cm,
       cache_stores_target_results rm cm empty_cache.
   Proof.
-    intros rm cm; split.
+    intros rm cm; split; [| split].
     - intros sps a sps' hf; unfold cache_find in hf; simpl in hf.
       rewrite CacheFacts.empty_o in hf; tc.
     - intros x r hf; simpl in hf.
+      rewrite NMF.empty_o in hf; tc.
+    - intros x row a ys hf; simpl in hf.
       rewrite NMF.empty_o in hf; tc.
   Qed.
 
@@ -906,20 +1317,55 @@ Module SllPredictionFn (Import D : Defs.T).
     intros x' r' hf'; rewrite NMF.empty_o in hf'; tc.
   Qed.
 
-  (** The cache a parser starts from: no targets, and the start state of every
-      nonterminal of [rm]. *)
+  (** The LL(1) decision rows of every nonterminal with right-hand sides in [rm]. *)
+  Definition mk_ll1_table (rm : rhs_map) (cm : closure_map) : NM.t (TLM.t (list symbol)) :=
+    NM.fold (fun x _ t => NM.add x (ll1_row rm cm x) t)
+            rm (NM.empty (TLM.t (list symbol))).
+
+  (** Every entry of [mk_ll1_table rm cm] is the row it caches. *)
+  Lemma mk_ll1_table_correct :
+    forall rm cm x r,
+      NM.find x (mk_ll1_table rm cm) = Some r
+      -> r = ll1_row rm cm x.
+  Proof.
+    intros rm cm; unfold mk_ll1_table; rewrite NM.fold_1.
+    assert (hinv :
+              forall es st,
+                (forall x r, NM.find x st = Some r -> r = ll1_row rm cm x)
+                -> forall x r,
+                  NM.find x (fold_left
+                               (fun st' (p : nonterminal * list (list symbol)) => NM.add (fst p) (ll1_row rm cm (fst p)) st')
+                               es st) = Some r
+                  -> r = ll1_row rm cm x).
+    { intros es; induction es as [| (y, ys) es IH]; intros st hst x r hf; simpl in *; eauto.
+      eapply IH; [| eauto].
+      intros x' r' hf'.
+      rewrite NMF.add_o in hf'.
+      destruct (NM.E.eq_dec y x') as [he | hn]; eauto.
+      assert (heq : y = x') by exact he; subst.
+      inv hf'; auto. }
+    intros x r hf; eapply hinv; [| exact hf].
+    intros x' r' hf'; rewrite NMF.empty_o in hf'; tc.
+  Qed.
+
+
+  (** The cache a parser starts from: no targets, the start state of every
+      nonterminal of [rm], and its LL(1) decisions. *)
   Definition init_cache (rm : rhs_map) (cm : closure_map) : cache :=
-    mk_cache (Cache.empty (list sll_subparser)) (mk_start_table rm cm).
+    mk_cache (Cache.empty (list sll_subparser)) (mk_start_table rm cm) (mk_ll1_table rm cm).
 
   (** [init_cache] satisfies the cache invariant. *)
   Lemma init_cache_invar :
     forall rm cm,
       cache_stores_target_results rm cm (init_cache rm cm).
   Proof.
-    intros rm cm; split.
+    intros rm cm; split; [| split].
     - intros sps a sps' hf; unfold cache_find in hf; simpl in hf.
       rewrite CacheFacts.empty_o in hf; tc.
     - intros x r hf; eapply mk_start_table_correct; eauto.
+    - intros x row a ys hf hr; simpl in hf.
+      apply mk_ll1_table_correct in hf; subst.
+      apply ll1_row_correct; auto.
   Qed.
   
   (** Adding a fresh sll_target result to the cache preserves the cache invariant. *)
@@ -1169,12 +1615,12 @@ Module SllPredictionFn (Import D : Defs.T).
       cache_stores_target_results rm cm ca
       -> sll_start_state_cached rm cm x ca = sll_start_state rm cm x.
   Proof.
-    intros rm cm x ca [_ hs]; unfold sll_start_state_cached.
+    intros rm cm x ca [_ [hs _]]; unfold sll_start_state_cached.
     destruct (NM.find x (cache_starts ca)) eqn:hf; auto.
   Qed.
 
   (** Top-level SLL prediction for nonterminal x on token stream ts, using the closure map and cache. *)
-  Definition sll_predict (rm : rhs_map)
+  Definition sll_predict_sim (rm : rhs_map)
                         (cm : closure_map)
                         (x  : nonterminal)
                         (ts : list token)
@@ -1229,9 +1675,9 @@ Module SllPredictionFn (Import D : Defs.T).
   Qed.
 
   (** Case analysis on sll_predict: the start state either errors or passes control to sll_predict'. *)
-  Lemma sll_predict_cases :
+  Lemma sll_predict_sim_cases :
     forall rm cm x ts ca hc pr,
-      sll_predict rm cm x ts ca hc = pr
+      sll_predict_sim rm cm x ts ca hc = pr
       -> match pr with
          | (pred_succ ys, ca') =>
            (exists sps (hs : sll_start_state rm cm x = inr sps),
@@ -1251,6 +1697,226 @@ Module SllPredictionFn (Import D : Defs.T).
     intros; eapply sll_predict_cases'; eauto.
   Qed.
 
+  (** The first decided path of [row] that the input [ts] starts with,
+      extending [pre], at most [fuel] more terminals long, followed by at
+      least one more token. *)
+  Fixpoint ll_find (row : TLM.t (list symbol)) (pre : list terminal) (ts : list token)
+           (fuel : nat) : option (list symbol) :=
+    match fuel, ts with
+    | S fuel', @existT _ _ a _ :: ts' =>
+      match ts' with
+      | []     => None
+      | _ :: _ =>
+        match TLM.find (pre ++ [a]) row with
+        | Some ys => Some ys
+        | None    => ll_find row (pre ++ [a]) ts' fuel'
+        end
+      end
+    | _, _ => None
+    end.
+
+  (** Whether the input [ts] starts with the terminals [path] and has at
+      least one more token. *)
+  Fixpoint path_matches (path : list terminal) (ts : list token) : bool :=
+    match path, ts with
+    | [], _ :: _ => true
+    | a :: path', @existT _ _ b _ :: ts' => if t_eq_dec a b then path_matches path' ts' else false
+    | _, _ => false
+    end.
+
+  (** One step of [ll_find]. *)
+  Lemma ll_find_step :
+    forall row pre a v t2 rest fuel,
+      ll_find row pre (@existT _ _ a v :: t2 :: rest) (S fuel) =
+      match TLM.find (pre ++ [a]) row with
+      | Some ys => Some ys
+      | None    => ll_find row (pre ++ [a]) (t2 :: rest) fuel
+      end.
+  Proof.
+    reflexivity.
+  Qed.
+
+  (** [ll_find] finds a path the input matches. *)
+  Lemma ll_find_correct :
+    forall row fuel pre ts ys,
+      ll_find row pre ts fuel = Some ys
+      -> exists path, TLM.find (pre ++ path) row = Some ys /\ path_matches path ts = true.
+  Proof.
+    intros row fuel; induction fuel as [| fuel IH]; intros pre ts ys hf.
+    - destruct ts; simpl in hf; tc.
+    - destruct ts as [| t1 ts']; [simpl in hf; tc |].
+      destruct t1 as [a v].
+      destruct ts' as [| t2 rest]; [simpl in hf; tc |].
+      rewrite ll_find_step in hf.
+      destruct (TLM.find (pre ++ [a]) row) as [ys' |] eqn:hf'.
+      + inv hf; exists [a]; split; auto; simpl.
+        destruct (t_eq_dec a a); [simpl; auto | tc].
+      + apply IH in hf; destruct hf as (path & hf & hm).
+        exists (a :: path); rewrite <- app_assoc in hf; split; auto; simpl.
+        destruct (t_eq_dec a a); [simpl; auto | tc].
+  Qed.
+
+  (** The table decision for [x] on the input [ts]. *)
+  Definition ll1_lookup (x : nonterminal) (ts : list token) (ca : cache) : option (list symbol) :=
+    match NM.find x (cache_ll1 ca) with
+    | Some row => ll_find row [] ts ll_depth
+    | None     => None
+    end.
+
+  (** When the target of a conflicting subparser set on [a] decides
+      [ys], [sll_predict'] on an input of at least two tokens starting
+      with [a] predicts [ys]. *)
+  Lemma sll_predict'_ll1 :
+    forall rm cm sps hk0 a v t2 rest ca hk hc ys,
+      sll_conflict sps = true
+      -> ll1_decision rm cm a sps hk0 = Some ys
+      -> exists ca', sll_predict' rm cm sps (@existT _ _ a v :: t2 :: rest) ca hk hc = (pred_succ ys, ca').
+  Proof.
+    intros rm cm sps hk0 a v t2 rest ca hk hc ys hconf hd.
+    unfold ll1_decision in hd.
+    destruct (sll_target rm cm a sps hk0) as [e | [| sp sps']] eqn:ht; tc.
+    destruct (all_predictions_equal_b beq_gamma sll_pred sp sps') eqn:hape; tc; inv hd.
+    assert (hall : forall ca1 hk1 hc1,
+               sll_predict' rm cm (sp :: sps') (t2 :: rest) ca1 hk1 hc1 = (pred_succ sp.(sll_pred), ca1)).
+    { intros ca1 hk1 hc1; destruct t2 as [a2 v2]; simpl; rewrite hape; auto. }
+    destruct sps as [| sp0 sps0]; [simpl in hconf; tc |].
+    simpl in hconf; apply Bool.negb_true_iff in hconf.
+    destruct (sll_predict' rm cm (sp0 :: sps0) (@existT _ _ a v :: t2 :: rest) ca hk hc) as [r ca'] eqn:hres.
+    exists ca'.
+    remember (t2 :: rest) as ts' eqn:hts in hres.
+    simpl in hres; rewrite hconf in hres.
+    apply sll_predict'_cont_cases in hres.
+    assert (hhit : forall sps'', cache_find (a, sp0 :: sps0) ca = Some sps'' -> sps'' = sp :: sps').
+    { intros sps'' hf; apply (proj1 hc) in hf; destruct hf as [hk1 ht1].
+      rewrite (sll_target_proof_irrel _ _ _ _ hk1 hk0), ht in ht1; inv ht1; auto. }
+    assert (hmiss : forall r', sll_target rm cm a (sp0 :: sps0) hk = r' -> r' = inr (sp :: sps')).
+    { intros r' ht'; rewrite (sll_target_proof_irrel _ _ _ _ hk hk0), ht in ht'; auto. }
+    destruct r as [ys' | ys' | | e].
+    - destruct hres as [(sps'' & hf & hp) | (sps'' & ht' & hp)].
+      + pose proof (hhit _ hf); subst sps''; rewrite hts, hall in hp; inv hp; auto.
+      + pose proof (hmiss _ ht') as he; inv he; rewrite hall in hp; inv hp; auto.
+    - destruct hres as [(sps'' & hf & hp) | (sps'' & ht' & hp)].
+      + pose proof (hhit _ hf); subst sps''; rewrite hts, hall in hp; inv hp.
+      + pose proof (hmiss _ ht') as he; inv he; rewrite hall in hp; inv hp.
+    - destruct hres as [(sps'' & hf & hp) | (sps'' & ht' & hp)].
+      + pose proof (hhit _ hf); subst sps''; rewrite hts, hall in hp; inv hp.
+      + pose proof (hmiss _ ht') as he; inv he; rewrite hall in hp; inv hp.
+    - destruct hres as [(sps'' & hf & hp) | [ht' | (sps'' & ht' & hp)]].
+      + pose proof (hhit _ hf); subst sps''; rewrite hts, hall in hp; inv hp.
+      + apply hmiss in ht'; inv ht'.
+      + pose proof (hmiss _ ht') as he; inv he; rewrite hall in hp; inv hp.
+  Qed.
+
+  (** When the path [path] decides [ys] from a conflicting subparser set,
+      [sll_predict'] on an input matching [path] predicts [ys]. *)
+  Lemma sll_predict'_path :
+    forall rm cm path sps hk0 ts ca hk hc ys,
+      sll_conflict sps = true
+      -> ll_path_decision rm cm path sps hk0 = Some ys
+      -> path_matches path ts = true
+      -> exists ca', sll_predict' rm cm sps ts ca hk hc = (pred_succ ys, ca').
+  Proof.
+    intros rm cm path; induction path as [| a path IH];
+      intros sps hk0 ts ca hk hc ys hconf hd hm; [simpl in hd; tc |].
+    destruct ts as [| [a' v] ts']; [simpl in hm; tc |].
+    cbn [path_matches] in hm.
+    destruct (t_eq_dec a a') as [he | hn]; [| tc].
+    assert (a' = a) by (symmetry; exact he); subst a'.
+    destruct path as [| b q].
+    - destruct ts' as [| t2 rest]; [simpl in hm; tc |].
+      eapply sll_predict'_ll1 with (hk0 := hk0); eauto.
+    - apply ll_path_decision_cons_cons in hd.
+      destruct hd as (sps1 & ht0 & hconf1 & hd1).
+      assert (hrec : forall ca1 hk1 hc1 r1 ca1',
+                 sll_predict' rm cm sps1 ts' ca1 hk1 hc1 = (r1, ca1') -> r1 = pred_succ ys).
+      { intros ca1 hk1 hc1 r1 ca1' h1.
+        destruct (IH sps1 _ ts' ca1 hk1 hc1 ys hconf1 hd1 hm) as [ca2 h2].
+        rewrite h2 in h1; inv h1; auto. }
+      destruct sps as [| sp0 sps0]; [simpl in hconf; tc |].
+      simpl in hconf; apply Bool.negb_true_iff in hconf.
+      assert (hhit : forall s, cache_find (a, sp0 :: sps0) ca = Some s -> s = sps1).
+      { intros s hf; apply (proj1 hc) in hf; destruct hf as [hk1 ht1].
+        rewrite (sll_target_proof_irrel _ _ _ _ hk1 hk0), ht0 in ht1; inv ht1; auto. }
+      assert (hmiss : forall r', sll_target rm cm a (sp0 :: sps0) hk = r' -> r' = inr sps1).
+      { intros r' ht'; rewrite (sll_target_proof_irrel _ _ _ _ hk hk0), ht0 in ht'; auto. }
+      match goal with |- exists _, ?X = _ => destruct X as [r ca'] eqn:hres end.
+      exists ca'.
+      simpl in hres; rewrite hconf in hres.
+      apply sll_predict'_cont_cases in hres.
+      destruct r as [ys' | ys' | | e].
+      + destruct hres as [(sps'' & hf & hp) | (sps'' & ht' & hp)].
+        * pose proof (hhit _ hf); subst sps''; apply hrec in hp; inv hp; auto.
+        * pose proof (hmiss _ ht') as he'; inv he'; apply hrec in hp; inv hp; auto.
+      + destruct hres as [(sps'' & hf & hp) | (sps'' & ht' & hp)].
+        * pose proof (hhit _ hf); subst sps''; apply hrec in hp; inv hp.
+        * pose proof (hmiss _ ht') as he'; inv he'; apply hrec in hp; inv hp.
+      + destruct hres as [(sps'' & hf & hp) | (sps'' & ht' & hp)].
+        * pose proof (hhit _ hf); subst sps''; apply hrec in hp; inv hp.
+        * pose proof (hmiss _ ht') as he'; inv he'; apply hrec in hp; inv hp.
+      + destruct hres as [(sps'' & hf & hp) | [ht' | (sps'' & ht' & hp)]].
+        * pose proof (hhit _ hf); subst sps''; apply hrec in hp; inv hp.
+        * apply hmiss in ht'; inv ht'.
+        * pose proof (hmiss _ ht') as he'; inv he'; apply hrec in hp; inv hp.
+  Qed.
+
+  (** A table decision found in a cache satisfying the invariant is what
+      [sll_predict'] predicts from the start state. *)
+  Lemma ll1_lookup_agrees :
+    forall rm cm x ts ca hc ys,
+      ll1_lookup x ts ca = Some ys
+      -> exists sps (hs : sll_start_state rm cm x = inr sps) ca'',
+          sll_predict' rm cm sps ts ca (sll_start_state_pki _ _ _ _ hs) hc = (pred_succ ys, ca'').
+  Proof.
+    intros rm cm x ts ca hc ys hl; unfold ll1_lookup in hl.
+    destruct (NM.find x (cache_ll1 ca)) as [row |] eqn:hf; tc.
+    apply ll_find_correct in hl; destruct hl as (path & hl & hm); simpl in hl.
+    destruct (proj2 (proj2 hc) x row path ys hf hl) as (sps & hs & hconf & hd).
+    exists sps, hs.
+    eapply sll_predict'_path; eauto.
+  Qed.
+
+  (** SLL prediction for [x] on [ts]: the table decision when the first
+      [ll_depth] tokens decide, otherwise the SLL simulation
+      ([sll_predict_sim]). *)
+  Definition sll_predict (rm : rhs_map)
+                        (cm : closure_map)
+                        (x  : nonterminal)
+                        (ts : list token)
+                        (ca : cache)
+                        (hc : cache_stores_target_results rm cm ca) :
+                        prediction_result * cache :=
+    match ll1_lookup x ts ca with
+    | Some ys => (pred_succ ys, ca)
+    | None    => sll_predict_sim rm cm x ts ca hc
+    end.
+
+  Lemma sll_predict_cases :
+    forall rm cm x ts ca hc pr,
+      sll_predict rm cm x ts ca hc = pr
+      -> match pr with
+         | (pred_succ ys, ca') =>
+           (exists sps (hs : sll_start_state rm cm x = inr sps) ca'',
+               sll_predict' rm cm sps ts ca (sll_start_state_pki _ _ _ _ hs) hc = (pred_succ ys, ca''))
+         | (pred_ambig ys, ca') =>
+           (exists sps (hs : sll_start_state rm cm x = inr sps),
+               sll_predict' rm cm sps ts ca (sll_start_state_pki _ _ _ _ hs) hc = (pred_ambig ys, ca'))
+         | (pred_reject, ca') =>
+           (exists sps (hs : sll_start_state rm cm x = inr sps),
+               sll_predict' rm cm sps ts ca (sll_start_state_pki _ _ _ _ hs) hc = (pred_reject, ca'))
+         | (pred_error e, ca') =>
+           sll_start_state rm cm x = inl e
+           \/ (exists sps (hs : sll_start_state rm cm x = inr sps),
+                  sll_predict' rm cm sps ts ca (sll_start_state_pki _ _ _ _ hs) hc = (pred_error e, ca'))
+         end.
+  Proof.
+    intros rm cm x ts ca hc pr hp; unfold sll_predict in hp.
+    destruct (ll1_lookup x ts ca) as [ys |] eqn:hl.
+    - subst pr; eapply ll1_lookup_agrees; eauto.
+    - apply sll_predict_sim_cases in hp.
+      destruct pr as [[ys | ys | | e] ca']; auto.
+      destruct hp as [sps [hs hp]]; eauto.
+  Qed.
+
   (** A successful sll_predict result is always one of x's right-hand sides in the rhs map. *)
   Lemma sll_predict_succ_in_rhss_for :
     forall rm cm x ts ca hc ys ca',
@@ -1259,7 +1925,7 @@ Module SllPredictionFn (Import D : Defs.T).
   Proof.
     intros rm cm x ts ca hc ys ca' hs.
     apply sll_predict_cases in hs.
-    destruct hs as [sps [hs hp]].
+    destruct hs as [sps [hs [ca'' hp]]].
     eapply sll_predict'_success_result_in_original_subparsers in hp; eauto.
     destruct hp as [sp [hi heq]]; subst.
     eapply sll_start_state_sp_prediction_in_rhss_for; eauto.
@@ -1272,7 +1938,8 @@ Module SllPredictionFn (Import D : Defs.T).
       -> cache_stores_target_results rm cm ca'.
   Proof.
     intros rm cm x ts ca hc ys ca' hs.
-    apply sll_predict_cases in hs.
+    unfold sll_predict in hs; destruct (ll1_lookup x ts ca); [inv hs; auto |].
+    apply sll_predict_sim_cases in hs.
     destruct hs as [sps [hs hp]].
     eapply sll_predict'_succ_preserves_cache_invar; eauto.
   Qed.

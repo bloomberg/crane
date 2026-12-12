@@ -1782,4 +1782,156 @@ Module LLPredictionCompleteFn (Import D : Defs.T).
     - eapply ll_start_state_preserves_esp_invar; eauto. 
   Qed.
   
+  (* Rejection diagnosis: [ll_diagnose] reports the furthest point any
+     derivation prefix from the parser stack reaches *)
+
+  (** Every terminal [expected_terminals sps] lists is on top of a subparser of [sps]. *)
+  Lemma expected_terminals_from_subparsers :
+    forall sps a,
+      In a (expected_terminals sps)
+      -> exists sp, In sp sps /\ sp_next_terminal sp = Some a.
+  Proof.
+    intros sps a hi; unfold expected_terminals in hi; apply in_rev in hi.
+    assert (gen : forall sps acc,
+               In a (fold_left (fun acc sp =>
+                                  match sp_next_terminal sp with
+                                  | Some a => if existsb (fun b => if t_eq_dec a b then true else false) acc
+                                              then acc else a :: acc
+                                  | None => acc
+                                  end) sps acc)
+               -> In a acc \/ exists sp, In sp sps /\ sp_next_terminal sp = Some a).
+    { intros sps'; induction sps' as [| sp sps' IH]; intros acc h; simpl in h; auto.
+      apply IH in h; destruct h as [h | (sp' & hi' & hn)]; eauto 6 using in_cons.
+      destruct (sp_next_terminal sp) as [b |] eqn:hn; auto.
+      destruct (existsb _ acc); auto.
+      destruct h as [heq | h]; subst; eauto 6 using in_eq. }
+    apply gen in hi; destruct hi as [[] | h]; auto.
+  Qed.
+
+  (** No move-closure trace from the original subparsers [orig] consumes more
+      of the input than [ll_diagnose'] reports as consumed. *)
+  Lemma ll_diagnose'_furthest :
+    forall gr hw rm orig wsuf wpre sps hk ts' es,
+      rhs_map_correct rm gr
+      -> subparsers_complete_wrt_originals gr orig wpre sps wsuf
+      -> ll_diagnose' gr hw rm sps wsuf hk = inr (ts', es)
+      -> forall sp sp' w1 w2,
+          In sp orig
+          -> wpre ++ wsuf = w1 ++ w2
+          -> move_closure_multistep gr sp (w1 ++ w2) sp' w2
+          -> length w1 + length ts' <= length (wpre ++ wsuf).
+  Proof.
+    intros gr hw rm orig wsuf; induction wsuf as [| t wsuf' IH];
+      intros wpre sps hk ts' es hr hc hd sp sp' w1 w2 hi heq hm; simpl in hd.
+    - inv hd; rewrite heq, length_app; simpl; lia.
+    - apply ll_diagnose'_cons_cases in hd.
+      destruct (ll_target gr hw rm t sps hk) as [e | [| s l]] eqn:ht; tc.
+      + inv hd.
+        eapply ll_target_preserves_subparsers_complete_invar in ht; eauto.
+        rewrite length_app; simpl.
+        pose proof heq as heq'; apply app_eq_app in heq'.
+        destruct heq' as (m & [(hwpre & hw2) | (hw1 & hts)]).
+        * subst; rewrite length_app; simpl; lia.
+        * destruct m as [| t' m]; subst.
+          -- rewrite app_nil_r; simpl; lia.
+          -- exfalso; inv hts.
+             rewrite <- app_assoc in hm; simpl in hm.
+             replace (wpre ++ t' :: m ++ w2) with ((wpre ++ [t']) ++ m ++ w2) in hm
+               by (rewrite <- app_assoc; auto).
+             apply mcms_backtrack_three_groups in hm.
+             destruct hm as (sp'' & hm & _).
+             exact (ht _ _ hi hm).
+      + destruct hd as [hk' hd].
+        replace (wpre ++ t :: wsuf') with ((wpre ++ [t]) ++ wsuf') in *
+          by (rewrite <- app_assoc; auto).
+        eapply IH; eauto.
+        eapply ll_target_preserves_subparsers_complete_invar; eauto.
+  Qed.
+
+  (** The point [ll_diagnose'] reports is reached: when subparsers remain, some
+      trace from [orig] consumes exactly the input before it, and every
+      expected terminal is on top of such a trace's last subparser. *)
+  Lemma ll_diagnose'_reached :
+    forall gr hw rm orig wsuf wpre sps hk ts' es,
+      rhs_map_correct rm gr
+      -> all_stacks_wf gr orig
+      -> subparsers_sound_wrt_originals gr orig wpre sps wsuf
+      -> ll_diagnose' gr hw rm sps wsuf hk = inr (ts', es)
+      -> (sps <> [] -> exists sp sp', In sp orig /\ move_closure_multistep' gr sp (wpre ++ wsuf) sp' ts')
+         /\ (forall a, In a es
+                       -> exists sp sp', In sp orig
+                                         /\ move_closure_multistep' gr sp (wpre ++ wsuf) sp' ts'
+                                         /\ sp_next_terminal sp' = Some a).
+  Proof.
+    intros gr hw rm orig wsuf; induction wsuf as [| t wsuf' IH];
+      intros wpre sps hk ts' es hr hw' hs hd; simpl in hd.
+    - inv hd; split.
+      + intros hn; destruct sps as [| sp' sps]; tc.
+        destruct (hs sp') as (sp & hi & hm); [apply in_eq |]; eauto.
+      + intros a ha; apply expected_terminals_from_subparsers in ha.
+        destruct ha as (sp' & hi' & hn); destruct (hs sp' hi') as (sp & hi & hm); eauto.
+    - apply ll_diagnose'_cons_cases in hd.
+      destruct (ll_target gr hw rm t sps hk) as [e | [| s l]] eqn:ht; tc.
+      + inv hd; split.
+        * intros hn; destruct sps as [| sp' sps]; tc.
+          destruct (hs sp') as (sp & hi & hm); [apply in_eq |]; eauto.
+        * intros a ha; apply expected_terminals_from_subparsers in ha.
+          destruct ha as (sp' & hi' & hn); destruct (hs sp' hi') as (sp & hi & hm); eauto.
+      + destruct hd as [hk' hd].
+        destruct t as [a v].
+        eapply ll_target_preserves_subparsers_sound_invar in ht; eauto.
+        replace (wpre ++ @existT _ _ a v :: wsuf') with ((wpre ++ [@existT _ _ a v]) ++ wsuf')
+          by (rewrite <- app_assoc; auto).
+        eapply IH in hd; eauto.
+        destruct hd as [hd hd'].
+        rewrite <- app_assoc in hd, hd'; simpl in hd, hd'.
+        split; auto.
+        intros _; apply hd; congruence.
+  Qed.
+
+  (** The diagnosis of a prediction failure is exact. From the LL start state
+      [sps] of [x] in a well-formed parser stack, over the input [w], with [ts']
+      the input left at the reported point and [es] the expected terminals:
+      no derivation prefix (move-closure trace) consumes more than [w] minus
+      [ts'], some derivation prefix consumes exactly that much, and every
+      expected terminal is the next symbol of such a prefix. *)
+  Theorem ll_diagnose_furthest :
+    forall gr hw rm pre vs x suf frs w hk ts' es sps,
+      rhs_map_correct rm gr
+      -> stack_wf gr (Fr pre vs (NT x :: suf), frs)
+      -> ll_start_state gr hw rm pre vs x suf frs hk = inr sps
+      -> ll_diagnose gr hw rm pre vs x suf frs w hk = inr (ts', es)
+      -> (forall sp sp' w1 w2,
+             In sp sps
+             -> w = w1 ++ w2
+             -> move_closure_multistep gr sp w sp' w2
+             -> length w1 + length ts' <= length w)
+         /\ (sps <> [] -> exists sp sp', In sp sps /\ move_closure_multistep' gr sp w sp' ts')
+         /\ (forall a, In a es
+                       -> exists sp sp', In sp sps
+                                         /\ move_closure_multistep' gr sp w sp' ts'
+                                         /\ sp_next_terminal sp' = Some a).
+  Proof.
+    intros gr hw rm pre vs x suf frs w hk ts' es sps hr hw' hs hd.
+    apply ll_diagnose_cases in hd.
+    destruct hd as [(e & he) | (sps' & heq & hd)]; tc.
+    assert (sps' = sps) by congruence; subst sps'.
+    assert (hwf : all_stacks_wf gr sps) by (eapply ll_start_state_preserves_stacks_wf_invar; eauto).
+    assert (hst : all_stacks_stable sps) by (eapply ll_start_state_all_stacks_stable; eauto).
+    split; [| split].
+    - intros sp sp' w1 w2 hi hw1 hm; subst w.
+      exact (ll_diagnose'_furthest gr hw rm sps (w1 ++ w2) [] sps _ ts' es hr
+               (subparsers_complete_invar_starts_true _ _ _) hd sp sp' w1 w2 hi eq_refl hm).
+    - eapply ll_diagnose'_reached with (wpre := []) in hd; eauto.
+      + destruct hd as [hd _]; exact hd.
+      + intros sp' hi; exists sp'; split; auto.
+        specialize (hst sp' hi); destruct sp' as [pr stk]; simpl in hst.
+        inv hst; auto.
+    - eapply ll_diagnose'_reached with (wpre := []) in hd; eauto.
+      + destruct hd as [_ hd]; exact hd.
+      + intros sp' hi; exists sp'; split; auto.
+        specialize (hst sp' hi); destruct sp' as [pr stk]; simpl in hst.
+        inv hst; auto.
+  Qed.
+
 End LLPredictionCompleteFn.
