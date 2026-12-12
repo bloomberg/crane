@@ -200,7 +200,7 @@ Interp::interp(F &&h, const std::shared_ptr<ITree<T>> &x) {
   return MonadIterI::template iter<T, std::shared_ptr<ITree<T>>>(
       [=](const std::shared_ptr<ITree<T>> &t)
           -> typename MonadIterI::template M<Sum<std::shared_ptr<ITree<T>>, T>> {
-        auto _cs = t->observe();
+        itreeF_t<T> _cs = t->observe();
         if (std::holds_alternative<typename ITree<T>::Ret>(_cs)) {
           T r = std::get_if<typename ITree<T>::Ret>(&_cs)->value;
           return MonadI::template ret<Sum<std::shared_ptr<ITree<T>>, T>>(

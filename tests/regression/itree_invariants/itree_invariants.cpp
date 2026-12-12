@@ -7,7 +7,7 @@ ItreeInvariants::count_taus(uint64_t fuel,
     return 0;
   }
   uint64_t fuel_ = fuel - 1;
-  auto _cs = t->observe();
+  itreeF_t<uint64_t> _cs = t->observe();
   if (std::holds_alternative<typename ITree<uint64_t>::Ret>(_cs)) {
     uint64_t _x = std::get_if<typename ITree<uint64_t>::Ret>(&_cs)->value;
     return 0;
