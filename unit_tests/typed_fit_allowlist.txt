@@ -82,9 +82,10 @@ CraneTestsRegression.promoted_field_ctor_targ_in_lambda.PromotedFieldCtorTargInL
 # tvar (1): a type variable against a concrete type
 CraneTestsRegression.undeducible_tt_return.UndeducibleTtReturn	use	destination	unrelated	app(T3)<ns (Corelib.Init.Datatypes.nat, 0)<>>	(Corelib.Init.Datatypes.option, 0)<ns (Corelib.Init.Datatypes.nat, 0)<>>
 
-# other (6): a value type synthesised wrong: a dead branch, a match result, a section alias
+# other (7): a value type synthesised wrong: a dead branch, a match result, a section alias
 CraneTestsRegression.any_cast_dangling_pair_ref.AnyCastDanglingPairRef	swap_pair	destination	unrelated	(Corelib.Init.Datatypes.prod, 0)<>	(Corelib.Init.Datatypes.prod, 0)<any,any>
 CraneTestsRegression.any_cast_dangling_pair_ref.AnyCastDanglingPairRef	use_both	destination	unrelated	(Corelib.Init.Datatypes.prod, 0)<>	(Corelib.Init.Datatypes.prod, 0)<any,any>
+CraneTestsRegression.any_cast_dangling_pair_ref.AnyCastDanglingPairRef	use_both	destination	unbox	any	(Corelib.Init.Datatypes.prod, 0)<any,any>
 CraneTestsRegression.erased_list_cons.ErasedListCons	run_entry	destination	unrelated	(Corelib.Init.Datatypes.option, 0)<>	(Corelib.Init.Datatypes.option, 0)<any>
 CraneTestsRegression.eta_partial_app_drops_targs.EtaPartialAppDropsTargs	run	destination	unrelated	(CraneTestsRegression.eta_partial_app_drops_targs.EtaPartialAppDropsTargs.Mon, 0)<(Corelib.Init.Datatypes.option, 0)<ns (Corelib.Init.Datatypes.list, 0)<ns (Corelib.Init.Datatypes.nat, 0)<>>>>	(Corelib.Init.Datatypes.option, 0)<ns (Corelib.Init.Datatypes.list, 0)<ns (Corelib.Init.Datatypes.nat, 0)<>>>
 CraneTestsRegression.fwd_decl_before_concept.Use	use	destination	unrelated	(ExtLib.Structures.Monad.Monad, 0)<(Corelib.Init.Datatypes.option, 0)<(Corelib.Init.Datatypes.bool, 0)<>>>	(Corelib.Init.Datatypes.option, 0)<(Corelib.Init.Datatypes.bool, 0)<>>
