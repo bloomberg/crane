@@ -34,19 +34,35 @@ let string_object s : expr option =
       Converting_construct (Entity_application (g, [], []), Literal (Characters s) :: count))
     (Base.Mapping_plan.mapped_prim_string ())
 
+(* The value type a deduced binding of [e] is declared at, where [e] may be
+   a proxy of that value ({!Base.Table.may_be_proxy}): GMP's
+   [mpz_class(q) + 1] deduces an expression template that refers to the
+   temporary [mpz_class(q)], dead once the declaration ends. *)
+let proxy_value_type (stated : ty option) (e : expr) : ty option =
+  if not (Base.Table.may_be_proxy e) then None
+  else
+    let rec bare (t : ty) = match t with Const t -> bare t | t -> t in
+    let stated = Option.map bare stated in
+    match stated with
+    | Some t when Base.Table.duplicates_value t -> Some t
+    | _ -> Option.bind (Base.Table.text_value_type e) (fun t -> if Base.Table.duplicates_value t then Some t else None)
+
+let stated_type : Cpp_ir.Lowered.Value_type.t -> ty option = function Typed t -> Some t | _ -> None
+
 let transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
-  match Base.Mapping_plan.mapped_prim_string () with
-  | None -> d
-  | Some _ ->
-    let object_of s = Option.get (string_object s) in
-    let rec fe (e : expr) : expr =
-      match e with
-      | Lambda ({return_type = None; _} as l) -> Lambda (Cpp_ir.Map.lambda (rw ~deduced:true) l)
-      | _ -> Cpp_ir.Map.expr (rw ~deduced:false) e
-    and fs ~deduced (s : stmt) : stmt =
-      match s with
-      | Return (Some (Literal (String s))) when deduced -> Return (Some (object_of s))
-      | Bind_variable (x, (Declare_deduced _ as b), Literal (String s)) -> Bind_variable (x, b, object_of s)
-      | _ -> Cpp_ir.Map.stmt (rw ~deduced) s
-    and rw ~deduced = Cpp_ir.Map.make ~expr:fe ~stmt:(fs ~deduced) ~type_:Fun.id () in
-    Cpp_ir.Map.decl (rw ~deduced:false) d
+  let object_of s = Option.get (string_object s) in
+  let strings = Option.has_some (Base.Mapping_plan.mapped_prim_string ()) in
+  let rec fe (e : expr) : expr =
+    match e with
+    | Lambda ({return_type = None; _} as l) -> Lambda (Cpp_ir.Map.lambda (rw ~deduced:true) l)
+    | _ -> Cpp_ir.Map.expr (rw ~deduced:false) e
+  and fs ~deduced (s : stmt) : stmt =
+    match s with
+    | Return (Some (Literal (String s))) when deduced && strings -> Return (Some (object_of s))
+    | Bind_variable (x, (Declare_deduced _ as b), Literal (String s)) when strings -> Bind_variable (x, b, object_of s)
+    | Bind_variable (x, Declare_deduced (vt, binder), e)
+      when Option.has_some (proxy_value_type (stated_type vt) e) ->
+      Bind_variable (x, Declare (Option.get (proxy_value_type (stated_type vt) e), binder), fe e)
+    | _ -> Cpp_ir.Map.stmt (rw ~deduced) s
+  and rw ~deduced = Cpp_ir.Map.make ~expr:fe ~stmt:(fs ~deduced) ~type_:Fun.id () in
+  Cpp_ir.Map.decl (rw ~deduced:false) d

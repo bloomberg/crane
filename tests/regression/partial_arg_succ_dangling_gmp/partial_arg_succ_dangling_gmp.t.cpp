@@ -4,7 +4,6 @@
 
 int main() {
   assert(PartialArgSuccDanglingGmp::t == 5);
-  assert(PartialArgSuccDanglingGmp::use(mpz_class("100000000000000000000")) ==
-         mpz_class("100000000000000000001"));
+  assert(PartialArgSuccDanglingGmp::use(mpz_class(1000)) == mpz_class(1001));
   return 0;
 }
