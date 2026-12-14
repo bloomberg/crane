@@ -643,7 +643,7 @@ template <class Dst, class Src> Dst crane_container_cast(Src &&src) {
 // The routes [crane_convert<Dst>] has from [Src], in the order it tries them.
 // One function decides, and both the conversion and the question of whether
 // there is one read its answer, so the two cannot drift apart.
-enum class crane_route { identity, unbox, box_all_any, hook, construct, walk, none };
+enum class crane_route { identity, unbox, box_all_any, box_closure, hook, construct, walk, none };
 
 template <class Dst, class Src> consteval crane_route crane_convert_route() {
   using S = std::remove_cvref_t<Src>;
@@ -662,6 +662,16 @@ template <class Dst, class Src> consteval crane_route crane_convert_route() {
   else if constexpr (std::is_same_v<Dst, crane::obj> &&
                      requires { typename crane_all_any<S>::type; })
     return crane_route::box_all_any;
+  // Into a box, a closure goes in erased ([crane_erase_fn]): the shape every
+  // reader of a boxed callable opens, [crane::fn<crane::obj(crane::obj)>] one
+  // argument at a time, and that [crane_any_cast] recovers at a concrete
+  // signature.  Boxed as itself, its type has no name a reader could cast
+  // to -- a curried action whose result is a function returns a lambda.
+  else if constexpr (std::is_same_v<Dst, crane::obj> && std::is_class_v<S> &&
+                     !crane::is_fn<S>::value &&
+                     !crane::fn_detail::is_std_function<S>::value &&
+                     requires(const S &s) { crane::fn{s}; })
+    return crane_route::box_closure;
   else if constexpr (requires(Src &&s) {
                        crane_cast_to(crane_tag<Dst>{}, std::forward<Src>(s));
                      })
@@ -711,7 +721,9 @@ template <class Dst, class Src> Dst crane_convert(Src &&src) {
       return crane::obj(crane_convert<E>(src));
     else
       return crane::obj(std::forward<Src>(src));
-  } else if constexpr (route == crane_route::hook)
+  } else if constexpr (route == crane_route::box_closure)
+    return crane::obj(crane_erase_fn(std::forward<Src>(src)));
+  else if constexpr (route == crane_route::hook)
     return crane_cast_to(crane_tag<Dst>{}, std::forward<Src>(src));
   else if constexpr (route == crane_route::construct)
     return Dst(std::forward<Src>(src));

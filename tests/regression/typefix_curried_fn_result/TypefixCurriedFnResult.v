@@ -1,14 +1,11 @@
-(** From qedb's verified SQL parser (Crane fe01f01ed): a lambda whose
-    type is a type-level fixpoint ([curried ys R]) with a function result
-    [R = nat -> nat], here a partial application [fun _ => g None].
-    [crane_erase_fn] boxes the inner C++ lambda as it is, and [apply1]
-    reads the result back with [crane_any_cast<crane::fn<uint64_t(uint64_t)>>]:
-    std::bad_any_cast at run time; [test] should be 15. In qedb, the same
-    shape ([fun _ => seq_restart None], [seq_restart : option Z ->
-    sequence_options -> sequence_options]) with [R] the nonterminal's
-    value type [nt_value x] does not compile instead: the [None] is
-    [std::optional<crane::obj>] where [std::optional<mpz_class>] is
-    expected. *)
+(** From qedb's verified SQL parser: a lambda whose type is a type-level
+    fixpoint ([curried ys R]) with a function result [R = nat -> nat], here
+    a partial application [fun _ => g None].  [crane_erase_fn] boxes the
+    inner C++ lambda its adapter returns, and [apply1] reads the result back
+    at [crane::fn<uint64_t(uint64_t)>]: a closure is boxed erased
+    ([crane_convert] into [crane::obj]), as a curried
+    [crane::fn<crane::obj(crane::obj)>] that [crane_any_cast] recovers at the
+    concrete signature, not as its unnameable lambda type.  [test] is 15. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.NatInt.
 From Stdlib Require Import List.
