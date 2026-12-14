@@ -203,6 +203,19 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
           | Core.Expr.Apply {callee = Core.Expr.Bound_variable _ as f; arguments}, _ ->
             Core.Expr.Apply {callee = f; arguments = arguments @ List.map Core.Expr.fresh_rel rels}
           | Core.Expr.Let l, _ -> Core.Expr.Let {l with body = applied l.body (List.map succ rels)}
+          (* A single-branch match ([let '(a, b) := i in ...]) is applied
+             in its branch, past the branch's binders, as
+             {!Base.Core_util.canonical_app} would take the binders there,
+             so that a call the branch returns is extended here, a new use,
+             rather than by the spine, which keeps the planned one. *)
+          | Core.Expr.Match ({branches = [|br|]; _} as m), _ ->
+            let k = List.length br.binders in
+            let br =
+              { br with
+                Core.Match.Branch.body = applied br.body (List.map (( + ) k) rels);
+                result_type = Base.Core_util.branch_type_applied (List.length rels) br.result_type }
+            in
+            Core.Expr.Match {m with branches = [|br|]}
           | Core.Expr.Lambda {body; _}, r :: rest ->
             applied (Base.Core_util.ast_subst_each (fun () -> Core.Expr.fresh_rel r) body) rest
           (* A global, applied or not, given the binders: a call the source
