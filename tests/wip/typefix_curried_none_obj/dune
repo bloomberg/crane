@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets typefix_curried_none_obj.cpp typefix_curried_none_obj.h)
+ (deps TypefixCurriedNoneObj.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typefix_curried_none_obj.cpp typefix_curried_none_obj.h)))
+(rule
+ (targets typefix_curried_none_obj.t.exe)
+ (deps typefix_curried_none_obj.t.cpp typefix_curried_none_obj.cpp typefix_curried_none_obj.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typefix_curried_none_obj.t.exe typefix_curried_none_obj.t.cpp typefix_curried_none_obj.cpp)))
+(rule
+ (alias runtest)
+ (deps typefix_curried_none_obj.t.exe)
+ (action (run ./typefix_curried_none_obj.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypefixCurriedNoneObj.vo)
+ (action (progn)))
