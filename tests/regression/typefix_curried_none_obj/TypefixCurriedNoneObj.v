@@ -1,16 +1,9 @@
-(** Crane bug (found by qedb's verified SQL parser, Crane ab560bf92).
-    A lambda whose type is a type-level fixpoint ([curried ys R],
-    computed by recursion on [ys]) builds [Trim None a], where [Trim]'s
-    first argument is [option expr]. The [None] is printed as
-    [std::optional<crane::obj>()], not [std::optional<Expr>()], so the
-    C++ does not compile ("no viable conversion from
-    'optional<crane::obj>' to 'optional<Expr>'"). [Some c] likewise
-    becomes [std::make_optional<crane::obj>(crane::obj(c))]. The same
-    body under the type [semty B -> expr] extracts correctly.
-    Expected: extracts and compiles; [test] is 10.
-    Actual: clang error, no viable conversion from optional<crane::obj>.
-    In qedb these are the grammar's curried semantic actions
-    (Parser/Symbols.v [rule], e.g. Parser/Expressions.v's TRIM). *)
+(** Regression (from qedb's verified SQL parser): a lambda whose type is a
+    type-level fixpoint ([curried ys R], computed by recursion on [ys]) is
+    built boxed, and it builds [Trim None a], where [Trim]'s first field is
+    [option expr].  A field the declaration writes at a closed type is built
+    at that type, not at the erased shape the enclosing box asks for, so
+    the [None] is [std::optional<expr>()] and [test] is 10. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.NatInt.
 From Stdlib Require Import List.

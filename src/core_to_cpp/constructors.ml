@@ -562,7 +562,24 @@ let regular_field cx env ~is_boxed c ~slot i e =
       | _ -> None )
     | None -> slot.Slot.expected_core_ty
   in
-  let slot = { slot with Slot.expected_core_ty = expected_core_for_arg } in
+  (* A field the declaration writes at a closed type ([Trim]'s
+     [option expr]) holds that type whatever erasure the value as a whole
+     is built under: the struct spells it, so the canonical erased shape a
+     [Boxed] slot asks for is not the field's, and a [None] built there at
+     [std::optional<crane::obj>] would not convert into it. *)
+  let field_is_closed =
+    match ft_opt with
+    | Some ft ->
+      (not (Base.Type_util.core_type_contains_tvar ft))
+      && (not (core_type_contains_erased ~in_arrows:true ft))
+      && not (Cpp_ir.Types.exists (Types.resolves_to_any_type cx) (Types.cpp_of_core cx env ft))
+    | None -> false
+  in
+  let slot =
+    { slot with
+      Slot.expected_core_ty = expected_core_for_arg;
+      repr = (if field_is_closed then Native else slot.Slot.repr) }
+  in
   ( expected_for_arg,
     if
       Ctor_args.field_stores_erased_fn_value
