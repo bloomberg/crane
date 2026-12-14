@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets typefix_curried_fn_result.cpp typefix_curried_fn_result.h)
+ (deps TypefixCurriedFnResult.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typefix_curried_fn_result.cpp typefix_curried_fn_result.h)))
+(rule
+ (targets typefix_curried_fn_result.t.exe)
+ (deps typefix_curried_fn_result.t.cpp typefix_curried_fn_result.cpp typefix_curried_fn_result.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typefix_curried_fn_result.t.exe typefix_curried_fn_result.t.cpp typefix_curried_fn_result.cpp)))
+(rule
+ (alias runtest)
+ (deps typefix_curried_fn_result.t.exe)
+ (action (run ./typefix_curried_fn_result.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypefixCurriedFnResult.vo)
+ (action (progn)))
