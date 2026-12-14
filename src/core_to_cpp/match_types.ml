@@ -383,18 +383,11 @@ let pattern_field_pins cx ~scrut_pinned ~cname ~typ ~env ~n_fields
            field_template_arg
   in
   let is_field_stored_as_any field_i =
-    if num_pv = 0 then
-      match List.nth_opt non_erased_def_site_field_tys field_i with
-      | Some def_ty ->
-        let cpp_ty =
-          Types.cpp_ir_of_core_type cx (empty_env ()) ~ns:Core.Ref.User.Set.empty [] def_ty
-        in
-        has_unnamed_tvar cpp_ty
-      | None -> false
+    if num_pv = 0 then Erasure.field_stored_as_box cx cname field_i
     else
       match field_arg field_i with
       | Some t -> arg_is_a_box t
-      | None -> false
+      | None -> Erasure.field_boxed_by_functor_body cx cname field_i
   in
   List.init n_fields (fun field_i -> (is_field_stored_as_any field_i, field_arg field_i))
 

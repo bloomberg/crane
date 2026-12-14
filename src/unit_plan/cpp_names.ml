@@ -756,26 +756,29 @@ let live_value_reference ctx x : Cpp_resolution.reference =
     in
     Named_value {name; type_arguments = Option.is_empty containing}
 
+(** [functor_app_body u mp]: the module whose body [mp] has, through
+    aliases and functor applications: [P] for [R := P D].  A child of an
+    application is the functor body's child. *)
+let rec functor_app_body (u : Context.t) mp =
+  match Core_plan.Module_plan.functor_app_source u.modules mp with
+  | Some source -> functor_app_body u source (* iterate to fixpoint *)
+  | None -> (
+    match mp with
+    | ModPath.MPdot (parent, lbl) ->
+      (* The child of a resolved parent may be an application in turn --
+         [SLLS.SLLP] is [SoundFn.SLLP] once [SLLS] is [SoundFn], and that
+         is [PredFn] -- so it is resolved again. *)
+      let resolved_parent = functor_app_body u parent in
+      if ModPath.equal resolved_parent parent then mp else functor_app_body u (ModPath.MPdot (resolved_parent, lbl))
+    | _ -> mp )
+
 (* {!access} as the resolver answers it: the accessors planned before
    rendering ({!Emit.Files.plan_accessors}), recorded by module and label, and by
    canonical name. *)
 let live_access (u : Context.t) x : Cpp_resolution.access =
   let x_mp = modpath_of_r x in
   let x_lbl = label_of_r x in
-  let rec resolve_mp mp =
-    match Core_plan.Module_plan.functor_app_source u.modules mp with
-    | Some source -> resolve_mp source (* iterate to fixpoint *)
-    | None -> (
-      match mp with
-      | ModPath.MPdot (parent, lbl) ->
-        (* The child of a resolved parent may be an application in turn --
-           [SLLS.SLLP] is [SoundFn.SLLP] once [SLLS] is [SoundFn], and that
-           is [PredFn] -- so it is resolved again. *)
-        let resolved_parent = resolve_mp parent in
-        if ModPath.equal resolved_parent parent then mp else resolve_mp (ModPath.MPdot (resolved_parent, lbl))
-      | _ -> mp )
-  in
-  let resolved_x_mp = resolve_mp x_mp in
+  let resolved_x_mp = functor_app_body u x_mp in
   let planned =
     List.exists
       (fun (reg_mp, reg_lbl) -> Id.equal x_lbl reg_lbl

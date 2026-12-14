@@ -255,6 +255,49 @@ let glob_declared_cod_erases ?applied cx r =
   | Some _, None -> true
   | None, _ -> false
 
+(* The constructor of the struct that stores [cname]'s fields: for an
+   inductive of a functor application ([R := P D]), the functor body's. *)
+let functor_body_ctor cx cname =
+  match cname with
+  | GlobRef.ConstructRef ((kn, i), j) -> (
+    let mp = MutInd.modpath kn in
+    let body_mp = Unit_plan.Cpp_names.functor_app_body (unit_context cx) mp in
+    if ModPath.equal mp body_mp then cname
+    else
+      let r = GlobRef.ConstructRef ((MutInd.make1 (KerName.make body_mp (MutInd.label kn)), i), j) in
+      match Base.Table.get_ctor_ip_types_opt r with Some _ -> r | None -> cname )
+  | _ -> cname
+
+let field_box_at cx cname field_i =
+  match List.nth_opt (Ctor_fields.of_ctor cname).types field_i with
+  | Some def_ty ->
+    let cpp_ty = Types.cpp_ir_of_core_type cx (empty_env ()) ~ns:Core.Ref.User.Set.empty [] def_ty in
+    has_unnamed_tvar cpp_ty || Types.resolves_to_any_type cx cpp_ty
+  | None -> false
+
+(** [field_boxed_by_functor_body cname i]: whether the field is stored as a
+    box ({!field_stored_as_box}) only because the functor body erases it,
+    while its type at [cname] names one ([D.nt_semty x], spelled
+    [std::optional<crane::obj>]).  A value is built into it at the canonical
+    erased shape a boxed slot takes, as a branch reads it back. *)
+let field_boxed_by_functor_body cx cname field_i =
+  let stored = functor_body_ctor cx cname in
+  (not (GlobRef.UserOrd.equal stored cname)) && field_box_at cx stored field_i && not (field_box_at cx cname field_i)
+
+(** [field_stored_as_box cname i]: whether the field [i] (among those not
+    erased) of the constructor [cname] of an inductive with no template
+    parameters is stored as a box.  Decided at the struct that stores it:
+    for an inductive of a functor application ([R := P D]), the functor
+    body's, whose field [nt_semty x] is a parameter's family applied to a
+    value, erased; the application's own field type names the argument's
+    family ([D.nt_semty x]), which a branch binds at its concrete
+    instance.  Boxed where the type mentions a variable the struct does not
+    bind, or where the functor body erases it. *)
+let field_stored_as_box cx cname field_i =
+  match List.nth_opt (Ctor_fields.of_ctor cname).types field_i with
+  | Some def_ty when has_unnamed_tvar (Types.cpp_ir_of_core_type cx (empty_env ()) ~ns:Core.Ref.User.Set.empty [] def_ty) -> true
+  | _ -> field_boxed_by_functor_body cx cname field_i
+
 (** [hands_back_a_box x] -- the lowered value [x] is evidently a box: a
     call through the erased convention, of a method declared to return one
     ({!Cpp_passes.Erasure.returns_a_box}), or of a global whose declaration

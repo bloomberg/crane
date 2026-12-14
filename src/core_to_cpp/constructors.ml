@@ -258,6 +258,7 @@ type regular = {
   ty_core_tparams : Core.Type.t list;
   ctor_temps : Cpp_ir.Lowered.Type.t list;
   field_types : Core.Type.t list;
+  ctor : GlobRef.t;
 }
 
 (** [regular env ~expected_ty ty r ts] -- the constructor [r] of annotation
@@ -320,7 +321,7 @@ let regular cx env ~ret ~(expected_ty : Cpp_ir.Lowered.Type.t option) (ty : Core
   let field_types =
     List.filter (fun t -> not (Base.Core_util.is_erased_type t)) field_types_raw in
   { ty = ty; args = ts_updated; ty_core_tparams = ty_core_tparams; ctor_temps = ctor_temps;
-    field_types = field_types }
+    field_types = field_types; ctor = r }
 
 (** [regular_field env ~is_boxed c ~slot i e] -- the C++ type the [i]th
     argument [e] of the constructor [c], built into [slot], is generated
@@ -585,6 +586,7 @@ let regular_field cx env ~is_boxed c ~slot i e =
       Ctor_args.field_stores_erased_fn_value
         ~field_cpp_ty:(Option.map instantiated_field_cpp_ty ft_opt)
         field_types i e
+       || Erasure.field_boxed_by_functor_body cx c.ctor i
     then Slot.into_box Var_box slot
     else slot )
 

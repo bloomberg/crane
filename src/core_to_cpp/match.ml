@@ -216,11 +216,8 @@ let gen_match_branch cx (slot : Slot.slot) env (typ : Core.Type.t) rty cname ids
       not (field_is_self_or_mutual_ref_at_def i)
       && not (field_has_nested_self_ref_at_def i)
       && (match List.nth_opt non_erased_def_site_field_tys i with
-          | Some def_ty when num_pv = 0 ->
-            let cpp_ty =
-              Types.cpp_ir_of_core_type cx (empty_env ()) ~ns:(Core.Ref.User.Set.singleton ind_ref) [] def_ty
-            in
-            has_unnamed_tvar cpp_ty
+          | Some _ when num_pv = 0 -> Erasure.field_stored_as_box cx cname i
+          | Some _ when Erasure.field_boxed_by_functor_body cx cname i -> true
           | Some (Core.Type.Variable {variable = k; _}) ->
             let scrut_targs = Lazy.force scrut_template_args_lazy in
             (match List.nth_opt scrut_targs (k - 1) with

@@ -87,6 +87,11 @@ val module_struct_name_of : Base.Cpp_name.t -> Pp.t
     reserved ({!Cpp_resolution.Module_declared}). *)
 val module_declared_name : Names.ModPath.t -> string
 
+(** The module whose body [mp] has, through aliases and functor
+    applications: [P] for [R := P D]; a child of an application is the
+    functor body's child. *)
+val functor_app_body : Context.t -> Names.ModPath.t -> Names.ModPath.t
+
 (** {2 Inductive references} *)
 
 (** Whether the inductive is promoted at the position: promoted by the
