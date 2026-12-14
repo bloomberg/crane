@@ -815,7 +815,21 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
             In_namespace (ns_g, Entity_application (g, List.map (fun _ -> Cpp_ir.Type.Any) args, ns))
           | t -> t
         in
-        cross ~concrete:true ~into:(erase_top_args ty)
+        (* Unless the box holds a generated inductive: a value stored where
+           its type was a template parameter ([curried_map]'s [g a] at [B])
+           is boxed at its own instantiation, not the canonical one, so it
+           is read tolerantly at the type the position states, which
+           accepts either ([crane_any_cast], through [crane_all_any]).  A
+           list is left to the consumer, which converts the canonical
+           [List<std::any>] itself. *)
+        let generated_inductive : Cpp_ir.Lowered.Type.t -> bool = function
+          | Entity_application ((GlobRef.IndRef _ as g), _ :: _, _)
+          | In_namespace (_, Entity_application ((GlobRef.IndRef _ as g), _ :: _, _)) ->
+            not (Base.Table.is_custom g || is_list_global g)
+          | _ -> false
+        in
+        if boxed_from && generated_inductive ty then Coerce.unbox ~tolerant:true ty inner
+        else cross ~concrete:true ~into:(erase_top_args ty)
       else if Erasure.core_expr_is_erased cx env t then
         (* Extraction's oracle reads the value as erased: recovered where
            lowering typed it a box, left alone where opaque (an admission

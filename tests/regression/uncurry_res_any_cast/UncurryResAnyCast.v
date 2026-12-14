@@ -1,12 +1,14 @@
-(** Crane bug (found by qedb's verified SQL parser, Parser/Symbols.v's
+(** Regression (found by qedb's verified SQL parser, Parser/Symbols.v's
     [uncurry_res]). [curried n R] is a type-level fixpoint, so it is a
     [crane::obj]. At [n = 0] [uncurry_res] returns its [curried 0 (res
-    nat R)] argument as a [res nat R]; the [crane::obj] is any_cast to
-    [res<crane::obj, crane::obj>], every type argument erased, although
-    the value was stored by [curried_map]'s [ROk] at [res<uint64_t,
-    uint64_t>]. The two representations disagree, so the cast throws.
-    Expected: [test] is 9.
-    Actual: std::bad_any_cast at run time. *)
+    nat R)] argument as a [res nat R]. The box may hold the value at its
+    own instantiation ([curried_map]'s [ROk] at [res<uint64_t,
+    uint64_t>]) or at the erased one (an action's [ROk] built under
+    [curried]'s type, [res<crane::obj, crane::obj>]); it used to be
+    any_cast to [res<crane::obj, crane::obj>] only, which threw
+    std::bad_any_cast on the first. It is now read with
+    [crane_any_cast<res<uint64_t, R>>], which accepts either.
+    Expected: [test] is 9, [test_erased] is 10. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.NatInt.
 From Stdlib Require Import List.
@@ -34,6 +36,13 @@ Fixpoint curried_map (n : nat) {A B : Type} (g : A -> B) : curried n A -> currie
 
 Definition test : nat :=
   match uncurry_res 2 nat (curried_map 2 (@ROk nat nat) (fun a b => a + b + 7)) with
+  | ROk v => v
+  | RErr m => m
+  end.
+
+(** The action's [ROk] built under [curried]'s type, at the erased instantiation. *)
+Definition test_erased : nat :=
+  match uncurry_res 2 nat (fun a b => ROk (a + b + 8)) with
   | ROk v => v
   | RErr m => m
   end.

@@ -1,13 +1,15 @@
 #pragma once
 /// @file
-/// Crane bug (found by qedb's verified SQL parser, Parser/Symbols.v's
+/// Regression (found by qedb's verified SQL parser, Parser/Symbols.v's
 /// `uncurry_res`). `curried n R` is a type-level fixpoint, so it is a
 /// `crane::obj`. At `n = 0` `uncurry_res` returns its `curried 0 (res nat R)`
-/// argument as a `res nat R`; the `crane::obj` is any_cast to
-/// `res<crane::obj, crane::obj>`, every type argument erased, although the
-/// value was stored by `curried_map`'s `ROk` at `res<uint64_t, uint64_t>`. The
-/// two representations disagree, so the cast throws. Expected: `test` is 9.
-/// Actual: std::bad_any_cast at run time.
+/// argument as a `res nat R`. The box may hold the value at its own
+/// instantiation (`curried_map`'s `ROk` at `res<uint64_t, uint64_t>`) or at the
+/// erased one (an action's `ROk` built under `curried`'s type,
+/// `res<crane::obj, crane::obj>`); it used to be any_cast to
+/// `res<crane::obj, crane::obj>` only, which threw std::bad_any_cast on the
+/// first. It is now read with `crane_any_cast<res<uint64_t, R>>`, which accepts
+/// either. Expected: `test` is 9, `test_erased` is 10.
 
 #include "crane_fn.h"
 #include <cstdint>
@@ -103,7 +105,7 @@ struct UncurryResAnyCast {
   template <typename R>
   static res<uint64_t, R> uncurry_res(uint64_t n, curried<res<uint64_t, R>> r) {
     if (n == 0) {
-      return crane::any_cast<res<crane::obj, crane::obj>>(std::move(r));
+      return crane_any_cast<res<uint64_t, R>>(std::move(r));
     }
     uint64_t k = n - 1;
     return uncurry_res<R>(k, crane::any_cast<crane::fn<crane::obj(crane::obj)>>(
@@ -134,6 +136,24 @@ struct UncurryResAnyCast {
                2,
                [](uint64_t x) { return res<uint64_t, uint64_t>::rok(x); },
                erased_fn));
+    if (std::holds_alternative<res<uint64_t, uint64_t>::ROk>(_sv.v())) {
+      const auto &[v] = std::get<res<uint64_t, uint64_t>::ROk>(_sv.v());
+      return v;
+    } else {
+      const auto &[m] = std::get<res<uint64_t, uint64_t>::RErr>(_sv.v());
+      return m;
+    }
+  }();
+  /// The action's `ROk` built under `UncurryResAnyCast::curried`'s type, at the
+  /// erased instantiation.
+  static inline const uint64_t test_erased = []() {
+    // Built on the first call and immortal: every thread reads it without
+    // touching its counts.
+    static const auto erased_fn =
+        crane::immortal(crane_erase_fn([](uint64_t a, uint64_t b) {
+          return res<crane::obj, crane::obj>::rok(a + b + 8);
+        }));
+    auto &&_sv = uncurry_res<uint64_t>(2, erased_fn);
     if (std::holds_alternative<res<uint64_t, uint64_t>::ROk>(_sv.v())) {
       const auto &[v] = std::get<res<uint64_t, uint64_t>::ROk>(_sv.v());
       return v;
