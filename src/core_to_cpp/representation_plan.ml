@@ -203,25 +203,7 @@ let custom_pattern_binders cx scope ~(cs : Match_types.custom_scrutinee) ~ty ~sc
    holds a box ({!Application.eta_fun}'s pair-accessor case): the
    pair is recovered as [pair<any, any>], and its components are boxes. *)
 let reads_boxed_component cx scope a =
-  let is_pair_projection r =
-    match Base.Table.inline_template r with Some {shape = Pair_projection _; _} -> true | _ -> false
-  in
-  match a with
-  | Core.Expr.Apply {callee = Core.Expr.Global {callee = r; _};
-                     arguments = args} when is_pair_projection r -> (
-    match List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args with
-    | arg :: _ -> (
-      match strip_magic arg with
-      | Core.Expr.Bound_variable {index = i; _} -> (
-        match Core.Lexenv.type_opt scope.lex i with
-        | Some t ->
-          let t = resolve_meta t in
-          is_erased_core_type t || (try Erasure.core_erases_to_box cx (Base.Common.empty_env ()) t with
-            _ -> false)
-        | None -> false )
-      | _ -> false )
-    | [] -> false )
-  | _ -> false
+  Match_types.projects_boxed_component cx ~var_type:(Core.Lexenv.type_opt scope.lex) a
 
 let region cx ~ret body =
   let ctx = cx.ctx in
@@ -292,6 +274,10 @@ let region cx ~ret body =
           let typ =
             Match_types.match_scrutinee_type cx (Base.Common.empty_env ()) ty scrut branches ~var_type
               ~var_cpp_type:(fun i -> Option.map fst (planned scope i))
+          in
+          (* As lowering reads it ({!Match.gen_cpp_case_once}). *)
+          let typ =
+            if reads_boxed_component cx scope scrut then Match_types.boxed_component_match_type typ else typ
           in
           pattern_binders cx scope ~typ ~scrut
       in

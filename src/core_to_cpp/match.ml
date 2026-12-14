@@ -597,6 +597,13 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
   in
   let scrut_is_wrapped_case =
     match t with Core.Expr.Coerce _ | Core.Expr.Boxed_value _ | Core.Expr.Lambda_group_barrier _ -> true | _ -> false in
+  (* A component read out of a boxed pair is matched at the shape it is
+     stored at ({!Match_types.recover_erased_scrutinee}). *)
+  let scrut_component_box =
+    (not scrut_is_wrapped_case)
+    && Match_types.projects_boxed_component cx ~var_type:(fun i -> try Some (get_env_type cx i) with _ -> None) t
+  in
+  let typ = if scrut_component_box then Match_types.boxed_component_match_type typ else typ in
   let scrut_built =
     match t with
     | Core.Expr.Coerce {value; _} | Core.Expr.Boxed_value {value; _} | Core.Expr.Lambda_group_barrier {value; _} -> (
@@ -624,7 +631,7 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
         CErrors.anomaly (Pp.str "gen_case_cpp: enum type expected to be a Global_app")
     in
     let scrutinee =
-      Match_types.recover_erased_scrutinee cx env ~built:scrut_built ~is_magic:scrut_is_wrapped_case typ (gen_expr_typed cx (Slot.at ~ret:(Match_types.scrutinee_ret cx env ~ret typ) ()) env t)
+      Match_types.recover_erased_scrutinee cx env ~built:scrut_built ~component_box:scrut_component_box ~is_magic:scrut_is_wrapped_case typ (gen_expr_typed cx (Slot.at ~ret:(Match_types.scrutinee_ret cx env ~ret typ) ()) env t)
     in
     let rec gen_enum_branches ~ret = function
       | [] -> []
@@ -700,7 +707,7 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
     (* The scrutinee is referenced across all branches, so the plan has a
        read of it as one in place, never moved ({!Ownership_ir.Region.Inspected}). *)
     let scrut_expr =
-      Match_types.recover_erased_scrutinee cx env ~built:scrut_built ~is_magic:scrut_is_wrapped_case typ
+      Match_types.recover_erased_scrutinee cx env ~built:scrut_built ~component_box:scrut_component_box ~is_magic:scrut_is_wrapped_case typ
         (gen_expr_typed cx (Slot.at ~ret:(Match_types.scrutinee_ret cx env ~ret typ) ()) env t)
     in
     (* A shared variant is matched by reading: a field taken out of it is a

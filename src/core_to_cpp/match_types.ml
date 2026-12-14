@@ -574,6 +574,40 @@ let scrutinee_ret cx env ~ret typ =
   let own = Types.cpp_of_core cx env typ in
   if Cpp_ir.Types.prints_as_any own then ret else Some own
 
+(** [projects_boxed_component ~var_type a]: whether [a] projects a
+    component out of a pair read from a variable that holds a box (its Core
+    type, by [var_type], erases to one: a type-level fixpoint's [tuple n]).
+    The pair is recovered as [pair<any, any>], and each component is the box
+    its producer stored. *)
+let projects_boxed_component cx ~var_type a =
+  let is_pair_projection r =
+    match Base.Table.inline_template r with Some {shape = Pair_projection _; _} -> true | _ -> false
+  in
+  match a with
+  | Core.Expr.Apply {callee = Core.Expr.Global {callee = r; _}; arguments = args} when is_pair_projection r -> (
+    match List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args with
+    | arg :: _ -> (
+      match strip_magic arg with
+      | Core.Expr.Bound_variable {index = i; _} -> (
+        match var_type i with
+        | Some t ->
+          let t = resolve_meta t in
+          is_erased_core_type t
+          || (try Erasure.core_erases_to_box cx (Base.Common.empty_env ()) t with _ -> false)
+        | None -> false )
+      | _ -> false )
+    | [] -> false )
+  | _ -> false
+
+(** [boxed_component_match_type typ]: the type a match on such a component
+    reads it at -- the canonical erased shape a boxed slot builds it in, its
+    type arguments erased ([res<std::any>] for a [res nat]). *)
+let boxed_component_match_type (typ : Core.Type.t) =
+  match typ with
+  | Core.Type.Global_app ({type_arguments = _ :: _; _} as g) ->
+    Core.Type.Global_app {g with type_arguments = List.map (fun _ -> Core.Type.Unknown) g.type_arguments}
+  | _ -> typ
+
 (** [recover_erased_scrutinee env ~is_magic typ expr] casts a scrutinee that is
     carried at runtime as [std::any] -- an existential witness, say -- back to
     [typ], the inductive recovered from the branch patterns.  Neither the
@@ -587,9 +621,18 @@ let scrutinee_ret cx env ~ret typ =
     a box -- what a callable recovered from one hands back, [id f x] with
     [id] declared at [crane::obj] ({!Erasure.hands_back_a_box}) -- is opened
     too. *)
-let recover_erased_scrutinee cx env ?(built = false) ~is_magic typ (scrut : Cpp_ir.Typed.t) : Cpp_ir.Lowered.Expr.t =
+let recover_erased_scrutinee cx env ?(built = false) ?(component_box = false) ~is_magic typ (scrut : Cpp_ir.Typed.t) : Cpp_ir.Lowered.Expr.t =
   let expr = scrut.expr in
-  if is_magic then
+  (* A component read out of an erased pair ([fst vs] at [vs : tuple n], a
+     type-level fixpoint) is the box its producer stored, at the canonical
+     erased shape a boxed slot builds ([res<std::any>] for a [res nat]):
+     opened at that shape, whose type-parameter fields the match reads
+     through [crane::unbox] and casts where they are used. *)
+  if component_box then
+    let cpp_ty = Types.cpp_of_core cx env typ in
+    if Cpp_ir.Types.prints_as_any cpp_ty then expr
+    else Coerce.coerce cx ~from:Any ~into:(Erasure.boxed_shape_of cpp_ty) expr
+  else if is_magic then
     let cpp_ty = Types.cpp_of_core cx env typ in
     (* A coercion around a value built here ([built]: a construction),
        lowered to a value of the very type matched -- the list of strings
