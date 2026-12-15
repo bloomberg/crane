@@ -1,13 +1,11 @@
 #pragma once
 /// @file
-/// Crane bug, found in qedb (Driver/Main.v's `run_statement`): a
-/// `let res := field r in` alias of a record field, used after an erased-itree
-/// action whose closure also reads `r`. Crane extracts the alias as a reference
-/// into `r` (`const auto &res = r.lines;`) and then captures `r` in the
-/// action's lambda by move (`rep = std::move(rep)`), so every later use of
-/// `res` reads a moved-from list. The lambda is built (and `r` moved) even when
-/// `b` is false. Expected: `step b` writes "a" then "b" for both `b`; actual:
-/// the lines after the `when` are empty. Present at the installed fe01f01ed.
+/// A `let res := field r in` alias of a record field (found in qedb's
+/// `run_statement`), read after an erased-itree action whose closure also reads
+/// `r`. The alias is a reference into `r` (`const auto &res = r.lines;`), so
+/// its reads are reads of `r`: the closure, made whether or not `b` holds, must
+/// not take `r` by move while `res` is still read. `step b` writes "a" then "b"
+/// for both `b`.
 
 #include "crane_fn.h"
 #include <alias_moved_into_closure_helper.h>

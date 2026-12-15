@@ -76,12 +76,13 @@ let variant_of : expr -> expr option = function
   | _ -> None
 
 (* The local [e] names storage inside of, as a reference bound to [e] does:
-   the local itself, a field of it, the alternative its variant holds, a
+   the local itself, a field of it (by name or through its projection), the alternative its variant holds, a
    field of that.  Through a pointer, what is named is not the local's. *)
 let rec reaches aliases (e : expr) =
   match e with
   | Local x -> Some (match Id.Map.find_opt x aliases with Some base -> base | None -> x)
-  | Access (Dot, e, _) | Member (e, _) | Variant_get (_, Some e) -> reaches aliases e
+  | Access (Dot, e, _) | Member (e, _) | Project (e, _, _) | Projection {record = e; args = []; _} | Variant_get (_, Some e) ->
+    reaches aliases e
   | Call (_, Access (Dot, e, _), []) | Access_call (Dot, e, _, []) -> reaches aliases e
   | _ -> None
 

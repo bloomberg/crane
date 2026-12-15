@@ -634,6 +634,16 @@ type tail_save = {
   outside : Levels.t;
 }
 
+(* The variable, by index, out of which a let binding [a] at [ty] may bind
+   by reference the field it projects ({!Binding.projects_in_place}). *)
+let borrowed_variable ty a =
+  match a with
+  | Core.Expr.Match {scrutinee = Core.Expr.Bound_variable {index = k; occurrence = o};
+                     branches = [|{Core.Match.Branch.body = Core.Expr.Bound_variable _; _}|]; _}
+    when Core_plan.Escape.is_shared_ptr_type ty ->
+    Some (k, o)
+  | _ -> None
+
 (* The reads of [t], each with whether it is a last use, the captures of
    the closures it makes, the local fixpoints it applies where they are
    written, the saves of the machine it may be lowered as, and the calls
@@ -801,7 +811,7 @@ let liveness ~effects ~n_outer ~copied ~arms ~resumes t =
     | Core.Expr.Let {binder_type = ty; value = a; body = b; occurrence; _} ->
       let pinned_b =
         if reads_at_uses ~n_outer ~arms ty a occurrence then Levels.union pinned (free parents d a) else pinned in
-      let parents_b = after_resume (bind parents d ~n:1) d a occurrence in
+      let parents_b = after_resume (borrows_into (bind parents d ~n:1) d ty a ~live ~pinned b) d a occurrence in
       let live_b = walk ~consumed ?tail ~pinned:pinned_b parents_b (d + 1) live b in
       walk ?tail:(saved_at d a occurrence ~outside:(Levels.union live pinned)) ~pinned parents d
         (leave parents_b d live_b) a
@@ -834,6 +844,20 @@ let liveness ~effects ~n_outer ~copied ~arms ~resumes t =
     | Core.Expr.Numeral _
     | Core.Expr.Float64 _
     | Core.Expr.String _ -> live
+  (* A let binding [a] by reference into the variable it projects a field
+     out of ({!Binding.projects_in_place}) binds a part of that variable, so
+     that what reads the binder in [b] reads the variable: nothing before
+     that read may move the variable, a closure capturing it included.  The
+     binding is a reference where the variable is read again after it, in
+     [b] or after the let; where it is not, the field is moved out, and the
+     binder is a variable of its own. *)
+  and borrows_into parents d ty a ~live ~pinned b =
+    match borrowed_variable ty a with
+    | Some (k, _) ->
+      let l = d - k in
+      let after = Levels.union (Levels.union live pinned) (under parents d ~n:1 b) in
+      if Levels.exists (overlap parents l) after then Parents.add d l parents else parents
+    | None -> parents
   (* What follows a resume at the binder [a] binds at [occurrence], [d]
      deep, reads each binder the frame holds itself in a field of its own, a
      part of no other. *)
@@ -941,11 +965,9 @@ module Binding = struct
      the region does not own: a component stored in place moves with its
      owner, so the owner must be one nothing here moves from. *)
   let projects_in_place ~owned ~fate ty a =
-    match a with
-    | Core.Expr.Match {scrutinee = Core.Expr.Bound_variable {index = k; occurrence = o};
-                       branches = [|{Core.Match.Branch.body = Core.Expr.Bound_variable _; _}|]; _} ->
-      Core_plan.Escape.is_shared_ptr_type ty && not (owned k o && fate o = Last_use)
-    | Core.Expr.Apply {callee = Core.Expr.Global {callee = g; _}; arguments = args}
+    match (borrowed_variable ty a, a) with
+    | Some (k, o), _ -> not (owned k o && fate o = Last_use)
+    | None, Core.Expr.Apply {callee = Core.Expr.Global {callee = g; _}; arguments = args}
       when Base.Table.is_mapped_operation g -> (
       worth_moving ty
       &&
@@ -955,7 +977,7 @@ module Binding = struct
         | Some (Core.Expr.Bound_variable {index = k; occurrence = o}) -> not (owned k o)
         | _ -> false )
       | None -> false )
-    | _ -> false
+    | None, _ -> false
 
   (* A variant match takes apart a scrutinee the region owns, binding its
      fields by mutable reference, where nothing after the match reads the
