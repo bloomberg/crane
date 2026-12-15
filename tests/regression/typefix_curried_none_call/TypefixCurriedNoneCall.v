@@ -1,10 +1,10 @@
-(** From qedb's verified SQL parser (Parser/Definitions.v's identity
-    options, [rule_entry] of [fun _ p => (fst p, seq_restart None (snd p))]):
-    a lambda passed where [curried ys (value x)] is expected, a
-    type-level fixpoint, with [value X = option bool * opts], builds a
-    pair whose second component calls [restart None]. The [None] is
-    built as [std::optional<crane::obj>()] where [restart] takes
-    [std::optional<uint64_t>]: no viable conversion, it does not compile.
+(** Regression (from qedb's verified SQL parser, Parser/Definitions.v's
+    identity options, [rule_entry] of [fun _ p => (fst p, seq_restart None (snd p))]):
+    a lambda passed where [curried ys (value x)] is expected, a type-level
+    fixpoint, with [value X = option bool * opts], is built boxed and
+    builds a pair whose second component calls [restart None]. [restart]
+    declares its parameter at the closed type [option nat], so the [None]
+    is built at [std::optional<uint64_t>], not at the box's shape.
     Expected: [test] is 2. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.NatInt.

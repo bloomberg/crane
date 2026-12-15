@@ -268,10 +268,20 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) ?direct e
           ~expected:arg_expected_ty
           (Core_plan.Param_pos.nth fn_param_core_tys_orig param_index)
     in
+    (* A parameter the callee declares at a closed type ([restart]'s
+       [option nat]) is built at that type even inside a boxed body: the
+       enclosing slot's box is the call's result's, not the argument's
+       ({!Types.is_closed_core_type}). *)
+    let repr =
+      match Core_plan.Param_pos.nth fn_param_core_tys_orig param_index with
+      | Some t when Types.is_closed_core_type cx env t -> Native
+      | _ -> slot.Slot.repr
+    in
     let arg_typed =
       let at =
         Slot.at ~ret ?expected_ty:arg_expected_ty ~slot:
           { slot with
+            Slot.repr;
             Slot.expected_core_ty = arg_expected_core_ty;
             call_result = expected_result;
             stated_core_ty = param_core_ty } ()

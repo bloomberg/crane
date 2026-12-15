@@ -486,6 +486,18 @@ let slot_repr_of_cpp_type cx t =
     passing the wrong scope. *)
 let cpp_of_core cx env t = cpp_ir_of_core_type cx env (get_current_type_vars cx) t
 
+(** [is_closed_core_type env t]: [t] names no type variable and erases
+    nothing, so the C++ type it converts to is the one place it is spelled.
+    A field or parameter declared at such a type holds that type whatever
+    erasure the value around it is built under: a [Boxed] slot's canonical
+    erased shape is not its own, and a [None] built there at
+    [std::optional<crane::obj>] would not convert into it.  Such a position
+    is built [Native]; the value holding it is boxed whole. *)
+let is_closed_core_type cx env t =
+  (not (Base.Type_util.core_type_contains_tvar t))
+  && (not (core_type_contains_erased ~in_arrows:true t))
+  && not (Cpp_ir.Types.exists (resolves_to_any_type cx) (cpp_of_core cx env t))
+
 (** [spell_as_declared orig t]: [t], the C++ type of a callee's parameter
     declared at the Core type [orig] once the call's instantiation is
     substituted, with its arrows grouped as the declaration groups them

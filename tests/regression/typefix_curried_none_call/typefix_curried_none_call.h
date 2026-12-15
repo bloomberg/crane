@@ -1,12 +1,12 @@
 #pragma once
 /// @file
-/// From qedb's verified SQL parser (Parser/Definitions.v's identity options,
-/// `rule_entry` of `fun _ p => (fst p, seq_restart None (snd p))`): a lambda
-/// passed where `curried ys (value x)` is expected, a type-level fixpoint, with
-/// `value X = option bool * opts`, builds a pair whose second component calls
-/// `restart None`. The `None` is built as `std::optional<crane::obj>()` where
-/// `restart` takes `std::optional<uint64_t>`: no viable conversion, it does not
-/// compile. Expected: `test` is 2.
+/// Regression (from qedb's verified SQL parser, Parser/Definitions.v's identity
+/// options, `rule_entry` of `fun _ p => (fst p, seq_restart None (snd p))`): a
+/// lambda passed where `curried ys (value x)` is expected, a type-level
+/// fixpoint, with `value X = option bool * opts`, is built boxed and builds a
+/// pair whose second component calls `restart None`. `restart` declares its
+/// parameter at the closed type `option nat`, so the `None` is built at
+/// `std::optional<uint64_t>`, not at the box's shape. Expected: `test` is 2.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -230,7 +230,7 @@ struct TypefixCurriedNoneCall {
           [](uint64_t, const std::pair<std::optional<bool>, opts> &p) {
             return std::make_pair(
                 crane::obj(p.first),
-                crane::obj(restart(std::optional<crane::obj>(), p.second)));
+                crane::obj(restart(std::optional<uint64_t>(), p.second)));
           }));
   static inline const uint64_t test = []() {
     const auto &_sv = e;

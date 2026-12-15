@@ -323,18 +323,10 @@ let regular cx env ~ret ~(expected_ty : Cpp_ir.Lowered.Type.t option) (ty : Core
   { ty = ty; args = ts_updated; ty_core_tparams = ty_core_tparams; ctor_temps = ctor_temps;
     field_types = field_types; ctor = r }
 
-(** [field_is_closed env ft]: whether the field declared at [ft] names no
-    type variable and erases nothing.  Such a field is spelled by the struct,
-    so its argument is built at that type ([Native]) whatever erasure the
-    value as a whole is built under: the canonical erased shape a [Boxed]
-    slot asks for is not the field's, and a [None] built there at
-    [std::optional<crane::obj>] would not convert into it.  The value
-    holding the field is boxed whole once it is built. *)
+(** [field_is_closed env ft]: whether the field declared at [ft] is built
+    [Native] under any slot ({!Types.is_closed_core_type}). *)
 let field_is_closed cx env = function
-  | Some ft ->
-    (not (Base.Type_util.core_type_contains_tvar ft))
-    && (not (core_type_contains_erased ~in_arrows:true ft))
-    && not (Cpp_ir.Types.exists (Types.resolves_to_any_type cx) (Types.cpp_of_core cx env ft))
+  | Some ft -> Types.is_closed_core_type cx env ft
   | None -> false
 
 (** [regular_field env ~is_boxed c ~slot i e] -- the C++ type the [i]th
@@ -577,8 +569,7 @@ let regular_field cx env ~is_boxed c ~slot i e =
       | _ -> None )
     | None -> slot.Slot.expected_core_ty
   in
-  (* [Trim]'s [option expr]: see [field_is_closed]. *)
-  let slot =
+    let slot =
     { slot with
       Slot.expected_core_ty = expected_core_for_arg;
       repr = (if field_is_closed cx env ft_opt then Native else slot.Slot.repr) }
