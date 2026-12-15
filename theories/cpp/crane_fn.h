@@ -381,6 +381,10 @@ decltype(auto) crane_call_erased(F &&f, Args &&...args) {
 template <class T> struct crane_is_pair : std::false_type {};
 template <class X, class Y>
 struct crane_is_pair<std::pair<X, Y>> : std::true_type {};
+template <class T> struct crane_is_optional : std::false_type {};
+template <class X>
+struct crane_is_optional<std::optional<X>>
+    : std::bool_constant<!std::is_same_v<X, crane::obj>> {};
 
 // [T] with every type argument [crane::obj]: the instantiation code that
 // erases a type's parameters builds its values at.  Only for a generated
@@ -397,6 +401,24 @@ struct crane_all_any<C<A...>> {
 // [crane_any_cast] reads a pair at when its components were erased.
 template <class X, class Y> struct crane_all_any<std::pair<X, Y>> {
   using type = std::pair<crane::obj, crane::obj>;
+};
+
+// [T] erased the way a constructor built for a box erases its type arguments
+// (the code generator's [index_erase_type]): the structure of each argument
+// that is a generated inductive or a [std::optional] is kept, and every other
+// leaf is [crane::obj].  [Sum<List<uint64_t>, bool>] built where its type was
+// erased is a [Sum<List<crane::obj>, crane::obj>], not the all-[crane::obj]
+// [Sum<crane::obj, crane::obj>].
+template <class T> struct crane_leaf_erased {
+  using type = crane::obj;
+};
+template <template <class...> class C, class... A>
+  requires requires { typename C<A...>::variant_t; }
+struct crane_leaf_erased<C<A...>> {
+  using type = C<typename crane_leaf_erased<A>::type...>;
+};
+template <class A> struct crane_leaf_erased<std::optional<A>> {
+  using type = std::optional<typename crane_leaf_erased<A>::type>;
 };
 
 // A callable boxed whole ([crane_erase_fn] without a result type) is a
@@ -455,6 +477,16 @@ template <class T> T crane_any_cast(const crane::obj &a) {
       return *p;
     return crane_boxed_callable<T>::from(
         crane::any_cast<crane::fn<crane::obj(crane::obj)>>(a));
+  } else if constexpr (crane_is_optional<T>::value) {
+    // An optional built for a box holds its element boxed
+    // ([std::optional<crane::obj>]); it is read element-wise, as a pair is.
+    if (auto *p = crane::any_cast<T>(&a))
+      return *p;
+    using X = typename T::value_type;
+    const auto &boxed = crane::any_cast<const std::optional<crane::obj> &>(a);
+    if (!boxed.has_value())
+      return T();
+    return T(crane_any_cast<X>(*boxed));
   } else if constexpr (crane_is_pair<T>::value) {
     if (auto *p = crane::any_cast<T>(&a)) {
       return *p;
@@ -481,6 +513,14 @@ template <class T> T crane_any_cast(const crane::obj &a) {
           return *p;
         if (a.template reads_erased_as<E>())
           return T(a.template read_erased<E>());
+        // Built for a box at the shape its arguments erase to, each
+        // argument's own structure kept.
+        using L = typename crane_leaf_erased<T>::type;
+        if constexpr (!std::is_same_v<L, E> && !std::is_same_v<L, T> &&
+                      std::is_constructible_v<T, const L &>) {
+          if (auto *p = crane::any_cast<L>(&a))
+            return T(*p);
+        }
       }
     }
     return crane::any_cast<T>(a);

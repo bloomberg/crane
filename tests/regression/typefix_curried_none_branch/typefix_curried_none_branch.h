@@ -1,12 +1,14 @@
 #pragma once
 /// @file
-/// From qedb's verified SQL parser (Crane fa0d40c31): a lambda whose type is a
+/// Regression (from qedb's verified SQL parser): a lambda whose type is a
 /// type-level fixpoint (`curried ys R`, `R = option nat`) returns `None` in one
-/// match branch and a call returning `option nat` in the other. The `None` is
-/// built as `std::optional<crane::obj>()`, so the C++ lambda's two returns
-/// disagree (`optional<uint64_t>` against `optional<crane::obj>`) and it does
-/// not compile. The variant of typefix_curried_none_obj (a constructor field,
-/// fixed) with the `None` as a branch result. Expected: `test` is 1.
+/// match branch and a call returning `option nat` in the other. The lambda's
+/// type is a box, which says nothing about what the lambda returns, so its body
+/// is built at its own closed codomain: the `None` is
+/// `std::optional<uint64_t>()`, matching the other branch. The boxed argument
+/// `Some (inr true)`, built at `Sum<List<crane::obj>, crane::obj>` inside a
+/// `std::optional<crane::obj>`, is read back at the lambda's concrete parameter
+/// type. The branch-result variant of typefix_curried_none_obj. `test` is 1.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -212,12 +214,12 @@ struct TypefixCurriedNoneBranch {
         if (r.has_value()) {
           const Sum<List<uint64_t>, bool> &s = *r;
           if (std::holds_alternative<Sum<List<uint64_t>, bool>::Inl>(s.v())) {
-            return std::optional<crane::obj>();
+            return std::optional<uint64_t>();
           } else {
             return check(e == 3, 7);
           }
         } else {
-          return std::optional<crane::obj>();
+          return std::optional<uint64_t>();
         }
       });
   static inline const uint64_t test = []() -> uint64_t {

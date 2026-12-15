@@ -1,11 +1,13 @@
-(** From qedb's verified SQL parser (Crane fa0d40c31): a lambda whose type
-    is a type-level fixpoint ([curried ys R], [R = option nat]) returns
-    [None] in one match branch and a call returning [option nat] in the
-    other. The [None] is built as [std::optional<crane::obj>()], so the
-    C++ lambda's two returns disagree ([optional<uint64_t>] against
-    [optional<crane::obj>]) and it does not compile. The variant of
-    typefix_curried_none_obj (a constructor field, fixed) with the [None]
-    as a branch result. Expected: [test] is 1. *)
+(** Regression (from qedb's verified SQL parser): a lambda whose type is a
+    type-level fixpoint ([curried ys R], [R = option nat]) returns [None] in
+    one match branch and a call returning [option nat] in the other.  The
+    lambda's type is a box, which says nothing about what the lambda
+    returns, so its body is built at its own closed codomain: the [None] is
+    [std::optional<uint64_t>()], matching the other branch.  The boxed
+    argument [Some (inr true)], built at [Sum<List<crane::obj>, crane::obj>]
+    inside a [std::optional<crane::obj>], is read back at the lambda's
+    concrete parameter type.  The branch-result variant of
+    typefix_curried_none_obj.  [test] is 1. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.NatInt.
 From Stdlib Require Import List.

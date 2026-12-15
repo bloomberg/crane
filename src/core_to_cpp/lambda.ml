@@ -541,10 +541,36 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
               cod
           in
           f (Some cod) (Destination.Return (Exactly cod))
-        (* [ret] stays the enclosing function's for the body's legacy
-           readers, but it is not this lambda's: its return type is the
-           join of what it returns. *)
-        | _ -> f ret (Destination.Return Join)
+        (* The slot states no signature: its return type is the join of
+           what it returns.  A slot that names the lambda's own closed
+           codomain as an argument -- [curried<std::optional<uint64_t>>],
+           the type-level fixpoint [curried [A; B] (option nat)] erased to
+           a box but still written at its [R] -- says what the body
+           returns, and its readers recover the result at that [R]; the
+           box itself is the lambda, not its result, so a [None] built
+           against the box would take its canonical erased shape.  A box
+           naming nothing ([sem_ty]) is read at that erased shape, so
+           otherwise [ret] stays the enclosing function's for the body's
+           legacy readers. *)
+        | _ ->
+          let own_result =
+            match (infer_core_body_type a, expected_ty) with
+            | Some t, Some stated
+              when (not (Base.Type_util.core_type_contains_tvar t))
+                   && not (core_type_contains_erased ~in_arrows:true t) ->
+              let t = Types.cpp_of_core cx env t in
+              let named_by_stated =
+                match stated with
+                | Entity_application (_, args, _) | Named (_, args) ->
+                  List.exists (Cpp_ir.Types.exists (fun x -> x = t)) args
+                | _ -> false
+              in
+              if named_by_stated && not (Cpp_ir.Types.exists (Types.resolves_to_any_type cx) t)
+              then Some t
+              else None
+            | _ -> None
+          in
+          f (match own_result with Some _ -> own_result | None -> ret) (Destination.Return Join)
       in
       let body_stmts, returned =
         with_returns cx @@ fun () ->
