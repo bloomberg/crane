@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets alias_moved_into_closure.cpp alias_moved_into_closure.h)
+ (deps AliasMovedIntoClosure.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} alias_moved_into_closure.cpp alias_moved_into_closure.h)))
+(rule
+ (targets alias_moved_into_closure.t.exe)
+ (deps alias_moved_into_closure.t.cpp alias_moved_into_closure.cpp alias_moved_into_closure.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} alias_moved_into_closure.t.exe alias_moved_into_closure.t.cpp alias_moved_into_closure.cpp)))
+(rule
+ (alias runtest)
+ (deps alias_moved_into_closure.t.exe)
+ (action (run ./alias_moved_into_closure.t.exe)))
+(rule
+ (alias runtest)
+ (deps AliasMovedIntoClosure.vo)
+ (action (progn)))
