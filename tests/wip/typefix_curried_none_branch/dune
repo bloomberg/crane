@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets typefix_curried_none_branch.cpp typefix_curried_none_branch.h)
+ (deps TypefixCurriedNoneBranch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} typefix_curried_none_branch.cpp typefix_curried_none_branch.h)))
+(rule
+ (targets typefix_curried_none_branch.t.exe)
+ (deps typefix_curried_none_branch.t.cpp typefix_curried_none_branch.cpp typefix_curried_none_branch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} typefix_curried_none_branch.t.exe typefix_curried_none_branch.t.cpp typefix_curried_none_branch.cpp)))
+(rule
+ (alias runtest)
+ (deps typefix_curried_none_branch.t.exe)
+ (action (run ./typefix_curried_none_branch.t.exe)))
+(rule
+ (alias runtest)
+ (deps TypefixCurriedNoneBranch.vo)
+ (action (progn)))
