@@ -1,17 +1,13 @@
 #pragma once
 /// @file
-/// From qedb's verified SQL parser (Parser/Definitions.v's identity options,
-/// `fun _ p => (fst p, seq_restart None (snd p))`; Crane 0aeb96658): a lambda
-/// whose type is a type-level fixpoint (`curried ys R`,
-/// `R = option bool * opts`) is applied by `apply` to the argument
-/// `(Some true, Opts (Some 4) 2)`, built under a boxed slot. The record `opts`
-/// is built with its field at the box's shape,
-/// `opts{std::make_optional<crane::obj>(crane::obj(4)), 2}`, where
-/// `opts::start` is `std::optional<uint64_t>`: no viable conversion, it does
-/// not compile. The record counterpart of typefix_curried_none_obj (a
-/// constructor field declared at a closed type, fixed). The `None` passed to
-/// `restart` in `act` is already built at `std::optional<uint64_t>`. Expected:
-/// `test` is 1.
+/// Regression (from qedb's verified SQL parser, Parser/Definitions.v's identity
+/// options, `fun _ p => (fst p, seq_restart None (snd p))`): a lambda whose
+/// type is a type-level fixpoint (`curried ys R`, `R = option bool * opts`) is
+/// applied by `apply` to the argument `(Some true, Opts (Some 4) 2)`, built
+/// under a boxed slot. The record `opts` declares `start` at the closed type
+/// `option nat`, so that field is built at `std::optional<uint64_t>` and the
+/// record is boxed whole; `act` reads the argument back at its concrete type.
+/// The record counterpart of typefix_curried_none_obj. Expected: `test` is 1.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -149,9 +145,8 @@ struct TypefixCurriedNoneArg {
           crane::any_cast<crane::fn<crane::obj(crane::obj)>>(std::move(r))(
               std::make_pair(
                   crane::obj(std::make_optional<crane::obj>(crane::obj(true))),
-                  crane::obj(opts{
-                      std::make_optional<crane::obj>(crane::obj(UINT64_C(4))),
-                      2}))));
+                  crane::obj(opts{std::make_optional<uint64_t>(UINT64_C(4)),
+                                  2}))));
     }
     default:
       std::unreachable();

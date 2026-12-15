@@ -323,6 +323,20 @@ let regular cx env ~ret ~(expected_ty : Cpp_ir.Lowered.Type.t option) (ty : Core
   { ty = ty; args = ts_updated; ty_core_tparams = ty_core_tparams; ctor_temps = ctor_temps;
     field_types = field_types; ctor = r }
 
+(** [field_is_closed env ft]: whether the field declared at [ft] names no
+    type variable and erases nothing.  Such a field is spelled by the struct,
+    so its argument is built at that type ([Native]) whatever erasure the
+    value as a whole is built under: the canonical erased shape a [Boxed]
+    slot asks for is not the field's, and a [None] built there at
+    [std::optional<crane::obj>] would not convert into it.  The value
+    holding the field is boxed whole once it is built. *)
+let field_is_closed cx env = function
+  | Some ft ->
+    (not (Base.Type_util.core_type_contains_tvar ft))
+    && (not (core_type_contains_erased ~in_arrows:true ft))
+    && not (Cpp_ir.Types.exists (Types.resolves_to_any_type cx) (Types.cpp_of_core cx env ft))
+  | None -> false
+
 (** [regular_field env ~is_boxed c ~slot i e] -- the C++ type the [i]th
     argument [e] of the constructor [c], built into [slot], is generated
     against, and the slot it fills.  [is_boxed i occ] says whether the read
@@ -563,23 +577,11 @@ let regular_field cx env ~is_boxed c ~slot i e =
       | _ -> None )
     | None -> slot.Slot.expected_core_ty
   in
-  (* A field the declaration writes at a closed type ([Trim]'s
-     [option expr]) holds that type whatever erasure the value as a whole
-     is built under: the struct spells it, so the canonical erased shape a
-     [Boxed] slot asks for is not the field's, and a [None] built there at
-     [std::optional<crane::obj>] would not convert into it. *)
-  let field_is_closed =
-    match ft_opt with
-    | Some ft ->
-      (not (Base.Type_util.core_type_contains_tvar ft))
-      && (not (core_type_contains_erased ~in_arrows:true ft))
-      && not (Cpp_ir.Types.exists (Types.resolves_to_any_type cx) (Types.cpp_of_core cx env ft))
-    | None -> false
-  in
+  (* [Trim]'s [option expr]: see [field_is_closed]. *)
   let slot =
     { slot with
       Slot.expected_core_ty = expected_core_for_arg;
-      repr = (if field_is_closed then Native else slot.Slot.repr) }
+      repr = (if field_is_closed cx env ft_opt then Native else slot.Slot.repr) }
   in
   ( expected_for_arg,
     if
@@ -730,7 +732,13 @@ let record_field cx env ~is_boxed (ty : Core.Type.t) r ~slot i e =
       | _ -> None )
     | None -> None
   in
-  let arg_slot = {slot with Slot.in_ctor_arg = true} in
+  let arg_slot =
+    { slot with
+      Slot.in_ctor_arg = true;
+      repr =
+        (if field_is_closed cx env (List.nth_opt field_types_rec i) then Native
+         else slot.Slot.repr) }
+  in
   ( (match expected_for_field i e with Some _ as t -> t | None -> field_declared_erased i),
     if Ctor_args.field_stores_erased_fn_value ~field_cpp_ty:None field_types_rec i e then
       Slot.into_box Var_box arg_slot
