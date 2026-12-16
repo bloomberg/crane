@@ -36,6 +36,7 @@ From Stdlib Require Import
   List
   FSets.FMapAVL
   Structures.OrderedTypeEx
+  PrimString
 .
 
 From ITree Require Import
@@ -54,8 +55,15 @@ Import Monads.
 Import ListNotations.
 Local Open Scope monad_scope.
 
-(** A node of the forest: its parent and its rank. *)
-Definition node : Type := nat * nat.
+
+(** A node of the forest: its parent, rank, and data. *)
+Structure node (el : Type) : Type := mkNode {
+    parent : nat;
+    rank   : nat;
+    data   : el;  
+  }.
+
+Arguments mkNode {el}%_type_scope (parent rank)%_nat_scope data.
 
 (** A batch of operations: [Union x y] merges the sets of [x] and [y],
     [Same x y] asks whether they are in the same set. *)
@@ -63,61 +71,77 @@ Inductive op : Type :=
 | Union (x y : nat)
 | Same (x y : nat).
 
+Definition T := nat.
+
 Section Imperative.
 
   Context {R : ST.Refs}.
 
-  Notation V := (fun _ : nat => node).
-  Notation E0 := (ST.stE R V +' exceptE Err).
 
-  (** Makes each element from [i] up to [n - 1] a root of rank 0.  It
-      recurses on the accessibility of [n - i], which is erased, and is a
-      tail call: it extracts to a loop writing the cells in place. *)
-  #[refine] Fixpoint init_ST (a : ST.array node) (n i : nat) (acc : Acc lt (n - i))
+  Abbreviation V := (fun _ : nat => node T).
+  Abbreviation E0 := (ST.stE R V +' exceptE Err).
+
+  Notation "a ⟦ i ⟧ := v " := (ST.write_array (R := R) (V := V) a i v) (at level 10).
+  Set Warnings "-postfix-notation-not-level-1".
+  Notation "a ⟦ i ⟧ " := (ST.read_array (R := R) (V := V) a i) (at level 10).
+  (* Notation "⟨ p k el ⟩" := (mkNode p k el) (at level 0). *)
+
+
+  #[refine] Fixpoint init_ST 
+    (a : ST.array (node T))
+    (elems : list T)
+    (n i : nat) (acc : Acc lt (n - i))
     {struct acc} : itree E0 unit :=
-    match Sumbool.sumbool_of_bool (Nat.ltb i n) with
-    | left Hlt =>
-      ST.write_array a i (i, 0);;
-      init_ST a n (S i) (@Acc_inv _ _ _ acc (n - S i) _)
-    | right _ => Ret tt
+    match Sumbool.sumbool_of_bool (Nat.ltb i n), elems with
+    | left Hlt, el :: rest  =>
+      a ⟦ i ⟧ := (mkNode i 0 el) ;;
+      init_ST a rest n (S i) (@Acc_inv _ _ _ acc (n - S i) _)
+    | left Hlt, [] => failwith "init_ST: not enough elements"
+    | right _, _ => Ret tt
     end.
   Proof. apply Nat.ltb_lt in Hlt. lia. Defined.
 
   (** [Acc_intro_generator] puts [2^10] layers of [Acc_intro] in front of
       [lt_wf], so that [make_ST] also computes in Rocq. *)
-  Definition make_ST (n : nat) : itree E0 (ST.array node) :=
-    a <- ST.new_array n (0, 0);;
-    init_ST a n 0 (Acc_intro_generator 10 lt_wf _);;
+  Definition make_ST (n : nat) (def : T) (elems : list T) : itree E0 (ST.array (node T)) :=
+    a <- ST.new_array n (mkNode 0 0 def);;
+    init_ST a elems n 0 (Acc_intro_generator 10 lt_wf _);;
     Ret a.
 
   (** The operations take the array as a section variable rather than as an
       argument of the recursion: see [UnionFind] below. *)
   Section OperationsFuel.
 
-    Context (n : nat) (a : ST.array node).
+    Context (n : nat) (a : ST.array (node T)).
 
     Fixpoint find_ST (fuel : nat) (x : nat) : itree E0 nat :=
       match fuel with
       | O => Ret x
       | S fuel' =>
-          '(p, k) <- ST.read_array a x;;
+          '(mkNode p k el) <- a⟦x⟧ ;;
           if p =? x then Ret x
           else
             r <- find_ST fuel' p;;
-            ST.write_array a x (r, k);;
+            a ⟦ x ⟧ := (mkNode r k el) ;;
             Ret r
       end.
+
 
     Definition union_ST (x y : nat) : itree E0 unit :=
       rx <- find_ST n x;;
       ry <- find_ST n y;;
       if rx =? ry then Ret tt
       else
-        '(_, kx) <- ST.read_array a rx;;
-        '(_, ky) <- ST.read_array a ry;;
-        if kx <? ky then ST.write_array a rx (ry, kx)
-        else if ky <? kx then ST.write_array a ry (rx, ky)
-        else (ST.write_array a ry (rx, ky);; ST.write_array a rx (rx, S kx)).
+        '(mkNode px kx ex) <- a⟦rx⟧;;
+        '(mkNode py ky ey) <- a⟦ry⟧;;
+        if kx <? ky then
+          a⟦rx⟧ := (mkNode ry kx ex)
+        else
+          if ky <? kx then
+            a⟦ry⟧ := (mkNode rx ky ey)
+          else
+            a ⟦ ry ⟧ := (mkNode rx ky ey);;
+            a ⟦ rx ⟧ := (mkNode rx (S kx) ex).
 
     Definition same_ST (x y : nat) : itree E0 bool :=
       rx <- find_ST n x;;
@@ -136,36 +160,45 @@ Section Imperative.
   End OperationsFuel.
 
   (** Answers to the [Same] queries of [ops], on [n] elements. *)
-  Definition union_find_ST_fuel (n : nat) (ops : list op) : itree E0 (list bool) :=
-    a <- make_ST n;;
+  Definition union_find_ST_fuel
+    (n : nat) (def : T) (elems : list T)
+    (ops : list op) : itree E0 (list bool) :=
+    a <- make_ST n def elems;;
     run_ST n a ops.
 
   Section OperationsRec.
 
-    Context (n : nat) (a : ST.array node).
+    Context (n : nat) (a : ST.array (node T)).
 
     Definition find_ST_body (x : nat) : itree ((callE nat nat) +' E0) nat :=
       u <- ST.read_array a x;;
-      if (fst u) =? x then Ret x
+      if (parent T u) =? x then Ret x
       else
-        r <- call (fst u);;
-        ST.write_array a x (r, (snd u));;
+        r <- call (parent T u);;
+        ST.write_array a x (mkNode r (rank T u) (data T u));;
         Ret r.
 
     Definition find_ST_rec (x : nat) : itree E0 nat :=
         Eval unfold find_ST_body in (rec find_ST_body x).
+
 
     Definition union_ST_rec (x y : nat) : itree E0 unit :=
       rx <- find_ST_rec x;;
       ry <- find_ST_rec y;;
       if rx =? ry then Ret tt
       else
-        '(_, kx) <- ST.read_array a rx;;
-        '(_, ky) <- ST.read_array a ry;;
-        if kx <? ky then ST.write_array a rx (ry, kx)
-        else if ky <? kx then ST.write_array a ry (rx, ky)
-        else (ST.write_array a ry (rx, ky);; ST.write_array a rx (rx, S kx))
-      .
+        '(mkNode px kx ex) <- a ⟦rx⟧;;
+        '(mkNode py ky ey) <- a ⟦ry⟧;;
+        if kx <? ky
+        then
+          a⟦rx⟧ := (mkNode ry kx ex)
+        else
+          if ky <? kx
+          then
+            a⟦ry⟧ := (mkNode rx ky ey)
+          else
+            a ⟦ ry ⟧ := (mkNode rx ky ey);;
+            a ⟦ rx ⟧ := (mkNode rx (S kx) ex).
 
     Definition same_ST_rec (x y : nat) : itree E0 bool :=
       rx <- find_ST_rec x;;
@@ -184,22 +217,23 @@ Section Imperative.
 
   End OperationsRec.
 
-  Definition union_find_ST_rec (n : nat) (ops : list op) : itree E0 (list bool) :=
-    a <- make_ST n;;
+  Definition union_find_ST_rec (n : nat) (def : T) (elems : list T) (ops : list op) : itree E0 (list bool) :=
+    a <- make_ST n def elems;;
     run_ST_rec a ops.
 
 End Imperative.
 
 Module NatMap := FMapAVL.Make Nat_as_OT.
 
-Definition uf : Type := NatMap.t node.
+Definition uf : Type := NatMap.t (node T).
 
-Definition empty_uf : uf := NatMap.empty node.
+Definition empty_uf : uf := NatMap.empty (node T).
 
-Definition get (s : uf) (x : nat) : node :=
+
+Definition get (s : uf) (x : nat) : node T :=
   match NatMap.find x s with
   | Some nd => nd
-  | None => (x, 0)
+  | None => (mkNode x 0 0)
   end.
 
 
@@ -207,11 +241,11 @@ Fixpoint find_fun (fuel : nat) (s : uf) (x : nat) : nat * uf :=
   match fuel with
   | O => (x, s)
   | S fuel' =>
-      let '(p, k) := get s x in
+      let '(mkNode p k ex) := get s x in
       if p =? x then (x, s)
       else
         let '(r, s') := find_fun fuel' s p in
-        (r, NatMap.add x (r, k) s')
+        (r, NatMap.add x (mkNode r k ex) s')
   end.
 
 Definition union_fun (n : nat) (s : uf) (x y : nat) : uf :=
@@ -219,28 +253,32 @@ Definition union_fun (n : nat) (s : uf) (x y : nat) : uf :=
   let '(ry, s) := find_fun n s y in
   if rx =? ry then s
   else
-    let '(_, kx) := get s rx in
-    let '(_, ky) := get s ry in
-    if kx <? ky then NatMap.add rx (ry, kx) s
-    else if ky <? kx then NatMap.add ry (rx, ky) s
-    else NatMap.add rx (rx, S kx) (NatMap.add ry (rx, ky) s).
+    let '(mkNode _ kx ex) := get s rx in
+    let '(mkNode _ ky ey) := get s ry in
+    if kx <? ky then NatMap.add rx (mkNode ry kx ex) s
+    else if ky <? kx then NatMap.add ry (mkNode rx ky ey) s
+    else NatMap.add rx (mkNode rx (S kx) ex) (NatMap.add ry (mkNode rx ky ey) s).
 
 Definition same_fun (n : nat) (s : uf) (x y : nat) : bool * uf :=
   let '(rx, s) := find_fun n s x in
   let '(ry, s) := find_fun n s y in
   (rx =? ry, s).
 
-Fixpoint run_fun (n : nat) (s : uf) (ops : list op) : list bool :=
+Fixpoint run_fun (n : nat) (s : uf) (ops : list op) {struct ops} : (list bool) * uf :=
   match ops with
-  | [] => []
+  | [] => ([], s)
   | Union x y :: ops' => run_fun n (union_fun n s x y) ops'
   | Same x y :: ops' =>
       let '(b, s) := same_fun n s x y in
-      b :: run_fun n s ops'
+      let '(b_sub, s) := run_fun n s ops' in
+      (b :: b_sub, s)
   end.
 
+
 Definition union_find_fun (n : nat) (ops : list op) : list bool :=
-  run_fun n empty_uf ops.
+  fst (run_fun n empty_uf ops).
+
+
 
 Module UnionFind.
 
