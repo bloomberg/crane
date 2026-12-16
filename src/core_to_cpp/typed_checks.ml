@@ -208,6 +208,15 @@ let of_built cx env (e : Core.Expr.t) (x : Cpp_ir.Lowered.Expr.t) : Typed.t =
     (* A global function named, not called: its name, whatever spells it. *)
     | (Entity _ | Scope _ | Type_member _), Typed (Function _), Global {callee; _} ->
       Typed.v ~ty:(global_value_type cx env callee (core_type_of cx e)) x
+    (* Under a crossing to an opaque type ([curried ys R] at [ys := []]) the
+       name is lowered as it is: it is the function's name, at its own type,
+       as a lambda under one is its closure (below), so an erased slot erases
+       it as it does the lambda. *)
+    | ( (Entity _ | Scope _ | Type_member _),
+        Typed (Obligation Opaque_type),
+        (Coerce {value = Global {callee; _} as g; _} | Boxed_value {value = Global {callee; _} as g; _}) )
+      when (match core_value_type cx env (core_type_of cx g) with Typed (Function _) -> true | _ -> false) ->
+      Typed.v ~ty:(global_value_type cx env callee (core_type_of cx g)) x
     | Lambda l, Typed t, _ -> (
       (* A lambda is a closure whatever names its type: an alias, or a
          typed mapping that is its component ([sig A P] at a function [A]). *)

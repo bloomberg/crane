@@ -1,12 +1,12 @@
 (** From qedb's verified SQL parser (Parser/Expressions.v's [rule NAtTail
-    [] id_expr] read by [rule (NAtom h) [..; nt NAtTail] (fun e f => f e)],
-    Crane f90fd7777): as tests/wip/typefix_curried_fn_arg (fixed), an
-    action of type [curried [Y] (value X)] takes a child's value of
-    function type ([value Y = nat -> nat], [fun g => g 4]), but here the
-    child's value is a global function ([rule Y [] succ1]) rather than a
-    lambda. The action's [crane_erase_fn] wrapper reads it with
-    [crane_any_cast<crane::fn<uint64_t(uint64_t)>>], which throws
-    std::bad_any_cast. Expected: [test] is 5. *)
+    [] id_expr] read by [rule (NAtom h) [..; nt NAtTail] (fun e f => f e)]):
+    as tests/regression/typefix_curried_fn_arg, an action of type
+    [curried [Y] (value X)] takes a child's value of function type
+    ([value Y = nat -> nat], [fun g => g 4]), but here the child's value is
+    a global function ([rule Y [] succ1]) rather than a lambda. Passed at
+    the boxed [curried [] (value Y)] through a coercion to an opaque type,
+    the global is erased as the lambda is ([crane_erase_global<succ1>]),
+    so the action reads it back at [nat -> nat]. Expected: [test] is 5. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.NatInt.
 From Stdlib Require Import List.
