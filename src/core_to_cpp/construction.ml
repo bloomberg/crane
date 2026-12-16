@@ -1139,6 +1139,13 @@ let gen_construction cx (slot : Slot.slot) env ~ty ~r ~ts (construction : Core.E
                       in
                       if not (Types.resolves_to_any_type cx from_annotation) then
                         from_annotation
+                      (* With no annotation, the parameter is guessed to be
+                         at the body's result type: an endomap
+                         [sem_ty t -> sem_ty t] whose slot erases both.  A
+                         slot that keeps its result concrete while erasing
+                         the parameter ([vals ys -> sem x]) says the two
+                         differ, and the parameter stays a box. *)
+                      else if ret_ty <> Cpp_ir.Type.Any then Cpp_ir.Type.Any
                       else begin
                         let ret_ct = match core_body_ret_ty with
                         | Some ret_core ->

@@ -1,13 +1,14 @@
 #pragma once
 /// @file
 /// From qedb's verified SQL parser (Parser/Symbols.v's `rule_entry` without the
-/// `@id T f` annotation, Crane 74b84b272): an action of type
-/// `curried [Y] (value X)`, a type-level fixpoint, takes a child's value of
-/// function type (`value Y = nat -> nat`, `fun g => g 4`). The child's value,
-/// built by another action (`fun n => n + 1`) and read through `unsem`, is
-/// boxed as an erased closure; the action's `crane_erase_fn` wrapper reads its
-/// argument with `crane_any_cast<crane::fn<uint64_t(uint64_t)>>`, which throws
-/// std::bad_any_cast. Expected: `test` is 5.
+/// `@id T f` annotation): an action of type `curried [Y] (value X)`, a
+/// type-level fixpoint, takes a child's value of function type
+/// (`value Y = nat -> nat`, `fun g => g 4`). `rule`'s lambda
+/// `fun vs => Sem (uncurry ...)` is stored in a slot that erases its parameter
+/// (`vals ys`, a box) but keeps its result (`sem x`); the parameter stays a box
+/// rather than being read back at the result type. The child's closure
+/// (`fun n => n + 1`) goes through `sem` and `unsem` boxed and is read at
+/// `nat -> nat`. Expected: `test` is 5.
 
 #include "crane_fn.h"
 #include <atomic>

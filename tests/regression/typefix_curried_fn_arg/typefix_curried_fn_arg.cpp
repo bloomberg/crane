@@ -14,9 +14,7 @@ TypefixCurriedFnArg::entry TypefixCurriedFnArg::rule(
               crane::fn<TypefixCurriedFnArg::sem(crane::obj)>>::existt(
       std::make_pair(x, ys),
       crane::fn<TypefixCurriedFnArg::sem(crane::obj)>([=, f = std::move(f)](
-          const crane::obj &_any_vs) -> TypefixCurriedFnArg::sem {
-        TypefixCurriedFnArg::sem vs =
-            crane::any_cast<TypefixCurriedFnArg::sem>(_any_vs);
+          const crane::obj &vs) -> TypefixCurriedFnArg::sem {
         return sem::sem0(uncurry<TypefixCurriedFnArg::value>(ys, f, vs));
       }));
 }
