@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets param_moved_into_direct_call.cpp param_moved_into_direct_call.h)
+ (deps ParamMovedIntoDirectCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} param_moved_into_direct_call.cpp param_moved_into_direct_call.h)))
+(rule
+ (targets param_moved_into_direct_call.t.exe)
+ (deps param_moved_into_direct_call.t.cpp param_moved_into_direct_call.cpp param_moved_into_direct_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} param_moved_into_direct_call.t.exe param_moved_into_direct_call.t.cpp param_moved_into_direct_call.cpp)))
+(rule
+ (alias runtest)
+ (deps param_moved_into_direct_call.t.exe)
+ (action (run ./param_moved_into_direct_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps ParamMovedIntoDirectCall.vo)
+ (action (progn)))
