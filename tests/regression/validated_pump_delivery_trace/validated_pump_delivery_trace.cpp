@@ -135,14 +135,14 @@ bool ValidatedPumpDeliveryTraceCase::history_valid(
 uint64_t ValidatedPumpDeliveryTraceCase::bilinear_iob_fraction(
     uint64_t elapsed, uint64_t dia,
     ValidatedPumpDeliveryTraceCase::InsulinType itype) {
-  ValidatedPumpDeliveryTraceCase::Minutes pt = peak_time(itype, dia);
+  uint64_t pt = peak_time(itype, dia);
   if (dia == 0) {
     return 0;
   }
   if (dia <= elapsed) {
     return 0;
   }
-  if (pt == UINT64_C(0)) {
+  if (pt == 0) {
     return 0;
   }
   if (elapsed <= pt) {
@@ -152,7 +152,7 @@ uint64_t ValidatedPumpDeliveryTraceCase::bilinear_iob_fraction(
   if (dia <= pt) {
     return 0;
   }
-  uint64_t sub1 = crane::saturating_sub<uint64_t>(dia, pt);
+  uint64_t sub1 = crane::saturating_sub(dia, pt);
   return sub1 != 0 ? crane::saturating_sub(dia, elapsed) * 75 / sub1 : 0;
 }
 
@@ -387,21 +387,19 @@ ValidatedPumpDeliveryTraceCase::calculate_precision_bolus(
   } else {
     eff_bg = input.pi_current_bg;
   }
-  ValidatedPumpDeliveryTraceCase::Insulin_twentieth carb_adj =
-      apply_reverse_correction_twentieths(
-          carb_bolus_twentieths(input.pi_carbs_g.grams_val, activity_icr),
-          eff_bg, params.prec_target_bg, activity_isf);
-  ValidatedPumpDeliveryTraceCase::Insulin_twentieth corr =
-      correction_twentieths_full(input.pi_now, eff_bg, params.prec_target_bg,
-                                 activity_isf);
-  ValidatedPumpDeliveryTraceCase::Insulin_twentieth iob =
-      total_bilinear_iob(input.pi_now, input.pi_bolus_history, params.prec_dia,
-                         params.prec_insulin_type);
+  uint64_t carb =
+      carb_bolus_twentieths(input.pi_carbs_g.grams_val, activity_icr);
+  uint64_t carb_adj = apply_reverse_correction_twentieths(
+      carb, eff_bg, params.prec_target_bg, activity_isf);
+  uint64_t corr = correction_twentieths_full(
+      input.pi_now, eff_bg, params.prec_target_bg, activity_isf);
+  uint64_t iob = total_bilinear_iob(input.pi_now, input.pi_bolus_history,
+                                    params.prec_dia, params.prec_insulin_type);
   uint64_t raw = carb_adj + corr;
   if (raw <= iob) {
     return UINT64_C(0);
   }
-  return crane::saturating_sub<uint64_t>(raw, iob);
+  return crane::saturating_sub(raw, iob);
 }
 
 bool ValidatedPumpDeliveryTraceCase::time_reasonable(uint64_t now) {
@@ -479,9 +477,8 @@ ValidatedPumpDeliveryTraceCase::validated_precision_bolus(
   if (input.pi_current_bg.mg_dL_val < BG_HYPO) {
     return PrecisionResult::precerror(prec_error_hypo);
   }
-  ValidatedPumpDeliveryTraceCase::Insulin_twentieth iob =
-      total_bilinear_iob(input.pi_now, input.pi_bolus_history, params.prec_dia,
-                         params.prec_insulin_type);
+  uint64_t iob = total_bilinear_iob(input.pi_now, input.pi_bolus_history,
+                                    params.prec_dia, params.prec_insulin_type);
   if (iob_dangerously_high(iob) && input.pi_carbs_g.grams_val == 0) {
     return PrecisionResult::precerror(prec_error_iob_high);
   }
@@ -507,9 +504,8 @@ ValidatedPumpDeliveryTraceCase::validated_precision_bolus(
   if (tdd_limit <= tdd_current) {
     return PrecisionResult::precerror(prec_error_tdd_exceeded);
   }
-  ValidatedPumpDeliveryTraceCase::Insulin_twentieth raw =
-      calculate_precision_bolus(input, params);
-  ValidatedPumpDeliveryTraceCase::Insulin_twentieth tdd_capped;
+  uint64_t raw = calculate_precision_bolus(input, params);
+  uint64_t tdd_capped;
   if (raw + tdd_current <= tdd_limit) {
     tdd_capped = raw;
   } else {
@@ -523,21 +519,20 @@ ValidatedPumpDeliveryTraceCase::validated_precision_bolus(
   } else {
     eff_bg = input.pi_current_bg;
   }
-  ValidatedPumpDeliveryTraceCase::SuspendDecision suspend_decision =
-      suspend_check_tenths_with_cob(default_config, eff_bg, std::move(iob),
-                                    input.pi_carbs_g.grams_val, activity_isf,
-                                    tdd_capped);
-  ValidatedPumpDeliveryTraceCase::Insulin_twentieth adult_capped =
-      cap_twentieths(apply_suspend(std::move(tdd_capped), suspend_decision));
-  ValidatedPumpDeliveryTraceCase::Insulin_twentieth capped;
+  uint64_t suspended = apply_suspend(
+      tdd_capped, suspend_check_tenths_with_cob(default_config, eff_bg, iob,
+                                                input.pi_carbs_g.grams_val,
+                                                activity_isf, tdd_capped));
+  uint64_t adult_capped = cap_twentieths(suspended);
+  uint64_t capped;
   if (input.pi_weight_kg.has_value()) {
     const uint64_t &w = *input.pi_weight_kg;
-    capped = cap_pediatric(std::move(adult_capped), w);
+    capped = cap_pediatric(adult_capped, w);
   } else {
-    capped = std::move(adult_capped);
+    capped = adult_capped;
   }
   bool was_modified = !(raw == capped);
-  return PrecisionResult::precok(std::move(capped), was_modified);
+  return PrecisionResult::precok(capped, was_modified);
 }
 
 std::optional<ValidatedPumpDeliveryTraceCase::Insulin_twentieth>

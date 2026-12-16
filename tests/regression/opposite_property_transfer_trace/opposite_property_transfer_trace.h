@@ -88,8 +88,7 @@ struct OppositePropertyTransferTraceCase {
         [&]() {
           auto [_, s] =
               triangle_identity_duality(opposite_prestable_category(pS));
-          satisfies_triangle_2 h_tri2_ = h_tri2;
-          return s(std::move(h_tri2_));
+          return s(h_tri2);
         }());
   }
 

@@ -50,7 +50,6 @@
 /// so lists become std::deque, matching the real deque\<any\> vs deque\<rgb\>
 /// mismatch.
 using tuple = crane::obj;
-using symbols_semty = tuple;
 using predicate_semty = crane::obj;
 using action_semty = crane::obj;
 

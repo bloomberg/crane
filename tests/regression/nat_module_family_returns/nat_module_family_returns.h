@@ -1496,9 +1496,9 @@ struct Nat {
       return hQP(UINT64_C(0), EvenT_0, hQ0);
     }
     uint64_t n1 = n - 1;
-    EvenT hES = OddT_S_EvenT(n1 + 1, h);
-    OddT hO = EvenT_S_OddT(n1, hES);
-    return hQP(n1 + 1, std::move(hES),
+    uint64_t hES = OddT_S_EvenT(n1 + 1, h);
+    uint64_t hO = EvenT_S_OddT(n1, hES);
+    return hQP(n1 + 1, hES,
                hPQ(n1, hO, OddT_EvenT_rect<P, Q>(hQP, hQ0, hPQ, n1, hO)));
   }
 
@@ -1509,7 +1509,7 @@ struct Nat {
       return hQ0;
     }
     uint64_t n = n0 - 1;
-    OddT hO = EvenT_S_OddT(n, hES);
+    uint64_t hO = EvenT_S_OddT(n, hES);
     return hPQ(n, hO, OddT_EvenT_rect<P, Q>(hQP, hQ0, hPQ, n, hO));
   }
 };

@@ -38,7 +38,6 @@
 /// -\> `T COMMA; NT Pair; NT Pairs`, action: pr :: prs Pairs -\> [], action: []
 /// Pair -\> `T STRING; T COLON; T NAT`, action: (s, v).
 using tuple = crane::obj;
-using symbols_semty = tuple;
 using predicate_semty = crane::obj;
 using action_semty = crane::obj;
 

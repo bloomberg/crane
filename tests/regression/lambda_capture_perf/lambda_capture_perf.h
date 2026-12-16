@@ -135,7 +135,7 @@ using W = Worker<NatParams>;
 struct LambdaCapturePerf {
   static List<uint64_t> iota(uint64_t n);
   static inline const uint64_t test = []() {
-    List<NatParams::A> ctx = W::replicate(UINT64_C(500), UINT64_C(42));
+    List<uint64_t> ctx = W::replicate(UINT64_C(500), UINT64_C(42));
     List<uint64_t> input = iota(500);
     return W::process_with_context(std::move(ctx), std::move(input)).length();
   }();

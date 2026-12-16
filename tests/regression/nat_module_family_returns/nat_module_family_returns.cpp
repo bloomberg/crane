@@ -570,7 +570,8 @@ Nat::EvenT Nat::even_EvenT(uint64_t n) {
     throw std::logic_error("absurd case");
   }
   uint64_t n1 = n0 - 1;
-  return EvenT_2(n1, even_EvenT(n1));
+  uint64_t he = even_EvenT(n1);
+  return EvenT_2(n1, he);
 }
 
 Nat::OddT Nat::odd_OddT(uint64_t n) {
@@ -582,7 +583,8 @@ Nat::OddT Nat::odd_OddT(uint64_t n) {
     return OddT_1;
   }
   uint64_t n1 = n0 - 1;
-  return OddT_2(n1, odd_OddT(n1));
+  uint64_t he = odd_OddT(n1);
+  return OddT_2(n1, he);
 }
 
 Nat::EvenT Nat::Even_EvenT(uint64_t x) { return even_EvenT(x); }

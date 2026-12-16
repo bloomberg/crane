@@ -1,18 +1,17 @@
 #pragma once
 /// @file
-/// Crane bug (qedb arch-p11, Cli.Translate.table_not_null): a local fixpoint
-/// inside a Definition whose list argument has a `Definition` alias type
-/// (`schema := list column_def`) and whose accumulator index is a `nat`.
-/// Expected: `not_null m` is the list of negated `column_nullable` flags,
-/// `false; true` for the table below. Actual: the generated loop converts its
-/// argument with `crane::any_cast<Datatypes::List<crane::obj>>(cs)` although
-/// `cs` is a `List<column_def>`, so it throws std::bad_any_cast at run time.
+/// A local fixpoint inside a Definition (qedb arch-p11,
+/// Cli.Translate.table_not_null) whose list argument is annotated with a
+/// `Definition` alias type (`schema := list column_def`) and whose accumulator
+/// index is a `nat`. The annotation is unfolded before it types the binder, so
+/// the match on the argument reads the list it is and opens no box:
+/// `not_null sample` is the list of negated `column_nullable` flags,
+/// `false; true`.
 
 #include "crane_fn.h"
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -39,27 +38,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 

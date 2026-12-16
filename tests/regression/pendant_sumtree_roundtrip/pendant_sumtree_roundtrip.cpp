@@ -53,13 +53,12 @@ PendantSumtreeRoundtripCase::encode_multi(uint64_t n, const List<T0<T>> &nums) {
 std::optional<List<T0<PendantSumtreeRoundtripCase::digit>>>
 PendantSumtreeRoundtripCase::decode_multi(uint64_t n,
                                           const List<List<T>> &segments) {
-  List<std::optional<T0<PendantSumtreeRoundtripCase::digit>>> decoded =
-      segments.template map<
-          std::optional<T0<PendantSumtreeRoundtripCase::digit>>>(
-          [=](List<PendantSumtreeRoundtripCase::digit> _x0)
-              -> std::optional<T0<PendantSumtreeRoundtripCase::digit>> {
-            return list_to_vector_opt(n, _x0);
-          });
+  List<std::optional<T0<T>>> decoded = segments.template map<
+      std::optional<T0<PendantSumtreeRoundtripCase::digit>>>(
+      [=](List<PendantSumtreeRoundtripCase::digit> _x0)
+          -> std::optional<T0<PendantSumtreeRoundtripCase::digit>> {
+        return list_to_vector_opt(n, _x0);
+      });
   return decoded.template fold_right<
       std::optional<List<T0<PendantSumtreeRoundtripCase::digit>>>>(
       [](const std::optional<T0<T>> &ov,

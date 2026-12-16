@@ -97,9 +97,9 @@ BinomialHeap::priqueue BinomialHeap::unzip(
   }
   const auto &[x, t1, t2] = std::get<BinomialHeap::tree::Node>(t.v());
   const BinomialHeap::tree &t1_value = *t1;
-  crane::fn<List<BinomialHeap::tree>(BinomialHeap::priqueue)> f =
+  crane::fn<List<BinomialHeap::tree>(List<BinomialHeap::tree>)> f =
       [=, t1_value = t1_value, cont = std::move(cont)](
-          const BinomialHeap::priqueue &q) {
+          const List<BinomialHeap::tree> &q) {
         return List<BinomialHeap::tree>::cons(
             tree::node(x, t1_value, tree::leaf()), cont(q));
       };

@@ -729,9 +729,8 @@ CoalitionBidHonorTraceCase::HonorLedger
 CoalitionBidHonorTraceCase::update_honor(
     const List<std::pair<uint64_t, Z>> &ledger,
     const CoalitionBidHonorTraceCase::Commander &actor, const Z &delta) {
-  return ledger_update_by_id(
-      ledger, actor.cmd_id,
-      BinInt::add(ledger_lookup(ledger, actor.cmd_id), delta));
+  Z current = ledger_lookup(ledger, actor.cmd_id);
+  return ledger_update_by_id(ledger, actor.cmd_id, BinInt::add(current, delta));
 }
 
 CoalitionBidHonorTraceCase::Honor

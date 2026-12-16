@@ -2081,7 +2081,12 @@ and erased_fix_types env sg ~entries i (fi, ti, ci) =
     own variables are, and a value's annotation may be a coercion's target
     ([Program]'s subset types) rather than the type the value is built at.
     [~late] is the same question asked once the value is extracted
-    ({!fill_binder_type}). *)
+    ({!fill_binder_type}).  The annotation is given with its value
+    abbreviations unfolded ({!expand_values}), as a declaration's own type
+    is, where that keeps it informative: unification does not see through
+    [schema := list column_def], so a binder typed [schema] would not unify
+    with the [list] a match on it expects, and the match would open a box
+    that was never made. *)
 and seed_binder_type ?(late = false) env sg ~is_fix t1 a =
   let rec informative_type = function
     | Core.Type.Unknown | Core.Type.Axiom | Core.Type.Erased _ -> false
@@ -2091,9 +2096,19 @@ and seed_binder_type ?(late = false) env sg ~is_fix t1 a =
     | Core.Type.Variable_app {arguments = l; _} -> List.for_all informative_type l
     | _ -> true
   in
+  (* An abbreviation whose body says less than its name -- a type family
+     computed by a [match], [sem_ty t], whose body extracts to
+     [Core.Type.Unknown] -- keeps its name: unfolded, the annotation would
+     no longer be informative and would seed nothing. *)
+  let unfold_informative ty =
+    abbrev_env := Some env;
+    type_expand_values
+      (fun r -> match constant_body_at env r with Some b when informative_type b -> Some b | _ -> None)
+      ty
+  in
   if lang () == Cpp then
     match
-      try Some (extract_type ~quantifiers:Erased env sg (db_from_rel_context env) 0 t1 [])
+      try Some (unfold_informative (extract_type ~quantifiers:Erased env sg (db_from_rel_context env) 0 t1 []))
       with e when CErrors.noncritical e -> None
     with
     | Some ty when Int.equal (type_maxvar ty) 0 && informative_type ty ->

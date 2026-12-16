@@ -78,8 +78,9 @@ concat_tuple_rec_case(Sym, const std::deque<Sym> &xs_, const std::deque<Sym> &,
                       F &&f) {
   auto [s, t] =
       crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(vs));
+  uint64_t v = crane::any_cast<uint64_t>(std::move(s));
   return std::make_pair(
-      crane::obj(crane::any_cast<sym_semty>(std::move(s))),
+      crane::obj(v),
       crane::obj(crane_call_erased(f, xs_, ys, std::move(t), std::move(vs_))));
 }
 
@@ -93,6 +94,7 @@ syms_semty rev_tuple_cons_case(const std::deque<Sym> &, Sym x,
                                F &&f) {
   auto [s, t] =
       crane::any_cast<std::pair<crane::obj, crane::obj>>(std::move(vs));
+  uint64_t v = crane::any_cast<uint64_t>(std::move(s));
   return concat_tuple(
       [](auto _r) {
         std::reverse(_r.begin(), _r.end());
@@ -103,8 +105,7 @@ syms_semty rev_tuple_cons_case(const std::deque<Sym> &, Sym x,
         return _a1;
       }(x, std::deque<Sym>{}),
       crane_call_erased(f, xs_, std::move(t)),
-      std::make_pair(crane::obj(crane::any_cast<sym_semty>(std::move(s))),
-                     crane::obj(std::monostate{})));
+      std::make_pair(crane::obj(v), crane::obj(std::monostate{})));
 }
 
 syms_semty rev_tuple(const std::deque<Sym> &xs, syms_semty vs);

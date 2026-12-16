@@ -1,11 +1,10 @@
-(** Crane bug (qedb arch-p11, Cli.Translate.table_not_null): a local
-    fixpoint inside a Definition whose list argument has a [Definition]
-    alias type ([schema := list column_def]) and whose accumulator index
-    is a [nat].  Expected: [not_null m] is the list of negated
-    [column_nullable] flags, [false; true] for the table below.  Actual:
-    the generated loop converts its argument with
-    [crane::any_cast<Datatypes::List<crane::obj>>(cs)] although [cs] is a
-    [List<column_def>], so it throws std::bad_any_cast at run time. *)
+(** A local fixpoint inside a Definition (qedb arch-p11,
+    Cli.Translate.table_not_null) whose list argument is annotated with a
+    [Definition] alias type ([schema := list column_def]) and whose
+    accumulator index is a [nat].  The annotation is unfolded before it
+    types the binder, so the match on the argument reads the list it is
+    and opens no box: [not_null sample] is the list of negated
+    [column_nullable] flags, [false; true]. *)
 From Crane Require Import Mapping.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.

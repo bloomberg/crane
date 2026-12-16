@@ -139,7 +139,7 @@ bool PulseParseCertificateCase::pulse_parse_certificate_self_consistent(
 
 PulseParseCertificateCase::PulseCertificate
 PulseParseCertificateCase::certify_trace(const List<bool> &xs) {
-  PulseParseCertificateCase::Runs runs = trace_to_runs(xs);
+  List<uint64_t> runs = trace_to_runs(xs);
   uint64_t base = pulse_base_from_runs(runs);
   List<PulseParseCertificateCase::PulseClass> classes =
       classify_runs_with_base(base, runs);

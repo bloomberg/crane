@@ -40,8 +40,8 @@ Nat::EvenT Nat::even_EvenT(uint64_t n) {
     } else {
       auto [n1] = std::move(std::get<_after_even_EvenT>(_popped));
       _stack.pop_back();
-      Nat::EvenT he = std::move(_result);
-      _result = EvenT_2(n1, std::move(he));
+      uint64_t he = std::move(_result);
+      _result = EvenT_2(n1, he);
     }
   }
   return _result;

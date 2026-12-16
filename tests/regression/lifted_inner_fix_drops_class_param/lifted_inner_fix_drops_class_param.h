@@ -216,52 +216,59 @@ EOU<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>
 collect(const Nat &n, const List<std::pair<typename ParamsI::PTR::ptr,
                                            typename ParamsI::IPTR::iptr>> &xs) {
   crane::fn<
-      EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
+      std::optional<List<
+          std::pair<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
           std::optional<Nat>, Nat,
-          List<dv<typename ParamsI::PTR::ptr,
-                  typename ParamsI::IPTR::iptr>>)> go_all = [](
-      std::optional<Nat> pad, const Nat &x,
-      const List<dv<typename ParamsI::PTR::ptr,
-                    typename ParamsI::IPTR::iptr>> &x0) {
-    auto go_impl = [&](auto &_self_go, const Nat &m,
-                       const List<dv<typename ParamsI::PTR::ptr,
-                                     typename ParamsI::IPTR::iptr>> &ys)
-        -> EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {
-      if (std::holds_alternative<typename List<
-              dv<typename ParamsI::PTR::ptr,
-                 typename ParamsI::IPTR::iptr>>::Nil>(ys.v())) {
-        return eou_ret<
-            List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
-            List<dv<typename ParamsI::PTR::ptr,
-                    typename ParamsI::IPTR::iptr>>::nil());
-      } else {
-        const auto &[y, ys_] = std::get<typename List<
-            dv<typename ParamsI::PTR::ptr,
-               typename ParamsI::IPTR::iptr>>::Cons>(ys.v());
-        auto _cs = _self_go(_self_go, m, *ys_);
-        if (_cs.has_value()) {
-          const List<
-              dv<typename ParamsI::PTR::ptr,
-                 typename ParamsI::IPTR::iptr>> &rest = *_cs;
-          return eou_ret<List<
-              dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
-              List<dv<typename ParamsI::PTR::ptr,
-                      typename ParamsI::IPTR::iptr>>::cons(y, rest));
-        }
-        if (pad.has_value()) {
-          return std::optional<List<crane::obj>>();
-        }
-        return std::optional<List<crane::obj>>();
-      }
-    };
-    auto go = [&](const Nat &m,
-                  const List<dv<typename ParamsI::PTR::ptr,
-                                typename ParamsI::IPTR::iptr>> &ys)
-        -> EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {
-      return go_impl(go_impl, m, ys);
-    };
-    return go(x, x0);
-  };
+          List<std::pair<typename ParamsI::PTR::ptr,
+                         typename ParamsI::IPTR::iptr>>)> go_all =
+      [](std::optional<Nat> pad, const Nat &x,
+         const List<std::pair<typename ParamsI::PTR::ptr,
+                              typename ParamsI::IPTR::iptr>> &x0) {
+        auto go_impl = [&](
+            auto &_self_go, const Nat &m,
+            const List<std::pair<typename ParamsI::PTR::ptr,
+                                 typename ParamsI::IPTR::iptr>> &ys)
+            -> std::optional<List<std::pair<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {
+          if (std::holds_alternative<
+                  typename List<std::pair<typename ParamsI::PTR::ptr,
+                                          typename ParamsI::IPTR::iptr>>::Nil>(
+                  ys.v())) {
+            return eou_ret<List<
+                dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>>(
+                List<dv<typename ParamsI::PTR::ptr,
+                        typename ParamsI::IPTR::iptr>>::nil());
+          } else {
+            const auto &[y, ys_] = std::get<
+                typename List<std::pair<typename ParamsI::PTR::ptr,
+                                        typename ParamsI::IPTR::iptr>>::Cons>(
+                ys.v());
+            auto _cs = _self_go(_self_go, m, *ys_);
+            if (_cs.has_value()) {
+              const List<std::pair<typename ParamsI::PTR::ptr,
+                                   typename ParamsI::IPTR::iptr>> &rest = *_cs;
+              return eou_ret<List<
+                  dv<typename ParamsI::PTR::ptr,
+                     typename ParamsI::IPTR::iptr>>>(
+                  List<dv<typename ParamsI::PTR::ptr,
+                          typename ParamsI::IPTR::iptr>>::cons(y, rest));
+            }
+            if (pad.has_value()) {
+              return std::optional<
+                  List<std::pair<typename ParamsI::PTR::ptr,
+                                 typename ParamsI::IPTR::iptr>>>();
+            }
+            return std::optional<List<std::pair<typename ParamsI::PTR::ptr,
+                                                typename ParamsI::IPTR::iptr>>>();
+          }
+        };
+        auto go = [&](const Nat &m,
+                      const List<std::pair<typename ParamsI::PTR::ptr,
+                                           typename ParamsI::IPTR::iptr>> &ys)
+            -> std::optional<List<std::pair<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {
+          return go_impl(go_impl, m, ys);
+        };
+        return go(x, x0);
+      };
   if (std::holds_alternative<
           typename List<std::pair<typename ParamsI::PTR::ptr,
                                   typename ParamsI::IPTR::iptr>>::Nil>(xs.v())) {
@@ -277,17 +284,20 @@ collect(const Nat &n, const List<std::pair<typename ParamsI::PTR::ptr,
     } else {
       auto _cs = go_all(std::optional<Nat>(), n, xs);
       if (_cs.has_value()) {
-        const List<dv<typename ParamsI::PTR::ptr,
+        const List<
+            std::pair<typename ParamsI::PTR::ptr,
                       typename ParamsI::IPTR::iptr>> &l = *_cs;
-        if (std::holds_alternative<
-                typename List<dv<typename ParamsI::PTR::ptr,
-                                 typename ParamsI::IPTR::iptr>>::Nil>(l.v())) {
+        if (std::holds_alternative<typename List<std::pair<
+                typename ParamsI::PTR::ptr,
+                typename ParamsI::IPTR::iptr>>::Nil>(l.v())) {
           return eou_ret<
               dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(x);
         }
-        const auto &[z, _] = std::get<typename List<
-            dv<typename ParamsI::PTR::ptr,
-               typename ParamsI::IPTR::iptr>>::Cons>(l.v());
+        const auto &[z, _] =
+            std::get<
+                typename List<std::pair<typename ParamsI::PTR::ptr,
+                                        typename ParamsI::IPTR::iptr>>::Cons>(
+                l.v());
         return eou_ret<
             dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>(z);
       } else {

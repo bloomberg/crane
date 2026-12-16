@@ -278,9 +278,9 @@ template <SYM Ty> struct DefsFn {
                        std::pair<crane::obj, crane::obj>> &e,
             symbols_semty x) {
     const auto &[x0, p] = e;
-    auto [_, _] = x0;
+    const auto &[_, _] = x0;
     const auto &[_, a] = p;
-    auto act = crane_any_cast<crane::fn<crane::obj(symbols_semty)>>(a);
+    auto act = crane::any_cast<crane::fn<crane::obj(tuple)>>(a);
     return crane_call_erased(act, std::move(x));
   }
 

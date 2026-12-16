@@ -55,7 +55,6 @@
 /// holding a container to `std::any` would throw. The guard was widened from
 /// `is_erased_type` to `resolves_to_any_type`.
 using tuple = crane::obj;
-using symbols_semty = tuple;
 using predicate_semty = crane::obj;
 using action_semty = crane::obj;
 /// `unit` is a singleton datatype with sole inhabitant `tt`.

@@ -7,7 +7,6 @@
 #include <initializer_list>
 #include <memory>
 #include <ranges>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -34,27 +33,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -418,11 +396,11 @@ struct RamOps {
                                              List<List<uint64_t>>::nil())),
               List<List<List<uint64_t>>>::nil()));
   static inline const bank_frame updated_bank_frame = []() {
-    chip_frame ch =
-        ListDef::nth<chip_frame>(0, sample_bank_frame, List<crane::obj>::nil());
-    reg_frame rg = ListDef::nth<reg_frame>(1, ch, List<crane::obj>::nil());
-    reg_frame rg_ = upd_main_in_reg_frame(rg, 2, 99);
-    chip_frame ch_ = upd_reg_in_chip_frame(ch, 1, rg_);
+    List<List<uint64_t>> ch = ListDef::nth<chip_frame>(
+        0, sample_bank_frame, List<List<uint64_t>>::nil());
+    List<uint64_t> rg = ListDef::nth<reg_frame>(1, ch, List<uint64_t>::nil());
+    List<uint64_t> rg_ = upd_main_in_reg_frame(rg, 2, 99);
+    List<List<uint64_t>> ch_ = upd_reg_in_chip_frame(ch, 1, rg_);
     return upd_chip_in_bank_frame(sample_bank_frame, 0, ch_);
   }();
   static inline const bool test_write_frame_different_chip =

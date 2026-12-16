@@ -32,7 +32,6 @@
 /// path. This mirrors PPM's <tt>Document -\> \.\.\. NT Triples</tt> production
 /// whose action is `mkPPMValue w h m ts`.
 using tuple = crane::obj;
-using symbols_semty = tuple;
 using predicate_semty = crane::obj;
 using action_semty = crane::obj;
 

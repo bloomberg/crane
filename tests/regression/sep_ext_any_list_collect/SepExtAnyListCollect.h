@@ -25,17 +25,21 @@ template <SymTypes Ty> struct ListCollect {
   collect(typename Ty::sym,
           const typename Datatypes::template List<typename Ty::sym> &,
           const typename Datatypes::Nat &n, symbols_semty default_) {
-    typename Datatypes::template List<symbols_semty> cur_acc =
-        Datatypes::template List<symbols_semty>::nil();
-    const typename Datatypes::Nat *cur_n0 = &n;
-    while (const auto *s =
-               std::get_if<typename Datatypes::Nat::S>(&cur_n0->v())) {
-      const auto &[n_] = *s;
-      cur_acc = Datatypes::template List<symbols_semty>::cons(
-          default_, std::move(cur_acc));
-      cur_n0 = n_.get();
-    }
-    return cur_acc;
+    auto go = [&](const typename Datatypes::Nat &n0,
+                  typename Datatypes::template List<tuple> acc)
+        -> typename Datatypes::template List<tuple> {
+      typename Datatypes::template List<tuple> cur_acc = std::move(acc);
+      const typename Datatypes::Nat *cur_n0 = &n0;
+      while (const auto *s =
+                 std::get_if<typename Datatypes::Nat::S>(&cur_n0->v())) {
+        const auto &[n_] = *s;
+        cur_acc =
+            Datatypes::template List<tuple>::cons(default_, std::move(cur_acc));
+        cur_n0 = n_.get();
+      }
+      return cur_acc;
+    };
+    return go(n, Datatypes::template List<tuple>::nil());
   }
 
   static crane::obj
