@@ -1710,14 +1710,18 @@ let analyze ~suspension groups (program : Core_passes.Phase.normalizing) =
   let adopted_alike = Core.Ref.User.Map.fold (fun _ (o, alike) l -> if alike then o :: l else l) adopted [] in
   let adopted = Core.Ref.User.Map.map fst adopted in
   (* A definition off every group that does not recurse only by tail calls
-     resumes nowhere but in its local fixpoints. *)
+     resumes nowhere but in its local fixpoints.  In its body, it resumes
+     after its own calls alone: its machine enters no other function
+     ({!Core_to_control.Lower_control}), and a call of a partner left in
+     it is a call of that function, which saves no frame, so that what the
+     call's arguments read is not kept by one. *)
   let resumes =
     Core.Ref.User.Map.mapi
       (fun r (fd : Core.Recursion.Definition.t) ->
-        let members =
+        let recurses =
           match Core.Ref.User.Map.find_opt r by_member with
-          | Some g when g.kind = Nontail -> g.members
-          | Some _ | None -> []
+          | Some g -> g.kind = Nontail
+          | None -> false
         in
         (* A call with fewer arguments than its callee's parameters is a
            closure the C++ makes, whose call runs where the closure does. *)
@@ -1726,7 +1730,7 @@ let analyze ~suspension groups (program : Core_passes.Phase.normalizing) =
           | Core.Expr.Boxed_value {value = e; _}
           | Core.Expr.Lambda_group_barrier {value = e; _} -> targets e
           | Core.Expr.Apply {callee = Core.Expr.Global (use : Core.Global_use.t); arguments = args}
-            when List.exists (Base.Common.globref_equal use.callee) members
+            when recurses && Base.Common.globref_equal use.callee r
                  && List.length args >= parameters defs use.callee ->
             [{target = Function use.callee; occurrence = Core.Global_use.occurrence use}]
           | _ -> []

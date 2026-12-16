@@ -1,21 +1,11 @@
-(** Crane bug: under [Set Crane Loopify], a by-value parameter of a
-    mutual block is moved into a direct call to a sibling while the same
-    branch reads it again.  Here [ie]'s [Sub] branch calls [ispec env s]
-    and the loopified body reads [env] after the move; the IR check
-    (CRANE_CHECK_IR=1, as tests/wip sets) stops with
-      Crane IR check (moved value read): in ...ParamMovedIntoDirectCall.ie,
-      env is read after it is moved
-    Without the check (qedb's build), the emitted code for the same
-    shape was
-      Query_spec::queryspecification(d, with_inline_list(std::move(env), *l),
-        ListDef::map(..., [=](Table_ref x) { return with_inline_from(env, x); }, *from), ...)
-    and [env] is empty in the later arguments; the same for
-      reads_query(std::move(bound), *a).app(reads_query(bound, *b))
-    Found in qedb (Sql.Syntax.with_inline / reads_query: every WITH failed
-    at run time).  Without [Set Crane Loopify] the code is correct
-    ([env] is a const reference).
-    Expected: extraction succeeds, [t1 = 6] (3 + 3).
-    Actual: the IR check error above. *)
+(** Under [Set Crane Loopify], [ie]'s [Sub] branch passes the by-value
+    parameter [env] to the partner [ilst] (from [ispec] spliced into it)
+    and captures it in the closure [ie env] beside that call.  [ie]'s frame
+    machine resumes only after calls of [ie] itself; a call of a partner
+    saves no frame, so [env] is read again after it and is copied into
+    [ilst], not moved.  Found in qedb (Sql.Syntax.with_inline /
+    reads_query: every WITH query read an emptied environment).
+    Expected: [t1 = 6] (3 + 3). *)
 From Stdlib Require Import List.
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.Std Mapping.NatInt.
