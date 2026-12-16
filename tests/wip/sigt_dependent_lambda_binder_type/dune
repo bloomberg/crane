@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets sigt_dependent_lambda_binder_type.cpp sigt_dependent_lambda_binder_type.h)
+ (deps SigtDependentLambdaBinderType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} sigt_dependent_lambda_binder_type.cpp sigt_dependent_lambda_binder_type.h)))
+(rule
+ (targets sigt_dependent_lambda_binder_type.t.exe)
+ (deps sigt_dependent_lambda_binder_type.t.cpp sigt_dependent_lambda_binder_type.cpp sigt_dependent_lambda_binder_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} sigt_dependent_lambda_binder_type.t.exe sigt_dependent_lambda_binder_type.t.cpp sigt_dependent_lambda_binder_type.cpp)))
+(rule
+ (alias runtest)
+ (deps sigt_dependent_lambda_binder_type.t.exe)
+ (action (run ./sigt_dependent_lambda_binder_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps SigtDependentLambdaBinderType.vo)
+ (action (progn)))
