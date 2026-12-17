@@ -404,6 +404,10 @@ let regular_field cx env ~is_boxed c ~slot i e =
               | Function _ as ct -> not (Cpp_ir.Types.prints_as_any ct || has_tany_in_type ct)
               | _ -> false) ->
         Some (instantiated_field_cpp_ty ft)
+      (* {!Ctor_args.function_field_slot}. *)
+      | Core.Type.Variable _
+        when Ctor_args.function_field_slot cx env ~type_arguments:ty_core_tparams ft e <> None ->
+        Ctor_args.function_field_slot cx env ~type_arguments:ty_core_tparams ft e
       | Core.Type.Variable _ -> None
       | Core.Type.Variable_app _ ->
         (* A field that applies one of the inductive's [template

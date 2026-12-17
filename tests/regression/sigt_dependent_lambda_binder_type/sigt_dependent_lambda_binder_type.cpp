@@ -15,16 +15,17 @@ Nat SigtDependentLambdaBinderType::run(const SigT<
       auto &&_sv1 = f(Prod<crane::obj, crane::obj>::pair(
           Nat::s(Nat::s(Nat::o())), Nat::s(Nat::s(Nat::s(Nat::o())))));
       if (std::holds_alternative<
-              SigtDependentLambdaBinderType::Res<Nat, Nat>::ROk>(_sv1.v())) {
+              SigtDependentLambdaBinderType::Res<Nat, crane::obj>::ROk>(
+              _sv1.v())) {
         const auto &[v] =
-            std::get<SigtDependentLambdaBinderType::Res<Nat, Nat>::ROk>(
+            std::get<SigtDependentLambdaBinderType::Res<Nat, crane::obj>::ROk>(
                 _sv1.v());
-        return v;
+        return crane::any_cast<Nat>(v);
       } else {
         const auto &[m] =
-            std::get<SigtDependentLambdaBinderType::Res<Nat, Nat>::RErr>(
+            std::get<SigtDependentLambdaBinderType::Res<Nat, crane::obj>::RErr>(
                 _sv1.v());
-        return m;
+        return crane::any_cast<Nat>(m);
       }
       break;
     }

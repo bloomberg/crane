@@ -160,6 +160,23 @@ let ctor_arg_is_passthrough r i =
       with _ -> false )
   | _ -> false
 
+(** [function_field_slot env ~type_arguments ft e]: the C++ type a lambda
+    [e] at a field declared at the bare variable [ft] is written against,
+    where the constructor's Core type arguments [type_arguments] instantiate
+    it at a function whose result is not a box: [args k -> Res nat (value k)]
+    is [crane::fn<Res<Nat, crane::obj>(crane::obj)>].  That spelling is the
+    only statement of which result positions depend on an index; a body
+    built against no type would erase the closed [nat] too.  Read from Core
+    so the representation plan and lowering agree on the parameters. *)
+let function_field_slot cx env ~type_arguments (ft : Core.Type.t) e : Cpp_ir.Lowered.Type.t option =
+  match (ft, strip_magic e) with
+  | Core.Type.Variable _, Core.Expr.Lambda _ -> (
+    match Types.cpp_of_core cx env (Base.Core_util.type_subst_list type_arguments ft) with
+    | Function (_, cod) as t when not (Cpp_ir.Types.prints_as_any cod) -> Some t
+    | _ -> None
+    | exception _ -> None )
+  | _ -> None
+
 (** The template arguments a custom constructor annotated [ty] is drafted
     at, before its destination refines them ({!Construction.gen_expr_custom_cons}):
     the inductive's parameters, converted, where every one erases the

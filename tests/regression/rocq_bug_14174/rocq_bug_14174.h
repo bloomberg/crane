@@ -910,7 +910,8 @@ struct RocqBug14174 {
     template <typename S>
     static sig<crane::fn<Bool_(S)>>
     bool_choice(std::type_identity_t<crane::fn<Sumbool(S)>> h) {
-      return sig<crane::fn<Bool_(S)>>::exist([=, h = std::move(h)](const S &z) {
+      return sig<crane::fn<Bool_(S)>>::exist([=, h = std::move(h)](const S &z)
+                                                 -> Bool_ {
         switch (h(z)) {
         case Sumbool::LEFT: {
           return Bool_::TRUE_;

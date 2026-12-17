@@ -11,6 +11,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -421,6 +422,24 @@ template <class A> struct crane_leaf_erased<std::optional<A>> {
   using type = std::optional<typename crane_leaf_erased<A>::type>;
 };
 
+// A flat generated inductive ([Prod], a single-constructor struct with no
+// [variant_t]), recognised by the [clone] every generated struct declares,
+// and the shape a constructor built for a box erases it to: its type
+// arguments as [crane_leaf_erased] erases them.  Read only
+// ([crane_flat_from_box]), never used to box or to convert.
+template <class T>
+concept crane_flat_inductive = requires(const T &c) {
+  { c.clone() } -> std::same_as<T>;
+} && !requires { typename T::variant_t; };
+template <class T> struct crane_flat_erased {
+  using type = T;
+};
+template <template <class...> class C, class... A>
+  requires(sizeof...(A) > 0 && crane_flat_inductive<C<A...>>)
+struct crane_flat_erased<C<A...>> {
+  using type = C<typename crane_leaf_erased<A>::type...>;
+};
+
 // A callable boxed whole ([crane_erase_fn] without a result type) is a
 // [crane::fn<crane::obj(crane::obj)>] taking its arguments one at a time,
 // each partial application boxed in turn.  Read at a signature [R(A...)], it
@@ -466,6 +485,8 @@ template <class R, class... A> struct crane_boxed_callable<crane::fn<R(A...)>> {
 // direct [crane::any_cast<T>] of the whole pair (which throws
 // [std::bad_any_cast] because the boxed value is [pair<any,any>], not
 // [pair<X,Y>]).
+template <class T> std::optional<T> crane_flat_from_box(const crane::obj &a);
+
 template <class T> T crane_any_cast(const crane::obj &a) {
   if constexpr (std::is_same_v<T, crane::obj>) {
     // The target may be a dependent associated type that resolves to
@@ -522,6 +543,16 @@ template <class T> T crane_any_cast(const crane::obj &a) {
             return T(*p);
         }
       }
+    }
+    // A flat generated inductive built for a box ([Prod<crane::obj,
+    // crane::obj>] for the [nat * nat] a family indexed by a value erased)
+    // is read at the instantiation the position states, field by field
+    // ([crane_flat_from_box]).
+    if constexpr (crane_flat_inductive<T>) {
+      if (auto *p = crane::any_cast<T>(&a))
+        return *p;
+      if (auto r = crane_flat_from_box<T>(a))
+        return std::move(*r);
     }
     return crane::any_cast<T>(a);
   }
@@ -737,6 +768,89 @@ template <class E, class S> void crane_view_at(const void *src, void *dst) {
 // saying so is not an error.
 template <class Dst, class Src>
 concept crane_convertible = crane_convert_route<Dst, Src>() != crane_route::none;
+
+// The number of fields of an aggregate [T], up to six; 0 beyond.
+struct crane_any_field {
+  template <class F> operator F() const;
+};
+template <class T> consteval std::size_t crane_flat_arity() {
+  using A = crane_any_field;
+  if constexpr (requires { T{A{}, A{}, A{}, A{}, A{}, A{}}; })
+    return 6;
+  else if constexpr (requires { T{A{}, A{}, A{}, A{}, A{}}; })
+    return 5;
+  else if constexpr (requires { T{A{}, A{}, A{}, A{}}; })
+    return 4;
+  else if constexpr (requires { T{A{}, A{}, A{}}; })
+    return 3;
+  else if constexpr (requires { T{A{}, A{}}; })
+    return 2;
+  else if constexpr (requires { T{A{}}; })
+    return 1;
+  else
+    return 0;
+}
+
+// The fields of an aggregate [v] of [N] fields, as a tuple of references.
+template <std::size_t N, class V> auto crane_flat_tie(V &v) {
+  if constexpr (N == 1) {
+    auto &[a] = v;
+    return std::tie(a);
+  } else if constexpr (N == 2) {
+    auto &[a, b] = v;
+    return std::tie(a, b);
+  } else if constexpr (N == 3) {
+    auto &[a, b, c] = v;
+    return std::tie(a, b, c);
+  } else if constexpr (N == 4) {
+    auto &[a, b, c, d] = v;
+    return std::tie(a, b, c, d);
+  } else if constexpr (N == 5) {
+    auto &[a, b, c, d, e] = v;
+    return std::tie(a, b, c, d, e);
+  } else {
+    auto &[a, b, c, d, e, f] = v;
+    return std::tie(a, b, c, d, e, f);
+  }
+}
+
+// Whether every field of [L] converts to the field of [T] at its position,
+// both aggregates of [N] fields.
+template <class T, class L, std::size_t N> consteval bool crane_flat_fields_convert() {
+  using FT = decltype(crane_flat_tie<N>(std::declval<T &>()));
+  using FL = decltype(crane_flat_tie<N>(std::declval<const L &>()));
+  return []<std::size_t... I>(std::index_sequence<I...>) {
+    return (crane_convertible<std::remove_cvref_t<std::tuple_element_t<I, FT>>,
+                              std::tuple_element_t<I, FL>> &&
+            ...);
+  }(std::make_index_sequence<N>{});
+}
+
+// A flat generated inductive [T] read out of a box that holds it at the
+// shape a constructor built for a box erases its type arguments to
+// ([crane_leaf_erased]): each field converted to [T]'s, as [crane_convert]
+// converts it.  Field by field rather than through the struct's own
+// conversion function, which not every struct guards.  Empty where the box
+// holds neither.
+template <class T> std::optional<T> crane_flat_from_box(const crane::obj &a) {
+  using L = typename crane_flat_erased<T>::type;
+  constexpr std::size_t N = crane_flat_arity<T>();
+  if constexpr (!std::is_same_v<L, T> && !std::is_same_v<L, crane::obj> &&
+                std::is_aggregate_v<T> && std::is_aggregate_v<L> && N > 0 &&
+                N == crane_flat_arity<L>()) {
+    if constexpr (crane_flat_fields_convert<T, L, N>()) {
+      if (auto *p = crane::any_cast<L>(&a)) {
+        using FT = decltype(crane_flat_tie<N>(std::declval<T &>()));
+        auto xs = crane_flat_tie<N>(*p);
+        return [&]<std::size_t... I>(std::index_sequence<I...>) -> T {
+          return T{crane_convert<std::remove_cvref_t<std::tuple_element_t<I, FT>>>(
+              std::get<I>(xs))...};
+        }(std::make_index_sequence<N>{});
+      }
+    }
+  }
+  return std::nullopt;
+}
 
 // A value reaching a slot spelled at another instantiation of its own type.
 // Conversion is the ordinary answer; a carrier that cannot be constructed

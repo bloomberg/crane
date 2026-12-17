@@ -407,6 +407,33 @@ let populate_erased_field_env cx ?scrut_db ~cname ~typ ~env ~n_pat_vars ~n_field
       Option.iter (Binders.record_binder_type cx db_idx) arg )
     (pattern_field_pins cx ~scrut_pinned ~cname ~typ ~env ~n_fields ~non_erased_def_site_field_tys)
 
+(** [erase_as_stored ml cpp]: the Core type [ml] of a value whose C++ type
+    is [cpp], with the type arguments [cpp] erases and [ml] states made
+    [Unknown]: what the value is, not what its Core type says it could be. *)
+let rec erase_as_stored ml (cpp : Cpp_ir.Lowered.Type.t) =
+  match (resolve_meta ml, Base.Type_util.unqualify_ty cpp) with
+  | Core.Type.Global_app {head = g; type_arguments = mas; index_arguments = x}, Entity_application (g', cas, _)
+    when GlobRef.CanOrd.equal g g' && List.length mas = List.length cas ->
+    Core.Type.Global_app {head = g; type_arguments = List.map2
+          (fun m c ->
+            if Cpp_ir.Types.prints_as_any c && not (core_type_contains_erased m) then
+              Core.Type.Unknown
+            else erase_as_stored m c )
+          mas cas; index_arguments = x}
+  | m, _ -> m
+
+(** [codomain_after n f]: what the callable of C++ type [f] returns once
+    applied to [n] arguments, through its currying. *)
+let rec codomain_after n (f : Cpp_ir.Lowered.Type.t) =
+  if n <= 0 then Some f
+  else
+    match f with
+    | Function (ps, cod) ->
+      let k = List.length ps in
+      if k = 0 then None else if n >= k then codomain_after (n - k) cod else None
+    | Const t -> codomain_after n t
+    | _ -> None
+
 (** [match_scrutinee_type env typ t pv ~var_type ~var_cpp_type] -- the type a
     match over [t] annotated [typ], with branches [pv], is generated at: the
     annotation, with what it leaves open filled from the scrutinee -- a
@@ -484,20 +511,8 @@ let match_scrutinee_type cx env (typ : Core.Type.t) t pv ~var_type ~var_cpp_type
          erased a position -- a pattern field of a plain family parameter,
          [Sum1<BE, cE, std::any>] inside [Sum1<AE, _, X>], whose Core type
          says [X] -- the match spells it erased too. *)
-      let rec erase_as ml (cpp : Cpp_ir.Lowered.Type.t) =
-        match (resolve_meta ml, Base.Type_util.unqualify_ty cpp) with
-        | Core.Type.Global_app {head = g; type_arguments = mas; index_arguments = x}, Entity_application (g', cas, _)
-          when GlobRef.CanOrd.equal g g' && List.length mas = List.length cas ->
-          Core.Type.Global_app {head = g; type_arguments = List.map2
-                (fun m c ->
-                  if Cpp_ir.Types.prints_as_any c && not (core_type_contains_erased m) then
-                    Core.Type.Unknown
-                  else erase_as m c )
-                mas cas; index_arguments = x}
-        | m, _ -> m
-      in
       ( match var_cpp_type i with
-      | Some bt -> erase_as typ (strip_cpp_ref_const bt)
+      | Some bt -> erase_as_stored typ (strip_cpp_ref_const bt)
       | None -> typ )
     | _ ->
       (* Anything else: the scrutinee's own structure says what it produces,
@@ -505,13 +520,28 @@ let match_scrutinee_type cx env (typ : Core.Type.t) t pv ~var_type ~var_cpp_type
          projection's field type.  Reading it here rather than re-deriving a
          callee's return type keeps a projection, which is an [Core.Expr.Match] and not
          an application at all, from being left out. *)
-      ( match
+      let typ =
+        match
           ( match Erasure.core_projection_field_type (strip_magic t) with
           | Some _ as c -> c
           | None -> infer_core_body_type t )
         with
-      | Some cand -> resolve_tvar_type typ cand
-      | None -> typ )
+        | Some cand -> resolve_tvar_type typ cand
+        | None -> typ
+      in
+      (* A call of a variable produces what the variable's declared C++
+         type says it returns: a callable stored at a family applied to
+         an index -- [args k -> Res nat (value k)], written
+         [crane::fn<Res<Nat, crane::obj>(crane::obj)>] -- returns its
+         index-dependent positions boxed even where the match knows the
+         index, so the match spells them erased too. *)
+      ( match t with
+      | Core.Expr.Apply {callee = Core.Expr.Bound_variable {index = i; _}; arguments = args} -> (
+        let n = List.length (List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args) in
+        match Option.bind (var_cpp_type i) (fun bt -> codomain_after n (strip_cpp_ref_const bt)) with
+        | Some cod -> erase_as_stored typ cod
+        | None -> typ )
+      | _ -> typ )
   in
   (* When the type is still unresolved (Tunresolved / Core.Type.Erased / non-Core.Type.Global_app),
      recover the inductive from the first branch's constructor pattern -- a

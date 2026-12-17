@@ -584,7 +584,8 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
       | Core.Expr.Bound_variable {occurrence = occ; _}
       | Core.Expr.Coerce {value = Core.Expr.Bound_variable {occurrence = occ; _}; _}
       | Core.Expr.Boxed_value {value = Core.Expr.Bound_variable {occurrence = occ; _}; _}
-      | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {occurrence = occ; _}; _} -> Some occ
+      | Core.Expr.Lambda_group_barrier {value = Core.Expr.Bound_variable {occurrence = occ; _}; _}
+      | Core.Expr.Apply {callee = Core.Expr.Bound_variable {occurrence = occ; _}; _} -> Some occ
       | _ -> None
     in
     Match_types.match_scrutinee_type cx env typ t pv ~var_type

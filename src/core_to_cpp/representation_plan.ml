@@ -382,16 +382,26 @@ let region cx ~ret body =
           | (Core.Expr.Lambda _ as lam), None -> walk_field_lambda ~slot:None scope None lam
           | _ -> walk scope e )
         args
-    | Core.Expr.Construct {constructor = r; arguments = args; _} when List.exists is_lambda args ->
+    | Core.Expr.Construct {result_type = ty; constructor = r; arguments = args; _} when List.exists is_lambda args ->
       let field_tys =
         match Base.Table.get_ctor_ip_types_opt r with
         | Some ft -> List.filter (fun t -> not (Base.Core_util.is_erased_type t)) ft
         | None -> []
       in
+      let type_arguments =
+        match resolve_meta ty with Core.Type.Global_app {type_arguments = tys; _} -> tys | _ -> []
+      in
       List.iteri
         (fun i e ->
           match strip_magic e with
-          | Core.Expr.Lambda _ as lam -> walk_field_lambda scope (List.nth_opt field_tys i) lam
+          | Core.Expr.Lambda _ as lam ->
+            (* As lowering writes it ({!Ctor_args.function_field_slot}). *)
+            let slot =
+              Option.bind (List.nth_opt field_tys i) (fun ft ->
+                  Option.map (fun t -> Some t)
+                    (Ctor_args.function_field_slot cx (Base.Common.empty_env ()) ~type_arguments ft lam))
+            in
+            walk_field_lambda ?slot scope (List.nth_opt field_tys i) lam
           | _ -> walk scope e )
         args
     (* A lambda passed to a global is generated in the slot of the parameter
