@@ -1,17 +1,12 @@
-(** Crane bug (from qedb, Parser/Symbols.v [at_type]; Crane 78af7e97e):
-    Expected: extracts, compiles, [result] is true.
-    Actual: see the .t.cpp's report. An action is written against the
-    type-level fixpoint [curried ys R] (one argument per symbol of
-    [ys], each of a type computed from the symbol) and stored, through
-    [uncurry], in a sigma entry keyed by [ys]. qedb elaborates every
-    action under [@id T f] with [T] computed by [simpl] ([at_type]);
-    without that, [uncurry]'s cast of an action to
-    [crane::fn<crane::obj(crane::obj)>] throws std::bad_any_cast on
-    every statement. Here: [e1]'s action is extracted as
-    [crane_erase_fn([](const Nat &, const Nat &) {...})], a two-argument
-    typed lambda, and [uncurry] reads it with
-    [crane::any_cast<crane::fn<crane::obj(crane::obj)>>]: the test
-    aborts with std::bad_any_cast. *)
+(** An action written against the type-level fixpoint [curried ys R] (one
+    argument per symbol of [ys], each of a type computed from the symbol),
+    without a type annotation (from qedb, Parser/Symbols.v, which used to
+    need [at_type]), stored through [uncurry] in a sigma entry keyed by
+    [ys], and run on the tuple [(2, (3, tt))].  The tuple's type
+    [tuple [TNat; TNat]] is erased, so the pair goes into its box as
+    [Prod<crane::obj, crane::obj>] with its second component, itself a
+    pair, boxed in turn: the shape [uncurry], which unfolds [tuple] one
+    level at a time, reads it at.  [result] is true. *)
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

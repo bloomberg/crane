@@ -33,7 +33,7 @@ Nat CurriedActionUnannotatedAnyCast::run(const SigT<
     case Sym::TNAT: {
       if (std::holds_alternative<
               List<CurriedActionUnannotatedAnyCast::Sym>::Nil>(l0->v())) {
-        return f(Prod<crane::obj, Prod<crane::obj, crane::obj>>::pair(
+        return f(Prod<crane::obj, crane::obj>::pair(
             Nat::s(Nat::s(Nat::o())),
             Prod<crane::obj, crane::obj>::pair(Nat::s(Nat::s(Nat::s(Nat::o()))),
                                                Unit::TT)));

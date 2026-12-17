@@ -473,6 +473,10 @@ val tvar_erase_type : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t
     leaf: [List<Nat>] becomes [List<std::any>], [Nat] becomes [std::any]. *)
 val index_erase_type : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t
 
+(** {!index_erase_type} of a type argument of an applied constructor: a flat
+    inductive argument is a leaf, boxed whole. *)
+val index_erase_type_argument : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t
+
 (** Whether a C++ type is erased. *)
 val type_is_erased : Cpp_ir.Lowered.Type.t -> bool
 

@@ -873,12 +873,21 @@ let tvar_erase_type =
 
     A leaf is collapsed rather than recursed into so that a namespaced
     [Entity_application] like [Nat] yields plain [std::any], not the malformed
-    [typename Nat::std::any]. *)
+    [typename Nat::std::any].
+
+    A flat inductive ([Prod], a struct with no variant) under an applied
+    constructor is a leaf too: a box holding one is opened one level at a
+    time, so the [nat * (nat * unit)] a type-level fixpoint unfolds to goes in
+    as [Prod<std::any, std::any>] with its second field boxed in turn, the
+    shape a reader that unfolded the fixpoint once reads it at.  This is the
+    erasure the runtime's [crane_leaf_erased] models, and
+    {!index_erase_type_argument} is the erasure of one argument. *)
 let rec index_erase_type (ty : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
   match ty with
-  | Entity_application (r, (_ :: _ as tys), args) -> Entity_application (r, List.map index_erase_type tys, args)
-  | Named (id, (_ :: _ as tys)) -> Named (id, List.map index_erase_type tys)
-  | External (id, (_ :: _ as tys)) -> External (id, List.map index_erase_type tys)
+  | Entity_application (r, (_ :: _ as tys), args) ->
+    Entity_application (r, List.map index_erase_type_argument tys, args)
+  | Named (id, (_ :: _ as tys)) -> Named (id, List.map index_erase_type_argument tys)
+  | External (id, (_ :: _ as tys)) -> External (id, List.map index_erase_type_argument tys)
   | Non_deduced t -> Non_deduced (index_erase_type t)
   | Rebind (h, x) -> Rebind (index_erase_type h, index_erase_type x)
   | In_namespace (r, inner) -> (
@@ -886,6 +895,15 @@ let rec index_erase_type (ty : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
     | Any -> Any
     | t -> In_namespace (r, t) )
   | _ -> Any
+
+and index_erase_type_argument (ty : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
+  let rec is_flat (t : Cpp_ir.Lowered.Type.t) =
+    match t with
+    | Entity_application ((GlobRef.IndRef _ as g), _ :: _, _) -> Table.is_flat_inductive g
+    | In_namespace (_, inner) -> is_flat inner
+    | _ -> false
+  in
+  if is_flat ty then Any else index_erase_type ty
 
 (** Extract the return type from a Core function type, stripping every
     [Core.Type.Arrow] layer. *)

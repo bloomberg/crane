@@ -782,7 +782,7 @@ let gen_construction cx (slot : Slot.slot) env ~ty ~r ~ts (construction : Core.E
         let temps =
           if Slot.boxed slot && temps <> [] then
             if is_list_global n then List.map (fun _ -> Cpp_ir.Type.Any) temps
-            else List.map index_erase_type temps
+            else List.map index_erase_type_argument temps
           else temps
         in
         (* The slot has already written this constructor's type down -- a
