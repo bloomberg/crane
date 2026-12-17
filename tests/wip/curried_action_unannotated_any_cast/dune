@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets curried_action_unannotated_any_cast.cpp curried_action_unannotated_any_cast.h)
+ (deps CurriedActionUnannotatedAnyCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} curried_action_unannotated_any_cast.cpp curried_action_unannotated_any_cast.h)))
+(rule
+ (targets curried_action_unannotated_any_cast.t.exe)
+ (deps curried_action_unannotated_any_cast.t.cpp curried_action_unannotated_any_cast.cpp curried_action_unannotated_any_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} curried_action_unannotated_any_cast.t.exe curried_action_unannotated_any_cast.t.cpp curried_action_unannotated_any_cast.cpp)))
+(rule
+ (alias runtest)
+ (deps curried_action_unannotated_any_cast.t.exe)
+ (action (run ./curried_action_unannotated_any_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps CurriedActionUnannotatedAnyCast.vo)
+ (action (progn)))
