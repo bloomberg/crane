@@ -1,915 +1,907 @@
 #include "union_find.h"
 
-bool Coq_Pos::eq_dec(const Positive &p, const Positive &x0) {
-  // _stack holds the calls still to run and the work left after each.
-  struct _call {
-    const Positive *x0;
-    const Positive *p;
-  };
-
-  struct _after_eq_dec {};
-
-  struct _after_eq_dec_in_XO {};
-
-  using _frame = std::variant<_call, _after_eq_dec, _after_eq_dec_in_XO>;
-  bool _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{&x0, &p});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (std::holds_alternative<_call>(_popped)) {
-      const Positive &x0 = *std::get<_call>(_popped).x0;
-      const Positive &p = *std::get<_call>(_popped).p;
-      _stack.pop_back();
-      if (std::holds_alternative<Positive::XI>(p.v())) {
-        const auto &[p0] = std::get<Positive::XI>(p.v());
-        if (std::holds_alternative<Positive::XI>(x0.v())) {
-          const auto &[p1] = std::get<Positive::XI>(x0.v());
-          _stack.emplace_back(_after_eq_dec{});
-          _stack.emplace_back(_call{p1.get(), p0.get()});
-        } else {
-          _result = false;
-        }
-      } else if (std::holds_alternative<Positive::XO>(p.v())) {
-        const auto &[p0] = std::get<Positive::XO>(p.v());
-        if (std::holds_alternative<Positive::XO>(x0.v())) {
-          const auto &[p1] = std::get<Positive::XO>(x0.v());
-          _stack.emplace_back(_after_eq_dec_in_XO{});
-          _stack.emplace_back(_call{p1.get(), p0.get()});
-        } else {
-          _result = false;
-        }
-      } else {
-        if (std::holds_alternative<Positive::XH>(x0.v())) {
-          _result = true;
-        } else {
-          _result = false;
-        }
-      }
-    } else if (std::holds_alternative<_after_eq_dec>(_popped)) {
-      _stack.pop_back();
-      if (_result) {
-        _result = true;
-      } else {
-        _result = false;
-      }
-    } else {
-      _stack.pop_back();
-      if (_result) {
-        _result = true;
-      } else {
-        _result = false;
-      }
-    }
-  }
-  return _result;
-}
-
-Positive Pos::succ(const Positive &x) {
+Uint Little::succ(const Uint &d) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
-  std::optional<Positive> _root{};
-  std::shared_ptr<Positive> *_write = nullptr;
-  const Positive *cur_x = &x;
+  std::optional<Uint> _root{};
+  std::shared_ptr<Uint> *_write = nullptr;
+  const Uint *cur_d = &d;
   while (true) {
-    if (std::holds_alternative<Positive::XI>(cur_x->v())) {
-      const auto &[p] = std::get<Positive::XI>(cur_x->v());
-      auto _cell = Positive::XO(nullptr);
-      Positive &_node =
-          _write ? *(*_write = std::make_shared<Positive>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<Positive::XO>(_node.v_mut()).a0;
-      cur_x = p.get();
-    } else if (std::holds_alternative<Positive::XO>(cur_x->v())) {
-      const auto &[p] = std::get<Positive::XO>(cur_x->v());
-      auto _value = Positive::xi(crane::shared_child(p));
-      (_write ? *(*_write = std::make_shared<Positive>(std::move(_value)))
+    if (std::holds_alternative<Uint::Nil>(cur_d->v())) {
+      auto _value = Uint::d1(Uint::nil());
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint::D0>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D0>(cur_d->v());
+      auto _value = Uint::d1(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint::D1>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D1>(cur_d->v());
+      auto _value = Uint::d2(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint::D2>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D2>(cur_d->v());
+      auto _value = Uint::d3(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint::D3>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D3>(cur_d->v());
+      auto _value = Uint::d4(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint::D4>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D4>(cur_d->v());
+      auto _value = Uint::d5(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint::D5>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D5>(cur_d->v());
+      auto _value = Uint::d6(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint::D6>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D6>(cur_d->v());
+      auto _value = Uint::d7(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint::D7>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D7>(cur_d->v());
+      auto _value = Uint::d8(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint::D8>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D8>(cur_d->v());
+      auto _value = Uint::d9(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
     } else {
-      auto _value = Positive::xo(Positive::xh());
-      (_write ? *(*_write = std::make_shared<Positive>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
+      const auto &[d0] = std::get<Uint::D9>(cur_d->v());
+      auto _cell = Uint::D0(nullptr);
+      Uint &_node =
+          _write ? *(*_write = std::make_shared<Uint>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Uint::D0>(_node.v_mut()).a0;
+      cur_d = d0.get();
     }
   }
   return std::move(*_root);
 }
 
-Positive Pos::add(const Positive &x, const Positive &y) {
-  // _stack holds the calls still to run and the work left after each.
-  struct _call {
-    const Positive *y;
-    const Positive *x;
-  };
-
-  struct _call_add_carry_entry {
-    const Positive *y0;
-    const Positive *x0;
-  };
-
-  struct _after_add_carry_entry {};
-
-  struct _after_add {};
-
-  struct _after_add_in_XI {};
-
-  struct _after_add_in_XO {};
-
-  struct _after_add_carry_entry_in_XI {};
-
-  struct _after_add_carry_entry_in_XO {};
-
-  struct _after_add_carry_entry_in_XI_2 {};
-
-  struct _after_add_in_XO_2 {};
-
-  using _frame =
-      std::variant<_call, _call_add_carry_entry, _after_add_carry_entry,
-                   _after_add, _after_add_in_XI, _after_add_in_XO,
-                   _after_add_carry_entry_in_XI, _after_add_carry_entry_in_XO,
-                   _after_add_carry_entry_in_XI_2, _after_add_in_XO_2>;
-  Positive _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{&y, &x});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (std::holds_alternative<_call>(_popped)) {
-      const Positive &y = *std::get<_call>(_popped).y;
-      const Positive &x = *std::get<_call>(_popped).x;
-      _stack.pop_back();
-      if (std::holds_alternative<Positive::XI>(x.v())) {
-        const auto &[p] = std::get<Positive::XI>(x.v());
-        if (std::holds_alternative<Positive::XI>(y.v())) {
-          const auto &[q] = std::get<Positive::XI>(y.v());
-          _stack.emplace_back(_after_add_carry_entry{});
-          _stack.emplace_back(_call_add_carry_entry{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y.v())) {
-          const auto &[q] = std::get<Positive::XO>(y.v());
-          _stack.emplace_back(_after_add{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else {
-          _result = Positive::xo(succ(*p));
-        }
-      } else if (std::holds_alternative<Positive::XO>(x.v())) {
-        const auto &[p] = std::get<Positive::XO>(x.v());
-        if (std::holds_alternative<Positive::XI>(y.v())) {
-          const auto &[q] = std::get<Positive::XI>(y.v());
-          _stack.emplace_back(_after_add_in_XI{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y.v())) {
-          const auto &[q] = std::get<Positive::XO>(y.v());
-          _stack.emplace_back(_after_add_in_XO{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else {
-          _result = Positive::xi(crane::shared_child(p));
-        }
-      } else {
-        if (std::holds_alternative<Positive::XI>(y.v())) {
-          const auto &[q] = std::get<Positive::XI>(y.v());
-          _result = Positive::xo(succ(*q));
-        } else if (std::holds_alternative<Positive::XO>(y.v())) {
-          const auto &[q] = std::get<Positive::XO>(y.v());
-          _result = Positive::xi(crane::shared_child(q));
-        } else {
-          _result = Positive::xo(Positive::xh());
-        }
-      }
-    } else if (std::holds_alternative<_call_add_carry_entry>(_popped)) {
-      const Positive &y0 = *std::get<_call_add_carry_entry>(_popped).y0;
-      const Positive &x0 = *std::get<_call_add_carry_entry>(_popped).x0;
-      _stack.pop_back();
-      if (std::holds_alternative<Positive::XI>(x0.v())) {
-        const auto &[p] = std::get<Positive::XI>(x0.v());
-        if (std::holds_alternative<Positive::XI>(y0.v())) {
-          const auto &[q] = std::get<Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_carry_entry_in_XI{});
-          _stack.emplace_back(_call_add_carry_entry{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y0.v())) {
-          const auto &[q] = std::get<Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_carry_entry_in_XO{});
-          _stack.emplace_back(_call_add_carry_entry{q.get(), p.get()});
-        } else {
-          _result = Positive::xi(succ(*p));
-        }
-      } else if (std::holds_alternative<Positive::XO>(x0.v())) {
-        const auto &[p] = std::get<Positive::XO>(x0.v());
-        if (std::holds_alternative<Positive::XI>(y0.v())) {
-          const auto &[q] = std::get<Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_carry_entry_in_XI_2{});
-          _stack.emplace_back(_call_add_carry_entry{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y0.v())) {
-          const auto &[q] = std::get<Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_in_XO_2{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else {
-          _result = Positive::xo(succ(*p));
-        }
-      } else {
-        if (std::holds_alternative<Positive::XI>(y0.v())) {
-          const auto &[q] = std::get<Positive::XI>(y0.v());
-          _result = Positive::xi(succ(*q));
-        } else if (std::holds_alternative<Positive::XO>(y0.v())) {
-          const auto &[q] = std::get<Positive::XO>(y0.v());
-          _result = Positive::xo(succ(*q));
-        } else {
-          _result = Positive::xi(Positive::xh());
-        }
-      }
-    } else if (std::holds_alternative<_after_add_carry_entry>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (std::holds_alternative<_after_add>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (std::holds_alternative<_after_add_in_XI>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (std::holds_alternative<_after_add_in_XO>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (std::holds_alternative<_after_add_carry_entry_in_XI>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (std::holds_alternative<_after_add_carry_entry_in_XO>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (std::holds_alternative<_after_add_carry_entry_in_XI_2>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    }
-  }
-  return _result;
-}
-
-Positive Pos::add_carry(const Positive &x, const Positive &y) {
-  // _stack holds the calls still to run and the work left after each.
-  struct _call {
-    const Positive *y;
-    const Positive *x;
-  };
-
-  struct _call_add_entry {
-    const Positive *y0;
-    const Positive *x0;
-  };
-
-  struct _after_add_carry {};
-
-  struct _after_add_carry_in_XO {};
-
-  struct _after_add_carry_in_XI {};
-
-  struct _after_add_entry {};
-
-  struct _after_add_carry_in_XI_2 {};
-
-  struct _after_add_entry_in_XO {};
-
-  struct _after_add_entry_in_XI {};
-
-  struct _after_add_entry_in_XO_2 {};
-
-  using _frame = std::variant<
-      _call, _call_add_entry, _after_add_carry, _after_add_carry_in_XO,
-      _after_add_carry_in_XI, _after_add_entry, _after_add_carry_in_XI_2,
-      _after_add_entry_in_XO, _after_add_entry_in_XI, _after_add_entry_in_XO_2>;
-  Positive _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{&y, &x});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (std::holds_alternative<_call>(_popped)) {
-      const Positive &y = *std::get<_call>(_popped).y;
-      const Positive &x = *std::get<_call>(_popped).x;
-      _stack.pop_back();
-      if (std::holds_alternative<Positive::XI>(x.v())) {
-        const auto &[p] = std::get<Positive::XI>(x.v());
-        if (std::holds_alternative<Positive::XI>(y.v())) {
-          const auto &[q] = std::get<Positive::XI>(y.v());
-          _stack.emplace_back(_after_add_carry{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y.v())) {
-          const auto &[q] = std::get<Positive::XO>(y.v());
-          _stack.emplace_back(_after_add_carry_in_XO{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else {
-          _result = Positive::xi(succ(*p));
-        }
-      } else if (std::holds_alternative<Positive::XO>(x.v())) {
-        const auto &[p] = std::get<Positive::XO>(x.v());
-        if (std::holds_alternative<Positive::XI>(y.v())) {
-          const auto &[q] = std::get<Positive::XI>(y.v());
-          _stack.emplace_back(_after_add_carry_in_XI{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y.v())) {
-          const auto &[q] = std::get<Positive::XO>(y.v());
-          _stack.emplace_back(_after_add_entry{});
-          _stack.emplace_back(_call_add_entry{q.get(), p.get()});
-        } else {
-          _result = Positive::xo(succ(*p));
-        }
-      } else {
-        if (std::holds_alternative<Positive::XI>(y.v())) {
-          const auto &[q] = std::get<Positive::XI>(y.v());
-          _result = Positive::xi(succ(*q));
-        } else if (std::holds_alternative<Positive::XO>(y.v())) {
-          const auto &[q] = std::get<Positive::XO>(y.v());
-          _result = Positive::xo(succ(*q));
-        } else {
-          _result = Positive::xi(Positive::xh());
-        }
-      }
-    } else if (std::holds_alternative<_call_add_entry>(_popped)) {
-      const Positive &y0 = *std::get<_call_add_entry>(_popped).y0;
-      const Positive &x0 = *std::get<_call_add_entry>(_popped).x0;
-      _stack.pop_back();
-      if (std::holds_alternative<Positive::XI>(x0.v())) {
-        const auto &[p] = std::get<Positive::XI>(x0.v());
-        if (std::holds_alternative<Positive::XI>(y0.v())) {
-          const auto &[q] = std::get<Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_carry_in_XI_2{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y0.v())) {
-          const auto &[q] = std::get<Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_entry_in_XO{});
-          _stack.emplace_back(_call_add_entry{q.get(), p.get()});
-        } else {
-          _result = Positive::xo(succ(*p));
-        }
-      } else if (std::holds_alternative<Positive::XO>(x0.v())) {
-        const auto &[p] = std::get<Positive::XO>(x0.v());
-        if (std::holds_alternative<Positive::XI>(y0.v())) {
-          const auto &[q] = std::get<Positive::XI>(y0.v());
-          _stack.emplace_back(_after_add_entry_in_XI{});
-          _stack.emplace_back(_call_add_entry{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y0.v())) {
-          const auto &[q] = std::get<Positive::XO>(y0.v());
-          _stack.emplace_back(_after_add_entry_in_XO_2{});
-          _stack.emplace_back(_call_add_entry{q.get(), p.get()});
-        } else {
-          _result = Positive::xi(crane::shared_child(p));
-        }
-      } else {
-        if (std::holds_alternative<Positive::XI>(y0.v())) {
-          const auto &[q] = std::get<Positive::XI>(y0.v());
-          _result = Positive::xo(succ(*q));
-        } else if (std::holds_alternative<Positive::XO>(y0.v())) {
-          const auto &[q] = std::get<Positive::XO>(y0.v());
-          _result = Positive::xi(crane::shared_child(q));
-        } else {
-          _result = Positive::xo(Positive::xh());
-        }
-      }
-    } else if (std::holds_alternative<_after_add_carry>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (std::holds_alternative<_after_add_carry_in_XO>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (std::holds_alternative<_after_add_carry_in_XI>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (std::holds_alternative<_after_add_entry>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (std::holds_alternative<_after_add_carry_in_XI_2>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    } else if (std::holds_alternative<_after_add_entry_in_XO>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else if (std::holds_alternative<_after_add_entry_in_XI>(_popped)) {
-      _stack.pop_back();
-      _result = Positive::xi(std::move(_result));
-    } else {
-      _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
-    }
-  }
-  return _result;
-}
-
-Positive Pos::pred_double(const Positive &x) {
+Uint0 Coq_Little::succ(const Uint0 &d) {
   // Builds the result front to back: _write points at the empty tail the next
   // cell fills.
-  std::optional<Positive> _root{};
-  std::shared_ptr<Positive> *_write = nullptr;
-  const Positive *cur_x = &x;
+  std::optional<Uint0> _root{};
+  std::shared_ptr<Uint0> *_write = nullptr;
+  const Uint0 *cur_d = &d;
   while (true) {
-    if (std::holds_alternative<Positive::XI>(cur_x->v())) {
-      const auto &[p] = std::get<Positive::XI>(cur_x->v());
-      auto _value = Positive::xi(Positive::xo(crane::shared_child(p)));
-      (_write ? *(*_write = std::make_shared<Positive>(std::move(_value)))
+    if (std::holds_alternative<Uint0::Nil0>(cur_d->v())) {
+      auto _value = Uint0::d11(Uint0::nil0());
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       break;
-    } else if (std::holds_alternative<Positive::XO>(cur_x->v())) {
-      const auto &[p] = std::get<Positive::XO>(cur_x->v());
-      auto _cell = Positive::XI(nullptr);
-      Positive &_node =
-          _write ? *(*_write = std::make_shared<Positive>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<Positive::XI>(_node.v_mut()).a0;
-      cur_x = p.get();
+    } else if (std::holds_alternative<Uint0::D10>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D10>(cur_d->v());
+      auto _value = Uint0::d11(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::D11>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D11>(cur_d->v());
+      auto _value = Uint0::d12(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::D12>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D12>(cur_d->v());
+      auto _value = Uint0::d13(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::D13>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D13>(cur_d->v());
+      auto _value = Uint0::d14(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::D14>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D14>(cur_d->v());
+      auto _value = Uint0::d15(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::D15>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D15>(cur_d->v());
+      auto _value = Uint0::d16(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::D16>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D16>(cur_d->v());
+      auto _value = Uint0::d17(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::D17>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D17>(cur_d->v());
+      auto _value = Uint0::d18(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::D18>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D18>(cur_d->v());
+      auto _value = Uint0::d19(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::D19>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D19>(cur_d->v());
+      auto _value = Uint0::da(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::Da>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::Da>(cur_d->v());
+      auto _value = Uint0::db(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::Db>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::Db>(cur_d->v());
+      auto _value = Uint0::dc(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::Dc>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::Dc>(cur_d->v());
+      auto _value = Uint0::dd(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::Dd>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::Dd>(cur_d->v());
+      auto _value = Uint0::de(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
+    } else if (std::holds_alternative<Uint0::De>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::De>(cur_d->v());
+      auto _value = Uint0::df(crane::shared_child(d0));
+      (_write ? *(*_write = std::make_shared<Uint0>(std::move(_value)))
+              : _root.emplace(std::move(_value)));
+      break;
     } else {
-      auto _value = Positive::xh();
-      (_write ? *(*_write = std::make_shared<Positive>(std::move(_value)))
-              : _root.emplace(std::move(_value)));
-      break;
+      const auto &[d0] = std::get<Uint0::Df>(cur_d->v());
+      auto _cell = Uint0::D10(nullptr);
+      Uint0 &_node =
+          _write ? *(*_write = std::make_shared<Uint0>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Uint0::D10>(_node.v_mut()).a0;
+      cur_d = d0.get();
     }
   }
   return std::move(*_root);
 }
 
-Positive Pos::mul(const Positive &x, Positive y) {
+uint64_t Nat::succ(uint64_t x) { return x + 1; }
+
+bool Nat::even(uint64_t n) {
+  while (n != 0) {
+    uint64_t n0 = n - 1;
+    if (n0 == 0) {
+      return false;
+    }
+    uint64_t n_ = n0 - 1;
+    n = n_;
+  }
+  return true;
+}
+
+bool Nat::odd(uint64_t n) { return !even(n); }
+
+uint64_t Nat::pow(uint64_t n, uint64_t m) {
   // _stack holds the calls still to run and the work left after each.
   struct _call {
-    const Positive *x;
+    uint64_t m;
   };
 
-  struct _after_mul {};
+  struct _after_pow {};
 
-  struct _after_mul_in_XO {};
-
-  using _frame = std::variant<_call, _after_mul, _after_mul_in_XO>;
-  Positive _result{};
+  using _frame = std::variant<_call, _after_pow>;
+  uint64_t _result{};
   crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{&x});
+  _stack.emplace_back(_call{m});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      const Positive &x = *std::get<_call>(_popped).x;
+      auto [m] = std::move(std::get<_call>(_popped));
       _stack.pop_back();
-      if (std::holds_alternative<Positive::XI>(x.v())) {
-        const auto &[p] = std::get<Positive::XI>(x.v());
-        _stack.emplace_back(_after_mul{});
-        _stack.emplace_back(_call{p.get()});
-      } else if (std::holds_alternative<Positive::XO>(x.v())) {
-        const auto &[p] = std::get<Positive::XO>(x.v());
-        _stack.emplace_back(_after_mul_in_XO{});
-        _stack.emplace_back(_call{p.get()});
+      if (m == 0) {
+        _result = 1;
       } else {
-        _result = y;
+        uint64_t m0 = m - 1;
+        _stack.emplace_back(_after_pow{});
+        _stack.emplace_back(_call{m0});
       }
-    } else if (std::holds_alternative<_after_mul>(_popped)) {
-      _stack.pop_back();
-      _result = add(y, Positive::xo(std::move(_result)));
     } else {
       _stack.pop_back();
-      _result = Positive::xo(std::move(_result));
+      _result = n * _result;
     }
   }
   return _result;
 }
 
-Comparison Pos::compare_cont(Comparison r, const Positive &x,
-                             const Positive &y) {
-  const Positive *cur_y = &y;
-  const Positive *cur_x = &x;
+uint64_t Nat::tail_add(uint64_t n, uint64_t m) {
+  while (n != 0) {
+    ++m;
+    --n;
+  }
+  return m;
+}
+
+uint64_t Nat::tail_addmul(uint64_t r, uint64_t n, uint64_t m) {
+  while (n != 0) {
+    --n;
+    r = tail_add(m, r);
+  }
+  return r;
+}
+
+uint64_t Nat::tail_mul(uint64_t n, uint64_t m) { return tail_addmul(0, n, m); }
+
+uint64_t Nat::of_uint_acc(const Uint &d, uint64_t acc) {
+  const Uint *cur_d = &d;
   while (true) {
-    if (std::holds_alternative<Positive::XI>(cur_x->v())) {
-      const auto &[p] = std::get<Positive::XI>(cur_x->v());
-      if (std::holds_alternative<Positive::XI>(cur_y->v())) {
-        const auto &[q] = std::get<Positive::XI>(cur_y->v());
-        cur_y = q.get();
-        cur_x = p.get();
-      } else if (std::holds_alternative<Positive::XO>(cur_y->v())) {
-        const auto &[q] = std::get<Positive::XO>(cur_y->v());
-        cur_y = q.get();
-        cur_x = p.get();
-        r = Comparison::GT;
-      } else {
-        return Comparison::GT;
-      }
-    } else if (std::holds_alternative<Positive::XO>(cur_x->v())) {
-      const auto &[p] = std::get<Positive::XO>(cur_x->v());
-      if (std::holds_alternative<Positive::XI>(cur_y->v())) {
-        const auto &[q] = std::get<Positive::XI>(cur_y->v());
-        cur_y = q.get();
-        cur_x = p.get();
-        r = Comparison::LT;
-      } else if (std::holds_alternative<Positive::XO>(cur_y->v())) {
-        const auto &[q] = std::get<Positive::XO>(cur_y->v());
-        cur_y = q.get();
-        cur_x = p.get();
-      } else {
-        return Comparison::GT;
-      }
+    if (std::holds_alternative<Uint::Nil>(cur_d->v())) {
+      return acc;
+    } else if (std::holds_alternative<Uint::D0>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D0>(cur_d->v());
+      acc = tail_mul(10, acc);
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint::D1>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D1>(cur_d->v());
+      acc = tail_mul(10, acc) + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint::D2>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D2>(cur_d->v());
+      acc = tail_mul(10, acc) + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint::D3>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D3>(cur_d->v());
+      acc = tail_mul(10, acc) + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint::D4>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D4>(cur_d->v());
+      acc = tail_mul(10, acc) + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint::D5>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D5>(cur_d->v());
+      acc = tail_mul(10, acc) + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint::D6>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D6>(cur_d->v());
+      acc = tail_mul(10, acc) + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint::D7>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D7>(cur_d->v());
+      acc = tail_mul(10, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint::D8>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint::D8>(cur_d->v());
+      acc = tail_mul(10, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
     } else {
-      if (std::holds_alternative<Positive::XH>(cur_y->v())) {
-        return r;
-      } else {
-        return Comparison::LT;
-      }
+      const auto &[d0] = std::get<Uint::D9>(cur_d->v());
+      acc = tail_mul(10, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
     }
   }
 }
 
-Comparison Pos::compare(const Positive &x, const Positive &y) {
-  return compare_cont(Comparison::EQ, x, y);
-}
+uint64_t Nat::of_uint(const Uint &d) { return of_uint_acc(d, 0); }
 
-bool Pos::eqb(const Positive &p, const Positive &q) {
-  const Positive *cur_q = &q;
-  const Positive *cur_p = &p;
+uint64_t Nat::of_hex_uint_acc(const Uint0 &d, uint64_t acc) {
+  const Uint0 *cur_d = &d;
   while (true) {
-    if (std::holds_alternative<Positive::XI>(cur_p->v())) {
-      const auto &[p0] = std::get<Positive::XI>(cur_p->v());
-      if (std::holds_alternative<Positive::XI>(cur_q->v())) {
-        const auto &[q0] = std::get<Positive::XI>(cur_q->v());
-        cur_q = q0.get();
-        cur_p = p0.get();
-      } else {
-        return false;
-      }
-    } else if (std::holds_alternative<Positive::XO>(cur_p->v())) {
-      const auto &[p0] = std::get<Positive::XO>(cur_p->v());
-      if (std::holds_alternative<Positive::XO>(cur_q->v())) {
-        const auto &[q0] = std::get<Positive::XO>(cur_q->v());
-        cur_q = q0.get();
-        cur_p = p0.get();
-      } else {
-        return false;
-      }
+    if (std::holds_alternative<Uint0::Nil0>(cur_d->v())) {
+      return acc;
+    } else if (std::holds_alternative<Uint0::D10>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D10>(cur_d->v());
+      acc = tail_mul(16, acc);
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::D11>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D11>(cur_d->v());
+      acc = tail_mul(16, acc) + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::D12>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D12>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::D13>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D13>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::D14>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D14>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::D15>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D15>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::D16>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D16>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::D17>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D17>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::D18>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D18>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::D19>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::D19>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::Da>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::Da>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::Db>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::Db>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::Dc>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::Dc>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::Dd>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::Dd>(cur_d->v());
+      acc =
+          tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1;
+      cur_d = d0.get();
+    } else if (std::holds_alternative<Uint0::De>(cur_d->v())) {
+      const auto &[d0] = std::get<Uint0::De>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 +
+            1 + 1;
+      cur_d = d0.get();
     } else {
-      if (std::holds_alternative<Positive::XH>(cur_q->v())) {
-        return true;
-      } else {
-        return false;
-      }
+      const auto &[d0] = std::get<Uint0::Df>(cur_d->v());
+      acc = tail_mul(16, acc) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 +
+            1 + 1 + 1;
+      cur_d = d0.get();
     }
   }
 }
 
-Z BinInt::double_(const Z &x) {
-  if (std::holds_alternative<Z::Z0>(x.v())) {
-    return Z::z0();
-  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
-    const auto &[p] = std::get<Z::Zpos>(x.v());
-    return Z::zpos(Positive::xo(p));
+uint64_t Nat::of_hex_uint(const Uint0 &d) { return of_hex_uint_acc(d, 0); }
+
+uint64_t Nat::of_num_uint(const Uint1 &d) {
+  if (std::holds_alternative<Uint1::UIntDecimal>(d.v())) {
+    const auto &[d0] = std::get<Uint1::UIntDecimal>(d.v());
+    return of_uint(d0);
   } else {
-    const auto &[p] = std::get<Z::Zneg>(x.v());
-    return Z::zneg(Positive::xo(p));
+    const auto &[d0] = std::get<Uint1::UIntHexadecimal>(d.v());
+    return of_hex_uint(d0);
   }
 }
 
-Z BinInt::succ_double(const Z &x) {
-  if (std::holds_alternative<Z::Z0>(x.v())) {
-    return Z::zpos(Positive::xh());
-  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
-    const auto &[p] = std::get<Z::Zpos>(x.v());
-    return Z::zpos(Positive::xi(p));
+Uint Nat::to_little_uint(uint64_t n, Uint acc) {
+  Uint cur_acc = std::move(acc);
+  while (n != 0) {
+    cur_acc = Little::succ(cur_acc);
+    --n;
+  }
+  return cur_acc;
+}
+
+Uint Nat::to_uint(uint64_t n) {
+  return to_little_uint(n, Uint::d0(Uint::nil())).rev();
+}
+
+Uint0 Nat::to_little_hex_uint(uint64_t n, Uint0 acc) {
+  Uint0 cur_acc = std::move(acc);
+  while (n != 0) {
+    cur_acc = Coq_Little::succ(cur_acc);
+    --n;
+  }
+  return cur_acc;
+}
+
+Uint0 Nat::to_hex_uint(uint64_t n) {
+  return to_little_hex_uint(n, Uint0::d10(Uint0::nil0())).rev0();
+}
+
+Uint1 Nat::to_num_uint(uint64_t n) { return Uint1::uintdecimal(to_uint(n)); }
+
+Uint1 Nat::to_num_hex_uint(uint64_t n) {
+  return Uint1::uinthexadecimal(to_hex_uint(n));
+}
+
+std::optional<uint64_t> Nat::of_int(const Signed_int &d) {
+  auto &&_sv = d.norm();
+  if (std::holds_alternative<Signed_int::Neg>(_sv.v())) {
+    return std::optional<uint64_t>();
   } else {
-    const auto &[p] = std::get<Z::Zneg>(x.v());
-    return Z::zneg(Pos::pred_double(p));
+    const auto &[u] = std::get<Signed_int::Pos>(_sv.v());
+    return std::make_optional<uint64_t>(of_uint(u));
   }
 }
 
-Z BinInt::pred_double(const Z &x) {
-  if (std::holds_alternative<Z::Z0>(x.v())) {
-    return Z::zneg(Positive::xh());
-  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
-    const auto &[p] = std::get<Z::Zpos>(x.v());
-    return Z::zpos(Pos::pred_double(p));
+std::optional<uint64_t> Nat::of_hex_int(const Signed_int0 &d) {
+  auto &&_sv = d.norm0();
+  if (std::holds_alternative<Signed_int0::Neg0>(_sv.v())) {
+    return std::optional<uint64_t>();
   } else {
-    const auto &[p] = std::get<Z::Zneg>(x.v());
-    return Z::zneg(Positive::xi(p));
+    const auto &[u] = std::get<Signed_int0::Pos0>(_sv.v());
+    return std::make_optional<uint64_t>(of_hex_uint(u));
   }
 }
 
-Z BinInt::pos_sub(const Positive &x, const Positive &y) {
-  // _stack holds the calls still to run and the work left after each.
-  struct _call {
-    const Positive *y;
-    const Positive *x;
-  };
-
-  struct _after_pos_sub {};
-
-  struct _after_pos_sub_in_XO {};
-
-  struct _after_pos_sub_in_XI {};
-
-  struct _after_pos_sub_in_XO_2 {};
-
-  using _frame = std::variant<_call, _after_pos_sub, _after_pos_sub_in_XO,
-                              _after_pos_sub_in_XI, _after_pos_sub_in_XO_2>;
-  Z _result{};
-  crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{&y, &x});
-  while (!_stack.empty()) {
-    _frame &_popped = _stack.back();
-    if (std::holds_alternative<_call>(_popped)) {
-      const Positive &y = *std::get<_call>(_popped).y;
-      const Positive &x = *std::get<_call>(_popped).x;
-      _stack.pop_back();
-      if (std::holds_alternative<Positive::XI>(x.v())) {
-        const auto &[p] = std::get<Positive::XI>(x.v());
-        if (std::holds_alternative<Positive::XI>(y.v())) {
-          const auto &[q] = std::get<Positive::XI>(y.v());
-          _stack.emplace_back(_after_pos_sub{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y.v())) {
-          const auto &[q] = std::get<Positive::XO>(y.v());
-          _stack.emplace_back(_after_pos_sub_in_XO{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else {
-          _result = Z::zpos(Positive::xo(crane::shared_child(p)));
-        }
-      } else if (std::holds_alternative<Positive::XO>(x.v())) {
-        const auto &[p] = std::get<Positive::XO>(x.v());
-        if (std::holds_alternative<Positive::XI>(y.v())) {
-          const auto &[q] = std::get<Positive::XI>(y.v());
-          _stack.emplace_back(_after_pos_sub_in_XI{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else if (std::holds_alternative<Positive::XO>(y.v())) {
-          const auto &[q] = std::get<Positive::XO>(y.v());
-          _stack.emplace_back(_after_pos_sub_in_XO_2{});
-          _stack.emplace_back(_call{q.get(), p.get()});
-        } else {
-          _result = Z::zpos(Pos::pred_double(*p));
-        }
-      } else {
-        if (std::holds_alternative<Positive::XI>(y.v())) {
-          const auto &[q] = std::get<Positive::XI>(y.v());
-          _result = Z::zneg(Positive::xo(crane::shared_child(q)));
-        } else if (std::holds_alternative<Positive::XO>(y.v())) {
-          const auto &[q] = std::get<Positive::XO>(y.v());
-          _result = Z::zneg(Pos::pred_double(*q));
-        } else {
-          _result = Z::z0();
-        }
-      }
-    } else if (std::holds_alternative<_after_pos_sub>(_popped)) {
-      _stack.pop_back();
-      _result = double_(_result);
-    } else if (std::holds_alternative<_after_pos_sub_in_XO>(_popped)) {
-      _stack.pop_back();
-      _result = succ_double(_result);
-    } else if (std::holds_alternative<_after_pos_sub_in_XI>(_popped)) {
-      _stack.pop_back();
-      _result = pred_double(_result);
-    } else {
-      _stack.pop_back();
-      _result = double_(_result);
-    }
-  }
-  return _result;
-}
-
-Z BinInt::add(const Z &x, const Z &y) {
-  if (std::holds_alternative<Z::Z0>(x.v())) {
-    return y;
-  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
-    const auto &[x_] = std::get<Z::Zpos>(x.v());
-    if (std::holds_alternative<Z::Z0>(y.v())) {
-      return x;
-    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
-      const auto &[y_] = std::get<Z::Zpos>(y.v());
-      return Z::zpos(Pos::add(x_, y_));
-    } else {
-      const auto &[y_] = std::get<Z::Zneg>(y.v());
-      return pos_sub(x_, y_);
-    }
+std::optional<uint64_t> Nat::of_num_int(const Signed_int1 &d) {
+  if (std::holds_alternative<Signed_int1::IntDecimal>(d.v())) {
+    const auto &[d0] = std::get<Signed_int1::IntDecimal>(d.v());
+    return of_int(d0);
   } else {
-    const auto &[x_] = std::get<Z::Zneg>(x.v());
-    if (std::holds_alternative<Z::Z0>(y.v())) {
-      return x;
-    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
-      const auto &[y_] = std::get<Z::Zpos>(y.v());
-      return pos_sub(y_, x_);
-    } else {
-      const auto &[y_] = std::get<Z::Zneg>(y.v());
-      return Z::zneg(Pos::add(x_, y_));
-    }
+    const auto &[d0] = std::get<Signed_int1::IntHexadecimal>(d.v());
+    return of_hex_int(d0);
   }
 }
 
-Z BinInt::opp(const Z &x) {
-  if (std::holds_alternative<Z::Z0>(x.v())) {
-    return Z::z0();
-  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
-    const auto &[x0] = std::get<Z::Zpos>(x.v());
-    return Z::zneg(x0);
-  } else {
-    const auto &[x0] = std::get<Z::Zneg>(x.v());
-    return Z::zpos(x0);
-  }
+Signed_int Nat::to_int(uint64_t n) { return Signed_int::pos(to_uint(n)); }
+
+Signed_int0 Nat::to_hex_int(uint64_t n) {
+  return Signed_int0::pos0(to_hex_uint(n));
 }
 
-Z BinInt::sub(const Z &m, const Z &n) { return add(m, opp(n)); }
-
-Z BinInt::mul(const Z &x, const Z &y) {
-  if (std::holds_alternative<Z::Z0>(x.v())) {
-    return Z::z0();
-  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
-    const auto &[x_] = std::get<Z::Zpos>(x.v());
-    if (std::holds_alternative<Z::Z0>(y.v())) {
-      return Z::z0();
-    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
-      const auto &[y_] = std::get<Z::Zpos>(y.v());
-      return Z::zpos(Pos::mul(x_, y_));
-    } else {
-      const auto &[y_] = std::get<Z::Zneg>(y.v());
-      return Z::zneg(Pos::mul(x_, y_));
-    }
-  } else {
-    const auto &[x_] = std::get<Z::Zneg>(x.v());
-    if (std::holds_alternative<Z::Z0>(y.v())) {
-      return Z::z0();
-    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
-      const auto &[y_] = std::get<Z::Zpos>(y.v());
-      return Z::zneg(Pos::mul(x_, y_));
-    } else {
-      const auto &[y_] = std::get<Z::Zneg>(y.v());
-      return Z::zpos(Pos::mul(x_, y_));
-    }
-  }
+Signed_int1 Nat::to_num_int(uint64_t n) {
+  return Signed_int1::intdecimal(to_int(n));
 }
 
-Comparison BinInt::compare(const Z &x, const Z &y) {
-  if (std::holds_alternative<Z::Z0>(x.v())) {
-    if (std::holds_alternative<Z::Z0>(y.v())) {
-      return Comparison::EQ;
-    } else if (std::holds_alternative<Z::Zpos>(y.v())) {
-      return Comparison::LT;
+std::pair<uint64_t, uint64_t> Nat::divmod(uint64_t x, uint64_t y, uint64_t q,
+                                          uint64_t u) {
+  while (x != 0) {
+    uint64_t x_ = x - 1;
+    if (u == 0) {
+      u = y;
+      ++q;
     } else {
-      return Comparison::GT;
+      uint64_t u_ = u - 1;
+      u = u_;
     }
-  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
-    const auto &[x_] = std::get<Z::Zpos>(x.v());
-    if (std::holds_alternative<Z::Zpos>(y.v())) {
-      const auto &[y_] = std::get<Z::Zpos>(y.v());
-      return Pos::compare(x_, y_);
-    } else {
-      return Comparison::GT;
-    }
-  } else {
-    const auto &[x_] = std::get<Z::Zneg>(x.v());
-    if (std::holds_alternative<Z::Zneg>(y.v())) {
-      const auto &[y_] = std::get<Z::Zneg>(y.v());
-      return Datatypes::CompOpp(Pos::compare(x_, y_));
-    } else {
-      return Comparison::LT;
-    }
+    x = x_;
   }
+  return std::make_pair(q, u);
 }
 
-bool BinInt::leb(const Z &x, const Z &y) {
-  switch (compare(x, y)) {
-  case Comparison::GT: {
-    return false;
+uint64_t Nat::gcd(uint64_t a, uint64_t b) {
+  while (a != 0) {
+    uint64_t a_ = a - 1;
+    uint64_t _next_b = a_ + 1;
+    auto S1 = a_ + 1;
+    a = S1 != 0 ? b % S1 : b;
+    b = _next_b;
   }
-  default: {
-    return true;
-  }
-  }
-}
-
-bool BinInt::ltb(const Z &x, const Z &y) {
-  switch (compare(x, y)) {
-  case Comparison::LT: {
-    return true;
-  }
-  default: {
-    return false;
-  }
-  }
-}
-
-bool BinInt::eqb(const Z &x, const Z &y) {
-  if (std::holds_alternative<Z::Z0>(x.v())) {
-    if (std::holds_alternative<Z::Z0>(y.v())) {
-      return true;
-    } else {
-      return false;
-    }
-  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
-    const auto &[p] = std::get<Z::Zpos>(x.v());
-    if (std::holds_alternative<Z::Zpos>(y.v())) {
-      const auto &[q] = std::get<Z::Zpos>(y.v());
-      return Pos::eqb(p, q);
-    } else {
-      return false;
-    }
-  } else {
-    const auto &[p] = std::get<Z::Zneg>(x.v());
-    if (std::holds_alternative<Z::Zneg>(y.v())) {
-      const auto &[q] = std::get<Z::Zneg>(y.v());
-      return Pos::eqb(p, q);
-    } else {
-      return false;
-    }
-  }
-}
-
-Z BinInt::max(Z n, Z m) {
-  switch (compare(n, m)) {
-  case Comparison::LT: {
-    return m;
-  }
-  default: {
-    return n;
-  }
-  }
-}
-
-bool BinInt::eq_dec(const Z &x, const Z &y) {
-  if (std::holds_alternative<Z::Z0>(x.v())) {
-    if (std::holds_alternative<Z::Z0>(y.v())) {
-      return true;
-    } else {
-      return false;
-    }
-  } else if (std::holds_alternative<Z::Zpos>(x.v())) {
-    const auto &[p] = std::get<Z::Zpos>(x.v());
-    if (std::holds_alternative<Z::Zpos>(y.v())) {
-      const auto &[p0] = std::get<Z::Zpos>(y.v());
-      return Coq_Pos::eq_dec(p, p0);
-    } else {
-      return false;
-    }
-  } else {
-    const auto &[p] = std::get<Z::Zneg>(x.v());
-    if (std::holds_alternative<Z::Zneg>(y.v())) {
-      const auto &[p0] = std::get<Z::Zneg>(y.v());
-      return Coq_Pos::eq_dec(p, p0);
-    } else {
-      return false;
-    }
-  }
-}
-
-Compare<uint64_t> Nat_as_OT::compare(uint64_t x, uint64_t y) {
-  switch ((x < y ? Comparison::LT
-                 : (y < x ? Comparison::GT : Comparison::EQ))) {
-  case Comparison::EQ: {
-    return Compare<uint64_t>::eq();
-  }
-  case Comparison::LT: {
-    return Compare<uint64_t>::lt();
-  }
-  case Comparison::GT: {
-    return Compare<uint64_t>::gt();
-  }
-  default:
-    std::unreachable();
-  }
-}
-
-bool Nat_as_OT::eq_dec(uint64_t n, uint64_t m) { return n == m; }
-
-Z Z_as_Int::add(const Z &x, const Z &y) { return BinInt::add(x, y); }
-
-Z Z_as_Int::opp(const Z &x) { return BinInt::opp(x); }
-
-Z Z_as_Int::sub(const Z &m, const Z &n) { return BinInt::sub(m, n); }
-
-Z Z_as_Int::mul(const Z &x, const Z &y) { return BinInt::mul(x, y); }
-
-Z Z_as_Int::max(Z n, Z m) { return BinInt::max(std::move(n), std::move(m)); }
-
-bool Z_as_Int::eqb(const Z &x, const Z &y) { return BinInt::eqb(x, y); }
-
-bool Z_as_Int::ltb(const Z &x, const Z &y) { return BinInt::ltb(x, y); }
-
-bool Z_as_Int::leb(const Z &x, const Z &y) { return BinInt::leb(x, y); }
-
-bool Z_as_Int::eq_dec(const Z &x, const Z &y) { return BinInt::eq_dec(x, y); }
-
-bool Z_as_Int::gt_le_dec(const Z &i, const Z &j) {
-  bool b = BinInt::ltb(j, i);
   return b;
 }
 
-bool Z_as_Int::ge_lt_dec(const Z &i, const Z &j) {
-  bool b = BinInt::ltb(i, j);
-  return !b;
+uint64_t Nat::square(uint64_t n) { return n * n; }
+
+uint64_t Nat::sqrt_iter(uint64_t k, uint64_t p, uint64_t q, uint64_t r) {
+  while (k != 0) {
+    uint64_t k_ = k - 1;
+    if (r == 0) {
+      uint64_t _next_q = q + 1 + 1;
+      r = q + 1 + 1;
+      ++p;
+      k = k_;
+      q = _next_q;
+    } else {
+      uint64_t r_ = r - 1;
+      r = r_;
+      k = k_;
+    }
+  }
+  return p;
 }
 
-Z Z_as_Int::i2z(Z n) { return n; }
+uint64_t Nat::sqrt(uint64_t n) { return sqrt_iter(n, 0, 0, 0); }
 
-void init_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t n,
-             uint64_t i) {
-  while (i < n) {
-    a[i] = std::make_pair(i, UINT64_C(0));
-    ++i;
+uint64_t Nat::log2_iter(uint64_t k, uint64_t p, uint64_t q, uint64_t r) {
+  while (k != 0) {
+    uint64_t k_ = k - 1;
+    if (r == 0) {
+      uint64_t _next_q = q + 1;
+      r = q;
+      ++p;
+      k = k_;
+      q = _next_q;
+    } else {
+      uint64_t r_ = r - 1;
+      r = r_;
+      ++q;
+      k = k_;
+    }
+  }
+  return p;
+}
+
+uint64_t Nat::log2(uint64_t n) {
+  return log2_iter(std::sub_sat(n, UINT64_C(1)), 0, 1, 0);
+}
+
+uint64_t Nat::div2(uint64_t n) {
+  std::size_t _pending = 0;
+  while (n != 0) {
+    uint64_t n0 = n - 1;
+    if (n0 == 0) {
+      uint64_t _result = 0;
+      while (_pending != 0) {
+        ++_result;
+        --_pending;
+      }
+      return _result;
+    }
+    uint64_t n_ = n0 - 1;
+    ++_pending;
+    n = n_;
+  }
+  uint64_t _result = 0;
+  while (_pending != 0) {
+    ++_result;
+    --_pending;
+  }
+  return _result;
+}
+
+bool Nat::testbit(uint64_t a, uint64_t n) {
+  while (n != 0) {
+    --n;
+    a = div2(a);
+  }
+  return odd(a);
+}
+
+uint64_t Nat::shiftl(uint64_t a, uint64_t n) {
+  std::size_t _pending = 0;
+  while (n != 0) {
+    ++_pending;
+    --n;
+  }
+  uint64_t _result = a;
+  while (_pending != 0) {
+    _result = _result + _result;
+    --_pending;
+  }
+  return _result;
+}
+
+uint64_t Nat::shiftr(uint64_t a, uint64_t n) {
+  std::size_t _pending = 0;
+  while (n != 0) {
+    ++_pending;
+    --n;
+  }
+  uint64_t _result = a;
+  while (_pending != 0) {
+    _result = div2(_result);
+    --_pending;
+  }
+  return _result;
+}
+
+uint64_t Nat::land(uint64_t a, uint64_t b) {
+  return bitwise(
+      [](bool _x0, bool _x1) -> bool { return _x0 && _x1; },
+      a,
+      a,
+      b);
+}
+
+uint64_t Nat::lor(uint64_t a, uint64_t b) {
+  return bitwise(
+      [](bool _x0, bool _x1) -> bool { return _x0 || _x1; },
+      std::max(a, b),
+      a,
+      b);
+}
+
+uint64_t Nat::ldiff(uint64_t a, uint64_t b) {
+  return bitwise([](bool b0, bool b_) { return b0 && !b_; }, a, a, b);
+}
+
+uint64_t Nat::lxor(uint64_t a, uint64_t b) {
+  return bitwise(Datatypes::xorb, std::max(a, b), a, b);
+}
+
+Decidable Nat::Decidable_eq_nat(uint64_t x, uint64_t y) {
+  return Decidable{x == y};
+}
+
+Decidable Nat::Decidable_le_nat(uint64_t x, uint64_t y) {
+  return Decidable{x <= y};
+}
+
+Reflect Nat::leb_spec0(uint64_t x, uint64_t y) {
+  return Bool::iff_reflect(x <= y);
+}
+
+Reflect Nat::ltb_spec0(uint64_t x, uint64_t y) {
+  return Bool::iff_reflect(x < y);
+}
+
+bool Nat::Private_Dec::max_dec(uint64_t n, uint64_t m) {
+  return max_case<bool>(
+      n,
+      m,
+      [](uint64_t, uint64_t, bool h0) -> bool { return h0; },
+      true,
+      false);
+}
+
+bool Nat::Private_Dec::min_dec(uint64_t n, uint64_t m) {
+  return min_case<bool>(
+      n,
+      m,
+      [](uint64_t, uint64_t, bool h0) -> bool { return h0; },
+      true,
+      false);
+}
+
+bool Nat::max_dec(uint64_t n, uint64_t m) { return Private_Dec::max_dec(n, m); }
+
+bool Nat::min_dec(uint64_t n, uint64_t m) { return Private_Dec::min_dec(n, m); }
+
+uint64_t Nat::sqrt_up(uint64_t a) {
+  switch ((0 < a ? Comparison::LT
+                 : (a < 0 ? Comparison::GT : Comparison::EQ))) {
+  case Comparison::LT: {
+    return sqrt(std::sub_sat(a, UINT64_C(1))) + 1;
+  }
+  default: {
+    return 0;
+  }
   }
 }
 
-std::shared_ptr<std::vector<node>> make_ST(uint64_t n) {
-  std::shared_ptr<std::vector<node>> a =
-      std::make_shared<std::vector<std::pair<uint64_t, uint64_t>>>(
-          n, std::make_pair(UINT64_C(0), UINT64_C(0)));
-  init_ST(*a, n, 0);
+uint64_t Nat::log2_up(uint64_t a) {
+  switch ((1 < a ? Comparison::LT
+                 : (a < 1 ? Comparison::GT : Comparison::EQ))) {
+  case Comparison::LT: {
+    return log2(std::sub_sat(a, UINT64_C(1))) + 1;
+  }
+  default: {
+    return 0;
+  }
+  }
+}
+
+uint64_t Nat::Private_NLcmProp::lcm(uint64_t a, uint64_t b) {
+  auto gcd1 = gcd(a, b);
+  return a * (gcd1 != 0 ? b / gcd1 : 0);
+}
+
+uint64_t Nat::lcm(uint64_t a, uint64_t b) {
+  auto gcd1 = gcd(a, b);
+  return a * (gcd1 != 0 ? b / gcd1 : 0);
+}
+
+Reflect Nat::eqb_spec(uint64_t x, uint64_t y) {
+  return Bool::iff_reflect(x == y);
+}
+
+uint64_t Nat::b2n(bool b) {
+  if (b) {
+    return 1;
+  }
+  return 0;
+}
+
+uint64_t Nat::setbit(uint64_t a, uint64_t n) { return lor(a, shiftl(1, n)); }
+
+uint64_t Nat::clearbit(uint64_t a, uint64_t n) {
+  return ldiff(a, shiftl(1, n));
+}
+
+uint64_t Nat::ones(uint64_t n) {
+  return std::sub_sat(shiftl(1, n), UINT64_C(1));
+}
+
+uint64_t Nat::lnot(uint64_t a, uint64_t n) { return lxor(a, ones(n)); }
+
+bool Nat::Even_Odd_dec(uint64_t n) {
+  // _stack holds the calls still to run and the work left after each.
+  struct _call {
+    uint64_t n;
+  };
+
+  struct _after_Even_Odd_dec {};
+
+  using _frame = std::variant<_call, _after_Even_Odd_dec>;
+  bool _result{};
+  crane::small_vector<_frame> _stack;
+  _stack.emplace_back(_call{n});
+  while (!_stack.empty()) {
+    _frame &_popped = _stack.back();
+    if (std::holds_alternative<_call>(_popped)) {
+      auto [n] = std::move(std::get<_call>(_popped));
+      _stack.pop_back();
+      if (n == 0) {
+        _result = true;
+      } else {
+        uint64_t n0 = n - 1;
+        _stack.emplace_back(_after_Even_Odd_dec{});
+        _stack.emplace_back(_call{n0});
+      }
+    } else {
+      _stack.pop_back();
+      if (_result) {
+        _result = false;
+      } else {
+        _result = true;
+      }
+    }
+  }
+  return _result;
+}
+
+Nat::EvenT Nat::EvenT_2(uint64_t, uint64_t h0) {
+  // Precondition: n == (2 * m)
+  const uint64_t &x = h0;
+  return x + 1;
+}
+
+Nat::OddT Nat::OddT_2(uint64_t, uint64_t h0) {
+  // Precondition: n == (2 * m + 1)
+  const uint64_t &x = h0;
+  return x + 1;
+}
+
+Nat::OddT Nat::EvenT_S_OddT(uint64_t, uint64_t h) {
+  // Precondition: (S n) == (2 * m)
+  const uint64_t &x = h;
+  if (x == 0) {
+    throw std::logic_error("absurd case");
+  }
+  uint64_t n = x - 1;
+  return n;
+}
+
+Nat::EvenT Nat::OddT_S_EvenT(uint64_t, uint64_t h) {
+  // Precondition: (S n) == (2 * m + 1)
+  const uint64_t &x = h;
+  return x;
+}
+
+Nat::EvenT Nat::even_EvenT(uint64_t n) {
+  // _stack holds the calls still to run and the work left after each.
+  struct _call {
+    uint64_t n;
+  };
+
+  struct _after_even_EvenT {
+    uint64_t n1;
+  };
+
+  using _frame = std::variant<_call, _after_even_EvenT>;
+  Nat::EvenT _result{};
+  crane::small_vector<_frame> _stack;
+  _stack.emplace_back(_call{n});
+  while (!_stack.empty()) {
+    _frame &_popped = _stack.back();
+    if (std::holds_alternative<_call>(_popped)) {
+      auto [n] = std::move(std::get<_call>(_popped));
+      _stack.pop_back();
+      if (n == 0) {
+        _result = EvenT_0;
+      } else {
+        uint64_t n0 = n - 1;
+        if (n0 == 0) {
+          throw std::logic_error("absurd case");
+        } else {
+          uint64_t n1 = n0 - 1;
+          _stack.emplace_back(_after_even_EvenT{n1});
+          _stack.emplace_back(_call{n1});
+        }
+      }
+    } else {
+      auto [n1] = std::move(std::get<_after_even_EvenT>(_popped));
+      _stack.pop_back();
+      Nat::EvenT he = std::move(_result);
+      _result = EvenT_2(n1, std::move(he));
+    }
+  }
+  return _result;
+}
+
+Nat::OddT Nat::odd_OddT(uint64_t n) {
+  // _stack holds the calls still to run and the work left after each.
+  struct _call {
+    uint64_t n;
+  };
+
+  struct _after_odd_OddT {
+    uint64_t n1;
+  };
+
+  using _frame = std::variant<_call, _after_odd_OddT>;
+  Nat::OddT _result{};
+  crane::small_vector<_frame> _stack;
+  _stack.emplace_back(_call{n});
+  while (!_stack.empty()) {
+    _frame &_popped = _stack.back();
+    if (std::holds_alternative<_call>(_popped)) {
+      auto [n] = std::move(std::get<_call>(_popped));
+      _stack.pop_back();
+      if (n == 0) {
+        throw std::logic_error("absurd case");
+      }
+      uint64_t n0 = n - 1;
+      if (n0 == 0) {
+        _result = OddT_1;
+      } else {
+        uint64_t n1 = n0 - 1;
+        _stack.emplace_back(_after_odd_OddT{n1});
+        _stack.emplace_back(_call{n1});
+      }
+    } else {
+      auto [n1] = std::move(std::get<_after_odd_OddT>(_popped));
+      _stack.pop_back();
+      Nat::OddT he = std::move(_result);
+      _result = OddT_2(n1, std::move(he));
+    }
+  }
+  return _result;
+}
+
+Nat::EvenT Nat::Even_EvenT(uint64_t x) { return even_EvenT(x); }
+
+Nat::OddT Nat::Odd_OddT(uint64_t x) { return odd_OddT(x); }
+
+Sum<Nat::EvenT, Nat::OddT> Nat::EvenT_OddT_dec(uint64_t n) {
+  return even(n) ? Sum<Nat::EvenT, Nat::OddT>::inl(even_EvenT(n))
+                 : Sum<Nat::EvenT, Nat::OddT>::inr(odd_OddT(n));
+}
+
+void init_ST(std::span<node<uint64_t>> a, const List<uint64_t> &elems,
+             uint64_t n, uint64_t i) {
+  const List<uint64_t> *cur_elems = &elems;
+  while (i < n) {
+    if (std::holds_alternative<List<uint64_t>::Nil>(cur_elems->v())) {
+      [&]() -> std::monostate {
+        throw std::runtime_error(std::string("init_ST: not enough elements"));
+      }();
+      return;
+    }
+    const auto &[el, rest] = std::get<List<uint64_t>::Cons>(cur_elems->v());
+    a[i] = node<uint64_t>{i, 0, el};
+    ++i;
+    cur_elems = rest.get();
+  }
+}
+
+std::shared_ptr<std::vector<node<T>>> make_ST(uint64_t n, uint64_t def,
+                                              const List<uint64_t> &elems) {
+  std::shared_ptr<std::vector<node<T>>> a =
+      std::make_shared<std::vector<node<T>>>(n, node<uint64_t>{0, 0, def});
+  init_ST(*a, elems, n, 0);
   return a;
 }
 
-uint64_t find_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t fuel,
-                 uint64_t x) {
+uint64_t find_ST(std::span<node<uint64_t>> a, uint64_t fuel, uint64_t x) {
   // _stack holds the calls still to run and the work left after each.
   struct _call {
     uint64_t x;
@@ -919,6 +911,7 @@ uint64_t find_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t fuel,
   struct _after_find_ST {
     uint64_t x;
     uint64_t k;
+    uint64_t el;
   };
 
   using _frame = std::variant<_call, _after_find_ST>;
@@ -934,50 +927,55 @@ uint64_t find_ST(std::span<std::pair<uint64_t, uint64_t>> a, uint64_t fuel,
         _result = x;
       } else {
         uint64_t fuel_ = fuel - 1;
-        auto [p, k] = a[x];
+        auto _cs = a[x];
+        uint64_t p = std::move(_cs).parent;
+        uint64_t k = std::move(_cs).rank;
+        uint64_t el = std::move(_cs).data;
         if (p == x) {
           _result = x;
         } else {
-          _stack.emplace_back(_after_find_ST{x, k});
+          _stack.emplace_back(_after_find_ST{x, k, el});
           _stack.emplace_back(_call{p, fuel_});
         }
       }
     } else {
-      auto [x, k] = std::move(std::get<_after_find_ST>(_popped));
+      auto [x, k, el] = std::move(std::get<_after_find_ST>(_popped));
       _stack.pop_back();
-      a[x] = std::make_pair(_result, k);
+      a[x] = node<uint64_t>{_result, k, el};
     }
   }
   return _result;
 }
 
-void union_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a,
-              uint64_t x, uint64_t y) {
+void union_ST(uint64_t n, std::span<node<uint64_t>> a, uint64_t x, uint64_t y) {
   uint64_t rx = find_ST(a, n, x);
   uint64_t ry = find_ST(a, n, y);
   if (rx == ry) {
     return;
   }
-  auto [_, kx] = a[rx];
-  auto [_, ky] = a[ry];
+  auto _cs = a[rx];
+  uint64_t kx = std::move(_cs).rank;
+  uint64_t ex = std::move(_cs).data;
+  auto _cs1 = a[ry];
+  uint64_t ky = std::move(_cs1).rank;
+  uint64_t ey = std::move(_cs1).data;
   if (kx < ky) {
-    a[rx] = std::make_pair(ry, kx);
+    a[rx] = node<uint64_t>{ry, kx, ex};
   } else if (ky < kx) {
-    a[ry] = std::make_pair(rx, ky);
+    a[ry] = node<uint64_t>{rx, ky, ey};
   } else {
-    a[ry] = std::make_pair(rx, ky);
-    a[rx] = std::make_pair(rx, kx + 1);
+    a[ry] = node<uint64_t>{rx, ky, ey};
+    a[rx] = node<uint64_t>{rx, kx + 1, ex};
   }
 }
 
-bool same_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a, uint64_t x,
-             uint64_t y) {
+bool same_ST(uint64_t n, std::span<node<uint64_t>> a, uint64_t x, uint64_t y) {
   uint64_t rx = find_ST(a, n, x);
   uint64_t ry = find_ST(a, n, y);
   return rx == ry;
 }
 
-List<bool> run_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a,
+List<bool> run_ST(uint64_t n, std::span<node<uint64_t>> a,
                   const List<Op> &ops) {
   // _stack holds the calls still to run and the work left after each.
   struct _call {
@@ -1022,151 +1020,223 @@ List<bool> run_ST(uint64_t n, std::span<std::pair<uint64_t, uint64_t>> a,
   return _result;
 }
 
-List<bool> union_find_ST(uint64_t n, const List<Op> &ops) {
-  std::shared_ptr<std::vector<std::pair<uint64_t, uint64_t>>> a = make_ST(n);
+List<bool> union_find_ST_fuel(uint64_t n, uint64_t def,
+                              const List<uint64_t> &elems,
+                              const List<Op> &ops) {
+  std::shared_ptr<std::vector<node<uint64_t>>> a = make_ST(n, def, elems);
   return run_ST(n, *a, ops);
 }
 
-node get(const NatMap::bst<std::pair<uint64_t, uint64_t>> &s, uint64_t x) {
-  auto _cs = NatMap::find<node>(x, s);
-  if (_cs.has_value()) {
-    const std::pair<uint64_t, uint64_t> &nd = *_cs;
-    return nd;
-  }
-  return std::make_pair(x, UINT64_C(0));
+uint64_t find_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
+                     uint64_t x) {
+  return crane::rec<uint64_t, uint64_t>(
+      [=, a = a](uint64_t x0) {
+        node<uint64_t> u = (*a)[x0];
+        if (u.parent == x0) {
+          return x0;
+        }
+        uint64_t r = crane::rec_call<uint64_t, uint64_t>(u.parent);
+        (*a)[x0] = node<uint64_t>{r, u.rank, u.data};
+        return r;
+      },
+      x);
 }
 
-std::pair<uint64_t, uf>
-find_fun(uint64_t fuel, const NatMap::bst<std::pair<uint64_t, uint64_t>> &s,
-         uint64_t x) {
+void union_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
+                  uint64_t x, uint64_t y) {
+  uint64_t rx = find_ST_rec(a, x);
+  uint64_t ry = find_ST_rec(a, y);
+  if (rx == ry) {
+    return;
+  }
+  auto _cs = (*a)[rx];
+  uint64_t kx = std::move(_cs).rank;
+  uint64_t ex = std::move(_cs).data;
+  auto _cs1 = (*a)[ry];
+  uint64_t ky = std::move(_cs1).rank;
+  uint64_t ey = std::move(_cs1).data;
+  if (kx < ky) {
+    (*a)[rx] = node<uint64_t>{ry, kx, ex};
+  } else if (ky < kx) {
+    (*a)[ry] = node<uint64_t>{rx, ky, ey};
+  } else {
+    (*a)[ry] = node<uint64_t>{rx, ky, ey};
+    (*a)[rx] = node<uint64_t>{rx, kx + 1, ex};
+  }
+}
+
+bool same_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
+                 uint64_t x, uint64_t y) {
+  uint64_t rx = find_ST_rec(a, x);
+  uint64_t ry = find_ST_rec(a, y);
+  return rx == ry;
+}
+
+List<bool> run_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
+                      const List<Op> &ops) {
   // _stack holds the calls still to run and the work left after each.
   struct _call {
-    uint64_t x;
-    uint64_t fuel;
+    const List<Op> *ops;
   };
 
-  struct _after_find_fun {
-    uint64_t x;
-    uint64_t k;
+  struct _after_run_ST_rec {
+    bool b;
   };
 
-  using _frame = std::variant<_call, _after_find_fun>;
-  std::pair<uint64_t, uf> _result{};
+  using _frame = std::variant<_call, _after_run_ST_rec>;
+  List<bool> _result{};
   crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{x, fuel});
+  _stack.emplace_back(_call{&ops});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
-      auto [x, fuel] = std::move(std::get<_call>(_popped));
+      const List<Op> &ops = *std::get<_call>(_popped).ops;
       _stack.pop_back();
-      if (fuel == 0) {
-        _result = std::make_pair(x, s);
+      if (std::holds_alternative<List<Op>::Nil>(ops.v())) {
+        _result = List<bool>::nil();
       } else {
-        uint64_t fuel_ = fuel - 1;
-        auto [p, k] = get(s, x);
-        if (p == x) {
-          _result = std::make_pair(x, s);
+        const auto &[o, ops_] = std::get<List<Op>::Cons>(ops.v());
+        if (std::holds_alternative<Op::Union>(o.v())) {
+          const auto &[x, y] = std::get<Op::Union>(o.v());
+          union_ST_rec(a, x, y);
+          _stack.emplace_back(_call{ops_.get()});
         } else {
-          _stack.emplace_back(_after_find_fun{x, k});
-          _stack.emplace_back(_call{p, fuel_});
+          const auto &[x, y] = std::get<Op::Same>(o.v());
+          bool b = same_ST_rec(a, x, y);
+          _stack.emplace_back(_after_run_ST_rec{b});
+          _stack.emplace_back(_call{ops_.get()});
         }
       }
     } else {
-      auto [x, k] = std::move(std::get<_after_find_fun>(_popped));
+      auto [b] = std::move(std::get<_after_run_ST_rec>(_popped));
       _stack.pop_back();
-      auto [r, s_] = std::move(_result);
-      _result = std::make_pair(r, NatMap::add<std::pair<uint64_t, uint64_t>>(
-                                      x, std::make_pair(r, k), std::move(s_)));
+      List<bool> bs = std::move(_result);
+      _result = List<bool>::cons(b, std::move(bs));
     }
   }
   return _result;
 }
 
-uf union_fun(uint64_t n, const NatMap::bst<std::pair<uint64_t, uint64_t>> &s,
-             uint64_t x, uint64_t y) {
-  auto [rx, s0] = find_fun(n, s, x);
-  auto [ry, s1] = find_fun(n, s0, y);
-  if (rx == ry) {
-    return std::move(s1);
-  }
-  auto [_, kx] = get(s1, rx);
-  auto [_, ky] = get(s1, ry);
-  if (kx < ky) {
-    return NatMap::add<std::pair<uint64_t, uint64_t>>(
-        rx, std::make_pair(ry, kx), std::move(s1));
-  }
-  if (ky < kx) {
-    return NatMap::add<std::pair<uint64_t, uint64_t>>(
-        ry, std::make_pair(rx, ky), std::move(s1));
-  }
-  return NatMap::add<std::pair<uint64_t, uint64_t>>(
-      rx, std::make_pair(rx, kx + 1),
-      NatMap::add<std::pair<uint64_t, uint64_t>>(ry, std::make_pair(rx, ky),
-                                                 std::move(s1)));
+List<bool> union_find_ST_rec(uint64_t n, uint64_t def,
+                             const List<uint64_t> &elems, const List<Op> &ops) {
+  std::shared_ptr<std::vector<node<uint64_t>>> a = make_ST(n, def, elems);
+  return run_ST_rec(a, ops);
 }
 
-std::pair<bool, uf>
-same_fun(uint64_t n, const NatMap::bst<std::pair<uint64_t, uint64_t>> &s,
-         uint64_t x, uint64_t y) {
-  auto [rx, s0] = find_fun(n, s, x);
-  auto [ry, s1] = find_fun(n, s0, y);
-  return std::make_pair(rx == ry, std::move(s1));
+L mk_set(uint64_t init) { return FunSet::add(init, FunSet::empty()); }
+
+std::optional<L> find_fun(uint64_t el, const FunForest::t_ &f) {
+  return FunForest::max_elt(FunForest::filter(
+      [=](FunSet::t _x0) -> bool { return FunSet::mem(el, _x0); },
+      f));
 }
 
-List<bool> run_fun(uint64_t n,
-                   const NatMap::bst<std::pair<uint64_t, uint64_t>> &s,
-                   const List<Op> &ops) {
-  // Builds the result front to back: _write points at the empty tail the next
-  // cell fills.
-  std::optional<List<bool>> _root{};
-  std::shared_ptr<List<bool>> *_write = nullptr;
+std::optional<Forest> union_fun(uint64_t x, uint64_t y,
+                                const FunForest::t_ &f) {
+  std::optional<L> x_opt = find_fun(x, f);
+  std::optional<L> y_opt = find_fun(y, f);
+  if (x_opt.has_value()) {
+    const L &x_l = *x_opt;
+    if (y_opt.has_value()) {
+      const L &y_l = *y_opt;
+      FunSet::t new_set = FunSet::union_(x_l, y_l);
+      return std::make_optional<Forest>(
+          FunForest::add(std::move(new_set),
+                         FunForest::remove(y_l, FunForest::remove(x_l, f))));
+    }
+    return std::optional<Forest>();
+  }
+  return std::optional<Forest>();
+}
+
+bool same_fun(uint64_t el1, uint64_t el2, const FunForest::t_ &f) {
+  crane::fn<bool(L)> filter_fun =
+      [=](const L &f0) { return FunSet::mem(el1, f0) && FunSet::mem(el2, f0); };
+  return !FunForest::is_empty(FunForest::filter(std::move(filter_fun), f));
+}
+
+Forest init_elems(uint64_t num_elems, FunForest::t_ elems) {
+  FunForest::t_ cur_elems = std::move(elems);
+  while (num_elems != 0) {
+    --num_elems;
+    cur_elems = FunForest::add(mk_set(num_elems + 1), std::move(cur_elems));
+  }
+  return cur_elems;
+}
+
+std::optional<std::pair<List<bool>, Forest>>
+run_fun(const List<Op> &ops, const List<bool> &, const FunForest::t_ &f) {
+  FunForest::t_ cur_f = f;
   const List<Op> *cur_ops = &ops;
-  NatMap::bst<std::pair<uint64_t, uint64_t>> cur_s = s;
   while (const auto *c = std::get_if<List<Op>::Cons>(&cur_ops->v())) {
     const auto &[o, ops_] = *c;
-    if (std::holds_alternative<Op::Union>(o.v())) {
-      const auto &[x, y] = std::get<Op::Union>(o.v());
+    if (std::holds_alternative<Op::Same>(o.v())) {
       cur_ops = ops_.get();
-      cur_s = union_fun(n, cur_s, x, y);
     } else {
-      const auto &[x, y] = std::get<Op::Same>(o.v());
-      auto [b, s0] = same_fun(n, cur_s, x, y);
-      auto _cell = List<bool>::Cons(b, nullptr);
-      List<bool> &_node =
-          _write ? *(*_write = std::make_shared<List<bool>>(std::move(_cell)))
-                 : _root.emplace(std::move(_cell));
-      _write = &std::get<List<bool>::Cons>(_node.v_mut()).l;
-      cur_ops = ops_.get();
-      cur_s = std::move(s0);
-      continue;
+      const auto &[x, y] = std::get<Op::Union>(o.v());
+      auto _cs = union_fun(x, y, cur_f);
+      if (_cs.has_value()) {
+        const FunForest::t_ &f_ = *_cs;
+        cur_f = f_;
+        cur_ops = ops_.get();
+      } else {
+        return std::optional<std::pair<List<bool>, Forest>>();
+      }
     }
   }
-  auto _value = List<bool>::nil();
-  (_write ? *(*_write = std::make_shared<List<bool>>(std::move(_value)))
-          : _root.emplace(std::move(_value)));
-  return std::move(*_root);
+  return std::make_optional<std::pair<List<bool>, Forest>>(
+      std::make_pair(List<bool>::nil(), cur_f));
 }
 
-List<bool> UnionFind::union_find_ST(uint64_t n, const List<Op> &ops) {
-  return ::union_find_ST(n, ops);
+List<bool>
+UnionFind::union_find_ST_fuel(uint64_t n, T def, const List<T> &elems,
+                              const List<Op> &ops) {
+  return ::union_find_ST_fuel(n, std::move(def), elems, ops);
 }
 
-List<bool> UnionFind::union_find_fun(uint64_t n, const List<Op> &ops) {
-  return run_fun(n, empty_uf, ops);
+List<bool> UnionFind::union_find_ST_rec(uint64_t n, T def, const List<T> &elems,
+                                        const List<Op> &ops) {
+  return ::union_find_ST_rec(n, std::move(def), elems, ops);
 }
 
-Comparison Datatypes::CompOpp(Comparison r) {
-  switch (r) {
+List<bool> UnionFind::union_find_fun(uint64_t num_elems, const List<Op> &ops) {
+  auto _cs = run_fun(ops, List<bool>::nil(),
+                     init_elems(num_elems, FunForest::empty()));
+  if (_cs.has_value()) {
+    const std::pair<List<bool>, FunForest::t_> &p = *_cs;
+    const auto &[test_list, _] = p;
+    return test_list;
+  } else {
+    return List<bool>::nil();
+  }
+}
+
+bool Datatypes::xorb(bool b1, bool b2) {
+  if (b1) {
+    return !b2;
+  }
+  return b2;
+}
+
+CompareSpecT Datatypes::CompareSpec2Type(Comparison c) {
+  switch (c) {
   case Comparison::EQ: {
-    return Comparison::EQ;
+    return CompareSpecT::COMPEQT;
   }
   case Comparison::LT: {
-    return Comparison::GT;
+    return CompareSpecT::COMPLTT;
   }
   case Comparison::GT: {
-    return Comparison::LT;
+    return CompareSpecT::COMPGTT;
   }
   default:
     std::unreachable();
   }
+}
+
+Reflect Bool::iff_reflect(bool b) {
+  if (b) {
+    return Reflect::REFLECTT;
+  }
+  return Reflect::REFLECTF;
 }

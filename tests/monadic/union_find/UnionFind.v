@@ -34,7 +34,7 @@ From Stdlib Require Import
   Arith.Wf_nat
   Lia
   List
-  FSets.FMapAVL
+  MSets
   Structures.OrderedTypeEx
   PrimString
 .
@@ -53,6 +53,7 @@ From Crane Require Import
 
 Import Monads.
 Import ListNotations.
+Import Bool.
 Local Open Scope monad_scope.
 
 
@@ -223,62 +224,91 @@ Section Imperative.
 
 End Imperative.
 
-Module NatMap := FMapAVL.Make Nat_as_OT.
+Module FunSet := MSetList.Make OrdersEx.Nat_as_OT.
 
-Definition uf : Type := NatMap.t (node T).
+Module FunForest := MSetList.Make FunSet. 
 
-Definition empty_uf : uf := NatMap.empty (node T).
+Section Functional.
 
+  (* TODO: Might want to make these types opaque as a module. *)
+  Definition L := FunSet.t. 
+  Definition Forest := FunForest.t.
 
-Definition get (s : uf) (x : nat) : node T :=
-  match NatMap.find x s with
-  | Some nd => nd
-  | None => (mkNode x 0 0)
-  end.
+  Definition mk_set (init : T) : L :=
+    FunSet.add init FunSet.empty.
 
+  Definition set_add (el : T) (l : L) := FunSet.add.
+  Definition set_contains (el: T) (l : L) := FunSet.mem.
+  Definition set_remove (el : T) (l : L) := FunSet.remove.
+  Definition cardinal (l : L) := FunSet.cardinal.
 
-Fixpoint find_fun (fuel : nat) (s : uf) (x : nat) : nat * uf :=
-  match fuel with
-  | O => (x, s)
-  | S fuel' =>
-      let '(mkNode p k ex) := get s x in
-      if p =? x then (x, s)
-      else
-        let '(r, s') := find_fun fuel' s p in
-        (r, NatMap.add x (mkNode r k ex) s')
-  end.
+  (* representative element is the
+     smallest element of the set.
+     Made an option because the set can be empty
+   *)
+  Definition repr_elem : L -> option T := FunSet.min_elt.
 
-Definition union_fun (n : nat) (s : uf) (x y : nat) : uf :=
-  let '(rx, s) := find_fun n s x in
-  let '(ry, s) := find_fun n s y in
-  if rx =? ry then s
-  else
-    let '(mkNode _ kx ex) := get s rx in
-    let '(mkNode _ ky ey) := get s ry in
-    if kx <? ky then NatMap.add rx (mkNode ry kx ex) s
-    else if ky <? kx then NatMap.add ry (mkNode rx ky ey) s
-    else NatMap.add rx (mkNode rx (S kx) ex) (NatMap.add ry (mkNode rx ky ey) s).
+  (* Given a forest and an element, finds the *largest* set that contains the element. *)
+  Definition find_fun (el : T) (f : Forest) : option L :=
+    let sets_with_el := FunForest.filter (FunSet.mem el) f in
+    FunForest.max_elt sets_with_el.
 
-Definition same_fun (n : nat) (s : uf) (x y : nat) : bool * uf :=
-  let '(rx, s) := find_fun n s x in
-  let '(ry, s) := find_fun n s y in
-  (rx =? ry, s).
+  Definition union_fun (x y : T) (f : Forest) : option Forest :=
+    let x_opt := find_fun x f in
+    let y_opt := find_fun y f in 
+    match x_opt,y_opt with
+    | Some x_l, Some y_l =>
+        (* make new set from x_l and y_l *)
+        let new_set := FunSet.union x_l y_l in
+        (* drop old sets x_l,y_l *)
+        let forest_sans_old := FunForest.remove y_l (FunForest.remove x_l f) in
+        Some (FunForest.add new_set forest_sans_old)
+    | _,_ => None
+    end.
 
-Fixpoint run_fun (n : nat) (s : uf) (ops : list op) {struct ops} : (list bool) * uf :=
-  match ops with
-  | [] => ([], s)
-  | Union x y :: ops' => run_fun n (union_fun n s x y) ops'
-  | Same x y :: ops' =>
-      let '(b, s) := same_fun n s x y in
-      let '(b_sub, s) := run_fun n s ops' in
-      (b :: b_sub, s)
-  end.
+  Definition set_eqb : L -> L -> bool := FunSet.equal.
 
-
-Definition union_find_fun (n : nat) (ops : list op) : list bool :=
-  fst (run_fun n empty_uf ops).
+  Definition same_fun (el1 el2 : T) (f : Forest) : bool :=
+    let filter_fun (f : L) : bool := FunSet.mem el1 f && FunSet.mem el2 f in
+    let forest_with_both :=
+      FunForest.filter filter_fun f in
+    negb (FunForest.is_empty forest_with_both).
 
 
+  (* For testing union find, creates a set of sets where
+     each set contains one peano nat corresponding to its index in the list. *)
+  Fixpoint init_elems (num_elems : nat) (elems: Forest) : Forest :=
+   match num_elems with
+   | O => elems 
+   | S x => init_elems x (FunForest.add (mk_set (S x)) elems)
+   end.
+
+  (* For testing union find, runs over a forest of sets, using find_fun to lookup
+     the largest set containing the element. *)
+  Fixpoint run_fun
+    (ops : list op)
+    (test_list : list bool)
+    (f : Forest) {struct ops} : option (list bool * Forest) :=
+      match ops with
+      | [] => Some ([], f)
+      | Union x y :: ops' =>
+          match union_fun x y f with
+          | Some f' => run_fun ops' test_list f'
+          | None => None
+          end
+      | Same x y :: ops' => 
+          let same_result := same_fun x y f in
+          run_fun ops' (same_result :: test_list) f
+      end.
+
+  Definition union_find_fun (num_elems : nat) (ops : list op) : list bool :=
+    let init_elems := init_elems num_elems FunForest.empty in
+    match (run_fun ops [] init_elems) with
+    | Some (test_list, _) => test_list 
+    | None => []
+    end.
+
+End Functional.
 
 Module UnionFind.
 
