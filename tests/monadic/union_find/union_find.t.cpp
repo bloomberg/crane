@@ -87,11 +87,14 @@ void check(const char *name, uint64_t n, const std::vector<Step> &steps) {
   ASSERT(st_rec == ref);
   uint64_t yes_fuel = 0;
   uint64_t yes_rec = 0;
+  uint64_t yes_fun = 0;
   for (bool b : st_fuel) yes_fuel += b;
   for (bool b : st_rec) yes_rec += b;
+  for (bool b : fun) yes_fun += b;
   std::cout << name << ": n = " << n << ", " << steps.size()
             << " operations fuel, " << st_fuel.size() << " queries, " << yes_fuel
             << " operations rec , " << st_rec.size() << " queries, " << yes_rec
+            << " operations fun , " << fun.size() << " queries, " << yes_fun
             << " connected" << (st_fuel == fun && st_fuel == ref && st_rec == fun && st_rec == ref ? " PASSED" : " FAILED")
             << std::endl;
 }
