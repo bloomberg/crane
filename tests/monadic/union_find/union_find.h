@@ -28,6 +28,7 @@
 ///
 /// `UnionFindProofs` shows that `union_find_ST` computes `union_find_fun`.
 
+#include "saturating.h"
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
@@ -47,6 +48,7 @@
 #include <vector>
 
 enum class Reflect;
+template <typename A> struct List;
 struct Uint;
 
 struct Little {
@@ -65,6 +67,12 @@ struct NumberNotations {};
 
 struct Bool {
   static Reflect iff_reflect(bool b);
+};
+
+struct ListDef {
+  /// `seq` computes the sequence of @p len contiguous integers that starts at
+  /// @p start. For instance, `seq 2 3` is `2::3::4::nil`.
+  static List<uint64_t> seq(uint64_t start, uint64_t len);
 };
 
 enum class Reflect { REFLECTT, REFLECTF };
@@ -224,6 +232,43 @@ public:
     return cur_a0;
   }
 
+  List<A> rev1() const {
+    const List<A> *_self = this;
+
+    // _stack holds the calls still to run and the work left after each.
+    struct _call {
+      const List<A> *_self;
+    };
+
+    struct _after_rev1 {
+      A x;
+    };
+
+    using _frame = std::variant<_call, _after_rev1>;
+    List<A> _result{};
+    crane::small_vector<_frame> _stack;
+    _stack.emplace_back(_call{_self});
+    while (!_stack.empty()) {
+      _frame &_popped = _stack.back();
+      if (std::holds_alternative<_call>(_popped)) {
+        auto [_self] = std::move(std::get<_call>(_popped));
+        _stack.pop_back();
+        if (std::holds_alternative<Nil>(_self->v())) {
+          _result = List<A>::nil();
+        } else {
+          const auto &[x, l_] = std::get<Cons>(_self->v());
+          _stack.emplace_back(_after_rev1{x});
+          _stack.emplace_back(_call{l_.get()});
+        }
+      } else {
+        auto [x] = std::move(std::get<_after_rev1>(_popped));
+        _stack.pop_back();
+        _result = _result.app(List<A>::cons(std::move(x), List<A>::nil()));
+      }
+    }
+    return _result;
+  }
+
   uint64_t length() const {
     std::size_t _pending = 0;
     const List<A> *cur = this;
@@ -233,6 +278,28 @@ public:
       cur = l_.get();
     }
     return _pending;
+  }
+
+  /// Concatenation of two lists.
+  List<A> app(List<A> m) const {
+    // Builds the result front to back: _write points at the empty tail the next
+    // cell fills.
+    std::optional<List<A>> _root{};
+    std::shared_ptr<List<A>> *_write = nullptr;
+    const List<A> *cur = this;
+    while (const auto *c = std::get_if<Cons>(&cur->v())) {
+      const auto &[a, l1] = *c;
+      auto _cell = Cons(a, nullptr);
+      List<A> &_node =
+          _write ? *(*_write = std::make_shared<List<A>>(std::move(_cell)))
+                 : _root.emplace(std::move(_cell));
+      _write = &std::get<Cons>(_node.v_mut()).l;
+      cur = l1.get();
+    }
+    auto _value = std::move(m);
+    (_write ? *(*_write = std::make_shared<List<A>>(std::move(_value)))
+            : _root.emplace(std::move(_value)));
+    return std::move(*_root);
   }
 };
 
@@ -1341,6 +1408,17 @@ struct Nat {
   static constexpr uint64_t one = 1;
   static constexpr uint64_t two = 2;
   static uint64_t succ(uint64_t x);
+  static uint64_t pred(uint64_t eta0_);
+  static uint64_t add(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t double_(uint64_t eta0_);
+  static uint64_t mul(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t sub(uint64_t eta0_, uint64_t eta1_);
+  static bool eqb(uint64_t eta0_, uint64_t eta1_);
+  static bool leb(uint64_t eta0_, uint64_t eta1_);
+  static bool ltb(uint64_t eta0_, uint64_t eta1_);
+  static Comparison compare(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t max(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t min(uint64_t eta0_, uint64_t eta1_);
   static bool even(uint64_t n);
   static bool odd(uint64_t n);
   static uint64_t pow(uint64_t n, uint64_t m);
@@ -1370,6 +1448,8 @@ struct Nat {
   /// remainder.
   static std::pair<uint64_t, uint64_t> divmod(uint64_t x, uint64_t y,
                                               uint64_t q, uint64_t u);
+  static uint64_t div(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t modulo(uint64_t eta0_, uint64_t eta1_);
   /// We use Euclid algorithm, which is normally not structural, but Rocq is now
   /// clever enough to accept this (behind modulo there is a subtraction, which
   /// now preserves being a subterm).
@@ -1515,6 +1595,7 @@ struct Nat {
 
   static Decidable Decidable_eq_nat(uint64_t x, uint64_t y);
   static Decidable Decidable_le_nat(uint64_t x, uint64_t y);
+  static bool eq_dec(uint64_t eta0_, uint64_t eta1_);
   static Reflect leb_spec0(uint64_t x, uint64_t y);
   static Reflect ltb_spec0(uint64_t x, uint64_t y);
 
@@ -1786,7 +1867,7 @@ struct Nat {
   static Sum<EvenT, OddT> EvenT_OddT_dec(uint64_t n);
 
   template <typename P, typename Q, typename F, typename G>
-    requires std::is_invocable_r_v<Q, G &, uint64_t &, uint64_t &&, P &&>
+    requires std::is_invocable_r_v<Q, G &, uint64_t &, uint64_t &, P &&>
   static P OddT_EvenT_rect(F &&hQP, const Q &hQ0, G &&hPQ, uint64_t n0,
                            uint64_t h) {
     // _stack holds the calls still to run and the work left after each.
@@ -1797,8 +1878,8 @@ struct Nat {
 
     struct _after_OddT_EvenT_rect {
       uint64_t n1;
-      EvenT hES;
-      OddT hO;
+      uint64_t hES;
+      uint64_t hO;
     };
 
     using _frame = std::variant<_call, _after_OddT_EvenT_rect>;
@@ -1823,17 +1904,16 @@ struct Nat {
           _result = hQP(UINT64_C(0), EvenT_0, hQ0);
         } else {
           uint64_t n1 = n - 1;
-          EvenT hES = OddT_S_EvenT(n1 + 1, h);
-          OddT hO = EvenT_S_OddT(n1, hES);
-          _stack.emplace_back(_after_OddT_EvenT_rect{n1, std::move(hES), hO});
-          _stack.emplace_back(_call{std::move(hO), n1});
+          uint64_t hES = OddT_S_EvenT(n1 + 1, h);
+          uint64_t hO = EvenT_S_OddT(n1, hES);
+          _stack.emplace_back(_after_OddT_EvenT_rect{n1, hES, hO});
+          _stack.emplace_back(_call{hO, n1});
         }
       } else {
         auto [n1, hES, hO] =
             std::move(std::get<_after_OddT_EvenT_rect>(_popped));
         _stack.pop_back();
-        _result = hQP(n1 + 1, std::move(hES),
-                      hPQ(n1, std::move(hO), std::move(_result)));
+        _result = hQP(n1 + 1, hES, hPQ(n1, hO, std::move(_result)));
       }
     }
     return _result;
@@ -1846,7 +1926,7 @@ struct Nat {
       return hQ0;
     }
     uint64_t n = n0 - 1;
-    OddT hO = EvenT_S_OddT(n, hES);
+    uint64_t hO = EvenT_S_OddT(n, hES);
     return hPQ(n, hO, OddT_EvenT_rect<P, Q>(hQP, hQ0, hPQ, n, hO));
   }
 };
@@ -2626,16 +2706,15 @@ template <OrderedType X> struct Make {
   }
 
   template <typename F> static std::pair<t, t> partition(F &&f, const t_ &s) {
-    std::pair<typename Raw::t, typename Raw::t> p = Raw::partition(f, s.this_);
+    std::pair<List<typename X::t>, List<typename X::t>> p =
+        Raw::partition(f, s.this_);
     return std::make_pair(t_{std::move(p.first)}, t_{std::move(p.second)});
   }
 
-  static bool eq_dec(const t_ &s0, const t &x) {
+  static bool eq_dec(const t_ &s0, const t_ &s_0) {
     const List<typename X::t> &this_0 = s0.this_;
-    typename Raw::t s = this_0;
-    const List<typename X::t> &this_1 = x.this_;
-    typename Raw::t s_ = this_1;
-    bool b = Raw::equal(std::move(s), std::move(s_));
+    const List<typename X::t> &this_1 = s_0.this_;
+    bool b = Raw::equal(this_0, this_1);
     return b;
   }
 
@@ -2722,8 +2801,7 @@ void union_ST(uint64_t n, std::span<node<uint64_t>> a, uint64_t x, uint64_t y);
 bool same_ST(uint64_t n, std::span<node<uint64_t>> a, uint64_t x, uint64_t y);
 List<bool> run_ST(uint64_t n, std::span<node<uint64_t>> a, const List<Op> &ops);
 /// Answers to the `Same` queries of @p ops, on @p n elements.
-List<bool> union_find_ST_fuel(uint64_t n, uint64_t def,
-                              const List<uint64_t> &elems, const List<Op> &ops);
+List<bool> union_find_ST_fuel(uint64_t n, const List<Op> &ops);
 uint64_t find_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
                      uint64_t x);
 void union_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
@@ -2732,16 +2810,15 @@ bool same_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
                  uint64_t x, uint64_t y);
 List<bool> run_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
                       const List<Op> &ops);
-List<bool> union_find_ST_rec(uint64_t n, uint64_t def,
-                             const List<uint64_t> &elems, const List<Op> &ops);
+List<bool> union_find_ST_rec(uint64_t n, const List<Op> &ops);
 using FunSet = Make<Nat_as_OT>;
 using FunForest = Make<FunSet>;
 using L = FunSet::t;
 using Forest = FunForest::t;
 L mk_set(uint64_t init);
-std::optional<L> find_fun(uint64_t el, const FunForest::t_ &f);
-std::optional<Forest> union_fun(uint64_t x, uint64_t y, const FunForest::t_ &f);
-bool same_fun(uint64_t el1, uint64_t el2, const FunForest::t_ &f);
+std::optional<L> find_fun(const FunForest::t_ &f, uint64_t el);
+std::optional<Forest> union_fun(const FunForest::t_ &f, uint64_t x, uint64_t y);
+bool same_fun(const FunForest::t_ &f, uint64_t el1, uint64_t el2);
 Forest init_elems(uint64_t num_elems, FunForest::t_ elems);
 std::optional<std::pair<List<bool>, Forest>>
 run_fun(const List<Op> &ops, const List<bool> &test_list,
@@ -2752,10 +2829,8 @@ struct UnionFind {
   /// `union_ST`, `same_ST` and `run_ST` take the array, a
   /// `std::shared_ptr<std::vector<node>>`, by const reference, and write its
   /// elements through it.
-  static List<bool> union_find_ST_fuel(uint64_t n, T def, const List<T> &elems,
-                                       const List<Op> &ops);
-  static List<bool> union_find_ST_rec(uint64_t n, T def, const List<T> &elems,
-                                      const List<Op> &ops);
+  static List<bool> union_find_ST_fuel(uint64_t n, const List<Op> &ops);
+  static List<bool> union_find_ST_rec(uint64_t n, const List<Op> &ops);
   static List<bool> union_find_fun(uint64_t num_elems, const List<Op> &ops);
 };
 

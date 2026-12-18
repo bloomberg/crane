@@ -119,20 +119,19 @@ int main() {
 
   // The pure structure is persistent: an old version keeps its answers.
   {
-    uf s0 = empty_uf;
-    uf s1 = union_fun(8, s0, 0, 1);
-    uf s2 = union_fun(8, s1, 1, 2);
-    uf s3 = union_fun(8, s2, 5, 6);
-    ASSERT(same_fun(8, s3, 0, 2).first);
-    ASSERT(same_fun(8, s3, 5, 6).first);
-    ASSERT(!same_fun(8, s3, 2, 5).first);
-    ASSERT(!same_fun(8, s1, 0, 2).first);
-    ASSERT(same_fun(8, s1, 0, 1).first);
-    ASSERT(!same_fun(8, s0, 0, 1).first);
-    // find returns a root, which is its own root.
-    auto [r, s4] = find_fun(8, s3, 2);
-    ASSERT(find_fun(8, s4, r).first == r);
-    ASSERT(find_fun(8, s4, 0).first == r);
+    Forest s0 = init_elems(10, FunForest::empty());
+    Forest s1 = union_fun(s0, 0, 1).value();
+    Forest s2 = union_fun(s1, 1, 2).value();
+    Forest s3 = union_fun(s2, 5, 6).value();
+    ASSERT(same_fun(s3, 0, 2));
+    ASSERT(same_fun(s3, 5, 6));
+    ASSERT(!same_fun(s3, 2, 5));
+    ASSERT(!same_fun(s1, 0, 2));
+    ASSERT(same_fun(s1, 0, 1));
+    ASSERT(!same_fun(s0, 0, 1));
+    uint64_t r = FunSet::choose(find_fun(s3, 2).value()).value();
+    ASSERT(FunSet::choose(find_fun(s3, r).value()).value() == r);
+    ASSERT(FunSet::choose(find_fun(s3, 0).value()).value() == r);
     std::cout << "persistence: PASSED" << std::endl;
   }
 

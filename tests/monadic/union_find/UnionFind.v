@@ -160,10 +160,12 @@ Section Imperative.
       end.
   End OperationsFuel.
 
+  Compute (seq 0 10).
   (** Answers to the [Same] queries of [ops], on [n] elements. *)
   Definition union_find_ST_fuel
-    (n : nat) (def : T) (elems : list T)
-    (ops : list op) : itree E0 (list bool) :=
+    (n : nat) (ops : list op) : itree E0 (list bool) :=
+    let elems := seq 0 n in
+    let def := 0 in
     a <- make_ST n def elems;;
     run_ST n a ops.
 
@@ -218,7 +220,10 @@ Section Imperative.
 
   End OperationsRec.
 
-  Definition union_find_ST_rec (n : nat) (def : T) (elems : list T) (ops : list op) : itree E0 (list bool) :=
+  Definition union_find_ST_rec
+    (n : nat) (ops : list op) : itree E0 (list bool) :=
+    let elems := seq 0 n in
+    let def := 0 in
     a <- make_ST n def elems;;
     run_ST_rec a ops.
 
@@ -249,13 +254,13 @@ Section Functional.
   Definition repr_elem : L -> option T := FunSet.min_elt.
 
   (* Given a forest and an element, finds the *largest* set that contains the element. *)
-  Definition find_fun (el : T) (f : Forest) : option L :=
+  Definition find_fun (f : Forest) (el : T) : option L :=
     let sets_with_el := FunForest.filter (FunSet.mem el) f in
     FunForest.max_elt sets_with_el.
 
-  Definition union_fun (x y : T) (f : Forest) : option Forest :=
-    let x_opt := find_fun x f in
-    let y_opt := find_fun y f in 
+  Definition union_fun (f : Forest) (x y : T) : option Forest :=
+    let x_opt := find_fun f x in
+    let y_opt := find_fun f y in 
     match x_opt,y_opt with
     | Some x_l, Some y_l =>
         (* make new set from x_l and y_l *)
@@ -268,7 +273,7 @@ Section Functional.
 
   Definition set_eqb : L -> L -> bool := FunSet.equal.
 
-  Definition same_fun (el1 el2 : T) (f : Forest) : bool :=
+  Definition same_fun (f : Forest) (el1 el2 : T) : bool :=
     let filter_fun (f : L) : bool := FunSet.mem el1 f && FunSet.mem el2 f in
     let forest_with_both :=
       FunForest.filter filter_fun f in
@@ -280,24 +285,24 @@ Section Functional.
   Fixpoint init_elems (num_elems : nat) (elems: Forest) : Forest :=
    match num_elems with
    | O => elems 
-   | S x => init_elems x (FunForest.add (mk_set (S x)) elems)
+   | S x => init_elems x (FunForest.add (mk_set x) elems)
    end.
 
-  (* For testing union find, runs over a forest of sets, using find_fun to lookup
+  (* runs a set of operations over a forest of sets, using find_fun to lookup
      the largest set containing the element. *)
   Fixpoint run_fun
     (ops : list op)
     (test_list : list bool)
     (f : Forest) {struct ops} : option (list bool * Forest) :=
       match ops with
-      | [] => Some ([], f)
+      | [] => Some (List.rev test_list, f)
       | Union x y :: ops' =>
-          match union_fun x y f with
+          match union_fun f x y with
           | Some f' => run_fun ops' test_list f'
           | None => None
           end
       | Same x y :: ops' => 
-          let same_result := same_fun x y f in
+          let same_result := same_fun f x y in
           run_fun ops' (same_result :: test_list) f
       end.
 
@@ -307,6 +312,7 @@ Section Functional.
     | Some (test_list, _) => test_list 
     | None => []
     end.
+
 
 End Functional.
 

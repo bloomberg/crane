@@ -196,6 +196,39 @@ Uint0 Coq_Little::succ(const Uint0 &d) {
 
 uint64_t Nat::succ(uint64_t x) { return x + 1; }
 
+uint64_t Nat::pred(uint64_t eta0_) {
+  return crane::saturating_sub(eta0_, UINT64_C(1));
+}
+
+uint64_t Nat::add(uint64_t eta0_, uint64_t eta1_) { return eta0_ + eta1_; }
+
+uint64_t Nat::double_(uint64_t eta0_) { return eta0_ + eta0_; }
+
+uint64_t Nat::mul(uint64_t eta0_, uint64_t eta1_) { return eta0_ * eta1_; }
+
+uint64_t Nat::sub(uint64_t eta0_, uint64_t eta1_) {
+  return crane::saturating_sub(eta0_, eta1_);
+}
+
+bool Nat::eqb(uint64_t eta0_, uint64_t eta1_) { return eta0_ == eta1_; }
+
+bool Nat::leb(uint64_t eta0_, uint64_t eta1_) { return eta0_ <= eta1_; }
+
+bool Nat::ltb(uint64_t eta0_, uint64_t eta1_) { return eta0_ < eta1_; }
+
+Comparison Nat::compare(uint64_t eta0_, uint64_t eta1_) {
+  return eta0_ < eta1_ ? Comparison::LT
+                       : (eta1_ < eta0_ ? Comparison::GT : Comparison::EQ);
+}
+
+uint64_t Nat::max(uint64_t eta0_, uint64_t eta1_) {
+  return std::max(eta0_, eta1_);
+}
+
+uint64_t Nat::min(uint64_t eta0_, uint64_t eta1_) {
+  return std::min(eta0_, eta1_);
+}
+
 bool Nat::even(uint64_t n) {
   while (n != 0) {
     uint64_t n0 = n - 1;
@@ -487,11 +520,19 @@ std::pair<uint64_t, uint64_t> Nat::divmod(uint64_t x, uint64_t y, uint64_t q,
   return std::make_pair(q, u);
 }
 
+uint64_t Nat::div(uint64_t eta0_, uint64_t eta1_) {
+  return eta1_ != 0 ? eta0_ / eta1_ : 0;
+}
+
+uint64_t Nat::modulo(uint64_t eta0_, uint64_t eta1_) {
+  return eta1_ != 0 ? eta0_ % eta1_ : eta0_;
+}
+
 uint64_t Nat::gcd(uint64_t a, uint64_t b) {
   while (a != 0) {
     uint64_t a_ = a - 1;
     uint64_t _next_b = a_ + 1;
-    auto S1 = a_ + 1;
+    uint64_t S1 = a_ + 1;
     a = S1 != 0 ? b % S1 : b;
     b = _next_b;
   }
@@ -540,7 +581,7 @@ uint64_t Nat::log2_iter(uint64_t k, uint64_t p, uint64_t q, uint64_t r) {
 }
 
 uint64_t Nat::log2(uint64_t n) {
-  return log2_iter(std::sub_sat(n, UINT64_C(1)), 0, 1, 0);
+  return log2_iter(crane::saturating_sub(n, UINT64_C(1)), 0, 1, 0);
 }
 
 uint64_t Nat::div2(uint64_t n) {
@@ -635,6 +676,8 @@ Decidable Nat::Decidable_le_nat(uint64_t x, uint64_t y) {
   return Decidable{x <= y};
 }
 
+bool Nat::eq_dec(uint64_t eta0_, uint64_t eta1_) { return eta0_ == eta1_; }
+
 Reflect Nat::leb_spec0(uint64_t x, uint64_t y) {
   return Bool::iff_reflect(x <= y);
 }
@@ -669,7 +712,7 @@ uint64_t Nat::sqrt_up(uint64_t a) {
   switch ((0 < a ? Comparison::LT
                  : (a < 0 ? Comparison::GT : Comparison::EQ))) {
   case Comparison::LT: {
-    return sqrt(std::sub_sat(a, UINT64_C(1))) + 1;
+    return sqrt(crane::saturating_sub(a, UINT64_C(1))) + 1;
   }
   default: {
     return 0;
@@ -681,7 +724,7 @@ uint64_t Nat::log2_up(uint64_t a) {
   switch ((1 < a ? Comparison::LT
                  : (a < 1 ? Comparison::GT : Comparison::EQ))) {
   case Comparison::LT: {
-    return log2(std::sub_sat(a, UINT64_C(1))) + 1;
+    return log2(crane::saturating_sub(a, UINT64_C(1))) + 1;
   }
   default: {
     return 0;
@@ -717,7 +760,7 @@ uint64_t Nat::clearbit(uint64_t a, uint64_t n) {
 }
 
 uint64_t Nat::ones(uint64_t n) {
-  return std::sub_sat(shiftl(1, n), UINT64_C(1));
+  return crane::saturating_sub(shiftl(1, n), UINT64_C(1));
 }
 
 uint64_t Nat::lnot(uint64_t a, uint64_t n) { return lxor(a, ones(n)); }
@@ -820,8 +863,8 @@ Nat::EvenT Nat::even_EvenT(uint64_t n) {
     } else {
       auto [n1] = std::move(std::get<_after_even_EvenT>(_popped));
       _stack.pop_back();
-      Nat::EvenT he = std::move(_result);
-      _result = EvenT_2(n1, std::move(he));
+      uint64_t he = std::move(_result);
+      _result = EvenT_2(n1, he);
     }
   }
   return _result;
@@ -860,8 +903,8 @@ Nat::OddT Nat::odd_OddT(uint64_t n) {
     } else {
       auto [n1] = std::move(std::get<_after_odd_OddT>(_popped));
       _stack.pop_back();
-      Nat::OddT he = std::move(_result);
-      _result = OddT_2(n1, std::move(he));
+      uint64_t he = std::move(_result);
+      _result = OddT_2(n1, he);
     }
   }
   return _result;
@@ -1020,9 +1063,9 @@ List<bool> run_ST(uint64_t n, std::span<node<uint64_t>> a,
   return _result;
 }
 
-List<bool> union_find_ST_fuel(uint64_t n, uint64_t def,
-                              const List<uint64_t> &elems,
-                              const List<Op> &ops) {
+List<bool> union_find_ST_fuel(uint64_t n, const List<Op> &ops) {
+  List<uint64_t> elems = ListDef::seq(0, n);
+  uint64_t def = 0;
   std::shared_ptr<std::vector<node<uint64_t>>> a = make_ST(n, def, elems);
   return run_ST(n, *a, ops);
 }
@@ -1117,64 +1160,69 @@ List<bool> run_ST_rec(const std::shared_ptr<std::vector<node<uint64_t>>> &a,
   return _result;
 }
 
-List<bool> union_find_ST_rec(uint64_t n, uint64_t def,
-                             const List<uint64_t> &elems, const List<Op> &ops) {
+List<bool> union_find_ST_rec(uint64_t n, const List<Op> &ops) {
+  List<uint64_t> elems = ListDef::seq(0, n);
+  uint64_t def = 0;
   std::shared_ptr<std::vector<node<uint64_t>>> a = make_ST(n, def, elems);
   return run_ST_rec(a, ops);
 }
 
 L mk_set(uint64_t init) { return FunSet::add(init, FunSet::empty()); }
 
-std::optional<L> find_fun(uint64_t el, const FunForest::t_ &f) {
-  return FunForest::max_elt(FunForest::filter(
+std::optional<L> find_fun(const FunForest::t_ &f, uint64_t el) {
+  FunForest::t_ sets_with_el = FunForest::filter(
       [=](FunSet::t _x0) -> bool { return FunSet::mem(el, _x0); },
-      f));
+      f);
+  return FunForest::max_elt(std::move(sets_with_el));
 }
 
-std::optional<Forest> union_fun(uint64_t x, uint64_t y,
-                                const FunForest::t_ &f) {
-  std::optional<L> x_opt = find_fun(x, f);
-  std::optional<L> y_opt = find_fun(y, f);
+std::optional<Forest> union_fun(const FunForest::t_ &f, uint64_t x,
+                                uint64_t y) {
+  std::optional<FunSet::t_> x_opt = find_fun(f, x);
+  std::optional<FunSet::t_> y_opt = find_fun(f, y);
   if (x_opt.has_value()) {
-    const L &x_l = *x_opt;
+    const FunSet::t_ &x_l = *x_opt;
     if (y_opt.has_value()) {
-      const L &y_l = *y_opt;
-      FunSet::t new_set = FunSet::union_(x_l, y_l);
+      const FunSet::t_ &y_l = *y_opt;
+      FunSet::t_ new_set = FunSet::union_(x_l, y_l);
+      FunForest::t_ forest_sans_old =
+          FunForest::remove(y_l, FunForest::remove(x_l, f));
       return std::make_optional<Forest>(
-          FunForest::add(std::move(new_set),
-                         FunForest::remove(y_l, FunForest::remove(x_l, f))));
+          FunForest::add(std::move(new_set), std::move(forest_sans_old)));
     }
     return std::optional<Forest>();
   }
   return std::optional<Forest>();
 }
 
-bool same_fun(uint64_t el1, uint64_t el2, const FunForest::t_ &f) {
-  crane::fn<bool(L)> filter_fun =
-      [=](const L &f0) { return FunSet::mem(el1, f0) && FunSet::mem(el2, f0); };
-  return !FunForest::is_empty(FunForest::filter(std::move(filter_fun), f));
+bool same_fun(const FunForest::t_ &f, uint64_t el1, uint64_t el2) {
+  crane::fn<bool(FunSet::t_)> filter_fun = [=](const FunSet::t_ &f0) {
+    return FunSet::mem(el1, f0) && FunSet::mem(el2, f0);
+  };
+  FunForest::t_ forest_with_both = FunForest::filter(std::move(filter_fun), f);
+  return !FunForest::is_empty(std::move(forest_with_both));
 }
 
 Forest init_elems(uint64_t num_elems, FunForest::t_ elems) {
   FunForest::t_ cur_elems = std::move(elems);
   while (num_elems != 0) {
     --num_elems;
-    cur_elems = FunForest::add(mk_set(num_elems + 1), std::move(cur_elems));
+    cur_elems = FunForest::add(mk_set(num_elems), std::move(cur_elems));
   }
   return cur_elems;
 }
 
 std::optional<std::pair<List<bool>, Forest>>
-run_fun(const List<Op> &ops, const List<bool> &, const FunForest::t_ &f) {
+run_fun(const List<Op> &ops, const List<bool> &test_list,
+        const FunForest::t_ &f) {
   FunForest::t_ cur_f = f;
+  List<bool> cur_test_list = test_list;
   const List<Op> *cur_ops = &ops;
   while (const auto *c = std::get_if<List<Op>::Cons>(&cur_ops->v())) {
     const auto &[o, ops_] = *c;
-    if (std::holds_alternative<Op::Same>(o.v())) {
-      cur_ops = ops_.get();
-    } else {
+    if (std::holds_alternative<Op::Union>(o.v())) {
       const auto &[x, y] = std::get<Op::Union>(o.v());
-      auto _cs = union_fun(x, y, cur_f);
+      auto _cs = union_fun(cur_f, x, y);
       if (_cs.has_value()) {
         const FunForest::t_ &f_ = *_cs;
         cur_f = f_;
@@ -1182,21 +1230,23 @@ run_fun(const List<Op> &ops, const List<bool> &, const FunForest::t_ &f) {
       } else {
         return std::optional<std::pair<List<bool>, Forest>>();
       }
+    } else {
+      const auto &[x, y] = std::get<Op::Same>(o.v());
+      bool same_result = same_fun(cur_f, x, y);
+      cur_test_list = List<bool>::cons(same_result, std::move(cur_test_list));
+      cur_ops = ops_.get();
     }
   }
   return std::make_optional<std::pair<List<bool>, Forest>>(
-      std::make_pair(List<bool>::nil(), cur_f));
+      std::make_pair(cur_test_list.rev1(), cur_f));
 }
 
-List<bool>
-UnionFind::union_find_ST_fuel(uint64_t n, T def, const List<T> &elems,
-                              const List<Op> &ops) {
-  return ::union_find_ST_fuel(n, std::move(def), elems, ops);
+List<bool> UnionFind::union_find_ST_fuel(uint64_t n, const List<Op> &ops) {
+  return ::union_find_ST_fuel(n, ops);
 }
 
-List<bool> UnionFind::union_find_ST_rec(uint64_t n, T def, const List<T> &elems,
-                                        const List<Op> &ops) {
-  return ::union_find_ST_rec(n, std::move(def), elems, ops);
+List<bool> UnionFind::union_find_ST_rec(uint64_t n, const List<Op> &ops) {
+  return ::union_find_ST_rec(n, ops);
 }
 
 List<bool> UnionFind::union_find_fun(uint64_t num_elems, const List<Op> &ops) {
@@ -1239,4 +1289,24 @@ Reflect Bool::iff_reflect(bool b) {
     return Reflect::REFLECTT;
   }
   return Reflect::REFLECTF;
+}
+
+List<uint64_t> ListDef::seq(uint64_t start, uint64_t len) {
+  // Builds the result front to back: _write points at the empty tail the next
+  // cell fills.
+  std::optional<List<uint64_t>> _root{};
+  std::shared_ptr<List<uint64_t>> *_write = nullptr;
+  while (len != 0) {
+    auto _cell = List<uint64_t>::Cons(start, nullptr);
+    List<uint64_t> &_node =
+        _write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_cell)))
+               : _root.emplace(std::move(_cell));
+    _write = &std::get<List<uint64_t>::Cons>(_node.v_mut()).l;
+    --len;
+    ++start;
+  }
+  auto _value = List<uint64_t>::nil();
+  (_write ? *(*_write = std::make_shared<List<uint64_t>>(std::move(_value)))
+          : _root.emplace(std::move(_value)));
+  return std::move(*_root);
 }
