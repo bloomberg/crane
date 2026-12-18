@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets list_convert_unrelated_elements.cpp list_convert_unrelated_elements.h)
+ (deps ListConvertUnrelatedElements.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} list_convert_unrelated_elements.cpp list_convert_unrelated_elements.h)))
+(rule
+ (targets list_convert_unrelated_elements.t.exe)
+ (deps list_convert_unrelated_elements.t.cpp list_convert_unrelated_elements.cpp list_convert_unrelated_elements.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} list_convert_unrelated_elements.t.exe list_convert_unrelated_elements.t.cpp list_convert_unrelated_elements.cpp)))
+(rule
+ (alias runtest)
+ (deps list_convert_unrelated_elements.t.exe)
+ (action (run ./list_convert_unrelated_elements.t.exe)))
+(rule
+ (alias runtest)
+ (deps ListConvertUnrelatedElements.vo)
+ (action (progn)))
