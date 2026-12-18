@@ -1,0 +1,23 @@
+
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets nat_module_missing_members.cpp nat_module_missing_members.h)
+ (deps NatModuleMissingMembers.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nat_module_missing_members.cpp nat_module_missing_members.h)))
+(rule
+ (targets nat_module_missing_members.t.exe)
+ (deps nat_module_missing_members.t.cpp nat_module_missing_members.cpp nat_module_missing_members.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nat_module_missing_members.t.exe nat_module_missing_members.t.cpp nat_module_missing_members.cpp)))
+(rule
+ (alias runtest)
+ (deps nat_module_missing_members.t.exe)
+ (action (run ./nat_module_missing_members.t.exe)))
+(rule
+ (alias runtest)
+ (deps NatModuleMissingMembers.vo)
+ (action (progn)))
