@@ -92,6 +92,39 @@ Uint0 Coq_Little::succ(const Uint0 &d) {
 
 uint64_t Nat::succ(uint64_t x) { return x + 1; }
 
+uint64_t Nat::pred(uint64_t eta0_) {
+  return crane::saturating_sub(eta0_, UINT64_C(1));
+}
+
+uint64_t Nat::add(uint64_t eta0_, uint64_t eta1_) { return eta0_ + eta1_; }
+
+uint64_t Nat::double_(uint64_t eta0_) { return eta0_ + eta0_; }
+
+uint64_t Nat::mul(uint64_t eta0_, uint64_t eta1_) { return eta0_ * eta1_; }
+
+uint64_t Nat::sub(uint64_t eta0_, uint64_t eta1_) {
+  return crane::saturating_sub(eta0_, eta1_);
+}
+
+bool Nat::eqb(uint64_t eta0_, uint64_t eta1_) { return eta0_ == eta1_; }
+
+bool Nat::leb(uint64_t eta0_, uint64_t eta1_) { return eta0_ <= eta1_; }
+
+bool Nat::ltb(uint64_t eta0_, uint64_t eta1_) { return eta0_ < eta1_; }
+
+Comparison Nat::compare(uint64_t eta0_, uint64_t eta1_) {
+  return eta0_ < eta1_ ? Comparison::LT
+                       : (eta1_ < eta0_ ? Comparison::GT : Comparison::EQ);
+}
+
+uint64_t Nat::max(uint64_t eta0_, uint64_t eta1_) {
+  return std::max(eta0_, eta1_);
+}
+
+uint64_t Nat::min(uint64_t eta0_, uint64_t eta1_) {
+  return std::min(eta0_, eta1_);
+}
+
 bool Nat::even(uint64_t n) {
   if (n == 0) {
     return true;
@@ -328,6 +361,14 @@ std::pair<uint64_t, uint64_t> Nat::divmod(uint64_t x, uint64_t y, uint64_t q,
   return divmod(x_, y, q, u_);
 }
 
+uint64_t Nat::div(uint64_t eta0_, uint64_t eta1_) {
+  return eta1_ != 0 ? eta0_ / eta1_ : 0;
+}
+
+uint64_t Nat::modulo(uint64_t eta0_, uint64_t eta1_) {
+  return eta1_ != 0 ? eta0_ % eta1_ : eta0_;
+}
+
 uint64_t Nat::gcd(uint64_t a, uint64_t b) {
   if (a == 0) {
     return b;
@@ -437,6 +478,8 @@ Decidable Nat::Decidable_eq_nat(uint64_t x, uint64_t y) {
 Decidable Nat::Decidable_le_nat(uint64_t x, uint64_t y) {
   return Decidable{x <= y};
 }
+
+bool Nat::eq_dec(uint64_t eta0_, uint64_t eta1_) { return eta0_ == eta1_; }
 
 Reflect Nat::leb_spec0(uint64_t x, uint64_t y) {
   return Bool::iff_reflect(x <= y);
@@ -596,7 +639,7 @@ Sum<Nat::EvenT, Nat::OddT> Nat::EvenT_OddT_dec(uint64_t n) {
                  : Sum<Nat::EvenT, Nat::OddT>::inr(odd_OddT(n));
 }
 
-bool test_set(uint64_t n) {
+bool NatModuleMissingMembers::test_set(uint64_t n) {
   return FunSet::mem(n, FunSet::add(n, FunSet::empty()));
 }
 

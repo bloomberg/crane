@@ -651,7 +651,11 @@ let forwarded_structs : GlobRef.t list ref = Base.State.cell Base.State.Unit []
 let global_names u frames globals =
   let decided r = Option.has_some (Base.Common.decided_global_name r) in
   let globals =
-    List.sort_uniq GlobRef.UserOrd.compare
+    (* By user name, then canonical: a member forwarding to an inline custom
+       ({!Core_passes.Functor_argument_members}) has the custom's user name,
+       and the custom is still written at its other uses. *)
+    List.sort_uniq
+      (fun a b -> match GlobRef.UserOrd.compare a b with 0 -> GlobRef.CanOrd.compare a b | c -> c)
       (List.concat_map (function GlobRef.ConstructRef (ind, _) as r -> [r; GlobRef.IndRef ind] | r -> [r]) globals)
   in
   let keys =

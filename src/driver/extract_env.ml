@@ -1269,6 +1269,10 @@ let core_passes cx to_appear : Core.Program.extracted Base.Pipeline_trace.pass l
     (* An instance written inline in an instance's field is declared on its
        own, ahead of the instance, so that it has a struct to be named by. *)
     pass "instance_fields" Core_passes.Instance_fields.structure;
+    (* A module a functor application takes declares its inline customs as
+       members forwarding to the replacement text, which the functor's
+       concept asks its struct for. *)
+    pass "functor_argument_members" Core_passes.Functor_argument_members.structure;
     (* A match on a variable a match around it took apart takes the branch
        known to apply. *)
     pass "known_constructors" Core_passes.Known_constructors.structure;

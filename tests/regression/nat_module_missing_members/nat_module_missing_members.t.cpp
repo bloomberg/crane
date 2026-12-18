@@ -1,6 +1,8 @@
 // Copyright 2026 Bloomberg Finance L.P.
 // Distributed under the terms of the GNU LGPL v2.1 license.
-#include "nat_module_missing_members.h"
+#include <nat_module_missing_members.h>
+
+#include <iostream>
 
 namespace {
 
@@ -23,7 +25,6 @@ void aSsErT(bool condition, const char *message, int line) {
 
 
 int main() {
-  ASSERT(test_set(1));
-  return  0;
+  ASSERT(NatModuleMissingMembers::test_set(1));
+  return testStatus;
 }
-  

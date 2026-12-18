@@ -459,7 +459,12 @@ let find g =
   match Core.Ref.Can.Map.find_opt g !plans with
   | Some p -> p
   | None ->
-    let p = compile g in
+    (* Compiled at the canonical constant, which the environment holds: a
+       reference the mapping is found by may carry a user name of its own
+       ({!Core_passes.Functor_argument_members}). *)
+    let p =
+      compile (match g with Names.GlobRef.ConstRef c -> Names.GlobRef.ConstRef (Names.Constant.make1 (Names.Constant.canonical c)) | g -> g)
+    in
     plans := Core.Ref.Can.Map.add g p !plans;
     p
 

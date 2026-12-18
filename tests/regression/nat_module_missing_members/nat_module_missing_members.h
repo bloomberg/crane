@@ -1,5 +1,9 @@
 #pragma once
 /// @file
+/// A module passed to a functor declares its inline customs as members: under
+/// `Mapping.NatInt`, `Nat.compare` and `Nat.eq_dec` are replacement text, and
+/// `MSetList.Make OrdersEx.Nat_as_OT` needs them as members of the struct
+/// `Nat_as_OT` aliases, which the `OrderedType` concept asks for.
 
 #include "crane_fn.h"
 #include "saturating.h"
@@ -1309,6 +1313,17 @@ struct Nat {
   static constexpr uint64_t one = 1;
   static constexpr uint64_t two = 2;
   static uint64_t succ(uint64_t x);
+  static uint64_t pred(uint64_t eta0_);
+  static uint64_t add(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t double_(uint64_t eta0_);
+  static uint64_t mul(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t sub(uint64_t eta0_, uint64_t eta1_);
+  static bool eqb(uint64_t eta0_, uint64_t eta1_);
+  static bool leb(uint64_t eta0_, uint64_t eta1_);
+  static bool ltb(uint64_t eta0_, uint64_t eta1_);
+  static Comparison compare(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t max(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t min(uint64_t eta0_, uint64_t eta1_);
   static bool even(uint64_t n);
   static bool odd(uint64_t n);
   static uint64_t pow(uint64_t n, uint64_t m);
@@ -1338,6 +1353,8 @@ struct Nat {
   /// remainder.
   static std::pair<uint64_t, uint64_t> divmod(uint64_t x, uint64_t y,
                                               uint64_t q, uint64_t u);
+  static uint64_t div(uint64_t eta0_, uint64_t eta1_);
+  static uint64_t modulo(uint64_t eta0_, uint64_t eta1_);
   /// We use Euclid algorithm, which is normally not structural, but Rocq is now
   /// clever enough to accept this (behind modulo there is a subtraction, which
   /// now preserves being a subterm).
@@ -1422,6 +1439,7 @@ struct Nat {
 
   static Decidable Decidable_eq_nat(uint64_t x, uint64_t y);
   static Decidable Decidable_le_nat(uint64_t x, uint64_t y);
+  static bool eq_dec(uint64_t eta0_, uint64_t eta1_);
   static Reflect leb_spec0(uint64_t x, uint64_t y);
   static Reflect ltb_spec0(uint64_t x, uint64_t y);
 
@@ -2187,8 +2205,12 @@ template <OrderedType X> struct Make {
   }
 };
 
-using FunSet = Make<Nat_as_OT>;
-bool test_set(uint64_t n);
+struct NatModuleMissingMembers {
+  using FunSet = Make<Nat_as_OT>;
+  /// Creates a set, places one nat in it, then checks if the set contains the
+  /// nat.
+  static bool test_set(uint64_t n);
+};
 
 template <typename A>
 CompSpecT<A> Datatypes::CompSpec2Type(const A &, const A &, Comparison x) {

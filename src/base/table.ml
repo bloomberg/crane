@@ -2941,6 +2941,14 @@ let same_mutual_block r1 r2 =
   | GlobRef.IndRef (m1, _), GlobRef.IndRef (m2, _) -> MutInd.CanOrd.equal m1 m2
   | _ -> false
 
+(** The constant the environment holds for [r]: its canonical name.  A
+    mapping is found by the canonical name, so a reference may reach one
+    under a user name the environment does not know
+    ({!Core_passes.Functor_argument_members}). *)
+let canonical_constant = function
+  | GlobRef.ConstRef c -> GlobRef.ConstRef (Constant.make1 (Constant.canonical c))
+  | r -> r
+
 (* Custom: a legacy mapping, or a typed one ([TypeMapping]): the
    head of a mapped type or a constructor of one.  Where the content of the
    mapping is read, the typed plan answers first ({!custom_text}). *)
@@ -3606,7 +3614,7 @@ let check_written_mapping_headers () =
   let check r =
     match r with
     | GlobRef.ConstRef _ -> (
-      let typ, _ = Typeops.type_of_global_in_context env r in
+      let typ, _ = Typeops.type_of_global_in_context env (canonical_constant r) in
       match find_custom_opt r with
       | Some s when not (Reduction.is_arity env typ) ->
         check_operation_mapping_headers r (written r s) ~signature:[typ] (get_ref_import_list r)
