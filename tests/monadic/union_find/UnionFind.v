@@ -61,10 +61,13 @@ Local Open Scope monad_scope.
 Structure node (el : Type) : Type := mkNode {
     parent : nat;
     rank   : nat;
-    data   : el;  
+    data   : option el;  
   }.
 
 Arguments mkNode {el}%_type_scope (parent rank)%_nat_scope data.
+Arguments parent {el}%_type_scope n.
+Arguments rank {el}%_type_scope n.
+Arguments data {el}%_type_scope n.
 
 (** A batch of operations: [Union x y] merges the sets of [x] and [y],
     [Same x y] asks whether they are in the same set. *)
@@ -95,7 +98,7 @@ Section Imperative.
     {struct acc} : itree E0 unit :=
     match Sumbool.sumbool_of_bool (Nat.ltb i n), elems with
     | left Hlt, el :: rest  =>
-      a ⟦ i ⟧ := (mkNode i 0 el) ;;
+      a ⟦ i ⟧ := (mkNode i 0 (Some el)) ;;
       init_ST a rest n (S i) (@Acc_inv _ _ _ acc (n - S i) _)
     | left Hlt, [] => failwith "init_ST: not enough elements"
     | right _, _ => Ret tt
@@ -104,8 +107,8 @@ Section Imperative.
 
   (** [Acc_intro_generator] puts [2^10] layers of [Acc_intro] in front of
       [lt_wf], so that [make_ST] also computes in Rocq. *)
-  Definition make_ST (n : nat) (def : T) (elems : list T) : itree E0 (ST.array (node T)) :=
-    a <- ST.new_array n (mkNode 0 0 def);;
+  Definition make_ST (n : nat) (elems : list T) : itree E0 (ST.array (node T)) :=
+    a <- ST.new_array n (mkNode 0 0 None);;
     init_ST a elems n 0 (Acc_intro_generator 10 lt_wf _);;
     Ret a.
 
@@ -166,19 +169,18 @@ Section Imperative.
     (n : nat) (ops : list op) : itree E0 (list bool) :=
     let elems := seq 0 n in
     let def := 0 in
-    a <- make_ST n def elems;;
+    a <- make_ST n elems;;
     run_ST n a ops.
 
   Section OperationsRec.
 
-    Context (n : nat) (a : ST.array (node T)).
+    Context (a : ST.array (node T)).
 
     Definition find_ST_body (x : nat) : itree ((callE nat nat) +' E0) nat :=
       u <- ST.read_array a x;;
-      if (parent T u) =? x then Ret x
+      if (parent u) =? x then Ret x
       else
-        r <- call (parent T u);;
-        ST.write_array a x (mkNode r (rank T u) (data T u));;
+        r <- call (parent u);;
         Ret r.
 
     Definition find_ST_rec (x : nat) : itree E0 nat :=
@@ -224,7 +226,7 @@ Section Imperative.
     (n : nat) (ops : list op) : itree E0 (list bool) :=
     let elems := seq 0 n in
     let def := 0 in
-    a <- make_ST n def elems;;
+    a <- make_ST n elems;;
     run_ST_rec a ops.
 
 End Imperative.
@@ -242,18 +244,17 @@ Section Functional.
   Definition mk_set (init : T) : L :=
     FunSet.add init FunSet.empty.
 
-  Definition set_add (el : T) (l : L) := FunSet.add.
-  Definition set_contains (el: T) (l : L) := FunSet.mem.
-  Definition set_remove (el : T) (l : L) := FunSet.remove.
-  Definition cardinal (l : L) := FunSet.cardinal.
+  Definition set_add := FunSet.add.
+  Definition set_contains := FunSet.mem.
+  Definition set_remove := FunSet.remove.
+  Definition cardinal := FunSet.cardinal.
 
-  (* representative element is the
+  (** representative element is the
      smallest element of the set.
-     Made an option because the set can be empty
-   *)
+     Made an option because the set can be empty *)
   Definition repr_elem : L -> option T := FunSet.min_elt.
 
-  (* Given a forest and an element, finds the *largest* set that contains the element. *)
+  (** Given a forest and an element, finds the *largest* set that contains the element. **)
   Definition find_fun (f : Forest) (el : T) : option L :=
     let sets_with_el := FunForest.filter (FunSet.mem el) f in
     FunForest.max_elt sets_with_el.
