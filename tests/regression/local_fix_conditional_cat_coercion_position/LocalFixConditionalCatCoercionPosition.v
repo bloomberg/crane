@@ -1,13 +1,8 @@
-(** Crane bug: [PrimString.length] of a local fix (over a string
-    accumulator, inlined) whose accumulator argument is an [if] with a
-    [PrimString.cat] branch fails the IR check: "coercion position: a
-    coercion in ... is lowered against string, the plan's position is
-    none".  The C++ Crane prints without the check is right ([r = 0]).
-    The [if] between two literals, the [cat] alone, or the fix's result
-    used directly (without [length]) pass.
-    Found by cranefuzz (round 48, FZ_GMP SAN mode, seed 48002; not
-    specific to GMP).
-    Expected: extraction passes [CRANE_CHECK_IR] and [r = 0]. *)
+(** [PrimString.length] of a local fix (over a string accumulator,
+    inlined) whose accumulator argument is an [if] with a
+    [PrimString.cat] branch: the coercion inside is lowered at the
+    position the plan gives it, so extraction passes [CRANE_CHECK_IR]
+    and [r = 0].  Found by cranefuzz (round 48, seed 48002). *)
 From Crane Require Import Mapping.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Corelib Require Import PrimString.
