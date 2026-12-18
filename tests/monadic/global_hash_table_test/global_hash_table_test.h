@@ -91,6 +91,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -277,7 +278,10 @@ template <typename K, typename A> struct state {
   uint64_t count;
 
   // ACCESSORS
-  template <typename U0, typename U1> operator state<U0, U1>() const {
+  template <typename U0, typename U1>
+    requires crane_convertible<U0, const K &> &&
+             crane_convertible<U1, const A &>
+  operator state<U0, U1>() const {
     return {std::shared_ptr<std::vector<bucket<U0, U1>>>(buckets), capacity,
             count};
   }
@@ -289,7 +293,10 @@ template <typename K, typename A> struct t {
   std::shared_ptr<state<K, A>> cell;
 
   // ACCESSORS
-  template <typename U0, typename U1> operator t<U0, U1>() const {
+  template <typename U0, typename U1>
+    requires crane_convertible<U0, const K &> &&
+             crane_convertible<U1, const A &>
+  operator t<U0, U1>() const {
     return {std::shared_ptr<state<U0, U1>>(cell)};
   }
 };

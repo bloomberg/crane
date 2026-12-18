@@ -98,6 +98,7 @@ template <T D> struct P {
     explicit tagged(Untag _v) : v_(_v) {}
 
     template <typename U>
+      requires crane_convertible<A, const U &>
     tagged(const tagged<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename tagged<U>::Tag>(_other.v())) {
@@ -218,6 +219,7 @@ struct FunctorSemtyFieldMatchObj {
     explicit res(NoRes _v) : v_(_v) {}
 
     template <typename U>
+      requires crane_convertible<A, const U &>
     res(const res<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename res<U>::Res0>(_other.v())) {

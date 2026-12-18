@@ -15,7 +15,9 @@ template <typename Err> struct ExceptE {
   // ACCESSORS
   ExceptE<Err> clone() const { return {a0}; }
 
-  template <typename U> operator ExceptE<U>() const {
+  template <typename U>
+    requires crane_convertible<U, const Err &>
+  operator ExceptE<U>() const {
     return {[&]() -> U {
       if constexpr (crane_convertible<U, const Err &>) {
         return crane_convert<U>(a0);

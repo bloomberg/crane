@@ -19,7 +19,9 @@ struct SPropTest {
     A box_value;
 
     // ACCESSORS
-    template <typename U> operator Box<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const A &>
+    operator Box<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const A &>) {
           return crane_convert<U>(box_value);

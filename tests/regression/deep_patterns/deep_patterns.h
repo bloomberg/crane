@@ -42,6 +42,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -282,7 +283,10 @@ struct DeepPatterns {
     // ACCESSORS
     pair<A, B> clone() const { return {a0, a1}; }
 
-    template <typename U0, typename U1> operator pair<U0, U1>() const {
+    template <typename U0, typename U1>
+      requires crane_convertible<U0, const A &> &&
+               crane_convertible<U1, const B &>
+    operator pair<U0, U1>() const {
       return {[&]() -> U0 {
                 if constexpr (crane_convertible<U0, const A &>) {
                   return crane_convert<U0>(a0);
@@ -342,6 +346,7 @@ struct DeepPatterns {
     explicit mylist(Cons _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<A, const U &>
     mylist(const mylist<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename mylist<U>::Nil>(_other.v())) {

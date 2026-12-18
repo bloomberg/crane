@@ -17,7 +17,9 @@ template <typename A> struct Box {
   // ACCESSORS
   Box<A> clone() const { return {a0}; }
 
-  template <typename U> operator Box<U>() const {
+  template <typename U>
+    requires crane_convertible<U, const A &>
+  operator Box<U>() const {
     return {[&]() -> U {
       if constexpr (crane_convertible<U, const A &>) {
         return crane_convert<U>(a0);

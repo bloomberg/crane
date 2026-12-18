@@ -41,6 +41,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -178,7 +179,9 @@ struct PatternLambdaThroughInstance {
     // ACCESSORS
     exp<T> clone() const { return {a0}; }
 
-    template <typename U> operator exp<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const T &>
+    operator exp<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const T &>) {
           return crane_convert<U>(a0);
@@ -224,7 +227,9 @@ struct PatternLambdaThroughInstance {
     // ACCESSORS
     phi<T> clone() const { return {a0, a1}; }
 
-    template <typename U> operator phi<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const T &>
+    operator phi<U>() const {
       return {[&]() -> U {
                 if constexpr (crane_convertible<U, const T &>) {
                   return crane_convert<U>(a0);

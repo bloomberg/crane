@@ -133,6 +133,8 @@ public:
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
   template <typename U0, typename U1>
+    requires crane_convertible<A, const U0 &> &&
+             crane_convertible<B, const U1 &>
   Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
@@ -201,7 +203,9 @@ struct InstanceUseDropsFamilyArg {
     // ACCESSORS
     box<E, A> clone() const { return {a}; }
 
-    template <typename U0, typename U1> operator box<U0, U1>() const {
+    template <typename U0, typename U1>
+      requires crane_convertible<U1, const A &>
+    operator box<U0, U1>() const {
       return {[&]() -> U1 {
         if constexpr (crane_convertible<U1, const A &>) {
           return crane_convert<U1>(a);
@@ -249,7 +253,9 @@ struct InstanceUseDropsFamilyArg {
     // ACCESSORS
     aE<P> clone() const { return {a0}; }
 
-    template <typename U> operator aE<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const P &>
+    operator aE<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const P &>) {
           return crane_convert<U>(a0);

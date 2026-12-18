@@ -40,6 +40,7 @@ struct TypefixTupleMatchObj {
     explicit res(RErr _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<A, const U &>
     res(const res<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename res<U>::ROk>(_other.v())) {

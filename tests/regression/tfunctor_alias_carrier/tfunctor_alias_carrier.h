@@ -167,6 +167,7 @@ struct TfunctorAliasCarrier {
     explicit exp(Neg _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<T, const U &>
     exp(const exp<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename exp<U>::Lit>(_other.v())) {
@@ -246,7 +247,9 @@ struct TfunctorAliasCarrier {
     texp<T> c_new;
 
     // ACCESSORS
-    template <typename U> operator cmpxchg<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const T &>
+    operator cmpxchg<U>() const {
       return {crane_convert<texp<U>>(c_ptr), crane_convert<texp<U>>(c_new)};
     }
   };

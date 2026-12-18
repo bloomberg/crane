@@ -118,6 +118,8 @@ struct InstanceClassFieldShiftsTypeFields {
     explicit e(EB _v) : v_(std::move(_v)) {}
 
     template <typename U0, typename U1>
+      requires crane_convertible<unary, const U0 &> &&
+               crane_convertible<binary, const U1 &>
     e(const e<U0, U1> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename e<U0, U1>::EU>(_other.v())) {
@@ -254,6 +256,8 @@ struct InstanceClassFieldShiftsTypeFields {
     explicit e2(EB2 _v) : v_(std::move(_v)) {}
 
     template <typename U0, typename U1>
+      requires crane_convertible<unary2, const U0 &> &&
+               crane_convertible<binary2, const U1 &>
     e2(const e2<U0, U1> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename e2<U0, U1>::EU2>(_other.v())) {
@@ -385,6 +389,8 @@ struct InstanceClassFieldShiftsTypeFields {
     explicit e3(EB3 _v) : v_(std::move(_v)) {}
 
     template <typename U0, typename U1>
+      requires crane_convertible<unary3, const U0 &> &&
+               crane_convertible<binary3, const U1 &>
     e3(const e3<U0, U1> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename e3<U0, U1>::EU3>(_other.v())) {

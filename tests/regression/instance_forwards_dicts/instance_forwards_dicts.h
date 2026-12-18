@@ -162,6 +162,7 @@ struct InstanceForwardsDicts {
     explicit exp(EMeta _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<T, const U &>
     exp(const exp<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename exp<U>::Lit>(_other.v())) {
@@ -280,6 +281,7 @@ struct InstanceForwardsDicts {
     explicit meta(MExp _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<T, const U &>
     meta(const meta<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename meta<U>::MNull>(_other.v())) {

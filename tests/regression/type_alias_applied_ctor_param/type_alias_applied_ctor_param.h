@@ -88,7 +88,9 @@ struct TypeAliasAppliedCtorParam {
     // ACCESSORS
     holder<F> clone() const { return {a0}; }
 
-    template <typename U> operator holder<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const F &>
+    operator holder<U>() const {
       return {crane_convert<ap<U, Nat>>(a0)};
     }
 

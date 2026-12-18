@@ -45,6 +45,8 @@ struct UncurryResAnyCast {
     explicit res(RErr _v) : v_(std::move(_v)) {}
 
     template <typename U0, typename U1>
+      requires crane_convertible<E, const U0 &> &&
+               crane_convertible<A, const U1 &>
     res(const res<U0, U1> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename res<U0, U1>::ROk>(_other.v())) {

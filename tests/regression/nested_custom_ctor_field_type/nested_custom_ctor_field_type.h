@@ -127,6 +127,8 @@ public:
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
   template <typename U0, typename U1>
+    requires crane_convertible<A, const U0 &> &&
+             crane_convertible<B, const U1 &>
   Sum(const Sum<U0, U1> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
@@ -186,6 +188,7 @@ public:
   explicit Dvalue(DU _v) : v_(_v) {}
 
   template <typename U>
+    requires crane_convertible<ptr, const U &>
   Dvalue(const Dvalue<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Dvalue<U>::DP>(_other.v())) {

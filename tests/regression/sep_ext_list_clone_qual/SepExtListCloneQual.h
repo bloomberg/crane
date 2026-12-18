@@ -36,6 +36,7 @@ public:
   explicit Forest(Node _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   Forest(const Forest<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Forest<U>::Leaf>(_other.v())) {

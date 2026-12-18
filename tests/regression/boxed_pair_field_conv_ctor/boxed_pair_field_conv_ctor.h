@@ -151,6 +151,7 @@ public:
   explicit Exp0(ENEG _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<T, const U &>
   Exp0(const Exp0<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Exp0<U>::EV>(_other.v())) {

@@ -2120,6 +2120,17 @@ let pp_template_header ctx = function
     default argument, which C++ allows to appear only once per parameter. *)
 let pp_template_param_redecl ctx (tt, id) = pp_template_type ctx tt ++ spc () ++ Id.print id
 
+(** [crane_convertible<A, B> && ...]: the conjunction of [tests], for a
+    [requires] clause. *)
+let pp_type_tests ctx tests =
+  writes Base.Table.erase_fn_header;
+  prlist_with_sep
+    (fun () -> str " && ")
+    (fun (Cpp_ir.Type.Type_test.Convertible (t1, t2)) ->
+      str Cpp_ir.Crane_rt.convertible ++ str "<" ++ pp_cpp_type ctx false [] t1 ++ str ", "
+      ++ pp_cpp_type ctx false [] t2 ++ str ">" )
+    tests
+
 (** Build a [requires] clause from template parameters that have callable
     constraints.  Each [Invocable (invs, cod)] with parameter name [F] becomes
     [std::is_invocable_r_v<cod, F &, dom1 &, dom2 &, ...>].  Returns [None]
@@ -2263,6 +2274,7 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
         constexpr = mf_constexpr;
         is_noexcept = mf_is_noexcept;
         is_conversion = mf_is_conversion;
+        requires_ = mf_requires;
         _;
       } ->
     let const_s =
@@ -2312,9 +2324,11 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
         let args = pp_list (pp_template_param ctx) mf_tparams in
         let req = pp_requires_of_tparams ctx mf_tparams in
         str "template <" ++ args ++ str ">" ++ fnl ()
-        ++ ( match req with
-           | None -> mt ()
-           | Some r -> r ++ fnl () )
+        ++ ( match (req, mf_requires) with
+           | None, [] -> mt ()
+           | Some r, [] -> r ++ fnl ()
+           | None, tests -> str "requires " ++ pp_type_tests ctx tests ++ fnl ()
+           | Some r, tests -> r ++ str " && " ++ pp_type_tests ctx tests ++ fnl () )
     in
     let qualifier = if may_be_constexpr mf_constexpr then str "constexpr " else mt () in
     let owner_template_s, qual_s =
@@ -2345,14 +2359,19 @@ and pp_undocumented_field ~(struct_name : Pp.t) ~mode ctx env (f : field) =
     | Inline | Defined _ -> head ++ str " {" ++ fnl () ++ body_s ++ str "}" )
   | Constructor
       { type_params = fc_tparams; params = fc_params; inits = fc_inits; body = fc_body; explicit = fc_explicit;
-        noexcept = fc_noexcept; from_instantiation = _ } ->
+        noexcept = fc_noexcept; from_instantiation = _; requires_ = fc_requires } ->
     let sname = struct_name in
+    let requires_s =
+      match fc_requires with
+      | [] -> mt ()
+      | tests -> str "requires " ++ pp_type_tests ctx tests ++ fnl ()
+    in
     let template_s =
       match fc_tparams with
       | [] -> mt ()
       | _ ->
         str "template <" ++ pp_list (pp_template_param ctx) fc_tparams ++ str ">"
-        ++ fnl ()
+        ++ fnl () ++ requires_s
     in
     let params_s =
       pp_list (fun (id, ty) -> pp_type ctx ty ++ str " " ++ Id.print id) fc_params

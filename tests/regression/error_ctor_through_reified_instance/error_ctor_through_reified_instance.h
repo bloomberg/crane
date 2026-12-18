@@ -110,6 +110,7 @@ public:
   explicit EOU(Err _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   EOU(const EOU<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {

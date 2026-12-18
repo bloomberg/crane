@@ -123,6 +123,7 @@ public:
   explicit Dvalue(DU _v) : v_(_v) {}
 
   template <typename U>
+    requires crane_convertible<ptr, const U &>
   Dvalue(const Dvalue<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Dvalue<U>::DP>(_other.v())) {

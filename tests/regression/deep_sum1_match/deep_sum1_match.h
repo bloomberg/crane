@@ -130,6 +130,8 @@ public:
   explicit Sum1(Inr1 _v) : v_(std::move(_v)) {}
 
   template <typename U0, typename U1, typename U2>
+    requires crane_convertible<E1, const U0 &> &&
+             crane_convertible<E2, const U1 &>
   Sum1(const Sum1<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Sum1<U0, U1, U2>::Inl1>(

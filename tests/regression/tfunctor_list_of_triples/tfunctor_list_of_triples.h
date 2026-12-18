@@ -153,6 +153,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -280,7 +281,9 @@ struct TfunctorListOfTriples {
     // ACCESSORS
     phi<T> clone() const { return {t}; }
 
-    template <typename U> operator phi<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const T &>
+    operator phi<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const T &>) {
           return crane_convert<U>(t);
@@ -313,7 +316,9 @@ struct TfunctorListOfTriples {
     // ACCESSORS
     metadata<T> clone() const { return {t}; }
 
-    template <typename U> operator metadata<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const T &>
+    operator metadata<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const T &>) {
           return crane_convert<U>(t);
@@ -343,7 +348,9 @@ struct TfunctorListOfTriples {
     List<std::pair<std::pair<Nat, phi<T>>, List<metadata<T>>>> blk_phis;
 
     // ACCESSORS
-    template <typename U> operator block<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const T &>
+    operator block<U>() const {
       return {crane_convert<
           List<std::pair<std::pair<Nat, phi<U>>, List<metadata<U>>>>>(blk_phis)};
     }

@@ -39,6 +39,7 @@ public:
   explicit Mbit(Bit_byte _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<ptr, const U &>
   Mbit(const Mbit<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Mbit<U>::Bit_ptr>(_other.v())) {

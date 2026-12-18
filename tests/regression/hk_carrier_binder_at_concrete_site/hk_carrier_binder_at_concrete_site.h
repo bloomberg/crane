@@ -139,7 +139,9 @@ template <typename T> struct box {
   T b_payload;
 
   // ACCESSORS
-  template <typename U> operator box<U>() const {
+  template <typename U>
+    requires crane_convertible<U, const T &>
+  operator box<U>() const {
     return {[&]() -> U {
       if constexpr (crane_convertible<U, const T &>) {
         return crane_convert<U>(b_payload);
@@ -167,7 +169,10 @@ template <typename T, typename Body> struct holder {
   Body h_body;
 
   // ACCESSORS
-  template <typename U0, typename U1> operator holder<U0, U1>() const {
+  template <typename U0, typename U1>
+    requires crane_convertible<U0, const T &> &&
+             crane_convertible<U1, const Body &>
+  operator holder<U0, U1>() const {
     return {[&]() -> U0 {
               if constexpr (crane_convertible<U0, const T &>) {
                 return crane_convert<U0>(h_head);

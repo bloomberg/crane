@@ -16,7 +16,9 @@ template <typename T> struct cfg {
   typename Datatypes::template List<T> rest;
 
   // ACCESSORS
-  template <typename U> operator cfg<U>() const {
+  template <typename U>
+    requires crane_convertible<U, const T &>
+  operator cfg<U>() const {
     return {[&]() -> U {
               if constexpr (crane_convertible<U, const T &>) {
                 return crane_convert<U>(init);

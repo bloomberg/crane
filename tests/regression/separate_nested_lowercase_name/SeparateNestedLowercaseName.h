@@ -43,6 +43,7 @@ public:
   explicit F_(FNode _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   F_(const F_<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename F_<U>::FLeaf>(_other.v())) {
@@ -75,7 +76,9 @@ template <typename A> struct r_ {
   typename Datatypes::template List<F_<A>> r_items;
 
   // ACCESSORS
-  template <typename U> operator r_<U>() const {
+  template <typename U>
+    requires crane_convertible<U, const A &>
+  operator r_<U>() const {
     return {crane_convert<typename Datatypes::template List<F_<U>>>(r_items)};
   }
 };

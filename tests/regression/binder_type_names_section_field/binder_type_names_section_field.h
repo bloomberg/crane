@@ -151,6 +151,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -280,6 +281,9 @@ public:
   explicit ItreeF(VisF _v) : v_(std::move(_v)) {}
 
   template <typename U0, typename U1, typename U2>
+    requires crane_convertible<E, const U0 &> &&
+             crane_convertible<R, const U1 &> &&
+             crane_convertible<itree, const U2 &>
   ItreeF(const ItreeF<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename ItreeF<U0, U1, U2>::RetF>(
@@ -366,13 +370,17 @@ public:
       : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
 
   template <typename U0, typename U1>
+    requires crane_convertible<E, const U0 &> &&
+             crane_convertible<R, const U1 &>
   Itree(const Itree<U0, U1> &_other)
-      : lazy_v_(crane::lazy<variant_t>::converted_from(
-      _other.lazy_cell(), [=]() -> variant_t {
-        const auto &[_observe] =
-            std::get<typename Itree<U0, U1>::Go>(_other.v());
-        return Go{crane_convert<ItreeF<E, R, Itree<E, R>>>(_observe)};
-      })) {}
+      : lazy_v_(
+                 crane::lazy<variant_t>::converted_from(
+                     _other.lazy_cell(), [=]() -> variant_t {
+                       const auto &[_observe] =
+                           std::get<typename Itree<U0, U1>::Go>(_other.v());
+                       return Go{
+                           crane_convert<ItreeF<E, R, Itree<E, R>>>(_observe)};
+                     })) {}
 
   explicit Itree(crane::fn<variant_t()> _thunk)
       : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}

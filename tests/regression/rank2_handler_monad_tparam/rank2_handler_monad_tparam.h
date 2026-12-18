@@ -105,6 +105,8 @@ struct Rank2HandlerMonadTparam {
     explicit memS(Mfail _v) : v_(_v) {}
 
     template <typename U0, typename U1>
+      requires crane_convertible<S, const U0 &> &&
+               crane_convertible<X, const U1 &>
     memS(const memS<U0, U1> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename memS<U0, U1>::Mret>(_other.v())) {

@@ -150,6 +150,7 @@ struct MonadAliasOfApplied {
     explicit EOU(Raise_ret _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<X, const U &>
     EOU(const EOU<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename EOU<U>::Raise_error>(_other.v())) {
@@ -227,6 +228,7 @@ struct MonadAliasOfApplied {
     explicit MaybePoison(NoPois _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<A, const U &>
     MaybePoison(const MaybePoison<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename MaybePoison<U>::Pois>(

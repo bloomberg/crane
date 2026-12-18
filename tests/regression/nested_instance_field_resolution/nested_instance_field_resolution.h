@@ -115,6 +115,7 @@ EOU() {}
 explicit EOU(Ok _v) : v_(std::move(_v)) {}
 explicit EOU(Err _v) : v_(std::move(_v)) {}
 template <typename U>
+requires crane_convertible<A, const U&>
 EOU(const EOU<U>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
 const auto& [a0] = std::get<typename EOU<U>::Ok>(_other.v());
@@ -176,6 +177,7 @@ explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
 explicit Dval(DAddr _v) : v_(std::move(_v)) {}
 template <typename U0, typename U1, typename U2>
+requires crane_convertible<ptr, const U0&> && crane_convertible<iptr, const U1&> && crane_convertible<ADDR, const U2&>
 Dval(const Dval<U0, U1, U2>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename Dval<U0, U1, U2>::DPtr>(_other.v())) {
 const auto& [p] = std::get<typename Dval<U0, U1, U2>::DPtr>(_other.v());

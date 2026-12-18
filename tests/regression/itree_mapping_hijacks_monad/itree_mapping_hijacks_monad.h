@@ -151,6 +151,7 @@ public:
   explicit Err(Bad _v) : v_(_v) {}
 
   template <typename U>
+    requires crane_convertible<X, const U &>
   Err(const Err<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Err<U>::Ok>(_other.v())) {

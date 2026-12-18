@@ -133,6 +133,8 @@ public:
   explicit Sum1(Inr1 _v) : v_(std::move(_v)) {}
 
   template <typename U0, typename U1, typename U2>
+    requires crane_convertible<E, const U0 &> &&
+             crane_convertible<F, const U1 &>
   Sum1(const Sum1<U0, U1, U2> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Sum1<U0, U1, U2>::Inl1>(
@@ -190,7 +192,9 @@ template <typename X> struct ReqA {
   // ACCESSORS
   ReqA<X> clone() const { return {x}; }
 
-  template <typename U> operator ReqA<U>() const {
+  template <typename U>
+    requires crane_convertible<U, const X &>
+  operator ReqA<U>() const {
     return {[&]() -> U {
       if constexpr (crane_convertible<U, const X &>) {
         return crane_convert<U>(x);
@@ -212,7 +216,9 @@ template <typename X> struct ReqB {
   // ACCESSORS
   ReqB<X> clone() const { return {x}; }
 
-  template <typename U> operator ReqB<U>() const {
+  template <typename U>
+    requires crane_convertible<U, const X &>
+  operator ReqB<U>() const {
     return {[&]() -> U {
       if constexpr (crane_convertible<U, const X &>) {
         return crane_convert<U>(x);

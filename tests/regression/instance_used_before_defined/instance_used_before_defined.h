@@ -138,6 +138,7 @@ public:
   explicit EOU(Raise_ret _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<X, const U &>
   EOU(const EOU<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename EOU<U>::Raise_error>(_other.v())) {
@@ -194,7 +195,9 @@ template <typename I> struct Arith {
   I mzero;
 
   // ACCESSORS
-  template <typename U> operator Arith<U>() const {
+  template <typename U>
+    requires crane_convertible<U, const I &>
+  operator Arith<U>() const {
     return {crane_convert<crane::fn<EOU<U>(U, U)>>(madd), [&]() -> U {
       if constexpr (crane_convertible<U, const I &>) {
         return crane_convert<U>(mzero);

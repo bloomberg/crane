@@ -145,7 +145,9 @@ struct TfunctorOptionInstance {
     T unbox;
 
     // ACCESSORS
-    template <typename U> operator box<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const T &>
+    operator box<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const T &>) {
           return crane_convert<U>(unbox);

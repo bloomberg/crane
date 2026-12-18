@@ -38,6 +38,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -182,6 +183,7 @@ struct LoopifyMutualPartialApp {
     explicit e(Meta _v) : v_(std::move(_v)) {}
 
     template <typename U0>
+      requires crane_convertible<U, const U0 &>
     e(const e<U0> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename e<U0>::Leaf>(_other.v())) {
@@ -323,6 +325,7 @@ struct LoopifyMutualPartialApp {
     explicit md(MPair _v) : v_(std::move(_v)) {}
 
     template <typename U0>
+      requires crane_convertible<U, const U0 &>
     md(const md<U0> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename md<U0>::MNull>(_other.v())) {

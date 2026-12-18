@@ -155,6 +155,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -287,7 +288,9 @@ struct TfunctorAliasOfApplied {
     T blk;
 
     // ACCESSORS
-    template <typename U> operator cfg<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const T &>
+    operator cfg<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const T &>) {
           return crane_convert<U>(blk);
@@ -304,7 +307,10 @@ struct TfunctorAliasOfApplied {
     FnBody df_body;
 
     // ACCESSORS
-    template <typename U0, typename U1> operator definition<U0, U1>() const {
+    template <typename U0, typename U1>
+      requires crane_convertible<U0, const T &> &&
+               crane_convertible<U1, const FnBody &>
+    operator definition<U0, U1>() const {
       return {[&]() -> U0 {
                 if constexpr (crane_convertible<U0, const T &>) {
                   return crane_convert<U0>(df_ty);
@@ -328,7 +334,10 @@ struct TfunctorAliasOfApplied {
     List<definition<T, FnBody>> m_defs;
 
     // ACCESSORS
-    template <typename U0, typename U1> operator modul<U0, U1>() const {
+    template <typename U0, typename U1>
+      requires crane_convertible<U0, const T &> &&
+               crane_convertible<U1, const FnBody &>
+    operator modul<U0, U1>() const {
       return {crane_convert<List<definition<U0, U1>>>(m_defs)};
     }
   };

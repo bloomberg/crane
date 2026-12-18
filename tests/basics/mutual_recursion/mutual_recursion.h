@@ -43,6 +43,7 @@ struct MutualRecursion {
     explicit tree(Node _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<A, const U &>
     tree(const tree<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename tree<U>::Leaf>(_other.v())) {
@@ -143,6 +144,7 @@ struct MutualRecursion {
     explicit forest(Trees _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<A, const U &>
     forest(const forest<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename forest<U>::Empty>(_other.v())) {

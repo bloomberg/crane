@@ -85,6 +85,8 @@ template <typename S, typename m, typename t> struct stateT {
 
   // ACCESSORS
   template <typename U0, typename U1, typename U2>
+    requires crane_convertible<U0, const S &> &&
+             crane_convertible<U1, const m &>
   operator stateT<U0, U1, U2>() const {
     return {crane_convert<crane::fn<U1(U0)>>(runStateT)};
   }

@@ -186,6 +186,7 @@ struct TfunctorRecordOptionField {
     explicit exp(Neg _v) : v_(std::move(_v)) {}
 
     template <typename U>
+      requires crane_convertible<T, const U &>
     exp(const exp<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename exp<U>::Lit>(_other.v())) {
@@ -263,7 +264,9 @@ struct TfunctorRecordOptionField {
     std::optional<exp<T>> g_exp;
 
     // ACCESSORS
-    template <typename U> operator global<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const T &>
+    operator global<U>() const {
       return {[&]() -> U {
                 if constexpr (crane_convertible<U, const T &>) {
                   return crane_convert<U>(g_typ);

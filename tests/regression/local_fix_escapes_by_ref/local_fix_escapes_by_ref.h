@@ -51,6 +51,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -178,7 +179,9 @@ struct LocalFixEscapesByRef {
     // ACCESSORS
     res<A> clone() const { return {s, a}; }
 
-    template <typename U> operator res<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const A &>
+    operator res<U>() const {
       return {s, [&]() -> U {
         if constexpr (crane_convertible<U, const A &>) {
           return crane_convert<U>(a);
@@ -209,7 +212,9 @@ struct LocalFixEscapesByRef {
     crane::fn<res<A>(uint64_t)> runst;
 
     // ACCESSORS
-    template <typename U> operator st<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const A &>
+    operator st<U>() const {
       return {crane_convert<crane::fn<res<U>(uint64_t)>>(runst)};
     }
   };

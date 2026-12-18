@@ -39,6 +39,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -144,6 +145,7 @@ struct TypeConstructorParamInductive {
     explicit wrapped(Pair2 _v) : v_(std::move(_v)) {}
 
     template <typename U0, typename U1>
+      requires crane_convertible<F, const U0 &>
     wrapped(const wrapped<U0, U1> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename wrapped<U0, U1>::Wrap>(

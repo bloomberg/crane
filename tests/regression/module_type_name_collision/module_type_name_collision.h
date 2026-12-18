@@ -162,6 +162,7 @@ public:
   explicit Opt(Some _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<X, const U &>
   Opt(const Opt<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Opt<U>::None>(_other.v())) {

@@ -44,6 +44,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -119,7 +120,9 @@ struct RecordRank2FieldPolyCtor {
     // ACCESSORS
     box<A> clone() const { return {a0}; }
 
-    template <typename U> operator box<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const A &>
+    operator box<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const A &>) {
           return crane_convert<U>(a0);
@@ -158,7 +161,9 @@ struct RecordRank2FieldPolyCtor {
     // ACCESSORS
     two<A> clone() const { return {a0, a1}; }
 
-    template <typename U> operator two<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const A &>
+    operator two<U>() const {
       return {[&]() -> U {
                 if constexpr (crane_convertible<U, const A &>) {
                   return crane_convert<U>(a0);
@@ -201,7 +206,10 @@ struct RecordRank2FieldPolyCtor {
     crane::fn<G(F)> run_nt;
 
     // ACCESSORS
-    template <typename U0, typename U1> operator ntbox<U0, U1>() const {
+    template <typename U0, typename U1>
+      requires crane_convertible<U0, const F &> &&
+               crane_convertible<U1, const G &>
+    operator ntbox<U0, U1>() const {
       return {crane_convert<crane::fn<U1(U0)>>(run_nt)};
     }
   };

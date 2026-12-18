@@ -140,6 +140,8 @@ public:
   explicit Dvalue_base(DVALUE_Iptr _v) : v_(std::move(_v)) {}
 
   template <typename U0, typename U1>
+    requires crane_convertible<ptr, const U0 &> &&
+             crane_convertible<iptr, const U1 &>
   Dvalue_base(const Dvalue_base<U0, U1> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<
@@ -188,7 +190,9 @@ template <typename ptr, typename iptr, typename I> struct ToDvalueBase {
   crane::fn<Dvalue_base<ptr, iptr>(I)> tdb;
 
   // ACCESSORS
-  template <typename U> operator ToDvalueBase<ptr, iptr, U>() const {
+  template <typename U>
+    requires crane_convertible<U, const I &>
+  operator ToDvalueBase<ptr, iptr, U>() const {
     return {crane_convert<crane::fn<Dvalue_base<ptr, iptr>(U)>>(tdb)};
   }
 };

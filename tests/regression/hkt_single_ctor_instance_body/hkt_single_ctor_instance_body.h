@@ -103,7 +103,9 @@ struct HktSingleCtorInstanceBody {
     // ACCESSORS
     box<A> clone() const { return {a0}; }
 
-    template <typename U> operator box<U>() const {
+    template <typename U>
+      requires crane_convertible<U, const A &>
+    operator box<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const A &>) {
           return crane_convert<U>(a0);

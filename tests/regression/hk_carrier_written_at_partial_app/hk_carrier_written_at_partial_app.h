@@ -103,6 +103,7 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -223,6 +224,7 @@ public:
   explicit Exp0(Lit _v) : v_(std::move(_v)) {}
 
   template <typename U>
+    requires crane_convertible<T, const U &>
   Exp0(const Exp0<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Exp0<U>::Var>(_other.v())) {
@@ -276,7 +278,9 @@ template <typename T> struct Phi {
   // ACCESSORS
   Phi<T> clone() const { return {es}; }
 
-  template <typename U> operator Phi<U>() const {
+  template <typename U>
+    requires crane_convertible<U, const T &>
+  operator Phi<U>() const {
     return {crane_convert<List<Exp0<U>>>(es)};
   }
 
