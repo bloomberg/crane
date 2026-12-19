@@ -96,24 +96,6 @@ public:
 
   explicit Option(None _v) : v_(_v) {}
 
-  template <typename U>
-  Option(const Option<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Option<U>::Some>(_other.v())) {
-            const auto &[a] = std::get<typename Option<U>::Some>(_other.v());
-            return Some{[&]() -> A {
-              if constexpr (crane_convertible<A, const U &>) {
-                return crane_convert<A>(a);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            return None{};
-          }
-        }()) {}
-
   static Option<A> some(A a) { return Option<A>(Some{std::move(a)}); }
 
   static Option<A> none() { return Option<A>(None{}); }
@@ -134,25 +116,6 @@ template <typename A, typename B> struct Prod {
 
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
-
-  template <typename U0, typename U1> operator Prod<U0, U1>() const {
-    return {[&]() -> U0 {
-              if constexpr (crane_convertible<U0, const A &>) {
-                return crane_convert<U0>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> U1 {
-              if constexpr (crane_convertible<U1, const B &>) {
-                return crane_convert<U1>(a1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 
   // CREATORS
   static Prod<A, B> pair(A a0, B a1) { return {std::move(a0), std::move(a1)}; }
@@ -179,17 +142,6 @@ template <typename A> struct Sig {
   // ACCESSORS
   Sig<A> clone() const { return {x}; }
 
-  template <typename U> operator Sig<U>() const {
-    return {[&]() -> U {
-      if constexpr (crane_convertible<U, const A &>) {
-        return crane_convert<U>(x);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
-
   // CREATORS
   static Sig<A> exist(A x) { return {std::move(x)}; }
 };
@@ -200,17 +152,6 @@ template <typename A> struct Sig2 {
 
   // ACCESSORS
   Sig2<A> clone() const { return {x}; }
-
-  template <typename U> operator Sig2<U>() const {
-    return {[&]() -> U {
-      if constexpr (crane_convertible<U, const A &>) {
-        return crane_convert<U>(x);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
 
   // CREATORS
   static Sig2<A> exist2(A x) { return {std::move(x)}; }
@@ -319,24 +260,6 @@ public:
 
   explicit Sumor(Inright _v) : v_(_v) {}
 
-  template <typename U>
-  Sumor(const Sumor<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sumor<U>::Inleft>(_other.v())) {
-            const auto &[a0] = std::get<typename Sumor<U>::Inleft>(_other.v());
-            return Inleft{[&]() -> A {
-              if constexpr (crane_convertible<A, const U &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            return Inright{};
-          }
-        }()) {}
-
   static Sumor<A> inleft(A a0) { return Sumor<A>(Inleft{std::move(a0)}); }
 
   static Sumor<A> inright() { return Sumor<A>(Inright{}); }
@@ -360,17 +283,6 @@ struct RocqBug14174 {
 
       // ACCESSORS
       sig<A> clone() const { return {x}; }
-
-      template <typename U> operator sig<U>() const {
-        return {[&]() -> U {
-          if constexpr (crane_convertible<U, const A &>) {
-            return crane_convert<U>(x);
-          } else {
-            throw std::logic_error("unreachable: inactive constructor field at "
-                                   "this instantiation");
-          }
-        }()};
-      }
 
       // CREATORS
       static sig<A> exist(A x) { return {std::move(x)}; }
@@ -434,17 +346,6 @@ struct RocqBug14174 {
 
       // ACCESSORS
       sig2<A> clone() const { return {x}; }
-
-      template <typename U> operator sig2<U>() const {
-        return {[&]() -> U {
-          if constexpr (crane_convertible<U, const A &>) {
-            return crane_convert<U>(x);
-          } else {
-            throw std::logic_error("unreachable: inactive constructor field at "
-                                   "this instantiation");
-          }
-        }()};
-      }
 
       // CREATORS
       static sig2<A> exist2(A x) { return {std::move(x)}; }
@@ -842,25 +743,6 @@ struct RocqBug14174 {
       explicit sumor(Inleft _v) : v_(std::move(_v)) {}
 
       explicit sumor(Inright _v) : v_(_v) {}
-
-      template <typename U>
-      sumor(const sumor<U> &_other)
-          : v_([&]() -> variant_t {
-              if (std::holds_alternative<typename sumor<U>::Inleft>(_other.v())) {
-                const auto &[a0] =
-                    std::get<typename sumor<U>::Inleft>(_other.v());
-                return Inleft{[&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a0);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }()};
-              } else {
-                return Inright{};
-              }
-            }()) {}
 
       static sumor<A> inleft(A a0) { return sumor<A>(Inleft{std::move(a0)}); }
 

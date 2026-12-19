@@ -90,8 +90,6 @@ template <typename iptr> struct Dval {
   // ACCESSORS
   Dval<iptr> clone() const { return {i}; }
 
-  template <typename U> operator Dval<U>() const { return {i}; }
-
   // CREATORS
   static Dval<iptr> diptr(iptr i) { return {std::move(i)}; }
 };
@@ -102,8 +100,6 @@ template <typename iptr> struct TopE {
 
   // ACCESSORS
   TopE<iptr> clone() const { return {a0}; }
-
-  template <typename U> operator TopE<U>() const { return {a0}; }
 
   // CREATORS
   static TopE<iptr> fail(Dval<iptr> a0) { return {std::move(a0)}; }

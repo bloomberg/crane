@@ -38,7 +38,6 @@
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -164,36 +163,6 @@ public:
   explicit Dvalue_base(DVALUE_Pointer _v) : v_(std::move(_v)) {}
 
   explicit Dvalue_base(DVALUE_Iptr _v) : v_(std::move(_v)) {}
-
-  template <typename U0, typename U1>
-  Dvalue_base(const Dvalue_base<U0, U1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<
-                  typename Dvalue_base<U0, U1>::DVALUE_Pointer>(_other.v())) {
-            const auto &[a0] =
-                std::get<typename Dvalue_base<U0, U1>::DVALUE_Pointer>(
-                    _other.v());
-            return DVALUE_Pointer{[&]() -> ptr {
-              if constexpr (crane_convertible<ptr, const U0 &>) {
-                return crane_convert<ptr>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] =
-                std::get<typename Dvalue_base<U0, U1>::DVALUE_Iptr>(_other.v());
-            return DVALUE_Iptr{[&]() -> iptr {
-              if constexpr (crane_convertible<iptr, const U1 &>) {
-                return crane_convert<iptr>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
 
   static Dvalue_base<ptr, iptr> dvalue_pointer(ptr a0) {
     return Dvalue_base<ptr, iptr>(DVALUE_Pointer{std::move(a0)});

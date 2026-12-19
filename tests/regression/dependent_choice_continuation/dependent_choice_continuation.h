@@ -21,7 +21,6 @@
 /// functional cast.
 
 #include "crane_fn.h"
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -73,26 +72,6 @@ struct DependentChoiceContinuation {
     explicit MemS(MRet _v) : v_(std::move(_v)) {}
 
     explicit MemS(Mchoose _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    MemS(const MemS<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename MemS<U>::MRet>(_other.v())) {
-              const auto &[a] = std::get<typename MemS<U>::MRet>(_other.v());
-              return MRet{[&]() -> A {
-                if constexpr (crane_convertible<A, const U &>) {
-                  return crane_convert<A>(a);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[c, k] =
-                  std::get<typename MemS<U>::Mchoose>(_other.v());
-              return Mchoose{c, crane_convert<crane::fn<MemS<A>(memCType)>>(k)};
-            }
-          }()) {}
 
     static MemS<A> mret(A a) { return MemS<A>(MRet{std::move(a)}); }
 

@@ -12,7 +12,6 @@
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -97,24 +96,6 @@ public:
   explicit Option(Some _v) : v_(std::move(_v)) {}
 
   explicit Option(None _v) : v_(_v) {}
-
-  template <typename U>
-  Option(const Option<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Option<U>::Some>(_other.v())) {
-            const auto &[a] = std::get<typename Option<U>::Some>(_other.v());
-            return Some{[&]() -> A {
-              if constexpr (crane_convertible<A, const U &>) {
-                return crane_convert<A>(a);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            return None{};
-          }
-        }()) {}
 
   static Option<A> some(A a) { return Option<A>(Some{std::move(a)}); }
 

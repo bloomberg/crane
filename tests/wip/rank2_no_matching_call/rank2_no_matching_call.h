@@ -1442,17 +1442,6 @@ struct Rank2NoMatchingCall {
     // ACCESSORS
     box<A> clone() const { return {a0}; }
 
-    template <typename U> operator box<U>() const {
-      return {[&]() -> U {
-        if constexpr (crane_convertible<U, const A &>) {
-          return crane_convert<U>(a0);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-
     // CREATORS
     static box<A> box0(A a0) { return {std::move(a0)}; }
 
@@ -1482,25 +1471,6 @@ struct Rank2NoMatchingCall {
 
     // ACCESSORS
     two<A> clone() const { return {a0, a1}; }
-
-    template <typename U> operator two<U>() const {
-      return {[&]() -> U {
-                if constexpr (crane_convertible<U, const A &>) {
-                  return crane_convert<U>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> U {
-                if constexpr (crane_convertible<U, const A &>) {
-                  return crane_convert<U>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
 
     // CREATORS
     static two<A> two0(A a0, A a1) { return {std::move(a0), std::move(a1)}; }

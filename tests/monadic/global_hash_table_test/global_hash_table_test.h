@@ -19,7 +19,6 @@
 #include <optional>
 #include <ranges>
 #include <span>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -89,27 +88,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -275,23 +253,12 @@ template <typename K, typename A> struct state {
   std::shared_ptr<std::vector<bucket<K, A>>> buckets;
   uint64_t capacity;
   uint64_t count;
-
-  // ACCESSORS
-  template <typename U0, typename U1> operator state<U0, U1>() const {
-    return {std::shared_ptr<std::vector<bucket<U0, U1>>>(buckets), capacity,
-            count};
-  }
 };
 
 /// A table from `K` to `A`: a reference to its state, whose state is replaced
 /// when the table grows.
 template <typename K, typename A> struct t {
   std::shared_ptr<state<K, A>> cell;
-
-  // ACCESSORS
-  template <typename U0, typename U1> operator t<U0, U1>() const {
-    return {std::shared_ptr<state<U0, U1>>(cell)};
-  }
 };
 
 struct STHashTable {

@@ -7,7 +7,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -94,27 +93,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -225,30 +203,6 @@ public:
   explicit Exp(E_leaf _v) : v_(std::move(_v)) {}
 
   explicit Exp(E_node _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  Exp(const Exp<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Exp<U>::E_leaf>(_other.v())) {
-            const auto &[a0] = std::get<typename Exp<U>::E_leaf>(_other.v());
-            return E_leaf{[&]() -> t {
-              if constexpr (crane_convertible<t, const U &>) {
-                return crane_convert<t>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0, a1] =
-                std::get<typename Exp<U>::E_node>(_other.v());
-            return E_node{
-                a0 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a0))
-                   : nullptr,
-                a1 ? std::make_shared<Exp<t>>(crane_convert<Exp<t>>(*a1))
-                   : nullptr};
-          }
-        }()) {}
 
   static Exp<t> e_leaf(t a0) { return Exp<t>(E_leaf{std::move(a0)}); }
 
@@ -420,20 +374,6 @@ public:
   explicit Instr(I_op _v) : v_(std::move(_v)) {}
 
   explicit Instr(I_call _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  Instr(const Instr<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Instr<U>::I_op>(_other.v())) {
-            const auto &[a0] = std::get<typename Instr<U>::I_op>(_other.v());
-            return I_op{crane_convert<Exp<t>>(a0)};
-          } else {
-            const auto &[a0, a1] =
-                std::get<typename Instr<U>::I_call>(_other.v());
-            return I_call{crane_convert<texp<t>>(a0),
-                          crane_convert<List<std::pair<texp<t>, Nat>>>(a1)};
-          }
-        }()) {}
 
   static Instr<t> i_op(Exp<t> a0) { return Instr<t>(I_op{std::move(a0)}); }
 

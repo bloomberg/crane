@@ -15,7 +15,6 @@
 #include "lazy.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -112,49 +111,6 @@ public:
 
   explicit ItreeF(VisF _v) : v_(std::move(_v)) {}
 
-  template <typename U0, typename U1, typename U2>
-  ItreeF(const ItreeF<U0, U1, U2> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename ItreeF<U0, U1, U2>::RetF>(
-                  _other.v())) {
-            const auto &[r] =
-                std::get<typename ItreeF<U0, U1, U2>::RetF>(_other.v());
-            return RetF{[&]() -> R {
-              if constexpr (crane_convertible<R, const U1 &>) {
-                return crane_convert<R>(r);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else if (std::holds_alternative<typename ItreeF<U0, U1, U2>::TauF>(
-                         _other.v())) {
-            const auto &[t] =
-                std::get<typename ItreeF<U0, U1, U2>::TauF>(_other.v());
-            return TauF{[&]() -> itree {
-              if constexpr (crane_convertible<itree, const U2 &>) {
-                return crane_convert<itree>(t);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[x, e] =
-                std::get<typename ItreeF<U0, U1, U2>::VisF>(_other.v());
-            return VisF{
-                [&]() -> E {
-                  if constexpr (crane_convertible<E, const U0 &>) {
-                    return crane_convert<E>(x);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                crane_convert<crane::fn<itree(crane::obj)>>(e)};
-          }
-        }()) {}
-
   static ItreeF<E, R, itree> retf(R r) {
     return ItreeF<E, R, itree>(RetF{std::move(r)});
   }
@@ -197,15 +153,6 @@ public:
 
   explicit Itree(Go _v)
       : lazy_v_(crane::lazy<variant_t>(variant_t(std::move(_v)))) {}
-
-  template <typename U0, typename U1>
-  Itree(const Itree<U0, U1> &_other)
-      : lazy_v_(crane::lazy<variant_t>::converted_from(
-      _other.lazy_cell(), [=]() -> variant_t {
-        const auto &[_observe] =
-            std::get<typename Itree<U0, U1>::Go>(_other.v());
-        return Go{crane_convert<ItreeF<E, R, Itree<E, R>>>(_observe)};
-      })) {}
 
   explicit Itree(crane::fn<variant_t()> _thunk)
       : lazy_v_(crane::lazy<variant_t>(std::move(_thunk))) {}

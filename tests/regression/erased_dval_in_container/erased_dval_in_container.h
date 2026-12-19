@@ -5,7 +5,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #include "crane_fn.h"
@@ -126,21 +125,6 @@ public:
 List() {}
 explicit List(Nil _v) : v_(_v) {}
 explicit List(Cons _v) : v_(std::move(_v)) {}
-template <typename U>
-List(const List<U>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-return Nil{};
-} else {
-const auto& [a, l] = std::get<typename List<U>::Cons>(_other.v());
-return Cons{[&]() -> A {
-if constexpr (crane_convertible<A, const U&>) {
-return crane_convert<A>(a);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}(), l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l)) : nullptr};
-}
-}()) {}
 static List<A> nil() {
 return List<A>(Nil{});}
 static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -188,28 +172,6 @@ public:
 Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
-template <typename U0, typename U1>
-Dval(const Dval<U0, U1>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<U0, U1>::DPtr>(_other.v())) {
-const auto& [p] = std::get<typename Dval<U0, U1>::DPtr>(_other.v());
-return DPtr{[&]() -> ptr {
-if constexpr (crane_convertible<ptr, const U0&>) {
-return crane_convert<ptr>(p);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}()};
-} else {
-const auto& [i] = std::get<typename Dval<U0, U1>::DIptr>(_other.v());
-return DIptr{[&]() -> iptr {
-if constexpr (crane_convertible<iptr, const U1&>) {
-return crane_convert<iptr>(i);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}()};
-}
-}()) {}
 static Dval<ptr, iptr> dptr(ptr p) {
 return Dval<ptr, iptr>(DPtr{std::move(p)});}
 static Dval<ptr, iptr> diptr(iptr i) {

@@ -21,7 +21,6 @@
 #include <crane_itree.h>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -122,24 +121,6 @@ public:
 
   explicit Dvalue(DU _v) : v_(_v) {}
 
-  template <typename U>
-  Dvalue(const Dvalue<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dvalue<U>::DP>(_other.v())) {
-            const auto &[a0] = std::get<typename Dvalue<U>::DP>(_other.v());
-            return DP{[&]() -> ptr {
-              if constexpr (crane_convertible<ptr, const U &>) {
-                return crane_convert<ptr>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            return DU{};
-          }
-        }()) {}
-
   static Dvalue<ptr> dp(ptr a0) { return Dvalue<ptr>(DP{std::move(a0)}); }
 
   static Dvalue<ptr> du() { return Dvalue<ptr>(DU{}); }
@@ -161,8 +142,6 @@ template <typename ptr> struct FailE {
 
   // ACCESSORS
   FailE<ptr> clone() const { return {a0}; }
-
-  template <typename U> operator FailE<U>() const { return {a0}; }
 
   // CREATORS
   static FailE<ptr> fail(Dvalue<ptr> a0) { return {std::move(a0)}; }

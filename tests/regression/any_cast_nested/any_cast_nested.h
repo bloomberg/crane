@@ -3,7 +3,6 @@
 
 #include "crane_fn.h"
 #include <cstdint>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -16,25 +15,6 @@ template <typename A, typename P> struct SigT {
 
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
-
-  template <typename U0, typename U1> operator SigT<U0, U1>() const {
-    return {[&]() -> U0 {
-              if constexpr (crane_convertible<U0, const A &>) {
-                return crane_convert<U0>(x);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> U1 {
-              if constexpr (crane_convertible<U1, const P &>) {
-                return crane_convert<U1>(a1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 
   // CREATORS
   static SigT<A, P> existt(A x, P a1) { return {std::move(x), std::move(a1)}; }

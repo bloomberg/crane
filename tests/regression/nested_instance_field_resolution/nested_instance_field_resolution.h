@@ -175,37 +175,6 @@ Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
 explicit Dval(DAddr _v) : v_(std::move(_v)) {}
-template <typename U0, typename U1, typename U2>
-Dval(const Dval<U0, U1, U2>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<U0, U1, U2>::DPtr>(_other.v())) {
-const auto& [p] = std::get<typename Dval<U0, U1, U2>::DPtr>(_other.v());
-return DPtr{[&]() -> ptr {
-if constexpr (crane_convertible<ptr, const U0&>) {
-return crane_convert<ptr>(p);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}()};
-} else if (std::holds_alternative<typename Dval<U0, U1, U2>::DIptr>(_other.v())) {
-const auto& [i] = std::get<typename Dval<U0, U1, U2>::DIptr>(_other.v());
-return DIptr{[&]() -> iptr {
-if constexpr (crane_convertible<iptr, const U1&>) {
-return crane_convert<iptr>(i);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}()};
-} else {
-const auto& [a] = std::get<typename Dval<U0, U1, U2>::DAddr>(_other.v());
-return DAddr{[&]() -> ADDR {
-if constexpr (crane_convertible<ADDR, const U2&>) {
-return crane_convert<ADDR>(a);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}()};
-}
-}()) {}
 static Dval<ptr, iptr, ADDR> dptr(ptr p) {
 return Dval<ptr, iptr, ADDR>(DPtr{std::move(p)});}
 static Dval<ptr, iptr, ADDR> diptr(iptr i) {

@@ -192,18 +192,6 @@ static_assert(Monad<EOU_monad>);
 template <typename I> struct Arith {
   crane::fn<EOU<I>(I, I)> madd;
   I mzero;
-
-  // ACCESSORS
-  template <typename U> operator Arith<U>() const {
-    return {crane_convert<crane::fn<EOU<U>(U, U)>>(madd), [&]() -> U {
-      if constexpr (crane_convertible<U, const I &>) {
-        return crane_convert<U>(mzero);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
 };
 
 struct Ops {

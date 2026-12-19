@@ -22,7 +22,6 @@
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -149,27 +148,6 @@ struct MonadAliasOfApplied {
 
     explicit EOU(Raise_ret _v) : v_(std::move(_v)) {}
 
-    template <typename U>
-    EOU(const EOU<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename EOU<U>::Raise_error>(_other.v())) {
-              const auto &[n] =
-                  std::get<typename EOU<U>::Raise_error>(_other.v());
-              return Raise_error{n};
-            } else {
-              const auto &[x] =
-                  std::get<typename EOU<U>::Raise_ret>(_other.v());
-              return Raise_ret{[&]() -> X {
-                if constexpr (crane_convertible<X, const U &>) {
-                  return crane_convert<X>(x);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
-
     static EOU<X> raise_error(Nat n) {
       return EOU<X>(Raise_error{std::move(n)});
     }
@@ -225,26 +203,6 @@ struct MonadAliasOfApplied {
     explicit MaybePoison(Pois _v) : v_(_v) {}
 
     explicit MaybePoison(NoPois _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    MaybePoison(const MaybePoison<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename MaybePoison<U>::Pois>(
-                    _other.v())) {
-              return Pois{};
-            } else {
-              const auto &[a] =
-                  std::get<typename MaybePoison<U>::NoPois>(_other.v());
-              return NoPois{[&]() -> A {
-                if constexpr (crane_convertible<A, const U &>) {
-                  return crane_convert<A>(a);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
 
     static MaybePoison<A> pois() { return MaybePoison<A>(Pois{}); }
 

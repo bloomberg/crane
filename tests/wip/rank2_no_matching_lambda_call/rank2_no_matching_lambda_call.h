@@ -677,31 +677,6 @@ struct Rank2NoMatchingLambdaCall {
 
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
 
-    template <typename U>
-    ptree(const ptree<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename ptree<U>::PLeaf>(_other.v())) {
-              return PLeaf{};
-            } else {
-              const auto &[a0, a1, a2] =
-                  std::get<typename ptree<U>::PNode>(_other.v());
-              return PNode{
-                  a0 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a0))
-                     : nullptr,
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const U &>) {
-                      return crane_convert<A>(a1);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  a2 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a2))
-                     : nullptr};
-            }
-          }()) {}
-
     static ptree<A> pleaf() { return ptree<A>(PLeaf{}); }
 
     static ptree<A> pnode(crane::shared_child_slot<ptree<A>> a0, A a1,
@@ -1442,17 +1417,6 @@ struct Rank2NoMatchingLambdaCall {
     // ACCESSORS
     box<A> clone() const { return {a0}; }
 
-    template <typename U> operator box<U>() const {
-      return {[&]() -> U {
-        if constexpr (crane_convertible<U, const A &>) {
-          return crane_convert<U>(a0);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-
     // CREATORS
     static box<A> box0(A a0) { return {std::move(a0)}; }
 
@@ -1482,25 +1446,6 @@ struct Rank2NoMatchingLambdaCall {
 
     // ACCESSORS
     two<A> clone() const { return {a0, a1}; }
-
-    template <typename U> operator two<U>() const {
-      return {[&]() -> U {
-                if constexpr (crane_convertible<U, const A &>) {
-                  return crane_convert<U>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> U {
-                if constexpr (crane_convertible<U, const A &>) {
-                  return crane_convert<U>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
 
     // CREATORS
     static two<A> two0(A a0, A a1) { return {std::move(a0), std::move(a1)}; }
@@ -1563,11 +1508,6 @@ struct Rank2NoMatchingLambdaCall {
 
   template <typename F, typename G> struct ntbox {
     crane::fn<G(F)> run_nt;
-
-    // ACCESSORS
-    template <typename U0, typename U1> operator ntbox<U0, U1>() const {
-      return {crane_convert<crane::fn<U1(U0)>>(run_nt)};
-    }
   };
 
   template <typename F, typename G, typename X>

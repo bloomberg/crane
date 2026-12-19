@@ -127,8 +127,6 @@ template <typename addr> struct Box {
   // ACCESSORS
   Box<addr> clone() const { return {a0}; }
 
-  template <typename U> operator Box<U>() const { return {a0}; }
-
   // CREATORS
   static Box<addr> box0(addr a0) { return {std::move(a0)}; }
 };

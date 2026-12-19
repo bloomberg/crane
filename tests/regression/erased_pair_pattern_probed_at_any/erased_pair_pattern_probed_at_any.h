@@ -52,7 +52,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -159,27 +158,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -272,18 +250,6 @@ struct ident {
 
 template <typename T> struct box {
   T b_payload;
-
-  // ACCESSORS
-  template <typename U> operator box<U>() const {
-    return {[&]() -> U {
-      if constexpr (crane_convertible<U, const T &>) {
-        return crane_convert<U>(b_payload);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
 };
 
 struct TFunctor_box {
@@ -300,18 +266,6 @@ static_assert(TFunctor<TFunctor_box>);
 template <typename T, typename Body> struct pairs {
   List<std::pair<ident, T>> p_defs;
   Body p_body;
-
-  // ACCESSORS
-  template <typename U0, typename U1> operator pairs<U0, U1>() const {
-    return {crane_convert<List<std::pair<ident, U0>>>(p_defs), [&]() -> U1 {
-      if constexpr (crane_convertible<U1, const Body &>) {
-        return crane_convert<U1>(p_body);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
 };
 
 template <TFunctor TFunctorI> struct TFunctor_pairs {

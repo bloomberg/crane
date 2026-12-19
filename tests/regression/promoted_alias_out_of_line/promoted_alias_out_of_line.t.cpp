@@ -16,6 +16,6 @@ static unsigned to_uint(const Nat &n) {
 int main() {
   // Other.size (F.size 0) is 1; F.lst of the empty list is 0.
   assert(to_uint(PromotedAliasOutOfLine::use) == 1);
-  assert(to_uint(F::lst(0, List<Dval<iptr>>::nil())) == 0);
+  assert(to_uint(F::lst(0, List<Dval<natIPtr::iptr>>::nil())) == 0);
   return 0;
 }

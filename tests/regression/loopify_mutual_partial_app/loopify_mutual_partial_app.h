@@ -8,7 +8,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -36,27 +35,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -181,35 +159,6 @@ struct LoopifyMutualPartialApp {
 
     explicit e(Meta _v) : v_(std::move(_v)) {}
 
-    template <typename U0>
-    e(const e<U0> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename e<U0>::Leaf>(_other.v())) {
-              const auto &[n] = std::get<typename e<U0>::Leaf>(_other.v());
-              return Leaf{n};
-            } else if (std::holds_alternative<typename e<U0>::Tag>(_other.v())) {
-              const auto &[u] = std::get<typename e<U0>::Tag>(_other.v());
-              return Tag{[&]() -> U {
-                if constexpr (crane_convertible<U, const U0 &>) {
-                  return crane_convert<U>(u);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else if (std::holds_alternative<typename e<U0>::Add>(_other.v())) {
-              const auto &[a, b] = std::get<typename e<U0>::Add>(_other.v());
-              return Add{
-                  a ? std::make_shared<e<U>>(crane_convert<e<U>>(*a)) : nullptr,
-                  b ? std::make_shared<e<U>>(crane_convert<e<U>>(*b))
-                    : nullptr};
-            } else {
-              const auto &[m] = std::get<typename e<U0>::Meta>(_other.v());
-              return Meta{m ? std::make_shared<md<U>>(crane_convert<md<U>>(*m))
-                            : nullptr};
-            }
-          }()) {}
-
     static e<U> leaf(uint64_t n) { return e<U>(Leaf{n}); }
 
     static e<U> tag(U u) { return e<U>(Tag{std::move(u)}); }
@@ -321,42 +270,6 @@ struct LoopifyMutualPartialApp {
     explicit md(MNode _v) : v_(std::move(_v)) {}
 
     explicit md(MPair _v) : v_(std::move(_v)) {}
-
-    template <typename U0>
-    md(const md<U0> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename md<U0>::MNull>(_other.v())) {
-              return MNull{};
-            } else if (
-                    std::holds_alternative<typename md<U0>::MConst>(_other.v())) {
-              const auto &[u, x] =
-                  std::get<typename md<U0>::MConst>(_other.v());
-              return MConst{
-                  [&]() -> U {
-                    if constexpr (crane_convertible<U, const U0 &>) {
-                      return crane_convert<U>(u);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  x ? std::make_shared<e<U>>(crane_convert<e<U>>(*x))
-                    : nullptr};
-            } else if (
-                    std::holds_alternative<typename md<U0>::MNode>(_other.v())) {
-              const auto &[l] = std::get<typename md<U0>::MNode>(_other.v());
-              return MNode{l ? std::make_shared<List<md<U>>>(
-                                   crane_convert<List<md<U>>>(*l))
-                             : nullptr};
-            } else {
-              const auto &[a, b] = std::get<typename md<U0>::MPair>(_other.v());
-              return MPair{a ? std::make_shared<md<U>>(crane_convert<md<U>>(*a))
-                             : nullptr,
-                           b ? std::make_shared<md<U>>(crane_convert<md<U>>(*b))
-                             : nullptr};
-            }
-          }()) {}
 
     static md<U> mnull() { return md<U>(MNull{}); }
 

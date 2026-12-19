@@ -1,22 +1,19 @@
 #pragma once
 /// @file
-/// Crane bug: `List<A>` has an implicit converting constructor template
-/// \<typename U\> List(const List\<U\> \&) for every `U`. When `A` is not
-/// convertible from `U` it still compiles, and throws "unreachable: inactive
-/// constructor field at this instantiation" at runtime on the first cons cell.
-/// So a C++ caller that passes a `List<U>` where an extracted function takes
-/// `List<A>` compiles silently and fails only when run. Found in qedb: a
-/// function changed from `list sql_value` to `list host_input`; the C++ caller
-/// still built a `List<Sql_value>` and called it, which compiled and threw. The
-/// constructor is emitted only when the program erases a type; the `box` record
-/// below does that. Expected: `List<pb>` is not convertible to `List<pa>` (the
-/// constructor is constrained on the element conversion, or explicit), so the
-/// static_assert in the test holds and the bad call is a compile error.
+/// A generated inductive's converting constructor from another instantiation,
+/// `template <typename U> List(const List<U> &)`, and a record's conversion
+/// function to another instantiation, are emitted only for a type the unit may
+/// convert a value of: one written at the erased type (`List<crane::obj>`), one
+/// a conversion is written to, or one such a type's fields hold. This unit
+/// writes neither `list` nor `cell` at the erased type, though it erases one
+/// (the `box` record), so neither gets one, and `List<pb>` does not convert to
+/// `List<pa>`: a C++ caller passing the wrong list to `count` is a compile
+/// error, not a throw of "unreachable: inactive constructor field" on the first
+/// cons cell (found in qedb).
 
 #include "crane_fn.h"
 #include <atomic>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -46,27 +43,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -115,6 +91,12 @@ struct ListConvertUnrelatedElements {
   };
 
   static Bool_ count(const List<pa> &l);
+
+  template <typename A> struct cell {
+    A cv;
+  };
+
+  static pa cell_pa(const cell<pa> &c);
 
   struct box {
     crane::obj bv;

@@ -97,28 +97,6 @@ template <T D> struct P {
 
     explicit tagged(Untag _v) : v_(_v) {}
 
-    template <typename U>
-    tagged(const tagged<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename tagged<U>::Tag>(_other.v())) {
-              const auto &[a, v_1] =
-                  std::get<typename tagged<U>::Tag>(_other.v());
-              return Tag{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const U &>) {
-                      return crane_convert<A>(a);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  v_1};
-            } else {
-              return Untag{};
-            }
-          }()) {}
-
     static tagged<A> tag(A a, crane::obj v_1) {
       return tagged<A>(Tag{std::move(a), std::move(v_1)});
     }

@@ -28,7 +28,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -154,27 +153,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -285,52 +263,15 @@ struct TfunctorAliasOfApplied {
 
   template <typename T> struct cfg {
     T blk;
-
-    // ACCESSORS
-    template <typename U> operator cfg<U>() const {
-      return {[&]() -> U {
-        if constexpr (crane_convertible<U, const T &>) {
-          return crane_convert<U>(blk);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
   };
 
   template <typename T, typename FnBody> struct definition {
     T df_ty;
     FnBody df_body;
-
-    // ACCESSORS
-    template <typename U0, typename U1> operator definition<U0, U1>() const {
-      return {[&]() -> U0 {
-                if constexpr (crane_convertible<U0, const T &>) {
-                  return crane_convert<U0>(df_ty);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> U1 {
-                if constexpr (crane_convertible<U1, const FnBody &>) {
-                  return crane_convert<U1>(df_body);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
   };
 
   template <typename T, typename FnBody> struct modul {
     List<definition<T, FnBody>> m_defs;
-
-    // ACCESSORS
-    template <typename U0, typename U1> operator modul<U0, U1>() const {
-      return {crane_convert<List<definition<U0, U1>>>(m_defs)};
-    }
   };
 
   template <typename T> using mcfg = modul<T, cfg<T>>;

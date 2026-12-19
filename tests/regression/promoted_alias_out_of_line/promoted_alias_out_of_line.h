@@ -6,7 +6,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -134,27 +133,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -214,25 +192,6 @@ public:
   explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 
   explicit Dval(DNat _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  Dval(const Dval<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dval<U>::DPtr>(_other.v())) {
-            const auto &[a0] = std::get<typename Dval<U>::DPtr>(_other.v());
-            return DPtr{[&]() -> iptr {
-              if constexpr (crane_convertible<iptr, const U &>) {
-                return crane_convert<iptr>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] = std::get<typename Dval<U>::DNat>(_other.v());
-            return DNat{a0};
-          }
-        }()) {}
 
   static Dval<iptr> dptr(iptr a0) { return Dval<iptr>(DPtr{std::move(a0)}); }
 

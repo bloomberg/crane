@@ -15,7 +15,6 @@
 #include <concepts>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -41,26 +40,6 @@ concept FunctionalInduction = requires {
 template <typename A, typename B> struct sigma {
   A pr1;
   B pr2;
-
-  // ACCESSORS
-  template <typename U0, typename U1> operator sigma<U0, U1>() const {
-    return {[&]() -> U0 {
-              if constexpr (crane_convertible<U0, const A &>) {
-                return crane_convert<U0>(pr1);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> U1 {
-              if constexpr (crane_convertible<U1, const B &>) {
-                return crane_convert<U1>(pr2);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 };
 
 struct WfFixSigmaDomain {

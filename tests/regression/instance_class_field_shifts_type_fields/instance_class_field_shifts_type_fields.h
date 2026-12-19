@@ -22,10 +22,10 @@
 /// an instance of its own (`ops_unary_tostr`) ahead of the instance. Expected:
 /// `m = 1 + 10 + 3 = 14`, `m2 = 1 + 10 + 3 + 100`, `m3 = 1 + 3`.
 
-#include "crane_fn.h"
+#include "fn.h"
+#include "obj.h"
 #include <concepts>
 #include <cstdint>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -116,32 +116,6 @@ struct InstanceClassFieldShiftsTypeFields {
     explicit e(EU _v) : v_(std::move(_v)) {}
 
     explicit e(EB _v) : v_(std::move(_v)) {}
-
-    template <typename U0, typename U1>
-    e(const e<U0, U1> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename e<U0, U1>::EU>(_other.v())) {
-              const auto &[a0] = std::get<typename e<U0, U1>::EU>(_other.v());
-              return EU{[&]() -> unary {
-                if constexpr (crane_convertible<unary, const U0 &>) {
-                  return crane_convert<unary>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0] = std::get<typename e<U0, U1>::EB>(_other.v());
-              return EB{[&]() -> binary {
-                if constexpr (crane_convertible<binary, const U1 &>) {
-                  return crane_convert<binary>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
 
     static e<unary, binary> eu(unary a0) {
       return e<unary, binary>(EU{std::move(a0)});
@@ -253,32 +227,6 @@ struct InstanceClassFieldShiftsTypeFields {
 
     explicit e2(EB2 _v) : v_(std::move(_v)) {}
 
-    template <typename U0, typename U1>
-    e2(const e2<U0, U1> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename e2<U0, U1>::EU2>(_other.v())) {
-              const auto &[a0] = std::get<typename e2<U0, U1>::EU2>(_other.v());
-              return EU2{[&]() -> unary2 {
-                if constexpr (crane_convertible<unary2, const U0 &>) {
-                  return crane_convert<unary2>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0] = std::get<typename e2<U0, U1>::EB2>(_other.v());
-              return EB2{[&]() -> binary2 {
-                if constexpr (crane_convertible<binary2, const U1 &>) {
-                  return crane_convert<binary2>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
-
     static e2<unary2, binary2> eu2(unary2 a0) {
       return e2<unary2, binary2>(EU2{std::move(a0)});
     }
@@ -383,32 +331,6 @@ struct InstanceClassFieldShiftsTypeFields {
     explicit e3(EU3 _v) : v_(std::move(_v)) {}
 
     explicit e3(EB3 _v) : v_(std::move(_v)) {}
-
-    template <typename U0, typename U1>
-    e3(const e3<U0, U1> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename e3<U0, U1>::EU3>(_other.v())) {
-              const auto &[a0] = std::get<typename e3<U0, U1>::EU3>(_other.v());
-              return EU3{[&]() -> unary3 {
-                if constexpr (crane_convertible<unary3, const U0 &>) {
-                  return crane_convert<unary3>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0] = std::get<typename e3<U0, U1>::EB3>(_other.v());
-              return EB3{[&]() -> binary3 {
-                if constexpr (crane_convertible<binary3, const U1 &>) {
-                  return crane_convert<binary3>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
 
     static e3<unary3, binary3> eu3(unary3 a0) {
       return e3<unary3, binary3>(EU3{std::move(a0)});

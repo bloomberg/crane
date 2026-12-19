@@ -108,16 +108,16 @@ type t = {
   dropped : Id_set.t;
       (** The declarations {!without} took out: finished, and not
           written. *)
-  converts : bool;
-      (** Whether the structs keep their conversions between
-          instantiations ({!converted}). *)
-  lists : lists;
+  converts : refs;
+      (** The inductives whose structs keep their conversions between
+          instantiations ({!converting}). *)
+  lists : refs;
       (** The list-shaped inductives whose structs keep their list factory
           ({!listed}). *)
 }
 
-and lists =
-  | Every  (** another unit including this one's header may build a list *)
+and refs =
+  | Every  (** another unit including this one's header may convert or build a list *)
   | Only of Names.GlobRef.t list
 
 and entry_point = {
@@ -236,24 +236,27 @@ let generation ~entities ~helpers ~entry_point jobs =
 let same_source d d' = d == d' || compare d d' = 0
 
 (* [d] with its structs' conversions between instantiations of their
-   templates where [converts], and without them otherwise; and with the
+   templates for the inductives [converts] and no other; and with the
    list factory of the inductives [lists] and of no other. *)
 let rec settle ~converts ~lists (d : Cpp_ir.Resolved.Decl.t) : Cpp_ir.Resolved.Decl.t =
-  let rec members ~listed ms = List.filter_map (member ~listed) ms
-  and member ~listed ((f, v, s) as m : Cpp_ir.Resolved.phase Cpp_ir.Field.member) =
+  let rec members ~converted ~listed ms = List.filter_map (member ~converted ~listed) ms
+  and member ~converted ~listed ((f, v, s) as m : Cpp_ir.Resolved.phase Cpp_ir.Field.member) =
     match f with
     | Cpp_ir.Field.Constructor {from_instantiation = true; _} | Method {is_conversion = true; _} ->
-      if converts then Some m else None
+      if converted then Some m else None
     | Method {name; _} when Id.equal name Base.Common.list_factory -> if listed then Some m else None
-    | Nested_struct (r, x, ms) -> Some (Cpp_ir.Field.Nested_struct (r, x, members ~listed ms), v, s)
+    | Nested_struct (r, x, ms) -> Some (Cpp_ir.Field.Nested_struct (r, x, members ~converted ~listed ms), v, s)
     | _ -> Some m
   in
-  let listed r = match lists with Every -> true | Only rs -> List.exists (Base.Common.globref_equal r) rs in
+  let mem refs r = match refs with Every -> true | Only rs -> List.exists (Base.Common.globref_equal r) rs in
+  let members (st : _ Cpp_ir.Struct.t) =
+    members ~converted:(mem converts st.ref_) ~listed:(mem lists st.ref_) st.fields
+  in
   match d with
   | Cpp_ir.Decl.Template (ps, c, d) -> Template (ps, c, settle ~converts ~lists d)
   | Namespace (w, ds) -> Namespace (w, List.map (settle ~converts ~lists) ds)
-  | Struct st -> Struct {st with fields = members ~listed:(listed st.ref_) st.fields}
-  | Merged_struct_members st -> Merged_struct_members {st with fields = members ~listed:(listed st.ref_) st.fields}
+  | Struct st -> Struct {st with fields = members st}
+  | Merged_struct_members st -> Merged_struct_members {st with fields = members st}
   | d -> d
 
 (* The inductives the declarations [ds] build a list of by the list
@@ -264,7 +267,11 @@ let listed (ds : Cpp_ir.Resolved.Decl.t list) =
     ( match e with
     | List_literal (r, _, _, _) when not (List.exists (Base.Common.globref_equal r) !found) -> found := r :: !found
     | _ -> () );
-    Cpp_ir.Children.expr v e
+    match e with
+    (* The parameter types lowering knew a callee by are not written there:
+       a parameter that converts is written in the callee's declaration. *)
+    | Call (s, f, args) -> Cpp_ir.Children.expr v (Call ({s with params = Unknown}, f, args))
+    | e -> Cpp_ir.Children.expr v e
   and stmt s = Cpp_ir.Children.stmt v s
   and v : Cpp_ir.Resolved.phase Cpp_ir.Children.visitor = {expr; stmt; type_ = ignore} in
   List.iter (Cpp_ir.Children.decl v) ds;
@@ -279,7 +286,7 @@ let listed (ds : Cpp_ir.Resolved.Decl.t list) =
    A program that writes none of them gives every value the type it is
    used at, so it calls no conversion. *)
 let converted u (ds : Cpp_ir.Resolved.Decl.t list) =
-  let ds = List.map (settle ~converts:false ~lists:(Only [])) ds in
+  let ds = List.map (settle ~converts:(Only []) ~lists:(Only [])) ds in
   let erases d = List.mem (Base.Table.Runtime Cpp_ir.Crane_rt.obj_header) (Demands.of_decl u d) in
   let exception Found in
   let rec converts_to (t : Cpp_ir.Resolved.Type.t) =
@@ -298,6 +305,119 @@ let converted u (ds : Cpp_ir.Resolved.Decl.t list) =
   and v : Cpp_ir.Resolved.phase Cpp_ir.Children.visitor = {expr; stmt; type_ = ignore} in
   List.exists erases ds
   || match List.iter (Cpp_ir.Children.decl v) ds with () -> false | exception Found -> true
+
+(* The inductives whose structs the declarations [ds] may convert a value
+   of to another instantiation of: one written at a type argument that is,
+   or holds, the erased type, as a type or as a constructor's or list
+   factory's type arguments (a value of any instantiation is boxed into it
+   and recovered from it, so it converts both ways); one a conversion
+   ([crane_convert<T>], or a construction from one value) is written to; and
+   one a data field of such an inductive holds at type arguments, which its
+   conversion converts in turn.  A conversion written to a type variable
+   may be to any of them: then [Every].  Any other inductive's values are
+   used at the type they are built at, and it keeps no conversion. *)
+let converting_in (ds : Cpp_ir.Resolved.Decl.t list) =
+  let ds = List.map (settle ~converts:(Only []) ~lists:(Only [])) ds in
+  let found = ref [] in
+  let add g =
+    match g with
+    | GlobRef.IndRef _ when not (Base.Table.is_custom g || List.exists (Base.Common.globref_equal g) !found) ->
+      found := g :: !found
+    | _ -> ()
+  in
+  let exception Any_instantiation in
+  let erased =
+    Cpp_ir.Children.exists_type (function
+      | Cpp_ir.Type.Erased _ | Any | Rebind _ -> true
+      | External (name, _) -> String.equal name Cpp_ir.Crane_rt.constant_tc
+      | _ -> false )
+  in
+  (* The type aliases [ds] declare, which a type written at an alias hides
+     the inductives of. *)
+  let aliases = ref [] in
+  let rec alias (d : Cpp_ir.Resolved.Decl.t) =
+    match d with
+    | Template (_, _, d) -> alias d
+    | Namespace (_, ds) -> List.iter alias ds
+    | Type_alias {name; rhs = Some rhs; _} -> aliases := (name, rhs) :: !aliases
+    | _ -> ()
+  in
+  List.iter alias ds;
+  let alias_of g = List.find_map (fun (r, t) -> if Base.Common.globref_equal r g then Some t else None) !aliases in
+  (* [t] holds every inductive written in it at type arguments, through the
+     aliases it is written at. *)
+  let rec held (t : Cpp_ir.Resolved.Type.t) =
+    ( match t with
+    | Entity_application (g, _ :: _, _) -> (
+      add g;
+      match alias_of g with Some rhs -> held rhs | None -> () )
+    | _ -> () );
+    Cpp_ir.Children.type_children held t
+  in
+  let rec type_ (t : Cpp_ir.Resolved.Type.t) =
+    ( match t with
+    | Entity_application (g, args, _) when List.exists erased args -> (
+      add g;
+      match alias_of g with Some rhs -> held rhs | None -> () )
+    | _ -> () );
+    Cpp_ir.Children.type_children type_ t
+  in
+  let rec target (t : Cpp_ir.Resolved.Type.t) =
+    match t with
+    | In_namespace (_, t) | Const t | Reference (_, t) -> target t
+    | Entity_application (g, _ :: _, _) -> add g
+    | Variable _ -> raise_notrace Any_instantiation
+    | _ -> ()
+  in
+  let rec expr (e : Cpp_ir.Resolved.Expr.t) =
+    ( match e with
+    | Cpp_ir.Expr.Convert (t, _) | Converting_construct (t, [_]) -> target t
+    (* An instantiation written as a constructor's or a list factory's type
+       arguments rather than as a type. *)
+    | Entity (GlobRef.ConstructRef (ind, _), ts, _) when List.exists erased ts -> add (GlobRef.IndRef ind)
+    | List_literal (r, _, Some t, _) when erased t -> add r
+    | _ -> () );
+    match e with
+    (* The parameter types lowering knew a callee by are not written there:
+       a parameter that converts is written in the callee's declaration. *)
+    | Call (s, f, args) -> Cpp_ir.Children.expr v (Call ({s with params = Unknown}, f, args))
+    | e -> Cpp_ir.Children.expr v e
+  and stmt s = Cpp_ir.Children.stmt v s
+  and v : Cpp_ir.Resolved.phase Cpp_ir.Children.visitor = {expr; stmt; type_} in
+  (* The types each struct's data fields are written at. *)
+  let fields = ref [] in
+  let rec member r ((f, _, _) : Cpp_ir.Resolved.phase Cpp_ir.Field.member) =
+    match f with
+    | Data (_, t) | Entity_data (_, t) -> fields := (r, t) :: !fields
+    | Nested_struct (_, _, ms) -> List.iter (member r) ms
+    | Deferred_struct d -> List.iter (fun (_, t) -> fields := (r, t) :: !fields) d.fields
+    | _ -> ()
+  in
+  let rec structs (d : Cpp_ir.Resolved.Decl.t) =
+    match d with
+    | Template (_, _, d) -> structs d
+    | Namespace (_, ds) -> List.iter structs ds
+    | Struct st | Merged_struct_members st -> List.iter (member st.ref_) st.fields
+    | _ -> ()
+  in
+  List.iter structs ds;
+  match List.iter (Cpp_ir.Children.decl v) ds with
+  | exception Any_instantiation -> Every
+  | () ->
+    let rec close done_ =
+      match List.filter (fun g -> not (List.exists (Base.Common.globref_equal g) done_)) !found with
+      | [] -> Only !found
+      | todo ->
+        List.iter
+          (fun g -> List.iter (fun (r, t) -> if Base.Common.globref_equal r g then held t) !fields)
+          todo;
+        close (todo @ done_)
+    in
+    close []
+
+(* {!converting_in}, and no inductive in a program {!converted} finds
+   nothing in. *)
+let converting u ds = if converted u ds then converting_in ds else Only []
 
 let finish ~check_control u generation =
   let finished = ref [] in
@@ -324,7 +444,7 @@ let finish ~check_control u generation =
     generation.jobs;
   (* Another unit including this one's header may convert where this one
      does not. *)
-  let converts = Base.Table.modular () || converted u (List.map snd !finished) in
+  let converts = if Base.Table.modular () then Every else converting u (List.map snd !finished) in
   let lists = if Base.Table.modular () then Every else Only (listed (List.map snd !finished)) in
   let declarations = List.rev_map (fun (id, f) -> {id; finished = settle ~converts ~lists f}) !finished in
   let newest_first f = List.fold_left (fun acc d -> List.rev_append (f d.finished) acc) [] declarations in
@@ -351,7 +471,7 @@ let without u drop t =
   (* What was dropped may have been all that converts, or all that builds
      a list literal. *)
   let finished = List.map (fun d -> d.finished) kept in
-  let converts = t.converts && (Base.Table.modular () || converted u finished) in
+  let converts = if Base.Table.modular () then Every else converting u finished in
   let lists = if Base.Table.modular () then Every else Only (listed finished) in
   let kept =
     if converts = t.converts && lists = t.lists then kept

@@ -5,3 +5,5 @@ Ann<Dt> run(const Ann<Nat> &a) {
       [](const Nat &n) { return Dt::di(n); },
       a);
 }
+
+some_ann wrap(const Ann<Dt> &a) { return some_ann{a}; }

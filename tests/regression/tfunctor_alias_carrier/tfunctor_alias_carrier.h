@@ -23,7 +23,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -166,26 +165,6 @@ struct TfunctorAliasCarrier {
 
     explicit exp(Neg _v) : v_(std::move(_v)) {}
 
-    template <typename U>
-    exp(const exp<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename exp<U>::Lit>(_other.v())) {
-              const auto &[t] = std::get<typename exp<U>::Lit>(_other.v());
-              return Lit{[&]() -> T {
-                if constexpr (crane_convertible<T, const U &>) {
-                  return crane_convert<T>(t);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[e] = std::get<typename exp<U>::Neg>(_other.v());
-              return Neg{e ? std::make_shared<exp<T>>(crane_convert<exp<T>>(*e))
-                           : nullptr};
-            }
-          }()) {}
-
     static exp<T> lit(T t) { return exp<T>(Lit{std::move(t)}); }
 
     static exp<T> neg(crane::shared_child_slot<exp<T>> e) {
@@ -244,11 +223,6 @@ struct TfunctorAliasCarrier {
   template <typename T> struct cmpxchg {
     texp<T> c_ptr;
     texp<T> c_new;
-
-    // ACCESSORS
-    template <typename U> operator cmpxchg<U>() const {
-      return {crane_convert<texp<U>>(c_ptr), crane_convert<texp<U>>(c_new)};
-    }
   };
 
   struct TFunctor_exp {

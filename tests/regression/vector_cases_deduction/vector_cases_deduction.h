@@ -97,28 +97,6 @@ public:
 
   explicit T(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  T(const T<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename T<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[h, n, a2] = std::get<typename T<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(h);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                n,
-                a2 ? std::make_shared<T<A>>(crane_convert<T<A>>(*a2))
-                   : nullptr};
-          }
-        }()) {}
-
   static T<A> nil() { return T<A>(Nil{}); }
 
   static T<A> cons(A h, Nat n, T<A> a2) {

@@ -11,7 +11,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -39,27 +38,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -178,17 +156,6 @@ struct PatternLambdaThroughInstance {
     // ACCESSORS
     exp<T> clone() const { return {a0}; }
 
-    template <typename U> operator exp<U>() const {
-      return {[&]() -> U {
-        if constexpr (crane_convertible<U, const T &>) {
-          return crane_convert<U>(a0);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-
     // CREATORS
     static exp<T> lit(T a0) { return {std::move(a0)}; }
 
@@ -223,18 +190,6 @@ struct PatternLambdaThroughInstance {
 
     // ACCESSORS
     phi<T> clone() const { return {a0, a1}; }
-
-    template <typename U> operator phi<U>() const {
-      return {[&]() -> U {
-                if constexpr (crane_convertible<U, const T &>) {
-                  return crane_convert<U>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              crane_convert<List<std::pair<uint64_t, exp<U>>>>(a1)};
-    }
 
     // CREATORS
     static phi<T> phi0(T a0, List<std::pair<uint64_t, exp<T>>> a1) {

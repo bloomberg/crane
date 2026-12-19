@@ -26,7 +26,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -152,27 +151,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -280,17 +258,6 @@ struct TfunctorListOfTriples {
     // ACCESSORS
     phi<T> clone() const { return {t}; }
 
-    template <typename U> operator phi<U>() const {
-      return {[&]() -> U {
-        if constexpr (crane_convertible<U, const T &>) {
-          return crane_convert<U>(t);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-
     // CREATORS
     static phi<T> phi0(T t) { return {std::move(t)}; }
 
@@ -313,17 +280,6 @@ struct TfunctorListOfTriples {
     // ACCESSORS
     metadata<T> clone() const { return {t}; }
 
-    template <typename U> operator metadata<U>() const {
-      return {[&]() -> U {
-        if constexpr (crane_convertible<U, const T &>) {
-          return crane_convert<U>(t);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-
     // CREATORS
     static metadata<T> md(T t) { return {std::move(t)}; }
 
@@ -341,12 +297,6 @@ struct TfunctorListOfTriples {
 
   template <typename T> struct block {
     List<std::pair<std::pair<Nat, phi<T>>, List<metadata<T>>>> blk_phis;
-
-    // ACCESSORS
-    template <typename U> operator block<U>() const {
-      return {crane_convert<
-          List<std::pair<std::pair<Nat, phi<U>>, List<metadata<U>>>>>(blk_phis)};
-    }
   };
 
   struct TFunctor_phi {

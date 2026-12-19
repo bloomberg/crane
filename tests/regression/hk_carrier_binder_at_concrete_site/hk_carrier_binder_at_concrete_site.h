@@ -37,7 +37,6 @@
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -137,18 +136,6 @@ typename TFunctorI::template T<V> tfmap(F &&f,
 
 template <typename T> struct box {
   T b_payload;
-
-  // ACCESSORS
-  template <typename U> operator box<U>() const {
-    return {[&]() -> U {
-      if constexpr (crane_convertible<U, const T &>) {
-        return crane_convert<U>(b_payload);
-      } else {
-        throw std::logic_error("unreachable: inactive constructor field at "
-                               "this instantiation");
-      }
-    }()};
-  }
 };
 
 struct TFunctor_box {
@@ -165,26 +152,6 @@ static_assert(TFunctor<TFunctor_box>);
 template <typename T, typename Body> struct holder {
   T h_head;
   Body h_body;
-
-  // ACCESSORS
-  template <typename U0, typename U1> operator holder<U0, U1>() const {
-    return {[&]() -> U0 {
-              if constexpr (crane_convertible<U0, const T &>) {
-                return crane_convert<U0>(h_head);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> U1 {
-              if constexpr (crane_convertible<U1, const Body &>) {
-                return crane_convert<U1>(h_body);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 };
 
 template <TFunctor TFunctorI> struct TFunctor_holder {

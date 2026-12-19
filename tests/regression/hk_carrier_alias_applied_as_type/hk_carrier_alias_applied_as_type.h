@@ -6,7 +6,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -101,27 +100,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -225,26 +203,6 @@ template <TFunctor TFunctorI> struct TFunctor_list_of {
 template <typename T, typename Body> struct two {
   T t_head;
   Body t_body;
-
-  // ACCESSORS
-  template <typename U0, typename U1> operator two<U0, U1>() const {
-    return {[&]() -> U0 {
-              if constexpr (crane_convertible<U0, const T &>) {
-                return crane_convert<U0>(t_head);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> U1 {
-              if constexpr (crane_convertible<U1, const Body &>) {
-                return crane_convert<U1>(t_body);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 };
 
 template <TFunctor TFunctorI> struct TFunctor_two {
@@ -260,11 +218,6 @@ template <TFunctor TFunctorI> struct TFunctor_two {
 
 template <typename T, typename Body> struct modul {
   List<two<T, Body>> m_items;
-
-  // ACCESSORS
-  template <typename U0, typename U1> operator modul<U0, U1>() const {
-    return {crane_convert<List<two<U0, U1>>>(m_items)};
-  }
 };
 
 template <TFunctor TFunctorI, TFunctor TFunctorI0> struct TFunctor_modul {

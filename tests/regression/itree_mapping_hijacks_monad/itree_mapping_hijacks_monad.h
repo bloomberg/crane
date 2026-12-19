@@ -26,7 +26,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -149,24 +148,6 @@ public:
   explicit Err(Ok _v) : v_(std::move(_v)) {}
 
   explicit Err(Bad _v) : v_(_v) {}
-
-  template <typename U>
-  Err(const Err<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Err<U>::Ok>(_other.v())) {
-            const auto &[x] = std::get<typename Err<U>::Ok>(_other.v());
-            return Ok{[&]() -> X {
-              if constexpr (crane_convertible<X, const U &>) {
-                return crane_convert<X>(x);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            return Bad{};
-          }
-        }()) {}
 
   static Err<X> ok(X x) { return Err<X>(Ok{std::move(x)}); }
 

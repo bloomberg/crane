@@ -94,11 +94,6 @@ public:
 struct RocqBug13581 {
   template <typename T0> struct mixin_of {
     crane::fn<T0(T0)> mixin_f;
-
-    // ACCESSORS
-    template <typename U> operator mixin_of<U>() const {
-      return {crane_convert<crane::fn<U(U)>>(mixin_f)};
-    }
   };
 
   static inline const mixin_of<Nat> d =
@@ -107,11 +102,6 @@ struct RocqBug13581 {
   template <typename T0> struct R {
     crane::fn<T0(T0)> g;
     Nat x;
-
-    // ACCESSORS
-    template <typename U> operator R<U>() const {
-      return {crane_convert<crane::fn<U(U)>>(g), x};
-    }
   };
 
   template <typename T0>
@@ -144,18 +134,6 @@ struct RocqBug13581 {
     explicit I(C _v) : v_(_v) {}
 
     explicit I(D _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    I(const I<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename I<U>::C>(_other.v())) {
-              return C{};
-            } else {
-              const auto &[a0] = std::get<typename I<U>::D>(_other.v());
-              return D{a0 ? std::make_shared<J<T>>(crane_convert<J<T>>(*a0))
-                          : nullptr};
-            }
-          }()) {}
 
     static I<T> c() { return I<T>(C{}); }
 
@@ -227,14 +205,6 @@ struct RocqBug13581 {
     J() {}
 
     explicit J(E _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    J(const J<U> &_other)
-        : v_([&]() -> variant_t {
-            const auto &[a0] = std::get<typename J<U>::E>(_other.v());
-            return E{a0 ? std::make_shared<I<T>>(crane_convert<I<T>>(*a0))
-                        : nullptr};
-          }()) {}
 
     static J<T> e(I<T> a0) {
       return J<T>(E{std::make_shared<I<T>>(std::move(a0))});

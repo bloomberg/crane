@@ -6,7 +6,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -94,27 +93,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -211,26 +189,6 @@ concept Graph = requires {
 template <typename A> struct DirectedEdge {
   A edge_from;
   A edge_to;
-
-  // ACCESSORS
-  template <typename U> operator DirectedEdge<U>() const {
-    return {[&]() -> U {
-              if constexpr (crane_convertible<U, const A &>) {
-                return crane_convert<U>(edge_from);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> U {
-              if constexpr (crane_convertible<U, const A &>) {
-                return crane_convert<U>(edge_to);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 };
 
 template <typename EqI, typename T1>
@@ -244,12 +202,6 @@ bool directed_originates(const T1 &a, const DirectedEdge<T1> &e) {
 template <typename A> struct Directed {
   List<A> directed_nodes;
   List<DirectedEdge<A>> directed_edges;
-
-  // ACCESSORS
-  template <typename U> operator Directed<U>() const {
-    return {crane_convert<List<U>>(directed_nodes),
-            crane_convert<List<DirectedEdge<U>>>(directed_edges)};
-  }
 };
 
 template <typename EqI, typename T1>
@@ -287,26 +239,6 @@ struct DirectedGraph {
 template <typename A> struct UndirectedEdge {
   A edge_first;
   A edge_second;
-
-  // ACCESSORS
-  template <typename U> operator UndirectedEdge<U>() const {
-    return {[&]() -> U {
-              if constexpr (crane_convertible<U, const A &>) {
-                return crane_convert<U>(edge_first);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }(),
-            [&]() -> U {
-              if constexpr (crane_convertible<U, const A &>) {
-                return crane_convert<U>(edge_second);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-  }
 };
 
 template <typename EqI, typename T1>
@@ -318,12 +250,6 @@ bool undirected_originates(const T1 &a, const UndirectedEdge<T1> &e) {
 template <typename A> struct Undirected {
   List<A> undirected_nodes;
   List<UndirectedEdge<A>> undirected_edges;
-
-  // ACCESSORS
-  template <typename U> operator Undirected<U>() const {
-    return {crane_convert<List<U>>(undirected_nodes),
-            crane_convert<List<UndirectedEdge<U>>>(undirected_edges)};
-  }
 };
 
 template <typename EqI, typename T1>

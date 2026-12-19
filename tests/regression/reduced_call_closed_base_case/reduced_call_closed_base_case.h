@@ -19,7 +19,6 @@
 #include <memory>
 #include <optional>
 #include <ranges>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -58,32 +57,6 @@ public:
 
   explicit Sum(Inr _v) : v_(std::move(_v)) {}
 
-  template <typename U0, typename U1>
-  Sum(const Sum<U0, U1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
-            const auto &[a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
-            return Inl{[&]() -> A {
-              if constexpr (crane_convertible<A, const U0 &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] = std::get<typename Sum<U0, U1>::Inr>(_other.v());
-            return Inr{[&]() -> B {
-              if constexpr (crane_convertible<B, const U1 &>) {
-                return crane_convert<B>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
-
   static Sum<A, B> inl(A a0) { return Sum<A, B>(Inl{std::move(a0)}); }
 
   static Sum<A, B> inr(B a0) { return Sum<A, B>(Inr{std::move(a0)}); }
@@ -118,27 +91,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -498,24 +450,6 @@ public:
   explicit Maybe(Nothing _v) : v_(_v) {}
 
   explicit Maybe(Just _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  Maybe(const Maybe<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Maybe<U>::Nothing>(_other.v())) {
-            return Nothing{};
-          } else {
-            const auto &[x] = std::get<typename Maybe<U>::Just>(_other.v());
-            return Just{[&]() -> A {
-              if constexpr (crane_convertible<A, const U &>) {
-                return crane_convert<A>(x);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
 
   static Maybe<A> nothing() { return Maybe<A>(Nothing{}); }
 

@@ -5,7 +5,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #include "crane_fn.h"
@@ -101,22 +100,6 @@ public:
 Dval() {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
 explicit Dval(DNat _v) : v_(std::move(_v)) {}
-template <typename U>
-Dval(const Dval<U>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<U>::DIptr>(_other.v())) {
-const auto& [i] = std::get<typename Dval<U>::DIptr>(_other.v());
-return DIptr{[&]() -> iptr {
-if constexpr (crane_convertible<iptr, const U&>) {
-return crane_convert<iptr>(i);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}()};
-} else {
-const auto& [n] = std::get<typename Dval<U>::DNat>(_other.v());
-return DNat{n};
-}
-}()) {}
 static Dval<iptr> diptr(iptr i) {
 return Dval<iptr>(DIptr{std::move(i)});}
 static Dval<iptr> dnat(Nat n) {

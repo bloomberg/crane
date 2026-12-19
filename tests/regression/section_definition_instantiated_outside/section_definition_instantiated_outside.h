@@ -4,7 +4,6 @@
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #include "crane_fn.h"
@@ -107,28 +106,6 @@ public:
 Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
-template <typename U0, typename U1>
-Dval(const Dval<U0, U1>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<U0, U1>::DPtr>(_other.v())) {
-const auto& [p] = std::get<typename Dval<U0, U1>::DPtr>(_other.v());
-return DPtr{[&]() -> ptr {
-if constexpr (crane_convertible<ptr, const U0&>) {
-return crane_convert<ptr>(p);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}()};
-} else {
-const auto& [i] = std::get<typename Dval<U0, U1>::DIptr>(_other.v());
-return DIptr{[&]() -> iptr {
-if constexpr (crane_convertible<iptr, const U1&>) {
-return crane_convert<iptr>(i);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}()};
-}
-}()) {}
 static Dval<ptr, iptr> dptr(ptr p) {
 return Dval<ptr, iptr>(DPtr{std::move(p)});}
 static Dval<ptr, iptr> diptr(iptr i) {

@@ -61,7 +61,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -213,27 +212,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -302,24 +280,6 @@ public:
   explicit EOU(Eou_err _v) : v_(_v) {}
 
   explicit EOU(Eou_ret _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  EOU(const EOU<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<U>::Eou_err>(_other.v())) {
-            return Eou_err{};
-          } else {
-            const auto &[a0] = std::get<typename EOU<U>::Eou_ret>(_other.v());
-            return Eou_ret{[&]() -> X {
-              if constexpr (crane_convertible<X, const U &>) {
-                return crane_convert<X>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
 
   static EOU<X> eou_err() { return EOU<X>(Eou_err{}); }
 

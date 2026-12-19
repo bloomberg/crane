@@ -10,7 +10,6 @@
 #include <initializer_list>
 #include <memory>
 #include <ranges>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -51,27 +50,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -185,24 +163,6 @@ struct LoopifyFrameLambdaType {
     explicit res(Err _v) : v_(_v) {}
 
     explicit res(Ok _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    res(const res<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename res<U>::Err>(_other.v())) {
-              return Err{};
-            } else {
-              const auto &[x] = std::get<typename res<U>::Ok>(_other.v());
-              return Ok{[&]() -> X {
-                if constexpr (crane_convertible<X, const U &>) {
-                  return crane_convert<X>(x);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            }
-          }()) {}
 
     static res<X> err() { return res<X>(Err{}); }
 

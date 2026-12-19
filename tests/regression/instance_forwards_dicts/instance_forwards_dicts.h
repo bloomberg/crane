@@ -10,7 +10,6 @@
 #include <concepts>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -161,36 +160,6 @@ struct InstanceForwardsDicts {
 
     explicit exp(EMeta _v) : v_(std::move(_v)) {}
 
-    template <typename U>
-    exp(const exp<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename exp<U>::Lit>(_other.v())) {
-              const auto &[a0, a1] = std::get<typename exp<U>::Lit>(_other.v());
-              return Lit{a0, [&]() -> T {
-                if constexpr (crane_convertible<T, const U &>) {
-                  return crane_convert<T>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else if (std::holds_alternative<typename exp<U>::Ops>(_other.v())) {
-              const auto &[a0, a1, a2] =
-                  std::get<typename exp<U>::Ops>(_other.v());
-              return Ops{a0, a1, a2};
-            } else if (std::holds_alternative<typename exp<U>::Neg>(_other.v())) {
-              const auto &[a0, a1] = std::get<typename exp<U>::Neg>(_other.v());
-              return Neg{
-                  a0, a1 ? std::make_shared<exp<T>>(crane_convert<exp<T>>(*a1))
-                         : nullptr};
-            } else {
-              const auto &[a0] = std::get<typename exp<U>::EMeta>(_other.v());
-              return EMeta{
-                  a0 ? std::make_shared<meta<T>>(crane_convert<meta<T>>(*a0))
-                     : nullptr};
-            }
-          }()) {}
-
     static exp<T> lit(Tag a0, T a1) { return exp<T>(Lit{a0, std::move(a1)}); }
 
     static exp<T> ops(Op a0, Cmp a1, Flag a2) {
@@ -278,19 +247,6 @@ struct InstanceForwardsDicts {
     explicit meta(MNull _v) : v_(_v) {}
 
     explicit meta(MExp _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    meta(const meta<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename meta<U>::MNull>(_other.v())) {
-              return MNull{};
-            } else {
-              const auto &[a0] = std::get<typename meta<U>::MExp>(_other.v());
-              return MExp{
-                  a0 ? std::make_shared<exp<T>>(crane_convert<exp<T>>(*a0))
-                     : nullptr};
-            }
-          }()) {}
 
     static meta<T> mnull() { return meta<T>(MNull{}); }
 

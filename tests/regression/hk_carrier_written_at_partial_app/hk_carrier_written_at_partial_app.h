@@ -6,7 +6,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -101,27 +100,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -222,25 +200,6 @@ public:
 
   explicit Exp0(Lit _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  Exp0(const Exp0<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Exp0<U>::Var>(_other.v())) {
-            const auto &[t] = std::get<typename Exp0<U>::Var>(_other.v());
-            return Var{[&]() -> T {
-              if constexpr (crane_convertible<T, const U &>) {
-                return crane_convert<T>(t);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[n] = std::get<typename Exp0<U>::Lit>(_other.v());
-            return Lit{n};
-          }
-        }()) {}
-
   static Exp0<T> var(T t) { return Exp0<T>(Var{std::move(t)}); }
 
   static Exp0<T> lit(Nat n) { return Exp0<T>(Lit{std::move(n)}); }
@@ -275,10 +234,6 @@ template <typename T> struct Phi {
 
   // ACCESSORS
   Phi<T> clone() const { return {es}; }
-
-  template <typename U> operator Phi<U>() const {
-    return {crane_convert<List<Exp0<U>>>(es)};
-  }
 
   // CREATORS
   static Phi<T> phi0(List<Exp0<T>> es) { return {std::move(es)}; }

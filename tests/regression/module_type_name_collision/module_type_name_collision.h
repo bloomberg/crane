@@ -29,7 +29,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -160,24 +159,6 @@ public:
   explicit Opt(None _v) : v_(_v) {}
 
   explicit Opt(Some _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  Opt(const Opt<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Opt<U>::None>(_other.v())) {
-            return None{};
-          } else {
-            const auto &[x] = std::get<typename Opt<U>::Some>(_other.v());
-            return Some{[&]() -> X {
-              if constexpr (crane_convertible<X, const U &>) {
-                return crane_convert<X>(x);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          }
-        }()) {}
 
   static Opt<X> none() { return Opt<X>(None{}); }
 

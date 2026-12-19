@@ -16,13 +16,12 @@
 #include <initializer_list>
 #include <memory>
 #include <ranges>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #define CRANE_NON_ATOMIC_RC 1
-#include "crane_fn.h"
 #include "crane_variant.h"
 #include "field.h"
+#include "obj.h"
 #include "rc.h"
 
 /// Polymorphic lists and some operations.
@@ -48,27 +47,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (crane::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = crane::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(crane::unbox(a));
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? crane::make_rc<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 

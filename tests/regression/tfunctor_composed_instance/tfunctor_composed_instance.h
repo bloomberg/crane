@@ -294,18 +294,6 @@ struct TfunctorComposedInstance {
 
   template <typename T> struct box {
     T unbox;
-
-    // ACCESSORS
-    template <typename U> operator box<U>() const {
-      return {[&]() -> U {
-        if constexpr (crane_convertible<U, const T &>) {
-          return crane_convert<U>(unbox);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
   };
 
   struct TFunctor_box {

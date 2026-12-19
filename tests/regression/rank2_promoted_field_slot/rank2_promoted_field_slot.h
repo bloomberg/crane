@@ -15,7 +15,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -97,47 +96,6 @@ struct Rank2PromotedFieldSlot {
     explicit memS(Mput _v) : v_(std::move(_v)) {}
 
     explicit memS(Mfail _v) : v_(_v) {}
-
-    template <typename U0, typename U1>
-    memS(const memS<U0, U1> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename memS<U0, U1>::Mret>(_other.v())) {
-              const auto &[a0] =
-                  std::get<typename memS<U0, U1>::Mret>(_other.v());
-              return Mret{[&]() -> X {
-                if constexpr (crane_convertible<X, const U1 &>) {
-                  return crane_convert<X>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else if (
-                std::holds_alternative<typename memS<U0, U1>::Mget>(_other.v())) {
-              const auto &[a0] =
-                  std::get<typename memS<U0, U1>::Mget>(_other.v());
-              return Mget{crane_convert<crane::fn<memS<S, X>(S)>>(a0)};
-            } else if (
-                std::holds_alternative<typename memS<U0, U1>::Mput>(_other.v())) {
-              const auto &[a0, a1] =
-                  std::get<typename memS<U0, U1>::Mput>(_other.v());
-              return Mput{
-                  [&]() -> S {
-                    if constexpr (crane_convertible<S, const U0 &>) {
-                      return crane_convert<S>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  a1 ? std::make_shared<memS<S, X>>(
-                           crane_convert<memS<S, X>>(*a1))
-                     : nullptr};
-            } else {
-              return Mfail{};
-            }
-          }()) {}
 
     static memS<S, X> mret(X a0) { return memS<S, X>(Mret{std::move(a0)}); }
 

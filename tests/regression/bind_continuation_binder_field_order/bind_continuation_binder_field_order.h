@@ -34,7 +34,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -163,27 +162,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -272,25 +250,6 @@ public:
 
   explicit EOU(Err _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  EOU(const EOU<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
-            const auto &[a0] = std::get<typename EOU<U>::Ok>(_other.v());
-            return Ok{[&]() -> A {
-              if constexpr (crane_convertible<A, const U &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] = std::get<typename EOU<U>::Err>(_other.v());
-            return Err{a0};
-          }
-        }()) {}
-
   static EOU<A> ok(A a0) { return EOU<A>(Ok{std::move(a0)}); }
 
   static EOU<A> err(Nat a0) { return EOU<A>(Err{std::move(a0)}); }
@@ -347,35 +306,6 @@ public:
   explicit Dv(DAddr _v) : v_(std::move(_v)) {}
 
   explicit Dv(DNum _v) : v_(std::move(_v)) {}
-
-  template <typename U0, typename U1>
-  Dv(const Dv<U0, U1> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dv<U0, U1>::DAddr>(_other.v())) {
-            const auto &[a0, a1] =
-                std::get<typename Dv<U0, U1>::DAddr>(_other.v());
-            return DAddr{
-                [&]() -> tag {
-                  if constexpr (crane_convertible<tag, const U0 &>) {
-                    return crane_convert<tag>(a0);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                [&]() -> addr {
-                  if constexpr (crane_convertible<addr, const U1 &>) {
-                    return crane_convert<addr>(a1);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }()};
-          } else {
-            const auto &[a0] = std::get<typename Dv<U0, U1>::DNum>(_other.v());
-            return DNum{a0};
-          }
-        }()) {}
 
   static Dv<tag, addr> daddr(tag a0, addr a1) {
     return Dv<tag, addr>(DAddr{std::move(a0), std::move(a1)});

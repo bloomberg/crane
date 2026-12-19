@@ -12,7 +12,6 @@
 #include <numeric>
 #include <optional>
 #include <ranges>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -40,27 +39,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -282,25 +260,6 @@ struct DeepPatterns {
     // ACCESSORS
     pair<A, B> clone() const { return {a0, a1}; }
 
-    template <typename U0, typename U1> operator pair<U0, U1>() const {
-      return {[&]() -> U0 {
-                if constexpr (crane_convertible<U0, const A &>) {
-                  return crane_convert<U0>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> U1 {
-                if constexpr (crane_convertible<U1, const B &>) {
-                  return crane_convert<U1>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
-
     // CREATORS
     static pair<A, B> pair0(A a0, B a1) {
       return {std::move(a0), std::move(a1)};
@@ -340,30 +299,6 @@ struct DeepPatterns {
     explicit mylist(Nil _v) : v_(_v) {}
 
     explicit mylist(Cons _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    mylist(const mylist<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename mylist<U>::Nil>(_other.v())) {
-              return Nil{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename mylist<U>::Cons>(_other.v());
-              return Cons{
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const U &>) {
-                      return crane_convert<A>(a0);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  a1 ? std::make_shared<mylist<A>>(
-                           crane_convert<mylist<A>>(*a1))
-                     : nullptr};
-            }
-          }()) {}
 
     static mylist<A> nil() { return mylist<A>(Nil{}); }
 

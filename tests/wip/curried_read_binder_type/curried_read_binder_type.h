@@ -14,7 +14,6 @@
 #include <memory>
 #include <optional>
 #include <ranges>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -42,27 +41,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -702,31 +680,6 @@ struct CurriedReadBinderType {
     explicit ptree(PLeaf _v) : v_(_v) {}
 
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    ptree(const ptree<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename ptree<U>::PLeaf>(_other.v())) {
-              return PLeaf{};
-            } else {
-              const auto &[a0, a1, a2] =
-                  std::get<typename ptree<U>::PNode>(_other.v());
-              return PNode{
-                  a0 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a0))
-                     : nullptr,
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const U &>) {
-                      return crane_convert<A>(a1);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  a2 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a2))
-                     : nullptr};
-            }
-          }()) {}
 
     static ptree<A> pleaf() { return ptree<A>(PLeaf{}); }
 

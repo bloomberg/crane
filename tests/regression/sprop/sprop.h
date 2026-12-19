@@ -1,7 +1,7 @@
 #pragma once
 /// @file
 
-#include "crane_fn.h"
+#include "obj.h"
 #include <cstdint>
 #include <stdexcept>
 
@@ -17,18 +17,6 @@ struct SPropTest {
 
   template <typename A> struct Box {
     A box_value;
-
-    // ACCESSORS
-    template <typename U> operator Box<U>() const {
-      return {[&]() -> U {
-        if constexpr (crane_convertible<U, const A &>) {
-          return crane_convert<U>(box_value);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
   };
 
   static uint64_t guarded_pred(uint64_t n);

@@ -1,8 +1,8 @@
 (** A converting constructor rebuilds a [std::pair] field as one value.
 
-    Crane gives every parametric inductive a converting constructor from
-    another instantiation of itself, and it rebuilds each field of each
-    constructor.  For a field whose type is another Crane inductive that works,
+    Crane gives a parametric inductive the program may convert between
+    instantiations a converting constructor from another instantiation of
+    itself, and it rebuilds each field of each constructor.  For a field whose type is another Crane inductive that works,
     because the field type has a converting constructor of its own that
     recurses [crane_any_cast] element by element.  For a field whose type is a
     [std::pair] it does not: the emitted
@@ -21,11 +21,13 @@
     compiling and one not, so the test carries its own control.  The recursion
     has to stop treating a pair as one value and rebuild it componentwise.
 
-    Nothing in Rocq instantiates the constructor at [_U = std::any]: a [tfmap]
-    at two concrete types gets specialised instead.  Vellvm reaches it through
-    an erased higher-kinded chain; here the driver forces it directly, which
-    also settles the stronger claim that the constructor body is ill-formed on
-    its own terms however it is reached. *)
+    Nothing in Rocq calls the constructor at [_U = std::any]: a [tfmap] at
+    two concrete types gets specialised instead.  Vellvm reaches it through
+    an erased higher-kinded chain.  Here [some_ann] writes [ann] at the
+    erased type, so [ann] (and the [exp] its pair field holds) has the
+    constructor, and the driver forces it directly, which also settles the
+    stronger claim that the constructor body is ill-formed on its own terms
+    however it is reached. *)
 
 From Crane Require Import Mapping.Std.
 From Stdlib Require Import List.
@@ -61,4 +63,9 @@ Arguments ANN_metadata {T}. Arguments ANN_prefix {T}.
 
 Definition run (a : ann nat) : ann dt := tfmap (fun n => DI n) a.
 
-Crane Extraction "pair_field_conv_ctor" run.
+(** An [ann] at an element type this record erases, [Ann<crane::obj>], so
+    [ann] converts between instantiations and has the constructor. *)
+Record some_ann : Type := { sa_t : Set; sa_v : ann sa_t }.
+Definition wrap (a : ann dt) : some_ann := {| sa_t := dt; sa_v := a |}.
+
+Crane Extraction "pair_field_conv_ctor" run wrap.

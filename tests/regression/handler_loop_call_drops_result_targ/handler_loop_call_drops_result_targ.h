@@ -195,24 +195,6 @@ struct Denot {
 
     explicit dvalue(DU _v) : v_(_v) {}
 
-    template <typename U>
-    dvalue(const dvalue<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename dvalue<U>::DP>(_other.v())) {
-              const auto &[a0] = std::get<typename dvalue<U>::DP>(_other.v());
-              return DP{[&]() -> ptr {
-                if constexpr (crane_convertible<ptr, const U &>) {
-                  return crane_convert<ptr>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              return DU{};
-            }
-          }()) {}
-
     static dvalue<ptr> dp(ptr a0) { return dvalue<ptr>(DP{std::move(a0)}); }
 
     static dvalue<ptr> du() { return dvalue<ptr>(DU{}); }
@@ -232,8 +214,6 @@ struct Denot {
 
     // ACCESSORS
     FailE<ptr> clone() const { return {a0}; }
-
-    template <typename U> operator FailE<U>() const { return {a0}; }
 
     // CREATORS
     static FailE<ptr> fail(dvalue<ptr> a0) { return {std::move(a0)}; }

@@ -6,7 +6,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -145,27 +144,6 @@ public:
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
-
   static List<A> nil() { return List<A>(Nil{}); }
 
   static List<A> cons(A a, crane::shared_child_slot<List<A>> l) {
@@ -225,27 +203,6 @@ public:
   explicit Tree(Leaf _v) : v_(std::move(_v)) {}
 
   explicit Tree(Node _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  Tree(const Tree<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Tree<U>::Leaf>(_other.v())) {
-            const auto &[b] = std::get<typename Tree<U>::Leaf>(_other.v());
-            return Leaf{[&]() -> base {
-              if constexpr (crane_convertible<base, const U &>) {
-                return crane_convert<base>(b);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[kids] = std::get<typename Tree<U>::Node>(_other.v());
-            return Node{kids ? std::make_shared<List<Tree<base>>>(
-                                   crane_convert<List<Tree<base>>>(*kids))
-                             : nullptr};
-          }
-        }()) {}
 
   static Tree<base> leaf(base b) { return Tree<base>(Leaf{std::move(b)}); }
 

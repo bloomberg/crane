@@ -7,3 +7,9 @@ Bool_ ListConvertUnrelatedElements::count(
   }
   return Bool_::TRUE_;
 }
+
+ListConvertUnrelatedElements::pa
+ListConvertUnrelatedElements::cell_pa(const ListConvertUnrelatedElements::cell<
+    ListConvertUnrelatedElements::pa> &c) {
+  return c.cv;
+}

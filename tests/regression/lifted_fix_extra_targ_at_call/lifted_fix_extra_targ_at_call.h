@@ -26,7 +26,6 @@
 #include <concepts>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -169,27 +168,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -380,27 +358,6 @@ public:
   explicit Dvalue(DV0 _v) : v_(std::move(_v)) {}
 
   explicit Dvalue(DVS _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  Dvalue(const Dvalue<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename Dvalue<U>::DV0>(_other.v())) {
-            const auto &[a0] = std::get<typename Dvalue<U>::DV0>(_other.v());
-            return DV0{[&]() -> ptr {
-              if constexpr (crane_convertible<ptr, const U &>) {
-                return crane_convert<ptr>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] = std::get<typename Dvalue<U>::DVS>(_other.v());
-            return DVS{a0 ? std::make_shared<List<Dvalue<ptr>>>(
-                                crane_convert<List<Dvalue<ptr>>>(*a0))
-                          : nullptr};
-          }
-        }()) {}
 
   static Dvalue<ptr> dv0(ptr a0) { return Dvalue<ptr>(DV0{std::move(a0)}); }
 

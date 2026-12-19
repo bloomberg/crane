@@ -28,8 +28,6 @@ template <typename T> struct E {
   // ACCESSORS
   E<T> clone() const { return {a0}; }
 
-  template <typename U> operator E<U>() const { return {a0}; }
-
   // CREATORS
   static E<T> e0(T a0) { return {std::move(a0)}; }
 };

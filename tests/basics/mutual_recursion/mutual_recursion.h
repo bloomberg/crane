@@ -7,7 +7,6 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -41,27 +40,6 @@ struct MutualRecursion {
     explicit tree(Leaf _v) : v_(std::move(_v)) {}
 
     explicit tree(Node _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    tree(const tree<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename tree<U>::Leaf>(_other.v())) {
-              const auto &[a0] = std::get<typename tree<U>::Leaf>(_other.v());
-              return Leaf{[&]() -> A {
-                if constexpr (crane_convertible<A, const U &>) {
-                  return crane_convert<A>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-            } else {
-              const auto &[a0] = std::get<typename tree<U>::Node>(_other.v());
-              return Node{a0 ? std::make_shared<forest<A>>(
-                                   crane_convert<forest<A>>(*a0))
-                             : nullptr};
-            }
-          }()) {}
 
     static tree<A> leaf(A a0) { return tree<A>(Leaf{std::move(a0)}); }
 
@@ -141,23 +119,6 @@ struct MutualRecursion {
     explicit forest(Empty _v) : v_(_v) {}
 
     explicit forest(Trees _v) : v_(std::move(_v)) {}
-
-    template <typename U>
-    forest(const forest<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename forest<U>::Empty>(_other.v())) {
-              return Empty{};
-            } else {
-              const auto &[a0, a1] =
-                  std::get<typename forest<U>::Trees>(_other.v());
-              return Trees{
-                  a0 ? std::make_shared<tree<A>>(crane_convert<tree<A>>(*a0))
-                     : nullptr,
-                  a1 ? std::make_shared<forest<A>>(
-                           crane_convert<forest<A>>(*a1))
-                     : nullptr};
-            }
-          }()) {}
 
     static forest<A> empty() { return forest<A>(Empty{}); }
 

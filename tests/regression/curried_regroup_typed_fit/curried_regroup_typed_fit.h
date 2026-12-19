@@ -677,31 +677,6 @@ struct CurriedRegroupTypedFit {
 
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
 
-    template <typename U>
-    ptree(const ptree<U> &_other)
-        : v_([&]() -> variant_t {
-            if (std::holds_alternative<typename ptree<U>::PLeaf>(_other.v())) {
-              return PLeaf{};
-            } else {
-              const auto &[a0, a1, a2] =
-                  std::get<typename ptree<U>::PNode>(_other.v());
-              return PNode{
-                  a0 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a0))
-                     : nullptr,
-                  [&]() -> A {
-                    if constexpr (crane_convertible<A, const U &>) {
-                      return crane_convert<A>(a1);
-                    } else {
-                      throw std::logic_error("unreachable: inactive "
-                                             "constructor field at this "
-                                             "instantiation");
-                    }
-                  }(),
-                  a2 ? std::make_shared<ptree<A>>(crane_convert<ptree<A>>(*a2))
-                     : nullptr};
-            }
-          }()) {}
-
     static ptree<A> pleaf() { return ptree<A>(PLeaf{}); }
 
     static ptree<A> pnode(crane::shared_child_slot<ptree<A>> a0, A a1,

@@ -174,10 +174,11 @@ val generation :
     declaration.  What {!Demands} reads is read off the finished
     declaration.  Each struct's conversions between instantiations of its
     template (a [from_instantiation] constructor, an [is_conversion]
-    method) are kept only where
-    the finished program writes something a value may be converted at: the
-    erased type, a conversion, a box, or a construction of a generated type
-    at type arguments from one value.  Under
+    method) are kept only for an inductive the finished program may
+    convert a value of: one written at a type argument holding the erased
+    type, one a conversion or a construction from one value is written to,
+    and one a data field of such an inductive holds at type arguments; for
+    every inductive where a conversion is written to a type variable.  Under
     [CRANE_CHECK_IR], two different declarations under one id are a
     violation. *)
 val finish : check_control:Pipeline.control_check -> Unit_plan.Context.t -> generation -> t

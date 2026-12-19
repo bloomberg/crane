@@ -5,7 +5,6 @@
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 
@@ -118,25 +117,6 @@ public:
   explicit EOU(Ok _v) : v_(std::move(_v)) {}
 
   explicit EOU(Err _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  EOU(const EOU<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
-            const auto &[a0] = std::get<typename EOU<U>::Ok>(_other.v());
-            return Ok{[&]() -> A {
-              if constexpr (crane_convertible<A, const U &>) {
-                return crane_convert<A>(a0);
-              } else {
-                throw std::logic_error("unreachable: inactive constructor "
-                                       "field at this instantiation");
-              }
-            }()};
-          } else {
-            const auto &[a0] = std::get<typename EOU<U>::Err>(_other.v());
-            return Err{a0};
-          }
-        }()) {}
 
   static EOU<A> ok(A a0) { return EOU<A>(Ok{std::move(a0)}); }
 

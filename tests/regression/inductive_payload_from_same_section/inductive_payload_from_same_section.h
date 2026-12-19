@@ -4,7 +4,6 @@
 #include <atomic>
 #include <concepts>
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <variant>
 #include "crane_fn.h"
@@ -108,22 +107,6 @@ public:
 EOU() {}
 explicit EOU(Ok _v) : v_(std::move(_v)) {}
 explicit EOU(Err _v) : v_(std::move(_v)) {}
-template <typename U>
-EOU(const EOU<U>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
-const auto& [a0] = std::get<typename EOU<U>::Ok>(_other.v());
-return Ok{[&]() -> A {
-if constexpr (crane_convertible<A, const U&>) {
-return crane_convert<A>(a0);
-} else {
-throw std::logic_error("unreachable: inactive constructor field at this instantiation");
-}
-}()};
-} else {
-const auto& [a0] = std::get<typename EOU<U>::Err>(_other.v());
-return Err{a0};
-}
-}()) {}
 static EOU<A> ok(A a0) {
 return EOU<A>(Ok{std::move(a0)});}
 static EOU<A> err(Nat a0) {
@@ -184,16 +167,6 @@ public:
 Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DNat _v) : v_(std::move(_v)) {}
-template <typename U>
-Dval(const Dval<U>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dval<U>::DPtr>(_other.v())) {
-const auto& [p] = std::get<typename Dval<U>::DPtr>(_other.v());
-return DPtr{std::pair<iptr, bool>(p)};
-} else {
-const auto& [n] = std::get<typename Dval<U>::DNat>(_other.v());
-return DNat{n};
-}
-}()) {}
 static Dval<iptr> dptr(std::pair<iptr, bool> p) {
 return Dval<iptr>(DPtr{std::move(p)});}
 static Dval<iptr> dnat(Nat n) {
@@ -221,15 +194,6 @@ public:
 Dnest() {}
 explicit Dnest(DBox _v) : v_(std::move(_v)) {}
 explicit Dnest(DUnit _v) : v_(_v) {}
-template <typename U>
-Dnest(const Dnest<U>& _other) : v_([&]() -> variant_t {
-if (std::holds_alternative<typename Dnest<U>::DBox>(_other.v())) {
-const auto& [d] = std::get<typename Dnest<U>::DBox>(_other.v());
-return DBox{crane_convert<Dval<iptr>>(d)};
-} else {
-return DUnit{};
-}
-}()) {}
 static Dnest<iptr> dbox(Dval<iptr> d) {
 return Dnest<iptr>(DBox{std::move(d)});}
 static Dnest<iptr> dunit() {
