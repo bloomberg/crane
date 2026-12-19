@@ -109,9 +109,7 @@ template <typename T> struct MemM {
   // ACCESSORS
   MemM<T> clone() const { return {a0}; }
 
-  template <typename U>
-    requires crane_convertible<U, const T &>
-  operator MemM<U>() const {
+  template <typename U> operator MemM<U>() const {
     return {[&]() -> U {
       if constexpr (crane_convertible<U, const T &>) {
         return crane_convert<U>(a0);

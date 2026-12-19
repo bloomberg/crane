@@ -43,7 +43,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -105,10 +104,7 @@ struct RecordRank2FieldAnyCast {
     crane::fn<G(F)> run_nt;
 
     // ACCESSORS
-    template <typename U0, typename U1>
-      requires crane_convertible<U0, const F &> &&
-               crane_convertible<U1, const G &>
-    operator ntbox<U0, U1>() const {
+    template <typename U0, typename U1> operator ntbox<U0, U1>() const {
       return {crane_convert<crane::fn<U1(U0)>>(run_nt)};
     }
   };

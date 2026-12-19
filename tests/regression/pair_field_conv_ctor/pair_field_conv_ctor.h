@@ -123,7 +123,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -275,7 +274,6 @@ public:
   explicit Exp0(EN _v) : v_(_v) {}
 
   template <typename U>
-    requires crane_convertible<T, const U &>
   Exp0(const Exp0<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Exp0<U>::EV>(_other.v())) {
@@ -347,7 +345,6 @@ public:
   explicit Ann(ANN_prefix _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<T, const U &>
   Ann(const Ann<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Ann<U>::ANN_metadata>(_other.v())) {

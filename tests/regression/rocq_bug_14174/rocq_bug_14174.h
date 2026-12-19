@@ -97,7 +97,6 @@ public:
   explicit Option(None _v) : v_(_v) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   Option(const Option<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Option<U>::Some>(_other.v())) {
@@ -136,10 +135,7 @@ template <typename A, typename B> struct Prod {
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
 
-  template <typename U0, typename U1>
-    requires crane_convertible<U0, const A &> &&
-             crane_convertible<U1, const B &>
-  operator Prod<U0, U1>() const {
+  template <typename U0, typename U1> operator Prod<U0, U1>() const {
     return {[&]() -> U0 {
               if constexpr (crane_convertible<U0, const A &>) {
                 return crane_convert<U0>(a0);
@@ -183,9 +179,7 @@ template <typename A> struct Sig {
   // ACCESSORS
   Sig<A> clone() const { return {x}; }
 
-  template <typename U>
-    requires crane_convertible<U, const A &>
-  operator Sig<U>() const {
+  template <typename U> operator Sig<U>() const {
     return {[&]() -> U {
       if constexpr (crane_convertible<U, const A &>) {
         return crane_convert<U>(x);
@@ -207,9 +201,7 @@ template <typename A> struct Sig2 {
   // ACCESSORS
   Sig2<A> clone() const { return {x}; }
 
-  template <typename U>
-    requires crane_convertible<U, const A &>
-  operator Sig2<U>() const {
+  template <typename U> operator Sig2<U>() const {
     return {[&]() -> U {
       if constexpr (crane_convertible<U, const A &>) {
         return crane_convert<U>(x);
@@ -234,10 +226,7 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename U0, typename U1>
-    requires crane_convertible<U0, const A &> &&
-             crane_convertible<U1, const P &>
-  operator SigT<U0, U1>() const {
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
     return {[&]() -> U0 {
               if constexpr (crane_convertible<U0, const A &>) {
                 return crane_convert<U0>(x);
@@ -270,9 +259,6 @@ template <typename A, typename P, typename Q> struct SigT2 {
   SigT2<A, P, Q> clone() const { return {x, a1, a2}; }
 
   template <typename U0, typename U1, typename U2>
-    requires crane_convertible<U0, const A &> &&
-             crane_convertible<U1, const P &> &&
-             crane_convertible<U2, const Q &>
   operator SigT2<U0, U1, U2>() const {
     return {[&]() -> U0 {
               if constexpr (crane_convertible<U0, const A &>) {
@@ -334,7 +320,6 @@ public:
   explicit Sumor(Inright _v) : v_(_v) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   Sumor(const Sumor<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Sumor<U>::Inleft>(_other.v())) {
@@ -376,9 +361,7 @@ struct RocqBug14174 {
       // ACCESSORS
       sig<A> clone() const { return {x}; }
 
-      template <typename U>
-        requires crane_convertible<U, const A &>
-      operator sig<U>() const {
+      template <typename U> operator sig<U>() const {
         return {[&]() -> U {
           if constexpr (crane_convertible<U, const A &>) {
             return crane_convert<U>(x);
@@ -452,9 +435,7 @@ struct RocqBug14174 {
       // ACCESSORS
       sig2<A> clone() const { return {x}; }
 
-      template <typename U>
-        requires crane_convertible<U, const A &>
-      operator sig2<U>() const {
+      template <typename U> operator sig2<U>() const {
         return {[&]() -> U {
           if constexpr (crane_convertible<U, const A &>) {
             return crane_convert<U>(x);
@@ -545,10 +526,7 @@ struct RocqBug14174 {
       // ACCESSORS
       sigT<A, P> clone() const { return {x, a1}; }
 
-      template <typename U0, typename U1>
-        requires crane_convertible<U0, const A &> &&
-                 crane_convertible<U1, const P &>
-      operator sigT<U0, U1>() const {
+      template <typename U0, typename U1> operator sigT<U0, U1>() const {
         return {[&]() -> U0 {
                   if constexpr (crane_convertible<U0, const A &>) {
                     return crane_convert<U0>(x);
@@ -646,9 +624,6 @@ struct RocqBug14174 {
       sigT2<A, P, Q> clone() const { return {x, a1, a2}; }
 
       template <typename U0, typename U1, typename U2>
-        requires crane_convertible<U0, const A &> &&
-                 crane_convertible<U1, const P &> &&
-                 crane_convertible<U2, const Q &>
       operator sigT2<U0, U1, U2>() const {
         return {[&]() -> U0 {
                   if constexpr (crane_convertible<U0, const A &>) {
@@ -869,7 +844,6 @@ struct RocqBug14174 {
       explicit sumor(Inright _v) : v_(_v) {}
 
       template <typename U>
-        requires crane_convertible<A, const U &>
       sumor(const sumor<U> &_other)
           : v_([&]() -> variant_t {
               if (std::holds_alternative<typename sumor<U>::Inleft>(_other.v())) {

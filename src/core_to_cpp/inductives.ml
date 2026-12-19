@@ -962,7 +962,6 @@ let generate_method cx name vars ((func_ref, _, ty, this_pos) as candidate) =
           binders = parameter_binders cx env params;
           modes;
           receiver_binder = Option.bind this_arg_id (local_binder cx env);
-          requires_ = [];
           control = Control_ir.Outcome.Generated },
       Public,
       Untagged )
@@ -1234,7 +1233,6 @@ let static_method ~name ~ret ~params ~body : Cpp_ir.Lowered.phase F.Method.t =
     binders = [];
     modes = [];
     receiver_binder = None;
-    requires_ = [];
     control = Control_ir.Outcome.Generated }
 
 (** [accessor ~no_pure name ret body] is the member [name] of the struct
@@ -1259,7 +1257,6 @@ let accessor ?(is_const = true) ?(is_inline = false) ?(section = F.Section.Acces
         binders = [];
         modes = [];
         receiver_binder = None;
-        requires_ = [];
         control = Control_ir.Outcome.Generated },
     Public,
     section )
@@ -1267,9 +1264,9 @@ let accessor ?(is_const = true) ?(is_inline = false) ?(section = F.Section.Acces
 (** [constructor ?tparams ?explicit params inits] is a constructor of the
     struct with an empty body, [explicit] unless said otherwise, in the
     creators' section. *)
-let constructor ?(tparams = []) ?(explicit = true) ?(from_instantiation = false) ?(requires_ = []) params inits :
+let constructor ?(tparams = []) ?(explicit = true) ?(from_instantiation = false) params inits :
     Cpp_ir.Lowered.phase F.member =
-  (Constructor {type_params = tparams; params; inits; body = []; explicit; noexcept = false; from_instantiation; requires_}, Public, Creators)
+  (Constructor {type_params = tparams; params; inits; body = []; explicit; noexcept = false; from_instantiation}, Public, Creators)
 
 (** [t] with each inductive it names wrapped in its namespace, those [skip] answers for and inline
     mappings excepted. *)
@@ -3359,35 +3356,6 @@ let gen_ind_header_v2 cx
                       convert_variant ~capture:Stored ]
                 else B.call (convert_variant ~capture:Runs_in_place) []
               in
-              (* The constructor exists only where every type argument a field
-                 mentions converts from its counterpart at [_U]: [List<pb>]
-                 must not reach a [List<pa>] slot, where the element
-                 conversion has no route and the body could only throw.  A
-                 test on the arguments and not on the fields, because a field
-                 of this very type (or of a type nesting it) would ask this
-                 constructor's own constraint again.  A template template
-                 argument converts through the types it is applied to. *)
-              let requires_ =
-                let mentioned =
-                  List.fold_left
-                    (fun acc (_, field_info, _) ->
-                      List.fold_left
-                        (fun acc (_, _, dst_fty) ->
-                          Id.Set.union acc (Cpp_ir.Types.variable_names dst_fty) )
-                        acc field_info )
-                    Id.Set.empty branches
-                in
-                List.concat
-                  (List.mapi
-                     (fun i (v, u) ->
-                       match List.nth_opt type_params i with
-                       | Some (Cpp_ir.Template.Parameter_kind.Template _, _) -> []
-                       | _ when not (Id.Set.mem v mentioned) -> []
-                       | _ ->
-                         [ Cpp_ir.Type.Type_test.Convertible
-                             (B.named_variable v, T.Reference (Lvalue, T.Const (B.named_variable u))) ] )
-                     (List.combine vars u_var_names) )
-              in
               (* Non-explicit: erased grammar actions produce a [List<std::any>]
                  that must implicitly recover to the concrete-element list at
                  return/assignment sites (e.g. [nt_semty] = [list (string *
@@ -3395,7 +3363,7 @@ let gen_ind_header_v2 cx
                  fail with "no viable conversion".  Element recovery is a guarded
                  per-element [any_cast], so allowing the implicit conversion is
                  safe for well-typed extracted code. *)
-              [constructor ~tparams ~explicit:false ~from_instantiation:true ~requires_ ctor_params [(vmn_id, init)]]
+              [constructor ~tparams ~explicit:false ~from_instantiation:true ctor_params [(vmn_id, init)]]
           in
           converting_ctor
       in

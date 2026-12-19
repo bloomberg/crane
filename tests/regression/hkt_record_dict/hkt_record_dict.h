@@ -77,9 +77,7 @@ struct HktRecordDict {
     crane::fn<F(crane::fn<crane::obj(crane::obj)>, F)> fmd;
 
     // ACCESSORS
-    template <typename U>
-      requires crane_convertible<U, const F &>
-    operator FnD<U>() const {
+    template <typename U> operator FnD<U>() const {
       return {crane_convert<crane::fn<U(crane::fn<crane::obj(crane::obj)>, U)>>(
           fmd)};
     }

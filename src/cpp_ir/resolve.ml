@@ -331,7 +331,6 @@ let method_ (m : l Method.t) : r Method.t =
     constexpr = constexpr m.constexpr;
     is_noexcept = m.is_noexcept;
     is_conversion = m.is_conversion;
-    requires_ = List.map (fun (Type_test.Convertible (a, b)) -> Type_test.Convertible (type_ a, type_ b)) m.requires_;
     binders = m.binders;
     modes = m.modes;
     receiver_binder = m.receiver_binder;
@@ -356,7 +355,6 @@ let rec field : l Field.t -> r Field.t = function
         body = stmts c.body;
         explicit = c.explicit;
         from_instantiation = c.from_instantiation;
-        requires_ = List.map (fun (Type_test.Convertible (a, b)) -> Type_test.Convertible (type_ a, type_ b)) c.requires_;
         noexcept = c.noexcept }
   | Destructor ss -> Destructor (stmts ss)
   | Nested_struct (ctor, x, ms) -> Nested_struct (ctor, x, list member ms)

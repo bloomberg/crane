@@ -96,7 +96,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -214,9 +213,7 @@ template <typename A> struct DirectedEdge {
   A edge_to;
 
   // ACCESSORS
-  template <typename U>
-    requires crane_convertible<U, const A &>
-  operator DirectedEdge<U>() const {
+  template <typename U> operator DirectedEdge<U>() const {
     return {[&]() -> U {
               if constexpr (crane_convertible<U, const A &>) {
                 return crane_convert<U>(edge_from);
@@ -249,9 +246,7 @@ template <typename A> struct Directed {
   List<DirectedEdge<A>> directed_edges;
 
   // ACCESSORS
-  template <typename U>
-    requires crane_convertible<U, const A &>
-  operator Directed<U>() const {
+  template <typename U> operator Directed<U>() const {
     return {crane_convert<List<U>>(directed_nodes),
             crane_convert<List<DirectedEdge<U>>>(directed_edges)};
   }
@@ -294,9 +289,7 @@ template <typename A> struct UndirectedEdge {
   A edge_second;
 
   // ACCESSORS
-  template <typename U>
-    requires crane_convertible<U, const A &>
-  operator UndirectedEdge<U>() const {
+  template <typename U> operator UndirectedEdge<U>() const {
     return {[&]() -> U {
               if constexpr (crane_convertible<U, const A &>) {
                 return crane_convert<U>(edge_first);
@@ -327,9 +320,7 @@ template <typename A> struct Undirected {
   List<UndirectedEdge<A>> undirected_edges;
 
   // ACCESSORS
-  template <typename U>
-    requires crane_convertible<U, const A &>
-  operator Undirected<U>() const {
+  template <typename U> operator Undirected<U>() const {
     return {crane_convert<List<U>>(undirected_nodes),
             crane_convert<List<UndirectedEdge<U>>>(undirected_edges)};
   }

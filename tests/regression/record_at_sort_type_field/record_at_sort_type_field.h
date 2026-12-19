@@ -21,9 +21,7 @@ struct RecordAtSortTypeField {
     A unwrap;
 
     // ACCESSORS
-    template <typename U>
-      requires crane_convertible<U, const A &>
-    operator wrap<U>() const {
+    template <typename U> operator wrap<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const A &>) {
           return crane_convert<U>(unwrap);
@@ -42,10 +40,7 @@ struct RecordAtSortTypeField {
     B psnd;
 
     // ACCESSORS
-    template <typename U0, typename U1>
-      requires crane_convertible<U0, const A &> &&
-               crane_convertible<U1, const B &>
-    operator pair<U0, U1>() const {
+    template <typename U0, typename U1> operator pair<U0, U1>() const {
       return {[&]() -> U0 {
                 if constexpr (crane_convertible<U0, const A &>) {
                   return crane_convert<U0>(pfst);
@@ -76,10 +71,7 @@ struct RecordAtSortTypeField {
     // ACCESSORS
     pr<A, B> clone() const { return {a0, a1}; }
 
-    template <typename U0, typename U1>
-      requires crane_convertible<U0, const A &> &&
-               crane_convertible<U1, const B &>
-    operator pr<U0, U1>() const {
+    template <typename U0, typename U1> operator pr<U0, U1>() const {
       return {[&]() -> U0 {
                 if constexpr (crane_convertible<U0, const A &>) {
                   return crane_convert<U0>(a0);

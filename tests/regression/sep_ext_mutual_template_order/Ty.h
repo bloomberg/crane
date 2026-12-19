@@ -36,7 +36,6 @@ public:
   explicit Tree(Node _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   Tree(const Tree<U> &_other)
       : v_([&]() -> variant_t {
           const auto &[a0, a1] = std::get<typename Tree<U>::Node>(_other.v());
@@ -91,7 +90,6 @@ public:
   explicit Forest(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   Forest(const Forest<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Forest<U>::Nil>(_other.v())) {

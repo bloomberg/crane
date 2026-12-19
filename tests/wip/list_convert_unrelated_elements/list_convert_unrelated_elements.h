@@ -1,14 +1,17 @@
 #pragma once
 /// @file
-/// A generated inductive's converting constructor from another instantiation,
-/// `template <typename U> List(const List<U> &)`, is constrained on its element
-/// conversion, `crane_convertible<A, const U &>`. So `List<pb>` does not
-/// convert to `List<pa>`: a C++ caller passing the wrong list to `count` is a
-/// compile error, not a throw of "unreachable: inactive constructor field" on
-/// the first cons cell (found in qedb). A record's conversion function to
-/// another instantiation (`cell`) is constrained the same way.
-/// `List<crane::obj>` still converts both ways. The converting constructor is
-/// emitted only when the program erases a type; the `box` record does that.
+/// Crane bug: `List<A>` has an implicit converting constructor template
+/// \<typename U\> List(const List\<U\> \&) for every `U`. When `A` is not
+/// convertible from `U` it still compiles, and throws "unreachable: inactive
+/// constructor field at this instantiation" at runtime on the first cons cell.
+/// So a C++ caller that passes a `List<U>` where an extracted function takes
+/// `List<A>` compiles silently and fails only when run. Found in qedb: a
+/// function changed from `list sql_value` to `list host_input`; the C++ caller
+/// still built a `List<Sql_value>` and called it, which compiled and threw. The
+/// constructor is emitted only when the program erases a type; the `box` record
+/// below does that. Expected: `List<pb>` is not convertible to `List<pa>` (the
+/// constructor is constrained on the element conversion, or explicit), so the
+/// static_assert in the test holds and the bad call is a compile error.
 
 #include "crane_fn.h"
 #include <atomic>
@@ -45,7 +48,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -113,26 +115,6 @@ struct ListConvertUnrelatedElements {
   };
 
   static Bool_ count(const List<pa> &l);
-
-  template <typename A> struct cell {
-    A cv;
-
-    // ACCESSORS
-    template <typename U>
-      requires crane_convertible<U, const A &>
-    operator cell<U>() const {
-      return {[&]() -> U {
-        if constexpr (crane_convertible<U, const A &>) {
-          return crane_convert<U>(cv);
-        } else {
-          throw std::logic_error("unreachable: inactive constructor field at "
-                                 "this instantiation");
-        }
-      }()};
-    }
-  };
-
-  static pa cell_pa(const cell<pa> &c);
 
   struct box {
     crane::obj bv;

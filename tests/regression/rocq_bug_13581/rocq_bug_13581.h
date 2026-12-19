@@ -96,9 +96,7 @@ struct RocqBug13581 {
     crane::fn<T0(T0)> mixin_f;
 
     // ACCESSORS
-    template <typename U>
-      requires crane_convertible<U, const T0 &>
-    operator mixin_of<U>() const {
+    template <typename U> operator mixin_of<U>() const {
       return {crane_convert<crane::fn<U(U)>>(mixin_f)};
     }
   };
@@ -111,9 +109,7 @@ struct RocqBug13581 {
     Nat x;
 
     // ACCESSORS
-    template <typename U>
-      requires crane_convertible<U, const T0 &>
-    operator R<U>() const {
+    template <typename U> operator R<U>() const {
       return {crane_convert<crane::fn<U(U)>>(g), x};
     }
   };
@@ -150,7 +146,6 @@ struct RocqBug13581 {
     explicit I(D _v) : v_(std::move(_v)) {}
 
     template <typename U>
-      requires crane_convertible<T, const U &>
     I(const I<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename I<U>::C>(_other.v())) {
@@ -234,7 +229,6 @@ struct RocqBug13581 {
     explicit J(E _v) : v_(std::move(_v)) {}
 
     template <typename U>
-      requires crane_convertible<T, const U &>
     J(const J<U> &_other)
         : v_([&]() -> variant_t {
             const auto &[a0] = std::get<typename J<U>::E>(_other.v());

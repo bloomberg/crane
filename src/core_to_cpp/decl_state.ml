@@ -767,27 +767,6 @@ let conversion_to_other_instantiation cx ~leading ~name ~templates ~vars ~fields
           (tt, u) )
         u_var_names
     in
-    (* As the variant path's converting constructor: only where every type
-       argument a field mentions converts to its counterpart at [_U], so a
-       [Box<pb>] is not a [Box<pa>] that throws when read. *)
-    let requires_ =
-      let mentioned =
-        List.fold_left
-          (fun acc (_, at) -> Id.Set.union acc (Cpp_ir.Types.variable_names (at vars)))
-          Id.Set.empty fields
-      in
-      List.concat
-        (List.mapi
-           (fun i (v, u) ->
-             match List.nth_opt templates i with
-             | Some (Cpp_ir.Template.Parameter_kind.Template _, _) -> []
-             | _ when not (Id.Set.mem v mentioned) -> []
-             | _ ->
-               [ Cpp_ir.Type.Type_test.Convertible
-                   ( Cpp_ir.Build.named_variable u,
-                     Reference (Lvalue, Const (Cpp_ir.Build.named_variable v)) ) ] )
-           (List.combine vars u_var_names) )
-    in
     let method_ : Cpp_ir.Lowered.phase Cpp_ir.Field.Method.t =
       { name = Id.of_string "operator_at_other_instantiation";
         globref = None;
@@ -809,7 +788,6 @@ let conversion_to_other_instantiation cx ~leading ~name ~templates ~vars ~fields
         binders = [];
         modes = [];
         receiver_binder = None;
-        requires_;
         control = Control_ir.Outcome.Generated }
     in
     ([(Method method_, Public, Accessors)] : Cpp_ir.Lowered.phase Cpp_ir.Field.member list)

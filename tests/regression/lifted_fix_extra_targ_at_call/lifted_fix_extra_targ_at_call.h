@@ -171,7 +171,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -383,7 +382,6 @@ public:
   explicit Dvalue(DVS _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<ptr, const U &>
   Dvalue(const Dvalue<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Dvalue<U>::DV0>(_other.v())) {

@@ -96,7 +96,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -235,7 +234,6 @@ public:
   explicit Exp(E_node _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<t, const U &>
   Exp(const Exp<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Exp<U>::E_leaf>(_other.v())) {
@@ -427,9 +425,7 @@ template <typename t> struct glob {
   List<Exp<t>> g_anns;
 
   // ACCESSORS
-  template <typename U>
-    requires crane_convertible<U, const t &>
-  operator glob<U>() const {
+  template <typename U> operator glob<U>() const {
     return {[&]() -> U {
               if constexpr (crane_convertible<U, const t &>) {
                 return crane_convert<U>(g_name);

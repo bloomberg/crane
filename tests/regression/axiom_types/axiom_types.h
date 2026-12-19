@@ -111,7 +111,6 @@ struct AxiomTypes {
     explicit list(Cons _v) : v_(std::move(_v)) {}
 
     template <typename U>
-      requires crane_convertible<A, const U &>
     list(const list<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename list<U>::Nil>(_other.v())) {

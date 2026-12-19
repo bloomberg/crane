@@ -252,7 +252,6 @@ let stmt : type p. p visitor -> p Stmt.t -> unit =
     type, parameter types and body. *)
 let method_ v (m : 'p Method.t) =
   template_parameters v m.type_params;
-  each (fun (Type_test.Convertible (a, b)) -> v.type_ a; v.type_ b) m.requires_;
   v.type_ m.return_type;
   fields v m.params;
   each v.stmt m.body
@@ -270,7 +269,6 @@ let rec member v ((f, _, _) : 'p Field.member) =
   | Method m -> method_ v m
   | Constructor c ->
     template_parameters v c.type_params;
-    each (fun (Type_test.Convertible (a, b)) -> v.type_ a; v.type_ b) c.requires_;
     fields v c.params;
     each (fun (_, e) -> v.expr e) c.inits;
     each v.stmt c.body

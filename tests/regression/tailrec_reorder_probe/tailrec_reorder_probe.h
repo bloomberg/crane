@@ -39,7 +39,6 @@ struct TailrecReorderProbe {
     explicit mylist(Mycons _v) : v_(std::move(_v)) {}
 
     template <typename U>
-      requires crane_convertible<A, const U &>
     mylist(const mylist<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename mylist<U>::Mynil>(_other.v())) {

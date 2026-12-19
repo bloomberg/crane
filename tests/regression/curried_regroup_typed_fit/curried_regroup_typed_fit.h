@@ -42,7 +42,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -679,7 +678,6 @@ struct CurriedRegroupTypedFit {
     explicit ptree(PNode _v) : v_(std::move(_v)) {}
 
     template <typename U>
-      requires crane_convertible<A, const U &>
     ptree(const ptree<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename ptree<U>::PLeaf>(_other.v())) {

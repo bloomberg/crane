@@ -1258,8 +1258,6 @@ and Method : sig
             type of its own: to another instantiation of the struct's
             template, written only where the unit converts
             ({!Cpp_passes.Unit_program}) *)
-    requires_ : 'p Type_test.t list;
-        (** added to the [requires] clause: every test holds *)
     binders : (Id.t * Core.Binder.t) list;
         (** the Core binder each parameter stands for, by the parameter's
             name, where translation bound it for one *)
@@ -1288,8 +1286,6 @@ and Constructor : sig
         (** converts from another instantiation of the struct's template;
             written only where the unit converts
             ({!Cpp_passes.Unit_program}) *)
-    requires_ : 'p Type_test.t list;
-        (** the [requires] clause: every test holds *)
   }
 end =
   Constructor

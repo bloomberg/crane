@@ -102,7 +102,6 @@ Dval() {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
 explicit Dval(DNat _v) : v_(std::move(_v)) {}
 template <typename U>
-requires crane_convertible<iptr, const U&>
 Dval(const Dval<U>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename Dval<U>::DIptr>(_other.v())) {
 const auto& [i] = std::get<typename Dval<U>::DIptr>(_other.v());

@@ -151,7 +151,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -292,9 +291,7 @@ struct TfunctorRecordListField {
     // ACCESSORS
     operand<T> clone() const { return {t}; }
 
-    template <typename U>
-      requires crane_convertible<U, const T &>
-    operator operand<U>() const {
+    template <typename U> operator operand<U>() const {
       return {[&]() -> U {
         if constexpr (crane_convertible<U, const T &>) {
           return crane_convert<U>(t);
@@ -314,9 +311,7 @@ struct TfunctorRecordListField {
     List<operand<T>> ops;
 
     // ACCESSORS
-    template <typename U>
-      requires crane_convertible<U, const T &>
-    operator bundle<U>() const {
+    template <typename U> operator bundle<U>() const {
       return {tag, crane_convert<List<operand<U>>>(ops)};
     }
   };

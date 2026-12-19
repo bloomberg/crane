@@ -78,10 +78,7 @@ template <typename A, typename B> struct Prod {
   // ACCESSORS
   Prod<A, B> clone() const { return {a0, a1}; }
 
-  template <typename U0, typename U1>
-    requires crane_convertible<U0, const A &> &&
-             crane_convertible<U1, const B &>
-  operator Prod<U0, U1>() const {
+  template <typename U0, typename U1> operator Prod<U0, U1>() const {
     return {[&]() -> U0 {
               if constexpr (crane_convertible<U0, const A &>) {
                 return crane_convert<U0>(a0);

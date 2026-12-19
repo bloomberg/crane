@@ -43,7 +43,6 @@ public:
   explicit MyList(Mycons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   MyList(const MyList<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename MyList<U>::Mynil>(_other.v())) {

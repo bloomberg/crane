@@ -214,7 +214,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -305,7 +304,6 @@ public:
   explicit EOU(Eou_ret _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<X, const U &>
   EOU(const EOU<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename EOU<U>::Eou_err>(_other.v())) {

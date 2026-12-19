@@ -41,7 +41,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -282,9 +281,7 @@ struct Rank3MethodObserver {
     // ACCESSORS
     two<A> clone() const { return {a0, a1}; }
 
-    template <typename U>
-      requires crane_convertible<U, const A &>
-    operator two<U>() const {
+    template <typename U> operator two<U>() const {
       return {[&]() -> U {
                 if constexpr (crane_convertible<U, const A &>) {
                   return crane_convert<U>(a0);

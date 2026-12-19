@@ -130,9 +130,7 @@ struct InstanceFamilyParam {
     // ACCESSORS
     box<E, A> clone() const { return {a}; }
 
-    template <typename U0, typename U1>
-      requires crane_convertible<U1, const A &>
-    operator box<U0, U1>() const {
+    template <typename U0, typename U1> operator box<U0, U1>() const {
       return {[&]() -> U1 {
         if constexpr (crane_convertible<U1, const A &>) {
           return crane_convert<U1>(a);

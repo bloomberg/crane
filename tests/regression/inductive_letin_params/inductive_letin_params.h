@@ -44,7 +44,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -133,10 +132,7 @@ struct InductiveLetinParams {
     // ACCESSORS
     tri<A, B> clone() const { return {a0, a1, a2}; }
 
-    template <typename U0, typename U1>
-      requires crane_convertible<U0, const A &> &&
-               crane_convertible<U1, const B &>
-    operator tri<U0, U1>() const {
+    template <typename U0, typename U1> operator tri<U0, U1>() const {
       return {[&]() -> U0 {
                 if constexpr (crane_convertible<U0, const A &>) {
                   return crane_convert<U0>(a0);
@@ -221,8 +217,6 @@ struct InductiveLetinParams {
     explicit tagged(Tcons _v) : v_(std::move(_v)) {}
 
     template <typename U0, typename U1>
-      requires crane_convertible<A, const U0 &> &&
-               crane_convertible<B, const U1 &>
     tagged(const tagged<U0, U1> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename tagged<U0, U1>::Tnil>(

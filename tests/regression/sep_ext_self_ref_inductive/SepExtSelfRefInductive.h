@@ -42,7 +42,6 @@ template <S X> struct HashTrie {
     explicit Trie(Node _v) : v_(std::move(_v)) {}
 
     template <typename U>
-      requires crane_convertible<V, const U &>
     Trie(const Trie<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename Trie<U>::Empty>(_other.v())) {

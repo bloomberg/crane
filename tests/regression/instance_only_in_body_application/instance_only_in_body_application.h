@@ -110,7 +110,6 @@ Sum() {}
 explicit Sum(Inl _v) : v_(std::move(_v)) {}
 explicit Sum(Inr _v) : v_(std::move(_v)) {}
 template <typename U0, typename U1>
-requires crane_convertible<A, const U0&> && crane_convertible<B, const U1&>
 Sum(const Sum<U0, U1>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename Sum<U0, U1>::Inl>(_other.v())) {
 const auto& [a0] = std::get<typename Sum<U0, U1>::Inl>(_other.v());
@@ -160,7 +159,6 @@ Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
 template <typename U0, typename U1>
-requires crane_convertible<ptr, const U0&> && crane_convertible<iptr, const U1&>
 Dval(const Dval<U0, U1>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename Dval<U0, U1>::DPtr>(_other.v())) {
 const auto& [p] = std::get<typename Dval<U0, U1>::DPtr>(_other.v());

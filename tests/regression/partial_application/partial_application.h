@@ -160,9 +160,7 @@ template <typename T> struct Box {
   // ACCESSORS
   Box<T> clone() const { return {tag, t}; }
 
-  template <typename U>
-    requires crane_convertible<U, const T &>
-  operator Box<U>() const {
+  template <typename U> operator Box<U>() const {
     return {tag, [&]() -> U {
       if constexpr (crane_convertible<U, const T &>) {
         return crane_convert<U>(t);

@@ -388,8 +388,7 @@ let method_ m (f : 'p Method.t) : 'p Method.t =
   let body = m.stmts f.body in
   let params = fields m f.params in
   let return_type = m.type_ f.return_type in
-  let requires_ = List.map (fun (Type_test.Convertible (a, b)) -> Type_test.Convertible (m.type_ a, m.type_ b)) f.requires_ in
-  {f with type_params = template_parameters m f.type_params; return_type; params; body; requires_}
+  {f with type_params = template_parameters m f.type_params; return_type; params; body}
 
 (** [out_of_line m o] is the member [o] with each child rewritten. *)
 let out_of_line m : 'p Out_of_line.t -> 'p Out_of_line.t = function
@@ -408,8 +407,7 @@ let rec member m ((f, v, s) : 'p Field.member) : 'p Field.member =
       let body = m.stmts c.body in
       let inits = list (fun (x, e) -> (x, m.expr e)) c.inits in
       let params = fields m c.params in
-      let requires_ = List.map (fun (Type_test.Convertible (a, b)) -> Type_test.Convertible (m.type_ a, m.type_ b)) c.requires_ in
-      Constructor {c with type_params = template_parameters m c.type_params; params; inits; body; requires_}
+      Constructor {c with type_params = template_parameters m c.type_params; params; inits; body}
     | Destructor ss -> Destructor (m.stmts ss)
     | Nested_struct (ctor, x, ms) -> Nested_struct (ctor, x, list (member m) ms)
     | Deferred_struct d ->

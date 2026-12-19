@@ -48,10 +48,7 @@ template <typename A, typename P> struct SigT {
   // ACCESSORS
   SigT<A, P> clone() const { return {x, a1}; }
 
-  template <typename U0, typename U1>
-    requires crane_convertible<U0, const A &> &&
-             crane_convertible<U1, const P &>
-  operator SigT<U0, U1>() const {
+  template <typename U0, typename U1> operator SigT<U0, U1>() const {
     return {[&]() -> U0 {
               if constexpr (crane_convertible<U0, const A &>) {
                 return crane_convert<U0>(x);
@@ -149,9 +146,6 @@ template <typename A, typename P, typename Q> struct SigT2 {
   SigT2<A, P, Q> clone() const { return {x, a1, a2}; }
 
   template <typename U0, typename U1, typename U2>
-    requires crane_convertible<U0, const A &> &&
-             crane_convertible<U1, const P &> &&
-             crane_convertible<U2, const Q &>
   operator SigT2<U0, U1, U2>() const {
     return {[&]() -> U0 {
               if constexpr (crane_convertible<U0, const A &>) {
@@ -432,7 +426,6 @@ public:
   explicit Sumor(Inright _v) : v_(_v) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   Sumor(const Sumor<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Sumor<U>::Inleft>(_other.v())) {

@@ -37,7 +37,6 @@ public:
   explicit Trie(Branch _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   Trie(const Trie<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename Trie<U>::Leaf>(_other.v())) {

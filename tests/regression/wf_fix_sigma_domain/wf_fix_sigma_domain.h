@@ -43,10 +43,7 @@ template <typename A, typename B> struct sigma {
   B pr2;
 
   // ACCESSORS
-  template <typename U0, typename U1>
-    requires crane_convertible<U0, const A &> &&
-             crane_convertible<U1, const B &>
-  operator sigma<U0, U1>() const {
+  template <typename U0, typename U1> operator sigma<U0, U1>() const {
     return {[&]() -> U0 {
               if constexpr (crane_convertible<U0, const A &>) {
                 return crane_convert<U0>(pr1);

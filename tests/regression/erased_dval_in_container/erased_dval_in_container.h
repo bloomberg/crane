@@ -127,7 +127,6 @@ List() {}
 explicit List(Nil _v) : v_(_v) {}
 explicit List(Cons _v) : v_(std::move(_v)) {}
 template <typename U>
-requires crane_convertible<A, const U&>
 List(const List<U>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
 return Nil{};
@@ -190,7 +189,6 @@ Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DIptr _v) : v_(std::move(_v)) {}
 template <typename U0, typename U1>
-requires crane_convertible<ptr, const U0&> && crane_convertible<iptr, const U1&>
 Dval(const Dval<U0, U1>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename Dval<U0, U1>::DPtr>(_other.v())) {
 const auto& [p] = std::get<typename Dval<U0, U1>::DPtr>(_other.v());

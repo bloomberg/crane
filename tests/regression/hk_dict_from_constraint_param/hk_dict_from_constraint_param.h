@@ -103,7 +103,6 @@ public:
   explicit List(Cons _v) : v_(std::move(_v)) {}
 
   template <typename U>
-    requires crane_convertible<A, const U &>
   List(const List<U> &_other)
       : v_([&]() -> variant_t {
           if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
@@ -227,9 +226,7 @@ template <typename T> struct box {
   T b_payload;
 
   // ACCESSORS
-  template <typename U>
-    requires crane_convertible<U, const T &>
-  operator box<U>() const {
+  template <typename U> operator box<U>() const {
     return {[&]() -> U {
       if constexpr (crane_convertible<U, const T &>) {
         return crane_convert<U>(b_payload);
@@ -257,10 +254,7 @@ template <typename T, typename Body> struct holder {
   Body h_body;
 
   // ACCESSORS
-  template <typename U0, typename U1>
-    requires crane_convertible<U0, const T &> &&
-             crane_convertible<U1, const Body &>
-  operator holder<U0, U1>() const {
+  template <typename U0, typename U1> operator holder<U0, U1>() const {
     return {crane_convert<List<box<U0>>>(h_boxes), [&]() -> U1 {
       if constexpr (crane_convertible<U1, const Body &>) {
         return crane_convert<U1>(h_body);

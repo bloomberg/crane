@@ -40,7 +40,6 @@ template <OrderedType X> struct Make {
     explicit Fmap(Node _v) : v_(std::move(_v)) {}
 
     template <typename U>
-      requires crane_convertible<A, const U &>
     Fmap(const Fmap<U> &_other)
         : v_([&]() -> variant_t {
             if (std::holds_alternative<typename Fmap<U>::Empty>(_other.v())) {

@@ -109,7 +109,6 @@ EOU() {}
 explicit EOU(Ok _v) : v_(std::move(_v)) {}
 explicit EOU(Err _v) : v_(std::move(_v)) {}
 template <typename U>
-requires crane_convertible<A, const U&>
 EOU(const EOU<U>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename EOU<U>::Ok>(_other.v())) {
 const auto& [a0] = std::get<typename EOU<U>::Ok>(_other.v());
@@ -186,7 +185,6 @@ Dval() {}
 explicit Dval(DPtr _v) : v_(std::move(_v)) {}
 explicit Dval(DNat _v) : v_(std::move(_v)) {}
 template <typename U>
-requires crane_convertible<iptr, const U&>
 Dval(const Dval<U>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename Dval<U>::DPtr>(_other.v())) {
 const auto& [p] = std::get<typename Dval<U>::DPtr>(_other.v());
@@ -224,7 +222,6 @@ Dnest() {}
 explicit Dnest(DBox _v) : v_(std::move(_v)) {}
 explicit Dnest(DUnit _v) : v_(_v) {}
 template <typename U>
-requires crane_convertible<iptr, const U&>
 Dnest(const Dnest<U>& _other) : v_([&]() -> variant_t {
 if (std::holds_alternative<typename Dnest<U>::DBox>(_other.v())) {
 const auto& [d] = std::get<typename Dnest<U>::DBox>(_other.v());
