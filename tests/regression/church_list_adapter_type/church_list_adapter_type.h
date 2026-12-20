@@ -141,7 +141,7 @@ struct ChurchListAdapterType {
                 []<typename X>(std::type_identity<X>,
                                const std::type_identity_t<crane::fn<X(X)>> &x,
                                const X &x0) -> X { return cn<X>(x, x0); },
-                _x0,
+                std::move(_x0),
                 _x1);
           };
         }()})

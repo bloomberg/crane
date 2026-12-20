@@ -204,7 +204,7 @@ struct HktInstanceArgOrder {
     return FnI0::template fm<typename FnI::template F<A>,
                              typename FnI::template F<B>>(
         [=](typename FnI::template F<A> _x0) -> typename FnI::template F<B> {
-          return FnI::template fm<A, B>(f, _x0);
+          return FnI::template fm<A, B>(f, std::move(_x0));
         },
         std::move(x));
   }

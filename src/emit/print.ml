@@ -970,7 +970,7 @@ and pp_cpp_expr ctx env args (t : expr) =
   (* A box is the converting constructor [std::any(e)], so it prints as one. *)
   | Box (ty, e) -> pp_cpp_expr ctx env args (Converting_construct (ty, [ e ]))
   | Converting_construct (ty, ts) ->
-    pp_cpp_type ctx false [] ty ++ str "(" ++ pp_list (pp_delimited ctx env args) ts ++ str ")"
+    pp_cpp_type ctx false [] ty ++ str "(" ++ pp_construct_args ctx env args ts ++ str ")"
   | Dereference e ->
     let needs_parens = match e with
       | Local _ | This | Call _ | Access _ | Member _ | Project _ | Index _
@@ -1100,6 +1100,8 @@ and pp_cpp_expr ctx env args (t : expr) =
       str (sn ctx.unit).string ++ str "(" ++ quoted ++ str (", " ^ string_of_int (String.length text) ^ ")") )
     else quoted
   | Literal (Characters s) -> str (I.String_literal.quote (Pstring.to_string s))
+  (* An array literal outside its type's constructor, at an array type
+     nothing maps: the braced list of its elements. *)
   | Persistent_array (elems, _) ->
     str "{" ++ pp_list (pp_delimited ctx env args) (Array.to_list elems) ++ str "}"
   | Literal (Uint63 x) ->
@@ -1435,6 +1437,15 @@ and pp_cpp_expr ctx env args (t : expr) =
     Postfix operators bind tighter than the prefix ones, so an [e] that prints
     with a leading [*] has to be parenthesised for the access to apply to [e]
     as a whole rather than to its operand. *)
+(* A constructor's arguments. An array literal alone among them is the
+   element list and the default, [T({elems}, def)]. *)
+and pp_construct_args ctx env args (ts : expr list) =
+  match ts with
+  | [Persistent_array (elems, def)] ->
+    str "{" ++ pp_list (pp_delimited ctx env args) (Array.to_list elems) ++ str "}, "
+    ++ pp_delimited ctx env args def
+  | _ -> pp_list (pp_delimited ctx env args) ts
+
 (* [e] where the text around it delimits a whole expression: an argument,
    an initialiser, the right of an assignment, a returned value.  A
    conditional, which parenthesises itself everywhere else, and a mapping's
@@ -1510,7 +1521,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
   | Bind_variable
       (id, Declare (ty, _), (Converting_construct (ty', (_ :: _ as ts)) | Mapped_operation (_, Converting_construct (ty', (_ :: _ as ts)))))
     when Pp.string_of_ppcmds (pp_cpp_type ctx false [] ty) = Pp.string_of_ppcmds (pp_cpp_type ctx false [] ty') ->
-    pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str "(" ++ pp_list (pp_delimited ctx env args) ts ++ str ");"
+    pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str "(" ++ pp_construct_args ctx env args ts ++ str ");"
   | Bind_variable (id, Declare (ty, _), e) ->
     pp_cpp_type ctx false [] ty
     ++ str " "

@@ -221,14 +221,17 @@ From Corelib Require PrimArray.
      operation_cpp := Expr "%arg(x).default_value()";
      operation_contract :=
        PureOperation [{| argument_name := "x"; argument_use := Read |}] ReturnValue [] |}.
-(** [set a i x] is [a.set(i, x)], a new array (updated in place only when
-    [a] is an unshared temporary); out of bounds it is [a]. *)
+(** [set a i x] is [a.set(i, x)], a new array; out of bounds it is [a].
+    The array is taken, not read: where this is its last use it is passed as
+    an rvalue, and an array nothing else shares is then updated in place.
+    Read, a named array always reached the copying overload, so every [set]
+    in a loop copied the whole array. *)
 #[export] Instance prim_array_set_mapping : OperationMapping (Ref (@PrimArray.set)) :=
   {| operation_headers := ["persistent_array.h"];
      operation_cpp := Expr "%arg(x).set(%arg(y), %arg(z))";
      operation_contract :=
        PureOperation
-         [{| argument_name := "x"; argument_use := Read |};
+         [{| argument_name := "x"; argument_use := Take |};
           {| argument_name := "y"; argument_use := Read |};
           {| argument_name := "z"; argument_use := Read |}]
          ReturnValue [] |}.

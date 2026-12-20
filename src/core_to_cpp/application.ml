@@ -1478,8 +1478,24 @@ let eta_fun cx (slot : Slot.slot) env f args :
                   | _ -> ty
                 in
                 let name = eta_param_id i in
+                (* A parameter taken by value is read once, in the call it is
+                   passed on to, so it is moved there. Copied instead, a value
+                   the callee updates in place when nothing else holds it --
+                   a persistent array, say, passed on to [PrimArray.set] --
+                   would be held by the closure's parameter as well, and
+                   copied whole. A mapping's text may name an argument more
+                   than once, so a parameter passed to one is not moved. *)
+                let by_value_moved =
+                  (not (is_inline_custom id))
+                  &&
+                  match parameter_type with
+                  | Reference _ -> false
+                  | t -> Ownership_ir.Region.worth_moving_cpp t
+                in
                 let read : Cpp_ir.Lowered.Expr.t =
-                  if erased && not unresolved then Convert (ty, Local name) else Local name
+                  if erased && not unresolved then Convert (ty, Local name)
+                  else if by_value_moved then Move (Local name)
+                  else Local name
                 in
                 ((parameter_type, Some name), read))
               missing_args

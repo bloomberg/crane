@@ -11,6 +11,7 @@
 
 #pragma once
 #include <bsl_cstdint.h>
+#include <initializer_list>
 #include <bsl_memory.h>
 #include <bsl_utility.h>
 #include <bsl_vector.h>
@@ -36,6 +37,18 @@ public:
         : data_(bsl::make_shared<bsl::vector<T>>(
               static_cast<typename bsl::vector<T>::size_type>(
                   len < max_length ? len : max_length), def))
+        , default_(bsl::move(def))
+    {}
+
+    // An array literal, [| e0; ...; en | def |]: the elements, in order,
+    // and the default. Longer than max_length, it keeps the first
+    // max_length elements, as Rocq cannot build a longer one.
+    persistent_array(std::initializer_list<T> elems, T def)
+        : data_(bsl::make_shared<bsl::vector<T>>(
+              elems.begin(),
+              elems.size() < static_cast<bsl::size_t>(max_length)
+                  ? elems.end()
+                  : elems.begin() + max_length))
         , default_(bsl::move(def))
     {}
 

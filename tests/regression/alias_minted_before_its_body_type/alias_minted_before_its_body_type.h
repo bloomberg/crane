@@ -349,7 +349,7 @@ struct TFunctor_boxedlist {
   static List<boxed<A1>> tfmap(crane::fn<A1(A0)> f, List<boxed<A0>> l) {
     return l.template map<boxed<A1>>([=, f = std::move(f)](boxed<A0> _x0)
                                          -> boxed<A1> {
-      return bump<A0, A1>(std::move(f), _x0);
+      return bump<A0, A1>(std::move(f), std::move(_x0));
     });
   }
 };

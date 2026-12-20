@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets persistent_array_set_in_place.cpp persistent_array_set_in_place.h)
+ (deps PersistentArraySetInPlace.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} persistent_array_set_in_place.cpp persistent_array_set_in_place.h)))
+(rule
+ (targets persistent_array_set_in_place.t.exe)
+ (deps persistent_array_set_in_place.t.cpp persistent_array_set_in_place.cpp persistent_array_set_in_place.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} persistent_array_set_in_place.t.exe persistent_array_set_in_place.t.cpp persistent_array_set_in_place.cpp)))
+(rule
+ (alias runtest)
+ (deps persistent_array_set_in_place.t.exe)
+ (action (run ./persistent_array_set_in_place.t.exe)))
+(rule
+ (alias runtest)
+ (deps PersistentArraySetInPlace.vo)
+ (action (progn)))

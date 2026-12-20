@@ -6,7 +6,7 @@ uint64_t IfScrutineePartialClosureTypedFit::f(bool b) {
         uint64_t m = 9;
         auto _pa0 = List<Sum<uint64_t, uint64_t>>::nil();
         return [=](Sum<uint64_t, uint64_t> _x0) -> Sum<uint64_t, uint64_t> {
-          return nth_or<Sum<uint64_t, uint64_t>>(_pa0, m, _x0);
+          return nth_or<Sum<uint64_t, uint64_t>>(_pa0, m, std::move(_x0));
         };
       }(),
       Sum<uint64_t, uint64_t>::inl(0)) : Sum<uint64_t, uint64_t>::inr(0);

@@ -860,7 +860,7 @@ struct InterpParamsFamily {
         crane_erase_fn<Itree<crane::obj, crane::obj>>([]() {
           return [](putE<typename ParamsI::ptr> _x0)
               -> Itree<OutE<typename ParamsI::ptr, crane::obj>, crane::obj> {
-            return h_put<ParamsI, crane::obj>(_x0);
+            return h_put<ParamsI, crane::obj>(std::move(_x0));
           };
         }())));
     return case_1(Sum1<crane::obj, crane::obj, crane::obj>(std::move(x)));

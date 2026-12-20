@@ -1002,7 +1002,7 @@ struct InterpStateAfterInterp {
                                                     crane::obj>();
                         },
                         crane::obj())),
-                _x0);
+                std::move(_x0));
           };
         }())));
     return [=, x = std::move(x)](Nat x0) {

@@ -449,8 +449,9 @@ struct MemSafetyProbe2 {
   static inline const uint64_t test_partial_ctor = []() {
     return []() {
       tree t = tree::node(tree::leaf(), 42, tree::leaf());
-      crane::fn<tree(uint64_t, tree)> f =
-          [&](uint64_t _x0, tree _x1) -> tree { return t.make_node(_x0, _x1); };
+      crane::fn<tree(uint64_t, tree)> f = [&](uint64_t _x0, tree _x1) -> tree {
+        return t.make_node(_x0, std::move(_x1));
+      };
       tree t2 = f(UINT64_C(99), tree::leaf());
       return t2.sum_values(0);
     }();

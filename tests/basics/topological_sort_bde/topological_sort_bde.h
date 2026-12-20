@@ -497,7 +497,8 @@ struct TopologicalSort {
     return graph_lookup<Node>(eqb_node, elem, graph0)
         .template fold_right<List<Node>>(
             [=, graph0 = graph0](Node _x0, List<Node> _x1) -> List<Node> {
-              return cycle_extract_aux<Node>(eqb_node, graph0, c, _x0, _x1);
+              return cycle_extract_aux<Node>(eqb_node, graph0, c, _x0,
+                                             bsl::move(_x1));
             },
             List<Node>::cons(elem, bsl::move(cycl)));
   }

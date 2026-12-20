@@ -145,14 +145,10 @@ bool mk_action(uint64_t n, domty tup);
 [[gnu::used]] inline const entry my_entry = SigT<prod2, psem>::existt(
     std::make_pair(UINT64_C(0), List<uint64_t>::nil()),
     std::make_pair(
-        crane::obj(
-            crane_erase_fn([](domty _x0) -> bool {
-              return mk_action(0, _x0);
-            })),
-        crane::obj(
-            crane_erase_fn([](domty _x0) -> bool {
-              return mk_action(0, _x0);
-            }))));
+        crane::obj(crane_erase_fn(
+            [](domty _x0) -> bool { return mk_action(0, std::move(_x0)); })),
+        crane::obj(crane_erase_fn(
+            [](domty _x0) -> bool { return mk_action(0, std::move(_x0)); }))));
 domty garg(uint64_t n);
 bool run(const SigT<std::pair<uint64_t, List<uint64_t>>,
                     std::pair<crane::obj, crane::obj>> &e);

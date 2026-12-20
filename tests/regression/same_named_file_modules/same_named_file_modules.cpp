@@ -701,7 +701,7 @@ Positive Coq_Pos::pred(const Positive &x) {
 
 Positive Coq_Pos::pow(const Positive &x, const Positive &x0) {
   return iter<Positive>(
-      [=, x = x](Positive _x0) -> Positive { return mul(x, _x0); },
+      [=, x = x](Positive _x0) -> Positive { return mul(x, std::move(_x0)); },
       Positive::xh(),
       x0);
 }

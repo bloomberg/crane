@@ -135,23 +135,24 @@ struct PartialGlobalFunctionResultFlat {
     return []() -> uint64_t {
       // Built on the first call and immortal: every thread reads it without
       // touching its counts.
-      static const auto twice_1 = crane::immortal(twice<
-          crane::fn<bool(uint64_t)>>(
-          List<uint64_t>::cons(0, List<uint64_t>::nil())
-              .template map<crane::fn<
-                  crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)>>([]() {
-                auto _pa0 = List<crane::fn<bool(uint64_t)>>::nil();
-                return [=](uint64_t _x0) {
-                  return [=](crane::fn<bool(uint64_t)> _x1) {
-                    return [=](uint64_t _x2) -> bool {
-                      return nth_or<crane::fn<bool(uint64_t)>>(_pa0, _x0, _x1)(
-                          _x2);
-                    };
-                  };
-                };
-              }())
-              .hd([](crane::fn<bool(uint64_t)> f) { return f; }),
-          [](uint64_t) { return true; }));
+      static const auto twice_1 =
+          crane::immortal(twice<crane::fn<bool(uint64_t)>>(
+              List<uint64_t>::cons(0, List<uint64_t>::nil())
+                  .template map<crane::fn<
+                      crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)>>(
+                      []() {
+                        auto _pa0 = List<crane::fn<bool(uint64_t)>>::nil();
+                        return [=](uint64_t _x0) {
+                          return [=](crane::fn<bool(uint64_t)> _x1) {
+                            return [=](uint64_t _x2) -> bool {
+                              return nth_or<crane::fn<bool(uint64_t)>>(
+                                  _pa0, _x0, std::move(_x1))(_x2);
+                            };
+                          };
+                        };
+                      }())
+                  .hd([](crane::fn<bool(uint64_t)> f) { return f; }),
+              [](uint64_t) { return true; }));
       if (twice_1(UINT64_C(5))) {
         return 1;
       } else {
@@ -179,7 +180,8 @@ struct PartialGlobalFunctionResultFlat {
                 auto _pa0 = List<crane::fn<bool(uint64_t)>>::nil();
                 return [=](crane::fn<bool(uint64_t)> _x0)
                     -> crane::fn<bool(uint64_t)> {
-                  return nth_or<crane::fn<bool(uint64_t)>>(_pa0, 0, _x0);
+                  return nth_or<crane::fn<bool(uint64_t)>>(_pa0, 0,
+                                                           std::move(_x0));
                 };
               }(),
               List<crane::fn<

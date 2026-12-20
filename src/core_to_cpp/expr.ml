@@ -629,9 +629,18 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
       CErrors.anomaly Pp.(str "a literal of " ++ Printer.pr_global ind ++ str ", which has no numeral mapping") )
   | Core.Expr.Float64 f -> Typed.v ~ty:(Typed_checks.primitive_type cx env "num.float.type") (Literal (Float f))
   | Core.Expr.Persistent_array {elements = elems; default = def} ->
-    form @@ let elems = Array.map (fun e -> (gen_expr_typed cx (Slot.at ~ret ()) env e).expr) elems in
+    let elems = Array.map (fun e -> (gen_expr_typed cx (Slot.at ~ret ()) env e).expr) elems in
     let def = (gen_expr_typed cx (Slot.at ~ret ()) env def).expr in
-    Persistent_array (elems, def)
+    let literal : Cpp_ir.Lowered.Expr.t = Persistent_array (elems, def) in
+    (* At a mapped array type, built by that type's constructor,
+       [T({elems}, def)]: a bare braced list names no type, which a member's
+       initialiser or a call's receiver needs, and leaves the default out.
+       An array type nothing maps is left the braced list it was. *)
+    let built = form literal in
+    ( match built.ty with
+    | Typed (Entity_application (r, _, _) as ty) when Base.Mapping_plan.is_type_head r ->
+      Typed.v ~ty:built.ty (Converting_construct (ty, [literal]))
+    | _ -> built )
   | Core.Expr.Coerce {source_type = from; target_type = into; value = t; occurrence = occ} ->
     form @@ gen_crossing cx slot env ~coercion:(Some (from, into)) ~boxed:false t occ
   | Core.Expr.Boxed_value {value = t; occurrence = occ} ->

@@ -172,7 +172,7 @@ struct MapOverPartialApp {
           return [=](Nat _x1) -> Nat {
             return comp<Nat, Nat, Nat>(
                 [](const Nat &x) { return Nat::s(x); },
-                _x0,
+                std::move(_x0),
                 _x1);
           };
         });

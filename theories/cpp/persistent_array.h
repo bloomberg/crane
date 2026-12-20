@@ -21,9 +21,9 @@
 //     because the temporary is about to be destroyed; no one can observe the
 //     mutation through the old handle.
 //
-//   Crane's escape analysis (PR #22) determines unique ownership at the Rocq
-//   level. When Crane generates a = set(a, i, v) (rebinding `a`), the old
-//   value becomes a temporary and the && overload fires automatically.
+//   Crane's mapping of PrimArray.set takes its array (Mapping/Shared.v), so
+//   at the array's last use it is passed as an rvalue and the && overload
+//   fires: a loop that sets an array it does not keep updates it in place.
 //
 // Why not immer::flex_vector?
 //   - COW is correct, simple, has no external dependencies, and gives O(1)
@@ -38,6 +38,7 @@
 
 #pragma once
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -62,6 +63,19 @@ public:
               std::make_shared<std::vector<T>>(
                   static_cast<size_t>(len < max_length ? len : max_length), def),
               def)
+    {}
+
+    // An array literal, [| e0; ...; en | def |]: the elements, in order,
+    // and the default. Longer than max_length, it keeps the first
+    // max_length elements, as Rocq cannot build a longer one.
+    persistent_array(std::initializer_list<T> elems, T def)
+        : persistent_array(
+              std::make_shared<std::vector<T>>(
+                  elems.begin(),
+                  elems.size() < static_cast<size_t>(max_length)
+                      ? elems.end()
+                      : elems.begin() + max_length),
+              std::move(def))
     {}
 
     // The empty array, its default element value-initialised.  Rocq never

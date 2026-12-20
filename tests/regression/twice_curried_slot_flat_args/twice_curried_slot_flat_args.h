@@ -44,7 +44,7 @@ struct TwiceCurriedSlotFlatArgs {
                       return h(_ec0, _ec1);
                     };
                   },
-                  _x0);
+                  std::move(_x0));
             },
             [](crane::fn<uint64_t(uint64_t)> _ec0) {
               return [=, _ec0 = std::move(_ec0)](uint64_t _ec1) {

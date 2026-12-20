@@ -425,7 +425,7 @@ struct MemSafetyProbe6 {
       mylist<uint64_t> l = mylist<uint64_t>::of({1, 2, 3});
       crane::fn<mylist<uint64_t>(crane::fn<uint64_t(uint64_t)>)> f =
           [&](crane::fn<uint64_t(uint64_t)> _x0) -> mylist<uint64_t> {
-            return tail_mapper(0, l, _x0);
+            return tail_mapper(0, l, std::move(_x0));
           };
       mylist<uint64_t> l2 = f([](uint64_t n) { return n * 10; });
       return l2.length();
