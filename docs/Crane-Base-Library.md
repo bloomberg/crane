@@ -268,8 +268,51 @@ definitions in `ParDefs.v`.
 | `Env.v` / `EnvBDE.v` | `get_env`, `set_env`, `unset_env` |
 | `Path.v` / `PathBDE.v` | `canonical`, `relative`, `absolute`, `is_directory`, `is_regular_file` |
 | `TempFile.v` / `TempFileBDE.v` | `create_temp_file`, `create_temp_dir` |
+| `File.v` / `FileBDE.v` | byte-level reading and editing of open files, below |
 
 Each has a `*Defs.v` file with the shared definitions.
+
+### `Monads/File.v` / `Monads/FileBDE.v`
+
+Open files, read and edited in place. A `file_handle` has one cursor, which
+reading and writing both start at and move; it is a shared `std::fstream`,
+closed when its last copy is gone. A byte is an `int` from 0 to 255, a run of
+bytes a `PrimString.string`, and a position an `int` counted from 0.
+
+| | |
+|---|---|
+| Open | `open_for_reading`, `open_for_editing`, `open_for_appending`, `create_file`, `create_new_file`, `close_file` |
+| Cursor | `position`, `file_length`, `seek_to`, `seek_from_end`, `skip_forward`, `skip_back` |
+| Read at the cursor | `read_byte`, `peek_byte`, `read_bytes`, `read_line` |
+| Write at the cursor | `write_byte`, `write_bytes` |
+| At a position, the cursor staying | `read_byte_at`, `read_bytes_at`, `write_byte_at`, `write_bytes_at` |
+| By path | `file_size`, `resize_file`, `copy_file`, `rename_file` |
+
+```coq
+From Corelib Require Import PrimInt63 PrimString.
+From Crane Require Import Mapping.Std Monads.ITree Monads.File.
+Import ITreeNotations.
+Local Open Scope itree_scope.
+
+(* Set the version byte, the fifth of the file, unless it is newer. *)
+Definition upgrade (path : string) : itree fileHandleE bool :=
+  opened <- open_for_editing path ;;
+  match opened with
+  | None => Ret false
+  | Some f =>
+    version <- read_byte_at f 4 ;;
+    match version with
+    | Some v => if PrimInt63.ltb v 2 then write_byte_at f 4 2 else Ret false
+    | None => Ret false
+    end
+  end.
+```
+
+Writing overwrites, and extends the file past its end; nothing is inserted.
+Nothing raises an error: an operation that can fail answers `None`, `false` or
+a shorter string, and the handle stays usable. A write that has returned is in
+the file, so each one is a system call; reading is buffered. The events are
+`fileHandleE` and, for the operations by path, `fileSystemE`.
 
 ### `Monads/ST.v`
 
