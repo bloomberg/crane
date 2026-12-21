@@ -114,6 +114,12 @@ val itree : string  (** [ITree<R>], a reified interaction tree. *)
 
 val itree_header : string  (** [crane_itree.h] -- {!itree}. *)
 
+val arguments_header : string  (** [crane_args.h] -- {!record_arguments}. *)
+
+val record_arguments : string
+(** What the [int main] of a program that may ask for its arguments does
+    first, with its [argc] and [argv]. *)
+
 val rebind : string  (** [crane::rebind_t], a plain carrier read at an element *)
 
 val constant_tc : string

@@ -169,6 +169,10 @@ let type_mapping_heads () = Core.Ref.Can.Map.bindings !type_heads
 
 let has_operation_mapping g = Core.Ref.Can.Map.mem g !operation_heads
 
+let program_arguments_mapped () =
+  let name = "crane.args.get_arguments" in
+  Rocqlib.has_ref name && has_operation_mapping (Rocqlib.lib_ref name)
+
 let operation_mapping_heads () = Core.Ref.Can.Map.bindings !operation_heads
 
 (** {1 Resolution} *)

@@ -1,0 +1,24 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets main_arguments.cpp main_arguments.h)
+ (deps MainArguments.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} main_arguments.cpp main_arguments.h)))
+(rule
+ (targets main_arguments.t.exe)
+ (deps main_arguments.t.cpp main_arguments.cpp main_arguments.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} main_arguments.t.exe main_arguments.t.cpp main_arguments.cpp)))
+(rule
+ (with-stdout-to main_arguments.out
+  (run ./main_arguments.t.exe one "two words" "" "--three=3" "[")))
+(rule
+ (alias runtest)
+ (action (diff main_arguments.expected main_arguments.out)))
+(rule
+ (alias runtest)
+ (deps MainArguments.vo)
+ (action (progn)))

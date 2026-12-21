@@ -179,6 +179,8 @@ let keywords =
       "typedef";
       "typeid";
       "typename";
+      "argc"; (* [main]'s, where it takes them *)
+      "argv";
       "union";
       "unsigned";
       "using";

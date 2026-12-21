@@ -642,7 +642,11 @@ let rec check_decl (u : Unit_plan.Context.t) (d : Cpp_ir.Lowered.Decl.t) =
     check_body (GlobRef.print r) ss;
     check_local_conventions (GlobRef.print r) ss;
     check_by_reference_closures (GlobRef.print r) ss;
-    if path.inner = [] then check_convention u.callables (GlobRef.print r) r params ss
+    (* The parameters that [int main] has of C++ are none of its plan's. *)
+    let planned =
+      match ss with Expression (Foreign_text t) :: _ when String.equal t Cpp_ir.Crane_rt.record_arguments -> [] | _ -> params
+    in
+    if path.inner = [] then check_convention u.callables (GlobRef.print r) r planned ss
   | Template (_, _, inner) -> check_decl u inner
   | Namespace (_, ds) -> List.iter (check_decl u) ds
   | Struct s | Merged_struct_members s -> List.iter field s.fields

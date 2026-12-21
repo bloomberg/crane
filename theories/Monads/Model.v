@@ -29,7 +29,8 @@ Local Abbreviation length := List.length.
 (** * Models *)
 
 (** What an event of the family [E] does to a world, and its answer; [None]
-    where it waits for something that will never come. *)
+    where it waits for something that will never come, or where nothing is
+    promised of it. *)
 Class Modelled (W : Type) (E : Type -> Type) : Type :=
   perform : forall T : Type, E T -> W -> option (W * T).
 Arguments perform {W E _ T} e w.
@@ -37,6 +38,12 @@ Arguments perform {W E _ T} e w.
 (** The model of events that never wait. *)
 Definition total {W : Type} {E : Type -> Type} (h : forall T, E T -> W -> W * T) : Modelled W E :=
   fun T e w => Some (h T e w).
+
+(** The model of events that do [h] where [foretold], and promise nothing
+    elsewhere. *)
+Definition promised {W : Type} {E : Type -> Type} (foretold : forall T, E T -> W -> bool) (h : forall T, E T -> W -> W * T)
+  : Modelled W E :=
+  fun T e w => if foretold T e w then Some (h T e w) else None.
 
 (** An event of either of two families. *)
 #[export] Instance sum_model {W : Type} {E F : Type -> Type} `{Modelled W E} `{Modelled W F} : Modelled W (E +' F) :=
@@ -211,6 +218,25 @@ Proof. induction l; cbn; f_equal; auto. Qed.
 
 (** Bytes in a file or on their way, each from 0 to 255. *)
 Abbreviation bytes := (list int).
+
+Fixpoint same_bytes (a b : bytes) : bool :=
+  match a, b with
+  | [], [] => true
+  | x :: a, y :: b => (PrimInt63.eqb x y && same_bytes a b)%bool
+  | _, _ => false
+  end.
+Lemma same_bytes_spec a : forall b, same_bytes a b = true <-> a = b.
+Proof.
+  induction a as [| x a IH]; intros [| y b]; cbn; try (split; [ discriminate | discriminate ]); [ tauto |].
+  rewrite Bool.andb_true_iff, IH, Uint63.eqb_spec. split; [ intros [-> ->]; reflexivity | intros [= -> ->]; auto ].
+Qed.
+
+(** The bytes of [c] before its first newline. *)
+Fixpoint first_line (c : bytes) : bytes :=
+  match c with
+  | [] => []
+  | b :: c => if PrimInt63.eqb b 10 then [] else b :: first_line c
+  end.
 
 (** The [nat] equal to [n]. *)
 Definition nat_of (n : int) : nat := Z.to_nat (Uint63.to_Z n).

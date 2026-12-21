@@ -59,7 +59,7 @@ Qed.
 
 Lemma set_contents_same w i : set_contents i (contents_of w i) w = w.
 Proof.
-  destruct w as [ns fs hs]. unfold set_contents, contents_of. cbn. f_equal.
+  destruct w as [ns fs hs t]. unfold set_contents, contents_of. cbn. f_equal.
   revert i. induction fs as [| c fs IH]; intros [| i]; cbn; f_equal; auto.
 Qed.
 
@@ -192,11 +192,12 @@ Lemma spec_write_in {A} f n w o (e : fileHandleE A) new (Q : world -> A -> Prop)
   opened w f = Some o -> opened_for o = Editing ->
   (forall w, perform_fileHandleE e w =
      let (w', b) := write_in f w new in (w', if b : bool then yes else snd (perform_fileHandleE e w))) ->
+  (forall w, promised_fileHandleE e w = true) ->
   Q (set_contents (opened_file o) (overwrite (nat_of n) new (contents_of w (opened_file o))) w) yes ->
   spec (embed e : itree E A) (move_cursor f o n w) (fun w' a =>
     exists m c, w' = move_cursor f o m (set_contents (opened_file o) c w) /\ Q (set_contents (opened_file o) c w) a).
 Proof.
-  intros Ho Hfor He HQ. apply (spec_perform e). unfold perform, fileHandleE_model, total. rewrite He. act_opened Ho. rewrite Hfor.
+  intros Ho Hfor He Hp HQ. apply (spec_perform e). unfold perform, fileHandleE_model, promised. rewrite Hp, He. act_opened Ho. rewrite Hfor.
   destruct new as [| b new].
   - exists n, (contents_of w (opened_file o)). rewrite set_contents_same. split; [ reflexivity |].
     cbn [overwrite] in HQ. rewrite set_contents_same in HQ. exact HQ.
@@ -210,7 +211,7 @@ Lemma spec_write_bytes_at f n s w o (Q : world -> bool -> Prop) :
   spec (write_bytes_at f n s) w Q.
 Proof.
   intros Ho Hfor HQ. eapply spec_at_position; [ exact Ho |].
-  eapply (spec_write_in f n w o (WriteBytes f s)); [ exact Ho | exact Hfor | | exact HQ ].
+  eapply (spec_write_in f n w o (WriteBytes f s)); [ exact Ho | exact Hfor | | reflexivity | exact HQ ].
   intros w'. cbn. destruct (write_in _ _ _) as [? []]; reflexivity.
 Qed.
 
@@ -220,7 +221,7 @@ Lemma spec_write_byte_at f n b w o (Q : world -> bool -> Prop) :
   spec (write_byte_at f n b) w Q.
 Proof.
   intros Ho Hfor HQ. eapply spec_at_position; [ exact Ho |].
-  eapply (spec_write_in f n w o (WriteByte f b)); [ exact Ho | exact Hfor | | exact HQ ].
+  eapply (spec_write_in f n w o (WriteByte f b)); [ exact Ho | exact Hfor | | reflexivity | exact HQ ].
   intros w'. cbn. destruct (write_in _ _ _) as [? []]; reflexivity.
 Qed.
 
@@ -376,7 +377,7 @@ End Operations.
     every other file has the contents it had, and every open handle is as it
     was. *)
 Definition only_changes (path : string) (c : bytes) (w w' : world) : Prop :=
-  contents w' path = Some c /\ names w' = names w /\
+  contents w' path = Some c /\ names w' = names w /\ place w' = place w /\
   (forall q, file_at w q <> file_at w path -> contents w' q = contents w q) /\
   (forall f o, opened w f = Some o -> opened w' f = Some o).
 
@@ -385,11 +386,11 @@ Definition only_changes (path : string) (c : bytes) (w w' : world) : Prop :=
 Lemma only_changes_reopened path i c w :
   file_at w path = Some i -> i < length (files w) ->
   only_changes path c w
-    {| names := names w; files := replace i c (files w); handles := handles w ++ [None] |}.
+    {| names := names w; files := replace i c (files w); handles := handles w ++ [None]; place := place w |}.
 Proof.
-  intros Hi Hlt. unfold only_changes, contents, file_at in *. cbn. rewrite Hi. repeat split.
+  intros Hi Hlt. unfold only_changes, contents, file_at, locate in *. cbn. rewrite Hi. repeat split.
   - apply nth_error_replace_eq, Hlt.
-  - intros q Hq. destruct (lookup_name q (names w)) as [j |]; [| reflexivity ].
+  - intros q Hq. destruct (match locate_in (place w) q with Some p => _ | None => _ end) as [j |]; [| reflexivity ].
     apply nth_error_replace_ne. congruence.
   - intros [h] o. unfold opened. cbn. intros Ho.
     destruct (nth_error (handles w) h) eqn:Hh; [| discriminate ].
@@ -409,7 +410,7 @@ Qed.
 Lemma open_in_there path i w :
   file_at w path = Some i ->
   let o := {| opened_file := i; cursor := 0; opened_for := Editing |} in
-  let w1 := {| names := names w; files := files w; handles := handles w ++ [Some o] |} in
+  let w1 := {| names := names w; files := files w; handles := handles w ++ [Some o]; place := place w |} in
   open_in path Editing w = (w1, Some (next_handle w)) /\ opened w1 (next_handle w) = Some o.
 Proof.
   intros Hi. unfold open_in. rewrite Hi. split; [ reflexivity |].
@@ -468,7 +469,7 @@ Proof.
   { apply spec_bind, spec_close_file, spec_ret. split; [ reflexivity |].
     replace (delete _ _ c) with c by (unfold delete; rewrite firstn_all2, skipn_all2, app_nil_r by lia; reflexivity).
     replace (set_opened f None w1) with
-      {| names := names w; files := replace i c (files w); handles := handles w ++ [None] |}.
+      {| names := names w; files := replace i c (files w); handles := handles w ++ [None]; place := place w |}.
     - apply only_changes_reopened; [ exact Hi | exact Hlt ].
     - unfold set_opened, f, next_handle, w1. cbn. rewrite replace_last. f_equal.
       apply replace_same. rewrite <- Hci. apply nth_error_nth', Hlt. }
@@ -482,7 +483,8 @@ Proof.
   intros w' moved (-> & c' & -> & Hfirst & _ & Hlen'). cbn beta iota.
   apply spec_bind, spec_close_file. apply (spec_perform (ResizeFile path _)).
   unfold set_opened, set_contents, f, next_handle. cbn. rewrite replace_last.
-  unfold file_at in *. cbn. rewrite Hi. split; [ reflexivity |].
+  match goal with |- context [file_at ?w' path] => change (file_at w' path) with (file_at w path) end.
+  rewrite Hi. split; [ reflexivity |].
   unfold set_contents, contents_of. cbn. rewrite replace_replace.
   replace (resized _ _) with (delete (nat_of n) (nat_of count) c).
   - apply only_changes_reopened; [ exact Hi | exact Hlt ].

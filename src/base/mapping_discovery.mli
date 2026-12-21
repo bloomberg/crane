@@ -117,6 +117,11 @@ val operation_binders : Environ.env -> Evd.evar_map -> Names.GlobRef.t -> operat
 (** Whether an [OperationMapping] instance is recorded for this head. *)
 val has_operation_mapping : Names.GlobRef.t -> bool
 
+(** Whether a program can ask for its command-line arguments: the operation
+    registered as [crane.args.get_arguments] ([Monads/ArgsDefs.v]) is there and
+    mapped.  The [int main] of such a program records them. *)
+val program_arguments_mapped : unit -> bool
+
 (** Every head with a recorded [OperationMapping] instance, with its
     instances. *)
 val operation_mapping_heads : unit -> (Names.GlobRef.t * Names.GlobRef.t list) list

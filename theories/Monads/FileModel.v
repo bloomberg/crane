@@ -6,17 +6,28 @@
    open.  [Model.v] runs a program in it, and [FileSpec.v] has the rules to
    prove programs correct with.
 
+   The files are in a tree of folders, and a path leads to one from the root
+   or from the current folder, as it does in POSIX.  [DirModel.v] adds the
+   events on the folders themselves.
+
    What the model leaves out:
    - Nothing fails for want of space or permission, or because of another
      process: an operation fails only for a reason the model has, as a file
      that is not there or a handle that is closed.  So a theorem says what a
      program does when the machine does its part.
-   - There are no directories.  A path is a name, equal to another when they
-     are the same string, and a file can be created under any.
+   - There are no links.  A file has one path, but for the [.], [..] and [//]
+     it may be written with; and names that are different strings name
+     different files, as they do not on a disk that ignores case.
+   - A path or a name can be too long for the system, and one with a zero byte
+     ends there: the model takes it as it is.
    - A handle always reads what was last written, while a real one may answer
      with bytes it read before another handle changed them.
    - Lines and whole files are read as they are up to [PrimString.max_length]
      bytes, all that a [string] of Rocq's holds.
+
+   It promises nothing of what is done differently from one system to another,
+   as reading a folder as if it were a file: there the event has no answer,
+   and a program that does so satisfies no specification.
 
    Not extracted.
 *)
@@ -35,30 +46,116 @@ Variant access : Set := Reading | Editing | Appending.
 (** An open file: which it is, where the cursor is, and what may be done. *)
 Record open_file : Set := { opened_file : nat; cursor : int; opened_for : access }.
 
-(** The files, numbered, each with its contents; the name of each that has
-    one, the newest first; and the handles, numbered, [None] once closed.  A
-    file and its handles outlive its name, as those of a removed file do. *)
-Record world : Set := {
-  names : list (string * nat);
-  files : list bytes;
-  handles : list (option open_file)
+(** Where something is: the names from the root, the innermost first. *)
+Abbreviation location := (list bytes).
+Fixpoint same_path (p q : location) : bool :=
+  match p, q with
+  | [], [] => true
+  | a :: p, b :: q => (same_bytes a b && same_path p q)%bool
+  | _, _ => false
+  end.
+(** Whether [q] is [p] or in it. *)
+Fixpoint within (p q : location) : bool :=
+  (same_path p q || match q with [] => false | _ :: q => within p q end)%bool.
+
+(** The folders there are besides the root; the current one; the one for
+    temporary files, as the system names it; and what the model leaves to
+    luck, as the order that a folder is listed in. *)
+Record tree : Type := {
+  folders : list location;
+  current : location;
+  temporary : string;
+  luck : nat -> nat
 }.
 
-(** No files. *)
-Definition empty_world : world := {| names := []; files := []; handles := [] |}.
+(** The files, numbered, each with its contents; where each is that has
+    one, the newest first; the handles, numbered, [None] once closed; and the
+    folders.  A file and its handles outlive its name, as those of a removed
+    file do. *)
+Record world : Type := {
+  names : list (location * nat);
+  files : list bytes;
+  handles : list (option open_file);
+  place : tree
+}.
 
-(** The file named [path]. *)
-Fixpoint lookup_name (path : string) (l : list (string * nat)) : option nat :=
+(** No files, and only the root. *)
+Definition empty_world : world :=
+  {| names := []; files := []; handles := [];
+     place := {| folders := []; current := []; temporary := "/"; luck := fun _ => 0 |} |}.
+
+(** The file at [p]. *)
+Fixpoint lookup_name (p : location) (l : list (location * nat)) : option nat :=
   match l with
   | [] => None
-  | (p, i) :: l => match PrimString.compare path p with Eq => Some i | _ => lookup_name path l end
+  | (q, i) :: l => if same_path p q then Some i else lookup_name p l
   end.
-(** [l] without the name [path]. *)
-Definition remove_name (path : string) (l : list (string * nat)) : list (string * nat) :=
-  filter (fun pi => match PrimString.compare path (fst pi) with Eq => false | _ => true end) l.
+(** [l] without the path [p]. *)
+Definition remove_name (p : location) (l : list (location * nat)) : list (location * nat) :=
+  filter (fun qi => negb (same_path p (fst qi))) l.
+
+(** * Paths *)
+
+(** The names in a path as it is written, between its slashes. *)
+Fixpoint split_path (c : bytes) : list bytes :=
+  match c with
+  | [] => [[]]
+  | b :: c =>
+    if PrimInt63.eqb b 47 then [] :: split_path c
+    else match split_path c with
+         | n :: l => (b :: n) :: l
+         | [] => [[b]]
+         end
+  end.
+
+(** Names that say where to look and not at what. *)
+Inductive step : Set := Stay | Up | Into (n : bytes).
+Definition step_of (n : bytes) : step :=
+  match n with
+  | [] => Stay
+  | [a] => if PrimInt63.eqb a 46 then Stay else Into n
+  | [a; b] => if (PrimInt63.eqb a 46 && PrimInt63.eqb b 46)%bool then Up else Into n
+  | _ => Into n
+  end.
+
+Definition folder_in (t : tree) (p : location) : bool :=
+  match p with [] => true | _ => existsb (same_path p) (folders t) end.
+
+(** Where the names [l] lead from [here]: all but the last must be of
+    folders. *)
+Fixpoint walk (t : tree) (here : location) (l : list bytes) : option location :=
+  match l with
+  | [] => Some here
+  | n :: l =>
+    if folder_in t here
+    then walk t (match step_of n with Stay => here | Up => tl here | Into n => n :: here end) l
+    else None
+  end.
+
+(** Where a written path starts from. *)
+Definition start_of (t : tree) (c : bytes) : location :=
+  match c with b :: _ => if PrimInt63.eqb b 47 then [] else current t | [] => current t end.
+(** Where a written path leads, whether or not anything is there. *)
+Definition locate_in (t : tree) (s : string) : option location :=
+  match to_list s with
+  | [] => None
+  | c => walk t (start_of t c) (split_path c)
+  end.
+
+Definition locate (w : world) (s : string) : option location := locate_in (place w) s.
+Definition is_folder (w : world) (p : location) : bool := folder_in (place w) p.
+(** Whether [s] leads to a folder. *)
+Definition folder_at (w : world) (s : string) : bool :=
+  match locate w s with Some p => is_folder w p | None => false end.
+(** Whether [s] ends with a name, and not with [/], [.] or [..]. *)
+Definition ends_with_name (s : string) : bool :=
+  match step_of (last (split_path (to_list s)) []) with Into _ => true | _ => false end.
+
+(** * Files *)
 
 (** The number of the file at [path]. *)
-Definition file_at (w : world) (path : string) : option nat := lookup_name path (names w).
+Definition file_at (w : world) (path : string) : option nat :=
+  match locate w path with Some p => lookup_name p (names w) | None => None end.
 (** The contents of the file numbered [i]. *)
 Definition contents_of (w : world) (i : nat) : bytes := nth i (files w) [].
 (** The contents of the file at [path]. *)
@@ -70,14 +167,25 @@ Definition opened (w : world) (f : file_handle) : option open_file :=
 
 (** [w] with contents [c] for the file numbered [i]. *)
 Definition set_contents (i : nat) (c : bytes) (w : world) : world :=
-  {| names := names w; files := replace i c (files w); handles := handles w |}.
+  {| names := names w; files := replace i c (files w); handles := handles w; place := place w |}.
 (** [w] with [o] for the open file of [f]. *)
 Definition set_opened (f : file_handle) (o : option open_file) (w : world) : world :=
-  let (number) := f in {| names := names w; files := files w; handles := replace number o (handles w) |}.
-(** [w] with a new file at [path], of contents [c]. *)
+  let (number) := f in {| names := names w; files := files w; handles := replace number o (handles w); place := place w |}.
+(** Where a file could be made for [path]: not where a folder is, nor in one
+    that is not there. *)
+Definition room_at (w : world) (path : string) : option location :=
+  match locate w path with
+  | Some p => if is_folder w p then None else Some p
+  | None => None
+  end.
+(** [w] with a new file at [p], of contents [c]. *)
+Definition new_file (p : location) (c : bytes) (w : world) : world :=
+  {| names := (p, length (files w)) :: names w; files := files w ++ [c]; handles := handles w; place := place w |}.
+(** The same where [path] leads, if there is room for a file. *)
 Definition add_file (path : string) (c : bytes) (w : world) : world :=
-  {| names := (path, length (files w)) :: names w; files := files w ++ [c]; handles := handles w |}.
-(** [w] with contents [c] for the file at [path], created if there is none. *)
+  match room_at w path with Some p => new_file p c w | None => w end.
+(** [w] with contents [c] for the file at [path], created if there is none
+    and there can be. *)
 Definition put_file (path : string) (c : bytes) (w : world) : world :=
   match file_at w path with
   | Some i => set_contents i c w
@@ -99,13 +207,6 @@ Definition insert (n : nat) (new c : bytes) : bytes := firstn n c ++ new ++ skip
 (** [c] without the [count] bytes from the one numbered [n]. *)
 Definition delete (n count : nat) (c : bytes) : bytes := firstn n c ++ skipn (n + count) c.
 
-(** The bytes of [c] before its first newline. *)
-Fixpoint first_line (c : bytes) : bytes :=
-  match c with
-  | [] => []
-  | b :: c => if PrimInt63.eqb b 10 then [] else b :: first_line c
-  end.
-
 (** * Events *)
 
 (** The handle numbered as the next. *)
@@ -116,7 +217,7 @@ Definition open_in (path : string) (a : access) (w : world) : world * option fil
   | None => (w, None)
   | Some i =>
     let o := {| opened_file := i; cursor := 0; opened_for := a |} in
-    ({| names := names w; files := files w; handles := handles w ++ [Some o] |}, Some (next_handle w))
+    ({| names := names w; files := files w; handles := handles w ++ [Some o]; place := place w |}, Some (next_handle w))
   end.
 
 (** [act] on the open file of [f] and its contents, [otherwise] if closed. *)
@@ -189,7 +290,48 @@ Definition perform_fileHandleE {T} (e : fileHandleE T) : world -> world * T :=
   | WriteByte f b => fun w => write_in f w [PrimInt63.land b 255]
   | WriteBytes f s => fun w => write_in f w (to_list s)
   end.
-#[export] Instance fileHandleE_model : Modelled world fileHandleE := total (@perform_fileHandleE).
+(** Some systems open a folder as a file. *)
+Definition promised_fileHandleE {T} (e : fileHandleE T) (w : world) : bool :=
+  match e with OpenForReading path => negb (folder_at w path) | _ => true end.
+#[export] Instance fileHandleE_model : Modelled world fileHandleE :=
+  promised (@promised_fileHandleE) (@perform_fileHandleE).
+
+(** [w] with other paths for its files. *)
+Definition set_names (l : list (location * nat)) (w : world) : world :=
+  {| names := l; files := files w; handles := handles w; place := place w |}.
+(** [w] with other folders. *)
+Definition set_folders (l : list location) (w : world) : world :=
+  {| names := names w; files := files w; handles := handles w;
+     place := {| folders := l; current := current (place w); temporary := temporary (place w); luck := luck (place w) |} |}.
+
+(** The names in the folder [p]. *)
+Definition children (w : world) (p : location) : list bytes :=
+  flat_map (fun q => match q with n :: q => if same_path q p then [n] else [] | [] => [] end)
+    (folders (place w) ++ map fst (names w)).
+
+(** What [x] becomes when [p] becomes [q]. *)
+Fixpoint moved (p q x : location) : location :=
+  if same_path x p then q else match x with [] => [] | n :: x => n :: moved p q x end.
+(** Move the folder at [p], and all in it, to [q], where only an empty folder
+    may be. *)
+Definition rename_folder (p q : location) (w : world) : world * bool :=
+  if negb (is_folder w p) then (w, false)
+  else if same_path p q then (w, true)
+  else
+    match within p q, lookup_name q (names w), children w q with
+    | false, None, [] =>
+      (set_folders (map (moved p q) (filter (fun x => negb (same_path x q)) (folders (place w))))
+         (set_names (map (fun xi => (moved p q (fst xi), snd xi)) (names w)) w), true)
+    | _, _, _ => (w, false)
+    end.
+
+(** Whether the current folder stays what it is when what is at [path]
+    goes. *)
+Definition keeps_current (w : world) (path : string) : bool :=
+  match locate w path with
+  | Some p => negb (is_folder w p && within p (current (place w)))
+  | None => true
+  end.
 
 (** The events of a file by its path. *)
 Definition perform_fileSystemE {T} (e : fileSystemE T) : world -> world * T :=
@@ -206,17 +348,31 @@ Definition perform_fileSystemE {T} (e : fileSystemE T) : world -> world * T :=
     | Some i, Some j =>
       (* A file is not copied to itself. *)
       if Nat.eqb i j then (w, false) else (set_contents j (contents_of w i) w, true)
-    | Some i, None => (add_file target (contents_of w i) w, true)
+    | Some i, None =>
+      match room_at w target with Some p => (new_file p (contents_of w i) w, true) | None => (w, false) end
     end
   | RenameFile source target => fun w =>
-    match file_at w source with
-    | None => (w, false)
-    | Some i =>
-      ({| names := (target, i) :: remove_name target (remove_name source (names w));
-          files := files w; handles := handles w |}, true)
+    match locate w source, locate w target with
+    | Some p, Some q =>
+      match lookup_name p (names w) with
+      | Some i =>
+        if is_folder w q then (w, false)
+        else (set_names ((q, i) :: remove_name q (remove_name p (names w))) w, true)
+      | None => rename_folder p q w
+      end
+    | _, _ => (w, false)
     end
   end.
-#[export] Instance fileSystemE_model : Modelled world fileSystemE := total (@perform_fileSystemE).
+(** Systems differ on paths that do not end with a name, and on what becomes of
+    a current folder that is moved or replaced. *)
+Definition promised_fileSystemE {T} (e : fileSystemE T) (w : world) : bool :=
+  match e with
+  | RenameFile source target =>
+    ends_with_name source && ends_with_name target && keeps_current w source && keeps_current w target
+  | _ => true
+  end%bool.
+#[export] Instance fileSystemE_model : Modelled world fileSystemE :=
+  promised (@promised_fileSystemE) (@perform_fileSystemE).
 
 (** The events of [IODefs.v] on whole files. *)
 Definition perform_fileE {T} (e : fileE T) : world -> world * T :=
@@ -226,8 +382,22 @@ Definition perform_fileE {T} (e : fileE T) : world -> world * T :=
   | WriteFile path s => fun w => (put_file path (to_list s) w, tt)
   | AppendFile path s => fun w =>
     (put_file path (match contents w path with Some c => c | None => [] end ++ to_list s) w, tt)
-  | FileExists path => fun w => (w, match file_at w path with Some _ => true | None => false end)
+  | FileExists path => fun w =>
+    (w, match file_at w path with Some _ => true | None => folder_at w path end)
   | RemoveFile path => fun w =>
-    ({| names := remove_name path (names w); files := files w; handles := handles w |}, tt)
+    (match locate w path with
+     | None => w
+     | Some p =>
+       if is_folder w p
+       then match children w p with [] => set_folders (filter (fun x => negb (same_path x p)) (folders (place w))) w | _ => w end
+       else set_names (remove_name p (names w)) w
+     end, tt)
   end.
-#[export] Instance fileE_model : Modelled world fileE := total (@perform_fileE).
+(** Reading a folder is an error on some systems, that nothing catches. *)
+Definition promised_fileE {T} (e : fileE T) (w : world) : bool :=
+  match e with
+  | ReadFile path => negb (folder_at w path)
+  | RemoveFile path => ends_with_name path && keeps_current w path
+  | _ => true
+  end%bool.
+#[export] Instance fileE_model : Modelled world fileE := promised (@promised_fileE) (@perform_fileE).

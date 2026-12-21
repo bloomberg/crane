@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_models.cpp effect_models.h)
+ (deps EffectModels.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_models.cpp effect_models.h)))
+(rule
+ (targets effect_models.t.exe)
+ (deps effect_models.t.cpp effect_models.cpp effect_models.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_models.t.exe effect_models.t.cpp effect_models.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_models.t.exe)
+ (action (run ./effect_models.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectModels.vo)
+ (action (progn)))

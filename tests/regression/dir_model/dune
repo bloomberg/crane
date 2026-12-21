@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets dir_model.cpp dir_model.h)
+ (deps DirModelTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} dir_model.cpp dir_model.h)))
+(rule
+ (targets dir_model.t.exe)
+ (deps dir_model.t.cpp dir_model.cpp dir_model.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} dir_model.t.exe dir_model.t.cpp dir_model.cpp)))
+(rule
+ (alias runtest)
+ (deps dir_model.t.exe)
+ (action (run ./dir_model.t.exe)))
+(rule
+ (alias runtest)
+ (deps DirModelTest.vo)
+ (action (progn)))

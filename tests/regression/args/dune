@@ -1,0 +1,24 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets args.cpp args.h)
+ (deps ArgsTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} args.cpp args.h)))
+(rule
+ (targets args.t.exe)
+ (deps args.t.cpp args.cpp args.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} args.t.exe args.t.cpp args.cpp)))
+(rule
+ (with-stdout-to args.out
+  (run ./args.t.exe one "" three)))
+(rule
+ (alias runtest)
+ (action (diff args.expected args.out)))
+(rule
+ (alias runtest)
+ (deps ArgsTest.vo)
+ (action (progn)))

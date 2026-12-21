@@ -221,7 +221,8 @@ From Crane Require Import Monads.ITreeReified.   (* reified mode *)
 
 Console (`consoleE`): `print`, `print_endline`, `get_line`. Files (`fileE`):
 `read`, `write_file`, `append_file`, `file_exists`, `remove_file`. Shared
-definitions in `IODefs.v`.
+definitions in `IODefs.v`. `get_line` answers with an empty string at the end
+of the input as well as for an empty line.
 
 ### `Monads/STM.v`
 
@@ -268,11 +269,57 @@ definitions in `ParDefs.v`.
 | `Env.v` / `EnvBDE.v` | `get_env`, `set_env`, `unset_env` |
 | `Path.v` / `PathBDE.v` | `canonical`, `relative`, `absolute`, `is_directory`, `is_regular_file` |
 | `TempFile.v` / `TempFileBDE.v` | `create_temp_file`, `create_temp_dir` |
+| `Args.v` / `ArgsBDE.v` | the program's arguments, below |
 | `File.v` / `FileBDE.v` | byte-level reading and editing of open files, below |
 | `Net.v` / `NetBDE.v` | connections over TCP, below |
 | `Random.v` / `RandomBDE.v` | random numbers, below |
 
 Each has a `*Defs.v` file with the shared definitions.
+
+### `Monads/Args.v` / `Monads/ArgsBDE.v`
+
+`get_arguments` is the list of the program's arguments, without its name, and
+`program_name` the name it was started by (`argsE`).
+
+```coq
+Definition main : itree (argsE +' consoleE) unit :=
+  arguments <- get_arguments ;;
+  print_endline (PrimString.cat "hello, " (List.hd "world" arguments)).
+```
+
+Where the module is loaded, the C++ `main` that Crane makes is an
+`int main(int argc, char **argv)` that records the arguments first
+(`crane_args.h`). A `main` written by hand has to do that itself:
+
+```cpp
+crane::arguments.assign(argv, argv + argc);
+```
+
+### Models of the effects
+
+Each of these (not extracted) gives the events of a module above their effect
+on a pure `world`, for proving programs correct as
+[below](#monadsfilev--monadsfilebdev) for files.
+
+| Module | World |
+| --- | --- |
+| `ConsoleModel.v` | the input not yet read, and all that was printed |
+| `ClockModel.v` | what both clocks show, and how much passes between two events, which is any amount; `sleep` lasts at least as long as asked |
+| `EnvModel.v` | the variables and their values |
+| `ArgsModel.v` | the command line, which nothing changes |
+| `DirModel.v`, `DirSpec.v` | the files and folders of `FileModel.v`, for `Dir.v`, `Path.v` and `TempFile.v` |
+
+Where systems differ, or the C++ throws, the model promises nothing, and no
+theorem can be proved of a program that gets there: a variable's name with `=`
+in it, `create_directory` through `..` in a folder it just made, removing the
+current folder. The order a folder is listed in and the names of temporary
+files are up to the world. Waiting for a thread (`join`) is not modelled, nor
+are symbolic links, names that differ only in case, and other processes. The
+folder models describe the standard library's flavour; `DirBDE.v` uses
+`bdls::FilesystemUtil`, which may answer differently.
+
+`tests/regression/effect_models` proves a program correct in each and runs it;
+`tests/regression/dir_model` compares the folder model with a real file system.
 
 ### `Monads/File.v` / `Monads/FileBDE.v`
 
@@ -336,8 +383,10 @@ Theorem insert_into_file_correct path n s w c :
     inserted = true /\ only_changes path (insert (nat_of n) (to_list s) c) w w').
 ```
 
-The model leaves out failures of the machine (no space, no permission), other
-processes, and directories. `tests/regression/file_model` has examples, and
+Files are in a tree of folders, and a path leads through it as the system has
+it, `.`, `..` and the current folder included. The model leaves out failures of
+the machine (no space, no permission), other processes and symbolic links.
+`tests/regression/file_model` has examples, and
 checks the model against real files.
 
 ### `Monads/Net.v` / `Monads/NetBDE.v`
@@ -541,6 +590,7 @@ Generated code includes these by name, so `theories/cpp` (or
 | `aggregate.h` | a struct's fields as a pack (C++26) or counted bindings (C++20) |
 | `crane_bake.h` | the `Crane Bake` writer and reader |
 | `crane_itree.h` | reified interaction trees |
+| `crane_args.h` | `crane::arguments`, the command line that `main` records (`Monads/Args.v`) |
 | `crane_real.h` | the `Real` class |
 | `stm_adapter.h`, `crane-stm/` | the STM API and its implementation |
 | `stats.h`, `count_rc.h` | measurement: event counters (`CRANE_STATS`), reference-count traffic (`CRANE_COUNT_RC=1` at extraction) |

@@ -1657,7 +1657,10 @@ let gen_dfun cx ~minted n b cty ty temps =
        The function returns [shared_ptr<ITree<R>>] and must be called with
        [->run()] to execute the interaction tree.  We rename the function to
        [_main] (to avoid colliding with the free [int main()]) and register
-       it for wrapper generation: [int main() \{ _main()->run(); return 0; \}]. *)
+       it for wrapper generation: [int main() \{ _main()->run(); return 0; \}].
+
+     Where [Monads.Args] is loaded, the [int main] made in any of these ways
+     takes [argc] and [argv] and records them. *)
   let inner = match n with
     | GlobRef.ConstRef c ->
       let label_str = Id.to_string (Constant.label c) in
@@ -1681,7 +1684,8 @@ let gen_dfun cx ~minted n b cty ty temps =
         | None, false ->
           (* Case 2: top-level sequential — emit [int main()] directly.
              Replace the [Void] return type with [int] and every [Return None]
-             with [Return (Some (Literal (Int 0)))]. *)
+             with [Return (Some (Literal (Int 0)))].  It records the
+             program's arguments first where they may be asked for. *)
           let int_ty : Cpp_ir.Lowered.Type.t = External ("int", []) in
           let rec void_return_to_zero : Cpp_ir.Lowered.Stmt.t -> Cpp_ir.Lowered.Stmt.t = function
             | Return None -> Return (Some (Literal (Int 0)))
@@ -1699,7 +1703,15 @@ let gen_dfun cx ~minted n b cty ty temps =
           in
           ( match inner with
           | Function ({shape = Definition (params, body); _} as f) ->
-            Function {f with return_type = int_ty; shape = Definition (params, List.map void_return_to_zero body)}
+            let body = List.map void_return_to_zero body in
+            let params, body =
+              if Base.Mapping_discovery.program_arguments_mapped () then
+                ( [ (Id.of_string "argc", int_ty);
+                    (Id.of_string "argv", Cpp_ir.Type.Pointer (Pointer (External ("char", [])))) ],
+                  Cpp_ir.Stmt.Expression (Foreign_text Cpp_ir.Crane_rt.record_arguments) :: body )
+              else (params, body)
+            in
+            Function {f with return_type = int_ty; shape = Definition (params, body)}
           | d -> d )
         | None, true ->
           (* Case 3: top-level reified — rename to [_main], register for

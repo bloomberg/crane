@@ -224,6 +224,7 @@ module Ir = struct
         erase_fn ();
         if at_type_variable t then obj ()
       | Foreign_text text when String.equal text acquire_fence -> std "atomic"
+      | Foreign_text text when String.equal text Cpp_ir.Crane_rt.record_arguments -> rt Cpp_ir.Crane_rt.arguments_header
       | Foreign_text text when Base.Common.contains_substring text "std::vector" -> std "vector"
       | Match (scrut, branches, default) ->
         variant ();

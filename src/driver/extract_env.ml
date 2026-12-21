@@ -1758,9 +1758,17 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
           else
             qualified_name ++ str "();"
         in
+        (* What [Monads.Args] reads is recorded first; this file includes the
+           header that declares it only where it reads it itself. *)
+        let arguments = Base.Mapping_discovery.program_arguments_mapped () in
         let wrapper =
           str "\n" ++
-          str "int main() {" ++ fnl () ++
+          ( if arguments then
+              str ("#include \"" ^ Cpp_ir.Crane_rt.arguments_header ^ "\"") ++ fnl2 () ++
+              str "int main(int argc, char **argv) {" ++ fnl () ++
+              str ("  " ^ Cpp_ir.Crane_rt.record_arguments ^ ";") ++ fnl ()
+            else
+              str "int main() {" ++ fnl () ) ++
           str "  " ++ call ++ fnl () ++
           str "  return 0;" ++ fnl () ++
           str "}" ++ fnl ()

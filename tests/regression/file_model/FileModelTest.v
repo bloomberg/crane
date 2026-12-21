@@ -201,7 +201,7 @@ Definition reading_answers : list answer := Eval vm_compute in handle_answers op
 Definition appending : list handle_op := Eval vm_compute in script handle_op_from 120 3.
 Definition appending_answers : list answer := Eval vm_compute in handle_answers open_for_appending appending.
 Definition paths : list path_op := Eval vm_compute in script path_op_from 250 4.
-Definition paths_answers : list answer := Eval vm_compute in model_answers (answers (on_path "d"%pstring) paths).
+Definition paths_answers : list answer := Eval vm_compute in model_answers (answers (on_path ""%pstring) paths).
 
 (** Whether the real files answer a script as the model does; else, how many
     answers are the same. *)
@@ -259,7 +259,9 @@ Proof.
   change (nat_of 4) with 4. unfold contents_of. cbn [opened_file files]. rewrite Hci.
   rewrite nth_error_app2, Hhead by lia. cbn [Nat.sub nth_error]. rewrite Hv.
   eapply spec_write_byte_at; [ exact Ho | reflexivity |]. split; [ reflexivity |].
-  change (nat_of 4) with 4. unfold contents_of, contents, file_at in *. cbn [opened_file files set_contents names].
+  change (nat_of 4) with 4. unfold contents_of, contents.
+  match goal with |- context [file_at ?w' path] => change (file_at w' path) with (file_at w path) end.
+  cbn [opened_file files set_contents names].
   rewrite Hi, Hci, nth_error_replace_eq by exact Hlt. f_equal.
   rewrite <- Hhead. unfold overwrite. rewrite resized_shorter by (rewrite length_app; apply Nat.le_add_r).
   rewrite firstn_app, firstn_all, Nat.sub_diag, app_nil_r. do 2 f_equal.
