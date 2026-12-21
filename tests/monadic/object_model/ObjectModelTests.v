@@ -19,12 +19,12 @@ From ITree Require Import
   ITreeFacts
 .
 
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Crane Require Import
-  Monads.ITree
-  Monads.Error
-  Monads.STFacts
-  Monads.STSpec
+  Monad.ITree
+  Monad.Error
+  Monad.STFacts
+  Model.STSpec
   Extraction.
 
 Import Monads.
@@ -277,7 +277,7 @@ Definition run_bank_acc1 : itree (exceptE Err) (Z * bool * Z * Z) :=
 Lemma bank_acc_run_burn1 : burn 100 run_bank_acc1 = Ret (100, true, 250, 0)%Z.
 Proof. lazy. reflexivity. Qed.
 
-From Crane Require Import Mapping.ZInt Mapping.NatInt.
+From Crane Require Import Mapping.Std.ZInt Mapping.Std.NatInt.
 
 Definition testtoST1_ext :=
   Eval unfold testtoST1, class_pointST in (@testtoST1 ST.cpp_refs).

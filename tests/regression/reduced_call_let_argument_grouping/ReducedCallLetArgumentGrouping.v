@@ -8,7 +8,7 @@
     violation, and without the check a call of the accumulator with two
     arguments.  Ephyra round 42.  Expected: [t] is 2. *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

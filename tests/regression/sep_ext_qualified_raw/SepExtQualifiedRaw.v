@@ -23,6 +23,6 @@ Module Make (X : OrderedType).
 End Make.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Crane Separate Extraction Make.

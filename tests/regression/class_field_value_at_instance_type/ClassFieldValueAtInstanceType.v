@@ -6,7 +6,7 @@
     cannot take.  Found extracting qedb (Q*cert's [foreign_runtime]
     pattern), the layer after [class_field_type_qualified]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Class C : Type := { T : Set; n : nat }.
 Inductive e {c : C} : Set := E : T -> e.

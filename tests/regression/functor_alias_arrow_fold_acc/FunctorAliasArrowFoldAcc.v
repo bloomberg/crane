@@ -12,7 +12,7 @@
     Found by cranefuzz (round 45, default mode, seed 45001).
     Expected: compiles; [r = 7], [r2 = 7]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List. Import ListNotations.
 
 Module FunctorAliasArrowFoldAcc.

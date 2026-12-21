@@ -2,7 +2,7 @@ From Stdlib Require Import Lists.List.
 Import ListNotations.
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.Std.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 
 Module AssocTypeTwoSwapped.
   (** Two associated [Type] fields in one class.  Each method must be given

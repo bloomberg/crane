@@ -12,7 +12,7 @@
     Found by cranefuzz (round 48, FZ_SEP mode, seed 48005; not specific to
     separate extraction).
     Expected: compiles; [t = 7]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

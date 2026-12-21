@@ -15,14 +15,14 @@ From Corelib Require PrimString.
 From Stdlib Require List.
 From Corelib Require Import PrimString.
 Require Import Crane.Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 Import Crane.Mapping.Descriptor Crane.Mapping.Cpp.
 Import PrimString.PStringNotations.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
-(** IO axioms defined inline to avoid importing Monads.IO which
-    pulls in sequential-mode Monads.ITree. *)
+(** IO axioms defined inline to avoid importing Mapping.Std.IO which
+    pulls in sequential-mode Monad.ITree. *)
 Module IO_axioms.
   Axiom ioE : Type -> Type.
   Axiom iprint_endline : string -> ioE unit.

@@ -6,7 +6,7 @@
     and the function must agree on the boxed representation; they do not, and
     the extracted code fails to recover the function from the box. *)
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
+From Crane Require Import Mapping.Std.
 From Stdlib Require Import List.
 Import ListNotations.
 

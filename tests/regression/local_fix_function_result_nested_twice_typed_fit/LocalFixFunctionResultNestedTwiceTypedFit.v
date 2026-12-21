@@ -7,7 +7,7 @@
     [fn(fn(nat)->bool, nat)->bool], while what it returns is the closure
     over the remaining parameters grouped as the curried slot,
     [fn(fn(nat)->bool)->fn(nat)->bool].  Expected: extracts; [t = 1]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

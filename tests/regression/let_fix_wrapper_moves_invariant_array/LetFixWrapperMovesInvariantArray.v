@@ -12,7 +12,7 @@
     [st_ref_param_moved_while_lent]: [Local_closures] no longer replaces a
     parameter the wrapper moves from by the variable its calls pass. *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List ZArith NArith Ascii Strings.String Sumbool Compare_dec.
 Import ListNotations.
@@ -20,8 +20,8 @@ Local Open Scope nat_scope.
 Infix "mod" := Nat.modulo (at level 40, no associativity).
 Infix "/" := Nat.div.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Import Monads.ITree Monads.Error Monads.Indices.
-From Crane Require Monads.ST.
+From Crane Require Import Monad.ITree Monad.Error Monad.Indices.
+From Crane Require Monad.ST.
 Import Monads.
 Local Open Scope monad_scope.
 

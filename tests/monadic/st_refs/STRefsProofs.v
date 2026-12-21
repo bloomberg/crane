@@ -9,12 +9,12 @@ From ITree Require Import
   ITreeFacts
 .
 
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Crane Require Import
-  Monads.Error
-  Monads.ITree
-  Monads.STFacts
-  Monads.STSpec
+  Monad.Error
+  Monad.ITree
+  Monad.STFacts
+  Model.STSpec
 .
 
 From CraneTestsMonadic.st_refs Require Import STRefs.

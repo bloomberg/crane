@@ -2,7 +2,7 @@ From Stdlib Require Import Lists.List.
 Import ListNotations.
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.Std.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 
 Module ImpossibleBranchThunkCall.
   (** Matching on an indexed inductive at a fixed index leaves a branch that

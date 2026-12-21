@@ -1,8 +1,8 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (** Extraction of [N] (binary natural numbers) to [unsigned int]: the
-    mappings both flavours share, selected by [NInt.v] (std) and
-    [NIntBDE.v].
+    mappings both flavours share, selected by [Mapping/Std/NInt.v] (std) and
+    [Mapping/BDE/NInt.v].
 
     Maps [positive] to [unsigned int] and [N] to [unsigned int].
     All [N] and [Pos] operations become native C++ arithmetic.
@@ -349,7 +349,7 @@ Definition n_succ_double_mapping : OperationMapping (Ref N.succ_double) :=
          ReturnValue [] |}.
 
 (* Conversions.  A [nat] is whatever the [nat] mapping in force makes it
-   ([uint64_t] under [Mapping.NatInt]), so the conversions into it name
+   ([uint64_t] under [Mapping.Std.NatInt]), so the conversions into it name
    the type their call yields, [ResultType], rather than this mapping's width. *)
 (** [N.of_nat] wraps the [nat] into [unsigned int], dropping high bits. *)
 Definition n_of_nat_mapping : OperationMapping (Ref N.of_nat) :=

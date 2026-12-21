@@ -9,12 +9,12 @@
     still withheld [acc], and the frame saved for [h]'s call copied the
     [mpz_class] the C++ reading moves.  A fixpoint outlived at a bind now
     withholds nothing in its continuation, and [acc] is moved into the
-    frame.  Under [Mapping.NatInt] (a bit-copied [uint64_t]) nothing is
+    frame.  Under [Mapping.Std.NatInt] (a bit-copied [uint64_t]) nothing is
     moved, which is why only the GMP mapping showed it.
     Found by cranefuzz (round 46, FZ_GMP FZ_ST mode, seed 46006). *)
 From ITree Require Import ITree Events.Exception.
-From Crane Require Import Extraction Mapping.NatGMP Monads.ITree Monads.Error.
-From Crane Require Monads.ST.
+From Crane Require Import Extraction Mapping.NatGMP Monad.ITree Monad.Error.
+From Crane Require Monad.ST.
 From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Stdlib Require Import PrimString.
 Import Monads.

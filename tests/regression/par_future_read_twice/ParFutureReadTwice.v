@@ -1,7 +1,7 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Crane bug: [Monads.Par] maps a [future] to [std::future], which can be
+(** Crane bug: [Mapping.Std.Par] maps a [future] to [std::future], which can be
     read once and only by its owner, while a Rocq future is an ordinary
     value.
     - Reading a future twice, [get_thread t] then [get_thread t] again,
@@ -16,9 +16,9 @@
 From Stdlib Require Import List PeanoNat.
 Import ListNotations.
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimInt63.
-From Crane Require Import Mapping.Std Monads.ITree Monads.Par.
+From Crane Require Import Mapping.Std Monad.ITree Mapping.Std.Par.
 
 Module ParFutureReadTwice.
 

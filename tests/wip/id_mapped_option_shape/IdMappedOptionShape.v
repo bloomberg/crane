@@ -5,7 +5,7 @@
     [crane::any_cast<std::optional<uint64_t>>]: [bad_any_cast] at run time.
     Expected: [m = 4].  Present at 081553f85. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt Mapping.Std.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 
 Module IdMappedOptionShape.
 

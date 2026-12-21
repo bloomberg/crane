@@ -1,6 +1,6 @@
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 
 (** Recursive variant of [ctor_arg_move_alias]: the same use-after-move, but
     reached through a tail-modulo-cons [Fixpoint] rather than a one-shot

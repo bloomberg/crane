@@ -1,4 +1,4 @@
-From Crane Require Import Mapping.NatInt Mapping.NInt Mapping.ZInt.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.NInt Mapping.Std.ZInt.
 From Crane Require Extraction.
 From Stdlib Require Import List NArith ZArith.
 Import ListNotations.

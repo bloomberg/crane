@@ -19,7 +19,7 @@
 
     A [Monad] instance that is a class *parameter* comes out right --
     [Monad0::template bind<_tcI0, Nat, Nat>] -- so this is specific to the
-    instance supplied by [Monads.ITreeReified].
+    instance supplied by [Monad.ITreeReified].
 
     Expected: the outer and the inner [bind] to be spelled the same way.
     Actual:   error: expected expression
@@ -28,7 +28,7 @@
     a tail of [fmap<,], [loop_monad<,], [interp<,], [interp_state<,]. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 From ExtLib Require Import Structures.Monads.
 Import MonadNotation.

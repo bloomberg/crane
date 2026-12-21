@@ -132,6 +132,6 @@ Definition sample_trace_checksum : nat :=
 End RecordErasedProofFieldsCase.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Crane Extraction "record_erased_proof_fields" RecordErasedProofFieldsCase.

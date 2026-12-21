@@ -27,7 +27,7 @@
    [interp] and [Monad_itree] are both spelled since 1e85ca2d9; it is [case_]
    and the [Handler] application that still have nothing to name. *)
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 From Stdlib Require Import List.
 Import ListNotations.

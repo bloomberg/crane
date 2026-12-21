@@ -4,7 +4,7 @@
     call writes the payload at, curried, so the mapping's
     [_m.has_value() ? *_m : _d] has one operand type; the closure handed to
     [twice] takes one argument, as [f]'s slot does.  Expected: [t = 10]. *)
-From Crane Require Import Mapping.NatInt Mapping.Std.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Descriptor.
 From Crane Require Extraction.

@@ -5,7 +5,7 @@
     types the binder, so the match on the argument reads the list it is
     and opens no box: [not_null sample] is the list of negated
     [column_nullable] flags, [false; true]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

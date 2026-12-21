@@ -10,8 +10,8 @@
     name that was not in scope. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module ReuseMovedCaptureRenamed.
 

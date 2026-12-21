@@ -1,7 +1,7 @@
 #pragma once
 /// @file
 /// Programs with several effects, proved correct in the world that has them all
-/// (`Monads.SystemModel`) by the rules and theorems of each.
+/// (`Model.System`) by the rules and theorems of each.
 
 #include "shared_block.h"
 #include <algorithm>
@@ -124,7 +124,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-struct FileDefs {
+struct File {
   /// The @p count bytes from the one numbered @p n: fewer where the file ends
   /// first (`read_bytes`).
   static std::string read_bytes_at(const std::shared_ptr<std::fstream> &f,

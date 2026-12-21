@@ -37,11 +37,11 @@ From ITree Require Import
   ITree
 .
 
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Crane Require Import
-  Mapping.NatInt
-  Monads.Error
-  Monads.ITree
+  Mapping.Std.NatInt
+  Monad.Error
+  Monad.ITree
 .
 From Crane Require Mapping.Descriptor.
 

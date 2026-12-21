@@ -3,7 +3,7 @@ From Corelib Require PrimString.
 From Stdlib Require List.
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List Ascii String.
 Import ListNotations.
 

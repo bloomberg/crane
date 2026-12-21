@@ -1,12 +1,12 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
-(** Program arguments ([Monads.Args]): a top-level [main] that asks for them
+(** Program arguments ([Mapping.Std.Args]): a top-level [main] that asks for them
     is given a C++ [main] that records them.  And what it prints is proved, for
     every command line. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List PString.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.Args.
-From Crane Require Monads.ArgsModel Monads.ConsoleModel.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO Mapping.Std.Args.
+From Crane Require Model.Args Model.Console.
 Import ListNotations ITreeNotations.
 Local Open Scope itree_scope.
 Set Crane Loopify.
@@ -28,14 +28,14 @@ Definition main : itree (argsE +' consoleE) unit :=
   print_all arguments.
 
 Module Proofs.
-Import (hints) ArgsModel ConsoleModel.
-Import Model.
+Import (hints) Model.Args Model.Console.
+Import Model.Base.
 
 Definition line (s : string) : bytes := to_list "[" ++ to_list s ++ to_list "]" ++ [10%uint63].
 
-Lemma print_all_correct l : forall w : ArgsModel.world * ConsoleModel.world,
+Lemma print_all_correct l : forall w : Model.Args.world * Model.Console.world,
   spec (print_all l) w (fun w' _ =>
-    ConsoleModel.output (snd w') = ConsoleModel.output (snd w) ++ flat_map line l).
+    Model.Console.output (snd w') = Model.Console.output (snd w) ++ flat_map line l).
 Proof.
   induction l as [| s l IH]; intros w.
   - apply spec_ret. cbn. now rewrite app_nil_r.
@@ -44,9 +44,9 @@ Proof.
 Qed.
 
 (** [main] prints its arguments, and nothing else. *)
-Theorem main_correct (w : ArgsModel.world * ConsoleModel.world) :
+Theorem main_correct (w : Model.Args.world * Model.Console.world) :
   spec main w (fun w' _ =>
-    ConsoleModel.output (snd w') = ConsoleModel.output (snd w) ++ flat_map line (ArgsModel.arguments (fst w))).
+    Model.Console.output (snd w') = Model.Console.output (snd w) ++ flat_map line (Model.Args.arguments (fst w))).
 Proof. apply spec_bind, spec_perform. cbn -[to_list]. destruct w. apply print_all_correct. Qed.
 End Proofs.
 

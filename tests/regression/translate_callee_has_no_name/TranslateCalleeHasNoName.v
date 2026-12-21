@@ -24,7 +24,7 @@
    The partially-applied [~>] form below is deliberate -- that is how Vellvm
    writes it. *)
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 From Stdlib Require Import List.
 Import ListNotations.

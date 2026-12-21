@@ -14,7 +14,7 @@
     closure's result in the constructed argument -- it disagreed with the
     flavour's [bsl::string].  It is now spelled as the type mapping
     [PrimString.string] spells it. *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Import Extraction.
 From Stdlib Require Import List.
 From Corelib Require Import PrimString.

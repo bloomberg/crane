@@ -3,7 +3,7 @@
 
 (** A direct call in a function body gives the conditional expression the
     callee's [nat] destination, while the enclosing function returns [bool]. *)
-From Crane Require Import Extraction Mapping.NatInt.
+From Crane Require Import Extraction Mapping.Std.NatInt.
 
 Module DirectCallArgumentPlan.
 

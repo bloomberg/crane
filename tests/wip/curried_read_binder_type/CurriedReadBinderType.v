@@ -1,6 +1,6 @@
 (** Crane bug (Ephyra round 33, default mode, pre-existing, not minimised):
     Expected: extracts.  Actual: Crane IR check (variable read binder type): a curried read's binder is grouped differently by lowering and by the plan. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Descriptor.
 From Crane Require Extraction.

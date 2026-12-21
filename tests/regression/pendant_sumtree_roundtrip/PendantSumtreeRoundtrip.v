@@ -353,6 +353,6 @@ Definition sample_ledger_all_present : bool :=
 End PendantSumtreeRoundtripCase.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Crane Extraction "pendant_sumtree_roundtrip" PendantSumtreeRoundtripCase.

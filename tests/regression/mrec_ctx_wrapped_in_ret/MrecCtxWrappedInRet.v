@@ -22,7 +22,7 @@
     Reported by the Vellvm-side session at install #18 (group F). *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree Interp.Recursion.
 Import ITreeNotations.
 Open Scope itree_scope.

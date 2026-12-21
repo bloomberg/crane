@@ -9,14 +9,14 @@
     unbox)"; without the check the C++ aborts at run time.  Fails on main
     365a475ea too.  Found by Ephyra round 32 (FZ_RANK2). *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List ZArith NArith Ascii Strings.String Sumbool Compare_dec.
 Import ListNotations.
 Local Open Scope nat_scope.
 Infix "mod" := Nat.modulo (at level 40, no associativity).
 Infix "/" := Nat.div.
-From Crane Require Import Monads.ITreeReified.
+From Crane Require Import Monad.ITreeReified.
 From ITree Require Import ITree Events.State.
 Import ITree.Basics.Basics.Monads.
 Import ITreeNotations.

@@ -1,6 +1,6 @@
 (* [ITree.iter] goes through the [MonadIter] class, whose itree instance
    [MonadIter_itree] has no spelling in the reified mode -- there is no
-   [Crane Extract] mapping for it in theories/Monads/ITreeReified.v.  In callee
+   [Crane Extract] mapping for it in theories/Monad/ITreeReified.v.  In callee
    position that leaves the call with its template argument list intact and
    nothing in front of it, so the C++ does not parse at all.
 
@@ -26,7 +26,7 @@
    Note the enclosing definition need NOT be generic over the monad: this
    reduction fixes the event family to [FailE] and still reproduces. *)
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 From Stdlib Require Import List.
 Import ListNotations.

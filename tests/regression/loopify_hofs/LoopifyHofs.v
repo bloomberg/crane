@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 From Stdlib Require Import List.
 Import ListNotations.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 Require Crane.Extraction.
 
 Module LoopifyHofs.

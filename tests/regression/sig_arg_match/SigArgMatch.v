@@ -5,7 +5,7 @@
     the whole [Sig] value against a numeric precondition and destructures it
     with a structured binding, neither of which compiles. *)
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
+From Crane Require Import Mapping.Std.
 From Stdlib Require Import List.
 Import ListNotations.
 

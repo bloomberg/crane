@@ -1,6 +1,6 @@
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 
 (* Both SetA and SetB define a function called 'make'.
    Without namespaces these would collide in C++.

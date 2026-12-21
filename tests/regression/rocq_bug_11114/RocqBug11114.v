@@ -1,7 +1,7 @@
 (* Rocq bug #11114: indexed inductive with record and extraction implicit *)
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module RocqBug11114.
 

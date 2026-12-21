@@ -1,6 +1,6 @@
 (** Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
     Expected: extracts.  Actual: Crane IR check (typed fit): an argument of an unrelated type put in a slot (argument, unrelated), under CRANE_CHECK_IR. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Import Mapping.Std.
 From Stdlib Require Uint63.
 From Corelib Require PrimArray.

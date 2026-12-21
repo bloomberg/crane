@@ -8,8 +8,8 @@
    one element layer would make that test pass and leave this one failing. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Require Import Stdlib.Lists.List.
 Import ListNotations.
 Module TripleListDrain.

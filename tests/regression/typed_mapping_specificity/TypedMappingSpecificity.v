@@ -16,7 +16,7 @@ From Corelib Require Import PrimString.
 From Stdlib Require Import List.
 Import ListNotations.
 From Crane Require Import Extraction Mapping.Descriptor Mapping.Cpp.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Open Scope pstring_scope.
 

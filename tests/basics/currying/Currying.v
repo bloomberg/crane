@@ -3,7 +3,7 @@
 
 (** Test currying and partial application *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Module Currying.

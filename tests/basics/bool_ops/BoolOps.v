@@ -3,7 +3,7 @@
 
 (** Test boolean operations *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Import Mapping.Std.
 From Crane Require Extraction.
 

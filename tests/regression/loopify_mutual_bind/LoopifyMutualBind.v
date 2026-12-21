@@ -10,7 +10,7 @@
     [loopify: cannot linearise test (a self-call survived the transform)].
     The budget is now 64, and [ev] and [test] both loopify. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Module LoopifyMutualBind.
 

@@ -8,8 +8,8 @@
     [auto h = ;].  Such a let declares nothing now: [bump] is inlined into
     [increment], the instance erased; 5. *)
 
-From Crane Require Import Extraction Mapping.NatInt Monads.ITree.
-From Crane Require Monads.STM.
+From Crane Require Import Extraction Mapping.Std.NatInt Monad.ITree.
+From Crane Require Monad.STM.
 
 Module InlineSkippedInstanceLet.
 

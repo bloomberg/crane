@@ -2,13 +2,13 @@
     [ST.run_global] and extracted to direct accesses on a [std::vector]. *)
 From Stdlib Require Import Arith.PeanoNat List PrimString.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Crane Require Import
   Extraction
-  Mapping.NatInt
+  Mapping.Std.NatInt
   Mapping.Std
-  Monads.Error
-  Monads.ITree
+  Monad.Error
+  Monad.ITree
 .
 Import ListNotations.
 Import Monads.

@@ -8,7 +8,7 @@
     [act] reads the argument back at its concrete type. The record
     counterpart of typefix_curried_none_obj. Expected: [test] is 1. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 Module TypefixCurriedNoneArg.

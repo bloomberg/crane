@@ -1,9 +1,9 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (** Extraction of [Z] (binary integers) to [int64_t] with native C++
-    arithmetic: the mappings both flavours share; [ZInt.v] (std) and
-    [ZIntBDE.v] select them, building on [NInt.v] / [NIntBDE.v], which
-    extract [positive] and [N], and on [NatInt.v] / [NatIntBDE.v]: [Z.of_nat]
+    arithmetic: the mappings both flavours share; [Mapping/Std/ZInt.v] (std) and
+    [Mapping/BDE/ZInt.v] select them, building on [Mapping/Std/NInt.v] / [Mapping/BDE/NInt.v], which
+    extract [positive] and [N], and on [Mapping/Std/NatInt.v] / [Mapping/BDE/NatInt.v]: [Z.of_nat]
     and [Z.to_nat] are casts between machine integers, so a flavour only
     holds together if [nat] is one too. *)
 From Crane Require Extraction.

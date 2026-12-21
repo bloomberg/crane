@@ -21,7 +21,7 @@
    In Vellvm this is the [raise]/[raiseUB] cluster, 40 errors, from
    rocq/Semantics/LLVMEvents.v:176-193 via Utils/ITreeUtil.v:6. *)
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 From Stdlib Require Import List.
 Import ListNotations.

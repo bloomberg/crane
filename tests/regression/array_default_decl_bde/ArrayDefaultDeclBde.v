@@ -11,7 +11,7 @@
     [persistent_array] (theories/cpp_bde) kept its default constructor
     private, with a null vector.  Like the std one it now has a public
     default constructor building the empty array. *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Extraction.
 From Corelib Require Import PrimInt63 PrimArray.
 Open Scope uint63_scope.

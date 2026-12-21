@@ -130,11 +130,11 @@ std::optional<uint64_t> Scripts::replay_paths(const std::string &dir) {
 
 bool Scripts::insert_in(const std::string &path, int64_t n,
                         const std::string &s) {
-  return FileDefs::insert_into_file(path, n, s);
+  return File::insert_into_file(path, n, s);
 }
 
 bool Scripts::delete_in(const std::string &path, int64_t n, int64_t count) {
-  return FileDefs::delete_from_file(path, n, count);
+  return File::delete_from_file(path, n, count);
 }
 
 bool Bool::eqb(bool b1, bool b2) {
@@ -145,7 +145,7 @@ bool Bool::eqb(bool b1, bool b2) {
 }
 
 std::optional<int64_t>
-FileDefs::read_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n) {
+File::read_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();
@@ -164,8 +164,8 @@ FileDefs::read_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n) {
   return std::optional<int64_t>();
 }
 
-std::string FileDefs::read_bytes_at(const std::shared_ptr<std::fstream> &f,
-                                    int64_t n, int64_t count) {
+std::string File::read_bytes_at(const std::shared_ptr<std::fstream> &f,
+                                int64_t n, int64_t count) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();
@@ -186,8 +186,8 @@ std::string FileDefs::read_bytes_at(const std::shared_ptr<std::fstream> &f,
   return "";
 }
 
-bool FileDefs::write_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n,
-                             int64_t b) {
+bool File::write_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n,
+                         int64_t b) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();
@@ -211,8 +211,8 @@ bool FileDefs::write_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n,
   return false;
 }
 
-bool FileDefs::write_bytes_at(const std::shared_ptr<std::fstream> &f, int64_t n,
-                              const std::string &s) {
+bool File::write_bytes_at(const std::shared_ptr<std::fstream> &f, int64_t n,
+                          const std::string &s) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();
@@ -236,8 +236,8 @@ bool FileDefs::write_bytes_at(const std::shared_ptr<std::fstream> &f, int64_t n,
   return false;
 }
 
-Sum<int64_t, bool> FileDefs::move_up(const std::shared_ptr<std::fstream> &f,
-                                     int64_t n, int64_t gap, int64_t stop) {
+Sum<int64_t, bool> File::move_up(const std::shared_ptr<std::fstream> &f,
+                                 int64_t n, int64_t gap, int64_t stop) {
   if (stop <= n) {
     return Sum<int64_t, bool>::inr(true);
   }
@@ -264,9 +264,9 @@ Sum<int64_t, bool> FileDefs::move_up(const std::shared_ptr<std::fstream> &f,
                  : Sum<int64_t, bool>::inr(false);
 }
 
-Sum<int64_t, bool> FileDefs::move_down(const std::shared_ptr<std::fstream> &f,
-                                       int64_t gap, int64_t length0,
-                                       int64_t start0) {
+Sum<int64_t, bool> File::move_down(const std::shared_ptr<std::fstream> &f,
+                                   int64_t gap, int64_t length0,
+                                   int64_t start0) {
   if (length0 <= start0) {
     return Sum<int64_t, bool>::inr(true);
   }
@@ -293,8 +293,8 @@ Sum<int64_t, bool> FileDefs::move_down(const std::shared_ptr<std::fstream> &f,
                  : Sum<int64_t, bool>::inr(false);
 }
 
-bool FileDefs::insert_into_file(const std::string &path, int64_t n,
-                                const std::string &s) {
+bool File::insert_into_file(const std::string &path, int64_t n,
+                            const std::string &s) {
   auto file =
       std::make_shared<std::fstream>(path, std::ios::binary | std::ios::in |
                                            std::ios::out);
@@ -323,8 +323,7 @@ bool FileDefs::insert_into_file(const std::string &path, int64_t n,
   return false;
 }
 
-bool FileDefs::delete_from_file(const std::string &path, int64_t n,
-                                int64_t count) {
+bool File::delete_from_file(const std::string &path, int64_t n, int64_t count) {
   auto file =
       std::make_shared<std::fstream>(path, std::ios::binary | std::ios::in |
                                            std::ios::out);

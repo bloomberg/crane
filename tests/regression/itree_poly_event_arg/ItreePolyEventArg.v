@@ -32,7 +32,7 @@
     [MonadIter<T1>] and [_default_nan_64_F<T1>] with [T1] never declared. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 From ExtLib Require Import Structures.Monads.
 Import MonadNotation.

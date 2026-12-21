@@ -11,7 +11,7 @@ From Corelib Require Import PrimInt63.
 From Corelib Require PrimString.
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std.
-From Crane Require Import Monads.ITree Monads.IO.
+From Crane Require Import Monad.ITree Mapping.Std.IO.
 Import PrimString.PStringNotations.
 Open Scope pstring_scope.
 

@@ -15,6 +15,6 @@ Definition test_value : nat :=
 End TodoPolymorphicErasedHelper.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Crane Extraction "todo_polymorphic_erased_helper" TodoPolymorphicErasedHelper.

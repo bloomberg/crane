@@ -7,7 +7,7 @@
     another module has an accessor of the same name says nothing about it. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module ModuleAliasValueBesideAccessor.
 

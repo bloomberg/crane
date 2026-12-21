@@ -150,7 +150,7 @@ Eval compute in (TopSort.topological_sort_graph Nat.eqb
 Require Crane.Extraction.
 
 Set Crane BDE Directory "~/bde_install/".
-From Crane Require Import Mapping.BDE Mapping.NatIntBDE.
+From Crane Require Import Mapping.BDE Mapping.BDE.NatInt.
 Crane Extraction "topological_sort_bde" TopologicalSort ToString.
 
 From Stdlib Require Extraction ExtrOcamlBasic ExtrOcamlNatInt.

@@ -12,7 +12,7 @@
 
 From Stdlib Require Import Arith Lia Vectors.Fin.
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Set Crane Loopify.
 

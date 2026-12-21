@@ -13,8 +13,8 @@
    subsequent destruction segfaults (ASan: stack-overflow). *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 
 Set Crane Loopify.
 

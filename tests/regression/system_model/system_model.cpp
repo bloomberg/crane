@@ -17,7 +17,7 @@ void SystemModelTest::add_header() {
     } else {
       const auto &[header, l0] = std::get<List<std::string>::Cons>(l->v());
       if (std::holds_alternative<List<std::string>::Nil>(l0->v())) {
-        bool added = FileDefs::insert_into_file(path, INT64_C(0), header);
+        bool added = File::insert_into_file(path, INT64_C(0), header);
         std::cout << [&]() -> std::string {
           if (added) {
             return "added";
@@ -42,8 +42,8 @@ int64_t SystemModelTest::slow_echo(int64_t delay) {
           .count());
 }
 
-std::string FileDefs::read_bytes_at(const std::shared_ptr<std::fstream> &f,
-                                    int64_t n, int64_t count) {
+std::string File::read_bytes_at(const std::shared_ptr<std::fstream> &f,
+                                int64_t n, int64_t count) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();
@@ -64,8 +64,8 @@ std::string FileDefs::read_bytes_at(const std::shared_ptr<std::fstream> &f,
   return "";
 }
 
-bool FileDefs::write_bytes_at(const std::shared_ptr<std::fstream> &f, int64_t n,
-                              const std::string &s) {
+bool File::write_bytes_at(const std::shared_ptr<std::fstream> &f, int64_t n,
+                          const std::string &s) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();
@@ -89,8 +89,8 @@ bool FileDefs::write_bytes_at(const std::shared_ptr<std::fstream> &f, int64_t n,
   return false;
 }
 
-Sum<int64_t, bool> FileDefs::move_up(const std::shared_ptr<std::fstream> &f,
-                                     int64_t n, int64_t gap, int64_t stop) {
+Sum<int64_t, bool> File::move_up(const std::shared_ptr<std::fstream> &f,
+                                 int64_t n, int64_t gap, int64_t stop) {
   if (stop <= n) {
     return Sum<int64_t, bool>::inr(true);
   }
@@ -117,8 +117,8 @@ Sum<int64_t, bool> FileDefs::move_up(const std::shared_ptr<std::fstream> &f,
                  : Sum<int64_t, bool>::inr(false);
 }
 
-bool FileDefs::insert_into_file(const std::string &path, int64_t n,
-                                const std::string &s) {
+bool File::insert_into_file(const std::string &path, int64_t n,
+                            const std::string &s) {
   auto file =
       std::make_shared<std::fstream>(path, std::ios::binary | std::ios::in |
                                            std::ios::out);

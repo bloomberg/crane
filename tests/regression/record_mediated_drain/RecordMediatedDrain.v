@@ -9,8 +9,8 @@
    drain -- so this is specifically about [Record]. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Module RecordMediatedDrain.
 Record cell (A : Type) : Type := mkc { hd : nat ; tl : A }.
 Arguments mkc {A} _ _. Arguments hd {A} _. Arguments tl {A} _.

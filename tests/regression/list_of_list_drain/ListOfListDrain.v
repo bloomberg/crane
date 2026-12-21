@@ -10,8 +10,8 @@
    purely in destruction. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Module ListOfListDrain.
 Inductive lst (A : Type) : Type := nil : lst A | cons : A -> lst A -> lst A.
 Arguments nil {A}. Arguments cons {A} _ _.

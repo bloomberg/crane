@@ -1,4 +1,4 @@
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

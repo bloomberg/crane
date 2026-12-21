@@ -1,7 +1,7 @@
 From Stdlib Require Import List.
 From Stdlib Require Import Nat.
 Import ListNotations.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 Require Crane.Extraction.
 
 Module LoopifyAdvancedPatterns.

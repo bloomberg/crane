@@ -13,7 +13,7 @@
     what the successful extraction computes. *)
 
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module RepeatExtractionSupply.
   Definition pick {A : Type} (b : bool) (x y : A) : A := if b then x else y.

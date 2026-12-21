@@ -1,5 +1,5 @@
 From Crane Require Import Mapping.Std.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 (**

@@ -11,7 +11,7 @@
 From Crane Require Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 From Stdlib Require List.
-From Crane Require Import Mapping.NatInt Mapping.Std Mapping.ZInt.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std Mapping.Std.ZInt.
 From Crane Require Extraction.
 From Stdlib Require Import List ZArith.
 From Corelib Require Import PrimString PrimInt63 PrimFloat.

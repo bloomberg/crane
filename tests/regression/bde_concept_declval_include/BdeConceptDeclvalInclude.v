@@ -10,7 +10,7 @@
     [declval] is declared in.  A concept now demands <utility> for its
     [declval]s, which BDE writes [std::declval], as it writes
     [std::forward]. *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Import Extraction.
 
 Module BdeConceptDeclvalInclude.

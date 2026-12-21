@@ -46,5 +46,5 @@ Definition t : Prop := program_wf sample_prog sample_layout.
 End ProgramWfProp.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "program_wf_prop" ProgramWfProp.

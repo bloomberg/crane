@@ -10,7 +10,7 @@
     [t [1] = true], [t [] = false].
     Found by cranefuzz (round 45, default mode, seed 45003). *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt Mapping.Std.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Corelib Require Import PrimString.
 From Stdlib Require Import List. Import ListNotations.
 

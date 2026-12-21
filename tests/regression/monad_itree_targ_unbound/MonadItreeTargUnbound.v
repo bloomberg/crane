@@ -47,7 +47,7 @@
       [itree_trigger] reified plain data. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ExtLib Require Import Structures.Monads Data.Monads.StateMonad.
 From ITree Require Import ITree Basics.Basics Events.State Basics.MonadState.
 Import ITree.Basics.Basics.Monads.

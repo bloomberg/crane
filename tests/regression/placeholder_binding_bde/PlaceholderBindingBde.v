@@ -9,7 +9,7 @@
     placeholder ("placeholder variables are a C++2c extension").  A flavour
     whose build predates C++26 (BDE) writes an unread binding by its own
     name ([const auto &[d_l, d_x, d_r] = ...]). *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Extraction.
 Module PlaceholderBindingBde.
 Inductive tree : Type := Leaf | Node (l : tree) (x : nat) (r : tree).

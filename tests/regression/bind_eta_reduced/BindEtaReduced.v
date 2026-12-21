@@ -12,7 +12,7 @@
      [get_line_iife(); return f;]  — WRONG
 *)
 From Corelib Require Import PrimString.
-From Crane Require Import Mapping.Std Monads.ITree Monads.IO.
+From Crane Require Import Mapping.Std Monad.ITree Mapping.Std.IO.
 Local Open Scope pstring_scope.
 
 Module BindEtaReduced.

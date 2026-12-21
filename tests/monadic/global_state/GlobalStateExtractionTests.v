@@ -5,13 +5,13 @@ From Stdlib Require Import
 
 From ITree Require Import Events.Exception ITree.
 
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Crane Require Import
   Extraction
-  Mapping.NatInt
-  Monads.Error
-  Monads.IO
-  Monads.ITree
+  Mapping.Std.NatInt
+  Monad.Error
+  Mapping.Std.IO
+  Monad.ITree
 .
 
 From CraneTestsMonadic.global_state Require Import GlobalStateExamples.

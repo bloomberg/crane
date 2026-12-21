@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Network effects (`Monads.Net`): each operation, and an echo server and
+/// Network effects (`Mapping.Std.Net`): each operation, and an echo server and
 /// client.
 
 #include <algorithm>
@@ -59,7 +59,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-struct NetDefs {
+struct Net {
   /// One step of `receive_exactly`, after receiving @p sofar.
   static Sum<std::string, std::optional<std::string>>
   receive_more(const std::shared_ptr<int> &c, int64_t n,
@@ -106,7 +106,7 @@ struct NetTest {
   static uint64_t serve(uint64_t n, const std::shared_ptr<int> &l,
                         uint64_t served);
   /// Send a request, and answer with all that comes back: the example of
-  /// `NetDefs.v`.
+  /// `Effect/Net.v`.
   static std::optional<std::string> ask(const std::string &host, int64_t port,
                                         const std::string &request);
 };

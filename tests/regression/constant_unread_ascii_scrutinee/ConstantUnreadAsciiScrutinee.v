@@ -6,7 +6,7 @@
     a variable's initialiser.
     Ephyra round 42.  Expected: [t] is 3. *)
 
-From Crane Require Import Mapping.NatInt Mapping.AsciiChar.
+From Crane Require Import Mapping.Std.NatInt Mapping.AsciiChar.
 From Crane Require Extraction.
 From Stdlib Require Import List Ascii.
 Import ListNotations.

@@ -14,7 +14,7 @@
    [semantic_function] and [intrinsic_definitions] in
    rocq/Semantics/IntrinsicsDefinitions.v, both inside [Section Intrinsics]
    with [Context {E} `{FailureE -< E}]. *)From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 From Stdlib Require Import List.
 Import ListNotations.

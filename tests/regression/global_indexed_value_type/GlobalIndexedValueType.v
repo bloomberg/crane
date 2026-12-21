@@ -10,8 +10,8 @@
 
 From Stdlib Require Import List.
 From ITree Require Import Events.Exception ITree.
-From Crane Require Monads.ST.
-From Crane Require Import Extraction Mapping.NatInt Monads.Error Monads.ITree.
+From Crane Require Monad.ST.
+From Crane Require Import Extraction Mapping.Std.NatInt Monad.Error Monad.ITree.
 
 Import Monads.
 Import ListNotations.

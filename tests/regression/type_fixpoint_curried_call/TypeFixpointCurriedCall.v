@@ -3,7 +3,7 @@
     with "type 'curried<R>' (aka 'crane::obj') does not provide a call
     operator". Expected: [use = 3]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 From Stdlib Require Import Lists.List. Import ListNotations.
 
 Module TypeFixpointCurriedCall.

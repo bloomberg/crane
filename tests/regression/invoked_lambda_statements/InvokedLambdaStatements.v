@@ -6,7 +6,7 @@
     operand that branches. *)
 From Stdlib Require Import List.
 From Stdlib Require Import PrimString.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 Import ListNotations.
 
 Module InvokedLambdaStatements.

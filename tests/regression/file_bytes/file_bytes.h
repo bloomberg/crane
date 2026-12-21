@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// Byte-level file effects (`Monads.File`): each operation alone, and small
-/// programs that edit files in place.
+/// Byte-level file effects (`Mapping.Std.File`): each operation alone, and
+/// small programs that edit files in place.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -81,7 +81,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-struct FileDefs {
+struct File {
   /// The byte numbered @p n, or `None` past the end.
   static std::optional<int64_t>
   read_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n);
@@ -138,7 +138,7 @@ struct FileBytes {
   /// Results nothing reads, and events performed directly.
   static void replace_first(const std::shared_ptr<std::fstream> &f, int64_t b);
   /// Set the version byte, the fifth of the file, unless it is newer: the
-  /// example of `FileDefs.v`.
+  /// example of `Effect/File.v`.
   static bool upgrade(const std::string &path);
   /// Exclusive-or each of the next @p fuel bytes with @p key, each in its
   /// place.

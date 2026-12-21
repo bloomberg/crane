@@ -18,7 +18,7 @@
    In Vellvm this is 40 errors: [LLVMEvents::raise] 34 and [raiseUB] 6, from
    rocq/Semantics/LLVMEvents.v:176-193. *)
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 From Stdlib Require Import List.
 Import ListNotations.

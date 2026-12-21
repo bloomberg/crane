@@ -142,5 +142,5 @@ Definition t : (bool * bool * bool * bool * bool * bool * nat) :=
 End LoadProgram.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "load_program" LoadProgram.

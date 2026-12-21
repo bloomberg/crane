@@ -10,8 +10,8 @@
    inside a user inductive. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Module DoubleOptionNest.
 Inductive t : Type := node : nat -> option (option t) -> t.
 Definition wrap (k : nat) (acc : t) : t := node k (Some (Some acc)).

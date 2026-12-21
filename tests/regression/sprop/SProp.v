@@ -49,5 +49,5 @@ Definition test_div : nat := safe_div 10 3 sI.
 End SPropTest.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "sprop" SPropTest.

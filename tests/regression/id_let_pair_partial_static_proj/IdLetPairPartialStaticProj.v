@@ -8,7 +8,7 @@
     now applies the branch itself, so the extended call is a new use.
     [test] is 7. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module IdLetPairPartialStaticProj.
 

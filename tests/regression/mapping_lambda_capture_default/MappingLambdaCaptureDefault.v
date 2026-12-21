@@ -1,5 +1,5 @@
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt Mapping.ZInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Mapping.Std.ZInt.
 From Stdlib Require Import BinInt.
 Open Scope Z_scope.
 

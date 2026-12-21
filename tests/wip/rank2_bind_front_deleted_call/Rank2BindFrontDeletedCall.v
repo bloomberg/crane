@@ -1,6 +1,6 @@
 (** Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
     Expected: compiles.  Actual: clang: call to deleted function call operator of a std::bind_front of a generic lambda with a std::type_identity tag. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List ZArith NArith Ascii Strings.String Sumbool Compare_dec.
 Import ListNotations.

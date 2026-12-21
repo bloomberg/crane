@@ -1,7 +1,7 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Crane bug: [Monads.Thread] maps a [thread] to [std::thread], whose rules
+(** Crane bug: [Mapping.Std.Thread] maps a [thread] to [std::thread], whose rules
     a Rocq program is not bound by.
     - A thread spawned and never joined: destroying a joinable
       [std::thread] calls [std::terminate].
@@ -16,9 +16,9 @@
 From Stdlib Require Import List PeanoNat.
 Import ListNotations.
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimInt63 PrimString.
-From Crane Require Import Mapping.Std Monads.ITree Monads.IO Monads.Thread.
+From Crane Require Import Mapping.Std Monad.ITree Mapping.Std.IO Mapping.Std.Thread.
 
 Module ThreadHandleSemantics.
 

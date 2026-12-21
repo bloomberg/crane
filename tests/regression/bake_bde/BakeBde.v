@@ -24,7 +24,7 @@
       now read fields through [aggregate.h], which has a C++20 path.
     The driver also reads the BDE flavour of the runtime headers
     (theories/cpp_bde) ahead of theories/cpp. *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

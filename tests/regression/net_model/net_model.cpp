@@ -173,12 +173,12 @@ NetModelTest::do_op(const NetModelTest::handles &h, const NetModelTest::op &o) {
   } else if (std::holds_alternative<NetModelTest::op::HearExactly>(o.v())) {
     const auto &[c, n] = std::get<NetModelTest::op::HearExactly>(o.v());
     return on_connection(h, c, [=](const std::shared_ptr<int> &c0) {
-      return answer::got(NetDefs::receive_exactly(c0, n));
+      return answer::got(Net::receive_exactly(c0, n));
     });
   } else if (std::holds_alternative<NetModelTest::op::HearAll>(o.v())) {
     const auto &[c, limit] = std::get<NetModelTest::op::HearAll>(o.v());
     return on_connection(h, c, [=](const std::shared_ptr<int> &c0) {
-      return answer::got(NetDefs::receive_all(c0, limit));
+      return answer::got(Net::receive_all(c0, limit));
     });
   } else if (std::holds_alternative<NetModelTest::op::Finish>(o.v())) {
     const auto &[c] = std::get<NetModelTest::op::Finish>(o.v());
@@ -287,7 +287,7 @@ NetModelTest::ask(const std::string &host, int64_t port,
     }
     bool _x = sent == request.size();
     ::shutdown(*c, SHUT_WR);
-    return NetDefs::receive_all(c, INT64_C(1000000));
+    return Net::receive_all(c, INT64_C(1000000));
   }
   return std::optional<std::string>();
 }
@@ -309,8 +309,8 @@ bool Bool::eqb(bool b1, bool b2) {
 }
 
 Sum<std::string, std::optional<std::string>>
-NetDefs::receive_more(const std::shared_ptr<int> &c, int64_t n,
-                      const std::string &sofar) {
+Net::receive_more(const std::shared_ptr<int> &c, int64_t n,
+                  const std::string &sofar) {
   if (n <= static_cast<int64_t>(std::string_view{sofar}.size())) {
     return Sum<std::string, std::optional<std::string>>::inr(
         std::make_optional<std::string>(sofar));
@@ -346,8 +346,8 @@ NetDefs::receive_more(const std::shared_ptr<int> &c, int64_t n,
       std::optional<std::string>());
 }
 
-std::optional<std::string>
-NetDefs::receive_exactly(const std::shared_ptr<int> &c, int64_t n) {
+std::optional<std::string> Net::receive_exactly(const std::shared_ptr<int> &c,
+                                                int64_t n) {
   if (n <= INT64_C(16777211)) {
     return itree_iter(
         [=](const std::string &sofar) { return receive_more(c, n, sofar); },
@@ -357,8 +357,8 @@ NetDefs::receive_exactly(const std::shared_ptr<int> &c, int64_t n) {
 }
 
 Sum<std::string, std::optional<std::string>>
-NetDefs::receive_rest(const std::shared_ptr<int> &c, int64_t limit,
-                      const std::string &sofar) {
+Net::receive_rest(const std::shared_ptr<int> &c, int64_t limit,
+                  const std::string &sofar) {
   std::string bytes(
       static_cast<std::size_t>(
           std::min<int64_t>(INT64_C(65536), INT64_C(16777211))),
@@ -392,8 +392,8 @@ NetDefs::receive_rest(const std::shared_ptr<int> &c, int64_t limit,
       std::optional<std::string>());
 }
 
-std::optional<std::string> NetDefs::receive_all(const std::shared_ptr<int> &c,
-                                                int64_t limit) {
+std::optional<std::string> Net::receive_all(const std::shared_ptr<int> &c,
+                                            int64_t limit) {
   int64_t limit0;
   if (limit <= INT64_C(16777211)) {
     limit0 = limit;

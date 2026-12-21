@@ -5,7 +5,7 @@
     component at that shape ([res<crane::obj>]) and matches there, so the
     C++ compiles and [test] is 7. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

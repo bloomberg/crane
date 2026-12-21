@@ -1,9 +1,9 @@
 #pragma once
 /// @file
-/// The model of randomness (`Monads.RandomModel`) against the C++: a program
-/// using every operation on generators is run here, in the model with the
-/// Mersenne Twister, and again by the extracted program, which compares. And a
-/// program proved correct whatever is drawn.
+/// The model of randomness (`Model.Random`) against the C++: a program using
+/// every operation on generators is run here, in the model with the Mersenne
+/// Twister, and again by the extracted program, which compares. And a program
+/// proved correct whatever is drawn.
 
 #include "small_vector.h"
 #include <atomic>
@@ -161,7 +161,7 @@ struct ListDef {
   template <typename A> static A nth(uint64_t n, const List<A> &l, A default_);
 };
 
-struct RandomDefs {
+struct Random {
   /// The greatest `int` that may be reduced modulo @p n: up to it there are
   /// equally many for each remainder. @p n is not 0.
   static int64_t last_fair(int64_t n);
@@ -486,8 +486,8 @@ template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {
 }
 
 template <typename A>
-std::optional<A> RandomDefs::choose(const std::shared_ptr<std::mt19937_64> &g,
-                                    const persistent_array<A> &a) {
+std::optional<A> Random::choose(const std::shared_ptr<std::mt19937_64> &g,
+                                const persistent_array<A> &a) {
   if (a.length() == INT64_C(0)) {
     return std::optional<A>();
   }
@@ -496,8 +496,8 @@ std::optional<A> RandomDefs::choose(const std::shared_ptr<std::mt19937_64> &g,
 }
 
 template <typename A>
-persistent_array<A> RandomDefs::exchange(persistent_array<A> a, int64_t i,
-                                         int64_t j) {
+persistent_array<A> Random::exchange(persistent_array<A> a, int64_t i,
+                                     int64_t j) {
   A x = a.get(i);
   A y = a.get(j);
   return (std::move(a).set(i, y)).set(j, x);
@@ -505,8 +505,8 @@ persistent_array<A> RandomDefs::exchange(persistent_array<A> a, int64_t i,
 
 template <typename A>
 Sum<std::pair<int64_t, persistent_array<A>>, persistent_array<A>>
-RandomDefs::shuffle_step(const std::shared_ptr<std::mt19937_64> &g,
-                         std::pair<int64_t, persistent_array<A>> sofar) {
+Random::shuffle_step(const std::shared_ptr<std::mt19937_64> &g,
+                     std::pair<int64_t, persistent_array<A>> sofar) {
   auto [n, a] = std::move(sofar);
   if (n <= INT64_C(1)) {
     return Sum<std::pair<int64_t, persistent_array<A>>,
@@ -520,9 +520,8 @@ RandomDefs::shuffle_step(const std::shared_ptr<std::mt19937_64> &g,
 }
 
 template <typename A>
-persistent_array<A>
-RandomDefs::shuffle(const std::shared_ptr<std::mt19937_64> &g,
-                    const persistent_array<A> &a) {
+persistent_array<A> Random::shuffle(const std::shared_ptr<std::mt19937_64> &g,
+                                    const persistent_array<A> &a) {
   auto f = [=](std::pair<int64_t,
                          persistent_array<A>> _x0)
       -> Sum<std::pair<int64_t, persistent_array<A>>, persistent_array<A>> {

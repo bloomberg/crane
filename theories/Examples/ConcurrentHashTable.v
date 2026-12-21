@@ -5,7 +5,7 @@
 
    Flavor-independent implementation: import a flavour's vector mappings
    ([Mapping.Std.Vector] or [Mapping.BDE.Vector]) before extraction.  Every
-   bucket is a TVar of [Monads.STM] holding an association list, the one
+   bucket is a TVar of [Monad.STM] holding an association list, the one
    value type of the table's TVars; the vector of buckets never changes
    once built, so a bucket is picked outside the transaction that reads
    it.  A table and its operations are polymorphic in the [STM.TVars].  The [CHT.max] function
@@ -14,8 +14,8 @@
 *)
 From Stdlib Require Import List Bool.
 From Crane Require Extraction.
-From Crane Require Import Monads.ITree External.VectorDefs.
-From Crane Require Monads.STM.
+From Crane Require Import Monad.ITree External.Vector.
+From Crane Require Monad.STM.
 From Corelib Require Import PrimInt63.
 From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.

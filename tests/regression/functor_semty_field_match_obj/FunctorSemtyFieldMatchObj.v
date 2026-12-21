@@ -6,7 +6,7 @@
     its argument at that shape: an option, a generated inductive, and a
     parameterised inductive's field are all matched correctly. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 Module Type T.
   Parameter nt : Type.
   Parameter nt_semty : nt -> Type.

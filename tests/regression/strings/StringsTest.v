@@ -6,7 +6,7 @@
     them are run and proved correct. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString Lia.
-From Crane Require Import Mapping.Std Mapping.NatInt Mapping.Std.Strings.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Mapping.Std.Strings.
 From Crane Require Utils.Bytes Utils.StringsFacts.
 Import ListNotations.
 Local Open Scope pstring_scope.

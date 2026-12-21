@@ -667,7 +667,7 @@ compile in isolation. Check a separately extracted dependency and a record or wr
    and use a block-template test to check the scope of newly named locals.
 
 The first migration covers saturated, pure integer division and remainder mappings with a
-structured guard, as used by `Mapping.NatInt`. At evaluation sites visited by `Shared_args`,
+structured guard, as used by `Mapping.Std.NatInt`. At evaluation sites visited by `Shared_args`,
 operand preparation and foreign expansion use the same folded body. The call retains the
 rewritable operands and type arguments, and a lowered-only key identifies the body in a
 declaration-local table. The resolved grammar has no inhabitant for that key. Calls under lazy

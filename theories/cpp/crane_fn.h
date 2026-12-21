@@ -141,7 +141,7 @@ private:
   std::shared_ptr<T> p_;
 };
 
-// ITree's rec and call in erased mode (theories/Monads/ITree.v).  rec body a
+// ITree's rec and call in erased mode (theories/Monad/ITree.v).  rec body a
 // runs body a, and answers each call event the body performs by running the
 // body again: a call is a recursive call of the innermost rec whose calls
 // take an A and return a B.  The handlers live on a stack per thread, so a

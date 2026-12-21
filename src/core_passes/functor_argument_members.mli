@@ -8,7 +8,7 @@
     concept, and the concept asks the argument's struct for each member the
     parameter's module type declares.  An inline custom is written as its
     replacement text at every use and is no member of its module's struct,
-    so [MSetList.Make OrdersEx.Nat_as_OT] under [Mapping.NatInt] finds no
+    so [MSetList.Make OrdersEx.Nat_as_OT] under [Mapping.Std.NatInt] finds no
     [Nat::compare] or [Nat::eq_dec].  In a module some functor application
     takes as its argument, directly or through aliases, each monomorphic
     inline custom value, or fixpoint of them, becomes a declaration whose

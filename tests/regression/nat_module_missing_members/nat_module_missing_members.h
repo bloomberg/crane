@@ -1,8 +1,8 @@
 #pragma once
 /// @file
 /// A module passed to a functor declares its inline customs as members: under
-/// `Mapping.NatInt`, `Nat.compare` and `Nat.eq_dec` are replacement text, and
-/// `MSetList.Make OrdersEx.Nat_as_OT` needs them as members of the struct
+/// `Mapping.Std.NatInt`, `Nat.compare` and `Nat.eq_dec` are replacement text,
+/// and `MSetList.Make OrdersEx.Nat_as_OT` needs them as members of the struct
 /// `Nat_as_OT` aliases, which the `OrderedType` concept asks for.
 
 #include "crane_fn.h"

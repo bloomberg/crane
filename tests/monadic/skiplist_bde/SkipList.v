@@ -21,8 +21,8 @@ From Corelib Require PrimString.
 From Stdlib Require List.
 From Stdlib Require Import List Bool Arith Program.Wf Lia.
 From Crane Require Extraction.
-From Crane Require Import Mapping.BDE Mapping.NatIntBDE Monads.ITree Monads.IOBDE.
-From Crane Require Monads.STM.
+From Crane Require Import Mapping.BDE Mapping.BDE.NatInt Monad.ITree Mapping.BDE.IO.
+From Crane Require Monad.STM.
 From Corelib Require Import PrimInt63.
 Import Crane.Mapping.Descriptor Crane.Mapping.Cpp.
 Import PrimString.PStringNotations.

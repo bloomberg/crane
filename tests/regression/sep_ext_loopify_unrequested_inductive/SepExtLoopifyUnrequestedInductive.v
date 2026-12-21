@@ -13,7 +13,7 @@
     of a pattern's constructor argument types; [sep_ext_loopify_alias_field]
     covers a field typed by an alias. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From CraneTestsRegression.sep_ext_loopify_unrequested_inductive Require Import SepExtLoopifyOps SepExtLoopifyTree SepExtLoopifyInstr.
 
 Module SepExtLoopifyUnrequestedInductive.

@@ -1,6 +1,6 @@
 From Stdlib Require Import Bool.
-From Crane Require Import Mapping.NatInt.
-From Crane Require Import Mapping.Std Monads.ITree.
+From Crane Require Import Mapping.Std.NatInt.
+From Crane Require Import Mapping.Std Monad.ITree.
 From Crane Require Extraction.
 
 Local Open Scope itree_scope.

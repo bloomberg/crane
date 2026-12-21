@@ -8,7 +8,7 @@
     what a reduction leaves around a reduced call.  Expected: [t] is 3, as
     [vm_compute] gives. *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Import Mapping.Std.
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Descriptor.

@@ -6,7 +6,7 @@
     Fixed: Core_util.same_value counts a pure operation mapping applied to
     one value twice as one value.
     Expected: [t = 16], [u (3, 4) = 1]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Module SelfComparisonMappedProjection.

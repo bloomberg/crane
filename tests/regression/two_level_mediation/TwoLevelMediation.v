@@ -9,8 +9,8 @@
    Destroying 300k levels recurses ~t -> ~w<t> -> ~List<t> -> ~t -> ... *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Require Import Stdlib.Lists.List.
 Import ListNotations.
 Module TwoLevelMediation.

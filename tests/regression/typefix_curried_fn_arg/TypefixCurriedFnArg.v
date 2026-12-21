@@ -8,7 +8,7 @@
     The child's closure ([fun n => n + 1]) goes through [sem] and [unsem]
     boxed and is read at [nat -> nat]. Expected: [test] is 5. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 Module TypefixCurriedFnArg.

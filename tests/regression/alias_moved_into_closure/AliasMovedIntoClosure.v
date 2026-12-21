@@ -6,7 +6,7 @@
     [step b] writes "a" then "b" for both [b]. *)
 From Corelib Require Import PrimString.
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree.
 From Stdlib Require Import List.
 Import ListNotations.
 Local Open Scope pstring_scope.

@@ -5,8 +5,8 @@
     C++ arguments counted the dropped [R]; it now skips every binder a
     declaration drops.  Expected: 7. *)
 
-From Crane Require Import Extraction Mapping.NatInt Monads.ITree.
-From Crane Require Monads.ST.
+From Crane Require Import Extraction Mapping.Std.NatInt Monad.ITree.
+From Crane Require Monad.ST.
 From ITree Require Import ITree.
 
 Module MethodReceiverAfterRefs.

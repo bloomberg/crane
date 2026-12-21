@@ -9,9 +9,9 @@
 
 From Stdlib Require Import PeanoNat.
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimString.
-From Crane Require Import Mapping.Std Monads.ITree Monads.Error.
+From Crane Require Import Mapping.Std Monad.ITree Monad.Error.
 From ITree Require Import Events.Exception.
 
 Module PolyThrowingCall.

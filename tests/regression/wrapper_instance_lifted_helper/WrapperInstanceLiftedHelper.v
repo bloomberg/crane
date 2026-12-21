@@ -7,8 +7,8 @@
     instance's generation and is emitted ahead of the instance struct. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 From Stdlib Require Import List.
 From CraneTestsRegression Require Import wrapper_instance_lifted_helper.Sizes.
 Import ListNotations.

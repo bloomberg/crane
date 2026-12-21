@@ -142,6 +142,6 @@ End BinomialHeap.
 
 Require Crane.Extraction.
 Require Import Crane.Mapping.Std.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 
 Crane Extraction "binomial_heap" BinomialHeap.

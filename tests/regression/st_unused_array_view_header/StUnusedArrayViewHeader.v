@@ -4,11 +4,11 @@
     leave out [<span>] (clang: no template named [span] in namespace
     [std]); a parameter declared at a mapping's view now brings in the
     mapping's headers. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Import Monads.ITree Monads.Error.
-From Crane Require Monads.ST.
+From Crane Require Import Monad.ITree Monad.Error.
+From Crane Require Monad.ST.
 Import Monads.
 Local Open Scope monad_scope.
 

@@ -1,7 +1,7 @@
 (* Rocq bug #4709: extraction wasn't reducing primitive projections in types *)
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module RocqBug4709.
 

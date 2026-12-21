@@ -16,7 +16,7 @@
     one value argument had to fill, so it did not read its result off the
     declared type at the template arguments it writes. *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Module Rank2HandlerMonadTparam.

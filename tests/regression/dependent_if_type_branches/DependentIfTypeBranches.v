@@ -1,6 +1,6 @@
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 (** A definition whose return type is a dependent [if] computing [nat] in one
     branch and [nat -> nat] in the other erases to [std::any]: the returned
     closure is stored through the canonical adapter and the application site

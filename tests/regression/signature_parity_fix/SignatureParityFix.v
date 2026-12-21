@@ -19,5 +19,5 @@ Definition t : nat := f 4.
 End SignatureParityFix.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "signature_parity_fix" SignatureParityFix.

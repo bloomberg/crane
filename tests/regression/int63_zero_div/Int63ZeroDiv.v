@@ -7,7 +7,7 @@
     templates return 0 for the modulo case, so the extracted program silently
     disagrees with Rocq. *)
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
+From Crane Require Import Mapping.Std.
 From Stdlib Require Import Uint63.
 
 Module Int63ZeroDiv.

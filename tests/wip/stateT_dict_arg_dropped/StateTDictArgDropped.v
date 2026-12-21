@@ -46,7 +46,7 @@
    and coerce at construction, is a decision for the plain-carrier design
    (crane::rebind_t), not a local fix; left in wip. *)
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ExtLib Require Import Structures.Monads Data.Monads.StateMonad.
 From ITree Require Import ITree.
 Import MonadNotation.

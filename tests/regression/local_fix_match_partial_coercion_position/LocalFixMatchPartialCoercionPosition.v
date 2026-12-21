@@ -7,7 +7,7 @@
     branch (IR check: coercion position).  The position plan now walks a
     local call's arguments as lowering does, and [t = 0].
     Found by cranefuzz (round 47, FZ_SEP FZ_GMP mode, seed 47008). *)
-From Crane Require Import Mapping.NatInt Mapping.Std.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Corelib Require Import PrimString.
 From Stdlib Require Import List Uint63.

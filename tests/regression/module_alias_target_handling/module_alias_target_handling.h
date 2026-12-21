@@ -3,7 +3,7 @@
 /// Crane bug: a reference through a module alias is printed by the alias's name
 /// without first resolving to what it aliases, so the target's own handling is
 /// lost.
-/// - Under `Mapping.NInt`, `NN.max` with `Module NN := BinNat.N` is printed
+/// - Under `Mapping.Std.NInt`, `NN.max` with `Module NN := BinNat.N` is printed
 /// `N::max` instead of the inline `std::max` `N.max` is mapped to: "no member
 /// named 'max' in 'N'".
 /// - `U.f` with `Module U := T`, where `f` became a method `T::f() const` of

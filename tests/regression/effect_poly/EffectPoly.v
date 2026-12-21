@@ -4,7 +4,7 @@
 (** Edge cases for polymorphic functions over effects and itrees. *)
 
 From Corelib Require Import PrimString PrimInt63.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 Local Open Scope pstring_scope.
 
 Module EffectPoly.

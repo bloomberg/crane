@@ -1,5 +1,5 @@
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 (** A method its struct only declares, defined after the struct, is
     loopified as one defined inside it.

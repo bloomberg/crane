@@ -20,7 +20,7 @@ Definition test_value : nat :=
 End TodoInlineCustomSymbol.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.

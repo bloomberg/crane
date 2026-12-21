@@ -1,7 +1,7 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (**
-   Concurrent hash table built on [Monads.STM], polymorphic in its
+   Concurrent hash table built on [Monad.STM], polymorphic in its
    [STM.TVars].
 
    Flavor-independent implementation: buckets are a list of TVars of the
@@ -11,8 +11,8 @@
 *)
 From Stdlib Require Import List Bool Nat.
 From Crane Require Extraction.
-From Crane Require Import Monads.ITree Monads.IODefs.
-From Crane Require Monads.STM.
+From Crane Require Import Monad.ITree Effect.IO.
+From Crane Require Monad.STM.
 From Crane Require Import Utils.WithPost.
 From ITree Require Import Eq Props.HasPost.
 

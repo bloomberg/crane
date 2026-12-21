@@ -6,7 +6,7 @@
     call to 'psize'" (under CRANE_CHECK_IR, "argument, unbox").  Expected:
     [e = 0].  Present at 081553f85. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

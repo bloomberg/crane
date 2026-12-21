@@ -1,9 +1,9 @@
 #pragma once
 /// @file
-/// The model of files (`Monads.FileModel`) against the C++ that performs the
-/// same operations: scripts of pseudo-random operations, whose answers the
-/// model computes here, are run again on real files by the extracted program,
-/// which compares what each answers. And a program proved correct in the model.
+/// The model of files (`Model.File`) against the C++ that performs the same
+/// operations: scripts of pseudo-random operations, whose answers the model
+/// computes here, are run again on real files by the extracted program, which
+/// compares what each answers. And a program proved correct in the model.
 
 #include <algorithm>
 #include <atomic>
@@ -147,7 +147,7 @@ public:
 
 enum class Comparison { EQ, LT, GT };
 
-struct FileDefs {
+struct File {
   /// The byte numbered @p n, or `None` past the end.
   static std::optional<int64_t>
   read_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n);
@@ -540,18 +540,18 @@ struct FileModelTest {
         return answer::did(b);
       } else if (std::holds_alternative<NextAt>(this->v())) {
         const auto &[n] = std::get<NextAt>(this->v());
-        std::optional<int64_t> b = FileDefs::read_byte_at(f, n);
+        std::optional<int64_t> b = File::read_byte_at(f, n);
         return answer::number(b);
       } else if (std::holds_alternative<TakeAt>(this->v())) {
         const auto &[n, count] = std::get<TakeAt>(this->v());
-        return some_bytes(FileDefs::read_bytes_at(f, n, count));
+        return some_bytes(File::read_bytes_at(f, n, count));
       } else if (std::holds_alternative<PutAt>(this->v())) {
         const auto &[n, b] = std::get<PutAt>(this->v());
-        bool b0 = FileDefs::write_byte_at(f, n, b);
+        bool b0 = File::write_byte_at(f, n, b);
         return answer::did(b0);
       } else {
         const auto &[n, s] = std::get<WriteAt>(this->v());
-        bool b = FileDefs::write_bytes_at(f, n, s);
+        bool b = File::write_bytes_at(f, n, s);
         return answer::did(b);
       }
     }
@@ -721,11 +721,11 @@ struct FileModelTest {
         return answer::did(b);
       } else if (std::holds_alternative<Insert>(this->v())) {
         const auto &[p, n, s] = std::get<Insert>(this->v());
-        bool b = FileDefs::insert_into_file(name(dir, p), n, s);
+        bool b = File::insert_into_file(name(dir, p), n, s);
         return answer::did(b);
       } else if (std::holds_alternative<Delete>(this->v())) {
         const auto &[p, n, count] = std::get<Delete>(this->v());
-        bool b = FileDefs::delete_from_file(name(dir, p), n, count);
+        bool b = File::delete_from_file(name(dir, p), n, count);
         return answer::did(b);
       } else if (std::holds_alternative<Read>(this->v())) {
         const auto &[p] = std::get<Read>(this->v());

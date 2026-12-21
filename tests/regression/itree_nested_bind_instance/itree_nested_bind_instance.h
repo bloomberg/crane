@@ -17,7 +17,7 @@
 ///
 /// A `Monad` instance that is a class *parameter* comes out right --
 /// `Monad0::template bind<_tcI0, Nat, Nat>` -- so this is specific to the
-/// instance supplied by `Monads.ITreeReified`.
+/// instance supplied by `Monad.ITreeReified`.
 ///
 /// Expected: the outer and the inner `bind` to be spelled the same way. Actual:
 /// error: expected expression.

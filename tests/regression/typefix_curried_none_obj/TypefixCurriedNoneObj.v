@@ -5,7 +5,7 @@
     at that type, not at the erased shape the enclosing box asks for, so
     the [None] is [std::optional<expr>()] and [test] is 10. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

@@ -10,7 +10,7 @@
     [sep_ext_cross_file_string] (for module types).
     Found by cranefuzz (round 46, FZ_SEP mode, seeds 46007/46008).
     Expected: compiles; [r = 2]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List Strings.String.
 Import ListNotations.

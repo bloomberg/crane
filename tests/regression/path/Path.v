@@ -1,7 +1,7 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 From Corelib Require Import PrimString.
-From Crane Require Import Mapping.Std Monads.ITree Monads.Path.
+From Crane Require Import Mapping.Std Monad.ITree Mapping.Std.Path.
 
 Open Scope itree_scope.
 

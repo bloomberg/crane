@@ -3,7 +3,7 @@
 From Corelib Require Import PrimInt63.
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std.
-From Crane Require Import Monads.ITree.
+From Crane Require Import Monad.ITree.
 From Crane Require Import Mapping.Std.Vector.
 
 Module MutableVectorTest.

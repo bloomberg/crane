@@ -14,13 +14,13 @@ From ITree Require Import
   ITree
 .
 
-From Crane Require Monads.ST Monads.STHashTable.
+From Crane Require Monad.ST Monad.STHashTable.
 From Crane Require Import
   Extraction
-  Mapping.NatInt
-  Monads.Error
-  Monads.HashTableDefs
-  Monads.ITree
+  Mapping.Std.NatInt
+  Monad.Error
+  Monad.HashTableDefs
+  Monad.ITree
 .
 
 Import Monads.

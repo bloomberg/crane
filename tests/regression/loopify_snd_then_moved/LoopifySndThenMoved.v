@@ -6,7 +6,7 @@
     Expected: [size] of the tree built from [1..5] is 5 and the leftover
     list is empty. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 From Stdlib Require Import Lists.List Nat. Import ListNotations.
 
 Module LoopifySndThenMoved.

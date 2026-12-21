@@ -12,7 +12,7 @@
     depth. *)
 
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Set Crane Loopify.
 

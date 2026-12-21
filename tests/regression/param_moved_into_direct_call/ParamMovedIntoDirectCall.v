@@ -8,7 +8,7 @@
     Expected: [t1 = 6] (3 + 3). *)
 From Stdlib Require Import List.
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Import ListNotations.
 
 Module ParamMovedIntoDirectCall.

@@ -42,7 +42,7 @@
     through an alias. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 
 Variant FailE : Type -> Type := Throw : unit -> FailE void.

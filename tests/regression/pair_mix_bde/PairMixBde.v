@@ -12,7 +12,7 @@
     [crane::field<bsl::pair<...>>] could not take the built one).
     [Mapping.BDE] now builds a pair at its declared type,
     [bsl::pair<A, B>(a, b)]. *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

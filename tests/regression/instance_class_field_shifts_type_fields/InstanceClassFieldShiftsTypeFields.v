@@ -22,7 +22,7 @@
     Expected: [m = 1 + 10 + 3 = 14], [m2 = 1 + 10 + 3 + 100], [m3 = 1 + 3]. *)
 From Stdlib Require Import Classes.EquivDec.
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module InstanceClassFieldShiftsTypeFields.
 

@@ -7,7 +7,7 @@
     is now lowered under the type matched, and [t = [8]].
     Found by cranefuzz (round 44, default mode, seed 44001). *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 From Corelib Require Import PrimString.
 From Stdlib Require Import List. Import ListNotations.
 

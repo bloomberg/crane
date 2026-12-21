@@ -5,7 +5,7 @@
     source therefore cannot be compiled. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module DeepArithNesting.
   (** 1200 additions: deeper than clang's 1024-bracket limit. *)

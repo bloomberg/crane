@@ -3,7 +3,7 @@
 
 (** Test anonymous/local fixpoints *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Module AnonFixpoint.

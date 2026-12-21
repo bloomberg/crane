@@ -9,7 +9,7 @@
     not unfolded to the arrow it abbreviates.  Fails on main 365a475ea too
     (there the C++ does not compile).  Found by Ephyra round 32 (FZ_RANK2). *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

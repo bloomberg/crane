@@ -1,5 +1,5 @@
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Mapping.ZInt.
+From Crane Require Import Mapping.Std Mapping.Std.ZInt.
 From Stdlib Require Import ZArith List.
 Import ListNotations.
 Open Scope Z_scope.

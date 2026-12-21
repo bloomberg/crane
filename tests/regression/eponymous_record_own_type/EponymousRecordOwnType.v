@@ -6,7 +6,7 @@
     that point. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module EponymousRecordOwnType.
   Record EponymousRecordOwnType : Set := Mk { field : nat }.

@@ -9,7 +9,7 @@
     concrete parameter type.  The branch-result variant of
     typefix_curried_none_obj.  [test] is 1. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 Module TypefixCurriedNoneBranch.

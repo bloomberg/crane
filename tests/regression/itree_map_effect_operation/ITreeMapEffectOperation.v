@@ -3,11 +3,11 @@
     so the call was written without its callee ([return <void, ...>(...)],
     clang: expected expression); an erased tree's [ITree.map] is now [f]
     applied to the result. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Corelib Require PrimString.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Import Monads.ITree Monads.Error Monads.Env.
+From Crane Require Import Monad.ITree Monad.Error Mapping.Std.Env.
 Import Monads.
 Import PrimString.PStringNotations.
 Local Open Scope monad_scope.

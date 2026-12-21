@@ -7,7 +7,7 @@
     operators and [crane::saturating_cast].
     Expected: [monus 7 3 = 4], [monus 3 7 = 0], with either library. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Module NatSubSaturatingName.
 Definition monus (a b : nat) : nat := a - b.

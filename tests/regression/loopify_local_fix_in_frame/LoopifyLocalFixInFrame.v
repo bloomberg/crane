@@ -12,7 +12,7 @@
     a fixpoint whose call still runs in a lambda invoked in place is not
     adopted, and a machine leaving such a call is not made.  [matches2]
     calls [any] twice. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 Local Open Scope bool_scope.

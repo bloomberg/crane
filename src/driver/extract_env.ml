@@ -1758,7 +1758,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
           else
             qualified_name ++ str "();"
         in
-        (* What [Monads.Args] reads is recorded first; this file includes the
+        (* What [Mapping.Std.Args] reads is recorded first; this file includes the
            header that declares it only where it reads it itself. *)
         let arguments = Base.Mapping_discovery.program_arguments_mapped () in
         let wrapper =

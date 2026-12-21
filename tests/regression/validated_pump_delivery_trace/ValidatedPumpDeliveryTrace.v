@@ -640,7 +640,7 @@ Definition unknown_fault_blocks : bool :=
 End ValidatedPumpDeliveryTraceCase.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 (* [NatInt] maps the PeanoNat operations this file used to override
    (div, modulo, eqb, leb, ltb) as typed operations. *)

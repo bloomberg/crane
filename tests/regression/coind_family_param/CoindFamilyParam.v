@@ -3,7 +3,7 @@
 
     This is the shape of the ITree library's own [itree]:
     [CoInductive itree (E : Type -> Type) (R : Type) := go { _observe : itreeF E R (itree E R) }].
-    Vellvm is now extracted with vanilla Crane (no [Monads.ITree*] mapping), so
+    Vellvm is now extracted with vanilla Crane (no [Monad.ITree*] mapping), so
     the ITree library is extracted from source, and every ITree program hits
     this first.  Even a one-definition [ITree.iter] countdown over [void1]
     fails to compile.

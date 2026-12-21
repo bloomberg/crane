@@ -1,10 +1,10 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
-(** Byte-level file effects ([Monads.File]): each operation alone, and small
+(** Byte-level file effects ([Mapping.Std.File]): each operation alone, and small
     programs that edit files in place. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.File.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO Mapping.Std.File.
 Import ListNotations ITreeNotations.
 Local Open Scope itree_scope.
 Set Crane Loopify.
@@ -58,7 +58,7 @@ Definition replace_first (f : file_handle) (b : int) : itree E unit :=
 (** * Programs *)
 
 (** Set the version byte, the fifth of the file, unless it is newer: the
-    example of [FileDefs.v]. *)
+    example of [Effect/File.v]. *)
 Definition upgrade (path : string) : itree E bool :=
   opened <- open_for_editing path ;;
   match opened with

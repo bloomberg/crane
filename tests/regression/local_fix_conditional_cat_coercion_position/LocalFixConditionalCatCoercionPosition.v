@@ -3,7 +3,7 @@
     [PrimString.cat] branch: the coercion inside is lowered at the
     position the plan gives it, so extraction passes [CRANE_CHECK_IR]
     and [r = 0].  Found by cranefuzz (round 48, seed 48002). *)
-From Crane Require Import Mapping.NatInt Mapping.Std.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Corelib Require Import PrimString.
 From Stdlib Require Import List Uint63.

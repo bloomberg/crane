@@ -3,12 +3,12 @@
 (**
    Working with strings for the standard library flavor.
 
-   Re-exports shared definitions from [StringsDefs.v], which describes them,
+   Re-exports shared definitions from [Utils/Strings.v], which describes them,
    and maps to [std::string]'s methods those that are single calls of them.
 *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std.
-From Crane Require Export Utils.StringsDefs.
+From Crane Require Export Utils.Strings.
 From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.

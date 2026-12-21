@@ -10,7 +10,7 @@
     Found by cranefuzz (round 45, FZ_FUN_POLY=0, seed 45006).
     Expected: compiles; [g sample 5 = 8], [g (Node Leaf 0 Leaf) 5 = 2]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 
 Module FrameAliasReadAsPointer.

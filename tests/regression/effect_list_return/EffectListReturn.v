@@ -6,8 +6,8 @@
    type construction.
 *)
 From Corelib Require Import PrimString PrimInt63.
-From Crane Require Import Mapping.Std Mapping.NatInt
-  Monads.ITree Monads.IO Monads.Dir Monads.Clock.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt
+  Monad.ITree Mapping.Std.IO Mapping.Std.Dir Mapping.Std.Clock.
 Local Open Scope pstring_scope.
 
 Module EffectListReturn.

@@ -7,8 +7,8 @@
    and generate valid C++ with both [std::async] and [std::cout].
 *)
 From Corelib Require Import PrimString.
-From Crane Require Import Mapping.Std Mapping.NatInt
-                          Monads.ITree Monads.IO Monads.Par.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt
+                          Monad.ITree Mapping.Std.IO Mapping.Std.Par.
 
 Module EffectCompose.
 

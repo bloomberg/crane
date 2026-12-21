@@ -11,7 +11,7 @@
     or GMP [mpz_class]).  A program that uses those coercions must therefore
     import an integer flavor as well, e.g.:
 
-    - [From Crane Require Import Mapping.ZInt Mapping.Real.]   (Z -> int64_t)
+    - [From Crane Require Import Mapping.Std.ZInt Mapping.Real.]   (Z -> int64_t)
     - [From Crane Require Import Mapping.ZGMP Mapping.Real.]   (Z -> mpz_class)
 
     Keeping the choice out of [Real.v] means importing reals no longer silently

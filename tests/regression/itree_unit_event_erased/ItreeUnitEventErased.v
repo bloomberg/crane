@@ -6,7 +6,7 @@
     performing it, so it is now kept as a statement: [tick] performs
     [probe()] once, [ask] performs [probe_bool()] once. *)
 From Corelib Require Import PrimString.
-From Crane Require Import Extraction Mapping.Std Monads.ITree Mapping.Descriptor Mapping.Cpp.
+From Crane Require Import Extraction Mapping.Std Monad.ITree Mapping.Descriptor Mapping.Cpp.
 From Stdlib Require Import List.
 Import ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.

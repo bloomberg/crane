@@ -238,6 +238,6 @@ Definition sample_checksum : nat :=
 End OppositePropertyTransferTraceCase.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Crane Extraction "opposite_property_transfer_trace" OppositePropertyTransferTraceCase.

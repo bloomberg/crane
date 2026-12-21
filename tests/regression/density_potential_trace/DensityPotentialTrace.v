@@ -84,6 +84,6 @@ Definition sample_massive_nonneg : bool :=
 End DensityPotentialTraceCase.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.NatInt Mapping.ZInt Mapping.Real.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.ZInt Mapping.Real.
 
 Crane Extraction "density_potential_trace" DensityPotentialTraceCase.

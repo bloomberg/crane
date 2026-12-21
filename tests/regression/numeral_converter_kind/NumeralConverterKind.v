@@ -6,7 +6,7 @@
     into a bare literal of the numeral type. *)
 
 From Stdlib Require Import BinInt.
-From Crane Require Import Mapping.Std Mapping.NatInt Mapping.ZInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Mapping.Std.ZInt.
 
 Module NumeralConverterKind.
 

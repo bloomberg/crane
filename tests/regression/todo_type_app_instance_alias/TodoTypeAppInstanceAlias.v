@@ -24,6 +24,6 @@ Definition test_value : nat :=
 End TodoTypeAppInstanceAlias.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Crane Extraction "todo_type_app_instance_alias" TodoTypeAppInstanceAlias.

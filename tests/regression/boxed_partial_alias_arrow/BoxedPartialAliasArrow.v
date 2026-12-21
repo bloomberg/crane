@@ -9,7 +9,7 @@
     so the call returned the box as the [uint64_t] it should hold. *)
 
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module BoxedPartialAliasArrow.
 

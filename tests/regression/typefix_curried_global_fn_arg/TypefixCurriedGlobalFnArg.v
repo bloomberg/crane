@@ -8,7 +8,7 @@
     the global is erased as the lambda is ([crane_erase_global<succ1>]),
     so the action reads it back at [nat -> nat]. Expected: [test] is 5. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 Module TypefixCurriedGlobalFnArg.

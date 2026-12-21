@@ -8,8 +8,8 @@
       to function return type 'uint64_t'
     v} *)
 
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 From Stdlib Require Import List Arith.
 
 Module EtaMatchReturnsFun.

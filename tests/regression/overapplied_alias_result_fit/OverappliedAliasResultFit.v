@@ -12,7 +12,7 @@
 
     Expected: extracts under CRANE_CHECK_IR, [result = 705]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

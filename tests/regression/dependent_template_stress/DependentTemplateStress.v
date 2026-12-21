@@ -5,7 +5,7 @@
    Creates deeply nested dependent template names and multiple levels
    of template parameters.
 *)
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 Require Crane.Extraction.
 
 Module DependentTemplateStress.

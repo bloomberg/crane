@@ -6,7 +6,7 @@
     is captured by the expansion, so the iterated function reads the loop
     accumulator instead of the user's value and the result is wrong. *)
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module IterCapture.
 Definition run : nat :=

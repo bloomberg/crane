@@ -17,7 +17,7 @@
 
      error: use of undeclared identifier 'T10'
 
-   Requires Monads.ITreeReified to be imported. Without it Crane routes the
+   Requires Monad.ITreeReified to be imported. Without it Crane routes the
    calls through the helper struct instead (Monad0::template ret<_tcI0>(b)),
    which is correct and compiles -- so the mis-numbering only shows up in the
    direct concept-member call form.
@@ -26,7 +26,7 @@
    character-for-character the same body. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ExtLib Require Import Structures.Monads Data.Monads.OptionMonad.
 Import MonadNotation.
 Open Scope monad_scope.

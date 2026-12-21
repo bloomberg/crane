@@ -1,14 +1,14 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (**
-   What the operations of [StringsDefs.v] do, as facts of the bytes of a string
+   What the operations of [Utils/Strings.v] do, as facts of the bytes of a string
    ([PString.to_list]).
 
    Not extracted.
 *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString Lia ZifyUint63 Wellfounded.
-From Crane Require Import Utils.Bytes Utils.StringsDefs.
+From Crane Require Import Utils.Bytes Utils.Strings.
 Import ListNotations Str.
 Local Abbreviation length := List.length.
 (** Lists of bytes have elements of the type [char63], which is [int], or of

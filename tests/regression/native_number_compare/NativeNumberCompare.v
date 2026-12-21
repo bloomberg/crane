@@ -1,5 +1,5 @@
 From Crane Require Extraction.
-From Crane Require Import Mapping.ZInt.
+From Crane Require Import Mapping.Std.ZInt.
 From Stdlib Require Import Arith.PeanoNat BinNat BinPos BinInt.
 
 (** [compare] and [eq_dec] on numbers mapped to machine integers become

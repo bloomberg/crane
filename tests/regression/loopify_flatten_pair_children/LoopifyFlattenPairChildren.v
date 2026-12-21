@@ -25,7 +25,7 @@
     counts a function of the group named as a value
     ([Control_to_cpp.Analysis.names_as_value]). *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

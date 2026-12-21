@@ -12,7 +12,7 @@
     enters the box ([crane_erase_fn]) and the result leaves it
     ([crane_any_cast<X>], [crane_convert<std::optional<X>>]). *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

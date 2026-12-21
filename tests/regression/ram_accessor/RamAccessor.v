@@ -123,5 +123,5 @@ Definition init_read : nat := ram_read_main init_state.
 End RamAccessor.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "ram_accessor" RamAccessor.

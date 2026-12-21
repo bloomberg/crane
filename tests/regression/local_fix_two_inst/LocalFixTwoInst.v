@@ -5,7 +5,7 @@
     two different types in the same body.  The local fixpoint is emitted
     monomorphically, so the second instantiation does not type-check. *)
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
+From Crane Require Import Mapping.Std.
 From Stdlib Require Import List.
 Import ListNotations.
 

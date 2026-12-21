@@ -10,7 +10,7 @@
     T>(x0_); }], which forwards the index [base]'s result alone names. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree Basics.Basics.
 Import ITree.Basics.Basics.Monads.
 

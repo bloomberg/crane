@@ -3,7 +3,7 @@
 
 (** Edge cases for unit→void extraction. *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Module UnitVoidEdge.

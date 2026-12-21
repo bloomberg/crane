@@ -1,15 +1,15 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
-(** The model of a network ([Monads.NetModel]) against the C++ that performs
+(** The model of a network ([Model.Net]) against the C++ that performs
     the same operations: scripts of pseudo-random operations, whose answers the
     model computes here, are run again on real sockets by the extracted
     program, which compares what each answers.  And programs proved correct in
     the model. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString Lia.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.Net.
-From Crane Require Import Monads.NetModel Monads.NetSpec.
-From Crane Require Monads.FileDefs Monads.FileModel.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.Net.
+From Crane Require Import Model.Net Model.NetSpec.
+From Crane Require Effect.File Model.File.
 Import ListNotations ITreeNotations.
 Local Abbreviation length := List.length.
 Local Open Scope itree_scope.
@@ -211,8 +211,8 @@ End NetModelTest.
 (** A program with files and connections runs in the two models side by
     side. *)
 Module Both.
-Import FileDefs.
-Import (hints) FileModel.
+Import Effect.File.
+Import (hints) Model.File.
 
 Definition upload (path host : string) (port : int) : itree (fileHandleE +' networkE) (option string) :=
   file <- open_for_reading path ;;
@@ -226,7 +226,7 @@ Definition upload (path host : string) (port : int) : itree (fileHandleE +' netw
   | _, _ => Ret None
   end.
 
-Definition a_file : FileModel.world := FileModel.put_file "a" (to_list "hello") FileModel.empty_world.
+Definition a_file : Model.File.world := Model.File.put_file "a" (to_list "hello") Model.File.empty_world.
 Definition an_echo : world :=
   {| servers := fun _ _ => Some NetModelTest.echoing; visitors := fun _ => []; free := fun _ _ => true;
      listeners := []; sockets := []; luck := fun n => n |}.

@@ -14,8 +14,8 @@
    keeps it alive for the lifetime of the inner loop. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Set Crane Loopify.
 Module InnerFixCapturesFn.
 Inductive lst : Type := nil : lst | cons : nat -> lst -> lst.

@@ -8,7 +8,7 @@
     on its prelude's mterm/mlist).
     Expected: compiles; [r = 6]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module SepMutual.
 Inductive mterm : Type := MLit : nat -> mterm | MAdd : mterm -> mlist -> mterm

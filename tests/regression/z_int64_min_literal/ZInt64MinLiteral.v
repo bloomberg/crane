@@ -6,9 +6,9 @@
     [(INT64_C(-9223372036854775807) - 1)]. *)
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.Std.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 From Stdlib Require Import BinInt.
-Require Import Crane.Mapping.ZInt.
+Require Import Crane.Mapping.Std.ZInt.
 
 Module ZInt64MinLiteral.
   Definition int64_min : Z := (-9223372036854775808)%Z.

@@ -11,7 +11,7 @@
     (fun x => ..)] is a match on [eval a] and each [eval] a frame of the
     machine.  Expected: [m = Some 6]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Module LoopifyResultBind.
 

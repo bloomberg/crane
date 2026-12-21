@@ -40,7 +40,7 @@
    scope can resolve. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ExtLib Require Import Structures.Monad.
 
 Import MonadNotation.

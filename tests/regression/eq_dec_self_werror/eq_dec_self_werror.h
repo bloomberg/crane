@@ -2,7 +2,7 @@
 /// @file
 /// Found by Ephyra round 28. A variant of `self_comparison_werror` (regression:
 /// `Nat.eqb n n` and kin): `Nat.eq_dec x x` in an `if`, seen under
-/// `Mapping.NatInt` and `Mapping.NatIntBDE`, the operands a parameter or a
+/// `Mapping.Std.NatInt` and `Mapping.BDE.NatInt`, the operands a parameter or a
 /// `let`-bound variable.
 ///
 /// Expected: compiles with the suite's flags; `result = 1`.

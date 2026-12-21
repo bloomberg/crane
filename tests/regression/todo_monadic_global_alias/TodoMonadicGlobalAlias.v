@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (* WIP: bare references to global monadic values should call the thunk. *)
 
-From Crane Require Import Mapping.Std Monads.ITree Monads.IO.
+From Crane Require Import Mapping.Std Monad.ITree Mapping.Std.IO.
 
 Module TodoMonadicGlobalAlias.
 

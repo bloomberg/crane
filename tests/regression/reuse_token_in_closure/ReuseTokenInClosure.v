@@ -26,8 +26,8 @@
    The plan now names the constructions that take the token: those of the
    rebuilt constructor the arm returns, one per path. *)
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Set Crane NonAtomicRc.
 Set Crane Reuse.
 

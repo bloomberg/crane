@@ -4,8 +4,8 @@ From Corelib Require PrimString.
 From Stdlib Require List.
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std.
-From Crane Require Import Mapping.NatInt.
-From Crane Require Import Mapping.ZInt.
+From Crane Require Import Mapping.Std.NatInt.
+From Crane Require Import Mapping.Std.ZInt.
 From Crane Require Import Mapping.Descriptor.
 From Corelib Require Import PrimString.
 From Stdlib Require Import List.

@@ -151,6 +151,6 @@ Definition sample_centroid_winding_gt_half : bool :=
 End PolygonWindingAreaTraceCase.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.NatInt Mapping.ZInt Mapping.Real.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.ZInt Mapping.Real.
 
 Crane Extraction "polygon_winding_area_trace" PolygonWindingAreaTraceCase.

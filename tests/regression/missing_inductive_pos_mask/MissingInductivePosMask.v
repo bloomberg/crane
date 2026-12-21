@@ -5,7 +5,7 @@
       unknown type name 'mask'
     v} *)
 
-From Crane.Mapping Require Import Std.
+From Crane Require Import Mapping.Std.
 From Stdlib Require Import BinPos.
 
 Module MissingInductivePosMask.

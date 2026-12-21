@@ -5,7 +5,7 @@
    records with many erased fields that could cause indexing mismatches
    between ids and non_erased_fields.
 *)
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 From Stdlib Require Import Lia.
 Require Crane.Extraction.
 

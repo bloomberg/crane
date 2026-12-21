@@ -6,8 +6,8 @@
 
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std.
-From Crane Require Import Mapping.NatInt.
-From Crane Require Import Mapping.ZInt.
+From Crane Require Import Mapping.Std.NatInt.
+From Crane Require Import Mapping.Std.ZInt.
 From Stdlib Require Import Ascii.
 
 From Crane Require Extraction.

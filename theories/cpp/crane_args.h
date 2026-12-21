@@ -7,7 +7,7 @@
 namespace crane {
 
 // The command line, the program's name first, as `main` was given it
-// (Monads/ArgsDefs.v).  The `main` that Crane makes records it before anything
+// (Effect/Args.v).  The `main` that Crane makes records it before anything
 // else runs; nothing changes it afterwards.
 inline std::vector<std::string> arguments;
 

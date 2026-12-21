@@ -1,6 +1,6 @@
 (* [Set Crane NonAtomicRc] is a promise that the extracted program is
    single-threaded, so its reference counts need no atomics.  This unit breaks
-   that promise: it also uses [Monads.Thread], and two spawned threads share an
+   that promise: it also uses [Mapping.Std.Thread], and two spawned threads share an
    inductive value, so a non-atomic count would be lost and the cells freed
    while still reachable.
 
@@ -10,7 +10,7 @@
    pure and uses no axioms; it must run cleanly under the sanitizers. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.Thread.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO Mapping.Std.Thread.
 Open Scope itree_scope.
 Set Crane NonAtomicRc.
 

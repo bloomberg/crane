@@ -9,8 +9,8 @@
    handling either alone does not fix this. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Require Import Stdlib.Lists.List.
 Import ListNotations.
 Module AssocPairList.

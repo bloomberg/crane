@@ -51,7 +51,7 @@ Local Open Scope pstring_scope.
      operation_cpp := Structured (Arg "b");
      operation_contract := PureOperation (uses Ignore ["a"] ++ uses ReadCanonical ["b"]) ReturnValue [] |}.
 
-Require Import Crane.Mapping.Std Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std Crane.Mapping.Std.NatInt.
 (** Use the NatInt body on an axiom so Rocq cannot reduce the call before
     the C++ passes see the literal divisor. *)
 #[global] Instance guarded_div_mapping : OperationMapping (Ref (@guarded_div)) :=

@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (** Standard library extraction for string views ([std::string_view]). *)
 From Crane Require Extraction.
-From Crane Require Export External.StringViewDefs.
+From Crane Require Export External.StringView.
 
 From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
@@ -24,7 +24,7 @@ Local Open Scope pstring_scope.
 (** [length sv] is [sv.length()]. *)
 #[export] Instance length_mapping : OperationMapping (Ref length) :=
   pure ["string_view"] ["sv"] (Method (Arg "sv") "length" []).
-(** [length_substr]/[length_substr_prefix] (StringViewDefs.v) define [substr]
+(** [length_substr]/[length_substr_prefix] (External/StringView.v) define [substr]
    as total: a [start] at or past the view's length yields an empty view
    rather than raising, and [len] is clamped to what remains.
    [std::basic_string_view::substr] already clamps [count], but throws when
@@ -46,7 +46,7 @@ Local Open Scope pstring_scope.
 (** [contains sv c] is C++23 [sv.contains(c)], [c] narrowed to [char]. *)
 #[export] Instance contains_mapping : OperationMapping (Ref contains) :=
   pure ["string_view"] ["sv"; "c"] (Method (Arg "sv") "contains" [wrap Char (Arg "c")]).
-(** The [sv_get] axioms (StringViewDefs.v) constrain only in-range indices, so
+(** The [sv_get] axioms (External/StringView.v) constrain only in-range indices, so
    returning the null char for an out-of-range index is consistent with the
    specification and makes the operation total. The bounds check prevents an
    out-of-bounds read of a possibly non-owning string view (CWE-125).

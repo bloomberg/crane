@@ -7,7 +7,7 @@
     [crane::fn<crane::obj(crane::obj)>] that [crane_any_cast] recovers at the
     concrete signature, not as its unnameable lambda type.  [test] is 15. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

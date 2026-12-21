@@ -8,7 +8,7 @@
     [bad_any_cast], where a call passing it on read the right shape. *)
 
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

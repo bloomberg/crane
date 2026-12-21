@@ -1,6 +1,6 @@
 (** Crane bug (Ephyra round 33, default mode, pre-existing, not minimised):
     Expected: extracts.  Actual: Crane IR check (typed fit, argument regroup): a curried function of a record-state callable put in a slot grouped otherwise. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Descriptor.
 From Crane Require Extraction.

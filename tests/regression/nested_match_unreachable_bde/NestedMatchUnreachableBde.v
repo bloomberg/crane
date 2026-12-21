@@ -9,7 +9,7 @@
     the BDE build's [-std=c++20].  The BDE flavour now writes
     [crane::unreachable()] (obj.h), the builtin where the
     standard library lacks [std::unreachable]. *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Extraction.
 
 Module NestedMatchUnreachableBde.

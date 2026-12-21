@@ -7,7 +7,7 @@
     [false], and the fold of spines reduces the conditional it leaves.
     Expected: [t] is 3. *)
 
-From Crane Require Import Mapping.NatInt Mapping.NInt.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.NInt.
 From Crane Require Extraction.
 From Stdlib Require Import NArith.
 

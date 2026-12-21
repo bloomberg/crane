@@ -136,5 +136,5 @@ Definition t : nat * nat * bool * nat * nat * nat * nat :=
 End DisassembleOps.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "disassemble_ops" DisassembleOps.

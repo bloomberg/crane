@@ -5,7 +5,7 @@
     dereferenced optional, must be parenthesised since member access
     binds tighter than unary star. Expected: [f = Some 3]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From CraneTestsRegression.separate_optional_method_deref Require Import OptionalDerefTy.
 Definition pick (n : nat) : option d := match n with 0 => None | S k => Some (D n) end.
 Definition pick2 (n : nat) : option nat := Some n.

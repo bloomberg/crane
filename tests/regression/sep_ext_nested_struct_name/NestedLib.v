@@ -5,7 +5,7 @@
     struct [Tree] nested in [Sub]'s struct. *)
 
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module Sub.
   Inductive tree : Type :=

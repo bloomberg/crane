@@ -24,5 +24,5 @@ Definition t2 : nat := Right.Pos.inc_right 1.
 End WrapperCollisionPos.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "wrapper_collision_pos" WrapperCollisionPos.

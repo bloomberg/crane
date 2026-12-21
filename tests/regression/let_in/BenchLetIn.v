@@ -1,6 +1,6 @@
 (* Benchmark: functions that create and locally destructure inductive values *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Module BenchLetIn.

@@ -1,13 +1,13 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (** Programs proved correct in the models of the console, the clock, the
-    environment, and folders ([Monads.ConsoleModel] and its kin), and extracted
+    environment, and folders ([Model.Console] and its kin), and extracted
     to be compared with what the proofs say. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString Lia.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree.
-From Crane Require Import Monads.IO Monads.Clock Monads.Thread Monads.Env Monads.Dir Monads.TempFile.
-From Crane Require Monads.Model Monads.ConsoleModel Monads.ClockModel Monads.EnvModel Monads.DirModel Monads.DirSpec.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree.
+From Crane Require Import Mapping.Std.IO Mapping.Std.Clock Mapping.Std.Thread Mapping.Std.Env Mapping.Std.Dir Mapping.Std.TempFile.
+From Crane Require Model.Base Model.Console Model.Clock Model.Env Model.Dir Model.DirSpec.
 Import ListNotations ITreeNotations.
 Local Abbreviation length := List.length.
 Local Open Scope itree_scope.
@@ -57,11 +57,11 @@ End EffectModels.
 
 (** * Proofs *)
 Module Proofs.
-Import EffectModels Model.
+Import EffectModels Model.Base.
 
 (** ** Console *)
 Module Console.
-Import ConsoleModel.
+Import Model.Console.
 
 Definition line (s : string) : bytes := to_list s ++ [10%uint63].
 
@@ -95,7 +95,7 @@ End Console.
 
 (** ** Clock *)
 Module Clock.
-Import ClockModel.
+Import Model.Clock.
 
 (** [wait_until] ends, and not before the deadline. *)
 Theorem wait_until_correct deadline w :
@@ -115,7 +115,7 @@ End Clock.
 
 (** ** Environment *)
 Module Env.
-Import EnvModel.
+Import Model.Env.
 
 (** The variable has the value meanwhile, and every one its own afterwards. *)
 Theorem home_as_correct value w :
@@ -140,7 +140,7 @@ End Env.
 
 (** ** Folders *)
 Module Dir.
-Import DirModel DirSpec.
+Import Model.Dir Model.DirSpec.
 
 Lemma lookup_name_none q i l : lookup_name q l = None -> ~ In (q, i) l.
 Proof.

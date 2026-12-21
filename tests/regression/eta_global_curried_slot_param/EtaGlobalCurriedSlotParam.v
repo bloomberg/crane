@@ -5,7 +5,7 @@
     function parameter flat.  The eta adapter takes the parameter as the
     slot hands it and passes it on regrouped.  Expected: [d = 13]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 Module EtaGlobalCurriedSlotParam.
 Definition twice {A : Type} (f : A -> A) (x : A) : A := f (f x).
 Definition h (k : nat -> nat) : nat -> nat := fun n => k (n + 1).

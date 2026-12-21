@@ -6,7 +6,7 @@
     an alias mentioning one is now not written, as an alias of a skipped
     type is not; [m = 1]. *)
 From Corelib Require Import PrimString.
-From Crane Require Import Extraction Mapping.Std Mapping.NatInt Monads.ITree Mapping.Descriptor Mapping.Cpp.
+From Crane Require Import Extraction Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Descriptor Mapping.Cpp.
 From Stdlib Require Import List.
 Import ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.

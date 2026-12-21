@@ -10,7 +10,7 @@
     longer save it at all; [mem_safety_probe24] saves a receiver that
     varies. *)
 
-From Crane.Mapping Require Import Std.
+From Crane Require Import Mapping.Std.
 From Stdlib Require Import String List.
 
 Module LoopifyFrameReceiverPtr.

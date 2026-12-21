@@ -47,7 +47,7 @@
    Vellvm: this was 4 of the 27 remaining errors, all "void block should not
    return a value", in [Denotation]'s instruction handler. *)
 
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From Crane Require Extraction.
 From ITree Require Import ITree.
 

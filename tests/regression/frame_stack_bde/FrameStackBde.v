@@ -9,7 +9,7 @@
     [_stack.emplace_back(...)]; it now has [emplace_back].  The frame then
     walked the list with [crane_raw] of a [bsl::shared_ptr], which had no
     overload; crane_fn.h now takes any smart pointer with [get()]. *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

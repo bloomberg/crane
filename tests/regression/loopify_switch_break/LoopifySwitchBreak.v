@@ -9,7 +9,7 @@
 
 From Stdlib Require Import List.
 Import ListNotations.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 Require Crane.Extraction.
 
 Module LoopifySwitchBreak.

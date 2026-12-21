@@ -1659,7 +1659,7 @@ let gen_dfun cx ~minted n b cty ty temps =
        [_main] (to avoid colliding with the free [int main()]) and register
        it for wrapper generation: [int main() \{ _main()->run(); return 0; \}].
 
-     Where [Monads.Args] is loaded, the [int main] made in any of these ways
+     Where [Mapping.Std.Args] is loaded, the [int main] made in any of these ways
      takes [argc] and [argv] and records them. *)
   let inner = match n with
     | GlobRef.ConstRef c ->

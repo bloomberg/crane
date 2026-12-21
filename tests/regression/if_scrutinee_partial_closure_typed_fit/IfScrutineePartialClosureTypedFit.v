@@ -6,7 +6,7 @@
     destination, unrelated, fn <- closure).  A scrutinee is now lowered
     under the type matched ([sum nat nat]), and [t = 12].
     Found by cranefuzz (round 46, FZ_SEP mode, seed 46007). *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

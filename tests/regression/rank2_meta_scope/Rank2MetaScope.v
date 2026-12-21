@@ -7,7 +7,7 @@
     must not solve it, made outside the abstraction, to a type reading the
     abstraction's [X]. *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

@@ -4,7 +4,7 @@
 (** Edge cases for void-returning callbacks in monadic and pure contexts. *)
 
 From Corelib Require Import PrimString.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 Local Open Scope pstring_scope.
 
 Module VoidCallback.

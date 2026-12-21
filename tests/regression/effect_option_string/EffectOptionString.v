@@ -6,8 +6,8 @@
    deduction and custom match template expansion.
 *)
 From Corelib Require Import PrimString PrimInt63.
-From Crane Require Import Mapping.Std Mapping.NatInt
-  Monads.ITree Monads.IO Monads.Env.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt
+  Monad.ITree Mapping.Std.IO Mapping.Std.Env.
 Local Open Scope pstring_scope.
 
 Module EffectOptionString.

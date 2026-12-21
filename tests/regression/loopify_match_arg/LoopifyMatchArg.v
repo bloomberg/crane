@@ -17,7 +17,7 @@
      visitor then have mismatched return types, which makes std::visit
      ill-formed. *)
 
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 Require Crane.Extraction.
 
 Module LoopifyMatchArg.

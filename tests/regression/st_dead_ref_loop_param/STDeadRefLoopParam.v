@@ -13,10 +13,10 @@
     but not used.  A finishing pass ([dead_stores], ported from
     st-code-rank2) drops a by-value variable only ever assigned. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Monads.ST.
-From Crane Require Import Monads.ITree Monads.Error.
+From Crane Require Monad.ST.
+From Crane Require Import Monad.ITree Monad.Error.
 Import Monads.
 Local Open Scope monad_scope.
 

@@ -16,5 +16,5 @@ Definition t : nat :=
 End BcdDigitUpperBound.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "bcd_digit_upper_bound" BcdDigitUpperBound.

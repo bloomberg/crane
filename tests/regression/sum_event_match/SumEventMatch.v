@@ -15,7 +15,7 @@
    its own still knows what sum it belongs to.
 
    In Vellvm this was 62 errors, all one construct: [Handler::case_]. *)From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 
 Variant AE : Type -> Type := A0 : AE nat.

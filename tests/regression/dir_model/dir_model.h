@@ -1,10 +1,9 @@
 #pragma once
 /// @file
-/// The model of folders (`Monads.DirModel`) against the C++ that performs the
-/// same operations: a script of pseudo-random operations on a few paths,
-/// written in many ways, whose answers the model computes here, is run again on
-/// a real file system by the extracted program, which compares what each
-/// answers.
+/// The model of folders (`Model.Dir`) against the C++ that performs the same
+/// operations: a script of pseudo-random operations on a few paths, written in
+/// many ways, whose answers the model computes here, is run again on a real
+/// file system by the extracted program, which compares what each answers.
 
 #include "crane_fn.h"
 #include "small_vector.h"

@@ -18,7 +18,7 @@
 /// (`tvarE`), and abandons itself (`retry`) or falls back to another
 /// transaction (`or_else`) (`controlE`). `atomically` runs a transaction as one
 /// step of the program (`runStmE`). `run` interprets a program, one transaction
-/// after another, over `ST`'s store (`ST.mem`); the models under `Monads/STM/`
+/// after another, over `ST`'s store (`ST.mem`); the models under `Monad/STM/`
 /// (write log, single global lock, atomic transactions, TL2) run transactions
 /// of several threads interleaved, and all of them give `Retry` and `OrElse`
 /// the meaning of `run_transaction`.

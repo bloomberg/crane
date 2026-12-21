@@ -1,15 +1,15 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
-(** The model of folders ([Monads.DirModel]) against the C++ that performs the
+(** The model of folders ([Model.Dir]) against the C++ that performs the
     same operations: a script of pseudo-random operations on a few paths,
     written in many ways, whose answers the model computes here, is run again
     on a real file system by the extracted program, which compares what each
     answers. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree.
-From Crane Require Import Monads.IO Monads.File Monads.Dir Monads.Path Monads.TempFile.
-From Crane Require Import Monads.DirModel.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree.
+From Crane Require Import Mapping.Std.IO Mapping.Std.File Mapping.Std.Dir Mapping.Std.Path Mapping.Std.TempFile.
+From Crane Require Import Model.Dir.
 Import ListNotations ITreeNotations.
 Local Abbreviation length := List.length.
 Local Open Scope itree_scope.

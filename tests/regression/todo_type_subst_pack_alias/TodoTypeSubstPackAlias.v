@@ -28,6 +28,6 @@ Definition test_value : nat :=
 End TodoTypeSubstPackAlias.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Crane Extraction "todo_type_subst_pack_alias" TodoTypeSubstPackAlias.

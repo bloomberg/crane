@@ -12,10 +12,10 @@
 
 From Corelib Require Import PrimInt63.
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree.
-From Crane Require Monads.ST Monads.STM.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree.
+From Crane Require Monad.ST Monad.STM.
 From ITree Require Import Events.Exception.
-From Crane Require Import Monads.Error.
+From Crane Require Import Monad.Error.
 
 From Stdlib Require Import List Arith.
 

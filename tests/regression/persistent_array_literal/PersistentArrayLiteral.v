@@ -9,7 +9,7 @@
     now its type's constructor, [persistent_array<T>({a, b, c}, d)]. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimInt63 PrimArray.
 From Crane Require Import Mapping.Std.
 

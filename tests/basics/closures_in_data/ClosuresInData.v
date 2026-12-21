@@ -58,5 +58,5 @@ Definition test_maybe_none : nat := maybe_apply None 42.
 End ClosuresInData.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "closures_in_data" ClosuresInData.

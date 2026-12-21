@@ -6,7 +6,7 @@
     are computed. *)
 From Stdlib Require Import List.
 From Stdlib Require Import PrimString.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.Dir Monads.Env Monads.Path.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO Mapping.Std.Dir Mapping.Std.Env Mapping.Std.Path.
 From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 
 Module MappingStatements.

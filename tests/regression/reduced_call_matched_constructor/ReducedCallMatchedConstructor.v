@@ -8,7 +8,7 @@
     more than once.  Ephyra round 42.
     Expected: [t] is 110. *)
 
-From Crane Require Import Mapping.NatInt Mapping.Std.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import Ascii Strings.String.
 

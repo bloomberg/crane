@@ -10,7 +10,7 @@
     not claimed; the step budget makes the answer 2 ("unknown") instead.
     [solve_dimacs_model] reads the same through [ST.interp]. *)
 From ITree Require Import ITree ITreeFacts.
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Stdlib Require Import List PeanoNat Lia Bool.
 Require Import Solver Cnf DimacsSpec Abstract Inv Sem Repr SolverSpec.
 Import ListNotations.

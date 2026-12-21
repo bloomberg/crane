@@ -67,5 +67,5 @@ Definition test_sort : list nat := isort_dec [5; 1; 4; 2; 3].
 End ComputationalProof.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "computational_proof" ComputationalProof.

@@ -1,7 +1,7 @@
 (* Copyright 2025 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 From Corelib Require Import PrimInt63.
-From Crane Require Import Mapping.Std Monads.ITree Monads.Clock.
+From Crane Require Import Mapping.Std Monad.ITree Mapping.Std.Clock.
 
 Open Scope itree_scope.
 

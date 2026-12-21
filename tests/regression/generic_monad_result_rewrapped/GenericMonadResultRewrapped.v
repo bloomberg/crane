@@ -34,7 +34,7 @@
     ways.  Not itself present in Vellvm. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From Stdlib Require Import List.
 From ITree Require Import ITree.
 From ExtLib Require Import Structures.Monad.

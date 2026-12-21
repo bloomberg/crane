@@ -34,5 +34,5 @@ Definition m2_list : nat := measure2 S (@app nat) [1] [2; 3].
 End ValueSectionParamBeforeInstance.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 Crane Extraction "value_section_param_before_instance" ValueSectionParamBeforeInstance.

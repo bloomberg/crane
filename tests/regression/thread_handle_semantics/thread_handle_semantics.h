@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// Crane bug: `Monads.Thread` maps a `thread` to `std::thread`, whose rules a
-/// Rocq program is not bound by.
+/// Crane bug: `Mapping.Std.Thread` maps a `thread` to `std::thread`, whose
+/// rules a Rocq program is not bound by.
 /// - A thread spawned and never joined: destroying a joinable `std::thread`
 /// calls `std::terminate`.
 /// - A thread joined twice: the second `join` throws `std::system_error`

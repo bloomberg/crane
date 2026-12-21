@@ -10,8 +10,8 @@
    has this shape, so it is not an exotic case. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Module UserOptionWrapper.
 Inductive opt (A : Type) : Type := non : opt A | so : A -> opt A.
 Arguments non {A}. Arguments so {A} _.

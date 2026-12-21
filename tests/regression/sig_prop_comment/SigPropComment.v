@@ -15,8 +15,8 @@
    The comment must either be a block comment or have every line prefixed. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 Module SigSubset.
 Inductive lst : Type := nil : lst | cons : nat -> lst -> lst.
 Definition nonempty (l : lst) : Prop := match l with nil => False | _ => True end.

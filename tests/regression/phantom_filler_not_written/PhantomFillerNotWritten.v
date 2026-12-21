@@ -14,7 +14,7 @@ From Corelib Require PrimString.
 From Stdlib Require List.
 From Stdlib Require Import Arith.PeanoNat List PrimString.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Import Extraction Mapping.NatInt Monads.ITree Monads.Error Mapping.Descriptor.
+From Crane Require Import Extraction Mapping.Std.NatInt Monad.ITree Monad.Error Mapping.Descriptor.
 Import Crane.Mapping.Descriptor Crane.Mapping.Cpp.
 Import PrimString.PStringNotations.
 Import List.ListNotations Crane.Cpp.

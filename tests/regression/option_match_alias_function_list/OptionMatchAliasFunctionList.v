@@ -9,7 +9,7 @@
     declared at its slot's type where that groups the functions' arrows
     otherwise ([Match_types.declared_at]).  Expected: [t] is 1. *)
 
-From Crane Require Import Mapping.NatInt Mapping.Std.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

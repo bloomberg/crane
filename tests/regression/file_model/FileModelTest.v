@@ -1,14 +1,14 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
-(** The model of files ([Monads.FileModel]) against the C++ that performs the
+(** The model of files ([Model.File]) against the C++ that performs the
     same operations: scripts of pseudo-random operations, whose answers the
     model computes here, are run again on real files by the extracted program,
     which compares what each answers.  And a program proved correct in the
     model. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString Lia.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.File.
-From Crane Require Import Monads.FileModel Monads.FileSpec.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO Mapping.Std.File.
+From Crane Require Import Model.File Model.FileSpec.
 Import ListNotations ITreeNotations.
 Local Open Scope itree_scope.
 Set Crane Loopify.

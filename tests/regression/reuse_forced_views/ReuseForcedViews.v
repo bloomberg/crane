@@ -14,7 +14,7 @@
     have. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

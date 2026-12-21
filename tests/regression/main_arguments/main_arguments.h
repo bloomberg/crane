@@ -1,8 +1,8 @@
 #pragma once
 /// @file
-/// Program arguments (`Monads.Args`): a top-level `main` that asks for them is
-/// given a C++ `main` that records them. And what it prints is proved, for
-/// every command line.
+/// Program arguments (`Mapping.Std.Args`): a top-level `main` that asks for
+/// them is given a C++ `main` that records them. And what it prints is proved,
+/// for every command line.
 
 #include "crane_fn.h"
 #include <atomic>

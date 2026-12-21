@@ -105,7 +105,7 @@ each argument. An instance is active when the module that declares it is
 imported (`#[export] Instance`), or once its file is loaded
 (`#[global] Instance`), so the imports of a file are its mapping
 configuration. Every mapping of `theories/` is typed: `theories/Mapping/`, the
-effect libraries of `theories/Monads/` and `theories/External/`.
+effect libraries of `theories/Effect/` and `theories/External/`.
 
 Monads, skipped globals and void types are configured by the commands of
 [Other mapping commands](#other-mapping-commands). A head given a typed
@@ -120,8 +120,8 @@ Crane Extract Numeral. ...
 Because typed instances activate on `Import`, a bare
 `Require Crane.Mapping.Std.` does not select the standard mappings; write
 `From Crane Require Import Mapping.Std.` The same holds for the effect
-libraries (`From Crane Require Import Monads.ITree Monads.IO.`), except
-`Monads.ST`, whose mappings are global.
+libraries (`From Crane Require Import Monad.ITree Mapping.Std.IO.`), except
+`Monad.ST`, whose mappings are global.
 
 ---
 
@@ -152,7 +152,7 @@ From Corelib Require Import PrimString.
 From Stdlib Require Import List.
 Import ListNotations.
 From Crane Require Import Extraction Mapping.Descriptor.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Open Scope pstring_scope.
 
 Axiom Counter : Type.
@@ -360,7 +360,7 @@ refuses `InvalidatesViews` on an argument given as a view.
 The standard string mapping (`Mapping/Std.v`) declares a
 `std::string_view` read view materialised as `std::string`, so a generated
 function that only reads a string takes `std::string_view`. ST arrays
-(`Monads/ST.v`, through `Mapping.Cpp`'s
+(`Monad/ST.v`, through `Mapping.Cpp`'s
 `span_views`) declare `std::span<const T>` and `std::span<T>` views,
 `BorrowOnly`, over a `std::vector<T>` or, for `bool`, a
 `std::valarray<bool>` (a more specific mapping, below).
@@ -459,7 +459,7 @@ Record NumeralSpec (T : Type) : Type := {
 }.
 ```
 
-`Mapping/NatInt.v` maps `nat` to `uint64_t` with
+`Mapping/Std/NatInt.v` maps `nat` to `uint64_t` with
 `IntegerToken "UINT64_C(" ")"`, so `S (S (S O))` is written `UINT64_C(3)`.
 A typed type's literals come from its descriptor; an extraction where the
 type also has a `Crane Extract Numeral` fails. The actions name no
@@ -896,7 +896,7 @@ a word stream at static initialisation, keeping sharing.
 
 ```coq
 From Stdlib Require Import List.
-From Crane Require Import Extraction Mapping.Std Mapping.NatInt.
+From Crane Require Import Extraction Mapping.Std Mapping.Std.NatInt.
 
 Module Squares.
 Definition table : list nat := List.map (fun n => n * n) (List.seq 0 10).
@@ -1082,8 +1082,8 @@ instead of `std::shared_ptr` for recursive fields, and takes precedence over
 `bsl::shared_ptr`. Sound only when values are not shared across threads. A
 unit whose program uses a mapping that runs code on several threads
 (`<thread>`, `<future>`, `bsl_thread.h`, `bsl_future.h`,
-`stm_adapter.h`: `Monads.Thread`, `Monads.Par` and their BDE flavours, and
-`Monads.STM`) keeps `std::shared_ptr`, with the warning
+`stm_adapter.h`: `Mapping.Std.Thread`, `Mapping.Std.Par` and their BDE flavours, and
+`Monad.STM`) keeps `std::shared_ptr`, with the warning
 `crane-non-atomic-rc-concurrent`. Under this option a constructor's factory
 takes each field of the inductive's own type as a `crane::child_slot<T>`, so
 rebuilding a path in a persistent tree allocates only the nodes on the path.

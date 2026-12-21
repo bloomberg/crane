@@ -7,7 +7,7 @@
     [prog true] performs the event once, and [rep n] performs it [n]
     times. *)
 From Corelib Require Import PrimString.
-From Crane Require Import Extraction Mapping.Std Monads.ITree Mapping.Descriptor Mapping.Cpp.
+From Crane Require Import Extraction Mapping.Std Monad.ITree Mapping.Descriptor Mapping.Cpp.
 From Stdlib Require Import List.
 Import ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.

@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// Crane bug: `Monads.Par` maps a `future` to `std::future`, which can be read
-/// once and only by its owner, while a Rocq future is an ordinary value.
+/// Crane bug: `Mapping.Std.Par` maps a `future` to `std::future`, which can be
+/// read once and only by its owner, while a Rocq future is an ordinary value.
 /// - Reading a future twice, `get_thread t` then `get_thread t` again, calls
 /// `get()` on a `std::future` the first call emptied: a member call on a null
 /// shared state, undefined behaviour that UndefinedBehavior Sanitizer, which

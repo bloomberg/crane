@@ -1,6 +1,6 @@
 (** Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
     Expected: runs and prints what vm_compute gives.  Actual: aborts with an uncaught std::bad_any_cast: a box read at a shape it was not stored in. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Import Mapping.Std.
 From Stdlib Require Uint63.
 From Corelib Require PrimArray.

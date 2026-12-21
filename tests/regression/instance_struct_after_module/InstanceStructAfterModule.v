@@ -10,7 +10,7 @@
     the module's functions ([size := size_bool]) is declared in the
     instance's struct and defined after the module's.  Expected: [m = 1]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From CraneTestsRegression.instance_struct_after_module Require Import InstanceStructAfterModuleRuntime.
 
 Module InstanceStructAfterModule.

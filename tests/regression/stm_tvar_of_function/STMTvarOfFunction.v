@@ -14,10 +14,10 @@
 From Stdlib Require Import List PeanoNat.
 Import ListNotations.
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimString PrimInt63.
-From Crane Require Import Mapping.Std Monads.ITree.
-From Crane Require Monads.STM.
+From Crane Require Import Mapping.Std Monad.ITree.
+From Crane Require Monad.STM.
 
 Module STMTvarOfFunction.
 

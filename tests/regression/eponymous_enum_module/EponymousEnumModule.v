@@ -1,5 +1,5 @@
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
+From Crane Require Import Mapping.Std.
 
 (** An enum eponymous with the module that is extracted is not promoted into
     the module's struct: it stays an [enum class] member, and the module's

@@ -1,7 +1,7 @@
 (* The same defect as [error_ctor_through_monad_instance], reached by the
    route Vellvm actually takes.
 
-   With [Monads.ITreeReified] in scope the [Monad] class is erased, so a
+   With [Monad.ITreeReified] in scope the [Monad] class is erased, so a
    [bind] is not emitted through the class wrapper ([Monad0::template
    bind<EOU_monad, ...>]) but directly against the instance
    ([EOU_monad::template bind<Bool0, Dv>]) -- {!project_through_instance},
@@ -14,7 +14,7 @@
    which is Vellvm's h:23085, spelled against a [bind<bool, Dvalue_base>]. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 From ExtLib Require Import Structures.Monad.
 From Stdlib Require Import PeanoNat.

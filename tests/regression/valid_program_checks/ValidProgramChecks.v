@@ -17,5 +17,5 @@ Definition t : nat :=
 End ValidProgramChecks.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "valid_program_checks" ValidProgramChecks.

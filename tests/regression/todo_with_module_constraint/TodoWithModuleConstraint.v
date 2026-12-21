@@ -42,6 +42,6 @@ Definition test_twice : nat :=
 End TodoWithModuleConstraint.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Crane Extraction "todo_with_module_constraint" TodoWithModuleConstraint.

@@ -13,7 +13,7 @@
     file destructures the pair without writing its type, so it does not
     name [Specif]; generation planned the file as naming it, which
     CRANE_CHECK_IR reported ("written files"). *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From CraneTestsRegression Require Import sep_ext_boxed_callable.BoxedProducer.
 

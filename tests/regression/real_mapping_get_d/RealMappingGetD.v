@@ -1,5 +1,5 @@
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Mapping.ZInt Mapping.Real.
+From Crane Require Import Mapping.Std Mapping.Std.ZInt Mapping.Real.
 From Stdlib Require Import Reals.
 Open Scope R_scope.
 

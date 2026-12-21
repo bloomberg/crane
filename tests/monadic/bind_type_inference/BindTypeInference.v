@@ -5,7 +5,7 @@
 From Corelib Require Import PrimInt63.
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std.
-From Crane Require Import Monads.ITree Monads.IO Mapping.Std.Vector.
+From Crane Require Import Monad.ITree Mapping.Std.IO Mapping.Std.Vector.
 
 Module BindTypeInference.
 

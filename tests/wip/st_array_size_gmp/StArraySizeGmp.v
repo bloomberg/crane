@@ -10,8 +10,8 @@
 
 From Stdlib Require Import PrimString.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Import Extraction Mapping.NatGMP Monads.ITree Monads.Error.
-From Crane Require Monads.ST.
+From Crane Require Import Extraction Mapping.NatGMP Monad.ITree Monad.Error.
+From Crane Require Monad.ST.
 From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 Import Monads.
 Local Open Scope monad_scope.

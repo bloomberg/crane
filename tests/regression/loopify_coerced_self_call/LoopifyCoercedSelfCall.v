@@ -1,5 +1,5 @@
 From Stdlib Require Import PeanoNat.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Set Crane Loopify.

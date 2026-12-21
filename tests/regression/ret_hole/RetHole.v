@@ -14,7 +14,7 @@ Import Crane.Mapping.Descriptor Crane.Mapping.Cpp.
 Import PrimString.PStringNotations.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
-From Crane.Mapping Require Import Std NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Axiom double : nat -> nat.
 #[global] Instance double_mapping : OperationMapping (Ref (@double)) :=

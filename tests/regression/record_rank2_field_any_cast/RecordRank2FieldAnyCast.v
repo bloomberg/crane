@@ -11,7 +11,7 @@
     [std::optional<crane::obj>] to [std::optional<X>] and threw
     std::bad_any_cast.  Found by Ephyra round 32 (FZ_RANK2). *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

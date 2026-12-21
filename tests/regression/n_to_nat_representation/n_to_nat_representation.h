@@ -1,10 +1,10 @@
 #pragma once
 /// @file
-/// Crane bug: `Mapping.NInt` converts `N.to_nat` to `unsigned int`, whatever
-/// `nat` is represented as. Under `Mapping.NatInt` a `nat` is a `uint64_t`, so
-/// `Nat.max (N.to_nat n) 5` -- `std::max` of an `unsigned int` and a `uint64_t`
-/// -- cannot deduce one type: "no matching function for call to 'max'", and the
-/// same for `min`.
+/// Crane bug: `Mapping.Std.NInt` converts `N.to_nat` to `unsigned int`,
+/// whatever `nat` is represented as. Under `Mapping.Std.NatInt` a `nat` is a
+/// `uint64_t`, so `Nat.max (N.to_nat n) 5` -- `std::max` of an `unsigned int`
+/// and a `uint64_t` -- cannot deduce one type: "no matching function for call
+/// to 'max'", and the same for `min`.
 
 #include "crane_fn.h"
 #include <algorithm>

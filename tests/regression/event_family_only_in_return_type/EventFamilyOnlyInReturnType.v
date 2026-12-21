@@ -10,7 +10,7 @@
    bug is the natural reading: [T1] is declared, the caller writes it
    ([raiseUB<UBE, Nat>()]), and the body could have said [T1].  It could not.
 
-   [subevent] is mapped away -- [Monads/ITreeBase.v] has [Crane Extract Skip
+   [subevent] is mapped away -- [Monad/ITreeBase.v] has [Crane Extract Skip
    ReSum] and [subevent => "%a0"] -- so the injection is erased to its
    argument and the value the body passes is a bare [UBE], whatever family
    the caller is working in.  [trigger_cast_]'s parameter is that value's
@@ -53,7 +53,7 @@
    a legal argument here. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 
 (* The event's index, empty, with its eliminator: LLVMEvents' [void]. *)

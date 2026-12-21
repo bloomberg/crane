@@ -10,9 +10,9 @@
 /// at `h37`'s bind `h31` still withheld `acc`, and the frame saved for `h`'s
 /// call copied the `mpz_class` the C++ reading moves. A fixpoint outlived at a
 /// bind now withholds nothing in its continuation, and `acc` is moved into the
-/// frame. Under `Mapping.NatInt` (a bit-copied `uint64_t`) nothing is moved,
-/// which is why only the GMP mapping showed it. Found by cranefuzz (round 46,
-/// FZ_GMP FZ_ST mode, seed 46006).
+/// frame. Under `Mapping.Std.NatInt` (a bit-copied `uint64_t`) nothing is
+/// moved, which is why only the GMP mapping showed it. Found by cranefuzz
+/// (round 46, FZ_GMP FZ_ST mode, seed 46006).
 
 #include "small_vector.h"
 #include <gmpxx.h>

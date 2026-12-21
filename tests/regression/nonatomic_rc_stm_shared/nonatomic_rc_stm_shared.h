@@ -1,7 +1,7 @@
 #pragma once
 /// @file
 /// `Set Crane NonAtomicRc` is a promise that the program's values are used from
-/// one thread at a time. A unit using `Monads.STM` breaks it even though it
+/// one thread at a time. A unit using `Monad.STM` breaks it even though it
 /// starts no thread itself: transactional memory exists to be shared by the
 /// threads its caller starts. The driver pushes onto one TVar-held list from
 /// several `std::thread`s, so every `read_tvar` copies a count another thread

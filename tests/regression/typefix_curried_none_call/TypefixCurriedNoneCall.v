@@ -7,7 +7,7 @@
     is built at [std::optional<uint64_t>], not at the box's shape.
     Expected: [test] is 2. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 Module TypefixCurriedNoneCall.

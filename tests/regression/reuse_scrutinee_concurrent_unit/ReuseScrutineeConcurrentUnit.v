@@ -9,7 +9,7 @@
     was not while the body was read against the unit's refusal. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.Thread.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO Mapping.Std.Thread.
 Open Scope itree_scope.
 Set Crane NonAtomicRc.
 Set Crane Reuse.

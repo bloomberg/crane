@@ -27,7 +27,7 @@
    variables too, not only the ones the fields name. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ExtLib Require Import Structures.Monad.
 
 Import MonadNotation.

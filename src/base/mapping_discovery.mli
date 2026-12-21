@@ -118,7 +118,7 @@ val operation_binders : Environ.env -> Evd.evar_map -> Names.GlobRef.t -> operat
 val has_operation_mapping : Names.GlobRef.t -> bool
 
 (** Whether a program can ask for its command-line arguments: the operation
-    registered as [crane.args.get_arguments] ([Monads/ArgsDefs.v]) is there and
+    registered as [crane.args.get_arguments] ([Monad/ArgsDefs.v]) is there and
     mapped.  The [int main] of such a program records them. *)
 val program_arguments_mapped : unit -> bool
 

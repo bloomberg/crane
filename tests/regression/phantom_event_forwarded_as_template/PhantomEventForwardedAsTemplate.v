@@ -27,7 +27,7 @@
     ([:17285], [:55521]) and its one call site ([:63054], [:63055]). *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 
 Variant FailE : Type -> Type := Throw : unit -> FailE void.

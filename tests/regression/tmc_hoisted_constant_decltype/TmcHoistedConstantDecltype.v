@@ -10,7 +10,7 @@
     [crane::constant].
     Found by cranefuzz (round 49, FZ_FUN_POLY=0 mode, seed 49012).
     Expected: compiles; [t = 1]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

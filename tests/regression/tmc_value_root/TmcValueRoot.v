@@ -1,4 +1,4 @@
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Set Crane Loopify.

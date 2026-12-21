@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
 (** [Set Crane NonAtomicRc] is a promise that the program's values are used
-    from one thread at a time.  A unit using [Monads.STM] breaks it even
+    from one thread at a time.  A unit using [Monad.STM] breaks it even
     though it starts no thread itself: transactional memory exists to be
     shared by the threads its caller starts.  The driver pushes onto one
     TVar-held list from several [std::thread]s, so every [read_tvar] copies a
@@ -14,10 +14,10 @@
     header checks [crane::rc_is_atomic] after its includes. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimString PrimInt63.
-From Crane Require Import Mapping.Std Monads.ITree.
-From Crane Require Monads.STM.
+From Crane Require Import Mapping.Std Monad.ITree.
+From Crane Require Monad.STM.
 Set Crane NonAtomicRc.
 
 Module NonatomicRcSTMShared.

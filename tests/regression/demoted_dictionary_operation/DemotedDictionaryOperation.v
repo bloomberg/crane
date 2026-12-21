@@ -8,7 +8,7 @@
     what [%arg(x)] binds, and every later argument would shift by one. *)
 
 From Stdlib Require Import List.
-From Crane Require Import Extraction Mapping.NatInt.
+From Crane Require Import Extraction Mapping.Std.NatInt.
 From Crane Require Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 Import Crane.Mapping.Descriptor Crane.Mapping.Cpp Crane.Cpp.

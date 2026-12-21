@@ -10,7 +10,7 @@
     not specific to separate extraction).
     Expected: compiles; [k1] and [k2 n] are the empty string,
     [t = 0]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimString PrimInt63.
 From Crane Require Extraction.
 From Stdlib Require Import List.

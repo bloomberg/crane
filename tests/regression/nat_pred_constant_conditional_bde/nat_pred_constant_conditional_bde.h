@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Ephyra round 40: under `Mapping.NatIntBDE`, `Nat.pred`, `Nat.div` and
+/// Ephyra round 40: under `Mapping.BDE.NatInt`, `Nat.pred`, `Nat.div` and
 /// `Nat.modulo` tested their `unsigned int` argument as a condition,
 /// <tt>n \? n - 1 : n</tt>. A constant whose argument is a conditional of
 /// literals cannot bind the argument to a local, so it is written in place, and

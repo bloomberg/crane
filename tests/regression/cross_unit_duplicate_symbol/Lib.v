@@ -2,7 +2,7 @@
     into [cross_unit_duplicate_symbol_lib.{h,cpp}]. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module Lib.
   Inductive lst : Set := Nil | Cons : nat -> lst -> lst.

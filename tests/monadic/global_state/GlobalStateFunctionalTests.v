@@ -23,15 +23,15 @@ From ITree Require Import
   ITreeFacts
 .
 
-From Crane Require Monads.ST Monads.ConsoleModel.
+From Crane Require Monad.ST Model.Console.
 From Crane Require Import
-  Mapping.NatInt
-  Monads.Error
-  Monads.IO
-  Monads.ITree
-  Monads.MonadFacts
-  Monads.STFacts
-  Monads.STSpec
+  Mapping.Std.NatInt
+  Monad.Error
+  Mapping.Std.IO
+  Monad.ITree
+  Monad.MonadFacts
+  Monad.STFacts
+  Model.STSpec
   Utils.HMap
 .
 
@@ -145,7 +145,7 @@ Lemma gensym_io_model :
   ≈ (print_endline g0;; Ret g0).
 Proof.
   rewrite run_global_run. unfold ST.run, gensym_io, start_counter, counter_next.
-  unfold Crane.Monads.ITree.Ret, g0.
+  unfold Crane.Monad.ITree.Ret, g0.
   rewrite interp_bind. cbn [ST.new_ref ST.read_ref ST.write_ref ST.code_ok ST.code ST.code_const].
   rewrite interp_trigger. cbn. setoid_rewrite bind_ret_l.
   rewrite interp_bind, interp_bind, interp_trigger. cbn. setoid_rewrite bind_ret_l.
@@ -160,16 +160,16 @@ Proof.
   rewrite interp_vis_inr.
   unfold ITree.map. rewrite !bind_vis. apply eqit_Vis. intros [].
   (* the store's [Ret]s are Crane's [Ret], unfolded before each rewrite *)
-  rewrite tau_eutt, interp_ret, !bind_ret_l. unfold Crane.Monads.ITree.Ret.
+  rewrite tau_eutt, interp_ret, !bind_ret_l. unfold Crane.Monad.ITree.Ret.
   rewrite bind_bind, bind_ret_l. cbn [fst snd].
-  rewrite interp_ret. unfold Crane.Monads.ITree.Ret.
+  rewrite interp_ret. unfold Crane.Monad.ITree.Ret.
   rewrite bind_ret_l. reflexivity.
 Qed.
 
 (** [gensyms_io] in the world of a store and a console: for every prefix and
     number, it returns the names in order, and has printed each on a line. *)
 Module Console.
-Import ConsoleModel.
+Import Model.Console.
 
 Definition names (prefix : string) (n : nat) : list string :=
   List.map (fun i => PrimString.cat prefix (string_of_nat i)) (seq 0 n).

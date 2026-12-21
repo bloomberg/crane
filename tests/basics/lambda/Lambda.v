@@ -3,7 +3,7 @@
 
 (** Test lambda expressions (anonymous functions) *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Module Lambda.

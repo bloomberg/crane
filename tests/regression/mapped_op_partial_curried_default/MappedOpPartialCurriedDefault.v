@@ -12,7 +12,7 @@
     regrouped into the slot.  The same held for a plain [mb_get].
     [result = 1303].
     Found by cranefuzz (round 44/45, FZ_FUN_POLY=0, seed 45006). *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Corelib Require Import PrimString.
 From Crane Require Import Extraction Mapping.Descriptor.
 From Stdlib Require Import List.

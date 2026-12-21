@@ -10,7 +10,7 @@
    These occur when record field access doesn't match expected patterns,
    such as when trying to access fields out of bounds or with complex patterns.
 *)
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 From Stdlib Require Import Lia.
 Require Crane.Extraction.
 

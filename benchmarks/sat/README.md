@@ -1,7 +1,7 @@
 # SAT benchmark: a verified imperative ITree program, Crane C++ vs OCaml
 
 A CDCL SAT solver written in Rocq as an ITree program over Crane's
-`ST` arrays and references (`theories/Monads/ST.v`), extracted by
+`ST` arrays and references (`theories/Monad/ST.v`), extracted by
 Crane to C++ and by stock extraction to OCaml, timed on DIMACS instances,
 and proved sound against `ST`'s model (`ST.model_refs`): the program is
 polymorphic in the `ST.Refs` it is written against, so it cannot forge or

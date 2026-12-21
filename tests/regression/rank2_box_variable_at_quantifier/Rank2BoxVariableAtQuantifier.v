@@ -13,7 +13,7 @@
     by nothing (CRANE_CHECK_IR: quantifier scope).  The variable is now at
     the box: its type is unified with the quantifier's boxed view first. *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

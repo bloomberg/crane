@@ -31,5 +31,5 @@ Definition t : nat * nat :=
 End InitStateProps.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "init_state_props" InitStateProps.

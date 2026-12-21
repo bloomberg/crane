@@ -17,7 +17,7 @@
     and a function naming an alias of its own wrapper module is not made a
     method ([Core_plan.Method_registry.register_methods_for_epon]). *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From CraneTestsRegression.file_module_named_like_inductive Require Import FileModuleNamedLikeInductiveTypes Scalar Point Cell.
 
 Module FileModuleNamedLikeInductive.

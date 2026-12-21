@@ -6,7 +6,7 @@
     Fixed: the fold of a spine folds a comparison of one value with itself
     too ([Numeral_literal.fold]).  Expected: [t] is 4. *)
 
-From Crane Require Import Mapping.NatInt Mapping.NInt.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.NInt.
 From Crane Require Extraction.
 From Stdlib Require Import NArith.
 

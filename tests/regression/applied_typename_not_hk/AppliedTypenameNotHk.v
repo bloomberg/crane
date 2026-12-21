@@ -16,7 +16,7 @@
       index [T2]; the value is converted at the index first. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.Std Monads.ITreeReified.
+From Crane Require Import Mapping.Std Monad.ITreeReified.
 From ITree Require Import ITree.
 Import ITreeNotations.
 Open Scope itree_scope.

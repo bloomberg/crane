@@ -7,8 +7,8 @@
    and functions returning complex types from effects.
 *)
 From Corelib Require Import PrimString PrimInt63.
-From Crane Require Import Mapping.Std Mapping.NatInt
-  Monads.ITree Monads.IO Monads.Env Monads.Dir Monads.Clock Monads.TempFile.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt
+  Monad.ITree Mapping.Std.IO Mapping.Std.Env Mapping.Std.Dir Mapping.Std.Clock Mapping.Std.TempFile.
 Local Open Scope pstring_scope.
 
 Module EffectWorkflow.

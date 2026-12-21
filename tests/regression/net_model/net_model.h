@@ -1,9 +1,9 @@
 #pragma once
 /// @file
-/// The model of a network (`Monads.NetModel`) against the C++ that performs the
-/// same operations: scripts of pseudo-random operations, whose answers the
-/// model computes here, are run again on real sockets by the extracted program,
-/// which compares what each answers. And programs proved correct in the model.
+/// The model of a network (`Model.Net`) against the C++ that performs the same
+/// operations: scripts of pseudo-random operations, whose answers the model
+/// computes here, are run again on real sockets by the extracted program, which
+/// compares what each answers. And programs proved correct in the model.
 
 #include <algorithm>
 #include <atomic>
@@ -188,7 +188,7 @@ struct ListDef {
   static A nth(uint64_t n, const List::list<A> &l, A default_);
 };
 
-struct NetDefs {
+struct Net {
   /// One step of `receive_exactly`, after receiving @p sofar.
   static Sum<std::string, std::optional<std::string>>
   receive_more(const std::shared_ptr<int> &c, int64_t n,

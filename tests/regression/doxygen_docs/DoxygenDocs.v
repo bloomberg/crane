@@ -11,7 +11,7 @@
 From Stdlib Require Import List.
 Import ListNotations.
 Require Crane.Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module DoxygenDocs.
 

@@ -11,7 +11,7 @@
     'crane::obj'".  Fails on main 365a475ea too.  Found by Ephyra round 32
     (FZ_RANK2). *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

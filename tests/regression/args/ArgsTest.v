@@ -1,10 +1,10 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
-(** Program arguments ([Monads.Args]) in a [main] that is in a module, which
+(** Program arguments ([Mapping.Std.Args]) in a [main] that is in a module, which
     the C++ [main] is written around. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.IO Monads.Args.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO Mapping.Std.Args.
 Import ListNotations ITreeNotations.
 Local Open Scope itree_scope.
 

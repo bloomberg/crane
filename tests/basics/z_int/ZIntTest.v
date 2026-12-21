@@ -3,7 +3,7 @@
 From Stdlib Require Import BinInt BinNat.
 
 Require Crane.Extraction.
-Require Import Crane.Mapping.ZInt.
+Require Import Crane.Mapping.Std.ZInt.
 
 Module ZIntTest.
 

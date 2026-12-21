@@ -13,7 +13,7 @@
 From Crane Require Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 From Stdlib Require List.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import Lists.List.
 Import ListNotations.
 Require Crane.Extraction.

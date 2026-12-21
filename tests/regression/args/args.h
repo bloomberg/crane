@@ -1,7 +1,7 @@
 #pragma once
 /// @file
-/// Program arguments (`Monads.Args`) in a `main` that is in a module, which the
-/// C++ `main` is written around.
+/// Program arguments (`Mapping.Std.Args`) in a `main` that is in a module,
+/// which the C++ `main` is written around.
 
 #include "crane_fn.h"
 #include <atomic>

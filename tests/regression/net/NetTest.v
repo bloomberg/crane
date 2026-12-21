@@ -1,9 +1,9 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
-(** Network effects ([Monads.Net]): each operation, and an echo server and
+(** Network effects ([Mapping.Std.Net]): each operation, and an echo server and
     client. *)
 From Corelib Require Import PrimInt63 PrimString.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.Net.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.Net.
 Import ITreeNotations.
 Local Open Scope itree_scope.
 Set Crane Loopify.
@@ -54,7 +54,7 @@ Fixpoint serve (n : nat) (l : listener) (served : nat) : itree networkE nat :=
   end.
 
 (** Send a request, and answer with all that comes back: the example of
-    [NetDefs.v]. *)
+    [Effect/Net.v]. *)
 Definition ask (host : string) (port : int) (request : string) : itree networkE (option string) :=
   connected <- connect host port ;;
   match connected with

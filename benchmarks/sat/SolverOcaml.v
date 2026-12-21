@@ -5,8 +5,8 @@
     [int], as in the C++.  This is only right because every event of the
     solver is a total, in-order effect, which is what Crane assumes too. *)
 From Stdlib Require Import Extraction ExtrOcamlBasic ExtrOcamlNatInt PeanoNat.
-From Crane Require Import Monads.ITree.
-From Crane Require Monads.ST.
+From Crane Require Import Monad.ITree.
+From Crane Require Monad.ST.
 Require Import Solver.
 
 (** Native-int realizers for the [nat] operations the solver uses. *)

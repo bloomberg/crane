@@ -74,5 +74,5 @@ Definition test_aeval : nat :=
 End WhereClause.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "where_clause" WhereClause.

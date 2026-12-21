@@ -49,5 +49,5 @@ Definition test_add_mod3 : nat := add_mod3 5 7.
 End SetoidRw.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "setoid_rw" SetoidRw.

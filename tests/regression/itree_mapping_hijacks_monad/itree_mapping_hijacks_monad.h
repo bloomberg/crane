@@ -1,17 +1,17 @@
 #pragma once
 /// @file
-/// Crane bug: importing `Monads.ITreeReified` makes *every* `Monad` instance
+/// Crane bug: importing `Monad.ITreeReified` makes *every* `Monad` instance
 /// extract to the ITree one.
 ///
 /// `Err` is an ordinary user-defined monad with its own instance. With
-/// `Monads.ITreeReified` in scope, its `bind` and `ret` are emitted as
+/// `Monad.ITreeReified` in scope, its `bind` and `ret` are emitted as
 /// `itree_bind` and `itree_ret`:
 ///
 /// Err\<Nat\> twice(const Err\<Nat\> \&x) { return itree_bind(x, `=`(const Nat
 /// \&a) mutable { return itree_bind( x, `=`(const Nat \&b) mutable { return
 /// itree_ret(a.add(b)); }); }); }
 ///
-/// Removing the `Monads.ITreeReified` import makes this extract correctly, so
+/// Removing the `Monad.ITreeReified` import makes this extract correctly, so
 /// the mapping is being applied by monad-ness rather than by carrier.
 ///
 /// Expected: `Monad_Err::bind` / `Monad_Err::ret`, as without the import.

@@ -74,5 +74,5 @@ Definition test_perimeter : nat := rect_perimeter r1.
 End PrimitiveRecTypeclass.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "primitive_rec_typeclass" PrimitiveRecTypeclass.

@@ -7,7 +7,7 @@
    Dependent type references like K::t need typename K::t in C++
    when K is a template parameter.
 *)
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 Require Crane.Extraction.
 
 Module DependentTypename.

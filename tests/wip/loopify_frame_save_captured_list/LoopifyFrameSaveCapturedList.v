@@ -12,11 +12,11 @@
 
 From Stdlib Require Import List.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Crane Require Import
-  Mapping.NatInt
-  Monads.Error
-  Monads.ITree.
+  Mapping.Std.NatInt
+  Monad.Error
+  Monad.ITree.
 
 Import Monads.
 Import ListNotations.

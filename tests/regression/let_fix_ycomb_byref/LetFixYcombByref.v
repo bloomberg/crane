@@ -43,5 +43,5 @@ Definition test_countdown : list nat := countdown 3.
 End LetFixYcombByref.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "let_fix_ycomb_byref" LetFixYcombByref.

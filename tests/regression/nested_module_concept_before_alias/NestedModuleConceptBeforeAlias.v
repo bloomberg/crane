@@ -12,7 +12,7 @@
     Expected: [g = true]. *)
 From Stdlib Require Import Classes.EquivDec.
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module NestedModuleConceptBeforeAlias.
 

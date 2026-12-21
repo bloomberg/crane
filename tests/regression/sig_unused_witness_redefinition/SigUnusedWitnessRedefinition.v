@@ -4,7 +4,7 @@
     one scope: [const uint64_t &_x0 = h;] was declared twice (clang:
     redefinition of '_x0').  A lone branch of a mapping's match is now its
     statements, which declare only the binders it reads.  Expected: [t = 7]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

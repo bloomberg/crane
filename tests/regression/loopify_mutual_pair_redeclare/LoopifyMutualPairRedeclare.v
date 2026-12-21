@@ -48,6 +48,6 @@ with walk_tag (g : tag) (s : nat) : nat * nat :=
 End LoopifyMutualPairRedeclare.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Set Crane Loopify.
 Crane Extraction "loopify_mutual_pair_redeclare" LoopifyMutualPairRedeclare.

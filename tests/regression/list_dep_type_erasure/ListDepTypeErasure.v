@@ -23,7 +23,7 @@
 
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.Std.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

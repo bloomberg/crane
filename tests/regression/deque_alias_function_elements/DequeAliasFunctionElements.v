@@ -13,7 +13,7 @@
     unfolded, so the two never matched; they are now compared once every
     alias in either is unfolded ([Types.same_through_aliases]), as a
     generated inductive's constructor already was.  Expected: [t = 4]. *)
-From Crane Require Import Mapping.NatInt Mapping.DequeList.
+From Crane Require Import Mapping.Std.NatInt Mapping.DequeList.
 From Crane Require Extraction.
 From Crane Require Import Mapping.Descriptor.
 From Corelib Require Import PrimString.

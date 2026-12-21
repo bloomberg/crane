@@ -3,7 +3,7 @@
 
 (** Constructor-specific use-after-move patterns *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

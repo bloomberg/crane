@@ -8,7 +8,7 @@
     module's members. *)
 
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module FunctorBodyIsAModule.
 

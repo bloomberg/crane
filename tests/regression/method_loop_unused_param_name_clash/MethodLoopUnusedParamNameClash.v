@@ -14,7 +14,7 @@
     Found by cranefuzz (round 46, FZ_SEP mode, seed 46007; not specific to
     separate extraction).
     Expected: compiles; [t = 1]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

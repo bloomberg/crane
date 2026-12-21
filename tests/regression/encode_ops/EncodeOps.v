@@ -108,5 +108,5 @@ Definition t : bool * nat * nat :=
 End EncodeOps.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "encode_ops" EncodeOps.

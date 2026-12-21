@@ -11,7 +11,7 @@ From Corelib Require PrimString.
 From Stdlib Require List.
 From Corelib Require Import PrimString.
 Require Import Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree.
 Import Crane.Mapping.Descriptor Crane.Mapping.Cpp.
 Import PrimString.PStringNotations.
 Import List.ListNotations Crane.Cpp.

@@ -30,9 +30,9 @@ From Stdlib Require List.
 From Stdlib Require Import List.
 From ITree Require Import ITree Events.Exception.
 From Crane Require Import
-  Mapping.NatInt
-  Monads.ITree
-  Monads.Error
+  Mapping.Std.NatInt
+  Monad.ITree
+  Monad.Error
   Mapping.Descriptor.
 Import ListNotations.
 From Corelib Require Import PrimString.

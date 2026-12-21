@@ -1,6 +1,6 @@
 (** Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
     Expected: compiles.  Actual: clang: no matching member function for call to a method taking a rank-2 argument (ob_two). *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List ZArith NArith Ascii Strings.String Sumbool Compare_dec.
 Import ListNotations.

@@ -145,22 +145,22 @@ bool FileBytes::write(const std::shared_ptr<std::fstream> &f,
 
 std::optional<int64_t>
 FileBytes::next_at(const std::shared_ptr<std::fstream> &f, int64_t n) {
-  return FileDefs::read_byte_at(f, n);
+  return File::read_byte_at(f, n);
 }
 
 std::string FileBytes::take_at(const std::shared_ptr<std::fstream> &f,
                                int64_t n, int64_t count) {
-  return FileDefs::read_bytes_at(f, n, count);
+  return File::read_bytes_at(f, n, count);
 }
 
 bool FileBytes::put_at(const std::shared_ptr<std::fstream> &f, int64_t n,
                        int64_t b) {
-  return FileDefs::write_byte_at(f, n, b);
+  return File::write_byte_at(f, n, b);
 }
 
 bool FileBytes::write_at(const std::shared_ptr<std::fstream> &f, int64_t n,
                          const std::string &s) {
-  return FileDefs::write_bytes_at(f, n, s);
+  return File::write_bytes_at(f, n, s);
 }
 
 std::optional<int64_t> FileBytes::size(const std::string &path) {
@@ -220,11 +220,11 @@ bool FileBytes::upgrade(const std::string &path) {
                       : std::optional<std::shared_ptr<std::fstream>>();
   if (opened.has_value()) {
     const std::shared_ptr<std::fstream> &f = *opened;
-    std::optional<int64_t> version = FileDefs::read_byte_at(f, INT64_C(4));
+    std::optional<int64_t> version = File::read_byte_at(f, INT64_C(4));
     if (version.has_value()) {
       const int64_t &v = *version;
       if (v < INT64_C(2)) {
-        return FileDefs::write_byte_at(f, INT64_C(4), INT64_C(2));
+        return File::write_byte_at(f, INT64_C(4), INT64_C(2));
       }
       return false;
     }
@@ -275,14 +275,14 @@ void FileBytes::reverse_between(uint64_t fuel,
     }
     int64_t last = static_cast<int64_t>((static_cast<uint64_t>(high) - 1) &
                                         UINT64_C(9223372036854775807));
-    std::optional<int64_t> first_byte = FileDefs::read_byte_at(f, low);
-    std::optional<int64_t> last_byte = FileDefs::read_byte_at(f, last);
+    std::optional<int64_t> first_byte = File::read_byte_at(f, low);
+    std::optional<int64_t> last_byte = File::read_byte_at(f, last);
     if (first_byte.has_value()) {
       const int64_t &a = *first_byte;
       if (last_byte.has_value()) {
         const int64_t &b = *last_byte;
-        FileDefs::write_byte_at(f, low, b);
-        FileDefs::write_byte_at(f, last, a);
+        File::write_byte_at(f, low, b);
+        File::write_byte_at(f, last, a);
         high = last;
         low = static_cast<int64_t>((static_cast<uint64_t>(low) + 1) &
                                    UINT64_C(9223372036854775807));
@@ -365,8 +365,8 @@ FileBytes::lines_from(uint64_t fuel, const std::shared_ptr<std::fstream> &f) {
 
 std::optional<int64_t>
 FileBytes::read_u16_at(const std::shared_ptr<std::fstream> &f, int64_t n) {
-  std::optional<int64_t> low = FileDefs::read_byte_at(f, n);
-  std::optional<int64_t> high = FileDefs::read_byte_at(
+  std::optional<int64_t> low = File::read_byte_at(f, n);
+  std::optional<int64_t> high = File::read_byte_at(
       f, static_cast<int64_t>((static_cast<uint64_t>(n) + 1) &
                               UINT64_C(9223372036854775807)));
   if (low.has_value()) {
@@ -387,7 +387,7 @@ FileBytes::read_u16_at(const std::shared_ptr<std::fstream> &f, int64_t n) {
 }
 
 std::optional<int64_t>
-FileDefs::read_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n) {
+File::read_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();
@@ -406,8 +406,8 @@ FileDefs::read_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n) {
   return std::optional<int64_t>();
 }
 
-std::string FileDefs::read_bytes_at(const std::shared_ptr<std::fstream> &f,
-                                    int64_t n, int64_t count) {
+std::string File::read_bytes_at(const std::shared_ptr<std::fstream> &f,
+                                int64_t n, int64_t count) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();
@@ -428,8 +428,8 @@ std::string FileDefs::read_bytes_at(const std::shared_ptr<std::fstream> &f,
   return "";
 }
 
-bool FileDefs::write_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n,
-                             int64_t b) {
+bool File::write_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n,
+                         int64_t b) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();
@@ -453,8 +453,8 @@ bool FileDefs::write_byte_at(const std::shared_ptr<std::fstream> &f, int64_t n,
   return false;
 }
 
-bool FileDefs::write_bytes_at(const std::shared_ptr<std::fstream> &f, int64_t n,
-                              const std::string &s) {
+bool File::write_bytes_at(const std::shared_ptr<std::fstream> &f, int64_t n,
+                          const std::string &s) {
   f->clear();
   int64_t here = std::max<int64_t>(0, f->tellg());
   f->clear();

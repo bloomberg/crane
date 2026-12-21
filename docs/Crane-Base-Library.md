@@ -8,8 +8,15 @@ as the Rocq library `Crane`.
 - `Mapping/` maps Rocq types and operations to C++. Every file there is a
   [typed mapping](Reference-Manual.md#typed-mappings) and activates on
   `Import`.
-- `Monads/` defines effects on interaction trees and the `ST` monad; their
-  types, event families and operations are typed mappings.
+- `Monad/` has interaction trees, the `ST` and `STM` monads and their facts.
+- `Effect/` defines the effects: one file each, with its events and
+  operations and, where the flavours agree on it, the C++ they extract to.
+- `Mapping/Std/` and `Mapping/BDE/` choose the flavour: `Mapping.Std.File`
+  makes `Effect.File` extract to the standard library, `Mapping.BDE.File` to
+  BDE. The integer mappings (`NatInt`, `NInt`, `ZInt`) and the mappings of
+  `Utils.Strings` and `External` are there too.
+- `Model/` has the pure models of the effects and the rules to prove
+  programs on them correct. It is never extracted.
 - `Utils/` has operations on strings, and facts and functions on lists.
 - `External/` declares C++ types used through axioms (vectors, string views),
   as typed mappings.
@@ -19,7 +26,7 @@ as the Rocq library `Crane`.
 Activation follows Rocq's imports. `From Crane Require Import Mapping.Std.`
 activates the standard mappings; a bare `Require` loads the file without
 activating them. A file that imports two mappings of the same type (say
-`Mapping.NatInt` and `Mapping.NatGMP`) gets an ambiguity error naming
+`Mapping.Std.NatInt` and `Mapping.NatGMP`) gets an ambiguity error naming
 both instances at extraction.
 
 ---
@@ -36,8 +43,8 @@ Rocq definitions.
 | --- | --- |
 | `Mapping.Std` | standard library: `option`, `prod`, strings, primitive integers and floats |
 | `Mapping.BDE` | the same with BDE (`bsl::`) types |
-| `Mapping.NatInt`, `Mapping.NInt`, `Mapping.ZInt` | `nat`, `N`/`positive`, `Z` as machine integers (bounded; for prototyping) |
-| `Mapping.NatIntBDE`, `Mapping.NIntBDE`, `Mapping.ZIntBDE` | the same, BDE flavour |
+| `Mapping.Std.NatInt`, `Mapping.Std.NInt`, `Mapping.Std.ZInt` | `nat`, `N`/`positive`, `Z` as machine integers (bounded; for prototyping) |
+| `Mapping.BDE.NatInt`, `Mapping.BDE.NInt`, `Mapping.BDE.ZInt` | the same, BDE flavour |
 | `Mapping.NatGMP`, `Mapping.NGMP`, `Mapping.ZGMP` | arbitrary precision with GMP's `mpz_class` |
 | `Mapping.Real` | axiomatized reals as `long double` |
 | `Mapping.AsciiChar` | `ascii` as `char` |
@@ -120,12 +127,12 @@ avoids C++23/26 features (`crane::unreachable` instead of
 
 | File | Maps | C++ type | Exports |
 | --- | --- | --- | --- |
-| `NatInt.v` | `nat` | `uint64_t` | `Std` |
-| `NatIntBDE.v` | `nat` | `unsigned int` | `BDE` |
-| `NInt.v` | `positive`, `N` | `unsigned int` | `Std` |
-| `NIntBDE.v` | `positive`, `N` | `unsigned int` | `BDE` |
-| `ZInt.v` | `Z` | `int64_t` | `NInt`, `NatInt` |
-| `ZIntBDE.v` | `Z` | `int64_t` | `NIntBDE`, `NatIntBDE` |
+| `Mapping/Std/NatInt.v` | `nat` | `uint64_t` | `Std` |
+| `Mapping/BDE/NatInt.v` | `nat` | `unsigned int` | `BDE` |
+| `Mapping/Std/NInt.v` | `positive`, `N` | `unsigned int` | `Std` |
+| `Mapping/BDE/NInt.v` | `positive`, `N` | `unsigned int` | `BDE` |
+| `Mapping/Std/ZInt.v` | `Z` | `int64_t` | `NInt`, `NatInt` |
+| `Mapping/BDE/ZInt.v` | `Z` | `int64_t` | `NIntBDE`, `NatIntBDE` |
 | `NatGMP.v` | `nat` | `mpz_class` | `Std` |
 | `NGMP.v` | `positive`, `N` | `mpz_class` | `Std` |
 | `ZGMP.v` | `Z` | `mpz_class` | `NGMP`, `NatGMP` |
@@ -158,7 +165,7 @@ only where values provably fit, or use the GMP files (link with
 Maps `R` to `Real` (`crane_real.h`, a `long double`). Exports `Std` only: it
 does not choose a representation for `Z`, `N` or `positive`. Programs that
 use `INR`, `IZR`, `IPR` or `IPR_2` import an integer flavour too
-(`From Crane Require Import Mapping.ZInt Mapping.Real.`).
+(`From Crane Require Import Mapping.Std.ZInt Mapping.Real.`).
 
 Operations: `R0`, `R1`, `Rplus`, `Rmult`, `Ropp`, `Rinv`, `Rminus`, `Rdiv`,
 `Rabs`, `Rsqr`, `Rmax`, `Rmin`, `pow`, `sqrt`, `sin`, `cos`, `tan`, `asin`,
@@ -192,37 +199,36 @@ All effects are built on interaction trees (ITrees).  The tree is configured
 with `Crane Extract Monad` and `Crane Extract Skip`; its type, the event
 families and the smart constructors are typed mappings (`TypeMapping`,
 `OperationMapping`, `event_family`), active where the effect module is
-imported. Most effect modules share their definitions: a
-`*Defs.v` file holds the flavour-independent effect inductive and smart
-constructors, and the flavour files (`IO.v` for the standard library,
-`IOBDE.v` for BDE) re-export them with C++ mappings.
+imported. An effect is defined once, in `Effect/`: its events, operations and the
+C++ both flavours share. The flavour files (`Mapping/Std/IO.v` for the standard library,
+`Mapping/BDE/IO.v` for BDE) re-export them with C++ mappings.
 
 ### ITree modes
 
 Import one of the two (they are exclusive):
 
 ```coq
-From Crane Require Import Monads.ITree.          (* erased mode, the default *)
-From Crane Require Import Monads.ITreeReified.   (* reified mode *)
+From Crane Require Import Monad.ITree.          (* erased mode, the default *)
+From Crane Require Import Monad.ITreeReified.   (* reified mode *)
 ```
 
-- **Erased** (`Monads/ITree.v`, re-exports `ITreeBase.v`): `itree E R`
+- **Erased** (`Monad/ITree.v`, re-exports `ITreeBase.v`): `itree E R`
   extracts to `R`. `bind` becomes sequential statements, `Ret` the value, and
   events are dispatched by the smart constructors' mappings. Use it when the
   program only runs effects. Provides `itree`, `bind`, `Ret`, `Tau`, `Vis`,
   `trigger`, `hoist`, and the notations `e1 ;; e2` and `x <- c1 ;; c2`.
-- **Reified** (`Monads/ITreeReified.v`): `itree E R` extracts to
+- **Reified** (`Monad/ITreeReified.v`): `itree E R` extracts to
   `std::shared_ptr<ITree<R>>` (`crane_itree.h`); `bind` is a call, `Ret`,
   `Tau` and `Vis` are constructors, and `observe` can be matched. Use it for
   CoFixpoint servers, interpreters and schedulers that inspect the tree. A
   function named `main` returning an `itree` is extracted as `_main` with a
   wrapper that runs it.
 
-### `Monads/IO.v` / `Monads/IOBDE.v`
+### `Effect/IO.v`, with `Mapping/Std/IO.v` and `Mapping/BDE/IO.v`
 
 Console (`consoleE`): `print`, `print_endline`, `get_line`. Files (`fileE`):
 `read`, `write_file`, `append_file`, `file_exists`, `remove_file`. Shared
-definitions in `IODefs.v`.
+definitions in `Effect/IO.v`.
 
 ### Operations that say whether they could
 
@@ -232,14 +238,14 @@ string, or ends the program; the second with `None` or `false`.
 
 | Module | Operation | Where it cannot |
 | --- | --- | --- |
-| `IO.v` | `try_get_line` | `None` at the end of the input |
+| `Mapping/Std/IO.v` | `try_get_line` | `None` at the end of the input |
 | | `try_read` | `None`: no file, a folder, or more bytes than a `string` holds |
 | | `try_write_file`, `try_append_file`, `try_remove_file` | `false` |
-| `Dir.v` | `try_list_directory` | `None`: no directory, or more than 65536 names |
+| `Mapping/Std/Dir.v` | `try_list_directory` | `None`: no directory, or more than 65536 names |
 | | `try_current_path` | `None` |
-| `Path.v` | `try_canonical`, `try_relative`, `try_absolute` | `None` |
-| `Env.v` | `try_set_env`, `try_unset_env` | `false`, as for a name with `=` |
-| `TempFile.v` | `try_create_temp_file`, `try_create_temp_dir` | `None`, not an exception |
+| `Mapping/Std/Path.v` | `try_canonical`, `try_relative`, `try_absolute` | `None` |
+| `Mapping/Std/Env.v` | `try_set_env`, `try_unset_env` | `false`, as for a name with `=` |
+| `Mapping/Std/TempFile.v` | `try_create_temp_file`, `try_create_temp_dir` | `None`, not an exception |
 
 ```coq
 (* Print every line of the input, the empty ones too. *)
@@ -255,7 +261,7 @@ Definition copy_lines : itree consoleE unit :=
 The models of the effects have them too, and `tests/regression/failures` proves
 programs with them correct.
 
-### `Monads/STM.v`
+### `Monad/STM.v`
 
 Software transactional memory, implemented by `stm_adapter.h` over
 `crane-stm/` (one module for both flavours: the runtime spells its functions
@@ -274,40 +280,40 @@ A transaction is an `itree (STM.stmE R V) A`: `STM.new_tvar a`,
 A TVar is `stm::TVar<A>`; the class and the codes take no C++ argument, and
 `STM.run_cpp` runs a program at `STM.cpp_tvars` in place. Require it
 qualified. `STM.run` is the reference model over `ST`'s store (`ST.mem`),
-TVars at `STM.model_tvars` being locations; `Monads/STM/` holds models of
+TVars at `STM.model_tvars` being locations; `Monad/STM/` holds models of
 concurrent transactions (write log, single global lock, atomic transactions,
 TL2), all giving `retry` and `or_else` the meaning of `STM.run_transaction`,
 with computed serializability tests (`STMTests.v`).
 
-### `Monads/Thread.v` / `Monads/ThreadBDE.v`
+### `Effect/Thread.v`, with `Mapping/Std/Thread.v` and `Mapping/BDE/Thread.v`
 
 `thread` (a `std::shared_future<void>` from `std::async`: copyable, joinable
 from any copy, the last copy waiting for the thread), `spawn`,
 `join`, `sleep` (milliseconds), `run_conc`. `concE` composes `threadE` with
-`consoleE`. Shared definitions in `ThreadDefs.v`.
+`consoleE`. Shared definitions in `Effect/Thread.v`.
 
-### `Monads/Par.v` / `Monads/ParBDE.v`
+### `Effect/Par.v`, with `Mapping/Std/Par.v` and `Mapping/BDE/Par.v`
 
 Futures: `future B`, `async`, `get_thread` (`.get()`), `run_par`. Shared
-definitions in `ParDefs.v`.
+definitions in `Effect/Par.v`.
 
 ### Clock, directories, environment, paths, temporary files
 
 | Module | Operations |
 | --- | --- |
-| `Clock.v` / `ClockBDE.v` | `steady_now`, `system_now`, `now` (milliseconds as `int`) |
-| `Dir.v` / `DirBDE.v` | `create_directory`, `remove_directory`, `list_directory`, `current_path` |
-| `Env.v` / `EnvBDE.v` | `get_env`, `set_env`, `unset_env` |
-| `Path.v` / `PathBDE.v` | `canonical`, `relative`, `absolute`, `is_directory`, `is_regular_file` |
-| `TempFile.v` / `TempFileBDE.v` | `create_temp_file`, `create_temp_dir` |
-| `Args.v` / `ArgsBDE.v` | the program's arguments, below |
-| `File.v` / `FileBDE.v` | byte-level reading and editing of open files, below |
-| `Net.v` / `NetBDE.v` | connections over TCP, below |
-| `Random.v` / `RandomBDE.v` | random numbers, below |
+| `Mapping/Std/Clock.v` / `Mapping/BDE/Clock.v` | `steady_now`, `system_now`, `now` (milliseconds as `int`) |
+| `Mapping/Std/Dir.v` / `Mapping/BDE/Dir.v` | `create_directory`, `remove_directory`, `list_directory`, `current_path` |
+| `Mapping/Std/Env.v` / `Mapping/BDE/Env.v` | `get_env`, `set_env`, `unset_env` |
+| `Mapping/Std/Path.v` / `Mapping/BDE/Path.v` | `canonical`, `relative`, `absolute`, `is_directory`, `is_regular_file` |
+| `Mapping/Std/TempFile.v` / `Mapping/BDE/TempFile.v` | `create_temp_file`, `create_temp_dir` |
+| `Mapping/Std/Args.v` / `Mapping/BDE/Args.v` | the program's arguments, below |
+| `Mapping/Std/File.v` / `Mapping/BDE/File.v` | byte-level reading and editing of open files, below |
+| `Mapping/Std/Net.v` / `Mapping/BDE/Net.v` | connections over TCP, below |
+| `Mapping/Std/Random.v` / `Mapping/BDE/Random.v` | random numbers, below |
 
-Each has a `*Defs.v` file with the shared definitions.
+Each is defined in `Effect/` and mapped in `Mapping/Std/` and `Mapping/BDE/`.
 
-### `Monads/Args.v` / `Monads/ArgsBDE.v`
+### `Effect/Args.v`, with `Mapping/Std/Args.v` and `Mapping/BDE/Args.v`
 
 `get_arguments` is the list of the program's arguments, without its name, and
 `program_name` the name it was started by (`argsE`).
@@ -330,15 +336,15 @@ crane::arguments.assign(argv, argv + argc);
 
 Each of these (not extracted) gives the events of a module above their effect
 on a pure `world`, for proving programs correct as
-[below](#monadsfilev--monadsfilebdev) for files.
+[below](#effectfilev-with-mappingstdfilev-and-mappingbdefilev) for files.
 
 | Module | World |
 | --- | --- |
-| `ConsoleModel.v` | the input not yet read, and all that was printed |
-| `ClockModel.v` | what both clocks show, and how much passes between two events, which is any amount; `sleep` lasts at least as long as asked |
-| `EnvModel.v` | the variables and their values |
-| `ArgsModel.v` | the command line, which nothing changes |
-| `DirModel.v`, `DirSpec.v` | the files and folders of `FileModel.v`, for `Dir.v`, `Path.v` and `TempFile.v` |
+| `Model/Console.v` | the input not yet read, and all that was printed |
+| `Model/Clock.v` | what both clocks show, and how much passes between two events, which is any amount; `sleep` lasts at least as long as asked |
+| `Model/Env.v` | the variables and their values |
+| `Model/Args.v` | the command line, which nothing changes |
+| `Model/Dir.v`, `Model/DirSpec.v` | the files and folders of `Model/File.v`, for `Effect/Dir.v`, `Effect/Path.v` and `Effect/TempFile.v` |
 
 Where systems differ, or the C++ throws, the model promises nothing, and no
 theorem can be proved of a program that gets there: a variable's name with `=`
@@ -346,13 +352,13 @@ in it, `create_directory` through `..` in a folder it just made, removing the
 current folder. The order a folder is listed in and the names of temporary
 files are up to the world. Waiting for a thread (`join`) is not modelled, nor
 are symbolic links, names that differ only in case, and other processes. The
-folder models describe the standard library's flavour; `DirBDE.v` uses
+folder models describe the standard library's flavour; `Mapping/BDE/Dir.v` uses
 `bdls::FilesystemUtil`, which may answer differently.
 
 #### Several effects in one program
 
-There is one `spec` (`Spec.v`), and one world with those of all the effects in
-it, `SystemModel.world`, whose fields are `console`, `clock`, `environment`,
+There is one `spec` (`Model/Spec.v`), and one world with those of all the effects in
+it, `Model.System.world`, whose fields are `console`, `clock`, `environment`,
 `command_line`, `disk`, `network` and `chance`. A program with any of them is
 specified there. `spec_at` goes to a part of the world, where the rules of the
 effect apply, and its theorems too: what is proved of a program on files alone
@@ -360,20 +366,20 @@ is one step in the proof of a larger one.
 
 ```coq
 Theorem add_header_correct path header c w :
-  ArgsModel.arguments (command_line w) = [path; header] ->
-  FileModel.contents (disk w) path = Some c -> ... ->
+  Model.Args.arguments (command_line w) = [path; header] ->
+  Model.File.contents (disk w) path = Some c -> ... ->
   spec add_header w (fun w' _ =>
-    FileSpec.only_changes path (to_list header ++ c) (disk w) (disk w') /\
-    ConsoleModel.output (console w') = ConsoleModel.output (console w) ++ to_list "added" ++ [10%uint63]).
+    Model.FileSpec.only_changes path (to_list header ++ c) (disk w) (disk w') /\
+    Model.Console.output (console w') = Model.Console.output (console w) ++ to_list "added" ++ [10%uint63]).
 Proof.
   ...
-  apply spec_bind, (spec_at command_line), ArgsModel.spec_get_arguments.
-  apply spec_bind, (spec_at disk). eapply spec_weaken; [| apply FileSpec.insert_into_file_correct ].
-  - ... apply (spec_at console), ConsoleModel.spec_print_endline. ...
+  apply spec_bind, (spec_at command_line), Model.Args.spec_get_arguments.
+  apply spec_bind, (spec_at disk). eapply spec_weaken; [| apply Model.FileSpec.insert_into_file_correct ].
+  - ... apply (spec_at console), Model.Console.spec_print_endline. ...
 ```
 
-`STSpec.v` is about the same `spec`, in a world that is `ST`'s store. That is
-not in `SystemModel.world`, its types being the program's choice; two worlds
+`Model/STSpec.v` is about the same `spec`, in a world that is `ST`'s store. That is
+not in `Model.System.world`, its types being the program's choice; two worlds
 side by side are a pair, with the parts `fst` and `snd`. A world of another
 kind takes part by an instance of `Part` for each field and of `Modelled` for
 each family of events. `tests/regression/system_model` and
@@ -382,7 +388,7 @@ each family of events. `tests/regression/system_model` and
 `tests/regression/effect_models` proves a program correct in each and runs it;
 `tests/regression/dir_model` compares the folder model with a real file system.
 
-### `Monads/File.v` / `Monads/FileBDE.v`
+### `Effect/File.v`, with `Mapping/Std/File.v` and `Mapping/BDE/File.v`
 
 Open files, read and edited in place. A `file_handle` has one cursor, which
 reading and writing both start at and move; it is a shared `std::fstream`,
@@ -401,7 +407,7 @@ bytes a `PrimString.string`, and a position an `int` counted from 0.
 
 ```coq
 From Corelib Require Import PrimInt63 PrimString.
-From Crane Require Import Mapping.Std Monads.ITree Monads.File.
+From Crane Require Import Mapping.Std Monad.ITree Mapping.Std.File.
 Import ITreeNotations.
 Local Open Scope itree_scope.
 
@@ -426,10 +432,10 @@ a shorter string, and the handle stays usable. A write that has returned is in
 the file, so each one is a system call; reading is buffered. The events are
 `fileHandleE` and, for the operations by path, `fileSystemE`.
 
-`FileModel.v` and `FileSpec.v` (not extracted) are for proving such programs
+`Model/File.v` and `Model/Model.FileSpec.v` (not extracted) are for proving such programs
 correct. The model gives each event of `fileHandleE`, `fileSystemE` and
-`IO.v`'s `fileE` its effect on a `world`, a plain value holding the files and
-the open handles. What is not about files is in `Spec.v`, for any world: a
+`Mapping/Std/IO.v`'s `fileE` its effect on a `world`, a plain value holding the files and
+the open handles. What is not about files is in `Model/Spec.v`, for any world: a
 family of events joins by an instance of `Modelled`.
 `spec t w Q` says that `t`, run in `w`, ends in a world and with a result
 satisfying `Q`; a proof follows the program, by `spec_bind`, `spec_ret`,
@@ -450,7 +456,7 @@ the machine (no space, no permission), other processes and symbolic links.
 `tests/regression/file_model` has examples, and
 checks the model against real files.
 
-### `Monads/Net.v` / `Monads/NetBDE.v`
+### `Effect/Net.v`, with `Mapping/Std/Net.v` and `Mapping/BDE/Net.v`
 
 Connections over TCP (`networkE`). `connect` answers with a `connection`,
 `listen_on` with a `listener`, and `accept` with the connection of whoever
@@ -479,7 +485,7 @@ What is sent at once may be received in parts, so `receive` answers with some
 of what is to come. Operations that fail answer `None` or `false`. Nothing is
 encrypted, and there is no UDP.
 
-`NetModel.v` and `NetSpec.v` (not extracted) are the model and its rules. In a
+`Model/Net.v` and `Model/NetSpec.v` (not extracted) are the model and its rules. In a
 `world`, the other side of a connection is a function from what it has heard to
 what it says, or another socket of the same program. What a program cannot
 know (how the bytes are divided, whether a timeout strikes) is the world's
@@ -489,7 +495,7 @@ waits when the other side does not receive. `tests/regression/net_model` proves
 that `ask` gets its request back from an echoing server, and checks the model
 against real sockets.
 
-### `Monads/Random.v` / `Monads/RandomBDE.v`
+### `Effect/Random.v`, with `Mapping/Std/Random.v` and `Mapping/BDE/Random.v`
 
 Random numbers (`randomE`), from two sources. A `generator` (a shared
 `std::mt19937_64`) gives numbers that follow from its seed, the same on every
@@ -513,21 +519,21 @@ Definition roll (g : generator) : itree randomE int :=
 Ranges and shuffles are written in Rocq rather than mapped to the
 distributions of `<random>`, which each C++ library writes its own way.
 
-`RandomModel.v` and `RandomSpec.v` (not extracted) are the model and its rules.
+`Model/Random.v` and `Model/RandomSpec.v` (not extracted) are the model and its rules.
 Which numbers are drawn is up to the `world`, so a theorem holds whatever they
 are: a number is in its range, a shuffled array has the same elements.
 `equally_many` proves that a range is uniform, each number in it being made
 from as many of those drawn. `mt19937_64` is the engine itself, for running a
 program inside Rocq; `tests/regression/random_model` compares it with the C++.
 
-### `Monads/ST.v`
+### `Monad/ST.v`
 
 A Haskell-style `ST` monad for mutable state, distinct from STM: the one
 library of references and arrays, run locally (`ST.run`) or as the store of a
 whole program (`ST.run_global`).
-`STFacts.v`, `STSpec.v` and `STArrayFacts.v` hold the
+`STFacts.v`, `Model/STSpec.v` and `STArrayFacts.v` hold the
 reasoning principles (not extracted). Require it qualified,
-`From Crane Require Monads.ST.`, and write `ST.new_ref`, `ST.ref A`: importing
+`From Crane Require Monad.ST.`, and write `ST.new_ref`, `ST.ref A`: importing
 it would shadow ITree's `interp`. Its mapping instances are global, so a
 qualified Require is enough.
 
@@ -597,7 +603,7 @@ Recursive `ST` code is an ordinary `Fixpoint`; one that is not structural
 recursion recurses on an accessibility proof, which is erased
 (`tests/monadic/st_quicksort`).
 
-### `Monads/Error.v`
+### `Monad/Error.v`
 
 `Err`, the error type of runtime errors raised through ITree's exception
 events.
@@ -606,7 +612,7 @@ events.
 
 ## Utilities
 
-### `Mapping/Std/Strings.v` / `Mapping/BDE/Strings.v`
+### `Utils/Strings.v`, with `Mapping/Std/Strings.v` and `Mapping/BDE/Strings.v`
 
 Working with `PrimString.string`s. All are in the module `Str`, and are
 written with its name.
@@ -655,19 +661,19 @@ s`, that no part has a separator in it, what `trim`, `words`, `find` and
 
 ## External types
 
-### `Mapping/Std/Vector.v` / `Mapping/BDE/Vector.v`
+### `External/Vector.v`, with `Mapping/Std/Vector.v` and `Mapping/BDE/Vector.v`
 
 `vector A` as `std::vector<A>` (or `bsl::vector`): `empty_vector`, `get`,
 `push`, `pop`, `size`, `is_empty`, `assign`. Shared definitions in
-`VectorDefs.v`.
+`External/Vector.v`.
 
-### `Mapping/Std/StringView.v` / `Mapping/BDE/StringView.v`
+### `External/StringView.v`, with `Mapping/Std/StringView.v` and `Mapping/BDE/StringView.v`
 
 An axiomatized `string_view` type (`std::basic_string_view<char>`) with
 `empty`, `empty_sv`, `sv_eq`, `length`, `substr`, `sv_get` (bounds-checked,
 returns the byte as `0..255`, `0` out of range), `sv_at` (throws out of
 range), `sv_of_string`, `contains`, and axioms relating them
-(`StringViewDefs.v`). For strings used as values, prefer `Mapping.Std`,
+(`External/StringView.v`). For strings used as values, prefer `Mapping.Std`,
 whose `PrimString.string` mapping already passes read-only strings as
 `std::string_view`.
 
@@ -700,7 +706,7 @@ Generated code includes these by name, so `theories/cpp` (or
 | `aggregate.h` | a struct's fields as a pack (C++26) or counted bindings (C++20) |
 | `crane_bake.h` | the `Crane Bake` writer and reader |
 | `crane_itree.h` | reified interaction trees |
-| `crane_args.h` | `crane::arguments`, the command line that `main` records (`Monads/Args.v`) |
+| `crane_args.h` | `crane::arguments`, the command line that `main` records (`Monad/Args.v`) |
 | `crane_real.h` | the `Real` class |
 | `stm_adapter.h`, `crane-stm/` | the STM API and its implementation |
 | `stats.h`, `count_rc.h` | measurement: event counters (`CRANE_STATS`), reference-count traffic (`CRANE_COUNT_RC=1` at extraction) |

@@ -10,7 +10,7 @@
     now lowered at the codomain's domain it is passed at.  Expected: [t]
     is 0. *)
 
-From Crane Require Import Mapping.NatInt Mapping.ZInt.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.ZInt.
 From Crane Require Extraction.
 From Stdlib Require Import List ZArith.
 Import ListNotations.

@@ -7,7 +7,7 @@
     own value, as a constructor argument does: [hd_or] is instantiated at
     [nat] and [t = 7].
     Found by cranefuzz (round 47, FZ_GMP modes, seeds 47001/47002). *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

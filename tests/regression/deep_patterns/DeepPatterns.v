@@ -137,5 +137,5 @@ Definition t : nat :=
 End DeepPatterns.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "deep_patterns" DeepPatterns.

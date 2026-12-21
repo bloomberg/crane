@@ -5,9 +5,9 @@
     models and run where the operations do fail. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString Lia.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree.
-From Crane Require Import Monads.IO Monads.Env Monads.Dir Monads.Path Monads.TempFile.
-From Crane Require Monads.Model Monads.ConsoleModel Monads.EnvModel Monads.DirModel Monads.DirSpec Monads.SystemModel.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree.
+From Crane Require Import Mapping.Std.IO Mapping.Std.Env Mapping.Std.Dir Mapping.Std.Path Mapping.Std.TempFile.
+From Crane Require Model.Base Model.Console Model.Env Model.Dir Model.DirSpec Model.System.
 Import ListNotations ITreeNotations.
 Local Abbreviation length := List.length.
 Local Open Scope itree_scope.
@@ -67,11 +67,11 @@ End FailuresTest.
 
 (** * Proofs *)
 Module Proofs.
-Import FailuresTest Model.
+Import FailuresTest Model.Base.
 #[local] Arguments to_list : simpl never.
 
 Module Console.
-Import ConsoleModel.
+Import Model.Console.
 
 Definition line (s : string) : bytes := (to_list s ++ [10%uint63])%list.
 
@@ -103,7 +103,7 @@ Qed.
 End Console.
 
 Module Files.
-Import DirModel DirSpec.
+Import Model.Dir Model.DirSpec.
 
 (** [save] is right about whether the file has [s]. *)
 Theorem save_correct path s w :

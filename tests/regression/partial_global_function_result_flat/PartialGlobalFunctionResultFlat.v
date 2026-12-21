@@ -13,7 +13,7 @@
     Found by cranefuzz (round 49, FZ_GMP mode, seed 49001, and the IR
     variant in FZ_X=0, seed 49009; not GMP-specific).
     Expected: compiles; [t = 1]. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

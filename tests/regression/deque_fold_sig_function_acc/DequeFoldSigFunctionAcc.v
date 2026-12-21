@@ -11,7 +11,7 @@
     Found by cranefuzz (round 44, default mode, seed 44001).
     Expected: compiles, [f [5] 1 = 6], [f [] 1 = 0]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt Mapping.DequeList.
+From Crane Require Import Mapping.Std.NatInt Mapping.DequeList.
 From Stdlib Require Import List. Import ListNotations.
 
 Module DequeFoldSigFunctionAcc.

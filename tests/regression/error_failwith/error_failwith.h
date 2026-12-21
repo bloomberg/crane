@@ -1,6 +1,6 @@
 #pragma once
 /// @file
-/// Crane bug: `Monads.Error.failwith` does not compile. It is the interaction
+/// Crane bug: `Monad.Error.failwith` does not compile. It is the interaction
 /// trees' `throw` over `exceptE`, for which Crane has no mapping, and the
 /// generated code is a call with no callee:
 /// `return <T2, T3, T3>(ExceptE<T1>::Throw_(e), ...)` -- "expected expression".

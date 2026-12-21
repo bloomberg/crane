@@ -10,7 +10,7 @@
     continuation form: [(forall r mn' ma' st', post -> Q r (mn', ma')) ->
     safe (f ...) Q (mn, ma)], so that [safe_bind] composes them. *)
 From ITree Require Import ITree ITreeFacts.
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Stdlib Require Import List PeanoNat Lia Bool Permutation.
 Require Import Solver Cnf Abstract Inv Sem Repr.
 Import ListNotations.

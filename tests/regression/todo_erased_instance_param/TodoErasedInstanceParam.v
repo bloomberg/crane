@@ -23,6 +23,6 @@ Definition test_value : nat :=
 End TodoErasedInstanceParam.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 
 Crane Extraction "todo_erased_instance_param" TodoErasedInstanceParam.

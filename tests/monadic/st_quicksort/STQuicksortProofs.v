@@ -33,14 +33,14 @@ From ITree Require Import
   ITreeFacts
 .
 
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Crane Require Import
-  Monads.Error
-  Monads.ITree
-  Monads.MonadFacts
-  Monads.STArrayFacts
-  Monads.STFacts
-  Monads.STSpec
+  Monad.Error
+  Monad.ITree
+  Monad.MonadFacts
+  Monad.STArrayFacts
+  Monad.STFacts
+  Model.STSpec
   Utils.HMap
 .
 

@@ -1,6 +1,6 @@
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
-Require Import Crane.Mapping.NatInt.
+From Crane Require Import Mapping.Std.
+Require Import Crane.Mapping.Std.NatInt.
 (** A [sigT] over a boolean-indexed type family whose branches are [nat] and
     [nat -> nat]: the payload is erased to [std::any], so the function branch
     must be called through the canonical erased-callable adapter and its

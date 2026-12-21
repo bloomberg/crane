@@ -8,7 +8,7 @@
     still be told which constants are methods. *)
 
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Inductive tree : Type :=
 | Leaf : tree

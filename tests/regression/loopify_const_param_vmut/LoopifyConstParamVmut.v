@@ -8,7 +8,7 @@
     const reference parameter through [v_mut()] and moving out of it.
     Expected: compiles; [refs t] is ["a"; "b"; "c"]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 From Corelib Require Import PrimString.
 From Stdlib Require Import List.
 Import ListNotations.

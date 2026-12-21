@@ -4,10 +4,10 @@ From Stdlib Require Import
   Strings.String
 .
 
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Crane Require Import
-  Monads.Error
-  Monads.ITree
+  Monad.Error
+  Monad.ITree
 .
 
 From ExtLib Require Import
@@ -72,7 +72,7 @@ Module FibstCofixReproTests.
   Definition fibst_repro := @fibst_repro ST.cpp_refs.
 End FibstCofixReproTests.
 
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 
 Set Crane Loopify.
 

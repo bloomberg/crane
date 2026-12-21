@@ -21,7 +21,7 @@
     [Match.inspected_record]), and an argument lowering typed a box is
     opened at the parameter's type ([Application]). *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt Mapping.Std.
+From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Stdlib Require Import List.
 Import ListNotations.
 

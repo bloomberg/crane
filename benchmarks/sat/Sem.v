@@ -28,8 +28,8 @@
     of the remaining events. *)
 From Stdlib Require Import PrimString List PeanoNat Lia Eqdep Classes.EquivDec.
 From ITree Require Import ITree ITreeFacts Events.Exception.
-From Crane Require Import Monads.ITree Monads.Error Monads.MonadFacts Utils.HAList Utils.HMap.
-From Crane Require Monads.ST Monads.STFacts Monads.STSpec.
+From Crane Require Import Monad.ITree Monad.Error Monad.MonadFacts Utils.HAList Utils.HMap.
+From Crane Require Monad.ST Monad.STFacts Model.STSpec.
 Require Import Solver Abstract.
 Import ListNotations.
 
@@ -558,13 +558,13 @@ Section Store.
     destruct (nth_error xs (l - abase a)) as [x|] eqn:Hx.
     - pose proof (arr_lookup _ _ _ _ _ Ha Hx) as Hk.
       replace (abase a + (l - abase a)) with l in Hk by lia.
-      exact (STSpec.fresh_gt _ _ _ _ Hk).
+      exact (Model.STSpec.fresh_gt _ _ _ _ Hk).
     - apply nth_error_None in Hx. rewrite (arr_length _ _ _ Ha) in Hx. lia.
   Qed.
 
   (** A reference the store holds lies below [fresh]. *)
   Lemma refp_lt_fresh m r v : refp m r v -> r < ST.fresh m.
-  Proof. intros Hr. exact (STSpec.fresh_gt _ _ _ _ Hr). Qed.
+  Proof. intros Hr. exact (Model.STSpec.fresh_gt _ _ _ _ Hr). Qed.
 
   (** The written element now holds [x]. *)
   Lemma arr_awrite_same m a i x xs :
@@ -610,19 +610,19 @@ Section Store.
   Lemma arr_anew m n x : arr (anew m n x) (afresh m n) (repeat x n).
   Proof.
     split; [apply repeat_length|]. intros i Hi. cbn [abase asize afresh] in *.
-    unfold anew. rewrite STSpec.lookup_fill_in by lia. now rewrite nth_error_repeat.
+    unfold anew. rewrite Model.STSpec.lookup_fill_in by lia. now rewrite nth_error_repeat.
   Qed.
 
   (** Outside the new array's cells the store is unchanged. *)
   Lemma lookup_anew_out m n x l j :
     ~ In l (cells (afresh m n)) -> lookup (l, j) (anew m n x) = lookup (l, j) m.
   Proof.
-    intros Hn. unfold anew. apply STSpec.lookup_fill_out. intros [Hl _]. apply Hn, in_cells. exact Hl.
+    intros Hn. unfold anew. apply Model.STSpec.lookup_fill_out. intros [Hl _]. apply Hn, in_cells. exact Hl.
   Qed.
 
   (** The new array's cells were unbound. *)
   Lemma afresh_unbound m n l j : In l (cells (afresh m n)) -> lookup (l, j) m = None.
-  Proof. intros Hl. apply in_cells in Hl. apply STSpec.lookup_fresh_none. cbn [abase asize afresh] in Hl. lia. Qed.
+  Proof. intros Hl. apply in_cells in Hl. apply Model.STSpec.lookup_fresh_none. cbn [abase asize afresh] in Hl. lia. Qed.
 
   (** The new array shares no cell with an array the store holds. *)
   Lemma afresh_disjoint m n b ys l :
@@ -678,7 +678,7 @@ Section Store.
 
   (** The new reference's location was unbound. *)
   Lemma rfresh_unbound m j : lookup (rfresh m, j) m = None.
-  Proof. apply STSpec.lookup_fresh_none. reflexivity. Qed.
+  Proof. apply Model.STSpec.lookup_fresh_none. reflexivity. Qed.
 
   (** [new_ref] leaves every location below [fresh] alone. *)
   Lemma lookup_rnew_old m v l j :

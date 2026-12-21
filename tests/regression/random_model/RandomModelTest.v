@@ -1,13 +1,13 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
-(** The model of randomness ([Monads.RandomModel]) against the C++: a program
+(** The model of randomness ([Model.Random]) against the C++: a program
     using every operation on generators is run here, in the model with the
     Mersenne Twister, and again by the extracted program, which compares.  And
     a program proved correct whatever is drawn. *)
 From Corelib Require Import PrimInt63 PrimFloat PrimArray.
 From Stdlib Require Import List ZArith Uint63 Lia.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree Monads.Random.
-From Crane Require Import Monads.RandomModel Monads.RandomSpec.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.Random.
+From Crane Require Import Model.Random Model.RandomSpec.
 Import ListNotations ITreeNotations.
 Local Open Scope itree_scope.
 Set Crane Loopify.
@@ -90,7 +90,7 @@ Proof. reflexivity. Qed.
 
 (** * A program proved correct *)
 
-(** Two dice: the example of [RandomDefs.v]. *)
+(** Two dice: the example of [Effect/Random.v]. *)
 Definition roll (g : generator) : itree randomE int :=
   a <- random_between g 1 6 ;;
   b <- random_between g 1 6 ;;

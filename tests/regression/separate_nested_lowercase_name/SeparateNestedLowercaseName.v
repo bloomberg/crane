@@ -6,7 +6,7 @@
     local inductive ignored cross-file qualification, which capitalises
     it everywhere else; it now spells it [F_] too. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import Lists.List.
 
 Inductive f_ (A : Type) := FLeaf : f_ A | FNode : A -> f_ A.

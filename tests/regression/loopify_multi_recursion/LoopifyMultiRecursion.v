@@ -1,5 +1,5 @@
 From Stdlib Require Import Nat.
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 Require Crane.Extraction.
 
 Module LoopifyMultiRecursion.

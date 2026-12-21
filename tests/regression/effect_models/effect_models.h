@@ -1,8 +1,8 @@
 #pragma once
 /// @file
 /// Programs proved correct in the models of the console, the clock, the
-/// environment, and folders (`Monads.ConsoleModel` and its kin), and extracted
-/// to be compared with what the proofs say.
+/// environment, and folders (`Model.Console` and its kin), and extracted to be
+/// compared with what the proofs say.
 
 #include "shared_block.h"
 #include <cerrno>

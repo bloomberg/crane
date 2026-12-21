@@ -16,7 +16,7 @@
     push, a clause written into the arena) use [rep] with the contents
     visible. *)
 From ITree Require Import ITree ITreeFacts.
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 From Stdlib Require Import List PeanoNat Lia.
 Require Import Solver Abstract Inv Sem.
 Import ListNotations.

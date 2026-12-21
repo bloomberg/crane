@@ -12,7 +12,7 @@
     Expected: [f true true = Some 3], [f true false = Some 4],
     [f false true = Some 4], [g true = Some (Some 0)]. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module ConditionalConditionUnparenthesized.
 Definition f (b c : bool) : option nat :=

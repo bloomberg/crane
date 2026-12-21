@@ -2,7 +2,7 @@ From Crane Require Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 From Stdlib Require List.
 From Stdlib Require Import Lists.List.
-From Crane Require Import Mapping.Std Mapping.NatInt Monads.ITree.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree.
 From Crane Require Extraction.
 Import Crane.Mapping.Descriptor Crane.Mapping.Cpp.
 Import PrimString.PStringNotations.

@@ -14,7 +14,7 @@
     - the generated [lazy_] factory forwarded its thunk with
       [bsl::forward<F>(thunk)], which BDE does not declare; both flavours
       now write [std::forward]. *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

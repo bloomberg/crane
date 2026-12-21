@@ -5,7 +5,7 @@
     ignores it, or two results read in one expression, still run it, once
     each, in order. *)
 From Corelib Require Import PrimString PrimInt63.
-From Crane Require Import Mapping.Std Monads.ITree Monads.IO.
+From Crane Require Import Mapping.Std Monad.ITree Mapping.Std.IO.
 From Crane Require Mapping.Descriptor Mapping.Cpp.
 From Stdlib Require List.
 Local Open Scope pstring_scope.

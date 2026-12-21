@@ -10,7 +10,7 @@
     under CRANE_CHECK_IR a direct cast at such a signature is a violation
     ([Cpp_passes.Erasure.check_boxed_callable_reads]). *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module BoxedCallableEvidence.
   Definition T (b : bool) : Type := if b then nat -> nat -> nat else nat.

@@ -9,7 +9,7 @@
     bound nothing it could recycle and declined reuse. *)
 
 From Crane Require Import Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Module ReuseArmFieldOrder.
 

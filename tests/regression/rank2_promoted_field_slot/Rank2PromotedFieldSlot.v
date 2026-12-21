@@ -10,7 +10,7 @@
     belongs to, and the generic lambda must not spell it as the file-scope
     [state] alias. *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 
 Module Rank2PromotedFieldSlot.

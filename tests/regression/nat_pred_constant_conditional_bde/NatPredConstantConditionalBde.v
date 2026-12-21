@@ -1,4 +1,4 @@
-(** Ephyra round 40: under [Mapping.NatIntBDE], [Nat.pred], [Nat.div] and
+(** Ephyra round 40: under [Mapping.BDE.NatInt], [Nat.pred], [Nat.div] and
     [Nat.modulo] tested their [unsigned int] argument as a condition,
     [n ? n - 1 : n].  A constant whose argument is a
     conditional of literals cannot bind the argument to a local, so it is
@@ -7,7 +7,7 @@
     integer constants to a boolean always evaluates to 'true').  Fixed: the
     mappings compare with zero, [n != 0 ? n - 1 : n].  Expected: [t = 8],
     [q = 50]. *)
-From Crane Require Import Mapping.NatIntBDE Mapping.BDE.
+From Crane Require Import Mapping.BDE.NatInt Mapping.BDE.
 From Crane Require Extraction.
 
 Module NatPredConstantConditionalBde.

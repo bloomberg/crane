@@ -5,7 +5,7 @@
     computed list, and a unary [nat].  Both are emitted as one expression per
     element, and clang exhausts its parser stack on the result. *)
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
+From Crane Require Import Mapping.Std.
 From Stdlib Require Import List.
 Import ListNotations.
 

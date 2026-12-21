@@ -4,7 +4,7 @@
 ///
 /// Flavor-independent implementation: import a flavour's vector mappings
 /// (`Mapping.Std.Vector` or `Mapping.BDE.Vector`) before extraction. Every
-/// bucket is a TVar of `Monads.STM` holding an association list, the one value
+/// bucket is a TVar of `Monad.STM` holding an association list, the one value
 /// type of the table's TVars; the vector of buckets never changes once built,
 /// so a bucket is picked outside the transaction that reads it. A table and its
 /// operations are polymorphic in the `STM.TVars`. The `CHT::max` function needs

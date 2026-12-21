@@ -1,7 +1,7 @@
 (** The file module of [instance_struct_after_module]: an instance whose
     field is a function of this module, and a function of this module whose
     type mentions the instance's type field. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 
 Class C : Type := { T : Set; size : T -> nat }.
 Inductive e {c : C} : Set := E : T -> e.

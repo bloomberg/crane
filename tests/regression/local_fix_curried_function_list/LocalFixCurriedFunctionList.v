@@ -8,7 +8,7 @@
     fixpoint's result is now read at the parameter as the call groups it,
     through [crane_convert].  Ephyra round 43.  Expected: [t] is 1. *)
 
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
 Import ListNotations.

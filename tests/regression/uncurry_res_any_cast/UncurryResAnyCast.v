@@ -10,7 +10,7 @@
     [crane_any_cast<res<uint64_t, R>>], which accepts either.
     Expected: [test] is 9, [test_erased] is 10. *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Stdlib Require Import List.
 Import ListNotations.
 

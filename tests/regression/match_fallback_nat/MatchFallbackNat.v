@@ -22,5 +22,5 @@ Definition t : nat :=
 End MatchFallbackNat.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "match_fallback_nat" MatchFallbackNat.

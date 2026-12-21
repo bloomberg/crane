@@ -1,5 +1,5 @@
 (** A CDCL SAT solver over [ST] arrays and references
-    (theories/Monads/ST.v): two-watched-literal propagation, first-UIP
+    (theories/Monad/ST.v): two-watched-literal propagation, first-UIP
     learning with non-chronological backjumping, phase saving,
     recency-ordered decisions and geometric restarts.
 
@@ -18,8 +18,8 @@ From Stdlib Require Import PeanoNat Bool List PrimString.
 Import ListNotations.
 Local Open Scope bool_scope.
 From ITree Require Import ITree Events.Exception.
-From Crane Require Monads.ST.
-From Crane Require Import Monads.ITree Monads.Error.
+From Crane Require Monad.ST.
+From Crane Require Import Monad.ITree Monad.Error.
 
 Module Solver.
 

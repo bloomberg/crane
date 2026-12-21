@@ -102,5 +102,5 @@ Definition test_describe_ne : nat := describe 3 7.
 End Typeclasses.
 
 Require Crane.Extraction.
-From Crane Require Import Mapping.Std Mapping.NatInt.
+From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 Crane Extraction "typeclasses" Typeclasses.

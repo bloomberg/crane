@@ -1,6 +1,6 @@
 From Stdlib Require Import List.
 From Crane Require Import Extraction.
-From Crane.Mapping Require Import Std.
+From Crane Require Import Mapping.Std.
 
 Module SigtTypeWitnessContainer.
 

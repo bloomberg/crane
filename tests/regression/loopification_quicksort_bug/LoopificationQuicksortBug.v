@@ -2,7 +2,7 @@
 From Crane Require Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 From Stdlib Require List.
-From Crane Require Monads.ST.
+From Crane Require Monad.ST.
 
 From Stdlib Require Import
   Arith.PeanoNat
@@ -82,7 +82,7 @@ Module QuicksortFun.
 
 End QuicksortFun.
 
-Require Import Crane.Mapping.NatInt.
+Require Import Crane.Mapping.Std.NatInt.
 Import Crane.Mapping.Descriptor Crane.Mapping.Cpp.
 Import PrimString.PStringNotations.
 Import List.ListNotations Crane.Cpp.

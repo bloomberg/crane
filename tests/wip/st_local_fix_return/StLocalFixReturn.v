@@ -4,11 +4,11 @@
     the reference on each step.  Actual: its loop writes [return;] in a
     lambda declared to return [uint64_t] (clang: non-void block should
     return a value), and the reads are dropped. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From ITree Require Import ITree.
-From Crane Require Import Monads.ITree.
-From Crane Require Monads.ST.
+From Crane Require Import Monad.ITree.
+From Crane Require Monad.ST.
 Import Monads.
 Local Open Scope monad_scope.
 Module StLocalFixReturn.

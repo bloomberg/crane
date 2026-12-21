@@ -1,6 +1,6 @@
 (** Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
     Expected: compiles and prints what vm_compute gives.  Actual: clang: no member named 'nt5' in 'crane::obj' -- a record field read off a value still in the erased box. *)
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Import Mapping.Std.
 From Stdlib Require Uint63.
 From Corelib Require PrimArray.

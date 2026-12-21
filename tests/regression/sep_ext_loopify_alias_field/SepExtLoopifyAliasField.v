@@ -10,7 +10,7 @@
     and of what every type alias the unit names unfolds to
     (Files.plan_referenced_names). *)
 From Crane Require Extraction.
-From Crane Require Import Mapping.NatInt.
+From Crane Require Import Mapping.Std.NatInt.
 From CraneTestsRegression.sep_ext_loopify_alias_field Require Import SepExtAliasFieldOps SepExtAliasFieldTree SepExtAliasFieldInstr.
 
 Module SepExtLoopifyAliasField.
