@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets random_model.cpp random_model.h)
+ (deps RandomModelTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} random_model.cpp random_model.h)))
+(rule
+ (targets random_model.t.exe)
+ (deps random_model.t.cpp random_model.cpp random_model.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} random_model.t.exe random_model.t.cpp random_model.cpp)))
+(rule
+ (alias runtest)
+ (deps random_model.t.exe)
+ (action (run ./random_model.t.exe)))
+(rule
+ (alias runtest)
+ (deps RandomModelTest.vo)
+ (action (progn)))

@@ -135,20 +135,31 @@ Proof.
   rewrite performs, He. reflexivity.
 Qed.
 
-(** A loop, with an invariant [I] on its state and the world, and a [measure]
-    each step that goes on makes smaller. *)
+(** A loop, with an invariant [I n] on its state and the world: [n] bounds the
+    steps to come, and each step that goes on makes it smaller. *)
+Lemma spec_iter_within {S A} (step : S -> itree E (S + A)) (I : nat -> S -> W -> Prop) Q :
+  (forall n s w, I n s w ->
+     spec (step s) w (fun w' r =>
+       match r with inl s' => exists m, m < n /\ I m s' w' | inr a => Q w' a end)) ->
+  forall n s w, I n s w -> spec (ITree.iter step s) w Q.
+Proof.
+  intros Hstep n. induction n as [n IH] using lt_wf_ind. intros s w HI.
+  eapply spec_eutt; [ rewrite unfold_iter; reflexivity |].
+  apply spec_bind. eapply spec_weaken; [| apply Hstep, HI ]. intros w' [s' | a] Hr; cbn beta iota.
+  - destruct Hr as (m & Hm & HI'). eapply spec_eutt; [ apply tau_eutt |]. eapply IH; eauto.
+  - apply spec_ret. exact Hr.
+Qed.
+
+(** The same where a [measure] of the state is that bound. *)
 Lemma spec_iter {S A} (step : S -> itree E (S + A)) (I : S -> W -> Prop) (measure : S -> nat) Q :
   (forall s w, I s w ->
      spec (step s) w (fun w' r =>
        match r with inl s' => I s' w' /\ measure s' < measure s | inr a => Q w' a end)) ->
   forall s w, I s w -> spec (ITree.iter step s) w Q.
 Proof.
-  intros Hstep s. remember (measure s) as n eqn:Hn. revert s Hn.
-  induction n as [n IH] using lt_wf_ind. intros s -> w HI.
-  eapply spec_eutt; [ rewrite unfold_iter; reflexivity |].
-  apply spec_bind. eapply spec_weaken; [| apply Hstep, HI ]. intros w' [s' | a] Hr; cbn beta iota.
-  - destruct Hr as [HI' Hlt]. eapply spec_eutt; [ apply tau_eutt |]. eapply IH; eauto.
-  - apply spec_ret. exact Hr.
+  intros Hstep s w HI. apply (spec_iter_within step (fun n s w => n = measure s /\ I s w) Q) with (n := measure s); [| auto ].
+  intros n s1 w1 [-> H1]. eapply spec_weaken; [| apply Hstep, H1 ]. intros w' [s' | a]; [| auto ].
+  intros [H2 Hlt]. eauto.
 Qed.
 
 (** A program that runs to its end satisfies what the end does. *)

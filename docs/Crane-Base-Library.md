@@ -270,6 +270,7 @@ definitions in `ParDefs.v`.
 | `TempFile.v` / `TempFileBDE.v` | `create_temp_file`, `create_temp_dir` |
 | `File.v` / `FileBDE.v` | byte-level reading and editing of open files, below |
 | `Net.v` / `NetBDE.v` | connections over TCP, below |
+| `Random.v` / `RandomBDE.v` | random numbers, below |
 
 Each has a `*Defs.v` file with the shared definitions.
 
@@ -377,6 +378,37 @@ that would wait forever satisfies no `spec`. The model leaves out that a `send`
 waits when the other side does not receive. `tests/regression/net_model` proves
 that `ask` gets its request back from an echoing server, and checks the model
 against real sockets.
+
+### `Monads/Random.v` / `Monads/RandomBDE.v`
+
+Random numbers (`randomE`), from two sources. A `generator` (a shared
+`std::mt19937_64`) gives numbers that follow from its seed, the same on every
+machine: for simulations, tests and games. The system (`std::random_device`)
+gives numbers nobody can foretell: for passwords, keys and tokens.
+
+| | |
+| --- | --- |
+| Generators | `new_generator`, `system_generator` (seeded by the system) |
+| Numbers | `random_int`, `random_below`, `random_between`, `random_bool`, `random_chance`, `random_float` |
+| Arrays | `choose`, `shuffle` |
+| From the system | `system_int`, `system_below`, `system_bytes` |
+
+```coq
+Definition roll (g : generator) : itree randomE int :=
+  a <- random_between g 1 6 ;;
+  b <- random_between g 1 6 ;;
+  Ret (PrimInt63.add a b).
+```
+
+Ranges and shuffles are written in Rocq rather than mapped to the
+distributions of `<random>`, which each C++ library writes its own way.
+
+`RandomModel.v` and `RandomSpec.v` (not extracted) are the model and its rules.
+Which numbers are drawn is up to the `world`, so a theorem holds whatever they
+are: a number is in its range, a shuffled array has the same elements.
+`equally_many` proves that a range is uniform, each number in it being made
+from as many of those drawn. `mt19937_64` is the engine itself, for running a
+program inside Rocq; `tests/regression/random_model` compares it with the C++.
 
 ### `Monads/ST.v`
 

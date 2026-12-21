@@ -34,6 +34,7 @@
 #include <memory>
 #include <stdexcept>
 #include <type_traits>
+#include <utility>
 #include <variant>
 
 #include "crane_fn.h"  // crane_any_cast
@@ -314,23 +315,36 @@ auto itree_iter(Step step, I i)
             }));
 }
 
+// The payload of the alternative `Alt` of a sum that is not used again: moved
+// out of it, so that what it holds (an array, say) has no second owner.
+template<typename Alt, typename Sum>
+auto itree_iter_take(Sum &s) {
+    using std::get_if;
+    if constexpr (requires { s.v_mut(); }) {
+        auto &[field] = *get_if<Alt>(&s.v_mut());
+        if constexpr (std::is_same_v<std::remove_cvref_t<decltype(crane::unbox(field))>, decltype(field)>)
+            return std::move(field);
+        else
+            return crane::unbox(field);
+    } else {
+        const auto &[field] = *get_if<Alt>(&s.v());
+        return crane::unbox(field);
+    }
+}
+
 // [ITree.iter] of an erased step, whose events are performed as it runs and
-// whose answer is the sum itself: a loop.
+// whose answer is the sum itself: a loop.  Each state is given to one step.
 template<typename Step, typename I>
-    requires(!requires(Step &step, const I &i) { typename decltype(step(i))::element_type; })
+    requires(!requires(Step &step, I i) { typename decltype(step(std::move(i)))::element_type; })
 auto itree_iter(Step step, I i) {
     using std::get_if;
-    using Sum = decltype(step(i));
-    auto next = [](const Sum &s) {
-        const auto &[field] = *get_if<typename Sum::Inl>(&s.v());
-        return crane::unbox(field);
-    };
-    decltype(next(std::declval<Sum>())) state = std::move(i);
+    using Sum = decltype(step(std::move(i)));
+    decltype(itree_iter_take<typename Sum::Inl>(std::declval<Sum &>())) state = std::move(i);
     while (true) {
-        const Sum s = step(state);
+        Sum s = step(std::move(state));
         if (!get_if<typename Sum::Inl>(&s.v()))
-            return itree_iter_rhs(s);
-        state = next(s);
+            return itree_iter_take<typename Sum::Inr>(s);
+        state = itree_iter_take<typename Sum::Inl>(s);
     }
 }
 
