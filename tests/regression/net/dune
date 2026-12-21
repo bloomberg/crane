@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets net.cpp net.h)
+ (deps NetTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} net.cpp net.h)))
+(rule
+ (targets net.t.exe)
+ (deps net.t.cpp net.cpp net.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} net.t.exe net.t.cpp net.cpp)))
+(rule
+ (alias runtest)
+ (deps net.t.exe)
+ (action (run ./net.t.exe)))
+(rule
+ (alias runtest)
+ (deps NetTest.vo)
+ (action (progn)))

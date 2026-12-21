@@ -3,9 +3,8 @@
 (**
    A pure model of files: what the events of [FileDefs.v] and [IODefs.v] do to
    a [world], an ordinary value holding the files there are and those that are
-   open.  [run] interprets a program in it, and [exec] computes what [run]
-   says, so that a program can be tried out inside Rocq.  [FileSpec.v] has the
-   rules to prove programs correct with.
+   open.  [Model.v] runs a program in it, and [FileSpec.v] has the rules to
+   prove programs correct with.
 
    What the model leaves out:
    - Nothing fails for want of space or permission, or because of another
@@ -23,15 +22,12 @@
 *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString.
-From ITree Require Import Basics.Basics Events.State.
 From Crane Require Import Monads.ITree Monads.IODefs Monads.FileDefs.
+From Crane Require Export Monads.Model.
 Import ListNotations.
 Local Abbreviation length := List.length.
 
 (** * Worlds *)
-
-(** The contents of a file: its bytes, each from 0 to 255. *)
-Abbreviation bytes := (list int).
 
 (** What a handle was opened for. *)
 Variant access : Set := Reading | Editing | Appending.
@@ -50,14 +46,6 @@ Record world : Set := {
 
 (** No files. *)
 Definition empty_world : world := {| names := []; files := []; handles := [] |}.
-
-(** [l] with [x] for its element number [i], if it has one. *)
-Fixpoint replace {A} (i : nat) (x : A) (l : list A) : list A :=
-  match l, i with
-  | [], _ => []
-  | _ :: l, O => x :: l
-  | y :: l, S i => y :: replace i x l
-  end.
 
 (** The file named [path]. *)
 Fixpoint lookup_name (path : string) (l : list (string * nat)) : option nat :=
@@ -98,21 +86,8 @@ Definition put_file (path : string) (c : bytes) (w : world) : world :=
 
 (** * Bytes and positions *)
 
-(** The [nat] equal to [n]. *)
-Definition nat_of (n : int) : nat := Z.to_nat (Uint63.to_Z n).
-(** The [int] equal to [n], below 2^63. *)
-Definition int_of (n : nat) : int := Uint63.of_Z (Z.of_nat n).
-
-(** How many bytes a read asked for [n] may answer with: what a [string]
-    holds. *)
-Definition read_count (n : int) : nat :=
-  nat_of (if PrimInt63.leb n PrimString.max_length then n else PrimString.max_length).
-
 (** [c] made [n] bytes long: cut, or with zeros after it. *)
 Definition resized (n : nat) (c : bytes) : bytes := firstn n c ++ repeat 0%uint63 (n - length c).
-(** The [count] bytes of [c] from the one numbered [n], or as many as there
-    are. *)
-Definition slice (n count : nat) (c : bytes) : bytes := firstn count (skipn n c).
 (** [c] with the bytes from the one numbered [n] overwritten by [new]. *)
 Definition overwrite (n : nat) (new c : bytes) : bytes :=
   match new with
@@ -171,12 +146,8 @@ Definition write_in (f : file_handle) (w : world) (new : bytes) : world * bool :
       (move_cursor f o (int_of (n + length new)) (set_contents (opened_file o) (overwrite n new c) w), true)
     end).
 
-(** What an event of the family [E] does to the world, and its answer. *)
-Class Modelled (E : Type -> Type) : Type := perform : forall T : Type, E T -> world -> world * T.
-Arguments perform {E _ T} e w.
-
 (** The events of an open file. *)
-#[export] Instance fileHandleE_model : Modelled fileHandleE := fun T e =>
+Definition perform_fileHandleE {T} (e : fileHandleE T) : world -> world * T :=
   match e in fileHandleE T return world -> world * T with
   | OpenForReading path => open_in path Reading
   | OpenForEditing path => open_in path Editing
@@ -218,9 +189,10 @@ Arguments perform {E _ T} e w.
   | WriteByte f b => fun w => write_in f w [PrimInt63.land b 255]
   | WriteBytes f s => fun w => write_in f w (to_list s)
   end.
+#[export] Instance fileHandleE_model : Modelled world fileHandleE := total (@perform_fileHandleE).
 
 (** The events of a file by its path. *)
-#[export] Instance fileSystemE_model : Modelled fileSystemE := fun T e =>
+Definition perform_fileSystemE {T} (e : fileSystemE T) : world -> world * T :=
   match e in fileSystemE T return world -> world * T with
   | FileSize path => fun w => (w, option_map (fun c => int_of (length c)) (contents w path))
   | ResizeFile path n => fun w =>
@@ -244,9 +216,10 @@ Arguments perform {E _ T} e w.
           files := files w; handles := handles w |}, true)
     end
   end.
+#[export] Instance fileSystemE_model : Modelled world fileSystemE := total (@perform_fileSystemE).
 
 (** The events of [IODefs.v] on whole files. *)
-#[export] Instance fileE_model : Modelled fileE := fun T e =>
+Definition perform_fileE {T} (e : fileE T) : world -> world * T :=
   match e in fileE T return world -> world * T with
   | ReadFile path => fun w =>
     (w, match contents w path with Some c => of_list c | None => ""%pstring end)
@@ -257,38 +230,4 @@ Arguments perform {E _ T} e w.
   | RemoveFile path => fun w =>
     ({| names := remove_name path (names w); files := files w; handles := handles w |}, tt)
   end.
-
-(** An event of either of two families. *)
-#[export] Instance sum_model {E F : Type -> Type} `{Modelled E} `{Modelled F} : Modelled (E +' F) := fun T e =>
-  match e with
-  | inl1 e => perform e
-  | inr1 e => perform e
-  end.
-
-(** * Programs *)
-
-Section Run.
-Context {E : Type -> Type} `{Modelled E}.
-
-(** Events as computations on the world, with none left to perform. *)
-Definition handle_event : forall T, E T -> Monads.stateT world (itree void1) T :=
-  fun T e w => ITreeDefinition.Ret (perform e w).
-
-(** The program [t] in the world [w]: the world it leaves and its result, if
-    it ends. *)
-Definition run {A} (t : itree E A) (w : world) : itree void1 (world * A) :=
-  interp_state handle_event t w.
-
-(** [run], computed: [None] if [t] takes more than [fuel] steps. *)
-Fixpoint exec {A} (fuel : nat) (t : itree E A) (w : world) : option (world * A) :=
-  match fuel with
-  | O => None
-  | S fuel =>
-    match observe t with
-    | RetF a => Some (w, a)
-    | TauF t => exec fuel t w
-    | VisF e k => let (w, x) := perform e w in exec fuel (k x) w
-    end
-  end.
-
-End Run.
+#[export] Instance fileE_model : Modelled world fileE := total (@perform_fileE).

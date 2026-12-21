@@ -269,6 +269,7 @@ definitions in `ParDefs.v`.
 | `Path.v` / `PathBDE.v` | `canonical`, `relative`, `absolute`, `is_directory`, `is_regular_file` |
 | `TempFile.v` / `TempFileBDE.v` | `create_temp_file`, `create_temp_dir` |
 | `File.v` / `FileBDE.v` | byte-level reading and editing of open files, below |
+| `Net.v` / `NetBDE.v` | connections over TCP, below |
 
 Each has a `*Defs.v` file with the shared definitions.
 
@@ -319,7 +320,8 @@ the file, so each one is a system call; reading is buffered. The events are
 `FileModel.v` and `FileSpec.v` (not extracted) are for proving such programs
 correct. The model gives each event of `fileHandleE`, `fileSystemE` and
 `IO.v`'s `fileE` its effect on a `world`, a plain value holding the files and
-the open handles; another family joins them by an instance of `Modelled`.
+the open handles. What is not about files is in `Model.v`, for any world: a
+family of events joins by an instance of `Modelled`.
 `spec t w Q` says that `t`, run in `w`, ends in a world and with a result
 satisfying `Q`; a proof follows the program, by `spec_bind`, `spec_ret`,
 `spec_iter` (a loop) and a rule for each operation, or `spec_perform` for any
@@ -336,6 +338,45 @@ Theorem insert_into_file_correct path n s w c :
 The model leaves out failures of the machine (no space, no permission), other
 processes, and directories. `tests/regression/file_model` has examples, and
 checks the model against real files.
+
+### `Monads/Net.v` / `Monads/NetBDE.v`
+
+Connections over TCP (`networkE`). `connect` answers with a `connection`,
+`listen_on` with a `listener`, and `accept` with the connection of whoever
+came. The C++ is POSIX sockets, a handle a shared descriptor that closes with
+its last copy.
+
+| | |
+| --- | --- |
+| Connecting | `connect`, `listen_on`, `listening_port`, `accept`, `close_listener` |
+| Talking | `send`, `receive`, `finish_sending`, `set_timeout`, `close_connection` |
+| A given amount | `receive_exactly`, `receive_all` |
+
+```coq
+Definition ask (host : string) (port : int) (request : string) : itree networkE (option string) :=
+  connected <- connect host port ;;
+  match connected with
+  | None => Ret None
+  | Some c =>
+    send c request ;;
+    finish_sending c ;;
+    receive_all c 1000000
+  end.
+```
+
+What is sent at once may be received in parts, so `receive` answers with some
+of what is to come. Operations that fail answer `None` or `false`. Nothing is
+encrypted, and there is no UDP.
+
+`NetModel.v` and `NetSpec.v` (not extracted) are the model and its rules. In a
+`world`, the other side of a connection is a function from what it has heard to
+what it says, or another socket of the same program. What a program cannot
+know (how the bytes are divided, whether a timeout strikes) is the world's
+`luck`, so a theorem about every world holds for every division. A program
+that would wait forever satisfies no `spec`. The model leaves out that a `send`
+waits when the other side does not receive. `tests/regression/net_model` proves
+that `ask` gets its request back from an echoing server, and checks the model
+against real sockets.
 
 ### `Monads/ST.v`
 
