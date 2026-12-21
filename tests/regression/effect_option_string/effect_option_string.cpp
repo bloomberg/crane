@@ -18,13 +18,11 @@ std::string EffectOptionString::bind_option_match(const std::string &name) {
   auto value = std::getenv(name.c_str());
   std::optional<std::string> r =
       value ? std::optional<std::string>(value) : std::optional<std::string>();
-  return [&]() -> std::string {
-    if (r.has_value()) {
-      const std::string &v = *r;
-      return v;
-    }
-    return "fallback";
-  }();
+  if (r.has_value()) {
+    const std::string &v = *r;
+    return v;
+  }
+  return "fallback";
 }
 
 std::string

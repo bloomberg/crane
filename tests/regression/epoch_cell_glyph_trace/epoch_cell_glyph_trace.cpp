@@ -902,16 +902,16 @@ uint64_t EpochCellGlyphTraceCase::count_total_lunar(
   }
   const auto &[eclipse, rest] =
       std::get<List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
-  uint64_t count_here = [&]() {
-    switch (eclipse.he_category) {
-    case EclipseCategory::EC_TOTALLUNAR: {
-      return UINT64_C(1);
-    }
-    default: {
-      return UINT64_C(0);
-    }
-    }
-  }();
+  uint64_t count_here;
+  switch (eclipse.he_category) {
+  case EclipseCategory::EC_TOTALLUNAR: {
+    count_here = 1;
+    break;
+  }
+  default: {
+    count_here = 0;
+  }
+  }
   return count_here + count_total_lunar(*rest);
 }
 
@@ -923,19 +923,20 @@ uint64_t EpochCellGlyphTraceCase::count_visible_total_lunar(
   }
   const auto &[eclipse, rest] =
       std::get<List<EpochCellGlyphTraceCase::HistoricalEclipse>::Cons>(es.v());
-  uint64_t count_here = [&]() {
-    switch (eclipse.he_category) {
-    case EclipseCategory::EC_TOTALLUNAR: {
-      if (eclipse.he_visible_mediterranean) {
-        return UINT64_C(1);
-      }
-      return UINT64_C(0);
+  uint64_t count_here;
+  switch (eclipse.he_category) {
+  case EclipseCategory::EC_TOTALLUNAR: {
+    if (eclipse.he_visible_mediterranean) {
+      count_here = 1;
+    } else {
+      count_here = 0;
     }
-    default: {
-      return UINT64_C(0);
-    }
-    }
-  }();
+    break;
+  }
+  default: {
+    count_here = 0;
+  }
+  }
   return count_here + count_visible_total_lunar(*rest);
 }
 

@@ -140,16 +140,14 @@ struct CapturingInitialiserMeyers {
   template <Base B> struct Sums {
     static const uint64_t &shifted_sum() {
       static const uint64_t v = []() {
-        return []() {
-          uint64_t k = B::base + UINT64_C(1);
-          return List<uint64_t>::of({1, 2, 3}).template map<uint64_t>(
-              [=](uint64_t x) { return x + k; })
-              .template fold_left<uint64_t>(
-                  [](uint64_t _x0, uint64_t _x1) -> uint64_t {
-                    return _x0 + _x1;
-                  },
-                  UINT64_C(0));
-        }();
+        uint64_t k = B::base + UINT64_C(1);
+        return List<uint64_t>::of({1, 2, 3}).template map<uint64_t>(
+            [=](uint64_t x) { return x + k; })
+            .template fold_left<uint64_t>(
+                [](uint64_t _x0, uint64_t _x1) -> uint64_t {
+                  return _x0 + _x1;
+                },
+                UINT64_C(0));
       }();
       return v;
     }

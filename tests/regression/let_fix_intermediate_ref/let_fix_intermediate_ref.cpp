@@ -7,13 +7,13 @@ uint64_t LetFixIntermediateRef::sum_heads(const List<List<uint64_t>> &ll) {
   while (const auto *c =
              std::get_if<List<List<uint64_t>>::Cons>(&cur_xss->v())) {
     const auto &[xs, rest] = *c;
-    uint64_t hd = [&]() {
-      if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
-        return UINT64_C(0);
-      }
+    uint64_t hd;
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
+      hd = 0;
+    } else {
       const auto &[x, _] = std::get<List<uint64_t>::Cons>(xs.v());
-      return x;
-    }();
+      hd = x;
+    }
     cur_acc = cur_acc + hd;
     cur_xss = rest.get();
   }

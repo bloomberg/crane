@@ -132,7 +132,7 @@ template <typename K, typename V> struct SkipList {
     bsl::optional<bsl::shared_ptr<SkipNode<K, V>>> firstOpt =
         ptr_to_opt(stm::readTVar<bsl::shared_ptr<SkipNode<K, V>>>(
             this->sl_head->forward[0u]));
-    return [&]() -> bool { return !firstOpt.has_value(); }();
+    return !firstOpt.has_value();
   }
 
   unsigned int length() const {

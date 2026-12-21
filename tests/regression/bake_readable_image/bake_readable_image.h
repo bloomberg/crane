@@ -124,35 +124,33 @@ struct BakeReadableImage {
           forest,
           "");
   static inline const uint64_t blue_count = []() {
-    return []() {
-      auto count_impl = [](auto &_self_count, rose r) -> uint64_t {
-        const auto &[_, c, ks] = std::get<rose::Rose0>(r.v());
-        return [&]() {
-          switch (std::move(c)) {
-          case Color::BLUE: {
-            return UINT64_C(1);
-          }
-          default: {
-            return UINT64_C(0);
-          }
-          }
-        }() + List::fold_left<uint64_t, rose>(
-                  [=](uint64_t n, const rose &k) {
-                    return n + _self_count(_self_count, k);
-                  },
-                  ks,
-                  0);
-      };
-      auto count = [=, count_impl = std::move(count_impl)](rose r) -> uint64_t {
-        return count_impl(count_impl, std::move(r));
-      };
-      return List::fold_left<uint64_t, rose>(
-          [=, count = std::move(count)](uint64_t n, const rose &r) {
-            return n + count(r);
-          },
-          forest,
-          0);
-    }();
+    auto count_impl = [](auto &_self_count, rose r) -> uint64_t {
+      const auto &[_, c, ks] = std::get<rose::Rose0>(r.v());
+      return [&]() {
+        switch (std::move(c)) {
+        case Color::BLUE: {
+          return UINT64_C(1);
+        }
+        default: {
+          return UINT64_C(0);
+        }
+        }
+      }() + List::fold_left<uint64_t, rose>(
+                [=](uint64_t n, const rose &k) {
+                  return n + _self_count(_self_count, k);
+                },
+                ks,
+                0);
+    };
+    auto count = [=, count_impl = std::move(count_impl)](rose r) -> uint64_t {
+      return count_impl(count_impl, std::move(r));
+    };
+    return List::fold_left<uint64_t, rose>(
+        [=, count = std::move(count)](uint64_t n, const rose &r) {
+          return n + count(r);
+        },
+        forest,
+        0);
   }();
   static inline const crane::list<int64_t> string_lengths =
       ListDef::map<std::string, int64_t>(

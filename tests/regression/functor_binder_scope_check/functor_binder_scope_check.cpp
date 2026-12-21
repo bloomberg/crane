@@ -9,17 +9,15 @@ uint64_t FunctorBinderScopeCheck::h(uint64_t a, Z z, const List<uint64_t> &l,
       List<uint64_t> cur_l0 = std::move(l0);
       while (auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l0.v_mut())) {
         const auto &[_, rest] = *c;
-        cur_acc = [&]() -> crane::fn<uint64_t(uint64_t)> {
-          if (std::holds_alternative<Z::Z0>(z.v())) {
-            return [=](uint64_t) { return a; };
+        if (std::holds_alternative<Z::Z0>(z.v())) {
+          cur_acc = [=](uint64_t) { return a; };
+        } else {
+          List<uint64_t> l1 = List<uint64_t>::cons(0, List<uint64_t>::nil());
+          if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
           } else {
-            List<uint64_t> l1 = List<uint64_t>::cons(0, List<uint64_t>::nil());
-            if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
-              return std::move(cur_acc);
-            }
-            return [](uint64_t) { return UINT64_C(1); };
+            cur_acc = [](uint64_t) { return UINT64_C(1); };
           }
-        }();
+        }
         cur_l0 = List<uint64_t>(*rest);
       }
       return cur_acc(x0);

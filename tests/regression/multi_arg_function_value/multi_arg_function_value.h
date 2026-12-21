@@ -20,16 +20,14 @@ struct MultiArgFunctionValue {
                 return _x0 + _x1;
               }));
   static inline const std::optional<crane::fn<uint64_t(uint64_t)>> partial =
-      []() {
-        return []() -> std::optional<crane::fn<uint64_t(uint64_t)>> {
-          if (o.has_value()) {
-            const crane::fn<uint64_t(uint64_t, uint64_t)> &f = *o;
-            return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
-                [=, f = f](uint64_t _pa0) { return f(UINT64_C(1), _pa0); });
-          } else {
-            return std::optional<crane::fn<uint64_t(uint64_t)>>();
-          }
-        }();
+      []() -> std::optional<crane::fn<uint64_t(uint64_t)>> {
+        if (o.has_value()) {
+          const crane::fn<uint64_t(uint64_t, uint64_t)> &f = *o;
+          return std::make_optional<crane::fn<uint64_t(uint64_t)>>(
+              [=, f = f](uint64_t _pa0) { return f(UINT64_C(1), _pa0); });
+        } else {
+          return std::optional<crane::fn<uint64_t(uint64_t)>>();
+        }
       }();
   static inline const uint64_t run = []() -> uint64_t {
     if (partial.has_value()) {

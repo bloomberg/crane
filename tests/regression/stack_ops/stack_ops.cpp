@@ -64,21 +64,21 @@ uint64_t StackOps::top_or_zero(const StackOps::state_basic &s) {
 
 StackOps::state_basic StackOps::push_stack_cap(const StackOps::state_basic &s,
                                                uint64_t addr) {
-  List<uint64_t> new_stack = [&]() {
-    auto &&_sv = s.stack_basic;
-    if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
-      return List<uint64_t>::cons(addr, List<uint64_t>::nil());
+  List<uint64_t> new_stack;
+  auto &&_sv = s.stack_basic;
+  if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
+    new_stack = List<uint64_t>::cons(addr, List<uint64_t>::nil());
+  } else {
+    const auto &[a, l] = std::get<List<uint64_t>::Cons>(_sv.v());
+    if (std::holds_alternative<List<uint64_t>::Nil>(l->v())) {
+      new_stack = List<uint64_t>::cons(
+          addr, List<uint64_t>::cons(a, List<uint64_t>::nil()));
     } else {
-      const auto &[a, l] = std::get<List<uint64_t>::Cons>(_sv.v());
-      if (std::holds_alternative<List<uint64_t>::Nil>(l->v())) {
-        return List<uint64_t>::cons(
-            addr, List<uint64_t>::cons(a, List<uint64_t>::nil()));
-      }
       const auto &[b, _] = std::get<List<uint64_t>::Cons>(l->v());
-      return List<uint64_t>::cons(
+      new_stack = List<uint64_t>::cons(
           addr, List<uint64_t>::cons(
                     a, List<uint64_t>::cons(b, List<uint64_t>::nil())));
     }
-  }();
+  }
   return state_basic{std::move(new_stack)};
 }

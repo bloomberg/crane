@@ -19,24 +19,20 @@ uint64_t read_by_dead_store() {
 }
 
 uint64_t written_in_branch(bool b) {
-  uint64_t x = [&]() -> uint64_t {
-    if (b) {
-      return 1;
-    }
-    return 2;
-  }();
+  uint64_t x;
+  if (b) {
+    x = 1;
+  } else {
+    x = 2;
+  }
   return x + 10;
 }
 
 uint64_t written_in_unused_branch(bool b) {
   uint64_t s = 3;
-  [&]() -> uint64_t {
-    if (b) {
-      ++s;
-      return 1;
-    }
-    return 2;
-  }();
+  if (b) {
+    ++s;
+  }
   return s;
 }
 

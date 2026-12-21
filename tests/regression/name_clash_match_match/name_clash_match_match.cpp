@@ -55,26 +55,25 @@ NameClashMatchMatch::inline_match_match(NameClashMatchMatch::Dir d,
 }
 
 uint64_t NameClashMatchMatch::double_match(const NameClashMatchMatch::tree &t) {
-  uint64_t a = [&]() {
-    if (std::holds_alternative<NameClashMatchMatch::tree::Leaf>(t.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[_, v, _] = std::get<NameClashMatchMatch::tree::Node>(t.v());
-      return v;
-    }
-  }();
-  uint64_t b = [&]() {
-    if (std::holds_alternative<NameClashMatchMatch::tree::Leaf>(t.v())) {
-      return UINT64_C(1);
-    }
+  uint64_t a;
+  if (std::holds_alternative<NameClashMatchMatch::tree::Leaf>(t.v())) {
+    a = 0;
+  } else {
+    const auto &[_, v, _] = std::get<NameClashMatchMatch::tree::Node>(t.v());
+    a = v;
+  }
+  uint64_t b;
+  if (std::holds_alternative<NameClashMatchMatch::tree::Leaf>(t.v())) {
+    b = 1;
+  } else {
     const auto &[l, _, _] = std::get<NameClashMatchMatch::tree::Node>(t.v());
     if (std::holds_alternative<NameClashMatchMatch::tree::Leaf>(l->v())) {
-      return UINT64_C(2);
+      b = 2;
     } else {
       const auto &[_, v, _] = std::get<NameClashMatchMatch::tree::Node>(l->v());
-      return v;
+      b = v;
     }
-  }();
+  }
   return a + b;
 }
 

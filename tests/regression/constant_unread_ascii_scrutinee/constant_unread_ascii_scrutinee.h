@@ -257,26 +257,22 @@ struct ConstantUnreadAsciiScrutinee {
   }
 
   static inline const uint64_t t = []() {
-    return []() {
-      List<uint64_t> l;
-      l = mconcat<mon_list<uint64_t>, List<uint64_t>>(
-          []() -> List<List<uint64_t>> {
-            return List<List<uint64_t>>::nil();
-          }());
-      return [&]() {
-        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
+    List<uint64_t> l;
+    l = mconcat<mon_list<uint64_t>, List<uint64_t>>(
+        []() -> List<List<uint64_t>> { return List<List<uint64_t>>::nil(); }());
+    return [&]() {
+      if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
+        return List<term>::nil();
+      } else {
+        const auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v());
+        if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
           return List<term>::nil();
         } else {
-          const auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v());
-          if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
-            return List<term>::nil();
-          } else {
-            return List<term>::cons(term::lit(0), List<term>::nil());
-          }
+          return List<term>::cons(term::lit(0), List<term>::nil());
         }
-      }().template fold_right<uint64_t>(
-          [](term, uint64_t acc) { return acc + 1; },
-          UINT64_C(3));
-    }();
+      }
+    }().template fold_right<uint64_t>(
+        [](term, uint64_t acc) { return acc + 1; },
+        UINT64_C(3));
   }();
 };

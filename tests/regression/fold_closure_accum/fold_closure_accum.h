@@ -246,20 +246,18 @@ struct FoldClosureAccum {
   /// Invoke the composed function twice — tests if closures survive multiple
   /// invocations.
   static inline const uint64_t fold_bug_double = []() {
-    return []() {
-      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
-      tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
-      List<tree> trees = List<tree>::cons(
-          std::move(t1), List<tree>::cons(std::move(t2), List<tree>::nil()));
-      crane::fn<uint64_t(uint64_t)> f =
-          trees.template fold_right<crane::fn<uint64_t(uint64_t)>>(
-              [](tree t, crane::fn<uint64_t(uint64_t)> acc) {
-                return [=, acc = std::move(acc), t = std::move(t)](uint64_t x) {
-                  return acc(x) + tree_sum(t);
-                };
-              },
-              [](uint64_t x) { return x; });
-      return f(UINT64_C(0)) + f(UINT64_C(100));
-    }();
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    List<tree> trees = List<tree>::cons(
+        std::move(t1), List<tree>::cons(std::move(t2), List<tree>::nil()));
+    crane::fn<uint64_t(uint64_t)> f =
+        trees.template fold_right<crane::fn<uint64_t(uint64_t)>>(
+            [](tree t, crane::fn<uint64_t(uint64_t)> acc) {
+              return [=, acc = std::move(acc), t = std::move(t)](uint64_t x) {
+                return acc(x) + tree_sum(t);
+              };
+            },
+            [](uint64_t x) { return x; });
+    return f(UINT64_C(0)) + f(UINT64_C(100));
   }();
 };

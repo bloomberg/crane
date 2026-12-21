@@ -389,15 +389,13 @@ struct MemSafetyProbe {
   }
 
   static inline const uint64_t test_hof_double = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return t.sum_values(_x0);
-          };
-      return apply_twice(std::move(f), 0);
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+          return t.sum_values(_x0);
+        };
+    return apply_twice(std::move(f), 0);
   }();
   /// ---- TEST 2: Build list of closures from tree branches ---- Each closure
   /// captures a tree value via partial application. The closures must survive
@@ -464,14 +462,12 @@ struct MemSafetyProbe {
   /// independently own data. The second partial application should not move the
   /// tree.
   static inline const uint64_t test_dual_capture = []() {
-    return []() {
-      tree t = tree::node(tree::leaf(), 42, tree::leaf());
-      crane::fn<uint64_t(uint64_t)> f =
-          [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
-      crane::fn<uint64_t(uint64_t)> g =
-          [&](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
-      return f(UINT64_C(1)) + g(UINT64_C(2));
-    }();
+    tree t = tree::node(tree::leaf(), 42, tree::leaf());
+    crane::fn<uint64_t(uint64_t)> f =
+        [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
+    crane::fn<uint64_t(uint64_t)> g =
+        [&](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
+    return f(UINT64_C(1)) + g(UINT64_C(2));
   }();
   static inline const uint64_t test_map_tree = []() {
     tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
@@ -498,13 +494,11 @@ struct MemSafetyProbe {
   /// captures t, then g uses f's result to build another closure. Tests that
   /// intermediate values are properly kept alive.
   static inline const uint64_t test_chain_partial = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [&](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
-      uint64_t v = f(UINT64_C(0));
-      return add3(v, 100, 200);
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [&](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
+    uint64_t v = f(UINT64_C(0));
+    return add3(v, 100, 200);
   }();
 };

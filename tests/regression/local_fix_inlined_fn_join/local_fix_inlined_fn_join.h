@@ -109,31 +109,27 @@ public:
 
 struct LocalFixInlinedFnJoin {
   static inline const uint64_t result = []() {
-    return [&]() {
-      crane::fn<uint64_t(uint64_t)> w;
-      List<bool> l = List<bool>::nil();
-      crane::fn<uint64_t(uint64_t)> acc = [](uint64_t) { return UINT64_C(1); };
-      w = [&]() -> crane::fn<uint64_t(uint64_t)> {
-        if (std::holds_alternative<List<bool>::Nil>(l.v())) {
-          return std::move(acc);
-        } else {
-          const auto &[_, r] = std::get<List<bool>::Cons>(l.v());
-          const List<bool> &r_value = *r;
-          auto go2 = [=](List<bool> l2, crane::fn<uint64_t(uint64_t)>,
-                         uint64_t) -> uint64_t {
-            List<bool> cur_l2 = std::move(l2);
-            while (auto *c = std::get_if<List<bool>::Cons>(&cur_l2.v_mut())) {
-              const auto &[_, r2] = *c;
-              cur_l2 = List<bool>(*r2);
-            }
-            return 0;
-          };
-          return [=, r_value = r_value](uint64_t _pa0) {
-            return go2(r_value, [](uint64_t) { return UINT64_C(0); }, _pa0);
-          };
+    crane::fn<uint64_t(uint64_t)> w;
+    List<bool> l = List<bool>::nil();
+    crane::fn<uint64_t(uint64_t)> acc = [](uint64_t) { return UINT64_C(1); };
+    if (std::holds_alternative<List<bool>::Nil>(l.v())) {
+      w = std::move(acc);
+    } else {
+      const auto &[_, r] = std::get<List<bool>::Cons>(l.v());
+      const List<bool> &r_value = *r;
+      auto go2 = [=](List<bool> l2, crane::fn<uint64_t(uint64_t)>,
+                     uint64_t) -> uint64_t {
+        List<bool> cur_l2 = std::move(l2);
+        while (auto *c = std::get_if<List<bool>::Cons>(&cur_l2.v_mut())) {
+          const auto &[_, r2] = *c;
+          cur_l2 = List<bool>(*r2);
         }
-      }();
-      return w(UINT64_C(0)) + w(UINT64_C(1));
-    }();
+        return 0;
+      };
+      w = [=, r_value = r_value](uint64_t _pa0) {
+        return go2(r_value, [](uint64_t) { return UINT64_C(0); }, _pa0);
+      };
+    }
+    return w(UINT64_C(0)) + w(UINT64_C(1));
   }();
 };

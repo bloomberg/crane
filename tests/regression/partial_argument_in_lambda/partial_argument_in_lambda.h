@@ -158,22 +158,20 @@ struct PartialArgumentInLambda {
       UINT64_C(3));
   /// A local fixpoint returning the alias.
   static inline const uint64_t m5 = []() {
-    return []() {
-      auto go_impl = [](auto &_self_go, uint64_t n) -> consumer {
-        if (n == 0) {
-          return sum_with;
-        } else {
-          uint64_t n_ = n - 1;
-          return [=](const List<uint64_t> &l, uint64_t x) {
-            return _self_go(_self_go, n_)(List<uint64_t>::cons(0, l), x);
-          };
-        }
-      };
-      auto go = [=, go_impl = std::move(go_impl)](uint64_t n) -> consumer {
-        return go_impl(go_impl, n);
-      };
-      return go(UINT64_C(3))(List<uint64_t>::cons(1, List<uint64_t>::nil()),
-                             UINT64_C(2));
-    }();
+    auto go_impl = [](auto &_self_go, uint64_t n) -> consumer {
+      if (n == 0) {
+        return sum_with;
+      } else {
+        uint64_t n_ = n - 1;
+        return [=](const List<uint64_t> &l, uint64_t x) {
+          return _self_go(_self_go, n_)(List<uint64_t>::cons(0, l), x);
+        };
+      }
+    };
+    auto go = [=, go_impl = std::move(go_impl)](uint64_t n) -> consumer {
+      return go_impl(go_impl, n);
+    };
+    return go(UINT64_C(3))(List<uint64_t>::cons(1, List<uint64_t>::nil()),
+                           UINT64_C(2));
   }();
 };

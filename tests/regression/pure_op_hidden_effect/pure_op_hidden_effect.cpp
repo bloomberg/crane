@@ -1,12 +1,9 @@
 #include "pure_op_hidden_effect.h"
 
 int64_t PureOpHiddenEffect::let_arg(int64_t n) {
-  [&]() {
-    int64_t m = probe_tick(n);
-    return static_cast<int64_t>(
-        (static_cast<uint64_t>(m) + static_cast<uint64_t>(m)) &
-        UINT64_C(9223372036854775807));
-  }();
+  int64_t m = probe_tick(n);
+  static_cast<int64_t>((static_cast<uint64_t>(m) + static_cast<uint64_t>(m)) &
+                       UINT64_C(9223372036854775807));
   return n;
 }
 

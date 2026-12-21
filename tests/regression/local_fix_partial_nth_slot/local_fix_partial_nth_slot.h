@@ -105,12 +105,10 @@ struct LocalFixPartialNthSlot {
 
   static inline const uint64_t result = []() {
     return []() {
-      crane::fn<uint64_t(uint64_t)> f = []() {
-        auto _pa0 = List<uint64_t>::nil();
-        return [=](uint64_t _x0) -> uint64_t {
-          return nth_or<uint64_t>(_pa0, 0, _x0);
-        };
-      }();
+      auto _pa0 = List<uint64_t>::nil();
+      crane::fn<uint64_t(uint64_t)> f = [=](uint64_t _x0) -> uint64_t {
+        return nth_or<uint64_t>(_pa0, 0, _x0);
+      };
       return List<uint64_t>::cons(
           f(UINT64_C(1)),
           List<uint64_t>::cons(f(UINT64_C(2)), List<uint64_t>::nil()));

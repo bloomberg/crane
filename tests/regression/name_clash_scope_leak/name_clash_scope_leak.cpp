@@ -10,22 +10,20 @@ List<uint64_t> NameClashScopeLeak::rotate(const List<uint64_t> &l) {
 
 uint64_t NameClashScopeLeak::heads_sum(const List<uint64_t> &l1,
                                        const List<uint64_t> &l2) {
-  uint64_t h1 = [&]() {
-    if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[x, _] = std::get<List<uint64_t>::Cons>(l1.v());
-      return x;
-    }
-  }();
-  uint64_t h2 = [&]() {
-    if (std::holds_alternative<List<uint64_t>::Nil>(l2.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[x, _] = std::get<List<uint64_t>::Cons>(l2.v());
-      return x;
-    }
-  }();
+  uint64_t h1;
+  if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
+    h1 = 0;
+  } else {
+    const auto &[x, _] = std::get<List<uint64_t>::Cons>(l1.v());
+    h1 = x;
+  }
+  uint64_t h2;
+  if (std::holds_alternative<List<uint64_t>::Nil>(l2.v())) {
+    h2 = 0;
+  } else {
+    const auto &[x, _] = std::get<List<uint64_t>::Cons>(l2.v());
+    h2 = x;
+  }
   return h1 + h2;
 }
 
@@ -52,51 +50,46 @@ uint64_t NameClashScopeLeak::branch_let_clash(const List<uint64_t> &l) {
 uint64_t NameClashScopeLeak::triple_head(const List<uint64_t> &l1,
                                          const List<uint64_t> &l2,
                                          const List<uint64_t> &l3) {
-  uint64_t a = [&]() {
-    if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[x, _] = std::get<List<uint64_t>::Cons>(l1.v());
-      return x;
-    }
-  }();
-  uint64_t b = [&]() {
-    if (std::holds_alternative<List<uint64_t>::Nil>(l2.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[x, _] = std::get<List<uint64_t>::Cons>(l2.v());
-      return x;
-    }
-  }();
-  uint64_t c = [&]() {
-    if (std::holds_alternative<List<uint64_t>::Nil>(l3.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[x, _] = std::get<List<uint64_t>::Cons>(l3.v());
-      return x;
-    }
-  }();
+  uint64_t a;
+  if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
+    a = 0;
+  } else {
+    const auto &[x, _] = std::get<List<uint64_t>::Cons>(l1.v());
+    a = x;
+  }
+  uint64_t b;
+  if (std::holds_alternative<List<uint64_t>::Nil>(l2.v())) {
+    b = 0;
+  } else {
+    const auto &[x, _] = std::get<List<uint64_t>::Cons>(l2.v());
+    b = x;
+  }
+  uint64_t c;
+  if (std::holds_alternative<List<uint64_t>::Nil>(l3.v())) {
+    c = 0;
+  } else {
+    const auto &[x, _] = std::get<List<uint64_t>::Cons>(l3.v());
+    c = x;
+  }
   return a + b + c;
 }
 
 uint64_t NameClashScopeLeak::pair_match(
     const std::pair<List<uint64_t>, List<uint64_t>> &p) {
   const auto &[l1, l2] = p;
-  uint64_t h1 = [&]() {
-    if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[x, _] = std::get<List<uint64_t>::Cons>(l1.v());
-      return x;
-    }
-  }();
-  uint64_t h2 = [&]() {
-    if (std::holds_alternative<List<uint64_t>::Nil>(l2.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[x, _] = std::get<List<uint64_t>::Cons>(l2.v());
-      return x;
-    }
-  }();
+  uint64_t h1;
+  if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
+    h1 = 0;
+  } else {
+    const auto &[x, _] = std::get<List<uint64_t>::Cons>(l1.v());
+    h1 = x;
+  }
+  uint64_t h2;
+  if (std::holds_alternative<List<uint64_t>::Nil>(l2.v())) {
+    h2 = 0;
+  } else {
+    const auto &[x, _] = std::get<List<uint64_t>::Cons>(l2.v());
+    h2 = x;
+  }
   return h1 + h2;
 }

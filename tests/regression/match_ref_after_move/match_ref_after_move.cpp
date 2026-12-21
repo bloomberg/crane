@@ -40,24 +40,22 @@ MatchRefAfterMove::match_into_pair(const MatchRefAfterMove::mylist<uint64_t> &l)
 
 MatchRefAfterMove::mypair<uint64_t, MatchRefAfterMove::mylist<uint64_t>>
 MatchRefAfterMove::double_match(const MatchRefAfterMove::mylist<uint64_t> &l) {
-  uint64_t h = [&]() {
-    if (std::holds_alternative<MatchRefAfterMove::mylist<uint64_t>::Mynil>(
-            l.v())) {
-      return UINT64_C(0);
-    }
+  uint64_t h;
+  if (std::holds_alternative<MatchRefAfterMove::mylist<uint64_t>::Mynil>(l.v())) {
+    h = 0;
+  } else {
     const auto &[h0, _] =
         std::get<MatchRefAfterMove::mylist<uint64_t>::Mycons>(l.v());
-    return h0;
-  }();
-  MatchRefAfterMove::mylist<uint64_t> t = [&]() {
-    if (std::holds_alternative<MatchRefAfterMove::mylist<uint64_t>::Mynil>(
-            l.v())) {
-      return mylist<uint64_t>::mynil();
-    }
+    h = h0;
+  }
+  MatchRefAfterMove::mylist<uint64_t> t;
+  if (std::holds_alternative<MatchRefAfterMove::mylist<uint64_t>::Mynil>(l.v())) {
+    t = mylist<uint64_t>::mynil();
+  } else {
     const auto &[_, t0] =
         std::get<MatchRefAfterMove::mylist<uint64_t>::Mycons>(l.v());
-    return *t0;
-  }();
+    t = *t0;
+  }
   return mypair<uint64_t, MatchRefAfterMove::mylist<uint64_t>>::mkpair(
       h, std::move(t));
 }

@@ -1216,6 +1216,10 @@ let hoist_common_suffixes (d : settled) : settled = Branch_tails.hoist_common_su
     the [if] ({!Branch_tails.flatten_exits}). *)
 let flatten_exits (d : settled) : settled = Branch_tails.flatten_exits d
 
+(** A lambda invoked where a statement stands is its statements
+    ({!Invoked_lambdas}). *)
+let place_invoked (d : settled) : settled = Invoked_lambdas.transform_decl d
+
 (** A match of two constructors tests the one that exits, or else the one
     that binds nothing ({!Branch_tails.order_branches}). *)
 let order_branches (d : settled) : settled = Branch_tails.order_branches d
@@ -1915,15 +1919,12 @@ and copy_const_captures (d : settled) : settled =
   in
   decl d
 
-(* An initialiser invoked in place by a lambda capturing nothing, which is
-   what this pass writes, is left as it is: the pass is a fixed point. *)
+(* An initialiser that is a lambda invoked in place is the block its lambdas
+   need already, once it captures nothing: outside every block there is no
+   local for a by-reference capture to reach.  So the pass is a fixed point. *)
 let invoke_capturing_initialisers (d : settled) : settled =
-  let invoked_in_place : expr -> bool = function
-    | Call (_, Lambda {params = []; capture = Written Nothing; body = [Return (Some _)]; _}, []) -> true
-    | _ -> false
-  in
   let rec decl : decl -> decl = function
-    | Variable a when (not (invoked_in_place a.init)) && expr_contains_capturing_lambda a.init ->
+    | Variable a when expr_contains_capturing_lambda a.init ->
       (* Declared at the variable's type where the initialiser may be a
          proxy of a value ({!Base.Table.may_be_proxy}): GMP's [x * 3]
          refers to temporaries the lambda destroys when it returns. *)
@@ -1932,19 +1933,28 @@ let invoke_capturing_initialisers (d : settled) : settled =
         let t = bare a.type_ in
         if Base.Table.may_be_proxy a.init && Base.Table.duplicates_value t then Some t else None
       in
-      let returning : expr =
-        Lambda
-          { params = [];
-            type_params = [];
-            return_type;
-            body = [Return (Some a.init)];
-            capture = Written Nothing;
-            moved = [];
-            binders = [];
-            modes = [];
-            fixpoint = None }
+      let init : expr =
+        match a.init with
+        | Call
+            ( c,
+              Lambda ({params = []; type_params = []; capture = Written (Nothing | By_reference); fixpoint = None; _} as l),
+              [] ) ->
+          Call (c, Lambda {l with capture = Written Nothing; return_type = (match l.return_type with None -> return_type | t -> t)}, [])
+        | init ->
+          call
+            (Lambda
+               { params = [];
+                 type_params = [];
+                 return_type;
+                 body = [Return (Some init)];
+                 capture = Written Nothing;
+                 moved = [];
+                 binders = [];
+                 modes = [];
+                 fixpoint = None } )
+            []
       in
-      Variable {a with init = call returning []}
+      Variable {a with init}
     | Template (tps, c, inner) -> Template (tps, c, decl inner)
     | Namespace (id, ds) -> Namespace (id, List.map decl ds)
     | d -> d

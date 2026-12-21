@@ -23,18 +23,17 @@ uint64_t LoopifyExpr::sum_shapes(const List<LoopifyExpr::shape> &l) {
         _result = 0;
       } else {
         const auto &[s, rest] = std::get<List<LoopifyExpr::shape>::Cons>(l.v());
-        uint64_t val = [&]() {
-          if (std::holds_alternative<LoopifyExpr::shape::Circle>(s.v())) {
-            const auto &[x] = std::get<LoopifyExpr::shape::Circle>(s.v());
-            return x;
-          } else if (std::holds_alternative<LoopifyExpr::shape::Square>(s.v())) {
-            const auto &[x] = std::get<LoopifyExpr::shape::Square>(s.v());
-            return x;
-          } else {
-            const auto &[x] = std::get<LoopifyExpr::shape::Triangle>(s.v());
-            return x;
-          }
-        }();
+        uint64_t val;
+        if (std::holds_alternative<LoopifyExpr::shape::Circle>(s.v())) {
+          const auto &[x] = std::get<LoopifyExpr::shape::Circle>(s.v());
+          val = x;
+        } else if (std::holds_alternative<LoopifyExpr::shape::Square>(s.v())) {
+          const auto &[x] = std::get<LoopifyExpr::shape::Square>(s.v());
+          val = x;
+        } else {
+          const auto &[x] = std::get<LoopifyExpr::shape::Triangle>(s.v());
+          val = x;
+        }
         _stack.emplace_back(_after_sum_shapes{val});
         _stack.emplace_back(_call{rest.get()});
       }

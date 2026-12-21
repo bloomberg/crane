@@ -2,16 +2,15 @@
 
 void
 DependentElimStdexceptProbe::get_present(DependentElimStdexceptProbe::Avail a) {
-  [&]() -> void {
-    switch (a) {
-    case Avail::PRESENT: {
-      return;
-    }
-    case Avail::ABSENT: {
-      throw std::logic_error("unreachable");
-    }
-    default:
-      std::unreachable();
-    }
-  }();
+  switch (a) {
+  case Avail::PRESENT: {
+    break;
+  }
+  case Avail::ABSENT: {
+    throw std::logic_error("unreachable");
+    break;
+  }
+  default:
+    std::unreachable();
+  }
 }

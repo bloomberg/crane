@@ -44,56 +44,51 @@ struct NameClashLetMatch {
 
     /// Deeply nested let-match-let-match chain.
     uint64_t deep_let_match(const either &e2, const either &e3) const {
-      uint64_t a = [&]() {
-        if (std::holds_alternative<Left>(this->v())) {
-          const auto &[x] = std::get<Left>(this->v());
-          return x;
+      uint64_t a;
+      if (std::holds_alternative<Left>(this->v())) {
+        const auto &[x] = std::get<Left>(this->v());
+        a = x;
+      } else {
+        const auto &[x] = std::get<Right>(this->v());
+        a = x;
+      }
+      uint64_t b;
+      if (std::holds_alternative<Left>(e2.v())) {
+        const auto &[y] = std::get<Left>(e2.v());
+        uint64_t z;
+        if (std::holds_alternative<Left>(e3.v())) {
+          const auto &[w] = std::get<Left>(e3.v());
+          z = w;
         } else {
-          const auto &[x] = std::get<Right>(this->v());
-          return x;
+          const auto &[w] = std::get<Right>(e3.v());
+          z = w;
         }
-      }();
-      uint64_t b = [&]() {
-        if (std::holds_alternative<Left>(e2.v())) {
-          const auto &[y] = std::get<Left>(e2.v());
-          uint64_t z = [&]() {
-            if (std::holds_alternative<Left>(e3.v())) {
-              const auto &[w] = std::get<Left>(e3.v());
-              return w;
-            } else {
-              const auto &[w] = std::get<Right>(e3.v());
-              return w;
-            }
-          }();
-          return y + z;
-        } else {
-          const auto &[y] = std::get<Right>(e2.v());
-          return y;
-        }
-      }();
+        b = y + z;
+      } else {
+        const auto &[y] = std::get<Right>(e2.v());
+        b = y;
+      }
       return a + b;
     }
 
     /// Two either values matched in sequence, same field names.
     uint64_t two_eithers(const either &e2) const {
-      uint64_t v1 = [&]() {
-        if (std::holds_alternative<Left>(this->v())) {
-          const auto &[x] = std::get<Left>(this->v());
-          return x;
-        } else {
-          const auto &[x] = std::get<Right>(this->v());
-          return x * 2;
-        }
-      }();
-      uint64_t v2 = [&]() {
-        if (std::holds_alternative<Left>(e2.v())) {
-          const auto &[x] = std::get<Left>(e2.v());
-          return x;
-        } else {
-          const auto &[x] = std::get<Right>(e2.v());
-          return x * 3;
-        }
-      }();
+      uint64_t v1;
+      if (std::holds_alternative<Left>(this->v())) {
+        const auto &[x] = std::get<Left>(this->v());
+        v1 = x;
+      } else {
+        const auto &[x] = std::get<Right>(this->v());
+        v1 = x * 2;
+      }
+      uint64_t v2;
+      if (std::holds_alternative<Left>(e2.v())) {
+        const auto &[x] = std::get<Left>(e2.v());
+        v2 = x;
+      } else {
+        const auto &[x] = std::get<Right>(e2.v());
+        v2 = x * 3;
+      }
       return v1 + v2;
     }
 
@@ -144,15 +139,14 @@ struct NameClashLetMatch {
     /// Match on a triple, then match on an either, same-ish names.
     uint64_t triple_then_either(const either &e) const {
       const auto &[a, b, c] = *this;
-      uint64_t from_either = [&]() {
-        if (std::holds_alternative<either::Left>(e.v())) {
-          const auto &[x] = std::get<either::Left>(e.v());
-          return x;
-        } else {
-          const auto &[x] = std::get<either::Right>(e.v());
-          return x;
-        }
-      }();
+      uint64_t from_either;
+      if (std::holds_alternative<either::Left>(e.v())) {
+        const auto &[x] = std::get<either::Left>(e.v());
+        from_either = x;
+      } else {
+        const auto &[x] = std::get<either::Right>(e.v());
+        from_either = x;
+      }
       return a + b + c + from_either;
     }
 

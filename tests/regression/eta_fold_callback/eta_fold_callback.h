@@ -171,21 +171,15 @@ struct EtaFoldCallback {
 
   static uint64_t grab(const box &b, uint64_t k);
   static inline const uint64_t run = []() {
-    return []() {
-      List<crane::fn<uint64_t(uint64_t)>> fs =
-          List<uint64_t>::of({1, 2, 3})
-              .template map<crane::fn<uint64_t(uint64_t)>>([](uint64_t n) {
-                auto _pa0 = box::box0(List<uint64_t>::cons(
-                    n, List<uint64_t>::cons(n + 1, List<uint64_t>::nil())));
-                return [=](uint64_t _x0) -> uint64_t {
-                  return grab(_pa0, _x0);
-                };
-              });
-      return fs.template fold_right<uint64_t>(
-          [](const crane::fn<uint64_t(uint64_t)> &f, uint64_t x) {
-            return f(x);
-          },
-          UINT64_C(0));
-    }();
+    List<crane::fn<uint64_t(uint64_t)>> fs =
+        List<uint64_t>::of({1, 2, 3})
+            .template map<crane::fn<uint64_t(uint64_t)>>([](uint64_t n) {
+              auto _pa0 = box::box0(List<uint64_t>::cons(
+                  n, List<uint64_t>::cons(n + 1, List<uint64_t>::nil())));
+              return [=](uint64_t _x0) -> uint64_t { return grab(_pa0, _x0); };
+            });
+    return fs.template fold_right<uint64_t>(
+        [](const crane::fn<uint64_t(uint64_t)> &f, uint64_t x) { return f(x); },
+        UINT64_C(0));
   }();
 };

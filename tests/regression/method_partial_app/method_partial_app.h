@@ -207,15 +207,13 @@ struct MethodPartialApp {
 
   /// Direct partial app stored in let, called twice.
   static inline const uint64_t method_partial_bug = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return t.add_to_sum(_x0);
-          };
-      return f(UINT64_C(5)) + f(UINT64_C(10));
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+          return t.add_to_sum(_x0);
+        };
+    return f(UINT64_C(5)) + f(UINT64_C(10));
   }();
 
   /// Partial app stored in a constructor.
@@ -245,26 +243,22 @@ struct MethodPartialApp {
   };
 
   static inline const uint64_t method_partial_box = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      box b = box::box0([=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-        return t.add_to_sum(_x0);
-      });
-      const auto &[f] = b;
-      return f(UINT64_C(5)) + f(UINT64_C(10));
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    box b = box::box0([=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+      return t.add_to_sum(_x0);
+    });
+    const auto &[f] = b;
+    return f(UINT64_C(5)) + f(UINT64_C(10));
   }();
   /// Two partial apps from different trees.
   static inline const uint64_t method_partial_two = []() {
-    return []() {
-      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
-      tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
-      crane::fn<uint64_t(uint64_t)> f1 =
-          [&](uint64_t _x0) -> uint64_t { return t1.add_to_sum(_x0); };
-      crane::fn<uint64_t(uint64_t)> f2 =
-          [&](uint64_t _x0) -> uint64_t { return t2.add_to_sum(_x0); };
-      return f1(UINT64_C(0)) + f2(UINT64_C(0));
-    }();
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    crane::fn<uint64_t(uint64_t)> f1 =
+        [&](uint64_t _x0) -> uint64_t { return t1.add_to_sum(_x0); };
+    crane::fn<uint64_t(uint64_t)> f2 =
+        [&](uint64_t _x0) -> uint64_t { return t2.add_to_sum(_x0); };
+    return f1(UINT64_C(0)) + f2(UINT64_C(0));
   }();
 };

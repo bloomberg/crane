@@ -79,14 +79,12 @@ struct LiftedLambdaNested {
 
   static uint64_t depth(const t &x);
   static inline const uint64_t go = []() {
-    return []() {
-      t x = t::n(t::n(t::l()));
-      crane::fn<uint64_t(uint64_t)> outer = [=, x = std::move(x)](uint64_t) {
-        crane::fn<uint64_t(uint64_t)> inner =
-            [=, x = x](uint64_t) { return depth(x); };
-        return inner(UINT64_C(0)) + depth(x);
-      };
-      return outer(UINT64_C(0)) + outer(UINT64_C(1));
-    }();
+    t x = t::n(t::n(t::l()));
+    crane::fn<uint64_t(uint64_t)> outer = [=, x = std::move(x)](uint64_t) {
+      crane::fn<uint64_t(uint64_t)> inner =
+          [=, x = x](uint64_t) { return depth(x); };
+      return inner(UINT64_C(0)) + depth(x);
+    };
+    return outer(UINT64_C(0)) + outer(UINT64_C(1));
   }();
 };

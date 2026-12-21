@@ -93,14 +93,10 @@ std::pair<uint64_t, uint64_t> distinct_and_size(const List<uint64_t> &xs) {
       xs, std::monostate{}, [=](std::monostate, uint64_t x) {
         std::optional<uint64_t> o =
             STHashTable::lookup<hashable_nat, uint64_t, uint64_t>(tbl, x);
-        [&]() -> void {
-          if (o.has_value()) {
-            return;
-          }
+        if (!o.has_value()) {
           uint64_t n = *fresh;
           *fresh = n + 1;
-          return;
-        }();
+        }
         bump(tbl, x);
         return std::monostate{};
       });

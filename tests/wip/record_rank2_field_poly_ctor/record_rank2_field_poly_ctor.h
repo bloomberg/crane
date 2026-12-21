@@ -219,14 +219,11 @@ struct RecordRank2FieldPolyCtor {
   }
 
   static inline const uint64_t t_1 = []() {
-    return []() {
-      auto r = ntbox<crane::obj, crane::obj>{
-          [](const box<crane::obj> &_x) { return _x.nt6(); }};
-      return use6([=, r = std::move(r)]<typename X>(const box<X> &x)
-                      -> List<X> {
-        return run_nt<box<crane::obj>, List<crane::obj>, X>(r, x);
-      });
-    }();
+    auto r = ntbox<crane::obj, crane::obj>{
+        [](const box<crane::obj> &_x) { return _x.nt6(); }};
+    return use6([=, r = std::move(r)]<typename X>(const box<X> &x) -> List<X> {
+      return run_nt<box<crane::obj>, List<crane::obj>, X>(r, x);
+    });
   }();
 
   template <typename F> static uint64_t use5(F &&h) {
@@ -236,12 +233,10 @@ struct RecordRank2FieldPolyCtor {
   }
 
   static inline const uint64_t t_2 = []() {
-    return []() {
-      auto r = ntbox<crane::obj, crane::obj>{
-          [](const auto &_x) { return _x.nt5(); }};
-      return use5([=, r = std::move(r)]<typename X>(const two<X> &x) -> box<X> {
-        return run_nt<two<crane::obj>, box<crane::obj>, X>(r, x);
-      });
-    }();
+    auto r =
+        ntbox<crane::obj, crane::obj>{[](const auto &_x) { return _x.nt5(); }};
+    return use5([=, r = std::move(r)]<typename X>(const two<X> &x) -> box<X> {
+      return run_nt<two<crane::obj>, box<crane::obj>, X>(r, x);
+    });
   }();
 };

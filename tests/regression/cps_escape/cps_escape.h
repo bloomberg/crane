@@ -242,47 +242,41 @@ struct CpsEscape {
   /// Expected: tree_sum(Node(Node(Leaf,10,Leaf), 20, Node(Leaf,30,Leaf))) = 10
   /// + 20 + 30 = 60 adder 5 = 60 + 5 = 65.
   static inline const uint64_t cps_escape = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> adder =
-          [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return t.make_adder(_x0);
-          };
-      box b = store_in_box(std::move(adder));
-      const auto &[f] = b;
-      return f(UINT64_C(5));
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> adder =
+        [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+          return t.make_adder(_x0);
+        };
+    box b = store_in_box(std::move(adder));
+    const auto &[f] = b;
+    return f(UINT64_C(5));
   }();
   /// Same but inline: no intermediate let for adder. The closure goes directly
   /// from make_adder into store_in_box.
   static inline const uint64_t cps_escape_inline = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      box b = store_in_box([=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-        return t.make_adder(_x0);
-      });
-      const auto &[f] = b;
-      return f(UINT64_C(5));
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    box b = store_in_box([=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+      return t.make_adder(_x0);
+    });
+    const auto &[f] = b;
+    return f(UINT64_C(5));
   }();
   /// CPS with two stored continuations. Build two adders from different trees
   /// and store both.
   static inline const uint64_t cps_escape_two = []() {
-    return []() {
-      tree t1 = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                           tree::node(tree::leaf(), 30, tree::leaf()));
-      tree t2 = tree::node(tree::leaf(), 100, tree::leaf());
-      box b1 = store_in_box([=, t1 = std::move(t1)](uint64_t _x0) -> uint64_t {
-        return t1.make_adder(_x0);
-      });
-      box b2 = store_in_box([=, t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
-        return t2.make_adder(_x0);
-      });
-      const auto &[f1] = b1;
-      const auto &[f2] = b2;
-      return f1(UINT64_C(0)) + f2(UINT64_C(0));
-    }();
+    tree t1 = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                         tree::node(tree::leaf(), 30, tree::leaf()));
+    tree t2 = tree::node(tree::leaf(), 100, tree::leaf());
+    box b1 = store_in_box([=, t1 = std::move(t1)](uint64_t _x0) -> uint64_t {
+      return t1.make_adder(_x0);
+    });
+    box b2 = store_in_box([=, t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
+      return t2.make_adder(_x0);
+    });
+    const auto &[f1] = b1;
+    const auto &[f2] = b2;
+    return f1(UINT64_C(0)) + f2(UINT64_C(0));
   }();
 };

@@ -108,41 +108,39 @@ struct LocalFixFunctionResultNestedTwiceTypedFit {
     return f(f(x));
   }
 
-  static inline const uint64_t t = []() {
-    return [&]() -> uint64_t {
-      // Built on the first call and immortal: every thread reads it without
-      // touching its counts.
-      static const auto twice_1 =
-          crane::immortal(twice<crane::fn<bool(uint64_t)>>(
-              twice<crane::fn<
-                  crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)>>(
-                  [](crane::fn<
-                      crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)> f) {
-                    return f;
-                  },
-                  [&]() {
-                    auto go = [=](List<uint64_t> l, crane::fn<bool(uint64_t)> x,
-                                  uint64_t x0) -> bool {
-                      List<uint64_t> cur_l = std::move(l);
-                      while (auto *c = std::get_if<List<uint64_t>::Cons>(
-                                 &cur_l.v_mut())) {
-                        const auto &[_, r] = *c;
-                        cur_l = List<uint64_t>(*r);
-                      }
-                      return x(x0);
+  static inline const uint64_t t = []() -> uint64_t {
+    // Built on the first call and immortal: every thread reads it without
+    // touching its counts.
+    static const auto twice_1 =
+        crane::immortal(twice<crane::fn<bool(uint64_t)>>(
+            twice<
+                crane::fn<crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)>>(
+                [](crane::fn<
+                    crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)> f) {
+                  return f;
+                },
+                [&]() {
+                  auto go = [=](List<uint64_t> l, crane::fn<bool(uint64_t)> x,
+                                uint64_t x0) -> bool {
+                    List<uint64_t> cur_l = std::move(l);
+                    while (auto *c = std::get_if<List<uint64_t>::Cons>(
+                               &cur_l.v_mut())) {
+                      const auto &[_, r] = *c;
+                      cur_l = List<uint64_t>(*r);
+                    }
+                    return x(x0);
+                  };
+                  return [=](crane::fn<bool(uint64_t)> _pa0) {
+                    return [=](uint64_t _pa1) {
+                      return go(List<uint64_t>::nil(), _pa0, _pa1);
                     };
-                    return [=](crane::fn<bool(uint64_t)> _pa0) {
-                      return [=](uint64_t _pa1) {
-                        return go(List<uint64_t>::nil(), _pa0, _pa1);
-                      };
-                    };
-                  }()),
-              [](uint64_t) { return true; }));
-      if (twice_1(UINT64_C(5))) {
-        return 1;
-      } else {
-        return 2;
-      }
-    }();
+                  };
+                }()),
+            [](uint64_t) { return true; }));
+    if (twice_1(UINT64_C(5))) {
+      return 1;
+    } else {
+      return 2;
+    }
   }();
 };

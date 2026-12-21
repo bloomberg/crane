@@ -116,40 +116,37 @@ struct LocalFixCurriedFunctionList {
     return x;
   }
 
-  static inline const uint64_t t = []() {
-    return [&]() -> uint64_t {
-      // Built on the first call and immortal: every thread reads it without
-      // touching its counts.
-      static const auto twice_1 = crane::immortal(twice<
-          crane::fn<bool(uint64_t)>>(
-          hd_or<crane::fn<crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)>>(
-              [](crane::fn<bool(uint64_t)> y) { return y; },
-              crane_convert<List<crane::fn<
-                  crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)>>>([&]() {
-                auto go = [&](
-                    const List<uint64_t> &l,
-                    List<crane::fn<bool(crane::fn<bool(uint64_t)>,
-                                        uint64_t)>> acc)
-                    -> List<crane::fn<bool(crane::fn<bool(uint64_t)>, uint64_t)>> {
-                  const List<uint64_t> *cur_l = &l;
-                  while (const auto *c =
-                             std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
-                    const auto &[_, r] = *c;
-                    cur_l = r.get();
-                  }
-                  return acc;
-                };
-                return go(
-                    List<uint64_t>::nil(),
-                    List<crane::fn<bool(crane::fn<bool(uint64_t)>,
-                                        uint64_t)>>::nil());
-              }())),
-          [](uint64_t) { return true; }));
-      if (twice_1(UINT64_C(3))) {
-        return 1;
-      } else {
-        return 2;
-      }
-    }();
+  static inline const uint64_t t = []() -> uint64_t {
+    // Built on the first call and immortal: every thread reads it without
+    // touching its counts.
+    static const auto twice_1 = crane::immortal(twice<crane::fn<bool(uint64_t)>>(
+        hd_or<crane::fn<crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)>>(
+            [](crane::fn<bool(uint64_t)> y) { return y; },
+            crane_convert<
+                List<crane::fn<
+                    crane::fn<bool(uint64_t)>(crane::fn<bool(uint64_t)>)>>>([&]() {
+              auto go = [&](const List<uint64_t> &l,
+                            List<crane::fn<
+                                bool(crane::fn<bool(uint64_t)>,
+                                     uint64_t)>> acc)
+                  -> List<crane::fn<bool(crane::fn<bool(uint64_t)>, uint64_t)>> {
+                const List<uint64_t> *cur_l = &l;
+                while (const auto *c =
+                           std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
+                  const auto &[_, r] = *c;
+                  cur_l = r.get();
+                }
+                return acc;
+              };
+              return go(List<uint64_t>::nil(),
+                        List<crane::fn<
+                            bool(crane::fn<bool(uint64_t)>, uint64_t)>>::nil());
+            }())),
+        [](uint64_t) { return true; }));
+    if (twice_1(UINT64_C(3))) {
+      return 1;
+    } else {
+      return 2;
+    }
   }();
 };

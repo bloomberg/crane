@@ -645,20 +645,18 @@ struct PolySumPayloadObj {
   }
 
   static inline const uint64_t t_5 = []() {
-    return []() {
-      String w111 = f2<sz_nat, uint64_t>(
-          0,
-          [](uint64_t) { return sret<pt>(pt{0, true}); },
-          ptree<bool>::pleaf());
-      return w111.length() * UINT64_C(13) + [&]() -> uint64_t {
-        auto _cs = w111.get(0);
-        if (_cs.has_value()) {
-          const Ascii &c = *_cs;
-          return Ascii0::nat_of_ascii(c);
-        } else {
-          return 0;
-        }
-      }();
+    String w111 = f2<sz_nat, uint64_t>(
+        0,
+        [](uint64_t) { return sret<pt>(pt{0, true}); },
+        ptree<bool>::pleaf());
+    return w111.length() * UINT64_C(13) + [&]() -> uint64_t {
+      auto _cs = w111.get(0);
+      if (_cs.has_value()) {
+        const Ascii &c = *_cs;
+        return Ascii0::nat_of_ascii(c);
+      } else {
+        return 0;
+      }
     }();
   }();
 };

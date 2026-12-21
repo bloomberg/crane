@@ -103,30 +103,31 @@ struct NameClashScrutinee {
 
     /// Sequential matches on different types in the same function.
     uint64_t describe(Color c) const {
-      uint64_t color_val = [&]() {
-        switch (c) {
-        case Color::RED: {
-          return UINT64_C(1);
-        }
-        case Color::GREEN: {
-          return UINT64_C(2);
-        }
-        case Color::BLUE: {
-          return UINT64_C(3);
-        }
-        default:
-          std::unreachable();
-        }
-      }();
-      uint64_t shape_val = [&]() {
-        if (std::holds_alternative<Circle>(this->v())) {
-          const auto &[r] = std::get<Circle>(this->v());
-          return r;
-        } else {
-          const auto &[w, h] = std::get<Square>(this->v());
-          return w + h;
-        }
-      }();
+      uint64_t color_val;
+      switch (c) {
+      case Color::RED: {
+        color_val = 1;
+        break;
+      }
+      case Color::GREEN: {
+        color_val = 2;
+        break;
+      }
+      case Color::BLUE: {
+        color_val = 3;
+        break;
+      }
+      default:
+        std::unreachable();
+      }
+      uint64_t shape_val;
+      if (std::holds_alternative<Circle>(this->v())) {
+        const auto &[r] = std::get<Circle>(this->v());
+        shape_val = r;
+      } else {
+        const auto &[w, h] = std::get<Square>(this->v());
+        shape_val = w + h;
+      }
       return color_val + shape_val;
     }
 

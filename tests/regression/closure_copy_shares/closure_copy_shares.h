@@ -97,23 +97,19 @@ struct ClosureCopyShares {
 
   /// Stored in a list, so they are function values rather than functions.
   static inline const List<crane::fn<uint64_t(uint64_t)>> closures = []() {
-    return []() {
-      crane::fn<uint64_t(uint64_t)> a = []() {
-        auto _pa0 = List<uint64_t>::of({1, 2, 3, 4, 5, 6, 7, 8});
-        return [=](uint64_t _x0) -> uint64_t { return adder(_pa0, _x0); };
-      }();
-      return List<crane::fn<uint64_t(uint64_t)>>::cons(
-          a,
-          List<crane::fn<uint64_t(uint64_t)>>::cons(
-              [=](uint64_t _x0) -> uint64_t {
-                return compose(
-                    a,
-                    [=, a = a](uint64_t _x0) -> uint64_t {
-                      return compose([](uint64_t x) { return x + 1; }, a, _x0);
-                    },
-                    _x0);
-              },
-              List<crane::fn<uint64_t(uint64_t)>>::nil()));
-    }();
+    auto _pa0 = List<uint64_t>::of({1, 2, 3, 4, 5, 6, 7, 8});
+    crane::fn<uint64_t(uint64_t)> a =
+        [=](uint64_t _x0) -> uint64_t { return adder(_pa0, _x0); };
+    return List<crane::fn<uint64_t(uint64_t)>>::cons(
+        a, List<crane::fn<uint64_t(uint64_t)>>::cons(
+               [=](uint64_t _x0) -> uint64_t {
+                 return compose(
+                     a,
+                     [=, a = a](uint64_t _x0) -> uint64_t {
+                       return compose([](uint64_t x) { return x + 1; }, a, _x0);
+                     },
+                     _x0);
+               },
+               List<crane::fn<uint64_t(uint64_t)>>::nil()));
   }();
 };

@@ -30,3 +30,7 @@
     body on its own: R2 and R3 at the statement level of the body itself,
     R1, R5 and R4 in every statement list of it but none inside a lambda. *)
 val transform_decl : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
+
+(** [rename_ids f stmts] is [stmts] with every variable, free or declared,
+    at any depth, renamed by [f]. *)
+val rename_ids : (Names.Id.t -> Names.Id.t) -> Cpp_ir.Lowered.Stmt.t list -> Cpp_ir.Lowered.Stmt.t list

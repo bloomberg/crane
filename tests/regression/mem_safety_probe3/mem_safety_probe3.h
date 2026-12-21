@@ -189,13 +189,13 @@ struct MemSafetyProbe3 {
           [=, _self_val = std::move(_self_val)](uint64_t _x0) -> uint64_t {
             return _self_val.sum_values(_x0);
           };
-      uint64_t r = [&]() {
-        if (std::holds_alternative<Leaf>(this->v())) {
-          return UINT64_C(0);
-        }
+      uint64_t r;
+      if (std::holds_alternative<Leaf>(this->v())) {
+        r = 0;
+      } else {
         const auto &[_, v, _] = std::get<Node>(this->v());
-        return v;
-      }();
+        r = v;
+      }
       return f(r);
     }
 
@@ -452,61 +452,57 @@ struct MemSafetyProbe3 {
   /// TEST 1: Local fixpoint capturing a tree value. The fixpoint accesses the
   /// captured tree on each recursive call.
   static inline const uint64_t local_fix_capture = []() {
-    return [&]() {
-      tree t = tree::node(tree::leaf(), 42, tree::leaf());
-      auto helper = [&](uint64_t n) -> uint64_t {
-        // _stack holds the calls still to run and the work left after each.
-        struct _call {
-          uint64_t n;
-        };
-
-        struct _after_helper {};
-
-        using _frame = std::variant<_call, _after_helper>;
-        uint64_t _result{};
-        crane::small_vector<_frame> _stack;
-        _stack.emplace_back(_call{n});
-        while (!_stack.empty()) {
-          _frame &_popped = _stack.back();
-          if (std::holds_alternative<_call>(_popped)) {
-            auto [n] = std::move(std::get<_call>(_popped));
-            _stack.pop_back();
-            if (n == 0) {
-              _result = t.sum_values(0);
-            } else {
-              uint64_t n_ = n - 1;
-              _stack.emplace_back(_after_helper{});
-              _stack.emplace_back(_call{n_});
-            }
-          } else {
-            _stack.pop_back();
-            _result = t.sum_values(1) + std::move(_result);
-          }
-        }
-        return _result;
+    tree t = tree::node(tree::leaf(), 42, tree::leaf());
+    auto helper = [&](uint64_t n) -> uint64_t {
+      // _stack holds the calls still to run and the work left after each.
+      struct _call {
+        uint64_t n;
       };
-      return helper(UINT64_C(3));
-    }();
+
+      struct _after_helper {};
+
+      using _frame = std::variant<_call, _after_helper>;
+      uint64_t _result{};
+      crane::small_vector<_frame> _stack;
+      _stack.emplace_back(_call{n});
+      while (!_stack.empty()) {
+        _frame &_popped = _stack.back();
+        if (std::holds_alternative<_call>(_popped)) {
+          auto [n] = std::move(std::get<_call>(_popped));
+          _stack.pop_back();
+          if (n == 0) {
+            _result = t.sum_values(0);
+          } else {
+            uint64_t n_ = n - 1;
+            _stack.emplace_back(_after_helper{});
+            _stack.emplace_back(_call{n_});
+          }
+        } else {
+          _stack.pop_back();
+          _result = t.sum_values(1) + std::move(_result);
+        }
+      }
+      return _result;
+    };
+    return helper(UINT64_C(3));
   }();
   /// TEST 2: Local fixpoint returning a closure that captures a
   /// match-destructured field from a tree.
   static inline const uint64_t fix_with_closure = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      if (std::holds_alternative<tree::Leaf>(t.v())) {
-        return UINT64_C(0);
-      } else {
-        const auto &[l, v, r] = std::get<tree::Node>(t.v());
-        crane::fn<uint64_t(uint64_t)> fl =
-            [&](uint64_t _x0) -> uint64_t { return l->sum_values(_x0); };
-        uint64_t vl = fl(v);
-        crane::fn<uint64_t(uint64_t)> fr =
-            [&](uint64_t _x0) -> uint64_t { return r->sum_values(_x0); };
-        uint64_t vr = fr(std::move(v));
-        return vl + vr;
-      }
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    if (std::holds_alternative<tree::Leaf>(t.v())) {
+      return UINT64_C(0);
+    } else {
+      const auto &[l, v, r] = std::get<tree::Node>(t.v());
+      crane::fn<uint64_t(uint64_t)> fl =
+          [&](uint64_t _x0) -> uint64_t { return l->sum_values(_x0); };
+      uint64_t vl = fl(v);
+      crane::fn<uint64_t(uint64_t)> fr =
+          [&](uint64_t _x0) -> uint64_t { return r->sum_values(_x0); };
+      uint64_t vr = fr(std::move(v));
+      return vl + vr;
+    }
   }();
   static inline const uint64_t test_paired_closures = []() {
     tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
@@ -534,14 +530,12 @@ struct MemSafetyProbe3 {
            p.second;
   }();
   static inline const uint64_t test_map_with_captured = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 5, tree::leaf()), 10,
-                          tree::node(tree::leaf(), 15, tree::leaf()));
-      tree t2 = tree::node(tree::leaf(), 100, tree::leaf());
-      tree mapped = t.map_tree(
-          [=, t2 = std::move(t2)](uint64_t v) { return v + t2.sum_values(0); });
-      return mapped.tree_sum();
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 5, tree::leaf()), 10,
+                        tree::node(tree::leaf(), 15, tree::leaf()));
+    tree t2 = tree::node(tree::leaf(), 100, tree::leaf());
+    tree mapped = t.map_tree(
+        [=, t2 = std::move(t2)](uint64_t v) { return v + t2.sum_values(0); });
+    return mapped.tree_sum();
   }();
   static inline const uint64_t test_chain_three =
       tree::node(tree::leaf(), 10, tree::leaf())
@@ -604,31 +598,27 @@ struct MemSafetyProbe3 {
   }
 
   static inline const uint64_t test_apply_n = []() {
-    return []() {
-      tree t = tree::node(tree::leaf(), 10, tree::leaf());
-      return apply_n_times(
-          [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return t.sum_values(_x0);
-          },
-          5,
-          0);
-    }();
+    tree t = tree::node(tree::leaf(), 10, tree::leaf());
+    return apply_n_times(
+        [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+          return t.sum_values(_x0);
+        },
+        5,
+        0);
   }();
   /// TEST 12: Closure that partially applies a fixpoint. The fixpoint itself
   /// takes a function argument.
   static inline const uint64_t test_partial_fix = []() {
-    return []() {
-      tree t = tree::node(tree::leaf(), 5, tree::leaf());
-      crane::fn<uint64_t(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return apply_n_times(
-                [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-                  return t.sum_values(_x0);
-                },
-                3,
-                _x0);
-          };
-      return f(UINT64_C(0)) + f(UINT64_C(10));
-    }();
+    tree t = tree::node(tree::leaf(), 5, tree::leaf());
+    crane::fn<uint64_t(uint64_t)> f =
+        [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+          return apply_n_times(
+              [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+                return t.sum_values(_x0);
+              },
+              3,
+              _x0);
+        };
+    return f(UINT64_C(0)) + f(UINT64_C(10));
   }();
 };

@@ -240,21 +240,17 @@ struct LocalFixMethodPointerJoin {
   static_assert(Mon<mon_bool, bool>);
   template <typename A> using st = crane::fn<std::pair<A, uint64_t>(uint64_t)>;
   static inline const uint64_t t_4 = []() {
-    return []() {
-      crane::fn<uint64_t(uint64_t)> w177;
-      List<uint64_t> l118 = List<uint64_t>::nil();
-      w177 = [&]() -> crane::fn<uint64_t(uint64_t)> {
-        if (std::holds_alternative<List<uint64_t>::Nil>(l118.v())) {
-          if (mon_bool::mop(true, true)) {
-            return [](uint64_t) { return UINT64_C(0); };
-          } else {
-            return sz_nat::sz;
-          }
-        } else {
-          return sz_nat::sz;
-        }
-      }();
-      return (w177(UINT64_C(0)) + w177(UINT64_C(3))) % 10007;
-    }();
+    crane::fn<uint64_t(uint64_t)> w177;
+    List<uint64_t> l118 = List<uint64_t>::nil();
+    if (std::holds_alternative<List<uint64_t>::Nil>(l118.v())) {
+      if (mon_bool::mop(true, true)) {
+        w177 = [](uint64_t) { return UINT64_C(0); };
+      } else {
+        w177 = sz_nat::sz;
+      }
+    } else {
+      w177 = sz_nat::sz;
+    }
+    return (w177(UINT64_C(0)) + w177(UINT64_C(3))) % 10007;
   }();
 };

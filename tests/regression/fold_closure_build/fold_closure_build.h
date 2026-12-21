@@ -136,20 +136,18 @@ struct FoldClosureBuild {
   /// chain has dangling references, the second call might read clobbered stack
   /// memory.
   static inline const uint64_t test2 = []() {
-    return []() {
-      mylist<uint64_t> l = mylist<uint64_t>::mycons(
-          5, mylist<uint64_t>::mycons(10, mylist<uint64_t>::mynil()));
-      crane::fn<uint64_t(uint64_t)> f =
-          fold_left<crane::fn<uint64_t(uint64_t)>, uint64_t>(
-              [](crane::fn<uint64_t(uint64_t)> acc, uint64_t h) {
-                return [=, acc = std::move(acc)](uint64_t x) {
-                  return acc(h + x);
-                };
-              },
-              [](uint64_t x) { return x; },
-              l);
-      return f(UINT64_C(0)) + f(UINT64_C(100));
-    }();
+    mylist<uint64_t> l = mylist<uint64_t>::mycons(
+        5, mylist<uint64_t>::mycons(10, mylist<uint64_t>::mynil()));
+    crane::fn<uint64_t(uint64_t)> f =
+        fold_left<crane::fn<uint64_t(uint64_t)>, uint64_t>(
+            [](crane::fn<uint64_t(uint64_t)> acc, uint64_t h) {
+              return [=, acc = std::move(acc)](uint64_t x) {
+                return acc(h + x);
+              };
+            },
+            [](uint64_t x) { return x; },
+            l);
+    return f(UINT64_C(0)) + f(UINT64_C(100));
   }();
   /// Pattern 3: Fold producing a list of closures (not composing them). Each
   /// closure captures the list element from the fold iteration.

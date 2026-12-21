@@ -12,15 +12,13 @@ ITreeReified::sequence_trees(std::shared_ptr<ITree<std::monostate>> t1,
 }
 
 std::shared_ptr<ITree<std::monostate>> ITreeReified::test_direct() {
-  auto f2 = []() -> std::shared_ptr<ITree<std::monostate>> {
-    std::cout << std::string("direct1") << '\n';
-    return ITree<std::monostate>::ret(std::monostate{});
-  }();
+  std::cout << std::string("direct1") << '\n';
+  std::shared_ptr<ITree<std::monostate>> f2 =
+      ITree<std::monostate>::ret(std::monostate{});
   auto f3 = [](std::monostate) {
-    auto f = []() -> std::shared_ptr<ITree<std::monostate>> {
-      std::cout << std::string("direct2") << '\n';
-      return ITree<std::monostate>::ret(std::monostate{});
-    }();
+    std::cout << std::string("direct2") << '\n';
+    std::shared_ptr<ITree<std::monostate>> f =
+        ITree<std::monostate>::ret(std::monostate{});
     auto f1 = [](std::monostate) {
       return ITree<std::monostate>::ret(std::monostate{});
     };
@@ -30,10 +28,9 @@ std::shared_ptr<ITree<std::monostate>> ITreeReified::test_direct() {
 }
 
 std::shared_ptr<ITree<std::monostate>> ITreeReified::greet() {
-  auto f = []() -> std::shared_ptr<ITree<std::monostate>> {
-    std::cout << std::string("Hello!") << '\n';
-    return ITree<std::monostate>::ret(std::monostate{});
-  }();
+  std::cout << std::string("Hello!") << '\n';
+  std::shared_ptr<ITree<std::monostate>> f =
+      ITree<std::monostate>::ret(std::monostate{});
   auto f1 = [](std::monostate) {
     return ITree<std::monostate>::ret(std::monostate{});
   };
@@ -45,10 +42,9 @@ std::shared_ptr<ITree<std::monostate>> ITreeReified::test_logging() {
 }
 
 std::shared_ptr<ITree<std::monostate>> ITreeReified::main() {
-  auto f4 = []() -> std::shared_ptr<ITree<std::monostate>> {
-    std::cout << std::string("=== Starting ===") << '\n';
-    return ITree<std::monostate>::ret(std::monostate{});
-  }();
+  std::cout << std::string("=== Starting ===") << '\n';
+  std::shared_ptr<ITree<std::monostate>> f4 =
+      ITree<std::monostate>::ret(std::monostate{});
   auto f5 = [](std::monostate) {
     auto run_tree1 = run_tree([]() -> std::shared_ptr<ITree<std::monostate>> {
       std::cout << std::string("Hello from reified mode!") << '\n';
@@ -66,10 +62,9 @@ std::shared_ptr<ITree<std::monostate>> ITreeReified::main() {
                 return ITree<std::monostate>::ret(std::monostate{});
               }());
       auto f2 = [](std::monostate) {
-        auto f = []() -> std::shared_ptr<ITree<std::monostate>> {
-          std::cout << std::string("=== Done ===") << '\n';
-          return ITree<std::monostate>::ret(std::monostate{});
-        }();
+        std::cout << std::string("=== Done ===") << '\n';
+        std::shared_ptr<ITree<std::monostate>> f =
+            ITree<std::monostate>::ret(std::monostate{});
         auto f1 = [](std::monostate) {
           return ITree<std::monostate>::ret(std::monostate{});
         };

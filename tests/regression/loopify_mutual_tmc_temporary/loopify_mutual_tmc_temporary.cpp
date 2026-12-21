@@ -91,13 +91,12 @@ LoopifyMutualTmcTemporary::eb(const LoopifyMutualTmcTemporary::num &n,
                        std::move(_cell)))
                : _root.emplace(std::move(_cell));
     _write = &std::get<LoopifyMutualTmcTemporary::num::Su>(_node.v_mut()).n;
-    cur_x = [&]() {
-      if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(m0->v())) {
-        return num::z();
-      }
+    if (std::holds_alternative<LoopifyMutualTmcTemporary::num::Z>(m0->v())) {
+      cur_x = num::z();
+    } else {
       const auto &[k] = std::get<LoopifyMutualTmcTemporary::num::Su>(m0->v());
-      return *k;
-    }();
+      cur_x = *k;
+    }
     cur_n = m0.get();
   }
   return std::move(*_root);

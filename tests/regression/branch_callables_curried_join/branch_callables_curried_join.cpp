@@ -42,41 +42,38 @@ uint64_t BranchCallablesCurriedJoin::t2(const List<uint64_t> &l) {
 }
 
 uint64_t BranchCallablesCurriedJoin::v3(std::optional<uint64_t> x) {
-  std::pair<uint64_t, crane::fn<uint64_t(uint64_t)>> p = [&]() {
-    auto &&_sv = [&]() -> BranchCallablesCurriedJoin::tree {
-      if (x.has_value()) {
-        const uint64_t &o = *x;
-        return tree::leaf().tins(o);
-      }
-      return tree::leaf();
-    }();
-    if (std::holds_alternative<BranchCallablesCurriedJoin::tree::Leaf>(_sv.v())) {
-      return std::make_pair(UINT64_C(0), crane::fn<uint64_t(uint64_t)>([](
-                                             uint64_t) {
-                                           return UINT64_C(0);
-                                         }));
-    } else {
-      const auto &[_, v, _] =
-          std::get<BranchCallablesCurriedJoin::tree::Node>(_sv.v());
-      return std::make_pair(v, crane::fn<uint64_t(uint64_t)>([&]() {
-        auto go = [=](List<uint64_t> l, crane::fn<uint64_t(uint64_t)> acc,
-                      uint64_t x0) -> uint64_t {
-          List<uint64_t> cur_l = std::move(l);
-          while (auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l.v_mut())) {
-            const auto &[_, r] = *c;
-            cur_l = List<uint64_t>(*r);
-          }
-          return acc(x0);
-        };
-        return [=](uint64_t _pa0) {
-          return go(
-              List<uint64_t>::nil(),
-              [](uint64_t) { return UINT64_C(0); },
-              _pa0);
-        };
-      }()));
+  std::pair<uint64_t, crane::fn<uint64_t(uint64_t)>> p;
+  auto &&_sv = [&]() -> BranchCallablesCurriedJoin::tree {
+    if (x.has_value()) {
+      const uint64_t &o = *x;
+      return tree::leaf().tins(o);
     }
+    return tree::leaf();
   }();
+  if (std::holds_alternative<BranchCallablesCurriedJoin::tree::Leaf>(_sv.v())) {
+    p = std::make_pair(UINT64_C(0), crane::fn<uint64_t(uint64_t)>(
+                                        [](uint64_t) { return UINT64_C(0); }));
+  } else {
+    const auto &[_, v, _] =
+        std::get<BranchCallablesCurriedJoin::tree::Node>(_sv.v());
+    p = std::make_pair(v, crane::fn<uint64_t(uint64_t)>([&]() {
+      auto go = [=](List<uint64_t> l, crane::fn<uint64_t(uint64_t)> acc,
+                    uint64_t x0) -> uint64_t {
+        List<uint64_t> cur_l = std::move(l);
+        while (auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l.v_mut())) {
+          const auto &[_, r] = *c;
+          cur_l = List<uint64_t>(*r);
+        }
+        return acc(x0);
+      };
+      return [=](uint64_t _pa0) {
+        return go(
+            List<uint64_t>::nil(),
+            [](uint64_t) { return UINT64_C(0); },
+            _pa0);
+      };
+    }()));
+  }
   return p.first + p.second(UINT64_C(1));
 }
 

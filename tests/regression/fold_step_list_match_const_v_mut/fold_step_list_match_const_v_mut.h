@@ -142,35 +142,34 @@ struct FoldStepListMatchConstVMut {
   };
 
   static inline const uint64_t t_2 = []() {
-    return []() {
-      crane::fn<List<int64_t>(List<bool>)> w62 =
-          [](List<bool>) { return List<int64_t>::nil(); };
-      return ([&]() {
-        List<int64_t> w63 = w62(List<bool>::nil());
-        return w63.template fold_left<uint64_t>(
-            [](uint64_t w65, int64_t e) {
-              int64_t abs2 =
-                  e < 0 ? static_cast<int64_t>(-static_cast<uint64_t>(e)) : e;
-              return (w65 * 3 +
-                      (static_cast<uint64_t>(abs2 < 0 ? 0 : abs2) * 2 +
-                       (e < 0 ? UINT64_C(1) : UINT64_C(0)))) %
-                     UINT64_C(10007);
-            },
-            UINT64_C(1));
-      }() + [&]() {
-        List<int64_t> w63 = w62(List<bool>::nil());
-        return w63.template fold_left<uint64_t>(
-            [](uint64_t w65, int64_t e) {
-              int64_t abs1 =
-                  e < 0 ? static_cast<int64_t>(-static_cast<uint64_t>(e)) : e;
-              return (w65 * 3 +
-                      (static_cast<uint64_t>(abs1 < 0 ? 0 : abs1) * 2 +
-                       (e < 0 ? UINT64_C(1) : UINT64_C(0)))) %
-                     UINT64_C(10007);
-            },
-            UINT64_C(1));
-      }()) %
-             UINT64_C(10007);
-    }();
+    crane::fn<List<int64_t>(List<bool>)> w62 =
+        [](List<bool>) { return List<int64_t>::nil(); };
+    List<int64_t> w63 = w62(List<bool>::nil());
+    return (w63.template fold_left<uint64_t>(
+                [](uint64_t w65, int64_t e) {
+                  int64_t abs2 =
+                      e < 0 ? static_cast<int64_t>(-static_cast<uint64_t>(e))
+                            : e;
+                  return (w65 * 3 +
+                          (static_cast<uint64_t>(abs2 < 0 ? 0 : abs2) * 2 +
+                           (e < 0 ? UINT64_C(1) : UINT64_C(0)))) %
+                         UINT64_C(10007);
+                },
+                UINT64_C(1)) + [&]() {
+                  List<int64_t> w63 = w62(List<bool>::nil());
+                  return w63.template fold_left<uint64_t>(
+                      [](uint64_t w65, int64_t e) {
+                        int64_t abs1 = e < 0 ? static_cast<int64_t>(
+                                                   -static_cast<uint64_t>(e))
+                                             : e;
+                        return (
+                            w65 * 3 +
+                            (static_cast<uint64_t>(abs1 < 0 ? 0 : abs1) * 2 +
+                             (e < 0 ? UINT64_C(1) : UINT64_C(0)))) %
+                               UINT64_C(10007);
+                      },
+                      UINT64_C(1));
+                }()) %
+           UINT64_C(10007);
   }();
 };

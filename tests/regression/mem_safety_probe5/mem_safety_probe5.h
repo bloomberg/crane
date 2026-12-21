@@ -151,13 +151,13 @@ struct MemSafetyProbe5 {
           [=, _self_val = std::move(_self_val)](uint64_t _x0) -> uint64_t {
             return _self_val.get_left_val(_x0);
           };
-      uint64_t v = [&]() {
-        if (std::holds_alternative<Leaf>(this->v())) {
-          return UINT64_C(0);
-        }
+      uint64_t v;
+      if (std::holds_alternative<Leaf>(this->v())) {
+        v = 0;
+      } else {
         const auto &[_, v0, _] = std::get<Node>(this->v());
-        return v0;
-      }();
+        v = v0;
+      }
       return f(v);
     }
 

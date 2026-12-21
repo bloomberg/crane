@@ -430,12 +430,10 @@ struct MemSafetyProbe18 {
   }
 
   static inline const uint64_t test_apply_twice = []() {
-    return []() {
-      tree t = tree::node(tree::leaf(), 7, tree::leaf());
-      crane::fn<uint64_t(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t n) { return t.tree_sum() + n; };
-      return apply_twice(std::move(f), 0);
-    }();
+    tree t = tree::node(tree::leaf(), 7, tree::leaf());
+    crane::fn<uint64_t(uint64_t)> f =
+        [=, t = std::move(t)](uint64_t n) { return t.tree_sum() + n; };
+    return apply_twice(std::move(f), 0);
   }();
   static inline const uint64_t test_tree_from_tree = []() {
     tree t = tree::node(tree::leaf(), 5, tree::leaf());

@@ -97,15 +97,13 @@ std::string MappingStatements::round_trip(const std::string &dir,
   std::filesystem::remove(path, ec1);
   std::error_code ec2;
   bool gone = std::filesystem::exists(path, ec2);
-  return [&]() -> std::string {
-    if (ec) {
-      if (gone) {
-        return "still there";
-      }
-      return contents;
+  if (ec) {
+    if (gone) {
+      return "still there";
     }
-    return "missing";
-  }();
+    return contents;
+  }
+  return "missing";
 }
 
 void MappingStatements::echo(const std::string &path) {
@@ -162,15 +160,13 @@ List<std::string> MappingStatements::listed(const std::string &d) {
   std::error_code ec1;
   std::filesystem::remove_all((d + "/sub").substr(0, 16777211), ec1);
   bool gone = !ec1;
-  return [&]() -> List<std::string> {
-    if (ok) {
-      if (gone) {
-        return entries;
-      }
-      return List<std::string>::nil();
+  if (ok) {
+    if (gone) {
+      return entries;
     }
     return List<std::string>::nil();
-  }();
+  }
+  return List<std::string>::nil();
 }
 
 std::string MappingStatements::resolve(const std::string &p) {

@@ -98,48 +98,42 @@ public:
 
 struct LocalFixFnResultJoin {
   static inline const uint64_t result = []() {
-    return []() {
-      crane::fn<uint64_t(uint64_t)> f;
-      List<uint64_t> l = List<uint64_t>::of({1, 2, 3});
-      crane::fn<uint64_t(uint64_t)> acc = [](uint64_t) { return UINT64_C(3); };
-      f = [&]() -> crane::fn<uint64_t(uint64_t)> {
-        if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
-          return std::move(acc);
+    crane::fn<uint64_t(uint64_t)> f;
+    List<uint64_t> l = List<uint64_t>::of({1, 2, 3});
+    crane::fn<uint64_t(uint64_t)> acc = [](uint64_t) { return UINT64_C(3); };
+    if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
+      f = std::move(acc);
+    } else {
+      const auto &[_, rest] = std::get<List<uint64_t>::Cons>(l.v());
+      List<std::pair<bool, uint64_t>> k;
+      if (std::holds_alternative<List<uint64_t>::Nil>(rest->v())) {
+        k = List<std::pair<bool, uint64_t>>::nil();
+      } else {
+        const auto &[_, l0] = std::get<List<uint64_t>::Cons>(rest->v());
+        if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
+          k = List<std::pair<bool, uint64_t>>::cons(
+              std::make_pair(false, UINT64_C(12)),
+              List<std::pair<bool, uint64_t>>::nil());
         } else {
-          const auto &[_, rest] = std::get<List<uint64_t>::Cons>(l.v());
-          List<std::pair<bool, uint64_t>> k = [&]() {
-            if (std::holds_alternative<List<uint64_t>::Nil>(rest->v())) {
-              return List<std::pair<bool, uint64_t>>::nil();
-            } else {
-              const auto &[_, l0] = std::get<List<uint64_t>::Cons>(rest->v());
-              if (std::holds_alternative<List<uint64_t>::Nil>(l0->v())) {
-                return List<std::pair<bool, uint64_t>>::cons(
-                    std::make_pair(false, UINT64_C(12)),
-                    List<std::pair<bool, uint64_t>>::nil());
-              } else {
-                return List<std::pair<bool, uint64_t>>::cons(
-                    std::make_pair(false, UINT64_C(1)),
-                    List<std::pair<bool, uint64_t>>::cons(
-                        std::make_pair(true, UINT64_C(14)),
-                        List<std::pair<bool, uint64_t>>::nil()));
-              }
-            }
-          }();
-          if (std::holds_alternative<List<std::pair<bool, uint64_t>>::Nil>(
-                  k.v())) {
-            return [](uint64_t) { return UINT64_C(0); };
-          } else {
-            List<uint64_t> m = List<uint64_t>::cons(
-                3, List<uint64_t>::cons(12, List<uint64_t>::nil()));
-            if (std::holds_alternative<List<uint64_t>::Nil>(m.v())) {
-              return [](uint64_t) { return UINT64_C(10); };
-            } else {
-              return std::move(acc);
-            }
-          }
+          k = List<std::pair<bool, uint64_t>>::cons(
+              std::make_pair(false, UINT64_C(1)),
+              List<std::pair<bool, uint64_t>>::cons(
+                  std::make_pair(true, UINT64_C(14)),
+                  List<std::pair<bool, uint64_t>>::nil()));
         }
-      }();
-      return f(UINT64_C(1)) + f(UINT64_C(2));
-    }();
+      }
+      if (std::holds_alternative<List<std::pair<bool, uint64_t>>::Nil>(k.v())) {
+        f = [](uint64_t) { return UINT64_C(0); };
+      } else {
+        List<uint64_t> m = List<uint64_t>::cons(
+            3, List<uint64_t>::cons(12, List<uint64_t>::nil()));
+        if (std::holds_alternative<List<uint64_t>::Nil>(m.v())) {
+          f = [](uint64_t) { return UINT64_C(10); };
+        } else {
+          f = std::move(acc);
+        }
+      }
+    }
+    return f(UINT64_C(1)) + f(UINT64_C(2));
   }();
 };

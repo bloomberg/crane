@@ -119,7 +119,7 @@ template <typename K, typename V> struct SkipList {
     std::optional<std::shared_ptr<SkipNode<K, V>>> firstOpt =
         ptr_to_opt(stm::readTVar<std::shared_ptr<SkipNode<K, V>>>(
             this->sl_head->forward[0]));
-    return [&]() -> bool { return !firstOpt.has_value(); }();
+    return !firstOpt.has_value();
   }
 
   uint64_t length() const {

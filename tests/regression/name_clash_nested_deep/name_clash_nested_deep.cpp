@@ -26,24 +26,20 @@ uint64_t NameClashNestedDeep::deep4(
 uint64_t
 NameClashNestedDeep::let_match_chain(const NameClashNestedDeep::mylist &xs,
                                      const NameClashNestedDeep::mylist &ys) {
-  uint64_t hd_x = [&]() {
-    if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(xs.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[h, _] =
-          std::get<NameClashNestedDeep::mylist::MyCons>(xs.v());
-      return h;
-    }
-  }();
-  uint64_t hd_y = [&]() {
-    if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(ys.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[h, _] =
-          std::get<NameClashNestedDeep::mylist::MyCons>(ys.v());
-      return h;
-    }
-  }();
+  uint64_t hd_x;
+  if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(xs.v())) {
+    hd_x = 0;
+  } else {
+    const auto &[h, _] = std::get<NameClashNestedDeep::mylist::MyCons>(xs.v());
+    hd_x = h;
+  }
+  uint64_t hd_y;
+  if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(ys.v())) {
+    hd_y = 0;
+  } else {
+    const auto &[h, _] = std::get<NameClashNestedDeep::mylist::MyCons>(ys.v());
+    hd_y = h;
+  }
   NameClashNestedDeep::mylist combined =
       mylist::mycons(hd_x + hd_y, mylist::mynil());
   if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(combined.v())) {
@@ -56,31 +52,28 @@ NameClashNestedDeep::let_match_chain(const NameClashNestedDeep::mylist &xs,
 
 uint64_t
 NameClashNestedDeep::multi_match_same(const NameClashNestedDeep::mylist &xs) {
-  uint64_t first = [&]() {
-    if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(xs.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[h, _] =
-          std::get<NameClashNestedDeep::mylist::MyCons>(xs.v());
-      return h;
-    }
-  }();
-  NameClashNestedDeep::mylist tail = [&]() {
-    if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(xs.v())) {
-      return mylist::mynil();
-    }
+  uint64_t first;
+  if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(xs.v())) {
+    first = 0;
+  } else {
+    const auto &[h, _] = std::get<NameClashNestedDeep::mylist::MyCons>(xs.v());
+    first = h;
+  }
+  NameClashNestedDeep::mylist tail;
+  if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(xs.v())) {
+    tail = mylist::mynil();
+  } else {
     const auto &[_, t] = std::get<NameClashNestedDeep::mylist::MyCons>(xs.v());
-    return *t;
-  }();
-  uint64_t second = [&]() {
-    if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(tail.v())) {
-      return UINT64_C(0);
-    } else {
-      const auto &[h, _] =
-          std::get<NameClashNestedDeep::mylist::MyCons>(tail.v());
-      return std::move(h);
-    }
-  }();
+    tail = *t;
+  }
+  uint64_t second;
+  if (std::holds_alternative<NameClashNestedDeep::mylist::MyNil>(tail.v())) {
+    second = 0;
+  } else {
+    const auto &[h, _] =
+        std::get<NameClashNestedDeep::mylist::MyCons>(tail.v());
+    second = std::move(h);
+  }
   return first + second;
 }
 

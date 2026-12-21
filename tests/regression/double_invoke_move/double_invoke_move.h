@@ -122,16 +122,13 @@ struct DoubleInvokeMove {
   /// Node(t, 1, Leaf) `if t is still valid` left_value w2: same as w1 → 20
   /// Total: 40.
   static inline const uint64_t bug_double_invoke = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<tree(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> tree {
-            return wrap_with(t, _x0);
-          };
-      tree w1 = f(UINT64_C(0));
-      tree w2 = f(UINT64_C(1));
-      return left_value(w1) + left_value(w2);
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<tree(uint64_t)> f = [=, t = std::move(t)](uint64_t _x0) -> tree {
+      return wrap_with(t, _x0);
+    };
+    tree w1 = f(UINT64_C(0));
+    tree w2 = f(UINT64_C(1));
+    return left_value(w1) + left_value(w2);
   }();
 };

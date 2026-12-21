@@ -1,14 +1,14 @@
 #include "st_bind_conditional_in_unit_action.h"
 
 void STBindConditionalInUnitAction::v(bool *p, uint64_t i) {
-  uint64_t z = [&]() -> uint64_t {
-    if (i < 3) {
-      *p = false;
-      return i + 1;
-    }
+  uint64_t z;
+  if (i < 3) {
+    *p = false;
+    z = i + 1;
+  } else {
     bool b = *p;
-    return b ? UINT64_C(4) : UINT64_C(5);
-  }();
+    z = b ? UINT64_C(4) : UINT64_C(5);
+  }
   *p = Nat::even(z);
 }
 

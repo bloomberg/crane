@@ -94,20 +94,20 @@ struct DeepPattern {
         return n;
       } else {
         const auto &[l, r] = std::get<Node>(this->v());
-        uint64_t a = [&]() {
-          if (std::holds_alternative<Node>(l->v())) {
-            return UINT64_C(0);
-          }
+        uint64_t a;
+        if (std::holds_alternative<Node>(l->v())) {
+          a = 0;
+        } else {
           const auto &[x] = std::get<Leaf>(l->v());
-          return x;
-        }();
-        uint64_t b = [&]() {
-          if (std::holds_alternative<Node>(r->v())) {
-            return UINT64_C(0);
-          }
+          a = x;
+        }
+        uint64_t b;
+        if (std::holds_alternative<Node>(r->v())) {
+          b = 0;
+        } else {
           const auto &[y] = std::get<Leaf>(r->v());
-          return y;
-        }();
+          b = y;
+        }
         uint64_t c = a + b;
         uint64_t d = c * 2;
         return d + 1;
@@ -192,20 +192,20 @@ struct DeepPattern {
         return n;
       } else {
         const auto &[l, r] = std::get<Node>(this->v());
-        uint64_t x = [&]() {
-          if (std::holds_alternative<Node>(l->v())) {
-            return UINT64_C(0);
-          }
+        uint64_t x;
+        if (std::holds_alternative<Node>(l->v())) {
+          x = 0;
+        } else {
           const auto &[a] = std::get<Leaf>(l->v());
-          return a;
-        }();
-        uint64_t y = [&]() {
-          if (std::holds_alternative<Node>(r->v())) {
-            return UINT64_C(0);
-          }
+          x = a;
+        }
+        uint64_t y;
+        if (std::holds_alternative<Node>(r->v())) {
+          y = 0;
+        } else {
           const auto &[b] = std::get<Leaf>(r->v());
-          return b;
-        }();
+          y = b;
+        }
         return x + y;
       }
     }

@@ -94,57 +94,49 @@ struct SumMatchConstVMut {
   };
 
   static inline const uint64_t t_1 = []() {
-    return []() {
-      std::pair<Sum<bool, bool>, uint64_t> w7 =
-          std::make_pair(Sum<bool, bool>::inl(true), UINT64_C(0));
-      return ([&]() {
-        const Sum<bool, bool> &w8 = w7.first;
-        if (std::holds_alternative<Sum<bool, bool>::Inl>(w8.v())) {
-          const auto &[u] = std::get<Sum<bool, bool>::Inl>(w8.v());
-          return (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2) %
-                 UINT64_C(10007);
-        } else {
-          const auto &[v] = std::get<Sum<bool, bool>::Inr>(w8.v());
-          return ((v ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2) + UINT64_C(1)) %
-                 UINT64_C(10007);
-        }
-      }() * UINT64_C(5) + w7.second) %
-             UINT64_C(10007);
-    }();
+    std::pair<Sum<bool, bool>, uint64_t> w7 =
+        std::make_pair(Sum<bool, bool>::inl(true), UINT64_C(0));
+    return ([&]() {
+      const Sum<bool, bool> &w8 = w7.first;
+      if (std::holds_alternative<Sum<bool, bool>::Inl>(w8.v())) {
+        const auto &[u] = std::get<Sum<bool, bool>::Inl>(w8.v());
+        return (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2) % UINT64_C(10007);
+      } else {
+        const auto &[v] = std::get<Sum<bool, bool>::Inr>(w8.v());
+        return ((v ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2) + UINT64_C(1)) %
+               UINT64_C(10007);
+      }
+    }() * UINT64_C(5) + w7.second) %
+           UINT64_C(10007);
   }();
   static inline const uint64_t t_2 = []() {
-    return []() {
-      std::pair<Sum<bool, uint64_t>, uint64_t> w7 =
-          std::make_pair(Sum<bool, uint64_t>::inr(6), UINT64_C(3));
-      return ([&]() {
-        const Sum<bool, uint64_t> &w8 = w7.first;
-        if (std::holds_alternative<Sum<bool, uint64_t>::Inl>(w8.v())) {
-          const auto &[u] = std::get<Sum<bool, uint64_t>::Inl>(w8.v());
-          return (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2) %
-                 UINT64_C(10007);
-        } else {
-          const auto &[v] = std::get<Sum<bool, uint64_t>::Inr>(w8.v());
-          return (v * 2 + 1) % 10007;
-        }
-      }() * UINT64_C(5) + w7.second) %
-             UINT64_C(10007);
-    }();
+    std::pair<Sum<bool, uint64_t>, uint64_t> w7 =
+        std::make_pair(Sum<bool, uint64_t>::inr(6), UINT64_C(3));
+    return ([&]() {
+      const Sum<bool, uint64_t> &w8 = w7.first;
+      if (std::holds_alternative<Sum<bool, uint64_t>::Inl>(w8.v())) {
+        const auto &[u] = std::get<Sum<bool, uint64_t>::Inl>(w8.v());
+        return (u ? UINT64_C(1) : UINT64_C(2)) * UINT64_C(2) % UINT64_C(10007);
+      } else {
+        const auto &[v] = std::get<Sum<bool, uint64_t>::Inr>(w8.v());
+        return (v * 2 + 1) % 10007;
+      }
+    }() * UINT64_C(5) + w7.second) %
+           UINT64_C(10007);
   }();
   static inline const uint64_t t_3 = []() {
-    return []() {
-      std::pair<Sum<uint64_t, uint64_t>, uint64_t> w7 =
-          std::make_pair(Sum<uint64_t, uint64_t>::inl(4), UINT64_C(1));
-      return ([&]() {
-        const Sum<uint64_t, uint64_t> &w8 = w7.first;
-        if (std::holds_alternative<Sum<uint64_t, uint64_t>::Inl>(w8.v())) {
-          const auto &[u] = std::get<Sum<uint64_t, uint64_t>::Inl>(w8.v());
-          return u * 2 % 10007;
-        } else {
-          const auto &[v] = std::get<Sum<uint64_t, uint64_t>::Inr>(w8.v());
-          return (v * 2 + 1) % 10007;
-        }
-      }() * UINT64_C(5) + w7.second) %
-             UINT64_C(10007);
-    }();
+    std::pair<Sum<uint64_t, uint64_t>, uint64_t> w7 =
+        std::make_pair(Sum<uint64_t, uint64_t>::inl(4), UINT64_C(1));
+    return ([&]() {
+      const Sum<uint64_t, uint64_t> &w8 = w7.first;
+      if (std::holds_alternative<Sum<uint64_t, uint64_t>::Inl>(w8.v())) {
+        const auto &[u] = std::get<Sum<uint64_t, uint64_t>::Inl>(w8.v());
+        return u * 2 % 10007;
+      } else {
+        const auto &[v] = std::get<Sum<uint64_t, uint64_t>::Inr>(w8.v());
+        return (v * 2 + 1) % 10007;
+      }
+    }() * UINT64_C(5) + w7.second) %
+           UINT64_C(10007);
   }();
 };

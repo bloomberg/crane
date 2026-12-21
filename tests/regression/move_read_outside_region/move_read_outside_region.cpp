@@ -24,13 +24,13 @@ uint64_t MoveReadOutsideRegion::if_in_let(List<uint64_t> l, bool b) {
 
 uint64_t MoveReadOutsideRegion::match_in_let(List<uint64_t> l) {
   List<uint64_t> s = l.app(l);
-  uint64_t x = [&]() {
-    if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
-      return UINT64_C(0);
-    }
+  uint64_t x;
+  if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
+    x = 0;
+  } else {
     List<uint64_t> z = grow(s);
-    return z.length() + z.length();
-  }();
+    x = z.length() + z.length();
+  }
   return x + s.length();
 }
 

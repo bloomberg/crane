@@ -105,29 +105,27 @@ public:
 /// an IIFE with no declared return type.
 struct LocalFixFunctionResultInlined {
   static inline const uint64_t t = []() {
-    return [&]() {
-      crane::fn<bool(List<uint64_t>)> w;
-      auto go = [=](List<uint64_t> l, crane::fn<bool(List<uint64_t>)>,
-                    List<uint64_t>) -> bool {
-        List<uint64_t> cur_l = std::move(l);
-        while (auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l.v_mut())) {
-          const auto &[_, r] = *c;
-          cur_l = List<uint64_t>(*r);
-        }
-        return true;
-      };
-      w = [=](List<uint64_t> _pa0) {
-        return go(
-            List<uint64_t>::nil(),
-            [](const List<uint64_t> &) { return false; },
-            _pa0);
-      };
-      if (w(List<uint64_t>::nil())) {
-        return UINT64_C(1);
-      } else {
-        return UINT64_C(2);
+    crane::fn<bool(List<uint64_t>)> w;
+    auto go = [=](List<uint64_t> l, crane::fn<bool(List<uint64_t>)>,
+                  List<uint64_t>) -> bool {
+      List<uint64_t> cur_l = std::move(l);
+      while (auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l.v_mut())) {
+        const auto &[_, r] = *c;
+        cur_l = List<uint64_t>(*r);
       }
-    }();
+      return true;
+    };
+    w = [=](List<uint64_t> _pa0) {
+      return go(
+          List<uint64_t>::nil(),
+          [](const List<uint64_t> &) { return false; },
+          _pa0);
+    };
+    if (w(List<uint64_t>::nil())) {
+      return UINT64_C(1);
+    } else {
+      return UINT64_C(2);
+    }
   }();
   static inline const bool u =
       std::make_pair(

@@ -239,13 +239,12 @@ struct LocalFixCaptureInFoldLambda {
                   while (const auto *c =
                              std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
                     const auto &[x, r] = *c;
-                    a = [&]() {
-                      if (std::holds_alternative<Leaf>(_self_val.v())) {
-                        return x + a;
-                      }
+                    if (std::holds_alternative<Leaf>(_self_val.v())) {
+                      a = x + a;
+                    } else {
                       const auto &[_, v, _] = std::get<Node>(_self_val.v());
-                      return v + a;
-                    }();
+                      a = v + a;
+                    }
                     cur_l = r.get();
                   }
                   return a;

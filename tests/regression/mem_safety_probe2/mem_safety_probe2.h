@@ -447,14 +447,12 @@ struct MemSafetyProbe2 {
     return t1.compose_adders(std::move(t2), 5);
   }();
   static inline const uint64_t test_partial_ctor = []() {
-    return []() {
-      tree t = tree::node(tree::leaf(), 42, tree::leaf());
-      crane::fn<tree(uint64_t, tree)> f = [&](uint64_t _x0, tree _x1) -> tree {
-        return t.make_node(_x0, std::move(_x1));
-      };
-      tree t2 = f(UINT64_C(99), tree::leaf());
-      return t2.sum_values(0);
-    }();
+    tree t = tree::node(tree::leaf(), 42, tree::leaf());
+    crane::fn<tree(uint64_t, tree)> f = [&](uint64_t _x0, tree _x1) -> tree {
+      return t.make_node(_x0, std::move(_x1));
+    };
+    tree t2 = f(UINT64_C(99), tree::leaf());
+    return t2.sum_values(0);
   }();
   static inline const uint64_t test_double_wrap = []() {
     tree t = tree::node(tree::leaf(), 42, tree::leaf());
@@ -471,21 +469,19 @@ struct MemSafetyProbe2 {
   map_apply(const mylist<crane::fn<uint64_t(uint64_t)>> &fs, uint64_t x);
   static uint64_t mysum(const mylist<uint64_t> &l);
   static inline const uint64_t test_closure_escape_list = []() {
-    return []() {
-      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
-      tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
-      mylist<crane::fn<uint64_t(uint64_t)>> fs =
-          mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-              [=, t1 = std::move(t1)](uint64_t _x0) -> uint64_t {
-                return t1.sum_values(_x0);
-              },
-              mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-                  [=, t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
-                    return t2.sum_values(_x0);
-                  },
-                  mylist<crane::fn<uint64_t(uint64_t)>>::mynil()));
-      return mysum(map_apply(fs, 5));
-    }();
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    mylist<crane::fn<uint64_t(uint64_t)>> fs =
+        mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
+            [=, t1 = std::move(t1)](uint64_t _x0) -> uint64_t {
+              return t1.sum_values(_x0);
+            },
+            mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
+                [=, t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
+                  return t2.sum_values(_x0);
+                },
+                mylist<crane::fn<uint64_t(uint64_t)>>::mynil()));
+    return mysum(map_apply(fs, 5));
   }();
   static inline const uint64_t test_extract_apply =
       tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
@@ -505,15 +501,13 @@ struct MemSafetyProbe2 {
   /// TEST 10: Two partial applications of the SAME function with DIFFERENT
   /// captured values. Both must independently own data.
   static inline const uint64_t test_two_partial = []() {
-    return []() {
-      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
-      tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
-      crane::fn<uint64_t(uint64_t)> f =
-          [&](uint64_t _x0) -> uint64_t { return t1.sum_values(_x0); };
-      crane::fn<uint64_t(uint64_t)> g =
-          [&](uint64_t _x0) -> uint64_t { return t2.sum_values(_x0); };
-      return f(g(UINT64_C(0)));
-    }();
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    crane::fn<uint64_t(uint64_t)> f =
+        [&](uint64_t _x0) -> uint64_t { return t1.sum_values(_x0); };
+    crane::fn<uint64_t(uint64_t)> g =
+        [&](uint64_t _x0) -> uint64_t { return t2.sum_values(_x0); };
+    return f(g(UINT64_C(0)));
   }();
   static inline const uint64_t test_branch_true =
       tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
@@ -531,22 +525,20 @@ struct MemSafetyProbe2 {
   static tree fold_tree_build(const mylist<crane::fn<uint64_t(uint64_t)>> &fs,
                               uint64_t acc);
   static inline const uint64_t test_fold_tree = []() {
-    return []() {
-      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
-      tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
-      mylist<crane::fn<uint64_t(uint64_t)>> fs =
-          mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-              [=, t1 = std::move(t1)](uint64_t _x0) -> uint64_t {
-                return t1.sum_values(_x0);
-              },
-              mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-                  [=, t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
-                    return t2.sum_values(_x0);
-                  },
-                  mylist<crane::fn<uint64_t(uint64_t)>>::mynil()));
-      tree result = fold_tree_build(fs, 5);
-      return result.sum_values(0);
-    }();
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    mylist<crane::fn<uint64_t(uint64_t)>> fs =
+        mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
+            [=, t1 = std::move(t1)](uint64_t _x0) -> uint64_t {
+              return t1.sum_values(_x0);
+            },
+            mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
+                [=, t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
+                  return t2.sum_values(_x0);
+                },
+                mylist<crane::fn<uint64_t(uint64_t)>>::mynil()));
+    tree result = fold_tree_build(fs, 5);
+    return result.sum_values(0);
   }();
   static inline const uint64_t test_pair_closure_tree = []() {
     tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
@@ -565,27 +557,25 @@ struct MemSafetyProbe2 {
   static uint64_t apply_all(const mylist<crane::fn<uint64_t(uint64_t)>> &fs,
                             uint64_t x);
   static inline const uint64_t test_rev_closures = []() {
-    return []() {
-      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
-      tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
-      tree t3 = tree::node(tree::leaf(), 30, tree::leaf());
-      mylist<crane::fn<uint64_t(uint64_t)>> fs =
-          mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-              [=, t1 = std::move(t1)](uint64_t _x0) -> uint64_t {
-                return t1.sum_values(_x0);
-              },
-              mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-                  [=, t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
-                    return t2.sum_values(_x0);
-                  },
-                  mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
-                      [=, t3 = std::move(t3)](uint64_t _x0) -> uint64_t {
-                        return t3.sum_values(_x0);
-                      },
-                      mylist<crane::fn<uint64_t(uint64_t)>>::mynil())));
-      mylist<crane::fn<uint64_t(uint64_t)>> rfs = fs.myrev();
-      return apply_all(rfs, 5);
-    }();
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    tree t3 = tree::node(tree::leaf(), 30, tree::leaf());
+    mylist<crane::fn<uint64_t(uint64_t)>> fs =
+        mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
+            [=, t1 = std::move(t1)](uint64_t _x0) -> uint64_t {
+              return t1.sum_values(_x0);
+            },
+            mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
+                [=, t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
+                  return t2.sum_values(_x0);
+                },
+                mylist<crane::fn<uint64_t(uint64_t)>>::mycons(
+                    [=, t3 = std::move(t3)](uint64_t _x0) -> uint64_t {
+                      return t3.sum_values(_x0);
+                    },
+                    mylist<crane::fn<uint64_t(uint64_t)>>::mynil())));
+    mylist<crane::fn<uint64_t(uint64_t)>> rfs = fs.myrev();
+    return apply_all(rfs, 5);
   }();
   static inline const uint64_t test_build_from_partial = []() {
     tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,

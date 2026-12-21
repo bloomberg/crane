@@ -224,6 +224,10 @@ val order_branches : settled -> settled
     falls through follows the [if] ({!Branch_tails.flatten_exits}). *)
 val flatten_exits : settled -> settled
 
+(** [place_invoked decl]: a lambda invoked where a statement of [decl]
+    stands is its statements ({!Invoked_lambdas}). *)
+val place_invoked : settled -> settled
+
 (** [choose_returns decl]: a choice between two returned values in [decl]
     returns the choice ({!Branch_tails.choose_returns}). *)
 val choose_returns : settled -> settled
@@ -313,7 +317,8 @@ val decide_captures : settled -> settled
 (** [invoke_capturing_initialisers decl] has each variable [decl] declares
     whose initialiser holds a lambda that captures (as decided:
     {!decide_captures}) initialised by a lambda capturing nothing that
-    returns it, invoked in place: [[]() { return e; }()].  A lambda with a
+    returns it, invoked in place: [[]() { return e; }()]; one that is a
+    lambda invoked in place already is that lambda, capturing nothing.  A lambda with a
     capture is ill-formed outside a block scope, where a struct's static
     member and a namespace variable are initialised; the outer lambda's
     body is one, and so is a function-local static's, where the wrapping

@@ -283,23 +283,21 @@ struct FunctionAliasSpelling {
   static inline const uint64_t n2 =
       sf2(sret<bool>(false), List<uint64_t>::nil())(UINT64_C(4)).second;
   static inline const std::optional<bool> f3 = []() {
-    return [&]() {
-      auto go = [&](const List<st<bool>> &l,
-                    std::optional<bool> acc) -> std::optional<bool> {
-        std::optional<bool> cur_acc = acc;
-        const List<st<bool>> *cur_l = &l;
-        while (const auto *c = std::get_if<List<st<bool>>::Cons>(&cur_l->v())) {
-          const auto &[x, r] = *c;
-          cur_acc = std::make_optional<bool>(x(UINT64_C(0)).first);
-          cur_l = r.get();
-        }
-        return cur_acc;
-      };
-      return go(
-          List<st<bool>>::cons(
-              sret<bool>(true),
-              List<st<bool>>::cons(sret<bool>(true), List<st<bool>>::nil())),
-          std::optional<bool>());
-    }();
+    auto go = [&](const List<st<bool>> &l,
+                  std::optional<bool> acc) -> std::optional<bool> {
+      std::optional<bool> cur_acc = acc;
+      const List<st<bool>> *cur_l = &l;
+      while (const auto *c = std::get_if<List<st<bool>>::Cons>(&cur_l->v())) {
+        const auto &[x, r] = *c;
+        cur_acc = std::make_optional<bool>(x(UINT64_C(0)).first);
+        cur_l = r.get();
+      }
+      return cur_acc;
+    };
+    return go(
+        List<st<bool>>::cons(
+            sret<bool>(true),
+            List<st<bool>>::cons(sret<bool>(true), List<st<bool>>::nil())),
+        std::optional<bool>());
   }();
 };

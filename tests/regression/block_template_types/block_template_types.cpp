@@ -11,12 +11,10 @@ std::string BlockTemplateTypes::test_is_positive() {
   std::cin >> n;
   bool b;
   b = (n > 0u);
-  return [&]() -> std::string {
-    if (b) {
-      return "positive";
-    }
-    return "zero";
-  }();
+  if (b) {
+    return "positive";
+  }
+  return "zero";
 }
 
 uint64_t BlockTemplateTypes::test_parse_nat() {

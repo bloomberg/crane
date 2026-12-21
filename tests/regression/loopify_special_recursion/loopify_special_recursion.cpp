@@ -107,13 +107,13 @@ LoopifySpecialRecursion::remove_if_sum_even(const List<uint64_t> &l) {
   const List<uint64_t> *cur_l = &l;
   while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_l->v())) {
     const auto &[x, xs] = *c;
-    uint64_t next_val = [&]() {
-      if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
-        return UINT64_C(0);
-      }
+    uint64_t next_val;
+    if (std::holds_alternative<List<uint64_t>::Nil>(xs->v())) {
+      next_val = 0;
+    } else {
       const auto &[h, _] = std::get<List<uint64_t>::Cons>(xs->v());
-      return h;
-    }();
+      next_val = h;
+    }
     if (!((x + next_val) % 2 == 0)) {
       auto _cell = List<uint64_t>::Cons(x, nullptr);
       List<uint64_t> &_node =

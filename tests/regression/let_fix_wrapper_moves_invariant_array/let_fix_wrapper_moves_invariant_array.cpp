@@ -61,20 +61,20 @@ uint64_t LetFixWrapperMovesInvariantArray::st_1() {
   };
   uint64_t y11 = h1(UINT64_C(5), UINT64_C(0));
   uint64_t y12 = h1(UINT64_C(2), y11);
-  uint64_t z13 = [&]() -> uint64_t {
-    if (crane::saturating_sub(UINT64_C(0), y12) % 3 == (y11 + y12) % 1000 % 3) {
-      std::shared_ptr<std::vector<uint64_t>> _x1 =
-          ST::array_of_list<uint64_t>(List<uint64_t>::nil());
-      ST::for_each_with<uint64_t, std::monostate>(
-          ListDef::seq(0, 3), std::monostate{},
-          [=, a0 = std::move(a0)](std::monostate, uint64_t j16) {
-            (*a0)[j16 % 3] = j16;
-            return std::monostate{};
-          });
-      return y11;
-    }
-    return std::min((y11 + y12) % 1000, y12);
-  }();
+  uint64_t z13;
+  if (crane::saturating_sub(UINT64_C(0), y12) % 3 == (y11 + y12) % 1000 % 3) {
+    std::shared_ptr<std::vector<uint64_t>> _x1 =
+        ST::array_of_list<uint64_t>(List<uint64_t>::nil());
+    ST::for_each_with<uint64_t, std::monostate>(
+        ListDef::seq(0, 3), std::monostate{},
+        [=, a0 = std::move(a0)](std::monostate, uint64_t j16) {
+          (*a0)[j16 % 3] = j16;
+          return std::monostate{};
+        });
+    z13 = y11;
+  } else {
+    z13 = std::min((y11 + y12) % 1000, y12);
+  }
   std::shared_ptr<std::vector<uint64_t>> _x1 =
       ST::array_of_list<uint64_t>(List<uint64_t>::cons(
           (z13 + z13) % 1000,

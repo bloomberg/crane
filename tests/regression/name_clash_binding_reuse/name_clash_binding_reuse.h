@@ -31,14 +31,10 @@ struct NameClashBindingReuse {
 
     /// Same but as let-bindings (each match is an expression → IIFE).
     uint64_t add_pairs_let(const pair_nat &p2) const {
-      uint64_t sum1 = [&]() {
-        const auto &[a, b] = *this;
-        return a + b;
-      }();
-      uint64_t sum2 = [&]() {
-        const auto &[a, b] = p2;
-        return a + b;
-      }();
+      const auto &[a, b] = *this;
+      uint64_t sum1 = a + b;
+      const auto &[a0, b0] = p2;
+      uint64_t sum2 = a0 + b0;
       return sum1 + sum2;
     }
 

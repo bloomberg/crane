@@ -510,23 +510,21 @@ struct ValueOrderLaterConstant {
   }
 
   static inline const uint64_t t_1 = []() {
-    return [&]() {
-      List<uint64_t> w36 = mconcat<mon_list<uint64_t>, List<uint64_t>>([&]() {
-        auto go9 = [&](const List<List<tree>> &l10, bool) -> bool {
-          const List<List<tree>> *cur_l10 = &l10;
-          while (const auto *c =
-                     std::get_if<List<List<tree>>::Cons>(&cur_l10->v())) {
-            const auto &[_, rest13] = *c;
-            cur_l10 = rest13.get();
-          }
-          return true;
-        };
-        return go9(List<List<tree>>::nil(), true);
-      }() ? List<List<uint64_t>>::nil() : List<List<uint64_t>>::nil());
-      return w36.template fold_left<uint64_t>(
-          [](uint64_t w38, uint64_t e) { return (w38 * 3 + e) % 10007; },
-          UINT64_C(1));
-    }();
+    List<uint64_t> w36 = mconcat<mon_list<uint64_t>, List<uint64_t>>([&]() {
+      auto go9 = [&](const List<List<tree>> &l10, bool) -> bool {
+        const List<List<tree>> *cur_l10 = &l10;
+        while (const auto *c =
+                   std::get_if<List<List<tree>>::Cons>(&cur_l10->v())) {
+          const auto &[_, rest13] = *c;
+          cur_l10 = rest13.get();
+        }
+        return true;
+      };
+      return go9(List<List<tree>>::nil(), true);
+    }() ? List<List<uint64_t>>::nil() : List<List<uint64_t>>::nil());
+    return w36.template fold_left<uint64_t>(
+        [](uint64_t w38, uint64_t e) { return (w38 * 3 + e) % 10007; },
+        UINT64_C(1));
   }();
   static constexpr uint64_t f4 = 0;
 };

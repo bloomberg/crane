@@ -93,23 +93,22 @@ struct SigFnMatchJoin {
   }
 
   static inline const uint64_t result = []() {
-    crane::fn<uint64_t(uint64_t)> w = []() -> crane::fn<uint64_t(uint64_t)> {
-      auto &&_sv = pick<List<bool>>(true, List<bool>::nil(),
-                                    List<bool>::cons(true, List<bool>::nil()));
-      if (std::holds_alternative<List<bool>::Nil>(_sv.v())) {
-        return [](uint64_t) { return UINT64_C(1); };
-      } else {
-        const auto &[h, _] = std::get<List<bool>::Cons>(_sv.v());
-        return pick<crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>>(
-            h,
-            [](uint64_t) {
-              return [](uint64_t) { return UINT64_C(2); };
-            },
-            [](uint64_t) {
-              return [](uint64_t) { return UINT64_C(3); };
-            })(UINT64_C(0));
-      }
-    }();
+    crane::fn<uint64_t(uint64_t)> w;
+    auto &&_sv = pick<List<bool>>(true, List<bool>::nil(),
+                                  List<bool>::cons(true, List<bool>::nil()));
+    if (std::holds_alternative<List<bool>::Nil>(_sv.v())) {
+      w = [](uint64_t) { return UINT64_C(1); };
+    } else {
+      const auto &[h, _] = std::get<List<bool>::Cons>(_sv.v());
+      w = pick<crane::fn<crane::fn<uint64_t(uint64_t)>(uint64_t)>>(
+          h,
+          [](uint64_t) {
+            return [](uint64_t) { return UINT64_C(2); };
+          },
+          [](uint64_t) {
+            return [](uint64_t) { return UINT64_C(3); };
+          })(UINT64_C(0));
+    }
     return w(UINT64_C(0));
   }();
 };

@@ -407,10 +407,8 @@ struct NestedTreeMatchNullRef {
     // touching its counts.
     static const auto k =
         crane::immortal(tree::node(tree::leaf(), 0, tree::leaf()));
-    auto _cs = []() {
-      r3 rr23 = r3{0, List<uint64_t>::nil(), true};
-      return r3{rr23.ra, List<uint64_t>::nil(), !rr23.rc};
-    }();
+    r3 rr23 = r3{0, List<uint64_t>::nil(), true};
+    auto _cs = r3{rr23.ra, List<uint64_t>::nil(), !rr23.rc};
     uint64_t ma25 = std::move(_cs).ra;
     tree tr30 = tree::node(tree::leaf(), ma25, tree::leaf());
     return tree::node(

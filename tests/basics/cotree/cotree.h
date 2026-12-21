@@ -368,21 +368,18 @@ struct Cotree {
 
   template <typename T1> static uint64_t tree_size(const tree<T1> &t) {
     const auto &[_, cs] = std::get<typename tree<T1>::Node>(t.v());
-    return [&]() {
-      auto aux_impl = [](auto &_self_aux, const List<tree<T1>> &l) -> uint64_t {
-        if (std::holds_alternative<typename List<tree<T1>>::Nil>(l.v())) {
-          return 0;
-        } else {
-          const auto &[t_, rest] =
-              std::get<typename List<tree<T1>>::Cons>(l.v());
-          return tree_size<T1>(t_) + _self_aux(_self_aux, *rest);
-        }
-      };
-      auto aux = [&](const List<tree<T1>> &l) -> uint64_t {
-        return aux_impl(aux_impl, l);
-      };
-      return aux(*cs);
-    }() + 1;
+    auto aux_impl = [](auto &_self_aux, const List<tree<T1>> &l) -> uint64_t {
+      if (std::holds_alternative<typename List<tree<T1>>::Nil>(l.v())) {
+        return 0;
+      } else {
+        const auto &[t_, rest] = std::get<typename List<tree<T1>>::Cons>(l.v());
+        return tree_size<T1>(t_) + _self_aux(_self_aux, *rest);
+      }
+    };
+    auto aux = [&](const List<tree<T1>> &l) -> uint64_t {
+      return aux_impl(aux_impl, l);
+    };
+    return aux(*cs) + 1;
   }
 
   static inline const cotree<uint64_t> sample_cotree =

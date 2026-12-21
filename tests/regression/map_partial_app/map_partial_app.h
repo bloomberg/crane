@@ -212,61 +212,51 @@ struct MapPartialApp {
   /// `tree_sum(Node(t,1,Leaf)); tree_sum(Node(t,2,Leaf)); tree_sum(Node(t,3,Leaf))`
   /// = `10+1; 10+2; 10+3` = `11; 12; 13` sum_list `11; 12; 13` = 36.
   static inline const uint64_t map_partial_bug = []() {
-    return []() {
-      tree t = tree::node(tree::leaf(), 10, tree::leaf());
-      crane::fn<tree(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> tree { return wrap(t, _x0); };
-      List<uint64_t> results =
-          List<uint64_t>::of({1, 2, 3}).template map<uint64_t>(
-              [=, f = std::move(f)](uint64_t v) { return tree_sum(f(v)); });
-      return sum_list(results);
-    }();
+    tree t = tree::node(tree::leaf(), 10, tree::leaf());
+    crane::fn<tree(uint64_t)> f =
+        [=, t = std::move(t)](uint64_t _x0) -> tree { return wrap(t, _x0); };
+    List<uint64_t> results =
+        List<uint64_t>::of({1, 2, 3}).template map<uint64_t>(
+            [=, f = std::move(f)](uint64_t v) { return tree_sum(f(v)); });
+    return sum_list(results);
   }();
   /// Variation: store the partial app in a pair, extract it, then map. Extra
   /// indirection through pair.
   static inline const uint64_t map_partial_pair = []() {
-    return []() {
-      tree t = tree::node(tree::leaf(), 10, tree::leaf());
-      crane::fn<tree(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> tree { return wrap(t, _x0); };
-      std::pair<crane::fn<tree(uint64_t)>, uint64_t> p =
-          std::make_pair(std::move(f), UINT64_C(0));
-      List<uint64_t> results =
-          List<uint64_t>::of({1, 2, 3}).template map<uint64_t>([
-              =, p = std::move(p)](uint64_t v) {
-            return tree_sum(p.first(v));
-          });
-      return sum_list(results);
-    }();
+    tree t = tree::node(tree::leaf(), 10, tree::leaf());
+    crane::fn<tree(uint64_t)> f =
+        [=, t = std::move(t)](uint64_t _x0) -> tree { return wrap(t, _x0); };
+    std::pair<crane::fn<tree(uint64_t)>, uint64_t> p =
+        std::make_pair(std::move(f), UINT64_C(0));
+    List<uint64_t> results =
+        List<uint64_t>::of({1, 2, 3}).template map<uint64_t>(
+            [=, p = std::move(p)](uint64_t v) { return tree_sum(p.first(v)); });
+    return sum_list(results);
   }();
   /// Variation: two closures mapped over same list.
   static inline const uint64_t map_two_closures = []() {
-    return []() {
-      tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
-      tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
-      crane::fn<tree(uint64_t)> f1 =
-          [=, t1 = std::move(t1)](uint64_t _x0) -> tree {
-            return wrap(t1, _x0);
-          };
-      crane::fn<tree(uint64_t)> f2 =
-          [=, t2 = std::move(t2)](uint64_t _x0) -> tree {
-            return wrap(t2, _x0);
-          };
-      List<uint64_t> r1 =
-          List<uint64_t>::cons(1,
-                               List<uint64_t>::cons(2,
-                                                    List<uint64_t>::nil()))
-              .template map<uint64_t>([=, f1 = std::move(f1)](uint64_t v) {
-                return tree_sum(f1(v));
-              });
-      List<uint64_t> r2 =
-          List<uint64_t>::cons(3,
-                               List<uint64_t>::cons(4,
-                                                    List<uint64_t>::nil()))
-              .template map<uint64_t>([=, f2 = std::move(f2)](uint64_t v) {
-                return tree_sum(f2(v));
-              });
-      return sum_list(r1) + sum_list(r2);
-    }();
+    tree t1 = tree::node(tree::leaf(), 10, tree::leaf());
+    tree t2 = tree::node(tree::leaf(), 20, tree::leaf());
+    crane::fn<tree(uint64_t)> f1 =
+        [=, t1 = std::move(t1)](uint64_t _x0) -> tree { return wrap(t1, _x0); };
+    crane::fn<tree(uint64_t)> f2 =
+        [=, t2 = std::move(t2)](uint64_t _x0) -> tree { return wrap(t2, _x0); };
+    List<uint64_t> r1 =
+        List<uint64_t>::cons(1,
+                             List<uint64_t>::cons(2,
+                                                  List<uint64_t>::nil()))
+            .template map<uint64_t>(
+                [=, f1 = std::move(f1)](uint64_t v) {
+                  return tree_sum(f1(v));
+                });
+    List<uint64_t> r2 =
+        List<uint64_t>::cons(3,
+                             List<uint64_t>::cons(4,
+                                                  List<uint64_t>::nil()))
+            .template map<uint64_t>(
+                [=, f2 = std::move(f2)](uint64_t v) {
+                  return tree_sum(f2(v));
+                });
+    return sum_list(r1) + sum_list(r2);
   }();
 };

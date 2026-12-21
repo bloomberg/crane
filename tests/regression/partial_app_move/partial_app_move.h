@@ -166,32 +166,28 @@ struct PartialAppMove {
   /// Inline version: t is a local variable, not a function parameter. This is
   /// where move optimization might actually move t.
   static inline const uint64_t inline_bug = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [=](uint64_t _x0) -> uint64_t { return sum_values(t, _x0); };
-      tree w = tree::node(std::move(t), 42, tree::leaf());
-      if (std::holds_alternative<tree::Leaf>(w.v())) {
-        return f(UINT64_C(0));
-      } else {
-        return f(UINT64_C(99));
-      }
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [=](uint64_t _x0) -> uint64_t { return sum_values(t, _x0); };
+    tree w = tree::node(std::move(t), 42, tree::leaf());
+    if (std::holds_alternative<tree::Leaf>(w.v())) {
+      return f(UINT64_C(0));
+    } else {
+      return f(UINT64_C(99));
+    }
   }();
   /// Same but using wrap function.
   static inline const uint64_t inline_bug2 = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [=](uint64_t _x0) -> uint64_t { return sum_values(t, _x0); };
-      tree w = wrap(t);
-      if (std::holds_alternative<tree::Leaf>(w.v())) {
-        return f(UINT64_C(0));
-      } else {
-        return f(UINT64_C(99));
-      }
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [=](uint64_t _x0) -> uint64_t { return sum_values(t, _x0); };
+    tree w = wrap(t);
+    if (std::holds_alternative<tree::Leaf>(w.v())) {
+      return f(UINT64_C(0));
+    } else {
+      return f(UINT64_C(99));
+    }
   }();
 };

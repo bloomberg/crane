@@ -29,10 +29,8 @@ struct RocqBug10757 {
                              std::type_identity_t<crane::fn<A(A)>> f,
                              const Sig<A> &x) {
     // Precondition: (exists _ : le x (F x), forall z : A, le (F z) z -> le x z)
-    A x0 = [&]() {
-      const auto &[a] = x;
-      return a;
-    }();
+    const auto &[a] = x;
+    A x0 = a;
     crane::fn<Sig<A>(A)> iterate0 = [=](const A &x1) {
       Sig<Sig<A>> y = Sig<Sig<A>>::exist(Sig<A>::exist(x1));
       return iterate_func<A>(beq, f, [&]() {

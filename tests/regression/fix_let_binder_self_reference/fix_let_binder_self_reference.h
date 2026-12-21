@@ -90,36 +90,31 @@ struct FixLetBinderSelfReference {
   static inline const std::pair<crane::fn<uint64_t(List<uint64_t>)>,
                                 crane::fn<uint64_t(List<uint64_t>)>> both =
       []() {
-        return []() {
-          crane::fn<
-              uint64_t(crane::fn<uint64_t(List<uint64_t>)>, List<uint64_t>)> h =
-              [](const crane::fn<uint64_t(List<uint64_t>)> &g,
-                 const List<uint64_t> &l) { return g(l) + 1; };
-          auto f_impl = [=](auto &_self_f, List<uint64_t> l) -> uint64_t {
-            crane::fn<uint64_t(List<uint64_t>)> h0 =
-                [=, h = h](List<uint64_t> _pa0) {
-                  return h(
-                      [=](List<uint64_t> _ec0) {
-                        return _self_f(_self_f, std::move(_ec0));
-                      },
-                      _pa0);
-                };
-            if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
-              return 0;
-            } else {
-              const auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v());
-              return h0(*l0);
-            }
-          };
-          auto f =
-              [=, f_impl = std::move(f_impl)](List<uint64_t> l) -> uint64_t {
-                return f_impl(f_impl, std::move(l));
+        crane::fn<uint64_t(crane::fn<uint64_t(List<uint64_t>)>,
+                           List<uint64_t>)> h =
+            [](const crane::fn<uint64_t(List<uint64_t>)> &g,
+               const List<uint64_t> &l) { return g(l) + 1; };
+        auto f_impl = [=](auto &_self_f, List<uint64_t> l) -> uint64_t {
+          crane::fn<uint64_t(List<uint64_t>)> h0 =
+              [=, h = h](List<uint64_t> _pa0) {
+                return h(
+                    [=](List<uint64_t> _ec0) {
+                      return _self_f(_self_f, std::move(_ec0));
+                    },
+                    _pa0);
               };
-          return std::make_pair(f,
-                                [=](List<uint64_t> _pa0) {
-                                  return h(f, _pa0);
-                                });
-        }();
+          if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
+            return 0;
+          } else {
+            const auto &[_, l0] = std::get<List<uint64_t>::Cons>(l.v());
+            return h0(*l0);
+          }
+        };
+        auto f = [=, f_impl = std::move(f_impl)](List<uint64_t> l) -> uint64_t {
+          return f_impl(f_impl, std::move(l));
+        };
+        return std::make_pair(f,
+                              [=](List<uint64_t> _pa0) { return h(f, _pa0); });
       }();
   static inline const uint64_t result =
       both.first(List<uint64_t>::of({4, 5, 6})) +

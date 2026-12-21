@@ -76,18 +76,16 @@ public:
 /// works, so the defect is the name, not the lifting.
 struct Helper {
   static inline const uint64_t count = []() {
-    return []() {
-      auto f_impl = [](auto &_self_f, uint64_t n) -> uint64_t {
-        if (n == 0) {
-          return 0;
-        } else {
-          uint64_t n0 = n - 1;
-          return _self_f(_self_f, n0) + 1;
-        }
-      };
-      auto f = [&](uint64_t n) -> uint64_t { return f_impl(f_impl, n); };
-      return f(UINT64_C(3));
-    }();
+    auto f_impl = [](auto &_self_f, uint64_t n) -> uint64_t {
+      if (n == 0) {
+        return 0;
+      } else {
+        uint64_t n0 = n - 1;
+        return _self_f(_self_f, n0) + 1;
+      }
+    };
+    auto f = [&](uint64_t n) -> uint64_t { return f_impl(f_impl, n); };
+    return f(UINT64_C(3));
   }();
 };
 

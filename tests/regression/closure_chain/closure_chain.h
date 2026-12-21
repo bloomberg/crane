@@ -133,13 +133,11 @@ struct ClosureChain {
   /// with dangling references, the second call through clobbered stack would
   /// give wrong result.
   static inline const uint64_t chain_double_call = []() {
-    return []() {
-      tree t = tree::node(tree::leaf(), 10, tree::leaf());
-      crane::fn<uint64_t(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return make_chain(2, t, _x0);
-          };
-      return f(UINT64_C(0)) + f(UINT64_C(100));
-    }();
+    tree t = tree::node(tree::leaf(), 10, tree::leaf());
+    crane::fn<uint64_t(uint64_t)> f =
+        [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+          return make_chain(2, t, _x0);
+        };
+    return f(UINT64_C(0)) + f(UINT64_C(100));
   }();
 };

@@ -575,7 +575,11 @@ passes, in order:
    statements, one operation on its arguments until here, is written as
    them where its value goes: a variable's declaration or assignment, a
    `return`, or nothing; inside a larger expression, as a lambda invoked in
-   place), `flat_exits` (an `else` after an exit, or a match's
+   place), `invoked_lambdas` (a lambda invoked where a statement stands is its
+   statements: `return [&]() { ... }();` its body, `T x = [&]() { ...
+   }();` its body with `x` declared at its one `return`, or declared first
+   and assigned on each path; one a larger expression evaluates first, if
+   it has one `return`, stands ahead of the statement), `flat_exits` (an `else` after an exit, or a match's
    second branch after an exiting first, follows in the enclosing block), `return_choices` (`if (c) return a; return b;`
    written `return c ? a : b;` for two small prvalues of one type, and
    `return c;` for `true` and `false`),

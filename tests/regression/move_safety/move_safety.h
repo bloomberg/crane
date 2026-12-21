@@ -229,29 +229,25 @@ struct MoveSafety {
   /// TEST 3: Two partial applications of same variable. Second one should not
   /// move t.
   static inline const uint64_t bug_double_partial = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
-      crane::fn<uint64_t(uint64_t)> g =
-          [&](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
-      return f(UINT64_C(1)) + g(UINT64_C(2));
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
+    crane::fn<uint64_t(uint64_t)> g =
+        [&](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
+    return f(UINT64_C(1)) + g(UINT64_C(2));
   }();
   static inline const uint64_t bug_partial_then_id = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
-      tree t2 = t.tree_id();
-      if (std::holds_alternative<tree::Leaf>(t2.v())) {
-        return f(UINT64_C(0));
-      } else {
-        const auto &[_, v, _] = std::get<tree::Node>(t2.v());
-        return f(std::move(v));
-      }
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [=](uint64_t _x0) -> uint64_t { return t.sum_values(_x0); };
+    tree t2 = t.tree_id();
+    if (std::holds_alternative<tree::Leaf>(t2.v())) {
+      return f(UINT64_C(0));
+    } else {
+      const auto &[_, v, _] = std::get<tree::Node>(t2.v());
+      return f(std::move(v));
+    }
   }();
 };

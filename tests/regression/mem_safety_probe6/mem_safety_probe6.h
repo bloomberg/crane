@@ -194,16 +194,14 @@ struct MemSafetyProbe6 {
     return l.tail_adder(0, 100);
   }();
   static inline const uint64_t test_head_and_tail = []() {
-    return []() {
-      mylist<uint64_t> l = mylist<uint64_t>::mycons(
-          10, mylist<uint64_t>::mycons(20, mylist<uint64_t>::mynil()));
-      crane::fn<mylist<uint64_t>(uint64_t)> f =
-          [&](uint64_t _x0) -> mylist<uint64_t> {
-            return l.head_and_tail(0, UINT64_C(0), _x0);
-          };
-      mylist<uint64_t> l2 = f(UINT64_C(99));
-      return l2.length();
-    }();
+    mylist<uint64_t> l = mylist<uint64_t>::mycons(
+        10, mylist<uint64_t>::mycons(20, mylist<uint64_t>::mynil()));
+    crane::fn<mylist<uint64_t>(uint64_t)> f =
+        [&](uint64_t _x0) -> mylist<uint64_t> {
+          return l.head_and_tail(0, UINT64_C(0), _x0);
+        };
+    mylist<uint64_t> l2 = f(UINT64_C(99));
+    return l2.length();
   }();
 
   /// f reconstructs the list `10, 20`. length `10,20` = 2.
@@ -421,25 +419,21 @@ struct MemSafetyProbe6 {
   }
 
   static inline const uint64_t test_tail_mapper = []() {
-    return []() {
-      mylist<uint64_t> l = mylist<uint64_t>::of({1, 2, 3});
-      crane::fn<mylist<uint64_t>(crane::fn<uint64_t(uint64_t)>)> f =
-          [&](crane::fn<uint64_t(uint64_t)> _x0) -> mylist<uint64_t> {
-            return tail_mapper(0, l, std::move(_x0));
-          };
-      mylist<uint64_t> l2 = f([](uint64_t n) { return n * 10; });
-      return l2.length();
-    }();
+    mylist<uint64_t> l = mylist<uint64_t>::of({1, 2, 3});
+    crane::fn<mylist<uint64_t>(crane::fn<uint64_t(uint64_t)>)> f =
+        [&](crane::fn<uint64_t(uint64_t)> _x0) -> mylist<uint64_t> {
+          return tail_mapper(0, l, std::move(_x0));
+        };
+    mylist<uint64_t> l2 = f([](uint64_t n) { return n * 10; });
+    return l2.length();
   }();
   static inline const uint64_t test_both_subtrees = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<tree(bool)> sel = [=, t = std::move(t)](bool _x0) -> tree {
-        return t.both_subtrees(0, _x0);
-      };
-      return sel(true).tree_sum() + sel(false).tree_sum();
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<tree(bool)> sel = [=, t = std::move(t)](bool _x0) -> tree {
+      return t.both_subtrees(0, _x0);
+    };
+    return sel(true).tree_sum() + sel(false).tree_sum();
   }();
   /// TEST 5: Chain of closures each pre-computing from the tail.
   static mylist<crane::fn<uint64_t(uint64_t)>>

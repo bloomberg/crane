@@ -1,14 +1,12 @@
 #include "effect_bind_action.h"
 
 std::string EffectBindAction::conditional_read(bool use_stdin) {
-  return [&]() -> std::string {
-    if (use_stdin) {
-      std::string line;
-      std::getline(std::cin, line);
-      return line;
-    }
-    return "default";
-  }();
+  if (use_stdin) {
+    std::string line;
+    std::getline(std::cin, line);
+    return line;
+  }
+  return "default";
 }
 
 int64_t EffectBindAction::conditional_effect(bool flag) {
@@ -24,13 +22,11 @@ std::string EffectBindAction::maybe_override(const std::string &name,
   auto value = std::getenv(name.c_str());
   std::optional<std::string> r =
       value ? std::optional<std::string>(value) : std::optional<std::string>();
-  return [&]() -> std::string {
-    if (r.has_value()) {
-      const std::string &v = *r;
-      return v;
-    }
-    return default_;
-  }();
+  if (r.has_value()) {
+    const std::string &v = *r;
+    return v;
+  }
+  return default_;
 }
 
 std::pair<int64_t, int64_t> EffectBindAction::timed_if_needed(bool measure) {
@@ -66,7 +62,7 @@ std::string EffectBindAction::helper(const std::string &s) {
 }
 
 std::string EffectBindAction::use_helper(bool flag) {
-  return [&]() -> std::string { return flag ? helper("yes") : helper("no"); }();
+  return flag ? helper("yes") : helper("no");
 }
 
 std::string EffectBindAction::let_match_then_effect(uint64_t n) {

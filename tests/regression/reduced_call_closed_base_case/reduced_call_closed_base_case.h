@@ -808,82 +808,74 @@ struct ReducedCallClosedBaseCase {
   };
 
   static inline const uint64_t t = []() {
-    return [&]() {
-      r3 w50;
-      List<N> l10 = Maybe<Sum<uint64_t,
-                              mterm>>::nothing().mb_to_list().template fold_right<
-          List<N>>(
-          [=](const Sum<uint64_t, mterm> &e27, List<N>) {
-            auto go28 =
-                [&](const List<mterm> &l29, const List<N> &) -> List<N> {
-                  const List<mterm> *cur_l29 = &l29;
-                  while (const auto *c =
-                             std::get_if<List<mterm>::Cons>(&cur_l29->v())) {
-                    const auto &[_, rest32] = *c;
-                    cur_l29 = rest32.get();
-                  }
-                  return nth_or<List<N>>(
-                      []() {
-                        List<rs> l = List<rs>::cons(
-                            rs{std::string(
-                                static_cast<std::size_t>(
-                                    std::min<int64_t>(n2i(1), 16777211)),
-                                static_cast<char>(n2i(0))),
-                               List<uint64_t>::cons(5, List<uint64_t>::nil())},
-                            List<rs>::cons(
-                                rs{(std::string("zz9") +
-                                    std::string(""))
-                                       .substr(0, 16777211),
-                                   List<uint64_t>::of({2, 8, 3, 12})},
-                                List<rs>::nil()));
-                        return l.template fold_right<List<List<N>>>(
-                            [](rs, List<List<N>> acc33) { return acc33; },
-                            List<List<N>>::cons(
-                                List<N>::nil(),
-                                List<List<N>>::cons(List<N>::nil(),
-                                                    List<List<N>>::nil())));
-                      }(),
-                      11,
-                      List<Suit>::cons(
-                          Suit::CLUBS,
-                          List<Suit>::cons(Suit::SPADES,
-                                           List<Suit>::nil()))
-                          .template flat_map<N>(
-                              Maybe<crane::fn<List<N>(Suit)>>::just(
-                                  [](Suit) { return List<N>::nil(); })
-                                  .mb_get([](Suit) {
-                                    return List<N>::nil();
-                                  })));
-                };
-            return go28(
-                pick<List<mterm>>(
-                    false,
-                    std::holds_alternative<Sum<uint64_t, mterm>::Inl>(e27.v())
-                        ? List<mterm>::cons(mterm::mlit(10), List<mterm>::nil())
-                        : List<mterm>::of(
-                              {mterm::mlit(5), mterm::mlit(0),
-                               mterm::mlit(12)}),
-                    Maybe<List<mterm>>::just(List<mterm>::nil())
-                        .mb_get(List<mterm>::cons(
-                            mterm::mlit(7),
-                            List<mterm>::cons(mterm::mlit(4),
-                                              List<mterm>::nil())))),
-                Maybe<N>::just(N::npos(Positive::xo(Positive::xh())))
-                    .mb_to_list());
-          },
-          List<N>::cons(
-              N::npos(Positive::xi(Positive::xo(Positive::xo(Positive::xh())))),
-              List<N>::nil()));
-      w50 = std::holds_alternative<List<N>::Nil>(l10.v())
-          ? r3{0, List<uint64_t>::nil(), true}
-          : r3{3, List<uint64_t>::cons(0, List<uint64_t>::nil()), false};
-      return w50.ra + w50.rb.template fold_left<uint64_t>(
-                          [](uint64_t _x0, uint64_t _x1) -> uint64_t {
-                            return _x0 + _x1;
-                          },
-                          UINT64_C(0)) +
-             (w50.rc ? UINT64_C(500) : UINT64_C(0));
-    }();
+    r3 w50;
+    List<N> l10 = Maybe<Sum<uint64_t,
+                            mterm>>::nothing().mb_to_list().template fold_right<
+        List<N>>(
+        [=](const Sum<uint64_t, mterm> &e27, List<N>) {
+          auto go28 = [&](const List<mterm> &l29, const List<N> &) -> List<N> {
+            const List<mterm> *cur_l29 = &l29;
+            while (const auto *c =
+                       std::get_if<List<mterm>::Cons>(&cur_l29->v())) {
+              const auto &[_, rest32] = *c;
+              cur_l29 = rest32.get();
+            }
+            return nth_or<List<N>>(
+                []() {
+                  List<rs> l = List<rs>::cons(
+                      rs{std::string(
+                          static_cast<std::size_t>(
+                              std::min<int64_t>(n2i(1), 16777211)),
+                          static_cast<char>(n2i(0))),
+                         List<uint64_t>::cons(5, List<uint64_t>::nil())},
+                      List<rs>::cons(
+                          rs{(std::string("zz9") + std::string("")).substr(
+                                                       0, 16777211),
+                             List<uint64_t>::of({2, 8, 3, 12})},
+                          List<rs>::nil()));
+                  return l.template fold_right<List<List<N>>>(
+                      [](rs, List<List<N>> acc33) { return acc33; },
+                      List<List<N>>::cons(
+                          List<N>::nil(),
+                          List<List<N>>::cons(List<N>::nil(),
+                                              List<List<N>>::nil())));
+                }(),
+                11,
+                List<Suit>::cons(
+                    Suit::CLUBS,
+                    List<Suit>::cons(Suit::SPADES,
+                                     List<Suit>::nil()))
+                    .template flat_map<N>(
+                        Maybe<crane::fn<List<N>(Suit)>>::just(
+                            [](Suit) { return List<N>::nil(); })
+                            .mb_get([](Suit) { return List<N>::nil(); })));
+          };
+          return go28(
+              pick<List<mterm>>(
+                  false,
+                  std::holds_alternative<Sum<uint64_t, mterm>::Inl>(e27.v())
+                      ? List<mterm>::cons(mterm::mlit(10), List<mterm>::nil())
+                      : List<mterm>::of(
+                            {mterm::mlit(5), mterm::mlit(0), mterm::mlit(12)}),
+                  Maybe<List<mterm>>::just(List<mterm>::nil())
+                      .mb_get(List<mterm>::cons(
+                          mterm::mlit(7),
+                          List<mterm>::cons(mterm::mlit(4),
+                                            List<mterm>::nil())))),
+              Maybe<N>::just(N::npos(Positive::xo(Positive::xh())))
+                  .mb_to_list());
+        },
+        List<N>::cons(
+            N::npos(Positive::xi(Positive::xo(Positive::xo(Positive::xh())))),
+            List<N>::nil()));
+    w50 = std::holds_alternative<List<N>::Nil>(l10.v())
+        ? r3{0, List<uint64_t>::nil(), true}
+        : r3{3, List<uint64_t>::cons(0, List<uint64_t>::nil()), false};
+    return w50.ra +
+           w50.rb.template fold_left<uint64_t>(
+               [](uint64_t _x0, uint64_t _x1) -> uint64_t { return _x0 + _x1; },
+               UINT64_C(0)) +
+           (w50.rc ? UINT64_C(500) : UINT64_C(0));
   }();
 };
 

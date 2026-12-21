@@ -1405,62 +1405,60 @@ struct CurriedRegroupTypedFit {
   }
 
   static inline const uint64_t t_4 = []() {
-    return [&]() {
-      crane::fn<std::optional<uint64_t>(st<pt>)> w190 = twice<
-          crane::fn<std::optional<uint64_t>(st<pt>)>>(
-          pick<crane::fn<crane::fn<std::optional<uint64_t>(st<pt>)>(
-              crane::fn<std::optional<uint64_t>(st<pt>)>)>>(
-              true,
-              [](crane::fn<std::optional<uint64_t>(st<pt>)>) {
-                return [](st<pt>) { return std::optional<uint64_t>(); };
-              },
-              [&]() {
-                auto go155 = [=](
-                    List<std::uint8_t> l156,
-                    crane::fn<std::optional<uint64_t>(
-                        crane::fn<std::optional<uint64_t>(st<pt>)>, st<pt>)>,
-                    crane::fn<std::optional<uint64_t>(st<pt>)>,
-                    st<pt>) -> std::optional<uint64_t> {
-                  List<std::uint8_t> cur_l156 = std::move(l156);
-                  while (auto *c = std::get_if<List<std::uint8_t>::Cons>(
-                             &cur_l156.v_mut())) {
-                    const auto &[_, rest159] = *c;
-                    cur_l156 = List<std::uint8_t>(*rest159);
-                  }
-                  return std::optional<uint64_t>();
-                };
-                return [=](crane::fn<std::optional<uint64_t>(st<pt>)> _pa0) {
-                  return [=](st<pt> _pa1) {
-                    return go155(
-                        List<std::uint8_t>::nil(),
-                        [](crane::fn<std::optional<uint64_t>(st<pt>)>, st<pt>) {
-                          return std::optional<uint64_t>();
-                        },
-                        _pa0,
-                        _pa1);
+    crane::fn<std::optional<uint64_t>(st<pt>)> w190 = twice<
+        crane::fn<std::optional<uint64_t>(st<pt>)>>(
+        pick<crane::fn<crane::fn<std::optional<uint64_t>(st<pt>)>(
+            crane::fn<std::optional<uint64_t>(st<pt>)>)>>(
+            true,
+            [](crane::fn<std::optional<uint64_t>(st<pt>)>) {
+              return [](st<pt>) { return std::optional<uint64_t>(); };
+            },
+            [&]() {
+              auto go155 =
+                  [=](List<std::uint8_t> l156,
+                      crane::fn<std::optional<uint64_t>(
+                          crane::fn<std::optional<uint64_t>(st<pt>)>, st<pt>)>,
+                      crane::fn<std::optional<uint64_t>(st<pt>)>,
+                      st<pt>) -> std::optional<uint64_t> {
+                    List<std::uint8_t> cur_l156 = std::move(l156);
+                    while (auto *c = std::get_if<List<std::uint8_t>::Cons>(
+                               &cur_l156.v_mut())) {
+                      const auto &[_, rest159] = *c;
+                      cur_l156 = List<std::uint8_t>(*rest159);
+                    }
+                    return std::optional<uint64_t>();
                   };
+              return [=](crane::fn<std::optional<uint64_t>(st<pt>)> _pa0) {
+                return [=](st<pt> _pa1) {
+                  return go155(
+                      List<std::uint8_t>::nil(),
+                      [](crane::fn<std::optional<uint64_t>(st<pt>)>, st<pt>) {
+                        return std::optional<uint64_t>();
+                      },
+                      _pa0,
+                      _pa1);
                 };
-              }()),
-          [](st<pt>) { return std::optional<uint64_t>(); });
-      return ([&]() {
-        std::optional<uint64_t> w191 = w190(sret<pt>(pt{0, true}));
-        if (w191.has_value()) {
-          const uint64_t &v = *w191;
-          return v + 1;
-        } else {
-          return UINT64_C(0);
-        }
-      }() + [&]() {
-        std::optional<uint64_t> w191 = w190(sret<pt>(pt{0, true}));
-        if (w191.has_value()) {
-          const uint64_t &v = *w191;
-          return v + 1;
-        } else {
-          return UINT64_C(0);
-        }
-      }()) %
-             UINT64_C(10007);
-    }();
+              };
+            }()),
+        [](st<pt>) { return std::optional<uint64_t>(); });
+    return ([&]() {
+      std::optional<uint64_t> w191 = w190(sret<pt>(pt{0, true}));
+      if (w191.has_value()) {
+        const uint64_t &v = *w191;
+        return v + 1;
+      } else {
+        return UINT64_C(0);
+      }
+    }() + [&]() {
+      std::optional<uint64_t> w191 = w190(sret<pt>(pt{0, true}));
+      if (w191.has_value()) {
+        const uint64_t &v = *w191;
+        return v + 1;
+      } else {
+        return UINT64_C(0);
+      }
+    }()) %
+           UINT64_C(10007);
   }();
 };
 

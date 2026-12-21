@@ -92,13 +92,11 @@ bool SkipListTest::stm_test_update() {
   sl.insert(nat_lt, nat_eq, UINT64_C(5), UINT64_C(50), 0);
   sl.insert(nat_lt, nat_eq, UINT64_C(5), 500u, 0);
   std::optional<uint64_t> v = sl.lookup(nat_lt, nat_eq, UINT64_C(5));
-  return [&]() -> bool {
-    if (v.has_value()) {
-      const uint64_t &n = *v;
-      return n == 500u;
-    }
-    return false;
-  }();
+  if (v.has_value()) {
+    const uint64_t &n = *v;
+    return n == 500u;
+  }
+  return false;
 }
 
 bool SkipListTest::stm_test_minimum() {
@@ -108,15 +106,13 @@ bool SkipListTest::stm_test_minimum() {
   sl.insert(nat_lt, nat_eq, UINT64_C(3), UINT64_C(30), 0);
   sl.insert(nat_lt, nat_eq, UINT64_C(7), UINT64_C(70), 0);
   std::optional<std::pair<uint64_t, uint64_t>> minOpt = sl.minimum();
-  return [&]() -> bool {
-    if (minOpt.has_value()) {
-      const std::pair<uint64_t, uint64_t> &p = *minOpt;
-      const auto &[k, v] = p;
-      return k == 3 && v == 30;
-    } else {
-      return false;
-    }
-  }();
+  if (minOpt.has_value()) {
+    const std::pair<uint64_t, uint64_t> &p = *minOpt;
+    const auto &[k, v] = p;
+    return k == 3 && v == 30;
+  } else {
+    return false;
+  }
 }
 
 bool SkipListTest::stm_test_length_is_empty() {

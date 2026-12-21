@@ -50,10 +50,8 @@ uint64_t STMUniverse::stm_dequeue(const stm::TVar<List<uint64_t>> &q) {
 
 std::optional<uint64_t>
 STMUniverse::stm_try_dequeue(const stm::TVar<List<uint64_t>> &q) {
-  auto f = [&]() {
-    uint64_t v = stm_dequeue(q);
-    return std::make_optional<uint64_t>(v);
-  }();
+  uint64_t v = stm_dequeue(q);
+  auto f = std::make_optional<uint64_t>(v);
   auto None1 = std::optional<uint64_t>();
   return stm::orElse<std::optional<uint64_t>>(std::move(f), std::move(None1));
 }

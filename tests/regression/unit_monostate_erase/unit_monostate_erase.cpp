@@ -21,43 +21,39 @@ void UnitMonostateErase::seq_if_both(bool b) {
 }
 
 void UnitMonostateErase::match_unit_tail(UnitMonostateErase::Color c) {
-  [&]() -> void {
-    switch (c) {
-    case Color::RED: {
-      return;
-    }
-    case Color::GREEN: {
-      std::cout << "green" << '\n';
-      return;
-    }
-    case Color::BLUE: {
-      std::cout << "blue" << '\n';
-      return;
-    }
-    default:
-      std::unreachable();
-    }
-  }();
+  switch (c) {
+  case Color::RED: {
+    break;
+  }
+  case Color::GREEN: {
+    std::cout << "green" << '\n';
+    break;
+  }
+  case Color::BLUE: {
+    std::cout << "blue" << '\n';
+    break;
+  }
+  default:
+    std::unreachable();
+  }
 }
 
 void UnitMonostateErase::match_then_next(UnitMonostateErase::Color c) {
-  [&]() -> void {
-    switch (c) {
-    case Color::RED: {
-      return;
-    }
-    case Color::GREEN: {
-      std::cout << "green" << '\n';
-      return;
-    }
-    case Color::BLUE: {
-      std::cout << "blue" << '\n';
-      return;
-    }
-    default:
-      std::unreachable();
-    }
-  }();
+  switch (c) {
+  case Color::RED: {
+    break;
+  }
+  case Color::GREEN: {
+    std::cout << "green" << '\n';
+    break;
+  }
+  case Color::BLUE: {
+    std::cout << "blue" << '\n';
+    break;
+  }
+  default:
+    std::unreachable();
+  }
   std::cout << "after match" << '\n';
 }
 
@@ -77,37 +73,34 @@ void UnitMonostateErase::chained_ifs(bool b1, bool b2) {
 
 void UnitMonostateErase::nested_matches(UnitMonostateErase::Color c1,
                                         UnitMonostateErase::Color c2) {
-  [&]() -> void {
-    switch (c1) {
+  switch (c1) {
+  case Color::RED: {
+    switch (c2) {
     case Color::RED: {
-      return [&]() -> void {
-        switch (c2) {
-        case Color::RED: {
-          std::cout << "RR" << '\n';
-          return;
-        }
-        case Color::GREEN: {
-          std::cout << "RG" << '\n';
-          return;
-        }
-        case Color::BLUE: {
-          return;
-        }
-        default:
-          std::unreachable();
-        }
-      }();
+      std::cout << "RR" << '\n';
+      break;
     }
     case Color::GREEN: {
-      std::cout << "G" << '\n';
-      return;
+      std::cout << "RG" << '\n';
+      break;
     }
     case Color::BLUE: {
-      return;
+      break;
     }
     default:
       std::unreachable();
     }
-  }();
+    break;
+  }
+  case Color::GREEN: {
+    std::cout << "G" << '\n';
+    break;
+  }
+  case Color::BLUE: {
+    break;
+  }
+  default:
+    std::unreachable();
+  }
   std::cout << "end" << '\n';
 }

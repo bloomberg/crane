@@ -389,17 +389,15 @@ struct MemSafetyProbe10 {
     return f1(UINT64_C(5)) + f2(UINT64_C(7)) + f3(UINT64_C(42));
   }();
   static inline const uint64_t test_nested = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 5, tree::leaf()), 10,
-                          tree::node(tree::leaf(), 15, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f1 = [=](uint64_t _x0) -> uint64_t {
-        return t.nested_match_closure(true, _x0);
-      };
-      crane::fn<uint64_t(uint64_t)> f2 = [&](uint64_t _x0) -> uint64_t {
-        return t.nested_match_closure(false, _x0);
-      };
-      return f1(UINT64_C(0)) + f2(UINT64_C(0));
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 5, tree::leaf()), 10,
+                        tree::node(tree::leaf(), 15, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f1 = [=](uint64_t _x0) -> uint64_t {
+      return t.nested_match_closure(true, _x0);
+    };
+    crane::fn<uint64_t(uint64_t)> f2 = [&](uint64_t _x0) -> uint64_t {
+      return t.nested_match_closure(false, _x0);
+    };
+    return f1(UINT64_C(0)) + f2(UINT64_C(0));
   }();
   /// TEST 6: Function returning closure in pair. Tests pair construction with
   /// closure.

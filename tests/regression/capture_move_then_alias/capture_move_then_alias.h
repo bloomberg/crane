@@ -165,28 +165,27 @@ public:
 
 struct CaptureMoveThenAlias {
   static inline const uint64_t result = []() {
-    return []() {
-      std::pair<uint64_t, Sum<List<uint64_t>, uint64_t>> pp =
-          std::make_pair(UINT64_C(0), Sum<List<uint64_t>, uint64_t>::inl(
-                                          List<uint64_t>::of({1, 2, 3})));
-      Sum<List<uint64_t>, uint64_t> sb = pp.second;
-      return List<std::optional<bool>>::cons(
-          std::optional<bool>(),
-          List<std::optional<bool>>::cons(std::make_optional<bool>(true),
-                                          List<std::optional<bool>>::nil()))
-          .filter([=, pp = std::move(pp), sb = std::move(sb)](
-              std::optional<bool>) -> bool {
-            if (std::holds_alternative<Sum<List<uint64_t>, uint64_t>::Inl>(
-                    sb.v())) {
-              const auto &[l] =
-                  std::get<Sum<List<uint64_t>, uint64_t>::Inl>(sb.v());
-              return l.length() == UINT64_C(3);
-            } else {
-              const auto &[_, _] = pp;
-              return false;
-            }
-          })
-          .length();
-    }();
+    std::pair<uint64_t, Sum<List<uint64_t>, uint64_t>> pp =
+        std::make_pair(UINT64_C(0), Sum<List<uint64_t>, uint64_t>::inl(
+                                        List<uint64_t>::of({1, 2, 3})));
+    Sum<List<uint64_t>, uint64_t> sb = pp.second;
+    return List<std::optional<bool>>::cons(
+        std::optional<bool>(),
+        List<std::optional<bool>>::cons(std::make_optional<bool>(true),
+                                        List<std::optional<bool>>::nil()))
+        .filter(
+            [=, pp = std::move(pp), sb = std::move(sb)](std::optional<bool>)
+                -> bool {
+              if (std::holds_alternative<Sum<List<uint64_t>, uint64_t>::Inl>(
+                      sb.v())) {
+                const auto &[l] =
+                    std::get<Sum<List<uint64_t>, uint64_t>::Inl>(sb.v());
+                return l.length() == UINT64_C(3);
+              } else {
+                const auto &[_, _] = pp;
+                return false;
+              }
+            })
+        .length();
   }();
 };

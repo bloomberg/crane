@@ -490,15 +490,14 @@ struct MemSafetyProbe16 {
     return nested_match_closure(t, l, 3);
   }();
   static inline const uint64_t test_pair_closure = []() {
-    return []() {
-      tree t1 = tree::node(tree::leaf(), 100, tree::leaf());
-      tree t2 = tree::node(tree::node(tree::leaf(), 50, tree::leaf()), 25,
-                           tree::leaf());
-      crane::fn<uint64_t(uint64_t)> f =
-          [=, t1 = std::move(t1), t2 = std::move(t2)](uint64_t _x0)
-              -> uint64_t { return t1.pair_closure(std::move(t2), _x0); };
-      return f(UINT64_C(0)) + f(UINT64_C(0));
-    }();
+    tree t1 = tree::node(tree::leaf(), 100, tree::leaf());
+    tree t2 = tree::node(tree::node(tree::leaf(), 50, tree::leaf()), 25,
+                         tree::leaf());
+    crane::fn<uint64_t(uint64_t)> f =
+        [=, t1 = std::move(t1), t2 = std::move(t2)](uint64_t _x0) -> uint64_t {
+          return t1.pair_closure(std::move(t2), _x0);
+        };
+    return f(UINT64_C(0)) + f(UINT64_C(0));
   }();
   static inline const uint64_t test_deep_nested = []() {
     tree t =

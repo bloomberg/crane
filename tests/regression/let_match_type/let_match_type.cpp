@@ -84,31 +84,33 @@ std::string LetMatchType::let_match_monadic(bool b) {
 
 std::pair<uint64_t, uint64_t>
 LetMatchType::direction_offset(LetMatchType::Direction d) {
-  uint64_t dx = [&]() {
-    switch (d) {
-    case Direction::EAST: {
-      return UINT64_C(1);
-    }
-    case Direction::WEST: {
-      return UINT64_C(2);
-    }
-    default: {
-      return UINT64_C(0);
-    }
-    }
-  }();
-  uint64_t dy = [&]() {
-    switch (d) {
-    case Direction::NORTH: {
-      return UINT64_C(1);
-    }
-    case Direction::SOUTH: {
-      return UINT64_C(2);
-    }
-    default: {
-      return UINT64_C(0);
-    }
-    }
-  }();
+  uint64_t dx;
+  switch (d) {
+  case Direction::EAST: {
+    dx = 1;
+    break;
+  }
+  case Direction::WEST: {
+    dx = 2;
+    break;
+  }
+  default: {
+    dx = 0;
+  }
+  }
+  uint64_t dy;
+  switch (d) {
+  case Direction::NORTH: {
+    dy = 1;
+    break;
+  }
+  case Direction::SOUTH: {
+    dy = 2;
+    break;
+  }
+  default: {
+    dy = 0;
+  }
+  }
   return std::make_pair(dx, dy);
 }

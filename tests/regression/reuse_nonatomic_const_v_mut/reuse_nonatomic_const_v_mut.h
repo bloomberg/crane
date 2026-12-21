@@ -194,22 +194,18 @@ struct ReuseNonatomicConstVMut {
   }
 
   static inline const uint64_t t = []() {
-    return [&]() {
-      List<bool> w;
-      auto go = [&](List<tree> l, const List<bool> &) -> List<bool> {
-        const List<tree> *cur_l = &l;
-        while (const auto *c = std::get_if<List<tree>::Cons>(&cur_l->v())) {
-          const auto &[_, r] = *c;
-          cur_l = r.get();
-        }
-        return List<bool>::nil();
-      };
-      w = go(List<tree>::nil(), List<bool>::nil());
-      return w.template fold_left<uint64_t>(
-          [](uint64_t a, bool e) {
-            return a + (e ? UINT64_C(1) : UINT64_C(2));
-          },
-          UINT64_C(1));
-    }();
+    List<bool> w;
+    auto go = [&](List<tree> l, const List<bool> &) -> List<bool> {
+      const List<tree> *cur_l = &l;
+      while (const auto *c = std::get_if<List<tree>::Cons>(&cur_l->v())) {
+        const auto &[_, r] = *c;
+        cur_l = r.get();
+      }
+      return List<bool>::nil();
+    };
+    w = go(List<tree>::nil(), List<bool>::nil());
+    return w.template fold_left<uint64_t>(
+        [](uint64_t a, bool e) { return a + (e ? UINT64_C(1) : UINT64_C(2)); },
+        UINT64_C(1));
   }();
 };

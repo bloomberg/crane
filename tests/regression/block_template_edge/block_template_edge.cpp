@@ -3,12 +3,10 @@
 std::string BlockTemplateEdge::block_in_if() {
   bool b;
   b = true;
-  return [&]() -> std::string {
-    if (b) {
-      return "yes";
-    }
-    return "no";
-  }();
+  if (b) {
+    return "yes";
+  }
+  return "no";
 }
 
 int64_t BlockTemplateEdge::block_in_arith() {

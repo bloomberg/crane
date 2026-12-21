@@ -128,29 +128,25 @@ struct FixPartialApp {
   ///
   /// So count_nodes tree 0 = 3.
   static inline const uint64_t fix_partial_bug = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 0, tree::leaf()), 0,
-                          tree::node(tree::leaf(), 0, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return count_nodes(t, _x0);
-          };
-      return f(UINT64_C(0)) + f(UINT64_C(100));
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 0, tree::leaf()), 0,
+                        tree::node(tree::leaf(), 0, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+          return count_nodes(t, _x0);
+        };
+    return f(UINT64_C(0)) + f(UINT64_C(100));
   }();
   /// Same but store partial app in pair.
   static inline const uint64_t fix_partial_pair = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 0, tree::leaf()), 0,
-                          tree::node(tree::leaf(), 0, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
-            return count_nodes(t, _x0);
-          };
-      std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p =
-          std::make_pair(std::move(f), UINT64_C(42));
-      return p.first(UINT64_C(0)) + p.first(UINT64_C(100));
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 0, tree::leaf()), 0,
+                        tree::node(tree::leaf(), 0, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [=, t = std::move(t)](uint64_t _x0) -> uint64_t {
+          return count_nodes(t, _x0);
+        };
+    std::pair<crane::fn<uint64_t(uint64_t)>, uint64_t> p =
+        std::make_pair(std::move(f), UINT64_C(42));
+    return p.first(UINT64_C(0)) + p.first(UINT64_C(100));
   }();
 
   /// More complex: partial app of tree_map, a structure-preserving function.

@@ -228,13 +228,11 @@ struct ClosureCaptureMatch {
   static fn_box box_from_match(const tree &t);
   /// Build a tree, extract closures, drop the tree, use closures.
   static inline const uint64_t test_capture = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
-                          tree::node(tree::leaf(), 30, tree::leaf()));
-      crane::fn<uint64_t(uint64_t)> f =
-          [=](uint64_t _x0) -> uint64_t { return t.deep_capture(_x0); };
-      fn_box b = box_from_match(t);
-      return f(UINT64_C(5)) + b.unbox(7);
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 10, tree::leaf()), 20,
+                        tree::node(tree::leaf(), 30, tree::leaf()));
+    crane::fn<uint64_t(uint64_t)> f =
+        [=](uint64_t _x0) -> uint64_t { return t.deep_capture(_x0); };
+    fn_box b = box_from_match(t);
+    return f(UINT64_C(5)) + b.unbox(7);
   }();
 };

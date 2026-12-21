@@ -467,13 +467,11 @@ struct MemSafetyProbe11 {
         dual_accum(l, 0, mylist<crane::fn<uint64_t(uint64_t)>>::mynil()));
   }();
   static inline const uint64_t test_tree_transformer = []() {
-    return []() {
-      tree t = tree::node(tree::node(tree::leaf(), 5, tree::leaf()), 10,
-                          tree::node(tree::leaf(), 15, tree::leaf()));
-      crane::fn<tree(uint64_t)> f =
-          [&](uint64_t _x0) -> tree { return t.tree_transformer(_x0); };
-      tree t2 = f(UINT64_C(100));
-      return t2.tree_sum();
-    }();
+    tree t = tree::node(tree::node(tree::leaf(), 5, tree::leaf()), 10,
+                        tree::node(tree::leaf(), 15, tree::leaf()));
+    crane::fn<tree(uint64_t)> f =
+        [&](uint64_t _x0) -> tree { return t.tree_transformer(_x0); };
+    tree t2 = f(UINT64_C(100));
+    return t2.tree_sum();
   }();
 };
