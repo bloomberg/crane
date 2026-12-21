@@ -3,7 +3,7 @@
 (**
    A pure model of files: what the events of [FileDefs.v] and [IODefs.v] do to
    a [world], an ordinary value holding the files there are and those that are
-   open.  [Model.v] runs a program in it, and [FileSpec.v] has the rules to
+   open.  [Spec.v] runs a program in it, and [FileSpec.v] has the rules to
    prove programs correct with.
 
    The files are in a tree of folders, and a path leads to one from the root

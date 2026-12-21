@@ -202,7 +202,7 @@ Section AccountProofs.
 
   Lemma class_account_is_wf (init : Z) (m : ST.mem V) :
     (init >= 0)%Z ->
-    spec (E := exceptE Err) (class_Account (R := ST.model_refs) init) m
+    spec (class_Account (R := ST.model_refs) init) m
       (fun m' acc => exists ref, account_wf acc ref m').
   Proof.
     intros Hinit. unfold class_Account.
@@ -213,7 +213,7 @@ Section AccountProofs.
 
   Lemma withdraw_preserves_wf (acc : @Account ST.model_refs) ref amt (m : ST.mem V) :
     account_wf acc ref m ->
-    spec (E := exceptE Err) (withdraw acc amt) m (fun m' _ => account_wf acc ref m').
+    spec (withdraw acc amt) m (fun m' _ => account_wf acc ref m').
   Proof.
     intros [[Hget Hwdrw Hdep] (v & Hv & Hpos)]. rewrite Hwdrw. unfold withdraw_imp.
     apply spec_bind. eapply read_ref; [ exact Hv |]. cbv beta.
@@ -226,7 +226,7 @@ Section AccountProofs.
 
   Lemma deposit_preserves_wf (acc : @Account ST.model_refs) ref amt (m : ST.mem V) :
     account_wf acc ref m ->
-    spec (E := exceptE Err) (deposit acc amt) m (fun m' _ => account_wf acc ref m').
+    spec (deposit acc amt) m (fun m' _ => account_wf acc ref m').
   Proof.
     intros [[Hget Hwdrw Hdep] (v & Hv & Hpos)]. rewrite Hdep. unfold deposit_imp.
     apply spec_bind. eapply read_ref; [ exact Hv |]. cbv beta.
@@ -237,7 +237,7 @@ Section AccountProofs.
 
   Lemma getBalance_preserves_wf (acc : @Account ST.model_refs) ref (m : ST.mem V) :
     account_wf acc ref m ->
-    spec (E := exceptE Err) (getBalance acc tt) m (fun m' _ => account_wf acc ref m').
+    spec (getBalance acc tt) m (fun m' _ => account_wf acc ref m').
   Proof.
     intros [[Hget Hwdrw Hdep] (v & Hv & Hpos)]. rewrite Hget. unfold getBalance_imp.
     eapply read_ref; [ exact Hv |].

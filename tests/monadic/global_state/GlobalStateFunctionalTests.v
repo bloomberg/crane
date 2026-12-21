@@ -8,6 +8,8 @@ From Stdlib Require Import
   Lia
   List
   PrimString
+  PString
+  Uint63
 .
 
 From ExtLib Require Import
@@ -21,7 +23,7 @@ From ITree Require Import
   ITreeFacts
 .
 
-From Crane Require Monads.ST.
+From Crane Require Monads.ST Monads.ConsoleModel.
 From Crane Require Import
   Mapping.NatInt
   Monads.Error
@@ -94,7 +96,7 @@ Qed.
 Lemma fib_loop_spec :
   forall k (a b : nat) (m : ST.mem V) (x y : nat),
   x <> y -> read_at x m = Some a -> read_at y m = Some b ->
-  spec (E := exceptE Err) (fib_loop (R := ST.model_refs) k x y) m
+  spec (fib_loop (R := ST.model_refs) k x y) m
     (fun _ r => r = fib_seq a b k).
 Proof.
   induction k as [|k IH]; intros a b m x y Hxy hx hy; cbn [fib_loop].
@@ -163,3 +165,42 @@ Proof.
   rewrite interp_ret. unfold Crane.Monads.ITree.Ret.
   rewrite bind_ret_l. reflexivity.
 Qed.
+
+(** [gensyms_io] in the world of a store and a console: for every prefix and
+    number, it returns the names in order, and has printed each on a line. *)
+Module Console.
+Import ConsoleModel.
+
+Definition names (prefix : string) (n : nat) : list string :=
+  List.map (fun i => PrimString.cat prefix (string_of_nat i)) (seq 0 n).
+Definition line (s : string) : bytes := to_list s ++ [10%uint63].
+
+Lemma names_S prefix n : names prefix (S n) = names prefix n ++ [PrimString.cat prefix (string_of_nat n)].
+Proof. unfold names. now rewrite seq_S, map_app. Qed.
+
+Theorem gensyms_io_correct prefix n (w : ST.mem V * world) :
+  spec (gensyms_io (R := ST.model_refs) prefix n) w (fun w' result =>
+    result = names prefix n /\ output (snd w') = output (snd w) ++ flat_map line (names prefix n)).
+Proof.
+  unfold gensyms_io, start_counter.
+  apply spec_bind, (spec_at fst), new_ref. cbn [put part_fst]. set (ctr := ST.fresh _). set (m := write_at _ _ _).
+  apply spec_bind. eapply spec_weaken;
+    [| apply (for_each_with (fun xs acc (w' : ST.mem V * world) => exists k,
+         xs = seq k (n - k) /\ k <= n /\ acc = rev (names prefix k) /\ read_at (V := V) ctr (fst w') = Some k /\
+         output (snd w') = output (snd w) ++ flat_map line (names prefix k))) ].
+  - intros w' acc (k & Hk & Hle & -> & _ & Hout). assert (k = n) as -> by (destruct (n - k) eqn:?; [ lia | discriminate Hk ]).
+    apply spec_ret. split; [ apply rev_involutive | exact Hout ].
+  - intros x xs acc w' (k & Hk & Hle & -> & Hread & Hout).
+    destruct (n - k) as [| r] eqn:Hr; [ discriminate Hk |]. injection Hk as -> ->.
+    unfold gensym_io, counter_next. apply spec_bind, spec_bind.
+    apply spec_bind, (spec_at fst). eapply read_ref; [ exact Hread |].
+    apply spec_bind, (spec_at fst), write_ref. apply spec_ret.
+    apply spec_bind, (spec_at snd), spec_print_endline. apply spec_ret, spec_ret.
+    exists (S k). rewrite names_S, rev_unit, flat_map_app. cbn -[to_list names read_at write_at]. repeat split.
+    + f_equal. lia.
+    + lia.
+    + rewrite read_at_write_at_eq. f_equal. lia.
+    + rewrite Hout, app_nil_r. unfold line. now rewrite !app_assoc.
+  - exists 0. rewrite Nat.sub_0_r. repeat split; [ lia | apply read_at_write_at_eq | cbn; now rewrite app_nil_r ].
+Qed.
+End Console.

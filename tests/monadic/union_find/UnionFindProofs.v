@@ -273,21 +273,21 @@ Section Simulation.
 
   Lemma spec_read m s x (Q : store -> node -> Prop) :
     rep m s -> x < n -> Q m (get s x) ->
-    spec (E := exceptE Err) (ST.read_array arr x) m Q.
+    spec (E := ST.stE ST.model_refs (fun _ : nat => node) +' exceptE Err) (ST.read_array arr x) m Q.
   Proof.
     intros Hrep Hx HQ. eapply read_array; [ exact Hx | | exact HQ ]. auto.
   Qed.
 
   Lemma spec_write m s x nd (Q : store -> unit -> Prop) :
     rep m s -> x < n -> (forall m', rep m' (NatMap.add x nd s) -> Q m' tt) ->
-    spec (E := exceptE Err) (ST.write_array arr x nd) m Q.
+    spec (E := ST.stE ST.model_refs (fun _ : nat => node) +' exceptE Err) (ST.write_array arr x nd) m Q.
   Proof.
     intros Hrep Hx HQ. apply write_array; [ exact Hx |].
     apply HQ. apply rep_add; assumption.
   Qed.
 
   Lemma find_sim f : forall s m x, rep m s -> Closed n s -> x < n ->
-    spec (E := exceptE Err) (find_ST arr f x) m
+    spec (find_ST arr f x) m
       (fun m' r => r = fst (find_fun f s x) /\ rep m' (snd (find_fun f s x))).
   Proof.
     induction f as [|f IH]; intros s m x Hrep Hs Hx; cbn [find_ST find_fun].
@@ -303,7 +303,7 @@ Section Simulation.
   Qed.
 
   Lemma union_sim s m x y : rep m s -> Closed n s -> x < n -> y < n ->
-    spec (E := exceptE Err) (union_ST n arr x y) m (fun m' _ => rep m' (union_fun n s x y)).
+    spec (union_ST n arr x y) m (fun m' _ => rep m' (union_fun n s x y)).
   Proof.
     intros Hrep Hs Hx Hy. unfold union_ST, union_fun.
     apply spec_bind. eapply spec_weaken; [| apply find_sim; eassumption ].
@@ -327,7 +327,7 @@ Section Simulation.
   Qed.
 
   Lemma same_sim s m x y : rep m s -> Closed n s -> x < n -> y < n ->
-    spec (E := exceptE Err) (same_ST n arr x y) m
+    spec (same_ST n arr x y) m
       (fun m' b => b = fst (same_fun n s x y) /\ rep m' (snd (same_fun n s x y))).
   Proof.
     intros Hrep Hs Hx Hy. unfold same_ST, same_fun.
@@ -341,7 +341,7 @@ Section Simulation.
   Qed.
 
   Lemma run_sim ops : forall s m, rep m s -> Closed n s -> Forall (op_ok n) ops ->
-    spec (E := exceptE Err) (run_ST n arr ops) m (fun _ bs => bs = run_fun n s ops).
+    spec (run_ST n arr ops) m (fun _ bs => bs = run_fun n s ops).
   Proof.
     induction ops as [|[x y | x y] ops IH]; intros s m Hrep Hs Hok; cbn [run_ST run_fun].
     - apply spec_ret. reflexivity.
@@ -363,7 +363,7 @@ End Simulation.
     keeping those below [i]. *)
 Lemma init_sim n base k : forall i m (acc : Acc lt (n - i)), n - i = k ->
   (forall j, j < i -> j < n -> cell m (base + j) = Some (j, 0)) ->
-  spec (E := exceptE Err) (init_ST (R := ST.model_refs) (ST.MkArrayLoc base n) n i acc) m
+  spec (init_ST (R := ST.model_refs) (ST.MkArrayLoc base n) n i acc) m
     (fun m' _ => forall j, j < n -> cell m' (base + j) = Some (j, 0)).
 Proof.
   induction k as [|k IH]; intros i m [acc] Hk Hcells; cbn [init_ST];
@@ -379,7 +379,7 @@ Proof.
 Qed.
 
 Lemma make_sim n m :
-  spec (E := exceptE Err) (make_ST (R := ST.model_refs) n) m
+  spec (make_ST (R := ST.model_refs) n) m
     (fun m' a => exists base, a = ST.MkArrayLoc base n /\ rep n base m' empty_uf).
 Proof.
   unfold make_ST. apply spec_bind, new_array. intros base m1 _.

@@ -3,7 +3,7 @@
 (**
    A pure model of time, to prove programs that measure it or wait correct:
    the events of [clockE] ([ClockDefs.v]) and [sleep] ([ThreadDefs.v]).
-   [Model.v] runs a program in it.
+   [Spec.v] runs a program in it.
 
    Time goes on by itself: before each event as much of it passes as the
    [world] pleases, none or a year.  [sleep] takes at least as long as it is

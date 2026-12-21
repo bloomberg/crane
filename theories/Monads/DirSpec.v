@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (**
    Total-correctness specifications for programs on folders and temporary
-   files, in the model of [DirModel.v].  [Model.v] has [spec] and the rules
+   files, in the model of [DirModel.v].  [Spec.v] has [spec] and the rules
    every program shares, and [FileSpec.v] those for files.
 
    [locate_entry] is what paths need: a name after a slash leads into the

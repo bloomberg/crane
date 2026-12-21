@@ -12,7 +12,7 @@
    [int] as often is taken for granted, and [RandomSpec.v] proves what follows
    for a number in a range.
 
-   [Model.v] runs a program in the model, and [RandomSpec.v] has the rules to
+   [Spec.v] runs a program in the model, and [RandomSpec.v] has the rules to
    prove programs correct with.
 
    Not extracted.

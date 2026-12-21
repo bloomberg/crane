@@ -5,7 +5,7 @@
 
    What each event of [NetDefs.v] does is defined here as a function on a
    [world], an ordinary value holding who can be reached, who will come, and
-   the sockets of the program.  [Model.v] runs a program in it, and
+   the sockets of the program.  [Spec.v] runs a program in it, and
    [NetSpec.v] has the rules to prove programs correct with.
 
    The other side of a connection is a [peer], a function from what it has

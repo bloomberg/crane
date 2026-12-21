@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets system_model.cpp system_model.h)
+ (deps SystemModelTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} system_model.cpp system_model.h)))
+(rule
+ (targets system_model.t.exe)
+ (deps system_model.t.cpp system_model.cpp system_model.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} system_model.t.exe system_model.t.cpp system_model.cpp)))
+(rule
+ (alias runtest)
+ (deps system_model.t.exe)
+ (action (run ./system_model.t.exe)))
+(rule
+ (alias runtest)
+ (deps SystemModelTest.vo)
+ (action (progn)))

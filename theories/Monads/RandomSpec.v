@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (**
    Total-correctness specifications for programs using random numbers, in the
-   model of [RandomModel.v].  [Model.v] has [spec] and the rules every program
+   model of [RandomModel.v].  [Spec.v] has [spec] and the rules every program
    shares.
 
    The rules say which numbers an operation may answer with, whatever is

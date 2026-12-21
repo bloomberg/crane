@@ -68,7 +68,7 @@ Section FibonacciProofs.
   Lemma fib_loop_spec :
     forall k (a b : nat) (m : ST.mem V) (x y : nat),
     x <> y -> read_at x m = Some a -> read_at y m = Some b ->
-    spec (E := exceptE Err) (fib_loop (R := ST.model_refs) k x y) m
+    spec (fib_loop (R := ST.model_refs) k x y) m
       (fun _ r => r = fib_seq a b k).
   Proof.
     induction k as [|k IH]; intros a b m x y Hxy hx hy; cbn [fib_loop].

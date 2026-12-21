@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (**
    Total-correctness specifications for programs on connections, in the model
-   of [NetModel.v].  [Model.v] has [spec] and the rules every program shares.
+   of [NetModel.v].  [Spec.v] has [spec] and the rules every program shares.
 
    [spec_receive] and [spec_send] are the rules of a connection in good order
    ([steady]); any other event has [spec_perform].

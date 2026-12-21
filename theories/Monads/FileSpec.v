@@ -4,7 +4,7 @@
    Total-correctness specifications for programs on files, in the model of
    [FileModel.v].
 
-   [Model.v] has [spec] and the rules every program shares; here is one for each
+   [Spec.v] has [spec] and the rules every program shares; here is one for each
    operation on files.
 
    Then the operations [FileDefs.v] defines by others, [read_bytes_at] and its

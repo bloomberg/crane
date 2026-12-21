@@ -3,7 +3,7 @@
 (**
    A pure model of the console, to prove what a program prints: the events of
    [consoleE] ([IODefs.v]) on a [world] holding what is still to be read and
-   what was written.  [Model.v] runs a program in it.
+   what was written.  [Spec.v] runs a program in it.
 
    What the model leaves out: writing never fails, and a line is read as it is
    up to [PrimString.max_length] bytes.

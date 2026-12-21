@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (**
    A pure model of program arguments: the events of [argsE] ([ArgsDefs.v]) on
-   a [world] that is the command line, which nothing changes.  [Model.v] runs
+   a [world] that is the command line, which nothing changes.  [Spec.v] runs
    a program in it, and a theorem about every world is one about every command
    line.
 

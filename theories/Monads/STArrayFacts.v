@@ -132,9 +132,10 @@ Proof. intro l. apply (map_nth_seq_gen l []). Qed.
 
 Section NatArrays.
 
-  Context {E : Type -> Type} `{exceptE Err -< E}.
   (** The store holds only [nat]s. *)
   Abbreviation V := (fun _ : nat => nat).
+  Context {E : Type -> Type} `{Modelled (mem V) E} `{ST.stE ST.model_refs V -< E}
+    `{!Performs (mem V) (ST.stE ST.model_refs V) E}.
 
   (** The cells [base .. base + |full| - 1] hold [full]. *)
   Definition arr_rep (m : mem V) (base : nat) (full : list nat) : Prop :=

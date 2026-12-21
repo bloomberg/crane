@@ -318,6 +318,36 @@ are symbolic links, names that differ only in case, and other processes. The
 folder models describe the standard library's flavour; `DirBDE.v` uses
 `bdls::FilesystemUtil`, which may answer differently.
 
+#### Several effects in one program
+
+There is one `spec` (`Spec.v`), and one world with those of all the effects in
+it, `SystemModel.world`, whose fields are `console`, `clock`, `environment`,
+`command_line`, `disk`, `network` and `chance`. A program with any of them is
+specified there. `spec_at` goes to a part of the world, where the rules of the
+effect apply, and its theorems too: what is proved of a program on files alone
+is one step in the proof of a larger one.
+
+```coq
+Theorem add_header_correct path header c w :
+  ArgsModel.arguments (command_line w) = [path; header] ->
+  FileModel.contents (disk w) path = Some c -> ... ->
+  spec add_header w (fun w' _ =>
+    FileSpec.only_changes path (to_list header ++ c) (disk w) (disk w') /\
+    ConsoleModel.output (console w') = ConsoleModel.output (console w) ++ to_list "added" ++ [10%uint63]).
+Proof.
+  ...
+  apply spec_bind, (spec_at command_line), ArgsModel.spec_get_arguments.
+  apply spec_bind, (spec_at disk). eapply spec_weaken; [| apply FileSpec.insert_into_file_correct ].
+  - ... apply (spec_at console), ConsoleModel.spec_print_endline. ...
+```
+
+`STSpec.v` is about the same `spec`, in a world that is `ST`'s store. That is
+not in `SystemModel.world`, its types being the program's choice; two worlds
+side by side are a pair, with the parts `fst` and `snd`. A world of another
+kind takes part by an instance of `Part` for each field and of `Modelled` for
+each family of events. `tests/regression/system_model` and
+`tests/monadic/global_state` have examples.
+
 `tests/regression/effect_models` proves a program correct in each and runs it;
 `tests/regression/dir_model` compares the folder model with a real file system.
 
@@ -368,7 +398,7 @@ the file, so each one is a system call; reading is buffered. The events are
 `FileModel.v` and `FileSpec.v` (not extracted) are for proving such programs
 correct. The model gives each event of `fileHandleE`, `fileSystemE` and
 `IO.v`'s `fileE` its effect on a `world`, a plain value holding the files and
-the open handles. What is not about files is in `Model.v`, for any world: a
+the open handles. What is not about files is in `Spec.v`, for any world: a
 family of events joins by an instance of `Modelled`.
 `spec t w Q` says that `t`, run in `w`, ends in a world and with a result
 satisfying `Q`; a proof follows the program, by `spec_bind`, `spec_ret`,

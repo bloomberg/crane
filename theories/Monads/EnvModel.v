@@ -2,7 +2,7 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 (**
    A pure model of the environment variables: the events of [envE]
-   ([EnvDefs.v]) on a [world] that lists them with their values.  [Model.v]
+   ([EnvDefs.v]) on a [world] that lists them with their values.  [Spec.v]
    runs a program in it.
 
    What the model leaves out: a name or a value with a zero byte ends there.

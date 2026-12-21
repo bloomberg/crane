@@ -3,11 +3,11 @@
 
 (** Total-correctness specifications for ST programs.
 
-    [spec t m Q] says that [t], interpreted from store [m] by
-    [ST.interp], terminates without raising, in a store and with a result
-    satisfying [Q].  It composes through [bind] ([spec_bind]), with one
-    rule per operation and a loop rule for [ST.for_each_with]; [run]
-    turns a specification of a whole program into an equation on [ST.run].
+    They are those of [Spec.v], in a world that is the store: [spec t m Q]
+    says that [t], run from store [m], ends without raising, in a store and
+    with a result satisfying [Q].  Here is one rule per operation and a loop
+    rule for [ST.for_each_with]; [run] turns a specification of a whole
+    program into an equation on [ST.run].
 
     A program is specified in the model, [ST.model_refs], where a reference is
     a location and an array its first location and size.  The store holds a
@@ -23,6 +23,7 @@ From Stdlib Require Import
 
 From ITree Require Import
   Events.Exception
+  Events.StateFacts
   ITree
   ITreeFacts
 .
@@ -37,6 +38,8 @@ From Crane Require Import
   Utils.ListLength
   Utils.HMap
 .
+
+From Crane Require Export Monads.Spec.
 
 Import Monads.
 Import ListNotations.
@@ -153,64 +156,44 @@ Proof.
   - f_equal. apply IH, Hv.
 Qed.
 
+(** * The store as a world *)
+
+(** What a store event does ([STFacts.v]); one that would raise has no
+    answer. *)
+#[export] Instance stE_model {V : nat -> Type} : Modelled (mem V) (ST.stE ST.model_refs V) := @hstep V.
+
+(** Nothing is promised of raising. *)
+#[export] Instance raise_model {W : Type} : Modelled W (exceptE Err) | 0 := nothing.
+
+(** A program on a store alone does nothing else, whatever other effects [E]
+    it may have. *)
+#[export] Instance st_program_model {V : nat -> Type} {E : Type -> Type} : Modelled (mem V) (ST.stE ST.model_refs V +' E) | 0 :=
+  sum_model (H := stE_model) (H0 := nothing).
+
 Section Spec.
 
-  Context {E : Type -> Type} `{exceptE Err -< E} {V : nat -> Type}.
-  (** The effects of a program in the model. *)
-  Abbreviation E' := (ST.stE ST.model_refs V +' E).
-
-  (** [t] run from [m] returns, without raising, a final store and result
-      satisfying [Q]. *)
-  Definition spec {A} (t : itree E' A) (m : mem V) (Q : mem V -> A -> Prop) : Prop :=
-    exists m' v, ST.interp _ t m ≈ Ret (m', v) /\ Q m' v.
-
-  (** A pure value leaves the store as it is. *)
-  Lemma spec_ret {A} (v : A) m (Q : mem V -> A -> Prop) :
-    Q m v -> spec (Ret v) m Q.
-  Proof. intros HQ. exists m, v. split; [ apply interp_ret_eutt | exact HQ ]. Qed.
-
-  (** Sequencing: the continuation's specification is the postcondition of
-      the first step. *)
-  Lemma spec_bind {A B} (t : itree E' A) (k : A -> itree E' B) m Q :
-    spec t m (fun m' v => spec (k v) m' Q) ->
-    spec (ITree.bind t k) m Q.
-  Proof.
-    intros (m1 & v1 & Ht & m2 & v2 & Hk & HQ).
-    exists m2, v2. split; [ eapply interp_bind_ret_l; eassumption | exact HQ ].
-  Qed.
-
-  (** Consequence: a postcondition may be weakened. *)
-  Lemma spec_weaken {A} (t : itree E' A) m (Q Q' : mem V -> A -> Prop) :
-    (forall m' v, Q m' v -> Q' m' v) -> spec t m Q -> spec t m Q'.
-  Proof. intros HQ (m' & v & Ht & Hv). exists m', v. auto. Qed.
-
-  (** An operation whose handler returns [Ret (m', v)]. *)
-  Local Ltac run_op HQ :=
-    eexists _, _; split; [| exact HQ ];
-    unfold ST.new_ref, ST.write_ref; cbn [code code_ok];
-    rewrite interp_trigger; cbn; reflexivity.
+  Context {V : nat -> Type} {E : Type -> Type} `{Modelled (mem V) E} `{ST.stE ST.model_refs V -< E} `{!Performs (mem V) (ST.stE ST.model_refs V) E}.
 
   (** A new reference is the fresh location, holding [v]. *)
-  Lemma new_ref {A} `{Code V A} (v : A) m (Q : mem V -> nat -> Prop) :
+  Lemma new_ref {A} `{HA : Code V A} (v : A) m (Q : mem V -> nat -> Prop) :
     Q (write_at (ST.fresh m) v m) (ST.fresh m) ->
     spec (ST.new_ref (R := ST.model_refs) v) m Q.
-  Proof. destruct H0 as [c e]. subst A. intros HQ. run_op HQ. Qed.
+  Proof. destruct HA as [c e]. subst A. intros HQ. exact (spec_perform (NewRef ST.model_refs V c v) m Q HQ). Qed.
 
   (** Reading a reference returns its value and leaves the store alone. *)
-  Lemma read_ref {A} `{Code V A} (ref : nat) m v (Q : mem V -> A -> Prop) :
+  Lemma read_ref {A} `{HA : Code V A} (ref : nat) m v (Q : mem V -> A -> Prop) :
     read_at ref m = Some v -> Q m v ->
     spec (ST.read_ref (R := ST.model_refs) ref) m Q.
   Proof.
-    destruct H0 as [c e]. subst A. cbn [read_at write_at code code_ok]. intros Hlk HQ. exists m, v. split; [| exact HQ ].
-    unfold ST.read_ref. cbn [code code_ok]. rewrite interp_trigger. cbn -[lookup]. rewrite Hlk.
-    reflexivity.
+    destruct HA as [c e]. subst A. cbn [read_at write_at code code_ok]. intros Hlk HQ. apply (spec_perform (ReadRef ST.model_refs V c ref)).
+    cbn -[lookup]. rewrite Hlk. exact HQ.
   Qed.
 
   (** Writing a reference updates its location; it never fails. *)
-  Lemma write_ref {A} `{Code V A} (ref : nat) (a : A) m (Q : mem V -> unit -> Prop) :
+  Lemma write_ref {A} `{HA : Code V A} (ref : nat) (a : A) m (Q : mem V -> unit -> Prop) :
     Q (write_at ref a m) tt ->
     spec (ST.write_ref (R := ST.model_refs) ref a) m Q.
-  Proof. destruct H0 as [c e]. subst A. intros HQ. run_op HQ. Qed.
+  Proof. destruct HA as [c e]. subst A. intros HQ. exact (spec_perform (WriteRef ST.model_refs V c ref a) m Q HQ). Qed.
 
   (** [fill] leaves the cells below [key] alone. *)
   Lemma fill_below c (v : V c) n : forall key m j c', j < key ->
@@ -230,56 +213,51 @@ Section Spec.
 
   (** A new array of [n] elements occupies [n] locations from some base, each
       holding [def]. *)
-  Lemma new_array {A} `{Code V A} n (def : A) m (Q : mem V -> ST.ArrayLoc A -> Prop) :
+  Lemma new_array {A} `{HA : Code V A} n (def : A) m (Q : mem V -> ST.ArrayLoc A -> Prop) :
     (forall base m', (forall k, k < n -> read_at (base + k) m' = Some def) -> Q m' (ST.MkArrayLoc base n)) ->
     spec (ST.new_array (R := ST.model_refs) n def) m Q.
   Proof.
-    destruct H0 as [c e]. subst A. intros HQ. eexists _, _. split.
-    - unfold ST.new_array. cbn [code code_ok]. rewrite interp_trigger. cbn. reflexivity.
-    - apply HQ. intros k Hk. cbn [read_at code code_ok]. apply fill_at. exact Hk.
+    destruct HA as [c e]. subst A. intros HQ. apply (spec_perform (NewArray ST.model_refs V c n def)). cbn.
+    apply HQ. intros k Hk. cbn [read_at code code_ok]. apply fill_at. exact Hk.
   Qed.
 
   (** An empty array has no element; it takes no location. *)
-  Lemma empty_array {A} `{Code V A} m (Q : mem V -> ST.ArrayLoc A -> Prop) :
+  Lemma empty_array {A} `{HA : Code V A} m (Q : mem V -> ST.ArrayLoc A -> Prop) :
     Q m (ST.MkArrayLoc (ST.fresh m) 0) ->
     spec (ST.empty_array (R := ST.model_refs)) m Q.
   Proof.
-    destruct H0 as [c e]. subst A. intros HQ. exists m, (ST.MkArrayLoc (ST.fresh m) 0). split; [| exact HQ ].
-    unfold ST.empty_array. cbn [code code_ok]. rewrite interp_trigger. cbn. reflexivity.
+    destruct HA as [c e]. subst A. intros HQ. exact (spec_perform (EmptyArray ST.model_refs V c) m Q HQ).
   Qed.
 
   (** An array's length is the size it was made with; the store is left
       alone. *)
-  Lemma array_length {A} `{Code V A} base n m (Q : mem V -> nat -> Prop) :
+  Lemma array_length {A} `{HA : Code V A} base n m (Q : mem V -> nat -> Prop) :
     Q m n -> spec (ST.array_length (R := ST.model_refs) (ST.MkArrayLoc (A := A) base n)) m Q.
   Proof.
-    destruct H0 as [c e]. subst A. intros HQ. exists m, n. split; [| exact HQ ].
-    unfold ST.array_length. cbn [code code_ok]. rewrite interp_trigger. cbn. reflexivity.
+    destruct HA as [c e]. subst A. intros HQ. exact (spec_perform (ArrayLength ST.model_refs V c (ST.MkArrayLoc base n)) m Q HQ).
   Qed.
 
   (** Reading an element in range returns the value at [base + i]. *)
-  Lemma read_array {A} `{Code V A} base n i m v (Q : mem V -> A -> Prop) :
+  Lemma read_array {A} `{HA : Code V A} base n i m v (Q : mem V -> A -> Prop) :
     i < n -> read_at (base + i) m = Some v -> Q m v ->
     spec (ST.read_array (R := ST.model_refs) (ST.MkArrayLoc base n) i) m Q.
   Proof.
-    destruct H0 as [c e]. subst A. cbn [read_at write_at code code_ok]. intros Hi Hlk HQ. exists m, v. split; [| exact HQ ].
-    unfold ST.read_array. cbn [code code_ok]. rewrite interp_trigger. cbn -[Nat.ltb lookup].
-    rewrite (proj2 (Nat.ltb_lt i n) Hi), Hlk. reflexivity.
+    destruct HA as [c e]. subst A. cbn [read_at write_at code code_ok]. intros Hi Hlk HQ. apply (spec_perform (ReadArray ST.model_refs V c (ST.MkArrayLoc base n) i)).
+    cbn -[Nat.ltb lookup]. rewrite (proj2 (Nat.ltb_lt i n) Hi), Hlk. exact HQ.
   Qed.
 
   (** Writing an element in range updates location [base + i]. *)
-  Lemma write_array {A} `{Code V A} base n i (v : A) m (Q : mem V -> unit -> Prop) :
+  Lemma write_array {A} `{HA : Code V A} base n i (v : A) m (Q : mem V -> unit -> Prop) :
     i < n -> Q (write_at (base + i) v m) tt ->
     spec (ST.write_array (R := ST.model_refs) (ST.MkArrayLoc base n) i v) m Q.
   Proof.
-    destruct H0 as [c e]. subst A. cbn [read_at write_at code code_ok]. intros Hi HQ. eexists _, tt. split; [| exact HQ ].
-    unfold ST.write_array. cbn [code code_ok]. rewrite interp_trigger. cbn -[Nat.ltb add].
-    rewrite (proj2 (Nat.ltb_lt i n) Hi). reflexivity.
+    destruct HA as [c e]. subst A. cbn [read_at write_at code code_ok]. intros Hi HQ. apply (spec_perform (WriteArray ST.model_refs V c (ST.MkArrayLoc base n) i v)).
+    cbn -[Nat.ltb add]. rewrite (proj2 (Nat.ltb_lt i n) Hi). exact HQ.
   Qed.
 
   (** [write_from] writes [xs] from position [i] of an array large
       enough, and no location outside them. *)
-  Lemma write_from {A} `{Code V A} base n (xs : list A) : forall i m (Q : mem V -> unit -> Prop),
+  Lemma write_from {A} `{HA : Code V A} base n (xs : list A) : forall i m (Q : mem V -> unit -> Prop),
     i + length xs <= n ->
     (forall m', (forall k, k < length xs -> read_at (base + i + k) m' = nth_error xs k) ->
        (forall l, l < base + i \/ base + i + length xs <= l -> read_at (A := A) l m' = read_at l m) ->
@@ -298,7 +276,7 @@ Section Spec.
 
   (** An array from a list occupies [length xs] locations from some base,
       holding [xs] in order. *)
-  Lemma array_of_list {A} `{Code V A} (xs : list A) m (Q : mem V -> ST.ArrayLoc A -> Prop) :
+  Lemma array_of_list {A} `{HA : Code V A} (xs : list A) m (Q : mem V -> ST.ArrayLoc A -> Prop) :
     (forall base m', (forall k, k < length xs -> read_at (base + k) m' = nth_error xs k) ->
        Q m' (ST.MkArrayLoc base (length xs))) ->
     spec (ST.array_of_list (R := ST.model_refs) xs) m Q.
@@ -314,7 +292,7 @@ Section Spec.
 
   (** [read_below arr i acc] reads the first [i] elements of an array
       whose cells hold [vs] in front of [acc]. *)
-  Lemma read_below {A} `{Code V A} base n (vs : list A) m :
+  Lemma read_below {A} `{HA : Code V A} base n (vs : list A) m :
     length vs = n -> (forall k, k < n -> read_at (base + k) m = nth_error vs k) ->
     forall i acc (Q : mem V -> list A -> Prop), i <= n -> Q m (firstn i vs ++ acc) ->
     spec (ST.read_below (R := ST.model_refs) (ST.MkArrayLoc base n) i acc) m Q.
@@ -327,7 +305,7 @@ Section Spec.
   Qed.
 
   (** An array whose cells hold [vs] reads back as [vs]. *)
-  Lemma array_to_list {A} `{Code V A} base n (vs : list A) m (Q : mem V -> list A -> Prop) :
+  Lemma array_to_list {A} `{HA : Code V A} base n (vs : list A) m (Q : mem V -> list A -> Prop) :
     length vs = n -> (forall k, k < n -> read_at (base + k) m = nth_error vs k) -> Q m vs ->
     spec (ST.array_to_list (R := ST.model_refs) (ST.MkArrayLoc base n)) m Q.
   Proof.
@@ -336,24 +314,40 @@ Section Spec.
     rewrite app_nil_r, <- Hlen, firstn_all. exact HQ.
   Qed.
 
-  (** Loop rule, with an invariant [I] on the elements still to visit, the
-      accumulator and the store. *)
-  Lemma for_each_with {X B} (I : list X -> B -> mem V -> Prop)
-    (f : B -> X -> itree E' B) :
-    (forall x xs v m, I (x :: xs) v m -> spec (f v x) m (fun m' v' => I xs v' m')) ->
-    forall xs v m, I xs v m -> spec (ST.for_each_with xs v f) m (fun m' v' => I [] v' m').
-  Proof.
-    intros Hf. induction xs as [|x xs IH]; intros v m HI; cbn [ST.for_each_with].
-    - apply spec_ret. exact HI.
-    - apply spec_bind. eapply spec_weaken; [| apply Hf, HI ]. intros m' v' HI'.
-      apply IH, HI'.
-  Qed.
-
 End Spec.
+
+(** Loop rule, with an invariant [I] on the elements still to visit, the
+    accumulator and the world, whichever that is. *)
+Lemma for_each_with {W E} `{Modelled W E} {X B} (I : list X -> B -> W -> Prop)
+  (f : B -> X -> itree E B) :
+  (forall x xs v m, I (x :: xs) v m -> spec (f v x) m (fun m' v' => I xs v' m')) ->
+  forall xs v m, I xs v m -> spec (ST.for_each_with xs v f) m (fun m' v' => I [] v' m').
+Proof.
+  intros Hf. induction xs as [|x xs IH]; intros v m HI; cbn [ST.for_each_with].
+  - apply spec_ret. exact HI.
+  - apply spec_bind. eapply spec_weaken; [| apply Hf, HI ]. intros m' v' HI'.
+    apply IH, HI'.
+Qed.
 
 Section Run.
 
   Context {E : Type -> Type} `{exceptE Err -< E} {V : nat -> Type}.
+
+  (** [ST.interp] ends as the specification says. *)
+  Lemma interp {A} (t : itree (ST.stE ST.model_refs V +' E) A) (m : mem V) (Q : mem V -> A -> Prop) :
+    spec t m Q -> exists m' v, ST.interp _ t m ≈ Ret (m', v) /\ Q m' v.
+  Proof.
+    intros (fuel & m' & v & Hrun & HQ)%spec_iff_exec. exists m', v. split; [| exact HQ ]. clear HQ.
+    revert t m Hrun. induction fuel as [| fuel IH]; intros t m; cbn [exec]; [ discriminate |].
+    intros Hrun. rewrite (itree_eta t). revert Hrun. destruct (observe t) as [a | t' | X e k].
+    - intros [= <- <-]. apply interp_ret_eutt.
+    - intros Hrun. rewrite tau_eutt. now apply IH.
+    - destruct e as [e | e]; unfold perform; cbn; [| discriminate ].
+      change (perform e m) with (hstep e m).
+      destruct (hstep e m) as [[m1 x] |] eqn:He; [| discriminate ]. intros Hrun%IH.
+      unfold ST.interp in *. rewrite interp_state_vis. cbn [ST.handle_leave_rest].
+      rewrite (handle_hstep_some _ _ _ He). setoid_rewrite bind_ret_l. cbn [fst snd]. rewrite tau_eutt. exact Hrun.
+  Qed.
 
   (** A program specified in the model from the empty store computes,
       under [ST.run], a result its specification describes. *)
@@ -361,7 +355,7 @@ Section Run.
     spec (f ST.model_refs) (@HMap.empty _ _ _ (ST.hmap V)) (fun _ v => Q v) ->
     exists v, ST.run f ≈ Ret v /\ Q v.
   Proof.
-    intros (m' & v & Hrun & HQ). exists v. split; [ eapply run_ret, Hrun | exact HQ ].
+    intros (m' & v & Hrun & HQ)%interp. exists v. split; [ eapply run_ret, Hrun | exact HQ ].
   Qed.
 
 End Run.
