@@ -314,6 +314,26 @@ auto itree_iter(Step step, I i)
             }));
 }
 
+// [ITree.iter] of an erased step, whose events are performed as it runs and
+// whose answer is the sum itself: a loop.
+template<typename Step, typename I>
+    requires(!requires(Step &step, const I &i) { typename decltype(step(i))::element_type; })
+auto itree_iter(Step step, I i) {
+    using std::get_if;
+    using Sum = decltype(step(i));
+    auto next = [](const Sum &s) {
+        const auto &[field] = *get_if<typename Sum::Inl>(&s.v());
+        return crane::unbox(field);
+    };
+    decltype(next(std::declval<Sum>())) state = std::move(i);
+    while (true) {
+        const Sum s = step(state);
+        if (!get_if<typename Sum::Inl>(&s.v()))
+            return itree_iter_rhs(s);
+        state = next(s);
+    }
+}
+
 // The dictionary a generic definition is given when it iterates in the tree
 // monad, the counterpart of `Monad_itree` for `MonadIter`.  Skipped, it left
 // an argument with no value at all -- `<void>()` -- because `ITree.iter`'s own

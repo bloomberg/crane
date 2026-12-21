@@ -24,6 +24,7 @@ std::optional<std::shared_ptr<std::fstream>>
 FileBytes::appending(const std::string &path) {
   auto file = std::make_shared<std::fstream>(
       path, std::ios::binary | std::ios::in | std::ios::out | std::ios::app);
+  file->seekg(0);
   return file->is_open() ? std::optional<std::shared_ptr<std::fstream>>(file)
                          : std::optional<std::shared_ptr<std::fstream>>();
 }

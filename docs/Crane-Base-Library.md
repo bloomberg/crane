@@ -287,6 +287,7 @@ bytes a `PrimString.string`, and a position an `int` counted from 0.
 | Write at the cursor | `write_byte`, `write_bytes` |
 | At a position, the cursor staying | `read_byte_at`, `read_bytes_at`, `write_byte_at`, `write_bytes_at` |
 | By path | `file_size`, `resize_file`, `copy_file`, `rename_file` |
+| Moving what follows, by path | `insert_into_file`, `delete_from_file` |
 
 ```coq
 From Corelib Require Import PrimInt63 PrimString.
@@ -308,11 +309,33 @@ Definition upgrade (path : string) : itree fileHandleE bool :=
   end.
 ```
 
-Writing overwrites, and extends the file past its end; nothing is inserted.
+Writing overwrites, and extends the file past its end; `insert_into_file` and
+`delete_from_file` move the bytes that follow, in place and a block at a time.
 Nothing raises an error: an operation that can fail answers `None`, `false` or
 a shorter string, and the handle stays usable. A write that has returned is in
 the file, so each one is a system call; reading is buffered. The events are
 `fileHandleE` and, for the operations by path, `fileSystemE`.
+
+`FileModel.v` and `FileSpec.v` (not extracted) are for proving such programs
+correct. The model gives each event of `fileHandleE`, `fileSystemE` and
+`IO.v`'s `fileE` its effect on a `world`, a plain value holding the files and
+the open handles; another family joins them by an instance of `Modelled`.
+`spec t w Q` says that `t`, run in `w`, ends in a world and with a result
+satisfying `Q`; a proof follows the program, by `spec_bind`, `spec_ret`,
+`spec_iter` (a loop) and a rule for each operation, or `spec_perform` for any
+event. `spec_exec` proves it by running the program inside Rocq.
+
+```coq
+Theorem insert_into_file_correct path n s w c :
+  contents w path = Some c -> Forall char63_valid c ->
+  nat_of n <= length c -> (Z.of_nat (length c + length (to_list s)) < Uint63.wB)%Z ->
+  spec (insert_into_file path n s) w (fun w' inserted =>
+    inserted = true /\ only_changes path (insert (nat_of n) (to_list s) c) w w').
+```
+
+The model leaves out failures of the machine (no space, no permission), other
+processes, and directories. `tests/regression/file_model` has examples, and
+checks the model against real files.
 
 ### `Monads/ST.v`
 

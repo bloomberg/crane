@@ -32,6 +32,7 @@
    - Writing overwrites the bytes after the cursor, and makes the file longer
      where it runs past the end.  Written past the end, the bytes skipped are
      zero.  Nothing is inserted: the bytes after those written stay in place.
+     [insert_into_file] and [delete_from_file] move them.
    - A write that has returned can be seen by whoever reads the file next,
      through this handle or not.  There is nothing to flush.
    - Copies of a handle share its cursor.  The file is closed when the last
@@ -44,6 +45,9 @@
    Security note (CWE-22 / CWE-73): paths reach the operating system as they
    are given.  A program taking them from untrusted input must confine them
    itself: see the note in [IODefs.v].
+
+   [FileModel.v] says what each operation does to a pure model of a file
+   system, and [FileSpec.v] has the rules to prove programs correct in it.
 
    Contains the effect inductives, the operations, and the C++ that performs
    them, for the library in either namespace.  Flavor files ([File.v],
@@ -59,8 +63,10 @@ Local Open Scope itree_scope.
 
 (** * Effects *)
 
-(** An open file and the cursor in it; opaque in Rocq, a C++ file stream. *)
-Axiom file_handle : Type.
+(** An open file and the cursor in it: in C++ a file stream, in the model
+    ([FileModel.v]) the number of one.  Only the model may build a handle or
+    look inside one: a program doing so does not extract. *)
+Inductive file_handle : Set := model_handle (number : nat).
 
 (** Operations on open files; each is described at the function performing
     it, below. *)
@@ -221,6 +227,76 @@ Definition copy_file {E} `{fileSystemE -< E} (source target : string) : itree E 
 Definition rename_file {E} `{fileSystemE -< E} (source target : string) : itree E bool :=
   embed (RenameFile source target).
 
+(** * Moving bytes
+
+    Files only grow and shrink at their end, so these rewrite all that comes
+    after the place they change, a block at a time and in place: stopped
+    halfway, they leave the file with part of it moved.  They open the file
+    themselves, and a handle already open on it may still answer with bytes it
+    read before. *)
+
+(** How many bytes are moved at a time. *)
+Definition block_size : int := 65536.
+
+(** One step of moving the bytes numbered [n] to [stop - 1] of [f] on by [gap],
+    from the last block to the first, so that none is overwritten before it is
+    read.  Answers with the [stop] of the next step, or whether all were
+    moved. *)
+Definition move_up {E} `{fileHandleE -< E} (f : file_handle) (n gap stop : int) : itree E (int + bool) :=
+  if PrimInt63.leb stop n then Ret (inr true)
+  else
+    let start := if PrimInt63.leb (PrimInt63.sub stop n) block_size then n else PrimInt63.sub stop block_size in
+    block <- read_bytes_at f start (PrimInt63.sub stop start) ;;
+    written <- write_bytes_at f (PrimInt63.add start gap) block ;;
+    Ret (if written : bool then inl start else inr false).
+
+(** One step of moving the bytes numbered [start] to [length - 1] of [f] back
+    by [gap], from the first block to the last. *)
+Definition move_down {E} `{fileHandleE -< E} (f : file_handle) (gap length start : int) : itree E (int + bool) :=
+  if PrimInt63.leb length start then Ret (inr true)
+  else
+    let count := if PrimInt63.leb (PrimInt63.sub length start) block_size then PrimInt63.sub length start else block_size in
+    block <- read_bytes_at f start count ;;
+    written <- write_bytes_at f (PrimInt63.sub start gap) block ;;
+    Ret (if written : bool then inl (PrimInt63.add start count) else inr false).
+
+(** Insert the bytes of [s] into the file at [path], before the byte numbered
+    [n], which comes after them with all that follow it.  Past the end, the
+    bytes between are zero.  [false] if there is no such file, or it could not
+    all be written. *)
+Definition insert_into_file {E} `{fileHandleE -< E} (path : string) (n : int) (s : string) : itree E bool :=
+  opened <- open_for_editing path ;;
+  match opened with
+  | None => Ret false
+  | Some f =>
+    length <- file_length f ;;
+    let gap := PrimString.length s in
+    moved <- ITree.iter (fun stop => move_up f n gap stop) length ;;
+    if moved : bool then
+      written <- write_bytes_at f n s ;;
+      close_file f ;;
+      Ret written
+    else close_file f ;; Ret false
+  end.
+
+(** Delete [count] bytes of the file at [path], from the one numbered [n], or
+    as many as there are.  [false] if there is no such file, or it could not
+    be changed. *)
+Definition delete_from_file {E} `{fileHandleE -< E} `{fileSystemE -< E} (path : string) (n count : int)
+  : itree E bool :=
+  opened <- open_for_editing path ;;
+  match opened with
+  | None => Ret false
+  | Some f =>
+    length <- file_length f ;;
+    if PrimInt63.leb length n then close_file f ;; Ret true
+    else
+      let gap := if PrimInt63.leb (PrimInt63.sub length n) count then PrimInt63.sub length n else count in
+      moved <- ITree.iter (fun start => move_down f gap length start) (PrimInt63.add n gap) ;;
+      close_file f ;;
+      if moved : bool then resize_file path (PrimInt63.sub length gap) else Ret false
+  end.
+
 (** * The C++
 
     The statements performing each operation, on a shared [fstream] [f], [ns]
@@ -266,7 +342,12 @@ Definition open_for_reading_body (path : Term) : list Stmt :=
   :: open_body ["in"]
        (fun is_open => Binop And is_open (Unop Not (Call "std::filesystem::is_directory" [] [path; Var "ec"]))) path.
 Definition open_for_editing_body : Term -> list Stmt := open_body ["in"; "out"] (fun is_open => is_open).
-Definition open_for_appending_body : Term -> list Stmt := open_body ["in"; "out"; "app"] (fun is_open => is_open).
+(** Where the cursor of a file open for appending starts is the platform's
+    choice: it is put at 0. *)
+Definition open_for_appending_body (path : Term) : list Stmt :=
+  [Bind "file" (Call (lib "make_shared") [Name (lib "fstream")] [path; mode ["in"; "out"; "app"]]);
+   Do (on (Var "file") "seekg" [lit 0]);
+   some_if (on (Var "file") "is_open" []) (Var "file")].
 Definition create_file_body : Term -> list Stmt := open_body ["in"; "out"; "trunc"] (fun is_open => is_open).
 Definition create_new_file_body : Term -> list Stmt :=
   open_body ["in"; "out"; "trunc"; "noreplace"] (fun is_open => is_open).

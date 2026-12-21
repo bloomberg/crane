@@ -198,6 +198,7 @@ void test_modes(const std::string &p) {
 
   // One for appending writes at the end, wherever its cursor is.
   auto a = T::appending(p).value();
+  CHECK(T::tell(a) == 0 && T::next(a) == '0');
   CHECK(T::go_to(a, 0) && T::write(a, "ab"));
   CHECK(T::write_at(a, 3, "c"));
   CHECK(T::take_at(a, 8, 9) == "89abc");
