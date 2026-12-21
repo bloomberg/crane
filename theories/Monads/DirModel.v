@@ -151,6 +151,17 @@ Definition perform_dirE {T} (e : dirE T) (w : world) : option (world * T) :=
     | None => Some (w, [])
     end
   | CurrentPath => Some (w, of_list (written (current (place w))))
+  | TryListDirectory path =>
+    match locate w path with
+    | Some p =>
+      if is_folder w p
+      then let l := children w p in
+           Some (next_luck (length l) w,
+                 if Nat.leb (length l) (nat_of 65536) then Some (map of_list (arrange (luck (place w)) l)) else None)
+      else Some (w, None)
+    | None => Some (w, None)
+    end
+  | TryCurrentPath => Some (w, Some (of_list (written (current (place w)))))
   end.
 #[export] Instance dirE_model : Modelled world dirE := @perform_dirE.
 
@@ -158,47 +169,63 @@ Definition perform_dirE {T} (e : dirE T) (w : world) : option (world * T) :=
 Definition is_there (w : world) (p : location) : bool :=
   is_folder w p || match lookup_name p (names w) with Some _ => true | None => false end.
 
+(** The canonical form of [path], [Some None] where there is none, and [None]
+    where systems differ. *)
+Definition canonical_in (w : world) (path : string) : option (option string) :=
+  match to_list path with
+  | [] => None (* the current folder, or an error *)
+  | c =>
+    match locate w path with
+    | Some p => Some (if is_there w p then Some (of_list (written p)) else None)
+    | None =>
+      (* some systems go on from a file by [.] and [..] *)
+      if forallb (fun n => match step_of n with Into _ => true | _ => false end) (split_path c)
+      then Some None else None
+    end
+  end.
+Definition relative_in (w : world) (path : string) : option string :=
+  option_map (fun p => of_list (relative_to (current (place w)) p)) (locate w path).
+Definition absolute_in (w : world) (path : string) : option string :=
+  match to_list path with
+  | [] => None
+  | (b :: _) as c => Some (if PrimInt63.eqb b 47 then path else of_list (entry (written (current (place w))) c))
+  end.
+
 (** The events of [PathDefs.v]. *)
 Definition perform_pathE {T} (e : pathE T) (w : world) : option (world * T) :=
   match e in pathE T return option (world * T) with
   | Canonical path =>
-    match to_list path with
-    | [] => None (* the current folder, or an error *)
-    | c =>
-      match locate w path with
-      | Some p => Some (w, if is_there w p then of_list (written p) else ""%pstring)
-      | None =>
-        (* some systems go on from a file by [.] and [..] *)
-        if forallb (fun n => match step_of n with Into _ => true | _ => false end) (split_path c)
-        then Some (w, ""%pstring) else None
-      end
-    end
-  | Relative path =>
-    match locate w path with
-    | Some p => Some (w, of_list (relative_to (current (place w)) p))
-    | None => None
-    end
-  | Absolute path =>
-    match to_list path with
-    | [] => None
-    | (b :: _) as c =>
-      Some (w, if PrimInt63.eqb b 47 then path else of_list (entry (written (current (place w))) c))
-    end
+    option_map (fun s => (w, match s with Some s => s | None => ""%pstring end)) (canonical_in w path)
+  | Relative path => option_map (pair w) (relative_in w path)
+  | Absolute path => option_map (pair w) (absolute_in w path)
+  | TryCanonical path => option_map (pair w) (canonical_in w path)
+  | TryRelative path => option_map (fun s => (w, Some s)) (relative_in w path)
+  | TryAbsolute path => option_map (fun s => (w, Some s)) (absolute_in w path)
   | IsDirectory path => Some (w, folder_at w path)
   | IsRegularFile path => Some (w, match file_at w path with Some _ => true | None => false end)
   end.
 #[export] Instance pathE_model : Modelled world pathE := @perform_pathE.
 
+(** What makes a temporary folder, or a file in one, and its path. *)
+Definition temporary_folder (prefix : string) (w : world) : option (world * string) :=
+  option_map (fun r => (fst r, of_list (snd (snd r)))) (new_temporary prefix w).
+Definition temporary_file (prefix : string) (w : world) : option (world * string) :=
+  option_map
+    (fun r =>
+       let '(w, (p, c)) := r in
+       (new_file (kept_prefix prefix :: p) [] w, of_list (entry c (kept_prefix prefix))))
+    (new_temporary prefix w).
+(** Say whether [r] was made, in [w] if it was not. *)
+Definition tried (w : world) (r : option (world * string)) : option (world * option string) :=
+  Some match r with Some (w, path) => (w, Some path) | None => (w, None) end.
+
 (** The events of [TempFileDefs.v].  Where the system's folder for them is not
-    there the program ends, with no answer. *)
+    there the program ends, with no answer, unless it only tries. *)
 Definition perform_tempFileE {T} (e : tempFileE T) (w : world) : option (world * T) :=
   match e in tempFileE T return option (world * T) with
-  | CreateTempDir prefix => option_map (fun r => (fst r, of_list (snd (snd r)))) (new_temporary prefix w)
-  | CreateTempFile prefix =>
-    option_map
-      (fun r =>
-         let '(w, (p, c)) := r in
-         (new_file (kept_prefix prefix :: p) [] w, of_list (entry c (kept_prefix prefix))))
-      (new_temporary prefix w)
+  | CreateTempDir prefix => temporary_folder prefix w
+  | CreateTempFile prefix => temporary_file prefix w
+  | TryCreateTempDir prefix => tried w (temporary_folder prefix w)
+  | TryCreateTempFile prefix => tried w (temporary_file prefix w)
   end.
 #[export] Instance tempFileE_model : Modelled world tempFileE := @perform_tempFileE.

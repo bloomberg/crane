@@ -139,6 +139,16 @@ Definition value_type {T : Type} (headers : list string) (cpp : TypeExpr) (copy 
      type_release := OrdinaryRelease;
      type_numerals := None |}.
 
+(** The optional result where [condition] holds, else none. *)
+Definition some_if (condition value : Term) : Stmt :=
+  Return (Cond condition (Build ResultType [value]) (Build ResultType [])).
+
+(** [operation] on [args] and an error code: [true] where it reports none. *)
+Definition succeeds (operation : string) (args : list Term) : list Stmt :=
+  [Declare "ec" (Name "std::error_code") [];
+   Do (Call operation [] (args ++ [Var "ec"]));
+   Return (Unop Not (Var "ec"))]%pstring.
+
 (** The constructor [d] of an event family, performed by the C++ [cpp],
     [%aN] its field [N]. *)
 Definition event (d : Declaration) (cpp : string) : ConstructorMapping :=

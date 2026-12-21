@@ -14,7 +14,7 @@ From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.
 From Stdlib Require List.
-Import List.ListNotations Crane.Cpp.
+Import List.ListNotations Crane.Cpp PathCpp.
 Local Open Scope pstring_scope.
 
 (** The path [f] makes of [path], or the empty string on error. *)
@@ -37,7 +37,10 @@ Definition resolved_path (f : PrimString.string) (path : Term) : list Stmt :=
      event_statements (Ref (@Relative)) (resolved_path "std::filesystem::relative" (Arg "0"));
      event_statements (Ref (@Absolute)) (resolved_path "std::filesystem::absolute" (Arg "0"));
      event (Ref (@IsDirectory)) "bdls::FilesystemUtil::isDirectory(%a0)";
-     event (Ref (@IsRegularFile)) "bdls::FilesystemUtil::isRegularFile(%a0)"].
+     event (Ref (@IsRegularFile)) "bdls::FilesystemUtil::isRegularFile(%a0)";
+     event_statements (Ref (@TryCanonical)) (try_path "std::filesystem::canonical" (Arg "0"));
+     event_statements (Ref (@TryRelative)) (try_path "std::filesystem::relative" (Arg "0"));
+     event_statements (Ref (@TryAbsolute)) (try_path "std::filesystem::absolute" (Arg "0"))].
 
 (** [canonical] is [std::filesystem::canonical], empty on error. *)
 #[export] Instance canonical_mapping : OperationMapping (Ref (@canonical)) :=
@@ -59,3 +62,15 @@ Definition resolved_path (f : PrimString.string) (path : Term) : list Stmt :=
 #[export] Instance is_regular_file_mapping : OperationMapping (Ref (@is_regular_file)) :=
   effect_cpp ["bdls_filesystemutil.h"] ["path"]
     (Expr "bdls::FilesystemUtil::isRegularFile(%arg(path))").
+(** [try_canonical] is [std::filesystem::canonical]. *)
+#[export] Instance try_canonical_mapping : OperationMapping (Ref (@try_canonical)) :=
+  effect_cpp ["filesystem"; "system_error"] ["path"]
+    (Statements (try_path "std::filesystem::canonical" (Arg "path"))).
+(** [try_relative] is [std::filesystem::relative]. *)
+#[export] Instance try_relative_mapping : OperationMapping (Ref (@try_relative)) :=
+  effect_cpp ["filesystem"; "system_error"] ["path"]
+    (Statements (try_path "std::filesystem::relative" (Arg "path"))).
+(** [try_absolute] is [std::filesystem::absolute]. *)
+#[export] Instance try_absolute_mapping : OperationMapping (Ref (@try_absolute)) :=
+  effect_cpp ["filesystem"; "system_error"] ["path"]
+    (Statements (try_path "std::filesystem::absolute" (Arg "path"))).

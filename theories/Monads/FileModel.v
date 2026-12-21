@@ -374,30 +374,52 @@ Definition promised_fileSystemE {T} (e : fileSystemE T) (w : world) : bool :=
 #[export] Instance fileSystemE_model : Modelled world fileSystemE :=
   promised (@promised_fileSystemE) (@perform_fileSystemE).
 
+(** The file at [path] as a [string], if there is one that fits. *)
+Definition whole_file (w : world) (path : string) : option string :=
+  match contents w path with
+  | Some c => if (Z.of_nat (length c) <=? Uint63.to_Z PrimString.max_length)%Z then Some (of_list c) else None
+  | None => None
+  end.
+(** Whether there is a file at [path] or can be one. *)
+Definition can_write (w : world) (path : string) : bool :=
+  match file_at w path, room_at w path with None, None => false | _, _ => true end.
+(** [w] with [s] after the contents of the file at [path]. *)
+Definition append_to (path : string) (s : string) (w : world) : world :=
+  put_file path (match contents w path with Some c => c | None => [] end ++ to_list s) w.
+(** [w] without the file or empty folder at [path], and whether there was
+    one. *)
+Definition remove_at (path : string) (w : world) : world * bool :=
+  match locate w path with
+  | None => (w, false)
+  | Some p =>
+    if is_folder w p
+    then match children w p with
+         | [] => (set_folders (filter (fun x => negb (same_path x p)) (folders (place w))) w, true)
+         | _ => (w, false)
+         end
+    else (set_names (remove_name p (names w)) w, match lookup_name p (names w) with Some _ => true | None => false end)
+  end.
+
 (** The events of [IODefs.v] on whole files. *)
 Definition perform_fileE {T} (e : fileE T) : world -> world * T :=
   match e in fileE T return world -> world * T with
   | ReadFile path => fun w =>
     (w, match contents w path with Some c => of_list c | None => ""%pstring end)
   | WriteFile path s => fun w => (put_file path (to_list s) w, tt)
-  | AppendFile path s => fun w =>
-    (put_file path (match contents w path with Some c => c | None => [] end ++ to_list s) w, tt)
+  | AppendFile path s => fun w => (append_to path s w, tt)
   | FileExists path => fun w =>
     (w, match file_at w path with Some _ => true | None => folder_at w path end)
-  | RemoveFile path => fun w =>
-    (match locate w path with
-     | None => w
-     | Some p =>
-       if is_folder w p
-       then match children w p with [] => set_folders (filter (fun x => negb (same_path x p)) (folders (place w))) w | _ => w end
-       else set_names (remove_name p (names w)) w
-     end, tt)
+  | RemoveFile path => fun w => (fst (remove_at path w), tt)
+  | TryReadFile path => fun w => (w, whole_file w path)
+  | TryWriteFile path s => fun w => (put_file path (to_list s) w, can_write w path)
+  | TryAppendFile path s => fun w => (append_to path s w, can_write w path)
+  | TryRemoveFile path => remove_at path
   end.
 (** Reading a folder is an error on some systems, that nothing catches. *)
 Definition promised_fileE {T} (e : fileE T) (w : world) : bool :=
   match e with
   | ReadFile path => negb (folder_at w path)
-  | RemoveFile path => ends_with_name path && keeps_current w path
+  | RemoveFile path | TryRemoveFile path => ends_with_name path && keeps_current w path
   | _ => true
   end%bool.
 #[export] Instance fileE_model : Modelled world fileE := promised (@promised_fileE) (@perform_fileE).

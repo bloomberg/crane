@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets failures.cpp failures.h)
+ (deps FailuresTest.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} failures.cpp failures.h)))
+(rule
+ (targets failures.t.exe)
+ (deps failures.t.cpp failures.cpp failures.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} failures.t.exe failures.t.cpp failures.cpp)))
+(rule
+ (alias runtest)
+ (deps failures.t.exe)
+ (action (run ./failures.t.exe)))
+(rule
+ (alias runtest)
+ (deps FailuresTest.vo)
+ (action (progn)))

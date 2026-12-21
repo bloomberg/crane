@@ -35,12 +35,17 @@ Fixpoint after_line (c : bytes) : bytes :=
   | b :: c => if PrimInt63.eqb b 10 then c else after_line c
   end.
 
-(** The end of the input reads as an empty line. *)
+(** The end of the input reads as an empty line, or as [None]. *)
 Definition perform_consoleE {T} (e : consoleE T) (w : world) : world * T :=
   match e in consoleE T return world * T with
   | Print s => (wrote (to_list s) w, tt)
   | PrintEndline s => (wrote (to_list s ++ [10%uint63]) w, tt)
   | GetLine => (set_input (after_line (input w)) w, of_list (first_line (input w)))
+  | TryGetLine =>
+    match input w with
+    | [] => (w, None)
+    | _ => (set_input (after_line (input w)) w, Some (of_list (first_line (input w))))
+    end
   end.
 #[export] Instance consoleE_model : Modelled world consoleE := total (@perform_consoleE).
 
@@ -60,20 +65,38 @@ Lemma spec_get_line w (Q : world -> string -> Prop) :
   Q (set_input (after_line (input w)) w) (of_list (first_line (input w))) -> spec get_line w Q.
 Proof. exact (spec_perform GetLine w Q). Qed.
 
+Lemma spec_try_get_line w (Q : world -> option string -> Prop) :
+  match input w with
+  | [] => Q w None
+  | _ => Q (set_input (after_line (input w)) w) (Some (of_list (first_line (input w))))
+  end -> spec try_get_line w Q.
+Proof. intros HQ. apply (spec_perform TryGetLine). cbn. now destruct (input w). Qed.
+
+(** The line [s] and its newline are all of a line. *)
+Lemma line_split s rest :
+  ~ In 10%uint63 (to_list s) ->
+  first_line (to_list s ++ 10%uint63 :: rest) = to_list s /\ after_line (to_list s ++ 10%uint63 :: rest) = rest.
+Proof.
+  generalize (to_list s). clear s. induction l as [| b c IH]; intros Hc; [ now split |]. cbn.
+  replace (PrimInt63.eqb b 10) with false.
+  - destruct IH as [-> ->]; [ intros Hin; apply Hc; now right | now split ].
+  - symmetry. apply Uint63.eqb_false_spec. intros ->. apply Hc. now left.
+Qed.
+
 (** Reading [s] where it is the next line. *)
 Lemma spec_get_this_line s rest w (Q : world -> string -> Prop) :
   input w = to_list s ++ 10%uint63 :: rest -> ~ In 10%uint63 (to_list s) ->
   Q (set_input rest w) s -> spec get_line w Q.
 Proof.
   intros Hinput Hline HQ. apply spec_get_line. rewrite Hinput.
-  assert (Hsplit : forall c, ~ In 10%uint63 c ->
-      first_line (c ++ 10%uint63 :: rest) = c /\ after_line (c ++ 10%uint63 :: rest) = rest).
-  { induction c as [| b c IH]; intros Hc; [ now split |]. cbn.
-    replace (PrimInt63.eqb b 10) with false.
-    - destruct IH as [-> ->]; [ intros Hin; apply Hc; now right | now split ].
-    - symmetry. apply Uint63.eqb_false_spec. intros ->. apply Hc. now left. }
-  replace (first_line _) with (to_list s) by (symmetry; apply Hsplit, Hline).
-  replace (after_line _) with rest by (symmetry; apply Hsplit, Hline). now rewrite of_to_list.
+  destruct (line_split s rest Hline) as [-> ->]. now rewrite of_to_list.
+Qed.
+Lemma spec_try_get_this_line s rest w (Q : world -> option string -> Prop) :
+  input w = to_list s ++ 10%uint63 :: rest -> ~ In 10%uint63 (to_list s) ->
+  Q (set_input rest w) (Some s) -> spec try_get_line w Q.
+Proof.
+  intros Hinput Hline HQ. apply spec_try_get_line. rewrite Hinput.
+  destruct (line_split s rest Hline) as [-> ->]. rewrite of_to_list. now destruct (to_list s).
 Qed.
 
 End Rules.

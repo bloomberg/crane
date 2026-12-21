@@ -12,6 +12,8 @@
 From Corelib Require Import PrimString.
 From Crane Require Extraction.
 From Crane Require Import Monads.ITree.
+From Crane Require Import Mapping.Descriptor Mapping.Cpp.
+From Stdlib Require List.
 
 (** Filesystem path queries: normalization and file-type tests. *)
 Inductive pathE : Type -> Type :=
@@ -25,9 +27,14 @@ Inductive pathE : Type -> Type :=
 (** Whether the path names a directory. *)
 | IsDirectory : string -> pathE bool
 (** Whether the path names a regular file. *)
-| IsRegularFile : string -> pathE bool.
+| IsRegularFile : string -> pathE bool
+(** The first three, or [None] where there is no such path. *)
+| TryCanonical : string -> pathE (option string)
+| TryRelative : string -> pathE (option string)
+| TryAbsolute : string -> pathE (option string).
 
-(** Resolve [path] to its canonical absolute form. *)
+(** Resolve [path] to its canonical absolute form; this and the next two answer
+    with the empty string if they cannot. *)
 Definition canonical {E} `{pathE -< E} (path : string) : itree E string :=
   embed (Canonical path).
 (** [path] relative to the working directory. *)
@@ -42,3 +49,28 @@ Definition is_directory {E} `{pathE -< E} (path : string) : itree E bool :=
 (** Whether [path] is a regular file. *)
 Definition is_regular_file {E} `{pathE -< E} (path : string) : itree E bool :=
   embed (IsRegularFile path).
+(** Resolve [path] to its canonical absolute form, or [None] if nothing is
+    there or it cannot be told. *)
+Definition try_canonical {E} `{pathE -< E} (path : string) : itree E (option string) :=
+  embed (TryCanonical path).
+(** [path] relative to the working directory, or [None] if it cannot be
+    told. *)
+Definition try_relative {E} `{pathE -< E} (path : string) : itree E (option string) :=
+  embed (TryRelative path).
+(** [path] made absolute, or [None] if it cannot be. *)
+Definition try_absolute {E} `{pathE -< E} (path : string) : itree E (option string) :=
+  embed (TryAbsolute path).
+
+(** * The C++ *)
+Module PathCpp.
+Import List.ListNotations Crane.Cpp.
+Local Open Scope pstring_scope.
+
+(** The path [f] of [std::filesystem] makes of [path], unless it reports an
+    error. *)
+Definition try_path (f : string) (path : Term) : list Stmt :=
+  [Declare "ec" (Name "std::error_code") [];
+   Bind "resolved" (Call f [] [path; Var "ec"]);
+   some_if (Unop Not (Var "ec")) (Method (Var "resolved") "string" [])].
+
+End PathCpp.

@@ -162,6 +162,17 @@ std::string DirModelTest::within_root(std::string_view root, std::string s) {
   return s;
 }
 
+DirModelTest::answer DirModelTest::text(const std::optional<std::string> &s) {
+  return s.has_value() ? answer::text(*s) : answer::nothing();
+}
+
+DirModelTest::answer
+DirModelTest::text_within(std::string_view root,
+                          const std::optional<std::string> &s) {
+  return s.has_value() ? answer::text(within_root(root, *s))
+                       : answer::nothing();
+}
+
 DirModelTest::answer DirModelTest::close_opened(
     const std::optional<std::shared_ptr<std::fstream>> &o) {
   if (o.has_value()) {

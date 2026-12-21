@@ -12,7 +12,7 @@
 *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString Lia Permutation.
-From Crane Require Import Monads.ITree Monads.DirDefs Monads.PathDefs Monads.TempFileDefs Monads.DirModel.
+From Crane Require Import Monads.ITree Monads.IODefs Monads.DirDefs Monads.PathDefs Monads.TempFileDefs Monads.DirModel.
 Import ListNotations.
 Local Abbreviation length := List.length.
 #[local] Arguments Uint63.to_Z : simpl never.
@@ -320,23 +320,23 @@ Proof.
   - pose proof (length_digits 20 number). unfold char63 in *. lia.
 Qed.
 
-Section Rules.
-Context {E : Type -> Type} `{Modelled world E}.
+(** What [create_temp_dir] promises of the world and the path it ends with: a
+    folder that was not there, in the system's folder for them, and nothing
+    else changed. *)
+Definition is_temporary (prefix : string) (base : location) (w w' : world) (path : string) : Prop :=
+  exists p, is_there w p = false /\ within base p = true /\
+    locate w' path = Some p /\ w' = add_folder p (next_luck 1 w) /\ ends_with_name path = true /\
+    length (to_list path) <= length (to_list (temporary (place w))) + length (to_list prefix) +
+      length (flat_map (fun n => n) (children w base)) + 26.
 
-(** [create_temp_dir] makes a folder that was not there, in the system's folder
-    for them, and answers with a path to it; nothing else changes. *)
-Theorem create_temp_dir_correct `{tempFileE -< E} `{!Performs world tempFileE E} prefix w base :
+Lemma temporary_folder_correct prefix w base :
   locate w (temporary (place w)) = Some base -> is_folder w base = true ->
   (Z.of_nat (length (to_list (temporary (place w))) + length (to_list prefix) +
      length (flat_map (fun n => n) (children w base)) + 30) <= Uint63.to_Z PrimString.max_length)%Z ->
-  spec (create_temp_dir prefix) w (fun w' path =>
-    exists p, is_there w p = false /\ within base p = true /\
-      locate w' path = Some p /\ w' = add_folder p (next_luck 1 w) /\ ends_with_name path = true /\
-      length (to_list path) <= length (to_list (temporary (place w))) + length (to_list prefix) +
-        length (flat_map (fun n => n) (children w base)) + 26).
+  exists w' path, temporary_folder prefix w = Some (w', path) /\ is_temporary prefix base w w' path.
 Proof.
-  intros Hbase Hfolder Hlength. apply (spec_perform (CreateTempDir prefix)). cbn. unfold new_temporary.
-  rewrite Hbase, Hfolder. cbn.
+  intros Hbase Hfolder Hlength. unfold temporary_folder, new_temporary.
+  rewrite Hbase, Hfolder. cbn [option_map fst snd]. do 2 eexists. split; [ reflexivity |].
   set (number := luck (place w) 0). set (n := unused number (children w base) (kept_prefix prefix)).
   destruct (unused_form number (children w base) (kept_prefix prefix)) as (d & Hform & Hd & Hdigits). fold n in Hform.
   destruct (kept_prefix_clean prefix) as [Hslash Hkept].
@@ -370,6 +370,39 @@ Proof.
     apply leads_entry; [| now apply Hmore | exact Hn | exact Hstep ].
     destruct Hbase as (Hne & Hwalk). split; [ exact Hne |]. eapply walk_more; [ exact Hmore |].
     now destruct (to_list (temporary (place w))).
+Qed.
+
+(** The order is that of [luck], but it is one. *)
+Lemma arrange_permutation {A} (l : list A) : forall luck, Permutation (arrange luck l) l.
+Proof.
+  induction l as [| x l IH]; intros luck; cbn; [ constructor |].
+  eapply Permutation_trans; [ symmetry; apply Permutation_middle |].
+  rewrite firstn_skipn. apply perm_skip, IH.
+Qed.
+
+Section Rules.
+Context {E : Type -> Type} `{Modelled world E}.
+
+(** [create_temp_dir] and [try_create_temp_dir] make a folder that was not
+    there, in the system's folder for them, and answer with a path to it;
+    nothing else changes. *)
+Theorem create_temp_dir_correct `{tempFileE -< E} `{!Performs world tempFileE E} prefix w base :
+  locate w (temporary (place w)) = Some base -> is_folder w base = true ->
+  (Z.of_nat (length (to_list (temporary (place w))) + length (to_list prefix) +
+     length (flat_map (fun n => n) (children w base)) + 30) <= Uint63.to_Z PrimString.max_length)%Z ->
+  spec (create_temp_dir prefix) w (is_temporary prefix base w).
+Proof.
+  intros Hbase Hfolder Hlength. destruct (temporary_folder_correct prefix w base Hbase Hfolder Hlength) as (w' & path & Hmade & Hpath).
+  apply (spec_perform (CreateTempDir prefix)). cbn -[temporary_folder]. now rewrite Hmade.
+Qed.
+Theorem try_create_temp_dir_correct `{tempFileE -< E} `{!Performs world tempFileE E} prefix w base :
+  locate w (temporary (place w)) = Some base -> is_folder w base = true ->
+  (Z.of_nat (length (to_list (temporary (place w))) + length (to_list prefix) +
+     length (flat_map (fun n => n) (children w base)) + 30) <= Uint63.to_Z PrimString.max_length)%Z ->
+  spec (try_create_temp_dir prefix) w (fun w' made => exists path, made = Some path /\ is_temporary prefix base w w' path).
+Proof.
+  intros Hbase Hfolder Hlength. destruct (temporary_folder_correct prefix w base Hbase Hfolder Hlength) as (w' & path & Hmade & Hpath).
+  apply (spec_perform (TryCreateTempDir prefix)). cbn -[temporary_folder]. rewrite Hmade. now exists path.
 Qed.
 
 (** [remove_directory] leaves nothing at [p] or in it, and all else. *)
@@ -408,12 +441,62 @@ Theorem list_directory_correct `{dirE -< E} `{!Performs world dirE E} path w p :
     Permutation l (map of_list (children w p)) /\ w' = next_luck (length (children w p)) w).
 Proof.
   intros Hp Hfolder Hfew. apply (spec_perform (ListDirectory path)). cbn. rewrite Hp, Hfolder. split; [| reflexivity ].
-  assert (Harrange : forall A (l : list A) luck, Permutation (arrange luck l) l).
-  { induction l as [| x l IH]; intros luck; cbn; [ constructor |].
-    eapply Permutation_trans; [ symmetry; apply Permutation_middle |].
-    rewrite firstn_skipn. apply perm_skip, IH. }
-  rewrite firstn_all2; [ now apply Permutation_map |].
-  rewrite (Permutation_length (Harrange _ _ _)). unfold nat_of. change (Uint63.to_Z 65536) with 65536%Z. lia.
+  rewrite firstn_all2; [ apply Permutation_map, arrange_permutation |].
+  rewrite (Permutation_length (arrange_permutation _ _)). unfold nat_of. change (Uint63.to_Z 65536) with 65536%Z. lia.
+Qed.
+
+(** And [try_list_directory] with [None] where there is no folder. *)
+Theorem try_list_directory_correct `{dirE -< E} `{!Performs world dirE E} path w :
+  spec (try_list_directory path) w (fun w' answer =>
+    match answer with
+    | Some l => exists p, locate w path = Some p /\ is_folder w p = true /\ Permutation l (map of_list (children w p))
+    | None => folder_at w path = false \/ exists p, locate w path = Some p /\ (65536 < Z.of_nat (length (children w p)))%Z
+    end /\ names w' = names w /\ files w' = files w /\ folders (place w') = folders (place w)).
+Proof.
+  apply (spec_perform (TryListDirectory path)). cbn -[nat_of]. unfold folder_at.
+  destruct (locate w path) as [p |] eqn:Hp; [| split; [ now left | auto ]].
+  destruct (is_folder w p) eqn:Hfolder; [| split; [ now left | auto ]].
+  destruct (Nat.leb_spec (length (children w p)) (nat_of 65536)) as [_ | Hmany]; (split; [| auto ]).
+  - exists p. repeat split; auto. apply Permutation_map, arrange_permutation.
+  - right. exists p. split; [ reflexivity |]. unfold nat_of in Hmany. change (Uint63.to_Z 65536) with 65536%Z in Hmany. lia.
+Qed.
+
+(** ** Whole files that may not be there ([IODefs.v]) *)
+
+Lemma spec_try_read `{fileE -< E} `{!Performs world fileE E} path w (Q : world -> option string -> Prop) :
+  Q w (whole_file w path) -> spec (try_read path) w Q.
+Proof. exact (spec_perform (TryReadFile path) w Q). Qed.
+
+Lemma spec_try_write_file `{fileE -< E} `{!Performs world fileE E} path s w (Q : world -> bool -> Prop) :
+  Q (put_file path (to_list s) w) (can_write w path) -> spec (try_write_file path s) w Q.
+Proof. exact (spec_perform (TryWriteFile path s) w Q). Qed.
+
+Lemma spec_try_append_file `{fileE -< E} `{!Performs world fileE E} path s w (Q : world -> bool -> Prop) :
+  Q (append_to path s w) (can_write w path) -> spec (try_append_file path s) w Q.
+Proof. exact (spec_perform (TryAppendFile path s) w Q). Qed.
+
+Lemma spec_try_remove_file `{fileE -< E} `{!Performs world fileE E} path w (Q : world -> bool -> Prop) :
+  ends_with_name path = true -> keeps_current w path = true ->
+  (let (w', a) := remove_at path w in Q w' a) -> spec (try_remove_file path) w Q.
+Proof.
+  intros Hname Hkeeps HQ. apply (spec_perform (TryRemoveFile path)). unfold perform, fileE_model, promised.
+  cbn -[ends_with_name keeps_current remove_at]. now rewrite Hname, Hkeeps.
+Qed.
+
+(** A file that could be written has what was written; the files of [w] must
+    have contents, as those of a real one do. *)
+Lemma contents_put_file path c w :
+  can_write w path = true -> (forall p i, lookup_name p (names w) = Some i -> i < length (files w)) ->
+  contents (put_file path c w) path = Some c.
+Proof.
+  unfold can_write, put_file, contents, file_at, add_file, room_at. intros Hcan Hfiles.
+  destruct (locate w path) as [p |] eqn:Hp; [| discriminate Hcan ].
+  destruct (lookup_name p (names w)) as [i |] eqn:Hi.
+  - change (locate (set_contents i c w) path) with (locate w path). rewrite Hp. cbn. rewrite Hi.
+    apply nth_error_replace_eq. eapply Hfiles, Hi.
+  - destruct (is_folder w p); [ discriminate Hcan |].
+    change (locate (new_file p c w) path) with (locate w path). rewrite Hp. cbn. rewrite same_path_refl.
+    now rewrite nth_error_app2, Nat.sub_diag by lia.
 Qed.
 
 End Rules.

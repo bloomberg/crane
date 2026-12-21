@@ -11,7 +11,7 @@ From Corelib Require Import PrimString.
 From Stdlib Require Import List.
 From Crane Require Import Mapping.Std Mapping.Descriptor Mapping.Cpp.
 From Crane Require Export Monads.IODefs.
-Import ListNotations Crane.Cpp.
+Import ListNotations Crane.Cpp IOCpp.
 Local Open Scope pstring_scope.
 
 (** [get_line]: a line of [std::cin], without its newline. *)
@@ -59,7 +59,8 @@ Definition remove_file_body (path : Term) : list Stmt :=
   event_family ["iostream"]
     [event (Ref (@Print)) "std::cout << %a0";
      event (Ref (@PrintEndline)) "std::cout << %a0 << '\n'";
-     event_statements (Ref (@GetLine)) get_line_body].
+     event_statements (Ref (@GetLine)) get_line_body;
+     event_statements (Ref (@TryGetLine)) (try_get_line_body "std")].
 
 (** [fileE] events through [std::fstream] and
     [std::filesystem], by the statements above. *)
@@ -69,7 +70,11 @@ Definition remove_file_body (path : Term) : list Stmt :=
      event_statements (Ref (@WriteFile)) (write_file_body (Arg "0") (Arg "1"));
      event_statements (Ref (@AppendFile)) (append_file_body (Arg "0") (Arg "1"));
      event_statements (Ref (@FileExists)) (file_exists_body (Arg "0"));
-     event_statements (Ref (@RemoveFile)) (remove_file_body (Arg "0"))].
+     event_statements (Ref (@RemoveFile)) (remove_file_body (Arg "0"));
+     event_statements (Ref (@TryReadFile)) (try_read_body "std" (Arg "0"));
+     event_statements (Ref (@TryWriteFile)) (try_write_file_body "std" (Arg "0") (Arg "1"));
+     event_statements (Ref (@TryAppendFile)) (try_append_file_body "std" (Arg "0") (Arg "1"));
+     event_statements (Ref (@TryRemoveFile)) (try_remove_file_body (Arg "0"))].
 
 (** [print] streams to [std::cout]. *)
 #[export] Instance print_mapping : OperationMapping (Ref (@print)) :=
@@ -96,3 +101,19 @@ Definition remove_file_body (path : Term) : list Stmt :=
 (** [remove_file] is [remove_file_body]. *)
 #[export] Instance remove_file_mapping : OperationMapping (Ref (@remove_file)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"] (Statements (remove_file_body (Arg "path"))).
+(** [try_get_line] is [try_get_line_body]. *)
+#[export] Instance try_get_line_mapping : OperationMapping (Ref (@try_get_line)) :=
+  effect_cpp ["iostream"; "string"; "utility"] [] (Statements (try_get_line_body "std")).
+(** [try_read] is [try_read_body]. *)
+#[export] Instance try_read_mapping : OperationMapping (Ref (@try_read)) :=
+  effect_cpp ["cstddef"; "filesystem"; "fstream"; "string"; "system_error"; "utility"] ["path"]
+    (Statements (try_read_body "std" (Arg "path"))).
+(** [try_write_file] is [try_write_file_body]. *)
+#[export] Instance try_write_file_mapping : OperationMapping (Ref (@try_write_file)) :=
+  effect_cpp ["fstream"] ["path"; "content"] (Statements (try_write_file_body "std" (Arg "path") (Arg "content"))).
+(** [try_append_file] is [try_append_file_body]. *)
+#[export] Instance try_append_file_mapping : OperationMapping (Ref (@try_append_file)) :=
+  effect_cpp ["fstream"] ["path"; "content"] (Statements (try_append_file_body "std" (Arg "path") (Arg "content"))).
+(** [try_remove_file] is [try_remove_file_body]. *)
+#[export] Instance try_remove_file_mapping : OperationMapping (Ref (@try_remove_file)) :=
+  effect_cpp ["filesystem"; "system_error"] ["path"] (Statements (try_remove_file_body (Arg "path"))).

@@ -13,7 +13,7 @@ From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.
 From Stdlib Require List.
-Import List.ListNotations Crane.Cpp.
+Import List.ListNotations Crane.Cpp IOCpp.
 Local Open Scope pstring_scope.
 
 (** [get_line]: a line of [bsl::cin], without its newline. *)
@@ -49,7 +49,8 @@ Definition append_file_body (path content : Term) : list Stmt :=
   event_family ["bsl_iostream.h"]
     [event (Ref (@Print)) "bsl::cout << %a0";
      event (Ref (@PrintEndline)) "bsl::cout << %a0 << '\n'";
-     event_statements (Ref (@GetLine)) get_line_body].
+     event_statements (Ref (@GetLine)) get_line_body;
+     event_statements (Ref (@TryGetLine)) (try_get_line_body "bsl")].
 
 (** [fileE] events: [bsl] streams for contents,
     [bdls::FilesystemUtil] for existence and removal. *)
@@ -59,7 +60,11 @@ Definition append_file_body (path content : Term) : list Stmt :=
      event_statements (Ref (@WriteFile)) (write_file_body (Arg "0") (Arg "1"));
      event_statements (Ref (@AppendFile)) (append_file_body (Arg "0") (Arg "1"));
      event (Ref (@FileExists)) "bdls::FilesystemUtil::exists(%a0)";
-     event (Ref (@RemoveFile)) "bdls::FilesystemUtil::remove(%a0)"].
+     event (Ref (@RemoveFile)) "bdls::FilesystemUtil::remove(%a0)";
+     event_statements (Ref (@TryReadFile)) (try_read_body "bsl" (Arg "0"));
+     event_statements (Ref (@TryWriteFile)) (try_write_file_body "bsl" (Arg "0") (Arg "1"));
+     event_statements (Ref (@TryAppendFile)) (try_append_file_body "bsl" (Arg "0") (Arg "1"));
+     event_statements (Ref (@TryRemoveFile)) (try_remove_file_body (Arg "0"))].
 
 (** [print] streams to [bsl::cout]. *)
 #[export] Instance print_mapping : OperationMapping (Ref (@print)) :=
@@ -99,3 +104,19 @@ Definition append_file_body (path content : Term) : list Stmt :=
 #[export] Instance remove_file_mapping : OperationMapping (Ref (@remove_file)) :=
   effect_cpp ["bdls_filesystemutil.h"] ["path"]
     (Expr "bdls::FilesystemUtil::remove(%arg(path))").
+(** [try_get_line] is [try_get_line_body]. *)
+#[export] Instance try_get_line_mapping : OperationMapping (Ref (@try_get_line)) :=
+  effect_cpp ["bsl_iostream.h"; "bsl_string.h"; "utility"] [] (Statements (try_get_line_body "bsl")).
+(** [try_read] is [try_read_body]. *)
+#[export] Instance try_read_mapping : OperationMapping (Ref (@try_read)) :=
+  effect_cpp ["cstddef"; "filesystem"; "fstream"; "bsl_string.h"; "system_error"; "utility"] ["path"]
+    (Statements (try_read_body "bsl" (Arg "path"))).
+(** [try_write_file] is [try_write_file_body]. *)
+#[export] Instance try_write_file_mapping : OperationMapping (Ref (@try_write_file)) :=
+  effect_cpp ["fstream"] ["path"; "content"] (Statements (try_write_file_body "bsl" (Arg "path") (Arg "content"))).
+(** [try_append_file] is [try_append_file_body]. *)
+#[export] Instance try_append_file_mapping : OperationMapping (Ref (@try_append_file)) :=
+  effect_cpp ["fstream"] ["path"; "content"] (Statements (try_append_file_body "bsl" (Arg "path") (Arg "content"))).
+(** [try_remove_file] is [try_remove_file_body]. *)
+#[export] Instance try_remove_file_mapping : OperationMapping (Ref (@try_remove_file)) :=
+  effect_cpp ["filesystem"; "system_error"] ["path"] (Statements (try_remove_file_body (Arg "path"))).

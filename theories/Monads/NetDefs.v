@@ -198,10 +198,6 @@ Definition none : Term := lit (-1).
 Definition is_error (x : Term) : Term := Binop Less x (lit 0).
 Definition is_zero (x : Term) : Term := Binop Equal x (lit 0).
 
-(** The result where [condition] holds, else none. *)
-Definition some_if (condition value : Term) : Stmt :=
-  Return (Cond condition (Build ResultType [value]) (Build ResultType [])).
-
 (** The handle of the descriptor [fd], if it is one. *)
 Definition some_socket (fd : Term) : Stmt :=
   some_if (Binop GreaterEq fd (lit 0))

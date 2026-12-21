@@ -18,7 +18,8 @@
      cannot be swapped or symlink-raced by a local attacker before the caller
      reopens it -- the effect returns a path rather than the secure descriptor,
      so this containment is what keeps later opens safe (CWE-367 / CWE-377).
-   - Failures are reported by exception rather than returning an invalid path.
+   - Failures are reported by exception rather than returning an invalid path,
+     or as [None] by the operations whose names start with [try_].
 *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std.
@@ -27,7 +28,7 @@ From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.
 From Stdlib Require List.
-Import List.ListNotations Crane.Cpp.
+Import List.ListNotations Crane.Cpp TempFileCpp.
 Local Open Scope pstring_scope.
 
 (** A new directory of a random name under the system's temporary one,
@@ -74,9 +75,11 @@ Definition create_temp_file_body (prefix : Term) : list Stmt :=
 (** [tempFileE] events, created under [std::filesystem::temp_directory_path] as
     the module note describes. *)
 #[export] Instance tempFileE_mapping (T : Type) : TypeMapping (tempFileE T) :=
-  event_family ["filesystem"; "random"; "string"; "fcntl.h"; "sys/stat.h"; "unistd.h"; "cerrno"; "stdexcept"]
+  event_family ["filesystem"; "random"; "string"; "fcntl.h"; "sys/stat.h"; "unistd.h"; "cerrno"; "stdexcept"; "system_error"]
     [event_statements (Ref (@CreateTempFile)) (create_temp_file_body (Arg "0"));
-     event_statements (Ref (@CreateTempDir)) (create_temp_dir_body (Arg "0"))].
+     event_statements (Ref (@CreateTempDir)) (create_temp_dir_body (Arg "0"));
+     event_statements (Ref (@TryCreateTempFile)) (try_create_temp_file_body (Arg "0"));
+     event_statements (Ref (@TryCreateTempDir)) (try_create_temp_dir_body (Arg "0"))].
 
 (** [create_temp_file]: [mkdir] a fresh 0700 directory,
     then [open] the file in it with [O_EXCL]. *)
@@ -89,3 +92,11 @@ Definition create_temp_file_body (prefix : Term) : list Stmt :=
 #[export] Instance create_temp_dir_mapping : OperationMapping (Ref (@create_temp_dir)) :=
   effect_cpp ["filesystem"; "random"; "string"; "sys/stat.h"; "cerrno"; "stdexcept"] ["prefix"]
     (Statements (create_temp_dir_body (Arg "prefix"))).
+
+(** [try_create_temp_file] is [try_create_temp_file_body]. *)
+#[export] Instance try_create_temp_file_mapping : OperationMapping (Ref (@try_create_temp_file)) :=
+  effect_cpp try_headers ["prefix"] (Statements (try_create_temp_file_body (Arg "prefix"))).
+
+(** [try_create_temp_dir] is [try_create_temp_dir_body]. *)
+#[export] Instance try_create_temp_dir_mapping : OperationMapping (Ref (@try_create_temp_dir)) :=
+  effect_cpp try_headers ["prefix"] (Statements (try_create_temp_dir_body (Arg "prefix"))).

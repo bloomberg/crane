@@ -7,8 +7,9 @@
 
    What the model leaves out: a name or a value with a zero byte ends there.
    It promises nothing of a name that is empty or has an equals sign, which
-   cannot be a variable's and which systems treat differently, nor of a value
-   that starts with one.
+   cannot be a variable's and which systems treat differently, but that
+   [try_set_env] and [try_unset_env] refuse it; nor of a value that starts with
+   one.
 
    Not extracted.
 *)
@@ -43,11 +44,15 @@ Definition perform_envE {T} (e : envE T) (w : world) : world * T :=
   | GetEnv name => (w, value_of name w)
   | SetEnv name value => (with_value name value w, tt)
   | UnsetEnv name => (without name w, tt)
+  | TrySetEnv name value => if is_name name then (with_value name value w, true) else (w, false)
+  | TryUnsetEnv name => if is_name name then (without name w, true) else (w, false)
   end.
 Definition promised_envE {T} (e : envE T) (w : world) : bool :=
   match e with
   | GetEnv name | UnsetEnv name => is_name name
   | SetEnv name value => is_name name && is_value value
+  | TrySetEnv name value => negb (is_name name) || is_value value
+  | TryUnsetEnv name => true
   end.
 #[export] Instance envE_model : Modelled world envE := promised (@promised_envE) (@perform_envE).
 
@@ -100,6 +105,21 @@ Lemma spec_unset_env name w (Q : world -> unit -> Prop) :
   is_name name = true -> Q (without name w) tt -> spec (unset_env name) w Q.
 Proof.
   intros Hn HQ. apply (spec_perform (UnsetEnv name)). unfold perform, envE_model, promised. cbn. now rewrite Hn.
+Qed.
+
+Lemma spec_try_set_env name value w (Q : world -> bool -> Prop) :
+  is_value value = true -> (if is_name name then Q (with_value name value w) true else Q w false) ->
+  spec (try_set_env name value) w Q.
+Proof.
+  intros Hv HQ. apply (spec_perform (TrySetEnv name value)). unfold perform, envE_model, promised. cbn.
+  rewrite Hv, Bool.orb_true_r. now destruct (is_name name).
+Qed.
+
+Lemma spec_try_unset_env name w (Q : world -> bool -> Prop) :
+  (if is_name name then Q (without name w) true else Q w false) -> spec (try_unset_env name) w Q.
+Proof.
+  intros HQ. apply (spec_perform (TryUnsetEnv name)). unfold perform, envE_model, promised. cbn.
+  now destruct (is_name name).
 Qed.
 
 End Rules.

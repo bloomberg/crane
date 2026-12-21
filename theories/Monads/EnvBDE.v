@@ -26,7 +26,9 @@ Definition get_env_body (name : Term) : list Stmt :=
   event_family ["cstdlib"; "bsl_optional.h"; "bsl_string.h"]
     [event_statements (Ref (@GetEnv)) (get_env_body (Arg "0"));
      event (Ref (@SetEnv)) "setenv(%a0.c_str(), %a1.c_str(), 1)";
-     event (Ref (@UnsetEnv)) "unsetenv(%a0.c_str())"].
+     event (Ref (@UnsetEnv)) "unsetenv(%a0.c_str())";
+     event_statements (Ref (@TrySetEnv)) [Return (try_set_env_cpp (Arg "0") (Arg "1"))];
+     event_statements (Ref (@TryUnsetEnv)) [Return (try_unset_env_cpp (Arg "0"))]].
 
 (** [get_env] copies the [std::getenv] result into a
     [bsl::optional<bsl::string>]. *)

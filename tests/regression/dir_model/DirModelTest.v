@@ -24,7 +24,8 @@ Inductive answer : Set :=
 | Did (b : bool)
 | Number (n : option int)
 | Text (s : string)
-| Names (l : list string).
+| Names (l : list string)
+| Nothing.
 
 Definition same_text (a b : string) : bool := match PrimString.compare a b with Eq => true | _ => false end.
 Fixpoint same_texts (a b : list string) : bool :=
@@ -40,6 +41,7 @@ Definition same (a b : answer) : bool :=
   | Number None, Number None => true
   | Text x, Text y => same_text x y
   | Names x, Names y => same_texts x y
+  | Nothing, Nothing => true
   | _, _ => false
   end.
 
@@ -62,7 +64,13 @@ Inductive op : Set :=
 | MakeFolder (p : string) | RemoveFolder (p : string) | Entries (p : string)
 | Canon (p : string) | Rel (p : string) | Abs (p : string) | IsFolder (p : string) | IsFile (p : string)
 | Exists_ (p : string) | Write_ (p s : string) | Append_ (p s : string) | Read_ (p : string) | Remove_ (p : string)
-| Rename_ (p q : string) | Copy_ (p q : string) | Size (p : string) | New_ (p : string) | Open_ (p : string).
+| Rename_ (p q : string) | Copy_ (p q : string) | Size (p : string) | New_ (p : string) | Open_ (p : string)
+| TryEntries (p : string) | TryCanon (p : string) | TryRel (p : string) | TryAbs (p : string) | TryHere
+| TryWrite (p s : string) | TryAppend (p s : string) | TryRead (p : string) | TryRemove (p : string).
+
+Definition text (s : option string) : answer := match s with Some s => Text s | None => Nothing end.
+Definition text_within (root : string) (s : option string) : answer :=
+  match s with Some s => Text (within_root root s) | None => Nothing end.
 
 (** Whether it was opened; it is closed. *)
 Definition close_opened (o : option file_handle) : itree E answer :=
@@ -88,6 +96,15 @@ Definition do_op (o : op) : itree E answer :=
   | Size p => n <- file_size p ;; Ret (Number n)
   | New_ p => o <- create_new_file p ;; close_opened o
   | Open_ p => o <- open_for_appending p ;; close_opened o
+  | TryEntries p => l <- try_list_directory p ;; Ret (match l with Some l => Names (in_order l) | None => Nothing end)
+  | TryCanon p => root <- canonical ".." ;; s <- try_canonical p ;; Ret (text_within root s)
+  | TryRel p => s <- try_relative p ;; Ret (text s)
+  | TryAbs p => root <- canonical ".." ;; s <- try_absolute p ;; Ret (text_within root s)
+  | TryHere => root <- canonical ".." ;; s <- try_current_path ;; Ret (text_within root s)
+  | TryWrite p s => b <- try_write_file p s ;; Ret (Did b)
+  | TryAppend p s => b <- try_append_file p s ;; Ret (Did b)
+  | TryRead p => s <- try_read p ;; Ret (text s)
+  | TryRemove p => b <- try_remove_file p ;; Ret (Did b)
   end.
 
 (** * Scripts *)
@@ -111,7 +128,7 @@ Definition some_op (r : int) : op :=
   let p := some_path r1 in
   let q := some_path r2 in
   let s := nth (below 3 r3) ["x"; ""; "some bytes"]%pstring ""%pstring in
-  match below 30 r with
+  match below 44 r with
   | 0 | 1 | 2 | 3 | 4 => MakeFolder p
   | 5 => RemoveFolder p
   | 6 | 7 => Entries p
@@ -129,6 +146,15 @@ Definition some_op (r : int) : op :=
   | 26 => Copy_ p q
   | 27 => Size p
   | 28 => New_ p
+  | 29 => TryEntries p
+  | 30 => TryCanon p
+  | 31 => TryRel p
+  | 32 => TryAbs p
+  | 33 => TryHere
+  | 34 | 35 => TryWrite p s
+  | 36 | 37 => TryAppend p s
+  | 38 | 39 | 40 => TryRead p
+  | 41 | 42 => TryRemove p
   | _ => Open_ p
   end.
 

@@ -327,10 +327,6 @@ Definition on (f : Term) (m : string) (args : list Term) : Term := Method (Unop 
 Definition mode (flags : list string) : Term :=
   List.fold_left (fun m x => Binop BitOr m (Verbatim (lib (cat "ios::" x)))) flags (Verbatim (lib "ios::binary")).
 
-(** The result where [condition] holds, else none. *)
-Definition some_if (condition value : Term) : Stmt :=
-  Return (Cond condition (Build ResultType [value]) (Build ResultType [])).
-
 (** Open [path] with the mode [flags], [allowed] being what else must hold. *)
 Definition open_body (flags : list string) (allowed : Term -> Term) (path : Term) : list Stmt :=
   [Bind "file" (Call (lib "make_shared") [Name (lib "fstream")] [path; mode flags]);
@@ -418,10 +414,6 @@ Definition file_size_body (path : Term) : list Stmt :=
   [Declare "ec" (Name "std::error_code") [];
    Bind "size" (Call "std::filesystem::file_size" [] [path; Var "ec"]);
    some_if (Unop Not (Var "ec")) (exact I64 (Var "size"))].
-Definition succeeds (operation : string) (args : list Term) : list Stmt :=
-  [Declare "ec" (Name "std::error_code") [];
-   Do (Call operation [] (args ++ [Var "ec"])%list);
-   Return (Unop Not (Var "ec"))].
 Definition resize_file_body (path n : Term) : list Stmt := succeeds "std::filesystem::resize_file" [path; n].
 Definition copy_file_body (source target : Term) : list Stmt :=
   succeeds "std::filesystem::copy_file" [source; target; Verbatim "std::filesystem::copy_options::overwrite_existing"].

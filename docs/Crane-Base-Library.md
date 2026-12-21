@@ -10,6 +10,7 @@ as the Rocq library `Crane`.
   `Import`.
 - `Monads/` defines effects on interaction trees and the `ST` monad; their
   types, event families and operations are typed mappings.
+- `Utils/` has operations on strings, and facts and functions on lists.
 - `External/` declares C++ types used through axioms (vectors, string views),
   as typed mappings.
 - `cpp/` and `cpp_bde/` hold the header-only C++ runtime that generated code
@@ -221,8 +222,38 @@ From Crane Require Import Monads.ITreeReified.   (* reified mode *)
 
 Console (`consoleE`): `print`, `print_endline`, `get_line`. Files (`fileE`):
 `read`, `write_file`, `append_file`, `file_exists`, `remove_file`. Shared
-definitions in `IODefs.v`. `get_line` answers with an empty string at the end
-of the input as well as for an empty line.
+definitions in `IODefs.v`.
+
+### Operations that say whether they could
+
+An operation that can fail and does not say so has a twin that does, named
+after it with `try_`. The first answers with something harmless, as an empty
+string, or ends the program; the second with `None` or `false`.
+
+| Module | Operation | Where it cannot |
+| --- | --- | --- |
+| `IO.v` | `try_get_line` | `None` at the end of the input |
+| | `try_read` | `None`: no file, a folder, or more bytes than a `string` holds |
+| | `try_write_file`, `try_append_file`, `try_remove_file` | `false` |
+| `Dir.v` | `try_list_directory` | `None`: no directory, or more than 65536 names |
+| | `try_current_path` | `None` |
+| `Path.v` | `try_canonical`, `try_relative`, `try_absolute` | `None` |
+| `Env.v` | `try_set_env`, `try_unset_env` | `false`, as for a name with `=` |
+| `TempFile.v` | `try_create_temp_file`, `try_create_temp_dir` | `None`, not an exception |
+
+```coq
+(* Print every line of the input, the empty ones too. *)
+Definition copy_lines : itree consoleE unit :=
+  ITree.iter (fun _ : unit =>
+    line <- try_get_line ;;
+    match line with
+    | Some s => print_endline s ;; Ret (inl tt)
+    | None => Ret (inr tt)
+    end) tt.
+```
+
+The models of the effects have them too, and `tests/regression/failures` proves
+programs with them correct.
 
 ### `Monads/STM.v`
 
@@ -572,6 +603,55 @@ recursion recurses on an accessibility proof, which is erased
 events.
 
 ---
+
+## Utilities
+
+### `Utils/Strings.v` / `Utils/StringsBDE.v`
+
+Working with `PrimString.string`s. All are in the module `Str`, and are
+written with its name.
+
+| | |
+| --- | --- |
+| Comparing | `eqb`, `is_empty`, `starts_with`, `ends_with` |
+| Searching | `find`, `contains`; from a position, `search`, `search_any`, `search_other` |
+| Parts | `between`, `from`, `trim`, `trim_start`, `trim_end` |
+| Splitting | `split`, `split_first`, `lines`, `words` |
+| Building | `join`, `replace_all`, `append`, `push`, `lower`, `upper` |
+| Byte by byte | `fold` |
+| Numbers | `to_int`, `of_int` |
+
+```coq
+From Corelib Require Import PrimInt63 PrimString.
+From Crane Require Import Mapping.Std Utils.Strings.
+
+(* "width = 80" *)
+Definition setting (line : string) : option (string * int) :=
+  match Str.split_first "=" line with
+  | Some (name, value) =>
+    match Str.to_int (Str.trim value) with
+    | Some n => Some (Str.trim name, n)
+    | None => None
+    end
+  | None => None
+  end.
+```
+
+A string is bytes, and a position in it an `int` counted from 0; `lower` and
+`upper` change ASCII letters only. `to_int` answers `None` for anything but
+digits, and for a number of 2^63 or more, instead of one that has wrapped.
+
+Those that are one call of `std::string`'s (`find`, `find_first_of`,
+`starts_with`, `substr`, `std::to_string`) are mapped to it, and the others are
+programs written with them, extracted as functions of a `struct Str`. A string
+that a loop builds is moved from step to step, not copied. `split` and `words`
+are not tail-recursive in Rocq: `Set Crane Loopify.` makes loops of them, which
+long strings need.
+
+`StringsFacts.v` (not extracted) proves what they do: `join sep (split sep s) =
+s`, that no part has a separator in it, what `trim`, `words`, `find` and
+`split_first` answer with, and that `to_int` reads back what `of_int` wrote.
+`tests/regression/strings` compares the C++ with what Rocq computes.
 
 ## External types
 

@@ -13,28 +13,8 @@ From Crane Require Import Mapping.Descriptor Mapping.Cpp.
 From Corelib Require PrimString.
 Import PrimString.PStringNotations.
 From Stdlib Require List.
-Import List.ListNotations Crane.Cpp.
+Import List.ListNotations Crane.Cpp DirCpp.
 Local Open Scope pstring_scope.
-
-(** [list_directory]: the names in the directory [path], at most 65536, the
-    last read first; what was read before an error.  The directory is closed
-    before the statements after it run. *)
-Definition list_directory_body (path : Term) : list Stmt :=
-  let iterator := Name "std::filesystem::directory_iterator" in
-  [Init "entries" ResultType (Call "List<bsl::string>::nil" [] []);
-   Block
-     [Declare "ec" (Name "std::error_code") [];
-      Init "count" (Int Size) (lit 0);
-      Declare "entry" iterator [path; Var "ec"];
-      While (Binop And (Binop And (Unop Not (Var "ec")) (Binop NotEqual (Var "entry") (Build iterator [])))
-               (Binop Less (Var "count") (lit 65536)))
-        [Assign (Var "entries")
-           (Call "List<bsl::string>::cons" []
-              [Method (Method (Method (Unop Deref (Var "entry")) "path" []) "filename" []) "string" [];
-               Call "std::move" [] [Var "entries"]]);
-         Do (Method (Var "entry") "increment" [Var "ec"]);
-         Assign (Var "count") (Binop (Add Unchecked) (Var "count") (lit 1))]];
-   Return (Var "entries")].
 
 (** [current_path]: [bdls::FilesystemUtil::getWorkingDirectory]. *)
 Definition current_path_body : list Stmt :=
@@ -55,8 +35,10 @@ Definition current_path_body : list Stmt :=
   event_family ["bdls_filesystemutil.h"; "filesystem"; "system_error"]
     [event (Ref (@CreateDirectory)) "(bdls::FilesystemUtil::createDirectories(%a0.c_str(), true) == 0)";
      event (Ref (@RemoveDirectory)) "(bdls::FilesystemUtil::remove(%a0.c_str(), true) == 0)";
-     event_statements (Ref (@ListDirectory)) (list_directory_body (Arg "0"));
-     event_statements (Ref (@CurrentPath)) current_path_body].
+     event_statements (Ref (@ListDirectory)) (list_directory_body "bsl" (Arg "0"));
+     event_statements (Ref (@CurrentPath)) current_path_body;
+     event_statements (Ref (@TryListDirectory)) (try_list_directory_body "bsl" (Arg "0"));
+     event_statements (Ref (@TryCurrentPath)) try_current_path_body].
 
 (** [create_directory] is [bdls::FilesystemUtil::createDirectories]. *)
 #[export] Instance create_directory_mapping : OperationMapping (Ref (@create_directory)) :=
@@ -72,9 +54,19 @@ Definition current_path_body : list Stmt :=
     keeping at most 65536 names. *)
 #[export] Instance list_directory_mapping : OperationMapping (Ref (@list_directory)) :=
   effect_cpp ["bdls_filesystemutil.h"; "filesystem"; "system_error"] ["path"]
-    (Statements (list_directory_body (Arg "path"))).
+    (Statements (list_directory_body "bsl" (Arg "path"))).
 
 (** [current_path] is [bdls::FilesystemUtil::getWorkingDirectory]. *)
 #[export] Instance current_path_mapping : OperationMapping (Ref (@current_path)) :=
   effect_cpp ["bdls_filesystemutil.h"] []
     (Statements current_path_body).
+
+(** [try_list_directory] is [try_list_directory_body]. *)
+#[export] Instance try_list_directory_mapping : OperationMapping (Ref (@try_list_directory)) :=
+  effect_cpp ["filesystem"; "system_error"; "cstddef"; "utility"] ["path"]
+    (Statements (try_list_directory_body "bsl" (Arg "path"))).
+
+(** [try_current_path] is [try_current_path_body]. *)
+#[export] Instance try_current_path_mapping : OperationMapping (Ref (@try_current_path)) :=
+  effect_cpp ["filesystem"; "system_error"] []
+    (Statements try_current_path_body).
