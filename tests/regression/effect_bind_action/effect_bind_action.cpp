@@ -3,11 +3,9 @@
 std::string EffectBindAction::conditional_read(bool use_stdin) {
   return [&]() -> std::string {
     if (use_stdin) {
-      return []() -> std::string {
-        std::string _r;
-        std::getline(std::cin, _r);
-        return _r;
-      }();
+      std::string line;
+      std::getline(std::cin, line);
+      return line;
     }
     return "default";
   }();
@@ -23,10 +21,9 @@ int64_t EffectBindAction::conditional_effect(bool flag) {
 
 std::string EffectBindAction::maybe_override(const std::string &name,
                                              const std::string &default_) {
-  std::optional<std::string> r = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> r =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   return [&]() -> std::string {
     if (r.has_value()) {
       const std::string &v = *r;

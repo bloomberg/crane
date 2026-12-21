@@ -21,7 +21,7 @@ let literal_value (e : expr) : Z.t option =
 
 let structured r =
   Base.Table.is_mapped_operation r
-  && match (Base.Mapping_operation.find r).body with Structured _ -> true | Text _ -> false
+  && match (Base.Mapping_operation.find r).body with Structured _ -> true | Statements _ | Text _ -> false
 
 let rec mapped_type (t : ty) =
   match t with
@@ -61,7 +61,7 @@ let create_preparations () = Hashtbl.create 8
 let prepare_splices r ~(values : expr list) =
   let op = Base.Mapping_operation.find r in
   match op.body with
-  | Text _ -> (Base.Mapping_operation.splices op, None)
+  | Text _ | Statements _ -> (Base.Mapping_operation.splices op, None)
   | Structured body ->
     let folded = fold r op values body in
     let prepared =
@@ -88,18 +88,31 @@ let lookup preparations r (Cpp_ir.Grammar.Call.Prepared_operation id : Cpp_ir.Lo
   | Some p when GlobRef.CanOrd.equal r p.callee -> p
   | _ -> CErrors.anomaly Pp.(str "missing prepared structured operation: " ++ GlobRef.print r)
 
-let lower_folded r body ~construction ~(instantiate : expr -> expr) ~(types : ty list)
+(* The type [t] names at a use of [r] at [types], yielding [yields]. *)
+let cpp_type r ~(types : ty list) ~(yields : ty option) : T.ty -> ty = function
+  | Result -> (
+    match yields with
+    | Some t -> t
+    | None -> CErrors.anomaly Pp.(str "a structured operation names ResultType at a use with no type: " ++ GlobRef.print r) )
+  | Plan e -> Base.Mapping_plan.instantiate e types
+
+(* The term [body] of [r]'s mapping at one use, [local] the variable each
+   local of the statements around it is.  An event is no operation: its
+   arguments are of no known type, and stored nowhere. *)
+let lower_folded r ?(local = fun x -> CErrors.anomaly Pp.(str "a structured operation names an unbound local: " ++ str x))
+    (body : T.t) ~construction ~(instantiate : expr -> expr) ~(types : ty list)
     ~(yields : ty option) ~(values : expr list) : expr =
-  let op = Base.Mapping_operation.find r in
+  let op = if Base.Mapping_operation.is_operation_head r then Some (Base.Mapping_operation.find r) else None in
   let values = Array.of_list values in
-  let arg_type = argument_type op in
-  let rec cpp_type : T.ty -> ty = function
-    | Result -> (
-      match yields with
-      | Some t -> t
-      | None -> CErrors.anomaly Pp.(str "a structured operation names ResultType at a use with no type: " ++ GlobRef.print r) )
-    | Plan e -> Base.Mapping_plan.instantiate e types
-  and string_literal (e : T.t) : expr option =
+  let arg_type i = Option.bind op (fun op -> argument_type op i) in
+  let stored i =
+    match op with
+    | Some op ->
+      List.exists (fun (a : Base.Mapping_operation.argument) -> a.position = i && Base.Mapping_operation.stored op a) op.arguments
+    | None -> false
+  in
+  let cpp_type = cpp_type r ~types ~yields in
+  let rec string_literal (e : T.t) : expr option =
     match e with Arg i when i < Array.length values -> ( match values.(i) with Literal (String _) as v -> Some v | _ -> None ) | _ -> None
   and go (e : T.t) : expr =
     match e with
@@ -112,14 +125,20 @@ let lower_folded r body ~construction ~(instantiate : expr -> expr) ~(types : ty
       match values.(i) with
       | Literal (String s) as v -> Stdlib.Option.fold ~none:v ~some:instantiate (Deduced_literals.string_object s)
       (* A numeral stored as a component is converted to its type. *)
-      | v when List.exists (fun (a : Base.Mapping_operation.argument) -> a.position = i && Base.Mapping_operation.stored op a) op.arguments ->
-        Deduced_literals.bare v
+      | v when stored i -> Deduced_literals.bare v
       | v -> v )
     | Lit (t, v) -> Literal (Integer (t, v))
     | Bool_lit b -> Literal (Bool b)
     (* No longer than a string can be: checked when the body was resolved. *)
     | String_lit s -> Literal (Characters (Option.get (Pstring.of_string s)))
-    | Unop (o, a) -> Unary ((match o with Neg -> Negate | Not -> Not | Bit_not -> Bit_not), go a)
+    | Unop (Neg, a) -> Unary (Negate, go a)
+    | Unop (Not, a) -> Unary (Not, go a)
+    | Unop (Bit_not, a) -> Unary (Bit_not, go a)
+    | Unop (Deref, a) -> Dereference (go a)
+    | Unop (Address_of, a) -> Unary (Address_of, go a)
+    | Invoke (f, args) ->
+      let f = go f in
+      Cpp_ir.Build.call f (List.map go args)
     (* A string literal beside a string object converts to it: [", " + s].
        Only two literals need one of them made the object. *)
     | Binop (o, a, b) -> (
@@ -140,6 +159,10 @@ let lower_folded r body ~construction ~(instantiate : expr -> expr) ~(types : ty
     | Call (f, ts, args) -> Named_call (f, List.map cpp_type ts, List.map go args)
     (* A member read of a moved object moves the member, as
        {!Erasure.lower_access_moves}, which ran before, does. *)
+    | Method (Unop (Deref, o), m, args) ->
+      let o = go o in
+      Access_call (Arrow, o, Id.of_string_soft m, List.map go args)
+    | Member (Unop (Deref, o), f) -> Access (Arrow, go o, Id.of_string_soft f)
     | Method (o, m, args) -> (
       match go o with
       | Move o -> Access_call (Dot, o, Id.of_string_soft m, List.map go args)
@@ -152,9 +175,12 @@ let lower_folded r body ~construction ~(instantiate : expr -> expr) ~(types : ty
     | Build (t, args) -> Converting_construct (cpp_type t, List.map go args)
     | Enum_value (t, x) -> Type_member (cpp_type t, Id.of_string_soft x)
     | Verbatim s -> Foreign_text s
+    | Local x -> Local (local x)
     | Construct_result _ -> go (construction ())
   in
-  Mapped_operation (r, go body)
+  match body with
+  | Local _ -> go body
+  | _ -> Mapped_operation (r, go body)
 
 let lower_term r body ~instantiate ~types ~result ~yields ~values =
   let op = Base.Mapping_operation.find r in
@@ -175,7 +201,7 @@ let lower_prepared {callee; body} ~instantiate ~types ~yields ~values =
 let lower r ~instantiate ~types ~result ~yields ~values =
   match (Base.Mapping_operation.find r).body with
   | Structured t -> lower_term r t ~instantiate ~types ~result ~yields ~values
-  | Text _ -> CErrors.anomaly Pp.(str "a text operation lowered as a structured one: " ++ GlobRef.print r)
+  | Statements _ | Text _ -> CErrors.anomaly Pp.(str "an operation lowered as a structured one: " ++ GlobRef.print r)
 
 let lower_local r ~plan ~types ~values =
   match Base.Mapping_operation.local_initialiser (Base.Mapping_operation.find r) plan with
@@ -185,3 +211,121 @@ let lower_local r ~plan ~types ~values =
   | Some (Arg i) -> List.nth_opt values i
   | Some t -> Some (lower_term r t ~instantiate:Fun.id ~types ~result:None ~yields:None ~values)
   | None -> None
+
+type destination =
+  | Declared of Id.t * ty * Core.Binder.t option
+  | Assigned of Id.t
+  | Returned
+  | Discarded
+
+let lower_statements r (body : T.stmt list) ~fresh ~instantiate ~types ~yields ~values destination :
+    Cpp_ir.Lowered.Stmt.t list option =
+  let body =
+    let fail d = CErrors.user_err Pp.(str "Crane: the mapping of" ++ spc () ++ Printer.pr_global r ++ str ":" ++ spc () ++ d) in
+    if Base.Mapping_operation.is_operation_head r then
+      let arguments = Array.of_list values in
+      let arg_literal i = if i < Array.length arguments then literal_value arguments.(i) else None in
+      T.fold_statements ~fail ~arg_type:(argument_type (Base.Mapping_operation.find r)) ~arg_literal body
+    else body
+  in
+  let cpp_type = cpp_type r ~types ~yields in
+  let falls_through = T.falls_through body in
+  (* A result declared as the body declares the local it returns is that
+     local. *)
+  let result =
+    match (destination, List.rev body) with
+    | Declared (x, t, _), Return (Local y) :: before
+      when List.exists (function T.Declare (y', t', _) | T.Init (y', t', _) -> String.equal y y' && compare (cpp_type t') t = 0 | _ -> false) before ->
+      Some (y, x)
+    | _ -> None
+  in
+  let names = Hashtbl.create 8 in
+  let local x =
+    match (result, Hashtbl.find_opt names x) with
+    | Some (y, x'), _ when String.equal x y -> x'
+    | _, Some x' -> x'
+    | _, None ->
+      let x' = fresh x in
+      Hashtbl.add names x x';
+      x'
+  in
+  let term e =
+    let construction () =
+      match Option.bind yields plan_of_type with
+      | Some plan when Base.Mapping_operation.is_operation_head r ->
+        Base.Mapping_operation.construction (Base.Mapping_operation.find r) plan
+      | _ -> CErrors.anomaly Pp.(str "statements construct a result that is not a mapped type: " ++ GlobRef.print r)
+    in
+    lower_folded r ~local e ~construction ~instantiate ~types ~yields ~values
+  in
+  let binder x = match (result, destination) with Some (y, _), Declared (_, _, b) when String.equal x y -> b | _ -> None in
+  let declare x (t : ty) args : Cpp_ir.Lowered.Stmt.t =
+    match args with
+    | [] -> Declare (local x, t, binder x)
+    | _ ->
+      let init : expr = Mapped_operation (r, Converting_construct (t, args)) in
+      Bind_variable (local x, Declare (t, binder x), init)
+  in
+  (* Whether the one [Return] is the body's last statement, after which the
+     result can be declared at its value. *)
+  let straight = match List.rev body with Return _ :: _ -> true | _ -> false in
+  (* A value given to a variable: a local is not read again. *)
+  let given (e : expr) : expr = match e with Local _ -> Move e | _ -> e in
+  let finish e : Cpp_ir.Lowered.Stmt.t list =
+    match (destination, result) with
+    | Returned, _ -> [Return (Some e)]
+    | Declared _, Some _ -> []
+    | Declared (x, t, b), None when straight -> [Bind_variable (x, Declare (t, b), given e)]
+    | (Declared (x, _, _) | Assigned x), None -> [Bind_variable (x, Existing, given e)]
+    | Assigned x, Some _ -> [Bind_variable (x, Existing, given e)]
+    | Discarded, _ -> if Cpp_ir.Variables.pure e then [] else [Expression e]
+  in
+  let rec block ss = List.concat_map stmt ss
+  (* The statements in braces of their own. *)
+  and braced = function [T.Block b] -> block b | ss -> block ss
+  and stmt (s : T.stmt) : Cpp_ir.Lowered.Stmt.t list =
+    match s with
+    | Declare (x, t, args) ->
+      let args = List.map term args in
+      [declare x (cpp_type t) args]
+    | Bind (x, e) ->
+      let e = term e in
+      [Bind_variable (local x, Declare (Auto, None), e)]
+    | Init (x, t, e) ->
+      let e = term e in
+      [Bind_variable (local x, Declare (cpp_type t, binder x), e)]
+    | Assign (a, e) -> (
+      match term a with
+      | Local x -> [Bind_variable (x, Existing, term e)]
+      | a -> [Assign (a, term e)] )
+    | Do e -> [Expression (term e)]
+    | If (c, a, b) ->
+      let condition = term c in
+      let then_ = braced a in
+      [If {condition; then_; else_ = braced b}]
+    | While (c, b) ->
+      let c = term c in
+      [While (c, braced b)]
+    (* What a block that returns declares is destroyed where the function
+       returns. *)
+    | Block b when destination = Returned && not (T.falls_through b) -> block b
+    | Block b -> [Block (block b)]
+    | Throw (t, args) ->
+      let args = List.map term args in
+      [Throw_value (Mapped_operation (r, Converting_construct (cpp_type t, args)))]
+    | Return e -> finish (term e)
+  in
+  match destination with
+  (* A result no path gives has nothing to declare a variable at, and one
+     given on several is assigned to a variable declared without a value,
+     which a constant, a reference or a deduced type has none of. *)
+  | (Declared _ | Assigned _) when not (T.returns body) -> None
+  | Declared (_, (Auto | Decltype_auto | Reference _ | Const _), _) when not straight -> None
+  | _ ->
+    let declaration : Cpp_ir.Lowered.Stmt.t list =
+      match destination with
+      | Declared (x, t, b) when result = None && not straight -> [Declare (x, t, b)]
+      | _ -> []
+    in
+    let body = declaration @ block body in
+    Some (if destination = Returned && falls_through then body @ [Return None] else body)

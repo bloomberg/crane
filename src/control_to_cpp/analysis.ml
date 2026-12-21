@@ -793,6 +793,7 @@ and collect_stmt check ~in_visitor = function
   | Expression e | Structured_binding (_, _, e) -> collect_expr check e
   | Bind_variable (_, _, e) -> collect_expr check e
   | Assign (lhs, e) -> collect_expr check lhs @ collect_expr check e
+  | Throw_value e -> collect_expr check e
   | If_constexpr {test = _; then_ = then_br; else_ = else_br} ->
     collect_stmts check ~in_visitor then_br
     @ collect_stmts check ~in_visitor else_br

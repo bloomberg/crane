@@ -1,41 +1,36 @@
 #include "dir.h"
 
 bool Dir::make_dir(const std::string &path) {
-  return [&]() -> bool {
-    std::error_code _ec;
-    std::filesystem::create_directories(std::filesystem::path(path), _ec);
-    return !_ec;
-  }();
+  std::error_code ec;
+  std::filesystem::create_directories(path, ec);
+  return !ec;
 }
 
 bool Dir::remove_dir(const std::string &path) {
-  return [&]() -> bool {
-    std::error_code _ec;
-    std::filesystem::remove_all(std::filesystem::path(path), _ec);
-    return !_ec;
-  }();
+  std::error_code ec;
+  std::filesystem::remove_all(path, ec);
+  return !ec;
 }
 
 std::string Dir::get_cwd() {
-  return [&]() -> std::string {
-    std::error_code _ec;
-    auto _p = std::filesystem::current_path(_ec);
-    return _ec ? std::string{} : _p.string();
-  }();
+  std::error_code ec;
+  auto dir = std::filesystem::current_path(ec);
+  return ec ? std::string() : dir.string();
 }
 
 List<std::string> Dir::list_dir(const std::string &path) {
-  return [&]() -> List<std::string> {
-    auto result = List<std::string>::nil();
-    std::error_code _ec;
-    std::size_t _count = 0;
-    std::filesystem::directory_iterator _it(std::filesystem::path(path), _ec),
-    _end;
-    for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec),
-         ++_count) {
-      result = List<std::string>::cons(_it->path().filename().string(),
-                                       std::move(result));
+  List<std::string> entries = List<std::string>::nil();
+  {
+    std::error_code ec;
+    std::size_t count = 0;
+    std::filesystem::directory_iterator entry(path, ec);
+    while (!ec && entry != std::filesystem::directory_iterator() &&
+           count < 65536) {
+      entries = List<std::string>::cons(entry->path().filename().string(),
+                                        std::move(entries));
+      entry.increment(ec);
+      ++count;
     }
-    return result;
-  }();
+  }
+  return entries;
 }

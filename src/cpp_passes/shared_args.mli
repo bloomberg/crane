@@ -44,6 +44,10 @@
     go back where they are read, so that none of them is put back into the
     text that repeats it. *)
 
+(** The globals a declaration may name without qualification, as values or
+    types: a local of the same name would hide them. *)
+val bare_globals : Cpp_ir.Lowered.Decl.t -> Names.Id.Set.t
+
 (** [transform_decl d] is [d] with each repeated argument of every
     statement's unconditional calls bound once, to a fresh [_onceN] local:
     one no body of [d] visited so far declares or reads.  A function's own

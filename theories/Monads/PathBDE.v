@@ -17,6 +17,12 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
+(** The path [f] makes of [path], or the empty string on error. *)
+Definition resolved_path (f : PrimString.string) (path : Term) : list Stmt :=
+  [Declare "ec" (Name "std::error_code") [];
+   Bind "resolved" (Call f [] [path; Var "ec"]);
+   Return (Cond (Var "ec") (Build (Name "std::string") []) (Method (Var "resolved") "string" []))].
+
 (**
    Safety: the [std::filesystem] path-normalization mappings use the
    non-throwing [std::error_code] overload so an invalid or inaccessible path
@@ -27,24 +33,24 @@ Local Open Scope pstring_scope.
 *)
 #[export] Instance pathE_mapping (T : Type) : TypeMapping (pathE T) :=
   event_family ["filesystem"; "system_error"; "bdls_filesystemutil.h"]
-    [event (Ref (@Canonical)) "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::canonical(std::filesystem::path(%a0), _ec); return _ec ? std::string{} : _r.string(); }()";
-     event (Ref (@Relative)) "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::relative(std::filesystem::path(%a0), _ec); return _ec ? std::string{} : _r.string(); }()";
-     event (Ref (@Absolute)) "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::absolute(std::filesystem::path(%a0), _ec); return _ec ? std::string{} : _r.string(); }()";
+    [event_statements (Ref (@Canonical)) (resolved_path "std::filesystem::canonical" (Arg "0"));
+     event_statements (Ref (@Relative)) (resolved_path "std::filesystem::relative" (Arg "0"));
+     event_statements (Ref (@Absolute)) (resolved_path "std::filesystem::absolute" (Arg "0"));
      event (Ref (@IsDirectory)) "bdls::FilesystemUtil::isDirectory(%a0)";
      event (Ref (@IsRegularFile)) "bdls::FilesystemUtil::isRegularFile(%a0)"].
 
 (** [canonical] is [std::filesystem::canonical], empty on error. *)
 #[export] Instance canonical_mapping : OperationMapping (Ref (@canonical)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::canonical(std::filesystem::path(%arg(path)), _ec); return _ec ? std::string{} : _r.string(); }()").
+    (Statements (resolved_path "std::filesystem::canonical" (Arg "path"))).
 (** [relative] is [std::filesystem::relative], empty on error. *)
 #[export] Instance relative_mapping : OperationMapping (Ref (@relative)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::relative(std::filesystem::path(%arg(path)), _ec); return _ec ? std::string{} : _r.string(); }()").
+    (Statements (resolved_path "std::filesystem::relative" (Arg "path"))).
 (** [absolute] is [std::filesystem::absolute], empty on error. *)
 #[export] Instance absolute_mapping : OperationMapping (Ref (@absolute)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::absolute(std::filesystem::path(%arg(path)), _ec); return _ec ? std::string{} : _r.string(); }()").
+    (Statements (resolved_path "std::filesystem::absolute" (Arg "path"))).
 (** [is_directory] is [bdls::FilesystemUtil::isDirectory]. *)
 #[export] Instance is_directory_mapping : OperationMapping (Ref (@is_directory)) :=
   effect_cpp ["bdls_filesystemutil.h"] ["path"]

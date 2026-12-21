@@ -703,6 +703,8 @@ let is_templated : phase Cpp_ir.Foreign.custom option -> bool = function
   | Some {inline = Some {form = Templated; _}; _} -> true
   | _ -> false
 
+let performed_by_statements r = Base.Mapping_operation.statements r <> None
+
 let rec instantiated_type preparations ~boxing (t : ty) : ty =
   Types.rewrite
     (fun (t : ty) ->
@@ -767,11 +769,27 @@ and instantiated_foreign preparations ~boxing r tokens tys values yields : phase
 (* A [%result] block's statements, each element hole decided on the
    argument the use supplies. *)
 and instantiated_block preparations ~boxing r text tys values yields : phase Cpp_ir.Foreign.t =
+  let yields =
+    if performed_by_statements r && Base.Mapping_plan.is_event_constructor r then Base.Mapping_operation.event_result_type r else yields in
   let element i = Option.map wrapper_pieces (boxed_by ~boxing r tys i) in
   let pieces =
-    List.concat_map
-      (fun stmt -> foreign_pieces ~element stmt @ [Cpp_ir.Foreign.Statement_end])
-      (Cpp_ir.Foreign_template.block_statements text)
+    match Base.Mapping_operation.statements r with
+    (* Written from the statements themselves ({!expand_statements}): until
+       then what is said of them is which arguments they read, and which
+       must be evaluated ahead of them, read twice. *)
+    | Some body ->
+      List.concat
+        (List.mapi
+           (fun i _ ->
+             List.concat
+               (List.init
+                  (min 2 (Base.Mapping_term.statement_splices body i))
+                  (fun _ -> [Cpp_ir.Foreign.Value i; Statement_end])))
+           values)
+    | None ->
+      List.concat_map
+        (fun stmt -> foreign_pieces ~element stmt @ [Cpp_ir.Foreign.Statement_end])
+        (Cpp_ir.Foreign_template.block_statements text)
   in
   let yields = Option.map (instantiated_type preparations ~boxing) yields in
   let values = List.map (instantiated_expr preparations ~boxing) values in
@@ -826,6 +844,12 @@ and instantiated_expr preparations ~boxing (e : expr) : expr =
   | Call (_, Entity ((GlobRef.ConstructRef k as n), _, Some {inline = Some _; _}), [arg])
     when Base.Mapping_plan.successor k <> None ->
     Mapped_operation (n, Binary (Add, instantiated_expr preparations ~boxing arg, Literal (Int 1)))
+  (* Statements that return nothing. *)
+  | Entity (n, tys, Some {inline = Some {form = Templated; text; _}; custom_yields}) when performed_by_statements n ->
+    value_block (instantiated_block preparations ~boxing n text tys [] custom_yields)
+  | Call (res, Entity (n, tys, Some {inline = Some {form = Templated; text; _}; _}), args) when performed_by_statements n ->
+    let yields = match res.yields with Typed t -> Some t | _ -> None in
+    value_block (instantiated_block preparations ~boxing n text tys args yields)
   | Call (res, Entity (n, tys, Some {inline = Some ({form = Templated; _} as tmpl); _}), args) ->
     let tokens = Cpp_ir.Foreign_template.term_template tmpl.text in
     (* An argument past the last one the text names is not its own: the
@@ -1007,6 +1031,92 @@ let instantiate_foreign preparations (d : settled) : settled =
   and fs s = match fss [s] with [s] -> s | ss -> Block ss
   and rw () = rewriter ~stmts:fss ~expr:fe ~stmt:fs ~type_:same_type () in
   Map.decl (rw ()) (Map.decl (instantiating preparations ~boxing) d)
+
+(** The mappings performed by statements ({!Base.Mapping_operation.statements})
+    written as those statements, each use where its value goes: a variable
+    declared or assigned at it, a function's or lambda's result where that
+    is of the type the use yields, or nothing.  A use inside a larger
+    expression is a lambda over the statements, invoked in place.  Their
+    locals take names nothing in the function has. *)
+let expand_statements preparations (d : settled) : settled =
+  let globals = Shared_args.bare_globals d in
+  let instantiate = instantiated_expr preparations ~boxing:true in
+  let lower ~fresh (fr : phase Cpp_ir.Foreign.t) (destination : Structured_operation.destination) =
+    let body = Option.get (Base.Mapping_operation.statements fr.custom) in
+    Structured_operation.lower_statements fr.custom body ~fresh ~instantiate ~types:fr.types ~yields:fr.yields ~values:fr.values
+      destination
+  in
+  let performed = function
+    | (Foreign ((Block_value _ | Statements), fr) : expr) when performed_by_statements fr.custom -> Some fr
+    | _ -> None
+  in
+  let used = ref globals in
+  let use xs = used := List.fold_left (fun used x -> Id.Set.add x used) !used xs in
+  let fresh x =
+    let x = Base.Common.rename_id (Id.of_string x) !used in
+    use [x];
+    x
+  in
+  (* [e] where a statement evaluates it: what [destination] makes of a use
+     of statements, else [make e]. *)
+  let rec placed ret e destination (make : expr -> stmt) : stmt list =
+    match performed e with
+    | None -> [make (expr ret e)]
+    | Some _ -> (
+      let e = Map.expr (rw ret) e in
+      match Option.bind (performed e) destination with Some ss -> ss | None -> [make (invoked e)] )
+  and stmt ret (s : stmt) : stmt list =
+    let declared x t b (fr : phase Cpp_ir.Foreign.t) = lower ~fresh fr (Declared (x, t, b)) in
+    match s with
+    (* A variable of a deduced type is declared at the one the use yields. *)
+    | Bind_variable (x, ((Declare (Auto, b) | Declare_deduced (_, b)) as bound), e) ->
+      placed ret e
+        (fun fr -> declared x (match fr.yields with Some Void | None -> Auto | Some t -> t) b fr)
+        (fun e -> Bind_variable (x, bound, e))
+    | Bind_variable (x, (Declare (t, b) as bound), e) -> placed ret e (declared x t b) (fun e -> Bind_variable (x, bound, e))
+    | Bind_variable (x, Existing, e) -> placed ret e (fun fr -> lower ~fresh fr (Assigned x)) (fun e -> Bind_variable (x, Existing, e))
+    | Expression e -> placed ret e (fun fr -> lower ~fresh fr Discarded) (fun e -> Expression e)
+    | Return (Some e) -> placed ret e (returned ret) (fun e -> Return (Some e))
+    | s -> [Map.stmt (rw ret) s]
+  (* Returned as they are only where the function returns the type they
+     yield: a lambda deducing its result, or a function returning another
+     type, returns a variable holding it. *)
+  and returned ret (fr : phase Cpp_ir.Foreign.t) =
+    match (ret, fr.yields) with
+    | Some t, Some t' when compare t t' = 0 -> lower ~fresh fr Returned
+    | _, (None | Some Void) -> None
+    | _, Some t ->
+      let x = fresh "result" in
+      Option.map (fun ss -> ss @ [(Return (Some (Local x)) : stmt)]) (lower ~fresh fr (Structured_operation.Declared (x, t, None)))
+  and invoked (e : expr) : expr =
+    match performed e with
+    | None -> e
+    | Some fr -> (
+      use (List.concat_map Cpp_ir.Variables.free_in_expr fr.values);
+      match lower ~fresh fr Returned with
+      | Some body ->
+        let returns = not (Base.Mapping_term.falls_through (Option.get (Base.Mapping_operation.statements fr.custom))) in
+        Cpp_ir.Build.iife (if returns then fr.yields else None) body
+      | None -> CErrors.anomaly Pp.(str "statements not written: " ++ GlobRef.print fr.custom) )
+  and expr ret (e : expr) : expr =
+    match e with
+    | Lambda l -> Map.expr (rw l.return_type) e
+    | _ -> invoked (Map.expr (rw ret) e)
+  and rw ret =
+    rewriter ~stmts:(List.concat_map (stmt ret)) ~expr:(expr ret)
+      ~stmt:(fun s -> match stmt ret s with [s] -> s | ss -> Block ss)
+      ~type_:same_type ()
+  in
+  let body (s : phase Cpp_ir.Decl.signature) stmts =
+    used := globals;
+    use (List.map fst s.params);
+    use (Cpp_ir.Variables.declared stmts);
+    use (Cpp_ir.Variables.free_in_body stmts);
+    List.concat_map (stmt (Some s.return_type)) stmts
+  in
+  let d = Cpp_ir.Decl.map_bodies body d in
+  used := globals;
+  Map.decl (rw None) d
 
 (** A value bound to a variable only to be taken apart by the structured
     binding that follows -- [std::pair<A, B> x_ = a[i]; const auto &[p, k] =

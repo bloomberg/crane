@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 struct ErrorFailwith {
   static uint64_t safe_div(uint64_t a, uint64_t b);

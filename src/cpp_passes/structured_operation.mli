@@ -83,3 +83,30 @@ val lower :
     lowers a body.  Called before the mapping's applications are
     instantiated: [values] are as lowering made them. *)
 val lower_local : Names.GlobRef.t -> plan:Base.Mapping_plan.t -> types:ty list -> values:expr list -> expr option
+
+(** Where the statements of a mapping are written, and so what their result
+    becomes. *)
+type destination =
+  | Declared of Names.Id.t * ty * Core.Binder.t option  (** the value a variable is declared at *)
+  | Assigned of Names.Id.t  (** the value a declared variable is assigned *)
+  | Returned  (** what the function around them returns *)
+  | Discarded
+
+(** [lower_statements r body ~fresh ... destination] is the statements
+    [body] performing [r] ({!Base.Mapping_operation.statements}), as they
+    are written at [destination], for a use at [types], yielding [yields],
+    of [values]; [fresh x] names the local [x].  A variable declared at the
+    type of the local a body returns takes its place.  [None] where the
+    result cannot be written there: a body that only throws gives a variable
+    no value, and one with several returns declares it before it has one,
+    which [auto], a reference and a [const] do not allow. *)
+val lower_statements :
+  Names.GlobRef.t ->
+  Base.Mapping_term.stmt list ->
+  fresh:(string -> Names.Id.t) ->
+  instantiate:(expr -> expr) ->
+  types:ty list ->
+  yields:ty option ->
+  values:expr list ->
+  destination ->
+  Cpp_ir.Lowered.Stmt.t list option

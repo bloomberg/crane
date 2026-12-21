@@ -204,6 +204,7 @@ let type_mapping env sigma ~instance ~source (m : type_mapping) =
       check_template where allowed i;
       check_template where ("result" :: allowed) b
     | Structured _ -> failf "%s is a Structured construction, which only an operation's body can be" where
+    | Statements _ -> failf "%s is a Statements construction, which only an operation's body or an event can be" where
   in
   (* Canonical type. *)
   List.iter (known "type_cpp") (List.rev (stored_names [] m.type_cpp));
@@ -310,8 +311,11 @@ let type_mapping env sigma ~instance ~source (m : type_mapping) =
           failf "%s appears more than once in AlgebraicInterface"
             (pr_decl c.ctor_source);
         seen := k :: !seen;
-        check_construction (where ^ " ctor_build") ["a"; "t"; "ret"; "stored"; "tmp"]
-          c.ctor_build;
+        ( match (c.ctor_build, m.type_cpp) with
+        (* An event's, checked as it is compiled
+           ({!Mapping_operation.statements}). *)
+        | Statements _, Name "" -> ()
+        | build, _ -> check_construction (where ^ " ctor_build") ["a"; "t"; "ret"; "stored"; "tmp"] build );
         Option.iter
           (fun v ->
             check_template (where ^ " case_test") ["scrut"; "t"; "stored"; "tmp"] v.case_test;
@@ -432,7 +436,7 @@ let operation_mapping env ~instance ~(source : declaration) cx (m : operation_ma
       @ List.map (fun h -> (h, "result" :: template_allowed)) (holes b)
     (* Its arguments are named, not holes: checked as it is compiled
        ({!Mapping_term.resolve}). *)
-    | Structured _ -> []
+    | Structured _ | Statements _ -> []
   in
   List.iter
     (fun (h, allowed) ->

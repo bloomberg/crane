@@ -36,4 +36,4 @@ Definition failwith
    call yields. *)
 #[export] Instance failwith_mapping : OperationMapping (Ref (@failwith)) :=
   effect_cpp ["stdexcept"] ["s"]
-    (Expr "[&]() -> %ret { throw std::runtime_error(%arg(s)); }()").
+    (Statements [Crane.Cpp.Throw (Name "std::runtime_error") [Arg "s"]]).

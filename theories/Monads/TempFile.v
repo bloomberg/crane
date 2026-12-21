@@ -30,83 +30,62 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
+(** A new directory of a random name under the system's temporary one,
+    which only its owner can enter: [target] is assigned its path.  Its name
+    starts with the last component of [prefix], the local [name]. *)
+Definition make_directory (prefix : Term) (target : PrimString.string) : list Stmt :=
+  let number := Call "std::to_string" [] [Invoke (Var "random") []] in
+  let fresh := Method (Binop Div (Var "base") (Binop (Add Unchecked) (Binop (Add Unchecked) (Var "name") number) number)) "string" [] in
+  [Init "name" (Name "std::string")
+     (Method (Method (Build (Name "std::filesystem::path") [prefix]) "filename" []) "string" []);
+   If (Binop Or (Method (Var "name") "empty" [])
+         (Binop Or (Binop Equal (Var "name") (StringLit ".")) (Binop Equal (Var "name") (StringLit ".."))))
+     [Assign (Var "name") (StringLit "tmp")] [];
+   Bind "base" (Call "std::filesystem::temp_directory_path" [] []);
+   Declare "random" (Name "std::random_device") [];
+   Bind "made" (BoolLit false);
+   While (Unop Not (Var "made"))
+     [Assign (Var target) fresh;
+      Assign (Var "made") (Binop Equal (Call "::mkdir" [] [Method (Var target) "c_str" []; Verbatim "0700"]) (lit 0));
+      If (Binop And (Unop Not (Var "made")) (Binop NotEqual (Verbatim "errno") (Verbatim "EEXIST")))
+        [Throw (Name "std::runtime_error") [StringLit "crane: failed to create temporary directory"]] []]].
+
+(** [create_temp_dir]: such a directory. *)
+Definition create_temp_dir_body (prefix : Term) : list Stmt :=
+  [Declare "dir" ResultType [];
+   Block (make_directory prefix "dir");
+   Return (Var "dir")].
+
+(** [create_temp_file]: a new file in such a directory, created with
+    [O_EXCL]. *)
+Definition create_temp_file_body (prefix : Term) : list Stmt :=
+  [Declare "file" ResultType [];
+   Block
+     (Declare "dir" (Name "std::string") []
+      :: make_directory prefix "dir"
+      ++ [Assign (Var "file") (Binop (Add Unchecked) (Binop (Add Unchecked) (Var "dir") (StringLit "/")) (Var "name"));
+          Init "fd" (Name "int")
+            (Call "::open" [] [Method (Var "file") "c_str" []; Verbatim "O_CREAT | O_EXCL | O_RDWR"; Verbatim "0600"]);
+          If (Binop Less (Var "fd") (lit 0))
+            [Throw (Name "std::runtime_error") [StringLit "crane: failed to create temporary file"]] [];
+          Do (Call "::close" [] [Var "fd"])]);
+   Return (Var "file")].
+
 (** [tempFileE] events, created under [std::filesystem::temp_directory_path] as
     the module note describes. *)
 #[export] Instance tempFileE_mapping (T : Type) : TypeMapping (tempFileE T) :=
   event_family ["filesystem"; "random"; "string"; "fcntl.h"; "sys/stat.h"; "unistd.h"; "cerrno"; "stdexcept"]
-    [event (Ref (@CreateTempFile)) "[&]() -> std::string {
-  std::string _n = std::filesystem::path(%a0).filename().string();
-  if (_n.empty() || _n == ""."" || _n == "".."") _n = ""tmp"";
-  std::filesystem::path _base = std::filesystem::temp_directory_path();
-  std::random_device _rng;
-  for (;;) {
-    std::string _d =
-      (_base / (_n + std::to_string(_rng()) + std::to_string(_rng()))).string();
-    if (::mkdir(_d.c_str(), 0700) != 0) {
-      if (errno == EEXIST) continue;
-      throw std::runtime_error(""crane: failed to create temporary directory"");
-    }
-    std::string _p = _d + ""/"" + _n;
-    int _fd = ::open(_p.c_str(), O_CREAT | O_EXCL | O_RDWR, 0600);
-    if (_fd < 0)
-      throw std::runtime_error(""crane: failed to create temporary file"");
-    ::close(_fd);
-    return _p;
-  }
-}()";
-     event (Ref (@CreateTempDir)) "[&]() -> std::string {
-  std::string _n = std::filesystem::path(%a0).filename().string();
-  if (_n.empty() || _n == ""."" || _n == "".."") _n = ""tmp"";
-  std::filesystem::path _dir = std::filesystem::temp_directory_path();
-  std::random_device _rng;
-  for (;;) {
-    std::string _p =
-      (_dir / (_n + std::to_string(_rng()) + std::to_string(_rng()))).string();
-    if (::mkdir(_p.c_str(), 0700) == 0) return _p;
-    if (errno != EEXIST)
-      throw std::runtime_error(""crane: failed to create temporary directory"");
-  }
-}()"].
+    [event_statements (Ref (@CreateTempFile)) (create_temp_file_body (Arg "0"));
+     event_statements (Ref (@CreateTempDir)) (create_temp_dir_body (Arg "0"))].
 
 (** [create_temp_file]: [mkdir] a fresh 0700 directory,
     then [open] the file in it with [O_EXCL]. *)
 #[export] Instance create_temp_file_mapping : OperationMapping (Ref (@create_temp_file)) :=
   effect_cpp ["filesystem"; "random"; "string"; "fcntl.h"; "sys/stat.h"; "unistd.h"; "cerrno"; "stdexcept"] ["prefix"]
-    (Expr "[&]() -> std::string {
-  std::string _n = std::filesystem::path(%arg(prefix)).filename().string();
-  if (_n.empty() || _n == ""."" || _n == "".."") _n = ""tmp"";
-  std::filesystem::path _base = std::filesystem::temp_directory_path();
-  std::random_device _rng;
-  for (;;) {
-    std::string _d =
-      (_base / (_n + std::to_string(_rng()) + std::to_string(_rng()))).string();
-    if (::mkdir(_d.c_str(), 0700) != 0) {
-      if (errno == EEXIST) continue;
-      throw std::runtime_error(""crane: failed to create temporary directory"");
-    }
-    std::string _p = _d + ""/"" + _n;
-    int _fd = ::open(_p.c_str(), O_CREAT | O_EXCL | O_RDWR, 0600);
-    if (_fd < 0)
-      throw std::runtime_error(""crane: failed to create temporary file"");
-    ::close(_fd);
-    return _p;
-  }
-}()").
+    (Statements (create_temp_file_body (Arg "prefix"))).
 
 (** [create_temp_dir]: [mkdir] a fresh 0700
     directory, retrying on name collision. *)
 #[export] Instance create_temp_dir_mapping : OperationMapping (Ref (@create_temp_dir)) :=
   effect_cpp ["filesystem"; "random"; "string"; "sys/stat.h"; "cerrno"; "stdexcept"] ["prefix"]
-    (Expr "[&]() -> std::string {
-  std::string _n = std::filesystem::path(%arg(prefix)).filename().string();
-  if (_n.empty() || _n == ""."" || _n == "".."") _n = ""tmp"";
-  std::filesystem::path _dir = std::filesystem::temp_directory_path();
-  std::random_device _rng;
-  for (;;) {
-    std::string _p =
-      (_dir / (_n + std::to_string(_rng()) + std::to_string(_rng()))).string();
-    if (::mkdir(_p.c_str(), 0700) == 0) return _p;
-    if (errno != EEXIST)
-      throw std::runtime_error(""crane: failed to create temporary directory"");
-  }
-}()").
+    (Statements (create_temp_dir_body (Arg "prefix"))).

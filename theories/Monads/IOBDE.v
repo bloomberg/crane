@@ -16,35 +16,48 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
+(** [get_line]: a line of [bsl::cin], without its newline. *)
+Definition get_line_body : list Stmt :=
+  [Declare "line" ResultType [];
+   Do (Call "bsl::getline" [] [Verbatim "bsl::cin"; Var "line"]);
+   Return (Var "line")].
+
+(** [read]: the whole file at [path], or the empty string and a message on
+    [bsl::cerr] if it cannot be opened.  The file is closed before the
+    statements after it run, as is one written. *)
+Definition read_file_body (path : Term) : list Stmt :=
+  let chars args := Build (Apply "bsl::istreambuf_iterator" [TypeArg (Name "char")]) args in
+  [Declare "contents" ResultType [];
+   Block
+     [Declare "file" (Name "bsl::ifstream") [path];
+      If (Var "file")
+        [Do (Method (Var "contents") "assign" [chars [Var "file"]%list; chars []%list])]
+        [Do (Binop Shl (Binop Shl (Binop Shl (Verbatim "bsl::cerr") (StringLit "Failed to open file ")) path)
+               (Verbatim "'\n'"))]];
+   Return (Var "contents")].
+
+(** [write_file]: truncate and write through a [bsl::ofstream]. *)
+Definition write_file_body (path content : Term) : list Stmt :=
+  [Block [Declare "file" (Name "bsl::ofstream") [path]; Do (Binop Shl (Var "file") content)]].
+
+(** [append_file]: write through a [bsl::ofstream] in append mode. *)
+Definition append_file_body (path content : Term) : list Stmt :=
+  [Block [Declare "file" (Name "bsl::ofstream") [path; Verbatim "bsl::ios::app"]; Do (Binop Shl (Var "file") content)]].
+
 (** [consoleE] events on [bsl::cout] and [bsl::cin]. *)
 #[export] Instance consoleE_mapping (T : Type) : TypeMapping (consoleE T) :=
   event_family ["bsl_iostream.h"]
     [event (Ref (@Print)) "bsl::cout << %a0";
      event (Ref (@PrintEndline)) "bsl::cout << %a0 << '\n'";
-     event (Ref (@GetLine)) "[&]() -> bsl::string { bsl::string s; bsl::getline(bsl::cin, s); return s; }()"].
+     event_statements (Ref (@GetLine)) get_line_body].
 
 (** [fileE] events: [bsl] streams for contents,
     [bdls::FilesystemUtil] for existence and removal. *)
 #[export] Instance fileE_mapping (T : Type) : TypeMapping (fileE T) :=
   event_family ["fstream"; "bsl_iostream.h"; "bdls_filesystemutil.h"]
-    [event (Ref (@ReadFile)) "[&]() -> bsl::string {
-  bsl::ifstream file(%a0);
-  if (!file) {
-      bsl::cerr << ""Failed to open file "" << %a0 << '\n';
-      return bsl::string{};
-  }
-  return bsl::string(
-      bsl::istreambuf_iterator<char>(file),
-      bsl::istreambuf_iterator<char>());
-}()";
-     event (Ref (@WriteFile)) "[&]() {
-  bsl::ofstream file(%a0);
-  file << %a1;
-}()";
-     event (Ref (@AppendFile)) "[&]() {
-  bsl::ofstream file(%a0, bsl::ios::app);
-  file << %a1;
-}()";
+    [event_statements (Ref (@ReadFile)) (read_file_body (Arg "0"));
+     event_statements (Ref (@WriteFile)) (write_file_body (Arg "0") (Arg "1"));
+     event_statements (Ref (@AppendFile)) (append_file_body (Arg "0") (Arg "1"));
      event (Ref (@FileExists)) "bdls::FilesystemUtil::exists(%a0)";
      event (Ref (@RemoveFile)) "bdls::FilesystemUtil::remove(%a0)"].
 
@@ -60,38 +73,23 @@ Local Open Scope pstring_scope.
 (** [get_line] reads into the result with [bsl::getline]. *)
 #[export] Instance get_line_mapping : OperationMapping (Ref (@get_line)) :=
   effect_cpp ["bsl_iostream.h"] []
-    (WithBody "" "bsl::getline(bsl::cin, %result)").
+    (Statements get_line_body).
 
 (** [read]: the whole file, or the empty string and a message on [bsl::cerr]
     if it cannot be opened. *)
 #[export] Instance read_mapping : OperationMapping (Ref (@read)) :=
   effect_cpp ["fstream"; "bsl_iostream.h"] ["path"]
-    (Expr "[&]() -> bsl::string {
-  bsl::ifstream file(%arg(path));
-  if (!file) {
-      bsl::cerr << ""Failed to open file "" << %arg(path) << '\n';
-      return bsl::string{};
-  }
-  return bsl::string(
-      bsl::istreambuf_iterator<char>(file),
-      bsl::istreambuf_iterator<char>());
-}()").
+    (Statements (read_file_body (Arg "path"))).
 
 (** [write_file] truncates and writes through a [bsl::ofstream]. *)
 #[export] Instance write_file_mapping : OperationMapping (Ref (@write_file)) :=
   effect_cpp ["fstream"] ["path"; "content"]
-    (Expr "[&]() {
-  bsl::ofstream file(%arg(path));
-  file << %arg(content);
-}()").
+    (Statements (write_file_body (Arg "path") (Arg "content"))).
 
 (** [append_file] writes through a [bsl::ofstream] in append mode. *)
 #[export] Instance append_file_mapping : OperationMapping (Ref (@append_file)) :=
   effect_cpp ["fstream"] ["path"; "content"]
-    (Expr "[&]() {
-  bsl::ofstream file(%arg(path), bsl::ios::app);
-  file << %arg(content);
-}()").
+    (Statements (append_file_body (Arg "path") (Arg "content"))).
 
 (** [file_exists] is [bdls::FilesystemUtil::exists]. *)
 #[export] Instance file_exists_mapping : OperationMapping (Ref (@file_exists)) :=

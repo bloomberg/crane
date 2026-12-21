@@ -253,6 +253,7 @@ and stmt : l Stmt.t -> r Stmt.t = function
   | Expression e -> Expression (expr e)
   | Custom_match m -> Custom_match (custom_match m)
   | Throw s -> Throw s
+  | Throw_value e -> Throw_value (expr e)
   | Switch s ->
     Switch
       { scrutinee = expr s.scrutinee;

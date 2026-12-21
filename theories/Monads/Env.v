@@ -16,14 +16,16 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
+(** [get_env]: a copy of what [std::getenv] finds, if anything. *)
+Definition get_env_body (name : Term) : list Stmt :=
+  [Bind "value" (Call "std::getenv" [] [Method name "c_str" []]);
+   Return (Cond (Var "value") (Build ResultType [Var "value"]) (Build ResultType []))].
+
 (** [envE] events: [std::getenv] wrapped into a [std::optional<std::string>],
     POSIX [setenv]/[unsetenv]. *)
 #[export] Instance envE_mapping (T : Type) : TypeMapping (envE T) :=
   event_family ["cstdlib"; "optional"; "string"]
-    [event (Ref (@GetEnv)) "[&]() -> std::optional<std::string> {
-  auto* v = std::getenv(%a0.c_str());
-  return v ? std::optional<std::string>(v) : std::optional<std::string>();
-}()";
+    [event_statements (Ref (@GetEnv)) (get_env_body (Arg "0"));
      event (Ref (@SetEnv)) "setenv(%a0.c_str(), %a1.c_str(), 1)";
      event (Ref (@UnsetEnv)) "unsetenv(%a0.c_str())"].
 
@@ -31,7 +33,4 @@ Local Open Scope pstring_scope.
     [std::optional<std::string>]. *)
 #[export] Instance get_env_mapping : OperationMapping (Ref (@get_env)) :=
   effect_cpp ["cstdlib"; "optional"; "string"] ["name"]
-    (Expr "[&]() -> std::optional<std::string> {
-  auto* v = std::getenv(%arg(name).c_str());
-  return v ? std::optional<std::string>(v) : std::optional<std::string>();
-}()").
+    (Statements (get_env_body (Arg "name"))).

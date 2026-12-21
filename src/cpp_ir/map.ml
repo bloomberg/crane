@@ -304,6 +304,7 @@ let stmt : type p. p t -> p Stmt.t -> p Stmt.t =
   match s with
   | Return None | Throw _ | Assert _ | Foreign_text _ | Comment _ | Continue | Break -> s
   | Return (Some e) -> Return (Some (ex e))
+  | Throw_value e -> Throw_value (ex e)
   | Declare (x, t, b) -> Declare (x, ty t, b)
   | Bind_variable (x, b, e) ->
     let b : p Binding.t =

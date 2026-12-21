@@ -97,11 +97,8 @@ struct EffectHigherOrder {
 
   /// 3. Callback that returns a value
   template <typename F> static std::string with_line(F &&f) {
-    std::string _bind_result = []() -> std::string {
-      std::string _r;
-      std::getline(std::cin, _r);
-      return _r;
-    }();
+    std::string _bind_result;
+    std::getline(std::cin, _bind_result);
     return f(std::move(_bind_result));
   }
 

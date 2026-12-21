@@ -428,7 +428,8 @@ value first.
 ```coq
 Record ConstructorMapping : Type := {
   ctor_source : Declaration;           (* Ref (@Some A) *)
-  ctor_build : Construction;           (* Expr "..." or WithBody "init" "body" *)
+  ctor_build : Construction;           (* Expr "..." or WithBody "init" "body";
+                                          an event's also Statements [...] *)
   ctor_view : option ConstructorView
 }.
 Record ConstructorView : Type := {
@@ -481,12 +482,13 @@ Class OperationMapping (source : Declaration) : Type := {
 
 `Ref op` names the operation by identity; Crane never unfolds it.
 `Ref (@fst)` and `Ref (@PrimArray.get)` name polymorphic operations.
-`operation_cpp` is `Structured term`, `Expr "..."`, or
+`operation_cpp` is `Structured term`, `Statements body`, `Expr "..."`, or
 `WithBody "init" "body"`, where the body completes the `%result` slot the
 initialiser declares (`WithBody "" "std::cin >> %result"` declares the slot
 and runs the body alone). Write the body as a `Structured` term wherever the
-term grammar can say it; text is the escape hatch for statements, loops and
-lambdas.
+term grammar can say it, and as `Statements` where it needs locals, loops or
+exceptions; text is the escape hatch for what neither can say, such as a
+lambda.
 
 #### Structured bodies
 
@@ -497,12 +499,13 @@ lambdas.
 | `Arg "x"` | the argument `x` of the contract |
 | `IntLit t v` | the integer `v : Z` of type `t`, in its range |
 | `BoolLit b`, `StringLit s` | `true`/`false`, a string literal |
-| `Unop op e` | `-e`, `!e`, `~e` (`Negate`, `Not`, `BitNot`) |
+| `Unop op e` | `-e`, `!e`, `~e`, `*e`, `&e` (`Negate`, `Not`, `BitNot`, `Deref`, `AddressOf`); a member or method of a `Deref` is written with `->` |
 | `Binop op a b` | `Add o`, `Sub o`, `Mul o`, `Div`, `Mod`, `Less`, `LessEq`, `Greater`, `GreaterEq`, `Equal`, `NotEqual`, `And`, `Or`, `BitAnd`, `BitOr`, `BitXor`, `Shl`, `Shr` |
 | `Cond c a b` | `c ? a : b` |
 | `Convert k t e` | `e` converted to `t` |
 | `Call f ts args` | `f<ts>(args)` |
 | `Method e m args`, `Member e x`, `Index e i` | `e.m(args)`, `e.x`, `e[i]` |
+| `Invoke e args` | the call `e(args)` of a value |
 | `Build t args` | `t(args)` |
 | `EnumValue t c` | `t::c` |
 | `LetIn x v b`, `Var x` | `b` with `v` for `Var x` (substituted) |
@@ -537,6 +540,46 @@ A call with a literal argument folds a conversion of it:
 `Convert Exact (Int Size) (Arg "i")` called with the `int` literal `0` is
 `0uz`. Every `Arg` is evaluated once, in source order, however often the
 body names it.
+
+#### Statement bodies
+
+`Statements body` performs the operation by a list of `Crane.Cpp.Stmt`:
+
+| Statement | C++ |
+| --- | --- |
+| `Declare x t args` | `t x(args);`, or `t x;` with no argument |
+| `Init x t e`, `Bind x e` | `t x = e;`, `auto x = e;` |
+| `Assign a e`, `Do e` | `a = e;`, `e;` |
+| `If c a b`, `While c b` | `if (c) { a } else { b }`, `while (c) { b }` |
+| `Block b` | `{ b }`: what it declares is destroyed at its end |
+| `Throw t args` | `throw t(args);` |
+| `Return e` | the operation's result |
+
+For example, `get_line` reads into a string it returns:
+
+```coq
+Statements
+  [Declare "line" ResultType [];
+   Do (Call "std::getline" [] [Verbatim "std::cin"; Var "line"]);
+   Return (Var "line")]
+```
+
+`Var "x"` names a local. Each local of a body has a name of its own, which
+Crane replaces where the function around it uses that name. A `Return` is
+the last statement of its path and is not in a loop, and every path ends in
+a `Return` or a `Throw`, except where the operation yields `unit` and no
+path returns.
+
+The statements are written where the operation's value goes: `line <-
+get_line` is `std::string line; std::getline(std::cin, line);`, a result is
+returned, and an unused one discarded. Only inside a larger expression, or
+where a variable cannot be declared before it has a value (`auto`, a
+reference, a constant), are they a lambda invoked in place. Their locals
+then live to the end of the block the operation is in, so give a `Block` to
+what must be released sooner (a file, before the next statement reads it).
+
+An event of an `event_family` is given statements by `event_statements (Ref
+(@GetLine)) body`, where `Arg "0"` is the constructor's first field.
 
 The contract is `PureOperation args result facts`,
 `EffectfulOperation args result facts`, or `OpaqueOperation`. `args` binds

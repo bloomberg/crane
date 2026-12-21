@@ -7,11 +7,9 @@ void EffectUnitStress::ret_tt_after_bind() {}
 void EffectUnitStress::ret_tt_after_effect() { std::cout << "x" << '\n'; }
 
 std::string EffectUnitStress::bind_identity() {
-  return []() -> std::string {
-    std::string _r;
-    std::getline(std::cin, _r);
-    return _r;
-  }();
+  std::string line;
+  std::getline(std::cin, line);
+  return line;
 }
 
 uint64_t EffectUnitStress::bind_ignore() {

@@ -7,10 +7,10 @@ uint64_t ITreeMapEffectOperation::is_set(const std::string &name) {
     }
     return 0;
   };
-  return std::move(f)([&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }());
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> get_env1 =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
+  return std::move(f)(std::move(get_env1));
 }
 
 uint64_t ITreeMapEffectOperation::set_then_check(const std::string &name) {

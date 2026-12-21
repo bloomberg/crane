@@ -28,6 +28,20 @@ type t =
   | Enum_value of ty * string
   | Verbatim of string
   | Construct_result of t list
+  | Local of string
+  | Invoke of t * t list
+
+type stmt =
+  | Declare of string * ty * t list
+  | Bind of string * t
+  | Init of string * ty * t
+  | Assign of t * t
+  | Do of t
+  | If of t * stmt list * stmt list
+  | While of t * stmt list
+  | Block of stmt list
+  | Throw of ty * t list
+  | Return of t
 
 (* {1 Types} *)
 
@@ -96,7 +110,9 @@ let failing fail fmt =
       assert false)
     fmt
 
-let resolve ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type (body : Cpp.term) : t =
+(* A term compiled, [env] what each [Var] it may name stands for: a
+   [LetIn]'s value, or a statement's local. *)
+let resolve_in ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type (env : (string * t) list) (body : Cpp.term) : t =
   let failf fmt = failing fail fmt in
   let plain = Mapping_validate.no_hole ~fail in
   (* [<numeric>] declares the saturating functions ([crane::saturating_add]
@@ -181,16 +197,87 @@ let resolve ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type (body : C
       Enum_value (ty t, x)
     | Let_in (x, v, b) -> go ((x, go' v) :: env) b
     | Var x -> (
-      match List.assoc_opt x env with Some v -> v | None -> failf "operation_cpp names Var %s, which no LetIn binds." x )
+      match List.assoc_opt x env with Some v -> v | None -> failf "operation_cpp names Var %s, which nothing around it binds." x )
     | Verbatim s ->
       plain "the Verbatim" s;
       Verbatim s
+    | Invoke (f, args) ->
+      let f = go' f in
+      Invoke (f, List.map go' args)
     | Construct_result -> (
       match constructs with
       | Some n -> Construct_result (List.init n (fun i -> Arg i))
       | None -> failf "an initialiser names ConstructResult, which only an operation's body can." )
   in
-  go [] body
+  go env body
+
+let resolve ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type body =
+  resolve_in ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type [] body
+
+(* Whether a path of a statement list falls off its end, and whether one
+   returns. *)
+let rec falls_through ss =
+  match List.rev ss with
+  | (Return _ | Throw _) :: _ -> false
+  | If (_, a, b) :: _ -> falls_through a || falls_through b
+  | Block b :: _ -> falls_through b
+  | _ -> true
+
+let rec returns ss =
+  List.exists (function Return _ -> true | If (_, a, b) -> returns a || returns b | Block b -> returns b | _ -> false) ss
+
+let is_identifier x =
+  x <> ""
+  && (not (x.[0] >= '0' && x.[0] <= '9'))
+  && String.for_all (fun c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c = '_') x
+
+let resolve_statements ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type ~yields_unit (body : Cpp.stmt list) =
+  let failf fmt = failing fail fmt in
+  let term env e = resolve_in ~fail ~headers ~constructs ~arg ~ty ~arg_type ~result_type env e in
+  let declared = ref [] in
+  let declare env x =
+    if not (is_identifier x) then failf "operation_cpp declares \"%s\", which is not a C++ identifier." x;
+    if List.mem x !declared then failf "operation_cpp declares %s more than once." x;
+    declared := x :: !declared;
+    (x, Local x) :: env
+  in
+  let rec block ~tail env : Cpp.stmt list -> stmt list = function
+    | [] -> []
+    | s :: rest ->
+      let s, env = stmt ~tail:(tail && rest = []) env s in
+      s :: block ~tail env rest
+  and stmt ~tail env (s : Cpp.stmt) : stmt * _ =
+    match s with
+    | Declare (x, t, args) ->
+      let args = List.map (term env) args in
+      (Declare (x, ty t, args), declare env x)
+    | Bind (x, v) ->
+      let v = term env v in
+      (Bind (x, v), declare env x)
+    | Init (x, t, v) ->
+      let v = term env v in
+      (Init (x, ty t, v), declare env x)
+    | Assign (a, v) ->
+      let a = term env a in
+      (Assign (a, term env v), env)
+    | Do e -> (Do (term env e), env)
+    | If (c, a, b) ->
+      let c = term env c in
+      let a = block ~tail env a in
+      (If (c, a, block ~tail env b), env)
+    | While (c, b) ->
+      let c = term env c in
+      (While (c, block ~tail:false env b), env)
+    | Block b -> (Block (block ~tail env b), env)
+    | Throw (t, args) -> (Throw (ty t, List.map (term env) args), env)
+    | Return e ->
+      if not tail then failf "operation_cpp returns inside a loop or before another statement; a Return ends the body.";
+      (Return (term env e), env)
+  in
+  let body = block ~tail:true [] body in
+  if falls_through body && (returns body || not yields_unit) then
+    failf "operation_cpp has a path that ends without a Return or a Throw, but the operation has a result.";
+  body
 
 (* {1 Folding} *)
 
@@ -259,6 +346,7 @@ let fold_unop (o : Cpp.unop) ((t : It.t), v) : t option =
   match o with
   | Neg -> value (Z.neg v)
   | Bit_not -> value (Z.lognot v)
+  | Deref | Address_of -> None
   | Not -> Some (Bool_lit (Z.equal v Z.zero))
 
 let rec fold ~fail ~arg_type ?arg_literal (e : t) : t =
@@ -302,7 +390,7 @@ let rec fold ~fail ~arg_type ?arg_literal (e : t) : t =
     (* R2: a conversion to the type its operand has is its operand. *)
     | Plan (Int t'), None when k <> To_enum && type_of inner = Some t' -> inner
     | _ -> Convert (k, target, inner) )
-  | Arg _ | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ | Construct_result _ -> e
+  | Arg _ | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ | Construct_result _ | Local _ -> e
   | Unop (o, a) -> (
     let a = fold a in
     match (o, a, literal a) with
@@ -360,6 +448,9 @@ let rec fold ~fail ~arg_type ?arg_literal (e : t) : t =
     let r = fold r in
     Method (r, m, List.map fold args)
   | Member (r, f) -> Member (fold r, f)
+  | Invoke (f, args) ->
+    let f = fold f in
+    Invoke (f, List.map fold args)
   | Index (r, i) ->
     let r = fold r in
     Index (r, fold i)
@@ -387,22 +478,97 @@ and implicit ~fail ~arg_type ?arg_literal (e : t) : t =
     | _ -> fold e )
   | e -> fold e
 
+let rec map_stmt f (s : stmt) : stmt =
+  let block = List.map (map_stmt f) in
+  match s with
+  | Declare (x, t, args) -> Declare (x, t, List.map f args)
+  | Bind (x, e) -> Bind (x, f e)
+  | Init (x, t, e) -> Init (x, t, f e)
+  | Assign (a, e) ->
+    let a = f a in
+    Assign (a, f e)
+  | Do e -> Do (f e)
+  | If (c, a, b) ->
+    let c = f c in
+    let a = block a in
+    If (c, a, block b)
+  | While (c, b) ->
+    let c = f c in
+    While (c, block b)
+  | Block b -> Block (block b)
+  | Throw (t, args) -> Throw (t, List.map f args)
+  | Return e -> Return (f e)
+
+(* A branch on a condition that folds is the statements it takes: every
+   local has a name of its own, so they may stand among the others. *)
+let rec taken ss =
+  List.concat_map
+    (fun (s : stmt) ->
+      match s with
+      | If (Bool_lit c, a, b) -> taken (if c then a else b)
+      | If (c, a, b) -> [If (c, taken a, taken b)]
+      | While (Bool_lit false, _) -> []
+      | While (c, b) -> [While (c, taken b)]
+      | Block b -> [Block (taken b)]
+      | s -> [s] )
+    ss
+
+let fold_statements ~fail ~arg_type ?arg_literal body =
+  taken (List.map (map_stmt (fold ~fail ~arg_type ?arg_literal)) body)
+
 (* {1 Arguments} *)
 
 let splices e i =
   let rec count acc (e : t) =
     match e with
     | Arg j -> if j = i then acc + 1 else acc
-    | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ -> acc
+    | Lit _ | Bool_lit _ | String_lit _ | Verbatim _ | Enum_value _ | Local _ -> acc
     | Unop (_, a) | Convert (_, _, a) | Member (a, _) -> count acc a
     | Binop (_, a, b) | Saturating (_, a, b) | Index (a, b) -> count (count acc a) b
     | Cond (c, a, b) -> count (count (count acc c) a) b
     | Call (_, _, args) | Build (_, args) | Construct_result args -> List.fold_left count acc args
-    | Method (r, _, args) -> List.fold_left count (count acc r) args
+    | Method (r, _, args) | Invoke (r, args) -> List.fold_left count (count acc r) args
   in
   count 0 e
 
-let written_names e =
+(* A mention is the argument evaluated where the call stands only while
+   nothing but default declarations ran before it, and outside a branch and
+   a loop; any other counts twice, so that the argument is evaluated ahead
+   of the body. *)
+let statement_splices body i =
+  let total = ref 0 in
+  let mention ~first e = total := !total + (splices e i * if first then 1 else 2) in
+  let rec block ~first ss = List.fold_left (fun first s -> stmt ~first s) first ss
+  and stmt ~first (s : stmt) =
+    match s with
+    | Declare (_, _, args) ->
+      List.iter (mention ~first) args;
+      first && args = []
+    | Throw (_, args) ->
+      List.iter (mention ~first) args;
+      false
+    | Bind (_, e) | Init (_, _, e) | Do e | Return e ->
+      mention ~first e;
+      false
+    | Assign (a, e) ->
+      mention ~first a;
+      mention ~first e;
+      false
+    | If (c, a, b) ->
+      mention ~first c;
+      ignore (block ~first:false a);
+      ignore (block ~first:false b);
+      false
+    | While (c, b) ->
+      mention ~first:false c;
+      ignore (block ~first:false b);
+      false
+    | Block b -> block ~first b
+  in
+  ignore (block ~first:true body);
+  !total
+
+let written_names_in walk =
   let rec of_type (t : Mapping_plan.type_expr) acc =
     match t with
     | Name s | Verbatim s -> s :: acc
@@ -415,7 +581,7 @@ let written_names e =
   let ty t acc = match t with Result -> acc | Plan t -> of_type t acc in
   let rec go acc (e : t) =
     match e with
-    | Arg _ | Lit _ | Bool_lit _ | String_lit _ -> acc
+    | Arg _ | Lit _ | Bool_lit _ | String_lit _ | Local _ -> acc
     | Verbatim s -> s :: acc
     | Unop (_, a) | Member (a, _) -> go acc a
     | Binop (_, a, b) | Index (a, b) -> go (go acc a) b
@@ -423,21 +589,39 @@ let written_names e =
     | Cond (c, a, b) -> go (go (go acc c) a) b
     | Convert (k, t, a) -> go (ty t (Cpp_ir.Integer_conversion.cast k :: acc)) a
     | Call (f, ts, args) -> List.fold_left go (List.fold_right ty ts (f :: acc)) args
-    | Method (r, _, args) -> List.fold_left go (go acc r) args
+    | Method (r, _, args) | Invoke (r, args) -> List.fold_left go (go acc r) args
     | Build (t, args) -> List.fold_left go (ty t acc) args
     | Enum_value (t, _) -> ty t acc
     (* What the result type's construction writes is the type's. *)
     | Construct_result args -> List.fold_left go acc args
   in
-  List.rev (go [] e)
+  List.rev (walk go ty [])
+
+let written_names e = written_names_in (fun go _ acc -> go acc e)
+
+let written_names_of_statements body =
+  written_names_in (fun go ty acc ->
+      let rec stmt acc (s : stmt) =
+        match s with
+        | Declare (_, t, args) | Throw (t, args) -> List.fold_left go (ty t acc) args
+        | Bind (_, e) | Do e | Return e -> go acc e
+        | Init (_, t, e) -> go (ty t acc) e
+        | Assign (a, e) -> go (go acc a) e
+        | If (c, a, b) -> List.fold_left stmt (List.fold_left stmt (go acc c) a) b
+        | While (c, b) -> List.fold_left stmt (go acc c) b
+        | Block b -> List.fold_left stmt acc b
+      in
+      List.fold_left stmt acc body )
 
 (* {1 Text} *)
 
-let type_text = function
-  | Result -> "%ret"
+(* [result] is what the use's result type is written as. *)
+let type_text ~result = function
+  | Result -> result
   | Plan e -> Mapping_plan.text_of_type_expr e
 
-let rec text (e : t) : string =
+let rec text ~result (e : t) : string =
+  let text = text ~result and type_text = type_text ~result and operand = operand ~result and receiver = receiver ~result in
   let list es = String.concat ", " (List.map text es) in
   let types ts = match ts with [] -> "" | _ -> "<" ^ String.concat ", " (List.map type_text ts) ^ ">" in
   match e with
@@ -445,7 +629,7 @@ let rec text (e : t) : string =
   | Lit (t, v) -> if Z.sign v < 0 then "(" ^ It.spell_literal t v ^ ")" else It.spell_literal t v
   | Bool_lit b -> if b then "true" else "false"
   | String_lit s -> Cpp_ir.String_literal.quote s
-  | Unop (o, a) -> "(" ^ (match o with Neg -> "-" | Not -> "!" | Bit_not -> "~") ^ text a ^ ")"
+  | Unop (o, a) -> "(" ^ (match o with Neg -> "-" | Not -> "!" | Bit_not -> "~" | Deref -> "*" | Address_of -> "&") ^ text a ^ ")"
   | Binop (o, a, b) -> "(" ^ operand o ~right:false a ^ " " ^ Op.spelling o ^ " " ^ operand o ~right:true b ^ ")"
   | Saturating (o, a, b) -> saturating_callee o ^ "(" ^ list [a; b] ^ ")"
   | Cond (c, a, b) -> "(" ^ text c ^ " ? " ^ text a ^ " : " ^ text b ^ ")"
@@ -453,15 +637,17 @@ let rec text (e : t) : string =
   | Call (f, ts, args) -> f ^ types ts ^ "(" ^ list args ^ ")"
   | Method (r, m, args) -> receiver r ^ "." ^ m ^ "(" ^ list args ^ ")"
   | Member (r, f) -> receiver r ^ "." ^ f
+  | Invoke (f, args) -> receiver f ^ "(" ^ list args ^ ")"
   | Index (r, i) -> receiver r ^ "[" ^ text i ^ "]"
   | Build (t, args) -> type_text t ^ "(" ^ list args ^ ")"
   | Enum_value (t, x) -> type_text t ^ "::" ^ x
-  | Verbatim s -> s
-  | Construct_result args -> "%ret(" ^ list args ^ ")"
+  | Verbatim s | Local s -> s
+  | Construct_result args -> result ^ "(" ^ list args ^ ")"
 
 (* An operand of [o], parenthesised (by [text]) unless it is an operator
    binding tighter than [o], or as tight on the left. *)
-and operand o ~right e =
+and operand ~result o ~right e =
+  let text = text ~result and operand = operand ~result in
   match e with
   | Binop (o', a, b) ->
     let p = Op.precedence o and p' = Op.precedence o' in
@@ -471,16 +657,41 @@ and operand o ~right e =
 
 (* An argument's hole is parenthesised where a member access follows it
    ({!Cpp_ir.Written.spliced_in_parentheses}). *)
-and receiver = function
+and receiver ~result = function
   | Arg i -> Printf.sprintf "%%a%d" i
   | (Unop _ | Binop _ | Saturating _ | Cond _ | Convert _ | Call _ | Method _ | Member _ | Index _ | Build _ | Enum_value _
-    | Construct_result _ ) as e ->
-    text e
-  | e -> "(" ^ text e ^ ")"
+    | Construct_result _ | Local _ | Invoke _ ) as e ->
+    text ~result e
+  | e -> "(" ^ text ~result e ^ ")"
+
+let text_at = text
 
 (* The text of a whole body: a template is spliced as an operand of the
    lowest precedence, so its outermost operator needs no parentheses. *)
 let text e =
+  let text = text ~result:"%ret" and operand = operand ~result:"%ret" in
   match e with
   | Binop (o, a, b) -> operand o ~right:false a ^ " " ^ Op.spelling o ^ " " ^ operand o ~right:true b
   | e -> text e
+
+(* A statement list's text is only read for the holes it names: a use's
+   result type, which it may not know, is not one. *)
+let text_of_statements body =
+  let type_text = type_text ~result:"auto" and text = text_at ~result:"auto" in
+  let list es = String.concat ", " (List.map text es) in
+  let rec block ss = String.concat " " (List.map stmt ss)
+  and stmt (s : stmt) =
+    match s with
+    | Declare (x, t, []) -> type_text t ^ " " ^ x ^ ";"
+    | Declare (x, t, args) -> type_text t ^ " " ^ x ^ "(" ^ list args ^ ");"
+    | Init (x, t, e) -> type_text t ^ " " ^ x ^ " = " ^ text e ^ ";"
+    | Bind (x, e) -> "auto " ^ x ^ " = " ^ text e ^ ";"
+    | Assign (a, e) -> text a ^ " = " ^ text e ^ ";"
+    | Do e -> text e ^ ";"
+    | If (c, a, b) -> "if (" ^ text c ^ ") { " ^ block a ^ " } else { " ^ block b ^ " }"
+    | While (c, b) -> "while (" ^ text c ^ ") { " ^ block b ^ " }"
+    | Block b -> "{ " ^ block b ^ " }"
+    | Throw (t, args) -> "throw " ^ type_text t ^ "(" ^ list args ^ ");"
+    | Return e -> "return " ^ text e ^ ";"
+  in
+  block body

@@ -26,8 +26,9 @@
     literal into a literal of the target type, drops a conversion to the type
     the operand already has, and drops an [Exact] conversion to a type wide
     enough for the operand under another conversion.  [Expr] text is the
-    escape hatch for what the grammar does not cover (statements, loops,
-    lambdas).  An integer literal is a [Z] of an [IntType], in its range.
+    escape hatch for what the grammar does not cover (lambdas).  A body of
+    several statements is a list of [Crane.Cpp.Stmt] (the [Statements]
+    construction).  An integer literal is a [Z] of an [IntType], in its range.
 
     Selection.  Of the active instances that apply to a type or an
     operation, the most specific is chosen: the one whose pattern is an
@@ -122,14 +123,16 @@ Inductive BinOp : Type :=
 | And | Or
 | BitAnd | BitOr | BitXor | Shl | Shr.
 
-(** [-e], [!e] and [~e]. *)
+(** [-e], [!e], [~e], [*e] and [&e]; a member or method of a [Deref] is written
+    with [->]. *)
 Inductive UnOp : Type :=
-| Negate | Not | BitNot.
+| Negate | Not | BitNot | Deref | AddressOf.
 
 (** An operation's C++ body.  [Arg x] is the contract's argument [x], each
     evaluated once however often the body names it; [LetIn x v b] names [v]
     as [Var x] in [b] (by substitution: [v] is written at each use).
-    [Call f ts args] is [f<ts>(args)], [Method e m args] is [e.m(args)],
+    [Call f ts args] is [f<ts>(args)], [Invoke f args] the call [f(args)] of
+    a value, [Method e m args] is [e.m(args)],
     [Build t args] is [t(args)], [EnumValue t c] is [t::c].  [Verbatim] is
     C++ text naming no argument.  [ConstructResult] is the value of the
     result type that the type's [CanonicalConstructions] instance, the most
@@ -158,17 +161,49 @@ Inductive Term : Type :=
 | LetIn (name : string) (value body : Term)
 | Var (name : string)
 | Verbatim (cpp : string)
-| ConstructResult.
+| ConstructResult
+| Invoke (callee : Term) (arguments : list Term).
+
+(** A statement of an operation's C++ body.  [Declare x t args] is
+    [t x(args);] ([t x;] with no argument), [Init x t v] is [t x = v;] and
+    [Bind x v] is [auto x = v;]; each names a local the statements after it,
+    in the same list and nested in it, read as [Var x].  [Assign a v] is [a = v;], [Do e] is [e;], [If c a b]
+    and [While c b] are C++'s, and [Throw t args] is [throw t(args);].
+    [Block b] is [{ b }]: what [b] declares is destroyed at its end, as a
+    file to close must be.  [Return v] gives the operation's result, and
+    ends every path of a body whose operation has one, where a [Throw] does
+    not: it is never inside a loop or followed by another statement.
+
+    A body is not a function's: Crane writes it in place, where its result
+    is declared, returned or discarded, and as an immediately invoked lambda
+    only inside a larger expression.  So a local not in a [Block] lives as
+    long as the scope the operation is used in, and is renamed where its
+    name is taken. *)
+#[warnings="-register-all"]
+Inductive Stmt : Type :=
+| Declare (name : string) (type_ : TypeExpr) (arguments : list Term)
+| Bind (name : string) (value : Term)
+| Init (name : string) (type_ : TypeExpr) (value : Term)
+| Assign (target value : Term)
+| Do (value : Term)
+| If (condition : Term) (then_ else_ : list Stmt)
+| While (condition : Term) (body : list Stmt)
+| Block (body : list Stmt)
+| Throw (type_ : TypeExpr) (arguments : list Term)
+| Return (value : Term).
 
 End Cpp.
 End Crane.
 
 (** How a value is created: an expression, or an initialiser of the owning
-    [%result] slot followed by a body; for an operation, a structured body. *)
+    [%result] slot followed by a body; for an operation, a structured body,
+    a term or statements; for a constructor of an event family, statements,
+    whose [Arg "N"] is its field [N]. *)
 Inductive Construction : Type :=
 | Expr (cpp : string)
 | WithBody (initialiser body : string)
-| Structured (body : Crane.Cpp.Term).
+| Structured (body : Crane.Cpp.Term)
+| Statements (body : list Crane.Cpp.Stmt).
 
 (** What a copy costs: [BitCopy] a scalar or raw handle, [RetainIdentity] a
     shared identity (as [shared_ptr]), [DuplicateValue] an independent and
@@ -540,6 +575,7 @@ Register Crane.Cpp.Overflow as crane.mapping.Overflow.
 Register Crane.Cpp.BinOp as crane.mapping.BinOp.
 Register Crane.Cpp.UnOp as crane.mapping.UnOp.
 Register Crane.Cpp.Term as crane.mapping.Term.
+Register Crane.Cpp.Stmt as crane.mapping.Stmt.
 Register Construction as crane.mapping.Construction.
 Register CopyModel as crane.mapping.CopyModel.
 Register ReadStyle as crane.mapping.ReadStyle.

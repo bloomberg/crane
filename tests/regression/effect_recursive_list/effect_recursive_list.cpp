@@ -40,10 +40,9 @@ EffectRecursiveList::collect_envs(const List<std::string> &names) {
     return List<std::optional<std::string>>::nil();
   }
   const auto &[name, rest] = std::get<List<std::string>::Cons>(names.v());
-  std::optional<std::string> val = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> val =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   return List<std::optional<std::string>>::cons(std::move(val),
                                                 collect_envs(*rest));
 }

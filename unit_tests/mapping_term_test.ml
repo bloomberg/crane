@@ -140,4 +140,33 @@ let () =
   check "splices not" (splices body 2 = 0);
   (* A string literal's text uses C++'s octal escapes, not OCaml's decimal
      ones. *)
-  check "string literal text" (text (String_lit "\xc3\xa9\"\\") = "\"\\303\\251\\\"\\\\\"")
+  check "string literal text" (text (String_lit "\xc3\xa9\"\\") = "\"\\303\\251\\\"\\\\\"");
+  (* A statement body: its locals, where it may return, and how often it
+     names an argument. *)
+  let module C = Base.Mapping_descriptor.Cpp in
+  let resolve ?(yields_unit = false) body =
+    fold_statements ~fail
+      ~arg_type:(fun _ -> None)
+      (resolve_statements ~fail ~headers:[] ~constructs:None ~arg:int_of_string
+         ~ty:(function C.Name s -> Plan (Name s) | _ -> Result)
+         ~arg_type:(fun _ -> None) ~result_type:None ~yields_unit body)
+  in
+  let refused ?yields_unit body = match resolve ?yields_unit body with _ -> false | exception Failed -> true in
+  let arg = C.Arg "0" and x = C.Var "x" in
+  check "a local is named" (resolve [C.Bind ("x", arg); C.Return x] = [Bind ("x", Arg 0); Return (Local "x")]);
+  check "an unbound local" (refused [C.Return x]);
+  check "a local out of its block" (refused [C.Block [C.Bind ("x", arg)]; C.Return x]);
+  check "a local declared twice" (refused [C.Bind ("x", arg); C.Block [C.Bind ("x", arg)]; C.Return x]);
+  check "a local that is no identifier" (refused [C.Bind ("x y", arg); C.Return arg]);
+  check "no result" (refused [C.Do arg]);
+  check "no result needed" (resolve ~yields_unit:true [C.Do arg] = [Do (Arg 0)]);
+  check "a path without its result" (refused [C.If (arg, [C.Return arg], [])]);
+  check "a path that throws" (not (refused [C.If (arg, [C.Return arg], [C.Throw (C.Name "E", [])])]));
+  check "a return before another statement" (refused [C.Return arg; C.Return arg]);
+  check "a return in a loop" (refused [C.While (arg, [C.Return arg]); C.Return arg]);
+  check "a return in unit's body" (refused ~yields_unit:true [C.If (arg, [C.Return arg], [])]);
+  check "a branch that is decided"
+    (resolve [C.If (C.Bool_lit true, [C.Bind ("x", arg)], [C.Do arg]); C.Return arg] = [Bind ("x", Arg 0); Return (Arg 0)]);
+  let splices body = statement_splices (resolve body) 0 in
+  check "an argument read first" (splices [C.Declare ("x", C.Name "T", []); C.Return arg] = 1);
+  check "an argument read after a statement" (splices [C.Bind ("x", C.Bool_lit true); C.Return arg] = 2)

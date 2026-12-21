@@ -571,7 +571,11 @@ passes, in order:
    it is assigned, or the variable steps first; a turn's trailing `continue`
    goes), `trailing_returns`, `common_suffixes`, `branch_order` (a match of
    two constructors tests the one whose branch exits, else the one whose
-   branch binds nothing), `flat_exits` (an `else` after an exit, or a match's
+   branch binds nothing), `mapping_statements` (a mapping performed by
+   statements, one operation on its arguments until here, is written as
+   them where its value goes: a variable's declaration or assignment, a
+   `return`, or nothing; inside a larger expression, as a lambda invoked in
+   place), `flat_exits` (an `else` after an exit, or a match's
    second branch after an exiting first, follows in the enclosing block), `return_choices` (`if (c) return a; return b;`
    written `return c ? a : b;` for two small prvalues of one type, and
    `return c;` for `true` and `false`),

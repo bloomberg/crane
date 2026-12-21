@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets mapping_statements.cpp mapping_statements.h)
+ (deps MappingStatements.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mapping_statements.cpp mapping_statements.h)))
+(rule
+ (targets mapping_statements.t.exe)
+ (deps mapping_statements.t.cpp mapping_statements.cpp mapping_statements.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mapping_statements.t.exe mapping_statements.t.cpp mapping_statements.cpp)))
+(rule
+ (alias runtest)
+ (deps mapping_statements.t.exe)
+ (action (run ./mapping_statements.t.exe)))
+(rule
+ (alias runtest)
+ (deps MappingStatements.vo)
+ (action (progn)))

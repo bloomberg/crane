@@ -73,7 +73,7 @@ and refs_stmt : type p. note -> bool -> Id.Set.t -> p Stmt.t -> unit =
   let expr : p Expr.t -> unit = refs_expr note under bound
   and body : Id.Set.t -> p Stmt.t list -> unit = refs_body note under in
   match s with
-  | Return (Some e) | Expression e | Bind_variable (_, (Declare _ | Declare_deduced _ | Declare_static _), e)
+  | Return (Some e) | Throw_value e | Expression e | Bind_variable (_, (Declare _ | Declare_deduced _ | Declare_static _), e)
   | Structured_binding (_, _, e) ->
     expr e
   | Bind_variable (x, Existing, e) ->

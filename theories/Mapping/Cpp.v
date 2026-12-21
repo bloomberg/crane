@@ -73,7 +73,7 @@ Definition effect {d : Declaration} (headers : list string) (args : list string)
 (** An operation with an effect, reading each argument named in [args] in
     its canonical representation (text may use any member of it), whose
     C++ is any construction: [Expr] or [WithBody] text is for what [Term]
-    cannot say (statements, loops, lambdas). *)
+    and [Stmt] cannot say (lambdas). *)
 Definition effect_cpp {d : Declaration} (headers : list string) (args : list string)
   (cpp : Construction) : OperationMapping d :=
   {| operation_headers := headers;
@@ -143,6 +143,11 @@ Definition value_type {T : Type} (headers : list string) (cpp : TypeExpr) (copy 
     [%aN] its field [N]. *)
 Definition event (d : Declaration) (cpp : string) : ConstructorMapping :=
   {| ctor_source := d; ctor_build := Expr cpp; ctor_view := None |}.
+
+(** The constructor [d] of an event family, performed by the statements
+    [body], [Arg "N"] its field [N]. *)
+Definition event_statements (d : Declaration) (body : list Stmt) : ConstructorMapping :=
+  {| ctor_source := d; ctor_build := Statements body; ctor_view := None |}.
 
 (** An event family: it has no C++ type, an event being performed where it
     is triggered, so each constructor is the C++ that performs it

@@ -76,9 +76,11 @@ type argument = {
 type call_slot = Argument of argument | Instance of int
 
 (** An operation's C++ body: a [Structured] one compiled and folded, from
-    which a call is lowered ({!Cpp_passes.Structured_operation}); or a text
+    which a call is lowered ({!Cpp_passes.Structured_operation}); one of
+    statements, written in place at a call ({!Cpp_passes.Mapping_statements});
+    or a text
     ([Expr], [WithBody]) in the legacy term-template vocabulary. *)
-type body = Structured of Mapping_term.t | Text of string
+type body = Structured of Mapping_term.t | Statements of Mapping_term.stmt list | Text of string
 
 type t = {
   instance : Names.GlobRef.t;
@@ -113,6 +115,15 @@ val compiled : unit -> t list
     every instantiation of its parameters, or the template uses what this
     stage does not compile. *)
 val find : Names.GlobRef.t -> t
+
+(** The statements the mapped operation, or event constructor, [g] is
+    performed by; [None] where it is mapped otherwise or not at all. *)
+val statements : Names.GlobRef.t -> Mapping_term.stmt list option
+
+(** What performing the event constructor [g], of a family [E], yields: the
+    [T] of the [E T] it builds.  [None] for [unit], and for a [T] that is
+    not a closed application of globals. *)
+val event_result_type : Names.GlobRef.t -> 'p Cpp_ir.Type.t option
 
 (** The number of retained runtime arguments a call supplies. *)
 val arity : t -> int

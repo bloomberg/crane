@@ -1498,6 +1498,14 @@ and pp_object ctx env args (e : expr) =
     @param env   name environment (see {!pp_cpp_expr})
     @param args  accumulated argument list forwarded to sub-expression printers *)
 and pp_cpp_stmt ctx env args (stmt : stmt) =
+  (* Whether [e] is written [U(y)] or [U()], which C++ reads as a parameter's
+     declaration where one may stand. *)
+  let rec reads_as_parameter (e : expr) =
+    match e with
+    | Mapped_operation (_, e) -> reads_as_parameter e
+    | Converting_construct (_, ([] | [Local _])) | Foreign (Call, {values = [Local _]; _}) -> true
+    | _ -> false
+  in
   match stmt with
   | Return None -> str "return;"
   | Return (Some (Abort (msg, _))) ->
@@ -1521,7 +1529,16 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
   | Bind_variable
       (id, Declare (ty, _), (Converting_construct (ty', (_ :: _ as ts)) | Mapped_operation (_, Converting_construct (ty', (_ :: _ as ts)))))
     when Pp.string_of_ppcmds (pp_cpp_type ctx false [] ty) = Pp.string_of_ppcmds (pp_cpp_type ctx false [] ty') ->
-    pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str "(" ++ pp_construct_args ctx env args ts ++ str ");"
+    (* [T x(U(y));] declares a function taking a [U], unless its first
+       argument is parenthesised. *)
+    let ts =
+      match ts with
+      | t :: rest when List.for_all reads_as_parameter ts ->
+        let one t = pp_construct_args ctx env args [t] in
+        str "(" ++ one t ++ str ")" ++ prlist (fun t -> str ", " ++ one t) rest
+      | _ -> pp_construct_args ctx env args ts
+    in
+    pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str "(" ++ ts ++ str ");"
   | Bind_variable (id, Declare (ty, _), e) ->
     pp_cpp_type ctx false [] ty
     ++ str " "
@@ -1535,6 +1552,7 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     str "static " ++ pp_cpp_type ctx false [] ty ++ str " " ++ Id.print id ++ str " = "
     ++ pp_cpp_expr ctx env args e ++ str ";"
   | Expression e -> pp_whole ctx env args e ++ str ";"
+  | Throw_value e -> str "throw " ++ pp_delimited ctx env args e ++ str ";"
   | Throw msg ->
     writes_standard "stdexcept";
     str "throw "

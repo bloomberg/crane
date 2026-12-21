@@ -16,6 +16,38 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
+(** [f] on [args] and an error code, [true] where it reports none. *)
+Definition succeeds (f : PrimString.string) (args : list Term) : list Stmt :=
+  [Declare "ec" (Name "std::error_code") [];
+   Do (Call f [] (args ++ [Var "ec"]));
+   Return (Unop Not (Var "ec"))].
+
+(** [list_directory]: the names in the directory [path], at most 65536, the
+    last read first; what was read before an error.  The directory is closed
+    before the statements after it run. *)
+Definition list_directory_body (path : Term) : list Stmt :=
+  let iterator := Name "std::filesystem::directory_iterator" in
+  [Init "entries" ResultType (Call "List<std::string>::nil" [] []);
+   Block
+     [Declare "ec" (Name "std::error_code") [];
+      Init "count" (Int Size) (lit 0);
+      Declare "entry" iterator [path; Var "ec"];
+      While (Binop And (Binop And (Unop Not (Var "ec")) (Binop NotEqual (Var "entry") (Build iterator [])))
+               (Binop Less (Var "count") (lit 65536)))
+        [Assign (Var "entries")
+           (Call "List<std::string>::cons" []
+              [Method (Method (Method (Unop Deref (Var "entry")) "path" []) "filename" []) "string" [];
+               Call "std::move" [] [Var "entries"]]);
+         Do (Method (Var "entry") "increment" [Var "ec"]);
+         Assign (Var "count") (Binop (Add Unchecked) (Var "count") (lit 1))]];
+   Return (Var "entries")].
+
+(** [current_path]: the working directory, or the empty string on error. *)
+Definition current_path_body : list Stmt :=
+  [Declare "ec" (Name "std::error_code") [];
+   Bind "dir" (Call "std::filesystem::current_path" [] [Var "ec"]);
+   Return (Cond (Var "ec") (Build ResultType []) (Method (Var "dir") "string" []))].
+
 (**
    Safety: every mapping uses the non-throwing [std::error_code] overload so an
    invalid, inaccessible, or raced path degrades to the neutral result
@@ -28,46 +60,28 @@ Local Open Scope pstring_scope.
 *)
 #[export] Instance dirE_mapping (T : Type) : TypeMapping (dirE T) :=
   event_family ["filesystem"; "system_error"; "cstddef"; "utility"]
-    [event (Ref (@CreateDirectory)) "[&]() -> bool { std::error_code _ec; std::filesystem::create_directories(std::filesystem::path(%a0), _ec); return !_ec; }()";
-     event (Ref (@RemoveDirectory)) "[&]() -> bool { std::error_code _ec; std::filesystem::remove_all(std::filesystem::path(%a0), _ec); return !_ec; }()";
-     event (Ref (@ListDirectory)) "[&]() -> List<std::string> {
-  auto result = List<std::string>::nil();
-  std::error_code _ec;
-  std::size_t _count = 0;
-  std::filesystem::directory_iterator _it(std::filesystem::path(%a0), _ec), _end;
-  for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec), ++_count) {
-    result = List<std::string>::cons(_it->path().filename().string(), std::move(result));
-  }
-  return result;
-}()";
-     event (Ref (@CurrentPath)) "[&]() -> std::string { std::error_code _ec; auto _p = std::filesystem::current_path(_ec); return _ec ? std::string{} : _p.string(); }()"].
+    [event_statements (Ref (@CreateDirectory)) (succeeds "std::filesystem::create_directories" [Arg "0"]);
+     event_statements (Ref (@RemoveDirectory)) (succeeds "std::filesystem::remove_all" [Arg "0"]);
+     event_statements (Ref (@ListDirectory)) (list_directory_body (Arg "0"));
+     event_statements (Ref (@CurrentPath)) current_path_body].
 
 (** [create_directory] is [std::filesystem::create_directories]. *)
 #[export] Instance create_directory_mapping : OperationMapping (Ref (@create_directory)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> bool { std::error_code _ec; std::filesystem::create_directories(std::filesystem::path(%arg(path)), _ec); return !_ec; }()").
+    (Statements (succeeds "std::filesystem::create_directories" [Arg "path"])).
 
 (** [remove_directory] is [std::filesystem::remove_all]. *)
 #[export] Instance remove_directory_mapping : OperationMapping (Ref (@remove_directory)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> bool { std::error_code _ec; std::filesystem::remove_all(std::filesystem::path(%arg(path)), _ec); return !_ec; }()").
+    (Statements (succeeds "std::filesystem::remove_all" [Arg "path"])).
 
 (** [list_directory] walks a [std::filesystem::directory_iterator],
     keeping at most 65536 names. *)
 #[export] Instance list_directory_mapping : OperationMapping (Ref (@list_directory)) :=
   effect_cpp ["filesystem"; "system_error"; "cstddef"; "utility"] ["path"]
-    (Expr "[&]() -> List<std::string> {
-  auto result = List<std::string>::nil();
-  std::error_code _ec;
-  std::size_t _count = 0;
-  std::filesystem::directory_iterator _it(std::filesystem::path(%arg(path)), _ec), _end;
-  for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec), ++_count) {
-    result = List<std::string>::cons(_it->path().filename().string(), std::move(result));
-  }
-  return result;
-}()").
+    (Statements (list_directory_body (Arg "path"))).
 
 (** [current_path] is [std::filesystem::current_path], empty on error. *)
 #[export] Instance current_path_mapping : OperationMapping (Ref (@current_path)) :=
   effect_cpp ["filesystem"; "system_error"] []
-    (Expr "[&]() -> std::string { std::error_code _ec; auto _p = std::filesystem::current_path(_ec); return _ec ? std::string{} : _p.string(); }()").
+    (Statements current_path_body).

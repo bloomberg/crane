@@ -10,12 +10,11 @@
 #include <numeric>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 struct PolyThrowingCall {
   template <typename A> static A out_of_fuel() {
-    return [&]() -> A {
-      throw std::runtime_error(std::string("out of fuel"));
-    }();
+    throw std::runtime_error(std::string("out of fuel"));
   }
 
   static uint64_t count(uint64_t fuel, uint64_t n);

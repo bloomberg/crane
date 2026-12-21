@@ -48,15 +48,14 @@ void EffectMatchArg::print_conditional(bool flag) {
 }
 
 std::optional<std::string> EffectMatchArg::get_conditional(bool flag) {
-  return [&]() -> std::optional<std::string> {
-    auto *v = std::getenv([&]() -> std::string {
-      if (flag) {
-        return "KEY_A";
-      }
-      return "KEY_B";
-    }().c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv([&]() -> std::string {
+    if (flag) {
+      return "KEY_A";
+    }
+    return "KEY_B";
+  }().c_str());
+  return value ? std::optional<std::string>(value)
+               : std::optional<std::string>();
 }
 
 std::optional<std::string> EffectMatchArg::round_trip_match(bool flag) {
@@ -67,8 +66,7 @@ std::optional<std::string> EffectMatchArg::round_trip_match(bool flag) {
     key = "Y";
   }
   setenv(key.c_str(), std::string("val").c_str(), 1);
-  return [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(key.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(key.c_str());
+  return value ? std::optional<std::string>(value)
+               : std::optional<std::string>();
 }

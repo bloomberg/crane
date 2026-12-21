@@ -33,7 +33,7 @@ type argument = {
 
 type call_slot = Argument of argument | Instance of int
 
-type body = Structured of Mapping_term.t | Text of string
+type body = Structured of Mapping_term.t | Statements of Mapping_term.stmt list | Text of string
 
 type t = {
   instance : GlobRef.t;
@@ -147,6 +147,16 @@ let stored_parameter ~fail sigma (binders : Mapping_discovery.operation_binders)
                "found first, but its type there is not one of the operation's \
                 type parameters, so Crane cannot name its C++ type in the \
                 template.") )
+
+(* Whether an operation's result type is [unit], or a monad's at it. *)
+let yields_unit sigma t =
+  let is_unit t =
+    match EConstr.kind sigma t with
+    | Constr.Ind (i, _) -> Rocqlib.check_ref "core.unit.type" (GlobRef.IndRef i)
+    | _ -> false
+  in
+  let _, args = EConstr.decompose_app_list sigma t in
+  is_unit t || match List.rev args with last :: _ -> is_unit last | [] -> false
 
 let compile g =
   let env = Global.env () in
@@ -409,6 +419,12 @@ let compile g =
         (Mapping_term.fold ~fail ~arg_type
            (Mapping_term.resolve ~fail ~headers:m.operation_headers ~constructs:(Some (List.length arguments)) ~arg
               ~ty:term_type ~arg_type ~result_type body))
+    | Statements body ->
+      let result_type = integer_of binders.result_type in
+      Statements
+        (Mapping_term.fold_statements ~fail ~arg_type
+           (Mapping_term.resolve_statements ~fail ~headers:m.operation_headers ~constructs:(Some (List.length arguments)) ~arg
+              ~ty:term_type ~arg_type ~result_type ~yields_unit:(yields_unit sigma binders.result_type) body))
     | Expr e -> Text (template e)
     | With_body ("", b) -> Text (template b)
     | With_body (i, b) -> Text ("%result = " ^ template i ^ "; " ^ template b)
@@ -470,6 +486,86 @@ let find g =
 
 let arity p = List.length p.arguments
 
+(* The [T] of the constructor [g] of a family [E], which builds an [E T]:
+   [None] unless it is a closed application of globals to types. *)
+let event_result_type (type p) g : p Cpp_ir.Type.t option =
+  let env = Global.env () in
+  let rec type_ t : p Cpp_ir.Type.t option =
+    let head, args = Constr.decompose_app_list t in
+    let global =
+      match Constr.kind head with
+      | Constr.Ind (i, _) -> Some (GlobRef.IndRef i)
+      | Const (c, _) -> Some (GlobRef.ConstRef c)
+      | _ -> None
+    in
+    let args = List.map type_ args in
+    match global with
+    | Some g when List.for_all Option.has_some args -> Some (Entity_application (g, List.map Option.get args, []))
+    | _ -> None
+  in
+  let conclusion = snd (Term.decompose_prod_decls (fst (Typeops.type_of_global_in_context env g))) in
+  if yields_unit (Evd.from_env env) (EConstr.of_constr conclusion) then None
+  else match List.rev (snd (Constr.decompose_app_list conclusion)) with t :: _ -> type_ t | [] -> None
+
+let event_statements : Mapping_term.stmt list option Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
+
+(* An event's statements, whose arguments are its constructor's fields by
+   number; the family's type parameter is not the operation's, so a type may
+   only be closed or the result's. *)
+let compile_event g k (body : Cpp.stmt list) =
+  let env = Global.env () in
+  let fail d =
+    CErrors.user_err Pp.(hov 0 (str "Crane: the mapping of the event" ++ spc () ++ Printer.pr_global g ++ str ":" ++ spc () ++ d))
+  in
+  let fields = Inductiveops.constructor_nrealargs env k in
+  let arg x =
+    match int_of_string_opt x with
+    | Some i when i >= 0 && i < fields -> i
+    | _ -> fail (Pp.strbrk (Printf.sprintf "its statements name Arg \"%s\", which is not the number of a field of the constructor." x))
+  in
+  let rec closed : Cpp.type_expr -> Mapping_plan.type_expr = function
+    | Name s -> Name s
+    | Apply (s, args) ->
+      Apply (s, List.map (function Cpp.Type_arg t -> Mapping_plan.Type (closed t) | Value_arg v -> Value v) args)
+    | Pointer t -> Pointer (closed t)
+    | Const t -> Const (closed t)
+    | Unsafe_verbatim s -> Verbatim s
+    | Int t -> Int t
+    | Bool -> Name "bool"
+    | Float64 -> Name "double"
+    | Source_type _ | Stored_component _ | Result_type | Type_parameter _ | Boxed_component _ ->
+      fail (Pp.strbrk "its statements name a type that is neither closed nor the ResultType.")
+  in
+  let ty : Cpp.type_expr -> Mapping_term.ty = function
+    | Result_type when event_result_type g = None ->
+      fail (Pp.strbrk "its statements name the ResultType of an event whose result is not of a closed type.")
+    | Result_type -> Result
+    | t -> Plan (closed t)
+  in
+  let sigma = Evd.from_env env in
+  let result = EConstr.of_constr (snd (Term.decompose_prod_decls (fst (Typeops.type_of_global_in_context env g)))) in
+  let arg_type _ = None in
+  Mapping_term.fold_statements ~fail ~arg_type
+    (Mapping_term.resolve_statements ~fail ~headers:(Mapping_plan.headers g) ~constructs:None ~arg ~ty ~arg_type
+       ~result_type:None ~yields_unit:(yields_unit sigma result) body)
+
+let statements g =
+  if is_operation_head g then match (find g).body with Statements b -> Some b | Structured _ | Text _ -> None
+  else
+    match g with
+    | GlobRef.ConstructRef k when Mapping_plan.is_event_constructor g -> (
+      match Core.Ref.Can.Map.find_opt g !event_statements with
+      | Some b -> b
+      | None ->
+        let b =
+          match Mapping_plan.constructor_build k with
+          | Statements b -> Some (compile_event g k b)
+          | Template _ -> None
+        in
+        event_statements := Core.Ref.Can.Map.add g b !event_statements;
+        b )
+    | _ -> None
+
 (* The first of [alternatives], those with most conditions first, all of
    whose conditions hold of [tys]. *)
 let selected alternatives tys =
@@ -518,11 +614,16 @@ let stored p a =
 
 let slot_binder = function Argument a -> a.binder | Instance k -> k
 
-let text p = match p.body with Structured t -> Mapping_term.text t | Text s -> s
+let text p =
+  match p.body with
+  | Structured t -> Mapping_term.text t
+  | Statements b -> Mapping_term.text_of_statements b
+  | Text s -> s
 
 let splices p =
   match p.body with
   | Structured t -> Mapping_term.splices t
+  | Statements b -> Mapping_term.statement_splices b
   | Text s ->
     let holes = Cpp_ir.Foreign_template.term_template s in
     fun i -> List.length (List.filter (function Cpp_ir.Foreign_template.Arg j -> j = i | _ -> false) holes)

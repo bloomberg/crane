@@ -190,7 +190,7 @@ let hoist_common_suffixes (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
    of whose branches end so, or a block that does. *)
 let rec exits (ss : stmt list) =
   match List.rev ss with
-  | (Return _ | Throw _ | Continue | Break | Expression (Abort _)) :: _ -> true
+  | (Return _ | Throw _ | Throw_value _ | Continue | Break | Expression (Abort _)) :: _ -> true
   | If {then_; else_; _} :: _ -> exits then_ && exits else_
   | Block b :: _ -> exits b
   | _ -> false

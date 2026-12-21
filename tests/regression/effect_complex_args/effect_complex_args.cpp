@@ -15,10 +15,9 @@ void EffectComplexArgs::set_with_value(const std::string &key,
 std::optional<std::string>
 EffectComplexArgs::get_prefixed(const std::string &prefix,
                                 const std::string &suffix) {
-  return [&]() -> std::optional<std::string> {
-    auto *v = std::getenv((prefix + suffix).substr(0, 16777211).c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv((prefix + suffix).substr(0, 16777211).c_str());
+  return value ? std::optional<std::string>(value)
+               : std::optional<std::string>();
 }
 
 void EffectComplexArgs::print_concat(const std::string &a,
@@ -32,10 +31,9 @@ EffectComplexArgs::round_trip(const std::string &prefix,
                               const std::string &value) {
   std::string key = (prefix + suffix).substr(0, 16777211);
   setenv(key.c_str(), value.c_str(), 1);
-  return [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(key.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value0 = std::getenv(key.c_str());
+  return value0 ? std::optional<std::string>(value0)
+                : std::optional<std::string>();
 }
 
 void EffectComplexArgs::deep_concat(const std::string &a, const std::string &b,
@@ -45,10 +43,9 @@ void EffectComplexArgs::deep_concat(const std::string &a, const std::string &b,
 }
 
 void EffectComplexArgs::chain_with_concat(const std::string &name) {
-  std::optional<std::string> r = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> r =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   if (r.has_value()) {
     const std::string &v = *r;
     setenv(("COPY_" + name).substr(0, 16777211).c_str(), v.c_str(), 1);

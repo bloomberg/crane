@@ -1014,6 +1014,7 @@ and Stmt : sig
     | Expression : 'p Expr.t -> 'p t
     | Custom_match : 'p Custom_match.t -> 'p t
     | Throw : string -> 'p t  (** [throw std::logic_error(msg);] *)
+    | Throw_value : 'p Expr.t -> 'p t  (** [throw e;], a mapping's own exception *)
     | Switch : {
         scrutinee : 'p Expr.t;
         enum : GlobRef.t;

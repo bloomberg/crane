@@ -114,7 +114,7 @@ and stmt : type p. p Stmt.t -> Id.t list =
   types
   @
   match s with
-  | Return (Some e) | Expression e | Bind_variable (_, _, e) | Structured_binding (_, _, e) -> expr e
+  | Return (Some e) | Throw_value e | Expression e | Bind_variable (_, _, e) | Structured_binding (_, _, e) -> expr e
   | Return None -> []
   | Assign (l, r) -> expr l @ expr r
   | If {condition; then_; else_} -> expr condition @ body then_ @ body else_

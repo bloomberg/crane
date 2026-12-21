@@ -2,11 +2,9 @@
 
 std::string EffectGetlineStress::get_or_default(bool ask) {
   if (ask) {
-    return []() -> std::string {
-      std::string _r;
-      std::getline(std::cin, _r);
-      return _r;
-    }();
+    std::string line;
+    std::getline(std::cin, line);
+    return line;
   }
   return "default";
 }
@@ -17,19 +15,15 @@ std::string EffectGetlineStress::get_nth_line(uint64_t n) {
   }
   uint64_t n0 = n - 1;
   if (n0 == 0) {
-    return []() -> std::string {
-      std::string _r;
-      std::getline(std::cin, _r);
-      return _r;
-    }();
+    std::string line0;
+    std::getline(std::cin, line0);
+    return line0;
   }
   std::string _x0;
   std::getline(std::cin, _x0);
-  return []() -> std::string {
-    std::string _r;
-    std::getline(std::cin, _r);
-    return _r;
-  }();
+  std::string line;
+  std::getline(std::cin, line);
+  return line;
 }
 
 List<std::string>

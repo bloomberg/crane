@@ -16,13 +16,15 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
+(** [get_env]: a copy of what [std::getenv] finds, if anything. *)
+Definition get_env_body (name : Term) : list Stmt :=
+  [Bind "value" (Call "std::getenv" [] [Method name "c_str" []]);
+   Return (Cond (Var "value") (Build ResultType [Var "value"]) (Build ResultType []))].
+
 (** As in [Env.v], but [GetEnv] returns a [bsl::optional<bsl::string>]. *)
 #[export] Instance envE_mapping (T : Type) : TypeMapping (envE T) :=
   event_family ["cstdlib"; "bsl_optional.h"; "bsl_string.h"]
-    [event (Ref (@GetEnv)) "[&]() -> bsl::optional<bsl::string> {
-  auto* v = std::getenv(%a0.c_str());
-  return v ? bsl::optional<bsl::string>(v) : bsl::optional<bsl::string>();
-}()";
+    [event_statements (Ref (@GetEnv)) (get_env_body (Arg "0"));
      event (Ref (@SetEnv)) "setenv(%a0.c_str(), %a1.c_str(), 1)";
      event (Ref (@UnsetEnv)) "unsetenv(%a0.c_str())"].
 
@@ -30,7 +32,4 @@ Local Open Scope pstring_scope.
     [bsl::optional<bsl::string>]. *)
 #[export] Instance get_env_mapping : OperationMapping (Ref (@get_env)) :=
   effect_cpp ["cstdlib"; "bsl_optional.h"; "bsl_string.h"] ["name"]
-    (Expr "[&]() -> bsl::optional<bsl::string> {
-  auto* v = std::getenv(%arg(name).c_str());
-  return v ? bsl::optional<bsl::string>(v) : bsl::optional<bsl::string>();
-}()").
+    (Statements (get_env_body (Arg "name"))).

@@ -86,9 +86,7 @@ std::string BlockTemplateHygiene::bind_named_underscore_r() {
 }
 
 std::string BlockTemplateHygiene::expr_position_iife() {
-  return []() -> std::string {
-    std::string _r;
-    std::getline(std::cin, _r);
-    return _r;
-  }();
+  std::string line;
+  std::getline(std::cin, line);
+  return line;
 }

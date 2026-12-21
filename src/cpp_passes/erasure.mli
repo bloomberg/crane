@@ -161,6 +161,12 @@ val supply_template_args : settled -> settled
     its instantiated scrutinee. *)
 val instantiate_foreign : Structured_operation.preparations -> settled -> settled
 
+(** [expand_statements preparations decl] writes each use of a mapping
+    performed by statements ({!Base.Mapping_operation.statements}) as them,
+    where its value goes; {!instantiate_foreign} leaves it one operation on
+    its arguments. *)
+val expand_statements : Structured_operation.preparations -> settled -> settled
+
 (** [bind_scrutinees_in_place decl]: a value bound to a variable only to be
     taken apart by the structured binding that follows is taken apart where
     it is computed, by value. *)

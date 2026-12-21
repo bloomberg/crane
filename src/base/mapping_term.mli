@@ -70,6 +70,22 @@ type t =
           ([ConstructResult]), from every argument of the operation in
           order, spelled at a use by the most specific
           [CanonicalConstructions] instance at the type it yields *)
+  | Local of string  (** a local a statement around it declares *)
+  | Invoke of t * t list  (** the call of a value *)
+
+(** A statement of a body, as [Crane.Cpp.Stmt].  Within a body every local
+    has a name of its own, and a [Return] is the last statement of a path. *)
+type stmt =
+  | Declare of string * ty * t list
+  | Bind of string * t
+  | Init of string * ty * t
+  | Assign of t * t
+  | Do of t
+  | If of t * stmt list * stmt list
+  | While of t * stmt list
+  | Block of stmt list
+  | Throw of ty * t list
+  | Return of t
 
 (** The C++ function a saturating operator calls. *)
 val saturating_callee : saturating -> string
@@ -97,6 +113,28 @@ val resolve :
   Cpp.term ->
   t
 
+(** A statement body compiled as {!resolve} compiles a term, its locals
+    checked to be C++ identifiers declared once.  A path ends in a [Return]
+    or a [Throw], unless the operation yields [unit] ([yields_unit]) and no
+    path returns. *)
+val resolve_statements :
+  fail:(Pp.t -> unit) ->
+  headers:string list ->
+  constructs:int option ->
+  arg:(string -> int) ->
+  ty:(Cpp.type_expr -> ty) ->
+  arg_type:(int -> Cpp_ir.Integer_type.t option) ->
+  result_type:Cpp_ir.Integer_type.t option ->
+  yields_unit:bool ->
+  Cpp.stmt list ->
+  stmt list
+
+(** Whether a path of the statements ends without a [Return] or [Throw]. *)
+val falls_through : stmt list -> bool
+
+(** Whether a path of the statements ends in a [Return]. *)
+val returns : stmt list -> bool
+
 (** [e] with R1-R6 applied bottom up.  [arg_literal i] is the value of the
     argument at position [i] where a use supplies a literal. *)
 val fold :
@@ -106,15 +144,34 @@ val fold :
   t ->
   t
 
+(** Every term of the statements folded. *)
+val fold_statements :
+  fail:(Pp.t -> unit) ->
+  arg_type:(int -> Cpp_ir.Integer_type.t option) ->
+  ?arg_literal:(int -> Z.t option) ->
+  stmt list ->
+  stmt list
+
 (** The C++ names [e] writes outside its string literals, in its own text:
     callees, casts, the types it names, its [Verbatim]s.  What a header check
     reads. *)
 val written_names : t -> string list
 
+val written_names_of_statements : stmt list -> string list
+
 (** How many times [e] names the argument at position [i]. *)
 val splices : t -> int -> int
+
+(** As {!splices}, where more than one says that the argument must be
+    evaluated ahead of the statements: a mention in a branch, a loop, or
+    after a statement that does something counts twice. *)
+val statement_splices : stmt list -> int -> int
 
 (** [e] in the term-template vocabulary ([%aN], [%tN], [%ret]), an operator's
     operand parenthesised unless it binds tighter: what the readers of a
     mapping's text read. *)
 val text : t -> string
+
+(** The statements in the same vocabulary, less [%ret]: read for the type
+    arguments they name, never parsed back into statements. *)
+val text_of_statements : stmt list -> string

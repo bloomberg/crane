@@ -19,11 +19,9 @@ std::optional<std::string> EffectComplexReturn::maybe_read(bool do_read) {
 
 std::string EffectComplexReturn::print_then_read(const std::string &prompt) {
   std::cout << prompt << '\n';
-  return []() -> std::string {
-    std::string _r;
-    std::getline(std::cin, _r);
-    return _r;
-  }();
+  std::string line;
+  std::getline(std::cin, line);
+  return line;
 }
 
 std::pair<int64_t, std::string>
@@ -32,10 +30,9 @@ EffectComplexReturn::mixed_effects(const std::string &name) {
       std::chrono::duration_cast<std::chrono::milliseconds>(
           std::chrono::system_clock::now().time_since_epoch())
           .count());
-  std::optional<std::string> mv = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> mv =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   if (mv.has_value()) {
     const std::string &v = *mv;
     std::cout << v << '\n';
@@ -84,19 +81,16 @@ List<std::string> EffectComplexReturn::read_n(uint64_t n) {
 }
 
 std::string EffectComplexReturn::env_or_prompt(const std::string &name) {
-  std::optional<std::string> mv = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> mv =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   if (mv.has_value()) {
     const std::string &v = *mv;
     return v;
   }
   std::cout <<
   ("Enter " + (name + ":").substr(0, 16777211)).substr(0, 16777211) << '\n';
-  return []() -> std::string {
-    std::string _r;
-    std::getline(std::cin, _r);
-    return _r;
-  }();
+  std::string line;
+  std::getline(std::cin, line);
+  return line;
 }

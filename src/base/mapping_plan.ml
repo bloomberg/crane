@@ -18,6 +18,8 @@ type type_expr =
 
 and argument = Type of type_expr | Value of string
 
+type build = Template of string | Statements of Cpp.stmt list
+
 type view = {
   requirement : observation_requirement;
   test : string;
@@ -26,7 +28,7 @@ type view = {
   field_heads : (int * GlobRef.t) list;
 }
 
-type constructor = { source : Names.constructor; build : string; view : view option }
+type constructor = { source : Names.constructor; build : build; view : view option }
 
 type interface = Abstract | Algebraic of constructor list
 
@@ -343,8 +345,8 @@ let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping
     | Expr e -> compile_template ~renamed:[(hole, "%a0")] ~fail ~stored e
     | With_body _ ->
       fail (Pp.strbrk "materialises a view with a WithBody construction, which is not supported yet; use Expr.")
-    | Structured _ ->
-      fail (Pp.strbrk "materialises a view with a Structured construction, which only an operation's body can be; use Expr.")
+    | Structured _ | Statements _ ->
+      fail (Pp.strbrk "materialises a view with a structured construction, which only an operation's body can be; use Expr.")
   in
   (* A view conversion may read its component types back from a value
      ({!Cpp_passes.View_args}), with [obj.h]. *)
@@ -384,11 +386,12 @@ let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping
                | GlobRef.ConstructRef k -> k
                | _ -> CErrors.anomaly Pp.(str "Crane: a validated constructor mapping names no constructor.")
              in
-             let build =
+             let build : build =
                match c.ctor_build with
-               | Expr e -> build_template e
-               | With_body ("", b) -> build_template b
-               | With_body (i, b) -> "%result = " ^ build_template i ^ "; " ^ build_template b
+               | Expr e -> Template (build_template e)
+               | With_body ("", b) -> Template (build_template b)
+               | With_body (i, b) -> Template ("%result = " ^ build_template i ^ "; " ^ build_template b)
+               | Statements b -> Statements b
                | Structured _ ->
                  fail (Pp.strbrk "builds a constructor with a Structured construction, which only an operation's body can be; use Expr.")
              in
@@ -808,13 +811,16 @@ let constructor_mapping p k =
           ++ spc ()
           ++ strbrk "has no constructor mapping in its AlgebraicInterface, but source code uses it." ) )
 
-let constructor_template k =
+let constructor_build k =
   let p = find (GlobRef.ConstructRef k) in
   ( match p.interface with Abstract -> abstract_use p "construct" | Algebraic _ -> () );
   (constructor_mapping p k).build
 
-let constructor_templates ip =
-  List.init (constructor_count ip) (fun j -> constructor_template (ip, j + 1))
+let constructor_template k =
+  match constructor_build k with
+  | Template t -> t
+  | Statements _ ->
+    CErrors.anomaly Pp.(str "the statements of an event read as a template: " ++ Printer.pr_global (GlobRef.ConstructRef k))
 
 (* A structured binding of the scrutinee, when that is what the one
    constructor's view says: the canonical type is a [std::pair] (or

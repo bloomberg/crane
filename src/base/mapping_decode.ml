@@ -208,6 +208,8 @@ let unop cx c : Cpp.unop =
   | 1, [] -> Neg
   | 2, [] -> Not
   | 3, [] -> Bit_not
+  | 4, [] -> Deref
+  | 5, [] -> Address_of
   | _ -> fail cx ~what:"a UnOp" c
 
 let rec term cx c : Cpp.term =
@@ -260,7 +262,41 @@ let rec term cx c : Cpp.term =
   | 16, [x] -> Var (string cx x)
   | 17, [s] -> Verbatim (string cx s)
   | 18, [] -> Construct_result
+  | 19, [f; args] ->
+    let f = term cx f in
+    Invoke (f, list cx term args)
   | _ -> fail cx ~what:"a Term" c
+
+let rec stmt cx c : Cpp.stmt =
+  match constructor_of cx "Stmt" c with
+  | 1, [x; t; args] ->
+    let x = string cx x in
+    let t = type_expr cx t in
+    Declare (x, t, list cx term args)
+  | 2, [x; v] ->
+    let x = string cx x in
+    Bind (x, term cx v)
+  | 3, [x; t; v] ->
+    let x = string cx x in
+    let t = type_expr cx t in
+    Init (x, t, term cx v)
+  | 4, [a; v] ->
+    let a = term cx a in
+    Assign (a, term cx v)
+  | 5, [e] -> Do (term cx e)
+  | 6, [k; a; b] ->
+    let k = term cx k in
+    let a = list cx stmt a in
+    If (k, a, list cx stmt b)
+  | 7, [k; b] ->
+    let k = term cx k in
+    While (k, list cx stmt b)
+  | 8, [b] -> Block (list cx stmt b)
+  | 9, [t; args] ->
+    let t = type_expr cx t in
+    Throw (t, list cx term args)
+  | 10, [e] -> Return (term cx e)
+  | _ -> fail cx ~what:"a Stmt" c
 
 let construction cx c =
   match constructor_of cx "Construction" c with
@@ -269,6 +305,7 @@ let construction cx c =
     let i = string cx i in
     With_body (i, string cx b)
   | 3, [t] -> Structured (term cx t)
+  | 4, [b] -> Statements (list cx stmt b)
   | _ -> fail cx ~what:"a Construction" c
 
 let strings cx c = list cx string c
@@ -643,6 +680,7 @@ let pr_construction = function
   | Expr s -> str "Expr " ++ pr_string s
   | With_body (i, b) -> str "WithBody " ++ pr_string i ++ spc () ++ pr_string b
   | Structured _ -> str "Structured _"
+  | Statements _ -> str "Statements _"
 
 let pr_copy = function
   | Bit_copy -> str "BitCopy"

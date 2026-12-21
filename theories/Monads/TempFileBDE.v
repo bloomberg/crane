@@ -30,96 +30,66 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
+(** A new directory of a random name under the system's temporary one,
+    which only its owner can enter: [target] is assigned its path.  Its name
+    starts with the last component of [prefix], the local [name]. *)
+Definition make_directory (prefix : Term) (target : PrimString.string) : list Stmt :=
+  let number := Call "bsl::to_string" [] [Invoke (Var "random") []] in
+  let fresh := Binop (Add Unchecked) (Binop (Add Unchecked) (Binop (Add Unchecked) (Binop (Add Unchecked) (Var "base") (StringLit "/")) (Var "name")) number) number in
+  [Declare "name" (Name "bsl::string") [prefix];
+   Bind "slash" (Method (Var "name") "find_last_of" [Verbatim "'/'"]);
+   If (Binop NotEqual (Var "slash") (Verbatim "bsl::string::npos"))
+     [Assign (Var "name") (Method (Var "name") "substr" [Binop (Add Unchecked) (Var "slash") (lit 1)])] [];
+   If (Binop Or (Method (Var "name") "empty" [])
+         (Binop Or (Binop Equal (Var "name") (StringLit ".")) (Binop Equal (Var "name") (StringLit ".."))))
+     [Assign (Var "name") (StringLit "tmp")] [];
+   Declare "base" (Name "bsl::string") [];
+   Do (Call "bdls::FilesystemUtil::getSystemTemporaryDirectory" [] [Unop AddressOf (Var "base")]);
+   Declare "random" (Name "std::random_device") [];
+   Bind "made" (BoolLit false);
+   While (Unop Not (Var "made"))
+     [Assign (Var target) fresh;
+      Assign (Var "made") (Binop Equal (Call "::mkdir" [] [Method (Var target) "c_str" []; Verbatim "0700"]) (lit 0));
+      If (Binop And (Unop Not (Var "made")) (Binop NotEqual (Verbatim "errno") (Verbatim "EEXIST")))
+        [Throw (Name "std::runtime_error") [StringLit "crane: failed to create temporary directory"]] []]].
+
+(** [create_temp_dir]: such a directory. *)
+Definition create_temp_dir_body (prefix : Term) : list Stmt :=
+  [Declare "dir" ResultType [];
+   Block (make_directory prefix "dir");
+   Return (Var "dir")].
+
+(** [create_temp_file]: a new file in such a directory, created with
+    [O_EXCL]. *)
+Definition create_temp_file_body (prefix : Term) : list Stmt :=
+  [Declare "file" ResultType [];
+   Block
+     (Declare "dir" (Name "bsl::string") []
+      :: make_directory prefix "dir"
+      ++ [Assign (Var "file") (Binop (Add Unchecked) (Binop (Add Unchecked) (Var "dir") (StringLit "/")) (Var "name"));
+          Init "fd" (Name "int")
+            (Call "::open" [] [Method (Var "file") "c_str" []; Verbatim "O_CREAT | O_EXCL | O_RDWR"; Verbatim "0600"]);
+          If (Binop Less (Var "fd") (lit 0))
+            [Throw (Name "std::runtime_error") [StringLit "crane: failed to create temporary file"]] [];
+          Do (Call "::close" [] [Var "fd"])]);
+   Return (Var "file")].
+
 (** As in [TempFile.v], but rooted at
     [bdls::FilesystemUtil::getSystemTemporaryDirectory] with [bsl::string]
     paths. *)
 #[export] Instance tempFileE_mapping (T : Type) : TypeMapping (tempFileE T) :=
   event_family ["bdls_filesystemutil.h"; "bsl_string.h"; "random"; "fcntl.h"; "sys/stat.h"; "unistd.h"; "cerrno"; "stdexcept"]
-    [event (Ref (@CreateTempFile)) "[&]() -> bsl::string {
-  bsl::string _base;
-  bdls::FilesystemUtil::getSystemTemporaryDirectory(&_base);
-  bsl::string _n = %a0;
-  bsl::string::size_type _sl = _n.find_last_of('/');
-  if (_sl != bsl::string::npos) _n = _n.substr(_sl + 1);
-  if (_n.empty() || _n == ""."" || _n == "".."") _n = ""tmp"";
-  std::random_device _rng;
-  for (;;) {
-    bsl::string _d =
-      _base + ""/"" + _n + bsl::to_string(_rng()) + bsl::to_string(_rng());
-    if (::mkdir(_d.c_str(), 0700) != 0) {
-      if (errno == EEXIST) continue;
-      throw std::runtime_error(""crane: failed to create temporary directory"");
-    }
-    bsl::string _p = _d + ""/"" + _n;
-    int _fd = ::open(_p.c_str(), O_CREAT | O_EXCL | O_RDWR, 0600);
-    if (_fd < 0)
-      throw std::runtime_error(""crane: failed to create temporary file"");
-    ::close(_fd);
-    return _p;
-  }
-}()";
-     event (Ref (@CreateTempDir)) "[&]() -> bsl::string {
-  bsl::string _base;
-  bdls::FilesystemUtil::getSystemTemporaryDirectory(&_base);
-  bsl::string _n = %a0;
-  bsl::string::size_type _sl = _n.find_last_of('/');
-  if (_sl != bsl::string::npos) _n = _n.substr(_sl + 1);
-  if (_n.empty() || _n == ""."" || _n == "".."") _n = ""tmp"";
-  std::random_device _rng;
-  for (;;) {
-    bsl::string _p =
-      _base + ""/"" + _n + bsl::to_string(_rng()) + bsl::to_string(_rng());
-    if (::mkdir(_p.c_str(), 0700) == 0) return _p;
-    if (errno != EEXIST)
-      throw std::runtime_error(""crane: failed to create temporary directory"");
-  }
-}()"].
+    [event_statements (Ref (@CreateTempFile)) (create_temp_file_body (Arg "0"));
+     event_statements (Ref (@CreateTempDir)) (create_temp_dir_body (Arg "0"))].
 
 (** [create_temp_file]: [mkdir] a fresh 0700 directory,
     then [open] the file in it with [O_EXCL]. *)
 #[export] Instance create_temp_file_mapping : OperationMapping (Ref (@create_temp_file)) :=
   effect_cpp ["bdls_filesystemutil.h"; "bsl_string.h"; "random"; "fcntl.h"; "sys/stat.h"; "unistd.h"; "cerrno"; "stdexcept"] ["prefix"]
-    (Expr "[&]() -> bsl::string {
-  bsl::string _base;
-  bdls::FilesystemUtil::getSystemTemporaryDirectory(&_base);
-  bsl::string _n = %arg(prefix);
-  bsl::string::size_type _sl = _n.find_last_of('/');
-  if (_sl != bsl::string::npos) _n = _n.substr(_sl + 1);
-  if (_n.empty() || _n == ""."" || _n == "".."") _n = ""tmp"";
-  std::random_device _rng;
-  for (;;) {
-    bsl::string _d =
-      _base + ""/"" + _n + bsl::to_string(_rng()) + bsl::to_string(_rng());
-    if (::mkdir(_d.c_str(), 0700) != 0) {
-      if (errno == EEXIST) continue;
-      throw std::runtime_error(""crane: failed to create temporary directory"");
-    }
-    bsl::string _p = _d + ""/"" + _n;
-    int _fd = ::open(_p.c_str(), O_CREAT | O_EXCL | O_RDWR, 0600);
-    if (_fd < 0)
-      throw std::runtime_error(""crane: failed to create temporary file"");
-    ::close(_fd);
-    return _p;
-  }
-}()").
+    (Statements (create_temp_file_body (Arg "prefix"))).
 
 (** [create_temp_dir]: [mkdir] a fresh 0700
     directory, retrying on name collision. *)
 #[export] Instance create_temp_dir_mapping : OperationMapping (Ref (@create_temp_dir)) :=
   effect_cpp ["bdls_filesystemutil.h"; "bsl_string.h"; "random"; "sys/stat.h"; "cerrno"; "stdexcept"] ["prefix"]
-    (Expr "[&]() -> bsl::string {
-  bsl::string _base;
-  bdls::FilesystemUtil::getSystemTemporaryDirectory(&_base);
-  bsl::string _n = %arg(prefix);
-  bsl::string::size_type _sl = _n.find_last_of('/');
-  if (_sl != bsl::string::npos) _n = _n.substr(_sl + 1);
-  if (_n.empty() || _n == ""."" || _n == "".."") _n = ""tmp"";
-  std::random_device _rng;
-  for (;;) {
-    bsl::string _p =
-      _base + ""/"" + _n + bsl::to_string(_rng()) + bsl::to_string(_rng());
-    if (::mkdir(_p.c_str(), 0700) == 0) return _p;
-    if (errno != EEXIST)
-      throw std::runtime_error(""crane: failed to create temporary directory"");
-  }
-}()").
+    (Statements (create_temp_dir_body (Arg "prefix"))).

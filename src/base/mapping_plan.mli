@@ -55,9 +55,13 @@ type view = {
           spelled as that type's typed mapping writes it, where it has one *)
 }
 
+(** How a constructor is built: a term or block template, or an event's
+    statements ({!Mapping_operation.statements} compiles them). *)
+type build = Template of string | Statements of Mapping_descriptor.Cpp.stmt list
+
 type constructor = {
   source : Names.constructor;
-  build : string;  (** a term or block template *)
+  build : build;
   view : view option;
 }
 
@@ -244,12 +248,16 @@ val type_text : t -> string
 (** A type in the legacy type-template vocabulary: [Parameter i] is [%ti]. *)
 val text_of_type_expr : type_expr -> string
 
-(** The build template of a mapped constructor; a user error for a
-    constructor of an abstract type or one the interface does not map. *)
+(** How a mapped constructor is built; a user error for a constructor of an
+    abstract type or one the interface does not map. *)
+val constructor_build : Names.constructor -> build
+
+(** The template of {!constructor_build}, which is not an event's
+    statements. *)
 val constructor_template : Names.constructor -> string
 
-(** The constructor templates of a mapped inductive, in constructor order. *)
-val constructor_templates : Names.inductive -> string list
+(** The number of constructors of an inductive. *)
+val constructor_count : Names.inductive -> int
 
 (** The match template of a mapped inductive, from its constructor views; a
     user error for an abstract type, a constructor without a view, or a

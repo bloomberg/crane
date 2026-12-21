@@ -6,11 +6,9 @@ void EffectCrossModule::Inner::greet(const std::string &name) {
 
 std::string EffectCrossModule::Inner::ask_name() {
   std::cout << "What is your name?" << '\n';
-  return []() -> std::string {
-    std::string _r;
-    std::getline(std::cin, _r);
-    return _r;
-  }();
+  std::string line;
+  std::getline(std::cin, line);
+  return line;
 }
 
 void EffectCrossModule::test_greet() { Inner::greet("world"); }
@@ -34,9 +32,9 @@ void EffectCrossModule::greet_all(const List<std::string> &names) {
 
 std::string EffectCrossModule::combined_io_op() {
   std::string name = Inner::ask_name();
-  [&]() {
+  {
     std::ofstream file(std::string("last_name.txt"));
     file << name;
-  }();
+  }
   return name;
 }

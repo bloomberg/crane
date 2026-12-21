@@ -1,10 +1,9 @@
 #include "effect_option_string.h"
 
 std::string EffectOptionString::let_option_match(const std::string &name) {
-  std::optional<std::string> r = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> r =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   std::string s;
   if (r.has_value()) {
     const std::string &v = *r;
@@ -16,10 +15,9 @@ std::string EffectOptionString::let_option_match(const std::string &name) {
 }
 
 std::string EffectOptionString::bind_option_match(const std::string &name) {
-  std::optional<std::string> r = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> r =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   return [&]() -> std::string {
     if (r.has_value()) {
       const std::string &v = *r;
@@ -31,32 +29,27 @@ std::string EffectOptionString::bind_option_match(const std::string &name) {
 
 std::string
 EffectOptionString::option_effect_or_literal(const std::string &name) {
-  std::optional<std::string> r = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> r =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   if (r.has_value()) {
-    return []() -> std::string {
-      std::string _r;
-      std::getline(std::cin, _r);
-      return _r;
-    }();
+    std::string line;
+    std::getline(std::cin, line);
+    return line;
   }
   return "no_input";
 }
 
 std::string EffectOptionString::nested_option(const std::string &n1,
                                               const std::string &n2) {
-  std::optional<std::string> r1 = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(n1.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(n1.c_str());
+  std::optional<std::string> r1 =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   if (r1.has_value()) {
     const std::string &v1 = *r1;
-    std::optional<std::string> r2 = [&]() -> std::optional<std::string> {
-      auto *v = std::getenv(n2.c_str());
-      return v ? std::optional<std::string>(v) : std::optional<std::string>();
-    }();
+    auto value0 = std::getenv(n2.c_str());
+    std::optional<std::string> r2 = value0 ? std::optional<std::string>(value0)
+                                           : std::optional<std::string>();
     if (r2.has_value()) {
       const std::string &v2 = *r2;
       return (v1 + ("/" + v2).substr(0, 16777211)).substr(0, 16777211);
@@ -67,10 +60,9 @@ std::string EffectOptionString::nested_option(const std::string &n1,
 }
 
 void EffectOptionString::option_then_effect(const std::string &name) {
-  std::optional<std::string> r = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> r =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   std::string msg;
   if (r.has_value()) {
     const std::string &v = *r;
@@ -82,10 +74,9 @@ void EffectOptionString::option_then_effect(const std::string &name) {
 }
 
 int64_t EffectOptionString::option_int(const std::string &name) {
-  std::optional<std::string> r = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> r =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   int64_t len;
   if (r.has_value()) {
     const std::string &v = *r;

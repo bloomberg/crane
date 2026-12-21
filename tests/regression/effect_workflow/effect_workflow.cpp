@@ -5,33 +5,37 @@ std::string EffectWorkflow::full_workflow(const std::string &prefix) {
       std::chrono::duration_cast<std::chrono::milliseconds>(
           std::chrono::steady_clock::now().time_since_epoch())
           .count());
-  std::string tmp = [&]() -> std::string {
-    std::string _n = std::filesystem::path(prefix).filename().string();
-    if (_n.empty() || _n == "." || _n == "..") _n = "tmp";
-    std::filesystem::path _base = std::filesystem::temp_directory_path();
-    std::random_device _rng;
-    for (;;) {
-      std::string _d =
-          (_base /
-           (_n + std::to_string(_rng()) + std::to_string(_rng())))
+  std::string tmp;
+  {
+    std::string dir;
+    std::string name = std::filesystem::path(prefix).filename().string();
+    if (name.empty() || name == "." || name == "..") {
+      name = "tmp";
+    }
+    auto base = std::filesystem::temp_directory_path();
+    std::random_device random;
+    auto made = false;
+    while (!made) {
+      dir =
+          (base /
+           (name + std::to_string(random()) +
+            std::to_string(random())))
               .string();
-      if (::mkdir(_d.c_str(), 0700) != 0) {
-        if (errno == EEXIST) continue;
+      made = ::mkdir(dir.c_str(), 0700) == 0;
+      if (!made && errno != EEXIST) {
         throw std::runtime_error("crane: failed to create temporary directory");
       }
-      std::string _p = _d + "/" + _n;
-      int _fd = ::open(_p.c_str(), O_CREAT | O_EXCL | O_RDWR, 0600);
-      if (_fd < 0) throw std::runtime_error("crane: failed to create temporary "
-                                            "file");
-      ::close(_fd);
-      return _p;
     }
-  }();
-  bool _x0 = [&]() -> bool {
-    std::error_code _ec;
-    std::filesystem::create_directories(std::filesystem::path(tmp), _ec);
-    return !_ec;
-  }();
+    tmp = dir + "/" + name;
+    int fd = ::open(tmp.c_str(), O_CREAT | O_EXCL | O_RDWR, 0600);
+    if (fd < 0) {
+      throw std::runtime_error("crane: failed to create temporary file");
+    }
+    ::close(fd);
+  }
+  std::error_code ec;
+  std::filesystem::create_directories(tmp, ec);
+  bool _x0 = !ec;
   setenv(std::string("LAST_TEMP").c_str(), tmp.c_str(), 1);
   std::cout << tmp << '\n';
   int64_t _x3 = static_cast<int64_t>(
@@ -42,11 +46,9 @@ std::string EffectWorkflow::full_workflow(const std::string &prefix) {
 }
 
 std::string EffectWorkflow::conditional_create(const std::string &path) {
-  bool ok = [&]() -> bool {
-    std::error_code _ec;
-    std::filesystem::create_directories(std::filesystem::path(path), _ec);
-    return !_ec;
-  }();
+  std::error_code ec;
+  std::filesystem::create_directories(path, ec);
+  bool ok = !ec;
   if (ok) {
     std::cout << "created" << '\n';
     return path;
@@ -76,19 +78,16 @@ uint64_t EffectWorkflow::repeat_log(uint64_t n, const std::string &msg) {
 
 std::string EffectWorkflow::env_or_create(const std::string &name,
                                           const std::string &path) {
-  std::optional<std::string> r = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> r =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   if (r.has_value()) {
     const std::string &v = *r;
     return v;
   }
-  bool _x = [&]() -> bool {
-    std::error_code _ec;
-    std::filesystem::create_directories(std::filesystem::path(path), _ec);
-    return !_ec;
-  }();
+  std::error_code ec;
+  std::filesystem::create_directories(path, ec);
+  bool _x = !ec;
   setenv(name.c_str(), path.c_str(), 1);
   return path;
 }

@@ -17,14 +17,15 @@ std::string iotest::test4() {
 }
 
 void iotest::test5() {
-  std::string s = [&]() -> std::string {
+  std::string s;
+  {
     std::ifstream file(std::string("file.txt"));
-    if (!file) {
-      std::cerr << "Failed to open file " << std::string("file.txt") << '\n';
-      return std::string{};
+    if (file) {
+      s.assign(std::istreambuf_iterator<char>(file),
+               std::istreambuf_iterator<char>());
+    } else {
+      std::cerr << "Failed to open file " << "file.txt" << '\n';
     }
-    return std::string(std::istreambuf_iterator<char>(file),
-                       std::istreambuf_iterator<char>());
-  }();
+  }
   std::cout << s << '\n';
 }

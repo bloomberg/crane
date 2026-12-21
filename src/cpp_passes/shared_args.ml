@@ -52,18 +52,22 @@ let rec names_storage (e : expr) =
    [PureOperation]. *)
 type operation = {splices : int -> int; in_place : int list; pure : bool}
 
-let operation : expr -> operation option = function
-  | Entity (r, _, Some {inline = Some _; _}) when Base.Table.is_mapped_operation r ->
+let operation_of r =
+  if not (Base.Table.is_mapped_operation r) then None
+  else
     let op = Base.Mapping_operation.find r in
     Some
       { splices = Base.Mapping_operation.splices op;
         in_place = Base.Mapping_operation.in_place_positions op;
         pure = op.Base.Mapping_operation.purity = Base.Mapping_operation.Pure }
+
+let operation : expr -> operation option = function
+  | Entity (r, _, Some {inline = Some _; _}) -> operation_of r
   | _ -> None
 
 type storage = By_value | By_reference
 
-type preparation = {before : stmt list; expression : expr}
+type 'a preparation = {before : stmt list; prepared : 'a}
 
 (* A moved operand needs a value of its own. Otherwise an operand naming
    storage can be held by reference. *)
@@ -150,9 +154,10 @@ let scrutinee_first template =
   | i -> not (Base.Common.contains_substring (String.sub template 0 i) "%br")
   | exception Not_found -> false
 
-(* Prepare the expression at its current evaluation site. The caller
-   places the statements and the expression together, in order. *)
-let prepare_expr preparations fx fresh e =
+(* What [prepare bind discard] makes of the expressions at their current
+   evaluation site, and the statements it bound ahead of them.  The caller
+   places the statements and the expressions together, in order. *)
+let preparing prepare =
   let before = ref [] in
   let bind storage x a =
     let ty : Cpp_ir.Lowered.Type.t =
@@ -161,20 +166,34 @@ let prepare_expr preparations fx fresh e =
     before := (Cpp_ir.Typed.bind x ty a : stmt) :: !before
   in
   let discard a = before := Expression a :: !before in
-  let expression = name_args preparations fx fresh bind discard e in
-  {before = List.rev !before; expression}
+  let prepared = prepare bind discard in
+  {before = List.rev !before; prepared}
+
+let prepare_expr preparations fx fresh e = preparing (fun bind discard -> name_args preparations fx fresh bind discard e)
+
+(* The arguments of an operation bound to a variable, as {!name_args}
+   prepares those of one called in an expression. *)
+let prepare_block preparations fx fresh (b : Cpp_ir.Lowered.phase Cpp_ir.Grammar.Foreign_block.t) =
+  preparing (fun bind discard ->
+      let values = List.map (name_args preparations fx fresh bind discard) b.values in
+      match operation_of b.custom with
+      | Some op -> prepare_operation_args fx fresh bind discard op values
+      | None -> values )
 
 (* Only the expression this statement evaluates once, as its first act,
    can place prepared bindings directly in front of the statement. *)
 let in_stmt preparations fx fresh (s : stmt) : stmt list =
   let place make e =
-    let {before; expression} = prepare_expr preparations fx fresh e in
-    before @ [make expression]
+    let {before; prepared} = prepare_expr preparations fx fresh e in
+    before @ [make prepared]
   in
   match s with
   | Return (Some e) -> place (fun e -> Return (Some e)) e
   | Expression e -> place (fun e -> Expression e) e
   | Bind_variable (y, t, e) -> place (fun e -> Bind_variable (y, t, e)) e
+  | Foreign_block b ->
+    let {before; prepared} = prepare_block preparations fx fresh b in
+    before @ [Foreign_block {b with values = prepared}]
   | If i -> place (fun condition -> If {i with condition}) i.condition
   (* A mapped match whose template reads its scrutinee before any branch,
      as [bool]'s [if (%scrut) ...]. *)
@@ -193,9 +212,9 @@ let in_stmt preparations fx fresh (s : stmt) : stmt list =
    lambda. *)
 let in_init preparations fx fresh (v : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t) : Cpp_ir.Lowered.phase Cpp_ir.Decl.Variable.t =
   match prepare_expr preparations fx fresh v.init with
-  | {before = []; expression} -> {v with init = expression}
-  | {before; expression} ->
-    {v with init = Cpp_ir.Build.iife (Some v.type_) (before @ [Return (Some expression)])}
+  | {before = []; prepared} -> {v with init = prepared}
+  | {before; prepared} ->
+    {v with init = Cpp_ir.Build.iife (Some v.type_) (before @ [Return (Some prepared)])}
 
 (* What a local holding the value of [e] is called: after the function or
    field [e] reads, [f] for a function, or [value]. *)

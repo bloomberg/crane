@@ -202,6 +202,7 @@ let stmt : type p. p visitor -> p Stmt.t -> unit =
         v.type_ b.type_;
         body b.body )
       m.branches
+  | Throw_value e -> v.expr e
   | Throw _ | Assert _ | Foreign_text _ | Comment _ | Continue | Break -> ()
   | Switch {scrutinee; branches; default; _} ->
     v.expr scrutinee;

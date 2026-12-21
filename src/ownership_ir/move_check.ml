@@ -225,7 +225,7 @@ and stmt report jumps aliases live (s : stmt) =
   match s with
   | Foreign_text _ -> raise Opaque
   | Return None | Throw _ -> []
-  | Return (Some e) -> at' [] e
+  | Return (Some e) | Throw_value e -> at' [] e
   | Continue -> jumps.continue_
   | Break -> jumps.break_
   | Bind_variable (x, Existing, e) ->

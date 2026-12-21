@@ -1,27 +1,26 @@
 #include "effect_list_return.h"
 
 List<std::string> EffectListReturn::list_files(const std::string &path) {
-  return [&]() -> List<std::string> {
-    auto result = List<std::string>::nil();
-    std::error_code _ec;
-    std::size_t _count = 0;
-    std::filesystem::directory_iterator _it(std::filesystem::path(path), _ec),
-    _end;
-    for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec),
-         ++_count) {
-      result = List<std::string>::cons(_it->path().filename().string(),
-                                       std::move(result));
+  List<std::string> entries = List<std::string>::nil();
+  {
+    std::error_code ec;
+    std::size_t count = 0;
+    std::filesystem::directory_iterator entry(path, ec);
+    while (!ec && entry != std::filesystem::directory_iterator() &&
+           count < 65536) {
+      entries = List<std::string>::cons(entry->path().filename().string(),
+                                        std::move(entries));
+      entry.increment(ec);
+      ++count;
     }
-    return result;
-  }();
+  }
+  return entries;
 }
 
 bool EffectListReturn::make_and_check(const std::string &path) {
-  return [&]() -> bool {
-    std::error_code _ec;
-    std::filesystem::create_directories(std::filesystem::path(path), _ec);
-    return !_ec;
-  }();
+  std::error_code ec;
+  std::filesystem::create_directories(path, ec);
+  return !ec;
 }
 
 std::pair<int64_t, std::string> EffectListReturn::timestamped_line() {
@@ -35,31 +34,31 @@ std::pair<int64_t, std::string> EffectListReturn::timestamped_line() {
 }
 
 std::string EffectListReturn::get_cwd() {
-  return [&]() -> std::string {
-    std::error_code _ec;
-    auto _p = std::filesystem::current_path(_ec);
-    return _ec ? std::string{} : _p.string();
-  }();
+  std::error_code ec;
+  auto dir = std::filesystem::current_path(ec);
+  return ec ? std::string() : dir.string();
 }
 
 std::pair<bool, List<std::string>>
 EffectListReturn::create_and_list(const std::string &dir) {
-  bool ok = [&]() -> bool {
-    std::error_code _ec;
-    std::filesystem::create_directories(std::filesystem::path(dir), _ec);
-    return !_ec;
-  }();
-  return ok ? std::make_pair(true, [&]() -> List<std::string> {
-    auto result = List<std::string>::nil();
-    std::error_code _ec;
-    std::size_t _count = 0;
-    std::filesystem::directory_iterator _it(std::filesystem::path(dir), _ec),
-    _end;
-    for (; !_ec && _it != _end && _count < 65536; _it.increment(_ec),
-         ++_count) {
-      result = List<std::string>::cons(_it->path().filename().string(),
-                                       std::move(result));
+  std::error_code ec;
+  std::filesystem::create_directories(dir, ec);
+  bool ok = !ec;
+  if (ok) {
+    List<std::string> files = List<std::string>::nil();
+    {
+      std::error_code ec0;
+      std::size_t count = 0;
+      std::filesystem::directory_iterator entry(dir, ec0);
+      while (!ec0 && entry != std::filesystem::directory_iterator() &&
+             count < 65536) {
+        files = List<std::string>::cons(entry->path().filename().string(),
+                                        std::move(files));
+        entry.increment(ec0);
+        ++count;
+      }
     }
-    return result;
-  }()) : std::make_pair(false, List<std::string>::nil());
+    return std::make_pair(true, std::move(files));
+  }
+  return std::make_pair(false, List<std::string>::nil());
 }

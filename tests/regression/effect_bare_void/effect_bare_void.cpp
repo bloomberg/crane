@@ -25,17 +25,14 @@ void EffectBareVoid::set_then_print(const std::string &k,
 }
 
 std::string EffectBareVoid::just_read() {
-  return []() -> std::string {
-    std::string _r;
-    std::getline(std::cin, _r);
-    return _r;
-  }();
+  std::string line;
+  std::getline(std::cin, line);
+  return line;
 }
 
 std::optional<std::string>
 EffectBareVoid::just_get_env(const std::string &name) {
-  return [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  return value ? std::optional<std::string>(value)
+               : std::optional<std::string>();
 }

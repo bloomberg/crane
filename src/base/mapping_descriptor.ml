@@ -77,7 +77,7 @@ module Cpp = struct
     | Shl
     | Shr
 
-  type unop = Neg | Not | Bit_not
+  type unop = Neg | Not | Bit_not | Deref | Address_of
 
   (** [Term]: an operation's C++ body as a tree. *)
   type term =
@@ -101,9 +101,23 @@ module Cpp = struct
     | Construct_result
         (** the result type's [CanonicalConstructions] entry for the
             operation, at the type a use yields *)
+    | Invoke of term * term list
+
+  (** [Stmt]: a statement of an operation's C++ body. *)
+  type stmt =
+    | Declare of string * type_expr * term list
+    | Bind of string * term
+    | Init of string * type_expr * term
+    | Assign of term * term
+    | Do of term
+    | If of term * stmt list * stmt list
+    | While of term * stmt list
+    | Block of stmt list
+    | Throw of type_expr * term list
+    | Return of term
 end
 
-type construction = Expr of string | With_body of string * string | Structured of Cpp.term
+type construction = Expr of string | With_body of string * string | Structured of Cpp.term | Statements of Cpp.stmt list
 
 type copy_model =
   | Bit_copy

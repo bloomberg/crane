@@ -97,6 +97,12 @@ let scrutinee_bindings = Base.Pipeline_trace.pass "scrutinee_bindings" Erasure.b
 let foreign_name = "foreign"
 let foreign preparations = Base.Pipeline_trace.pass foreign_name (Erasure.instantiate_foreign preparations)
 
+(** The mappings performed by statements written where their value goes
+    ({!Erasure.expand_statements}): after the passes that move values and
+    bindings about, which read a use as the one operation it is, and before
+    {!flat_exits}, which writes a branch after an exit after the [if]. *)
+let mapping_statements preparations = Base.Pipeline_trace.pass "mapping_statements" (Erasure.expand_statements preparations)
+
 (** A local's address dereferenced, written once the mappings' texts are,
     is the local itself ({!Erasure.drop_local_derefs}). *)
 let local_derefs = Base.Pipeline_trace.pass "local_derefs" Erasure.drop_local_derefs
@@ -308,7 +314,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     struct bare.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes preparations u =
-  [scrutinee_bindings; foreign preparations; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; list_literals; depth; loop_shape; trailing_returns; common_suffixes; branch_order; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
+  [scrutinee_bindings; foreign preparations; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; list_literals; depth; loop_shape; trailing_returns; common_suffixes; branch_order; mapping_statements preparations; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
 
 let pass_names =
   let preparations = Structured_operation.create_preparations () in

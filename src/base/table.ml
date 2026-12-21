@@ -2979,7 +2979,11 @@ let typed_custom_text r =
   else if not (Mapping_plan.is_mapped r) then None
   else
     match r with
-    | GlobRef.ConstructRef k -> Some (Mapping_plan.constructor_template k)
+    | GlobRef.ConstructRef k ->
+      Some
+        ( match Mapping_operation.statements r with
+        | Some body -> Mapping_term.text_of_statements body
+        | None -> Mapping_plan.constructor_template k )
     | _ -> Some (Mapping_plan.type_text (Mapping_plan.find r))
 
 (** Whether an inductive packet is generated as a flat struct -- its one
@@ -3081,6 +3085,16 @@ let structured_template p t =
     passes_through;
     splices = List.init (Mapping_operation.arity p) (Mapping_term.splices t) }
 
+(* The template of [r], performed by the statements [body] on [arity]
+   arguments: a [Block], whose value is a variable they declare or assign,
+   where they return one. *)
+let statements_template body arity : Cpp_ir.Foreign.template =
+  { text = Mapping_term.text_of_statements body;
+    form = (if Mapping_term.returns body then Block else Templated);
+    shape = Other;
+    passes_through = None;
+    splices = List.init arity (Mapping_term.statement_splices body) }
+
 let inline_templates : Cpp_ir.Foreign.template option Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
 
 let inline_template r =
@@ -3092,8 +3106,13 @@ let inline_template r =
         let p = Mapping_operation.find r in
         match p.body with
         | Structured term -> Some (structured_template p term)
+        | Statements body -> Some (statements_template body (Mapping_operation.arity p))
         | Text s -> Some (Cpp_ir.Foreign.template_of_text s)
-      else Option.map Cpp_ir.Foreign.template_of_text (inline_custom_text r)
+      else
+        match (r, Mapping_operation.statements r) with
+        | GlobRef.ConstructRef k, Some body ->
+          Some (statements_template body (Inductiveops.constructor_nrealargs (Global.env ()) k))
+        | _ -> Option.map Cpp_ir.Foreign.template_of_text (inline_custom_text r)
     in
     inline_templates := Core.Ref.Can.Map.add r t !inline_templates;
     t
@@ -3282,7 +3301,8 @@ let find_custom_match pv =
   | GlobRef.IndRef ip as r when Mapping_plan.is_type_head r -> Mapping_plan.match_template ip
   | _ -> raise Not_found
 
-let find_custom_ctor_templates (ip : Names.inductive) = Mapping_plan.constructor_templates ip
+let find_custom_ctor_templates (ip : Names.inductive) =
+  List.init (Mapping_plan.constructor_count ip) (fun j -> Option.get (typed_custom_text (GlobRef.ConstructRef (ip, j + 1))))
 
 (* Printing entries *)
 
@@ -3605,10 +3625,14 @@ let check_written_mapping_headers () =
      its term; a text's, off its literal text. *)
   let written r s =
     let of_text s = Cpp_ir.Foreign_template.standard_names_written (Cpp_ir.Foreign_template.term_template s) in
-    if not (Mapping_operation.is_operation_head r) then of_text s
+    if not (Mapping_operation.is_operation_head r) then
+      match Mapping_operation.statements r with
+      | Some b -> Cpp_ir.Foreign_template.standard_names_in (Mapping_term.written_names_of_statements b)
+      | None -> of_text s
     else
       match (Mapping_operation.find r).body with
       | Structured t -> Cpp_ir.Foreign_template.standard_names_in (Mapping_term.written_names t)
+      | Statements b -> Cpp_ir.Foreign_template.standard_names_in (Mapping_term.written_names_of_statements b)
       | Text s -> of_text s
   in
   let check r =

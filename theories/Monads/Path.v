@@ -16,6 +16,17 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
+(** The path [f] makes of [path], or the empty string on error. *)
+Definition resolved_path (f : PrimString.string) (path : Term) : list Stmt :=
+  [Declare "ec" (Name "std::error_code") [];
+   Bind "resolved" (Call f [] [path; Var "ec"]);
+   Return (Cond (Var "ec") (Build ResultType []) (Method (Var "resolved") "string" []))].
+
+(** Whether [f] holds of [path], [false] on error. *)
+Definition path_test (f : PrimString.string) (path : Term) : list Stmt :=
+  [Declare "ec" (Name "std::error_code") [];
+   Return (Call f [] [path; Var "ec"])].
+
 (**
    Safety: every mapping uses the non-throwing [std::error_code] overload so
    that an ordinary invalid, inaccessible, or raced path cannot raise a
@@ -26,29 +37,29 @@ Local Open Scope pstring_scope.
 *)
 #[export] Instance pathE_mapping (T : Type) : TypeMapping (pathE T) :=
   event_family ["filesystem"; "system_error"]
-    [event (Ref (@Canonical)) "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::canonical(std::filesystem::path(%a0), _ec); return _ec ? std::string{} : _r.string(); }()";
-     event (Ref (@Relative)) "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::relative(std::filesystem::path(%a0), _ec); return _ec ? std::string{} : _r.string(); }()";
-     event (Ref (@Absolute)) "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::absolute(std::filesystem::path(%a0), _ec); return _ec ? std::string{} : _r.string(); }()";
-     event (Ref (@IsDirectory)) "[&]() -> bool { std::error_code _ec; return std::filesystem::is_directory(std::filesystem::path(%a0), _ec); }()";
-     event (Ref (@IsRegularFile)) "[&]() -> bool { std::error_code _ec; return std::filesystem::is_regular_file(std::filesystem::path(%a0), _ec); }()"].
+    [event_statements (Ref (@Canonical)) (resolved_path "std::filesystem::canonical" (Arg "0"));
+     event_statements (Ref (@Relative)) (resolved_path "std::filesystem::relative" (Arg "0"));
+     event_statements (Ref (@Absolute)) (resolved_path "std::filesystem::absolute" (Arg "0"));
+     event_statements (Ref (@IsDirectory)) (path_test "std::filesystem::is_directory" (Arg "0"));
+     event_statements (Ref (@IsRegularFile)) (path_test "std::filesystem::is_regular_file" (Arg "0"))].
 
 (** [canonical] is [std::filesystem::canonical], empty on error. *)
 #[export] Instance canonical_mapping : OperationMapping (Ref (@canonical)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::canonical(std::filesystem::path(%arg(path)), _ec); return _ec ? std::string{} : _r.string(); }()").
+    (Statements (resolved_path "std::filesystem::canonical" (Arg "path"))).
 (** [relative] is [std::filesystem::relative], empty on error. *)
 #[export] Instance relative_mapping : OperationMapping (Ref (@relative)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::relative(std::filesystem::path(%arg(path)), _ec); return _ec ? std::string{} : _r.string(); }()").
+    (Statements (resolved_path "std::filesystem::relative" (Arg "path"))).
 (** [absolute] is [std::filesystem::absolute], empty on error. *)
 #[export] Instance absolute_mapping : OperationMapping (Ref (@absolute)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> std::string { std::error_code _ec; auto _r = std::filesystem::absolute(std::filesystem::path(%arg(path)), _ec); return _ec ? std::string{} : _r.string(); }()").
+    (Statements (resolved_path "std::filesystem::absolute" (Arg "path"))).
 (** [is_directory] is [std::filesystem::is_directory], [false] on error. *)
 #[export] Instance is_directory_mapping : OperationMapping (Ref (@is_directory)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> bool { std::error_code _ec; return std::filesystem::is_directory(std::filesystem::path(%arg(path)), _ec); }()").
+    (Statements (path_test "std::filesystem::is_directory" (Arg "path"))).
 (** [is_regular_file] is [std::filesystem::is_regular_file], [false] on error. *)
 #[export] Instance is_regular_file_mapping : OperationMapping (Ref (@is_regular_file)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Expr "[&]() -> bool { std::error_code _ec; return std::filesystem::is_regular_file(std::filesystem::path(%arg(path)), _ec); }()").
+    (Statements (path_test "std::filesystem::is_regular_file" (Arg "path"))).

@@ -20,11 +20,8 @@ struct BindEtaReduced {
   /// then @p f is applied to the result. Coq reduces `fun line => f line` to
   /// @p f, breaking the bind.
   template <typename F> static std::string with_line(F &&f) {
-    std::string _bind_result = []() -> std::string {
-      std::string _r;
-      std::getline(std::cin, _r);
-      return _r;
-    }();
+    std::string _bind_result;
+    std::getline(std::cin, _bind_result);
     return f(std::move(_bind_result));
   }
 
@@ -39,11 +36,8 @@ struct BindEtaReduced {
 
   /// Control case: explicit lambda prevents eta-reduction.
   template <typename F> static std::string with_line_explicit(F &&f) {
-    std::string _bind_result = []() -> std::string {
-      std::string _r;
-      std::getline(std::cin, _r);
-      return _r;
-    }();
+    std::string _bind_result;
+    std::getline(std::cin, _bind_result);
     return f(std::move(_bind_result));
   }
 };

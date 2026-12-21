@@ -10,10 +10,9 @@ void EffectHigherOrder::greet_all(const List<std::string> &names) {
 }
 
 std::string EffectHigherOrder::lookup_or_ask(const std::string &name) {
-  std::optional<std::string> mv = [&]() -> std::optional<std::string> {
-    auto *v = std::getenv(name.c_str());
-    return v ? std::optional<std::string>(v) : std::optional<std::string>();
-  }();
+  auto value = std::getenv(name.c_str());
+  std::optional<std::string> mv =
+      value ? std::optional<std::string>(value) : std::optional<std::string>();
   if (mv.has_value()) {
     const std::string &v = *mv;
     return v;

@@ -29,7 +29,7 @@ let leaves = jumps (function Break | Continue -> true | _ -> false)
    a [throw]. *)
 let rec ends (ss : stmt list) =
   match List.rev ss with
-  | (Return _ | Throw _) :: _ -> true
+  | (Return _ | Throw _ | Throw_value _) :: _ -> true
   | If {then_; else_; _} :: _ -> ends then_ && ends else_
   | Block ss :: _ -> ends ss
   | Match (_, branches, default) :: _ ->
@@ -147,7 +147,7 @@ let may_leave (ss : stmt list) =
   let exception Found in
   let rec visitor : Cpp_ir.Lowered.phase Cpp_ir.Children.visitor = {expr = ignore; stmt; type_ = ignore}
   and stmt (s : stmt) =
-    match s with Return _ | Throw _ | Break | Continue -> raise_notrace Found | s -> Cpp_ir.Children.stmt visitor s
+    match s with Return _ | Throw _ | Throw_value _ | Break | Continue -> raise_notrace Found | s -> Cpp_ir.Children.stmt visitor s
   in
   match List.iter stmt ss with () -> false | exception Found -> true
 
