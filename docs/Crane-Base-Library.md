@@ -606,7 +606,7 @@ events.
 
 ## Utilities
 
-### `Utils/Strings.v` / `Utils/StringsBDE.v`
+### `Mapping/Std/Strings.v` / `Mapping/BDE/Strings.v`
 
 Working with `PrimString.string`s. All are in the module `Str`, and are
 written with its name.
@@ -623,7 +623,7 @@ written with its name.
 
 ```coq
 From Corelib Require Import PrimInt63 PrimString.
-From Crane Require Import Mapping.Std Utils.Strings.
+From Crane Require Import Mapping.Std Mapping.Std.Strings.
 
 (* "width = 80" *)
 Definition setting (line : string) : option (string * int) :=
@@ -655,13 +655,13 @@ s`, that no part has a separator in it, what `trim`, `words`, `find` and
 
 ## External types
 
-### `External/Vector.v` / `External/VectorBDE.v`
+### `Mapping/Std/Vector.v` / `Mapping/BDE/Vector.v`
 
 `vector A` as `std::vector<A>` (or `bsl::vector`): `empty_vector`, `get`,
 `push`, `pop`, `size`, `is_empty`, `assign`. Shared definitions in
 `VectorDefs.v`.
 
-### `External/StringView.v` / `External/StringViewBDE.v`
+### `Mapping/Std/StringView.v` / `Mapping/BDE/StringView.v`
 
 An axiomatized `string_view` type (`std::basic_string_view<char>`) with
 `empty`, `empty_sv`, `sv_eq`, `length`, `substr`, `sv_get` (bounds-checked,

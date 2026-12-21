@@ -1,12 +1,12 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
-(** The operations on strings ([Utils.Strings]): what Rocq computes of each on
+(** The operations on strings ([Mapping.Std.Strings]): what Rocq computes of each on
     pseudo-random strings of a few bytes, so that they often have one another
     in them, is compared with what the extracted C++ answers; and programs with
     them are run and proved correct. *)
 From Corelib Require Import PrimInt63 PrimString.
 From Stdlib Require Import List ZArith Uint63 PString Lia.
-From Crane Require Import Mapping.Std Mapping.NatInt Utils.Strings.
+From Crane Require Import Mapping.Std Mapping.NatInt Mapping.Std.Strings.
 From Crane Require Utils.Bytes Utils.StringsFacts.
 Import ListNotations.
 Local Open Scope pstring_scope.

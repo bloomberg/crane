@@ -1,9 +1,9 @@
 #pragma once
 /// @file
-/// The operations on strings (`Utils.Strings`): what Rocq computes of each on
-/// pseudo-random strings of a few bytes, so that they often have one another in
-/// them, is compared with what the extracted C++ answers; and programs with
-/// them are run and proved correct.
+/// The operations on strings (`Mapping.Std.Strings`): what Rocq computes of
+/// each on pseudo-random strings of a few bytes, so that they often have one
+/// another in them, is compared with what the extracted C++ answers; and
+/// programs with them are run and proved correct.
 
 #include "crane_fn.h"
 #include "small_vector.h"

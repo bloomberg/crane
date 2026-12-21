@@ -6,9 +6,9 @@ From Stdlib Require Import Lists.List.
 From Stdlib Require Import Structures.Equalities.
 From Crane Require Import Mapping.Std.
 From Crane Require Import Mapping.NatInt.
-From Crane Require Import External.StringView.
+From Crane Require Import Mapping.Std.StringView.
 From Crane Require Import Monads.ITree Monads.IO.
-From Crane Require Import External.Vector.
+From Crane Require Import Mapping.Std.Vector.
 
 Import ListNotations.
 
