@@ -398,11 +398,22 @@ let passing_violations (modes : Cpp_ir.Param_mode.t list) params body =
         (List.length params) ]
   else
     (* What the body moves by name, and the names it declares again: a
-       frame handler binds a parameter's name to the frame's field. *)
-    let moved = ref [] and declared = ref [] in
+       frame handler binds a parameter's name to the frame's field.  A
+       lambda's parameter shadows a parameter of the same name: a move of it
+       in the lambda's body is no move of the callable's. *)
+    let moved = ref [] and declared = ref [] and shadowed = ref [] in
     let rec fe (e : expr) =
-      (match e with Move (Local x) -> moved := x :: !moved | _ -> ());
-      Cpp_ir.Map.expr (rw ()) e
+      match e with
+      | Lambda l ->
+        let outer = !shadowed in
+        shadowed := List.filter_map snd l.params @ outer;
+        let e = Cpp_ir.Map.expr (rw ()) e in
+        shadowed := outer;
+        e
+      | Move (Local x) when not (List.exists (Id.equal x) !shadowed) ->
+        moved := x :: !moved;
+        Cpp_ir.Map.expr (rw ()) e
+      | _ -> Cpp_ir.Map.expr (rw ()) e
     and fs (s : stmt) =
       (match s with
        | Bind_variable (x, (Declare _ | Declare_deduced _), _) -> declared := x :: !declared
