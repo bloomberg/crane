@@ -447,15 +447,23 @@ let lambda_param_cpp_type cx env ~ns ~tvars ~rank2_carrier ~reified ~n_params ~b
     | None ->
       (* A function the slot takes at fewer domains than the binder's arrows
          flatten to -- [esc : A -> cont R B], with [cont R B] an alias for a
-         function type -- is curried where the slot says ([Declared_at]). *)
-      let declared_arity =
+         function type -- is curried where the slot says ([Declared_at]).
+         A slot that is the binder's own function type grouped otherwise is
+         grouped so all the way down, not at its outermost arrow alone:
+         [g : G -> G], [G := F -> F], at a slot written [fn<G(G)>], each
+         [G] a curried [fn<F(F)>], takes each [G] curried, where only the
+         outer level re-curried would leave them flat. *)
+      let slot_fn =
         match Option.map (Types.unfold_cpp_typedef cx env) slot_dom with
-        | Some (Function (doms, _)) -> List.length doms
-        | _ -> 0
+        | Some (Function _ as f) -> Some f
+        | _ -> None
       in
       Ownership.wrap_param_by_ownership cx ~is_owned:owned
-        (if declared_arity > 0 then Cpp_ir.Types.spell_arrows (Declared_at declared_arity) bare_cpp_ty
-         else bare_cpp_ty)
+        ( match slot_fn with
+        | Some (Function _ as f) when Cpp_ir.Types.same_arrows_unqualified bare_cpp_ty f ->
+          Cpp_ir.Types.regroup_as bare_cpp_ty f
+        | Some (Function (doms, _)) -> Cpp_ir.Types.spell_arrows (Declared_at (List.length doms)) bare_cpp_ty
+        | _ -> bare_cpp_ty )
   in
   (param_cpp_ty, mode, body_subst)
 

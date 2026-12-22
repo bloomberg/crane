@@ -356,6 +356,10 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
           match t with Obligation Opaque_type | Any -> Variable (Named x) | t -> t )
         ty
   in
+  (* The C++ types the parameters are declared at, by binder: their
+     assignment is made in the scope [f] is built in, and is gone once it
+     closes, where {!body_result} still reads them. *)
+  let declared_binders = ref [] in
   let f =
     with_escape_analysis cx ~ret (fun ret ->
       let tvars = get_current_type_vars cx in
@@ -454,6 +458,7 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
           |> List.map (fun ((j, (id, core_ty)), (ty, _, _)) ->
                (id, Lambda_params.lambda_param_assigned ~slot_dom:(slot_dom_cpp_ty j) core_ty ty))
         in
+        declared_binders := declared;
         Binders.assign_binder_types cx env
           ~cpp:(List.map (fun (id, _) -> List.assoc_opt id declared) args)
           args
@@ -771,13 +776,21 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
       | f -> f )
   in
   (* What the body returns, read with its binders in scope: a variable at
-     its binder's type, anything else at its Core type.  Parameters folded
-     in from a fixpoint the body is take their arrows off it. *)
+     its binder's type -- a parameter's the type it is declared at, which
+     may group a function type as the slot does where its Core type, read
+     by {!Binders.read_value_type} once the declaration's scope is closed,
+     flattens it -- anything else at its Core type.  Parameters folded in
+     from a fixpoint the body is take their arrows off it. *)
   let body_result : Cpp_ir.Lowered.Value_type.t Lazy.t =
     lazy
       ( match (a, f) with
-      | Core.Expr.Bound_variable {index; _}, Lambda l when List.length l.params = List.length filtered_args ->
-        Binders.read_value_type cx env index
+      | Core.Expr.Bound_variable {index; _}, Lambda l when List.length l.params = List.length filtered_args -> (
+        let declared =
+          Option.bind (List.nth_opt args (index - 1)) (fun (id, _) -> List.assoc_opt id !declared_binders)
+        in
+        match Option.map Binders.strip_param_wrappers declared with
+        | Some t when t <> Auto -> Typed t
+        | _ -> Binders.read_value_type cx env index )
       | _, Lambda l ->
         let folded = List.length l.params - List.length filtered_args in
         Typed_checks.core_value_type cx env
