@@ -5,6 +5,7 @@
 /// Demonstrates multiple effect types defined as inductives, composed with
 /// `+'`, and lifted via `embed`.
 
+#include "fn.h"
 #include <cstdint>
 #include <cstdlib>
 #include <ctime>

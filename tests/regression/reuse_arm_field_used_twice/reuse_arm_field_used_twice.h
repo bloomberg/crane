@@ -7,14 +7,14 @@
 /// innermost field instead: `Cons x (app2 xs xs)` moved `xs` into both
 /// arguments, and the second read a moved-from list.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "rc.h"
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
 #include <ranges>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "rc.h"
 
 struct ReuseArmFieldUsedTwice {
   struct lst {

@@ -1,14 +1,14 @@
 #pragma once
 /// @file
 
+#define CRANE_ARENA 1
+#include "arena.h"
+#include "small_vector.h"
 #include <atomic>
 #include <memory>
 #include <optional>
 #include <utility>
 #include <variant>
-#define CRANE_ARENA 1
-#include "arena.h"
-#include "small_vector.h"
 
 /// `bool_` is the datatype of the boolean values `true` and `false`.
 enum class Bool_ { TRUE_, FALSE_ };

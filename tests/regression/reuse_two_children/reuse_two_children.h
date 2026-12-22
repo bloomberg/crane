@@ -6,15 +6,15 @@
 /// behind a pointer and the value in a `crane::field`, and both are read out of
 /// the recycled node the way they are stored.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "field.h"
+#include "rc.h"
+#include "small_vector.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "field.h"
-#include "rc.h"
-#include "small_vector.h"
 
 struct ReuseTwoChildren {
   template <typename A> struct tree {

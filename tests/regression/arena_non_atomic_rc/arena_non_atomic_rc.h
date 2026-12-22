@@ -1,14 +1,14 @@
 #pragma once
 /// @file
 
-#include <memory>
-#include <optional>
-#include <utility>
-#include <variant>
 #define CRANE_ARENA 1
 #define CRANE_NON_ATOMIC_RC 1
 #include "rc.h"
 #include "small_vector.h"
+#include <memory>
+#include <optional>
+#include <utility>
+#include <variant>
 
 /// `nat` is the datatype of natural numbers built from `O` and successor `S`;
 /// note that the constructor name is the letter O. Numbers in `nat` can be

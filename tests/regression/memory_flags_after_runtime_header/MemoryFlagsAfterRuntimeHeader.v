@@ -1,13 +1,7 @@
-(** Crane bug: [Set Crane NonAtomicRc] and [SingleThreaded] have no effect in a
-    program that uses [rec].  The header includes <crane_fn.h>, which brings in
-    shared_block.h, before it defines the macro the flag stands for:
-      #include <crane_fn.h>
-      ..
-      #define CRANE_NON_ATOMIC_RC 1
-    so reference counts stay atomic ([crane::rc_is_atomic]).  Without [rec]
-    the macro comes first.  Under separate extraction the units disagree, and
-    answers are wrong (separate_memory_flags_after_runtime_header).
-    Found by cranefuzz round 57 (FZ_EFF, FZ_SEP).
+(** [Set Crane NonAtomicRc] and [SingleThreaded] in a program that uses
+    [rec], whose header includes the runtime's <crane_fn.h>: the macros the
+    flags stand for are defined before every include.
+    Next to [separate_memory_flags_after_runtime_header].
     Expected: [crane::rc_is_atomic] is false; [t = 3]. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.

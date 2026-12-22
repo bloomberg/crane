@@ -1,15 +1,15 @@
 #pragma once
 /// @file
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "crane_fn.h"
+#include "lazy.h"
+#include "rc.h"
 #include <cstdint>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "crane_fn.h"
-#include "lazy.h"
-#include "rc.h"
 
 /// `(sigT A P)`, or more suggestively `{x:A & (P x)}` is a Sigma-type.
 /// Similarly for `(sigT2 A P Q)`, also written `{x:A & (P x) & (Q x)}`.

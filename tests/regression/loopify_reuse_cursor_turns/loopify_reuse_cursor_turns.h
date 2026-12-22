@@ -16,14 +16,14 @@
 /// rebuilding: the inner cell's argument, the next accumulator, and the walked
 /// list whole, each through the rebuilt cell or the emptied field.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "rc.h"
+#include "small_vector.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "rc.h"
-#include "small_vector.h"
 
 struct Nat {
   static bool even(uint64_t n);

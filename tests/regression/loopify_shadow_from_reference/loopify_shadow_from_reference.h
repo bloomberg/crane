@@ -8,15 +8,15 @@
 /// cell `_loop_l` owns, which the assignment frees before it has read it. A
 /// dereference was copied first; a reference to one is now too.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "rc.h"
+#include "small_vector.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <type_traits>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "rc.h"
-#include "small_vector.h"
 
 struct LoopifyShadowFromReference {
   struct lst {

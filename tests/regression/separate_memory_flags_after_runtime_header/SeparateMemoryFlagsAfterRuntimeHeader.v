@@ -1,17 +1,8 @@
-(** Crane bug: wrong answer under separate extraction with [Set Crane
-    SharedVariant] and [NonAtomicRc] (or [SingleThreaded]).  The header of a
-    file that uses [rec] includes a runtime header before it defines the macro
-    of the flag (memory_flags_after_runtime_header), and the headers of the
-    other files do not:
-      #include <crane_fn.h>
-      ..
-      #define CRANE_NON_ATOMIC_RC 1
-    So [positive] is a [crane::rc_shared::shared_variant] in this unit and a
-    [crane::rc_local::shared_variant] in the others, and a value one unit
-    builds is misread by the other.  It may also end in an uncaught
-    [std::bad_variant_access]; which one depends on the order of
-    linking.
-    Found by cranefuzz round 57 (FZ_EFF, FZ_SEP).
+(** Separate extraction with [Set Crane SharedVariant] and [NonAtomicRc]: the
+    header of a file that uses [rec] includes a runtime header, and defines
+    the flag's macro before it, as the headers of the other files do, so
+    every unit agrees on the layout of [positive].
+    Next to [memory_flags_after_runtime_header].
     Expected: [t = 2]. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.

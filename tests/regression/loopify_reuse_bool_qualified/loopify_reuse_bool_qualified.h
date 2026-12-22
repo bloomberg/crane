@@ -1,13 +1,13 @@
 #pragma once
 /// @file
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "rc.h"
+#include "small_vector.h"
 #include <cstdint>
 #include <memory>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "rc.h"
-#include "small_vector.h"
 
 /// Codegen bug: the generated C++ does not compile.
 ///

@@ -752,13 +752,10 @@ let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.
     | Some _ -> str "#pragma once" ++ fnl () ++ file_doc ++ fnl ()
     | None -> mt ()
   in
-  let h =
-    List.fold_left
-      (fun p s -> p ++ mk_include s ++ fnl ())
-      (str "")
-      included
-  in
-
+  (* The switches of the runtime headers, ahead of every include: a mapping's
+     import ([included]) may be a runtime header, or include one, and the
+     first one reached fixes the policy for the unit. *)
+  let h = mt () in
   (* [Set Crane Arena] master switch.  Defined before the runtime headers
      (arena.h / rc.h) are pulled in below so rc.h's arena-backed control-block
      fields and its [arena.h] include are compiled in.  When the switch is off
@@ -787,6 +784,12 @@ let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.
       h ++ str "#define CRANE_SINGLE_THREADED 1" ++ fnl ()
     else
       h
+  in
+  let h =
+    List.fold_left
+      (fun p s -> p ++ mk_include s ++ fnl ())
+      h
+      included
   in
   (* The runtime headers the code demands, each once: not one a mapping's
      import already writes, nor one another of them includes

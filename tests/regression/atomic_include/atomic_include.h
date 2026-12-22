@@ -2,9 +2,9 @@
 /// @file
 /// `Set Crane NonAtomicRc` with `Set Crane SharedVariant` and `Set Crane Format Style "None"`: `shared_variant.h` is emitted ahead of `rc.h` (which clang-format would otherwise sort first) and must include `<atomic>` itself for `std::memory_order_acquire`.
 
+#define CRANE_NON_ATOMIC_RC 1
 #include <cstdint>
 #include <utility>
-#define CRANE_NON_ATOMIC_RC 1
 #include "crane_variant.h"
 #include "shared_variant.h"
 #include "rc.h"

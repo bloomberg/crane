@@ -9,13 +9,13 @@
 /// lost its tail. The pool crane::rc allocates from keeps the freed memory
 /// mapped, so AddressSanitizer saw nothing; the null pointer read back did.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "crane_variant.h"
+#include "rc.h"
 #include <cstdint>
 #include <memory>
 #include <type_traits>
 #include <utility>
-#define CRANE_NON_ATOMIC_RC 1
-#include "crane_variant.h"
-#include "rc.h"
 
 struct FastVariantAssignFromOwnChild {
   struct chain {

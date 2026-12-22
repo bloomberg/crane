@@ -6,13 +6,13 @@
 /// is loopified, and does not take its tree owned for a reuse nothing in it
 /// would make.
 
-#include <cstdint>
-#include <utility>
 #define CRANE_NON_ATOMIC_RC 1
 #include "crane_variant.h"
 #include "rc.h"
 #include "shared_variant.h"
 #include "small_vector.h"
+#include <cstdint>
+#include <utility>
 
 struct ReuseLoopifiedHelper {
   struct tree {

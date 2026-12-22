@@ -1,13 +1,13 @@
 #pragma once
 /// @file
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "rc.h"
 #include <cstdint>
 #include <memory>
 #include <type_traits>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "rc.h"
 
 struct ReuseTokenInClosure {
   struct lst {

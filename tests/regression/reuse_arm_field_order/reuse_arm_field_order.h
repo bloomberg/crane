@@ -7,14 +7,14 @@
 /// `x`, which the body then named undeclared, and `Cons _ xs` bound nothing it
 /// could recycle and declined reuse.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "rc.h"
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
 #include <ranges>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "rc.h"
 
 struct ReuseArmFieldOrder {
   struct lst {

@@ -8,15 +8,15 @@
 /// closure but not the capture moving it: the closure moved a name that was not
 /// in scope.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "fn.h"
+#include "rc.h"
+#include "small_vector.h"
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "fn.h"
-#include "rc.h"
-#include "small_vector.h"
 
 struct ReuseMovedCaptureRenamed {
   struct tree {

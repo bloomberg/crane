@@ -6,13 +6,13 @@
 /// zero. A global's blocks survive any number of copies and drops; a value
 /// built at run time is counted and freed as before.
 
-#include <cstdint>
-#include <utility>
 #define CRANE_NON_ATOMIC_RC 1
 #define CRANE_SINGLE_THREADED 1
 #include "crane_variant.h"
 #include "rc.h"
 #include "shared_variant.h"
+#include <cstdint>
+#include <utility>
 
 struct ImmortalStickyCount {
   struct tree {

@@ -9,13 +9,13 @@
 /// by move, and the frame kept the moved-from list. `again` passes `x` to the
 /// recursive call too, which, evaluated after the frame is saved, may take it.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "rc.h"
+#include "small_vector.h"
 #include <cstdint>
 #include <memory>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "rc.h"
-#include "small_vector.h"
 
 template <typename A> struct List;
 

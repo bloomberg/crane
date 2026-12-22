@@ -8,14 +8,14 @@
 /// `x + len xs` in `pairs`, and the next accumulator `len xs` in `weigh`, were
 /// evaluated after the step, through the null handle it had left.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "rc.h"
+#include "small_vector.h"
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "rc.h"
-#include "small_vector.h"
 
 struct LoopifyReuseCursorReadsField {
   struct lst {

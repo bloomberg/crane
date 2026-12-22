@@ -5,12 +5,12 @@
 /// function: only `incr_reused` takes its list owned and rebuilds it in place;
 /// `incr_fresh`, of the same shape, allocates.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "rc.h"
 #include <cstdint>
 #include <memory>
 #include <utility>
 #include <variant>
-#define CRANE_NON_ATOMIC_RC 1
-#include "rc.h"
 
 struct ReusePerFunctionOff {
   struct lst {
