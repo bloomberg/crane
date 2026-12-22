@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets family_call_result_returned.cpp family_call_result_returned.h)
+ (deps FamilyCallResultReturned.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} family_call_result_returned.cpp family_call_result_returned.h)))
+(rule
+ (targets family_call_result_returned.t.exe)
+ (deps family_call_result_returned.t.cpp family_call_result_returned.cpp family_call_result_returned.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} family_call_result_returned.t.exe family_call_result_returned.t.cpp family_call_result_returned.cpp)))
+(rule
+ (alias runtest)
+ (deps family_call_result_returned.t.exe)
+ (action (run ./family_call_result_returned.t.exe)))
+(rule
+ (alias runtest)
+ (deps FamilyCallResultReturned.vo)
+ (action (progn)))

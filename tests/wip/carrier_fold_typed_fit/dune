@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets carrier_fold_typed_fit.cpp carrier_fold_typed_fit.h)
+ (deps CarrierFoldTypedFit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} carrier_fold_typed_fit.cpp carrier_fold_typed_fit.h)))
+(rule
+ (targets carrier_fold_typed_fit.t.exe)
+ (deps carrier_fold_typed_fit.t.cpp carrier_fold_typed_fit.cpp carrier_fold_typed_fit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} carrier_fold_typed_fit.t.exe carrier_fold_typed_fit.t.cpp carrier_fold_typed_fit.cpp)))
+(rule
+ (alias runtest)
+ (deps carrier_fold_typed_fit.t.exe)
+ (action (run ./carrier_fold_typed_fit.t.exe)))
+(rule
+ (alias runtest)
+ (deps CarrierFoldTypedFit.vo)
+ (action (progn)))

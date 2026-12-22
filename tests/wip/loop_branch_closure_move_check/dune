@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loop_branch_closure_move_check.cpp loop_branch_closure_move_check.h)
+ (deps LoopBranchClosureMoveCheck.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loop_branch_closure_move_check.cpp loop_branch_closure_move_check.h)))
+(rule
+ (targets loop_branch_closure_move_check.t.exe)
+ (deps loop_branch_closure_move_check.t.cpp loop_branch_closure_move_check.cpp loop_branch_closure_move_check.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loop_branch_closure_move_check.t.exe loop_branch_closure_move_check.t.cpp loop_branch_closure_move_check.cpp)))
+(rule
+ (alias runtest)
+ (deps loop_branch_closure_move_check.t.exe)
+ (action (run ./loop_branch_closure_move_check.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopBranchClosureMoveCheck.vo)
+ (action (progn)))
