@@ -163,11 +163,14 @@ val invariant_parameters : loop -> bool list
     the pointers it holds.  What the body of a loop an entry enters reads
     of the scope is a copy a frame kept, stored so only where it is the
     handle of a cell ([cell_fields] gives the fields holding their value in
-    one), not where the field holds the value itself.  [false] for each
-    where no call continues [l]. *)
+    one), not where the field holds the value itself.  A field [copied]
+    says the C++ binds as a copy -- the tail of a list mapped to a container
+    -- is a value made in the turn, and so is what a pattern binds inside
+    it.  [false] for each where no call continues [l]. *)
 val parts_passed :
   pointer_fields:(Names.GlobRef.t -> int list option) ->
   cell_fields:(Names.GlobRef.t -> int list option) ->
+  copied:(Names.GlobRef.t -> int -> bool) ->
   in_place:(Core.Type.t -> Core.Type.t -> bool) ->
   loop ->
   bool list
@@ -180,6 +183,7 @@ val parts_passed :
     is derived from none.  [false] for each where no call continues [l]. *)
 val derived_passed :
   pointer_fields:(Names.GlobRef.t -> int list option) ->
+  copied:(Names.GlobRef.t -> int -> bool) ->
   in_place:(Core.Type.t -> Core.Type.t -> bool) ->
   loop ->
   bool list
@@ -198,6 +202,7 @@ type rebuilt = {
     pointer cannot point at past it. *)
 val rebuilt :
   pointer_fields:(Names.GlobRef.t -> int list option) ->
+  copied:(Names.GlobRef.t -> int -> bool) ->
   in_place:(Core.Type.t -> Core.Type.t -> bool) ->
   loop ->
   int ->

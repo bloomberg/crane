@@ -83,13 +83,13 @@ let in_place = Core_plan.Recursion.in_place
 (* What each parameter of the loop [l] is passed by its Continues
    ({!Control_ir.Term.parts_passed}), read with the planned representation. *)
 let parts_passed ~unit l =
-  Control_ir.Term.parts_passed ~pointer_fields:(Analysis.constructor_pointer_fields unit)
+  Control_ir.Term.parts_passed ~pointer_fields:(Analysis.constructor_pointer_fields unit) ~copied:Analysis.constructor_copies_field
     ~cell_fields:(Analysis.constructor_cell_fields unit) ~in_place l
 
 (* Whether every Continue of the loop [l] passes each of its parameters a
    value derived from one of them ({!Control_ir.Term.derived_passed}). *)
 let derived_passed ~unit l =
-  Control_ir.Term.derived_passed ~pointer_fields:(Analysis.constructor_pointer_fields unit) ~in_place l
+  Control_ir.Term.derived_passed ~pointer_fields:(Analysis.constructor_pointer_fields unit) ~copied:Analysis.constructor_copies_field ~in_place l
 
 (* The points a machine with a stack of frames, lowered from a body of the
    definition [origin] standing under [depth] of its binders, resumes at.
@@ -683,13 +683,18 @@ let local_loop ~unit ~owner ~all_locals ~lifted ~member ~tparams ~name (lam : la
   let lowering = local_lowering ~unit ~owner ~all_locals ~lifted ~member in
   let member_loop = Control_ir.Loop.Member (fst member, snd member) in
   let unlowered why = Error (Control_ir.Outcome.Failed (member_loop, why)) in
-  (* A loop or machine leaving a call behind is a decline, as Loopify
+  (* A fixpoint used as more than its loop's turns
+     ({!Loopify.member_escapes}) is a supported decline.  Otherwise a loop
+     or machine leaving a call behind is a failure, as Loopify
      records it of the Y-combinator then left. *)
   let declined () =
     Analysis.record_outcome (Id.to_string name) (Declined Analysis.survived_generically);
     unlowered Analysis.survived_generically
   in
   match ((Core_to_control.Lower_control.loop (Unit_plan.Context.control unit)) member_loop, lowering) with
+  | Some (Loop l), Some _ when Control_ir.Term.continues l.body <> [] && Loopify.member_escapes ~unit member ->
+    Analysis.record_outcome (Id.to_string name) (Declined Analysis.survived_generically);
+    Error (Declined (member_loop, Analysis.survived_generically))
   | Some (Loop l), Some lowering when Control_ir.Term.continues l.body <> [] -> (
     let params = List.filter_map (fun (ty, x) -> Option.map (fun x -> (x, ty)) x) (List.rev lam.params) in
     let modes = Analysis.param_modes ~what:("the local fixpoint " ^ Id.to_string name) lam.modes params in
@@ -715,13 +720,11 @@ let local_loop ~unit ~owner ~all_locals ~lifted ~member ~tparams ~name (lam : la
       | exception Analysis.Not_linearisable why -> unlowered why
       | None -> declined ()
       | Some body ->
-        (* A call of the fixpoint the loop does not take -- one in a closure
-           it builds -- or the fixpoint named as a value calls a lambda that
-           is no longer there: it stays the Y-combinator Loopify declines. *)
+        (* A call the loop was to take and did not calls a lambda that is no
+           longer there: the fixpoint stays the Y-combinator Loopify
+           declines. *)
         let left = Analysis.calls_checker (Core_plan.Recursion.member_calls (Unit_plan.Context.recursion unit) member) in
-        if (Core_plan.Recursion.named_as_value (Unit_plan.Context.recursion unit)) member
-          || Analysis.body_exists (fun e -> Option.has_some (left e)) body
-        then declined ()
+        if Analysis.body_exists (fun e -> Option.has_some (left e)) body then declined ()
         else begin
           if Base.Probe.checking () && lowering = Tail
              && not (Analysis.made_as_planned continues (List.rev !jumps))
@@ -790,7 +793,7 @@ let choose_method ~unit ~tparams ~self_ty (m : meth) =
     let rebuilt =
       match (lowering, positions) with
       | Tail, Some (Some i :: _) ->
-        Control_ir.Term.rebuilt ~pointer_fields:(Analysis.constructor_pointer_fields unit) ~in_place l i
+        Control_ir.Term.rebuilt ~pointer_fields:(Analysis.constructor_pointer_fields unit) ~copied:Analysis.constructor_copies_field ~in_place l i
       | (Modulo_cons | Frames | Tail), _ -> []
     in
     let value_receiver =

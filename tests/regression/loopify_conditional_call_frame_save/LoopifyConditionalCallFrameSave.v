@@ -1,13 +1,9 @@
-(** Crane bug, under [CRANE_CHECK_IR] only: extraction fails with
-      Crane IR check (frame save): a frame save the plan decides keeps a
-      local the C++ reading would move
-    [Loopify]; the first of two recursive calls is under an [if], and a list
-    field is read both beside it and after the second call.  Without the [if]
-    the check accepts.  The C++ is right without the check.
-    Same message as [loopify_pair_field_frame_save], which has a pair field
-    and no condition.
-    Found by cranefuzz round 56 (FZ_ADT).
-    Expected: extracts; [t = 2]. *)
+(** Under [Loopify], the first of two recursive calls is under an [if], and a
+    list field is read both beside it and after the second call.  The code
+    after the [if] is written once per branch: where the first frame
+    restored the field the second takes it by move, and where the field is
+    still the argument's it is copied.
+    Expected: extracts under [CRANE_CHECK_IR]; [t = 2]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import List.

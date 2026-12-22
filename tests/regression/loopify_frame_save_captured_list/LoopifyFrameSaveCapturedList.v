@@ -1,14 +1,10 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** A list local that an inner [let fix] reads and that is used again after
-    a non-tail self-call of the outer [let fix] (Ephyra round 35, FZ_ST +
-    FZ_ARRAYS, seeds 3501 and 3503; pre-existing, also at a27060583).
-    Loopify lowers [outer] to a frame machine, whose frame saves [l] for the
-    [Ret (w + length l)] after the call; the reading of the turn moves [l]
-    into the inner helper's closure first.  CRANE_CHECK_IR: "a frame save
-    the plan decides keeps a local the C++ reading would move".  A [nat]
-    local in place of the list extracts. *)
+(** Under [Loopify], a list local that an inner [let fix] reads is used again
+    after a non-tail self-call of the outer [let fix], whose frame takes it
+    by move once the inner loop has run.
+    Expected: extracts under [CRANE_CHECK_IR]; [outer_sum 3 = 12]. *)
 
 From Stdlib Require Import List.
 From ITree Require Import ITree Events.Exception.

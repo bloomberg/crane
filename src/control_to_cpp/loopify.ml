@@ -158,6 +158,23 @@ let checked_tail_loop ~unit loop transform =
   | Some _ | None -> () );
   body
 
+(** Whether the local fixpoint [member] is used in its own body as no turn
+    of its loop: named as a value, applied to fewer arguments than it takes,
+    or called in a closure its body builds.  What such a use names is the
+    function, which a loop does not leave in scope of its own body, so the
+    fixpoint stays the Y-combinator it is generated as. *)
+let member_escapes ~unit ((occurrence, index) as member) =
+  let plan = Unit_plan.Context.recursion unit in
+  Core_plan.Recursion.named_as_value plan member
+  ||
+  match Core_to_control.Lower_control.loop (Unit_plan.Context.control unit) (Control_ir.Loop.Member (occurrence, index)) with
+  | None -> false
+  | Some t ->
+    let turns = Control_ir.Term.continues t in
+    List.exists
+      (fun o -> not (List.exists (Core.Occurrence.equal o) turns))
+      (Core_plan.Recursion.member_calls plan member)
+
 (** How the calls the machine of the loop [l] is entered by, [entries],
     each with whether it resumes after it, disagree with its ControlIR, if
     they do ({!Core_to_control.Lower_control.loop}): they must be its [Continue]s, and,
@@ -317,7 +334,7 @@ let member_plan ~unit ~frames ~modes member params =
       let invariant = Control_ir.Term.invariant_parameters l in
       let in_place = Core_plan.Recursion.in_place in
       let parts =
-        Control_ir.Term.parts_passed ~pointer_fields:(constructor_pointer_fields unit)
+        Control_ir.Term.parts_passed ~pointer_fields:(constructor_pointer_fields unit) ~copied:constructor_copies_field
           ~cell_fields:(constructor_cell_fields unit) ~in_place l
       in
       let parts =
@@ -403,6 +420,9 @@ let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) 
          has returned, as a top-level one's do. *)
       | Suspended _ -> None
       | (Modulo_cons _ | Frame_stack) when tail_only -> None
+      | (Tail_loop | Modulo_cons _ | Frame_stack) when member_escapes ~unit member ->
+        record_outcome (Id.to_string name) (Declined survived_generically);
+        None
       | (Tail_loop | Modulo_cons _ | Frame_stack) as strategy ->
         (* Loop params = all params except the self-param, the first as
            written; the last first. *)

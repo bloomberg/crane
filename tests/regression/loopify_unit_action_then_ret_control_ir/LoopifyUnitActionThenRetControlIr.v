@@ -1,9 +1,7 @@
-(** Crane bug: under [CRANE_CHECK_IR=1] extraction stops in the control
-    lowering check: "a loop the plan commits to was left as generated".  With
-    [Set Crane Loopify], a recursive action answering [unit] has [Ret tt] after
-    its recursive call.  The C++ is right with the check off.
-    Found by cranefuzz round 57 (FZ_EFF, FZ_CENSUS).
-    Expected: extracts; [t] prints "xxx". *)
+(** Under [Loopify], a recursive action answering [unit] has [Ret tt] after
+    its recursive call.  [p k ;; Ret tt] is [p k], so the call is a tail
+    call and the action a loop.
+    Expected: extracts under [CRANE_CHECK_IR]; [t] prints "xxx". *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 From Crane Require Extraction.

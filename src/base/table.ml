@@ -3312,9 +3312,14 @@ let is_custom_match pv =
   | _ -> false
   | exception Not_found -> false
 
+let inductive_match_template ip =
+  if Mapping_plan.is_type_head (GlobRef.IndRef ip) then
+    match Mapping_plan.match_template ip with template -> Some template | exception Not_found -> None
+  else None
+
 let find_custom_match pv =
   match indref_of_match pv with
-  | GlobRef.IndRef ip as r when Mapping_plan.is_type_head r -> Mapping_plan.match_template ip
+  | GlobRef.IndRef ip -> (match inductive_match_template ip with Some template -> template | None -> raise Not_found)
   | _ -> raise Not_found
 
 let find_custom_ctor_templates (ip : Names.inductive) =

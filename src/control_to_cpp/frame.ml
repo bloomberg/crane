@@ -1349,8 +1349,12 @@ and rewrite_enter_stmts ctx stmts =
          or bind the machine resumes at ({!Ownership_ir.Region.Frame_save}):
          each binder it owns there or an enclosing frame of the turn holds,
          read last by the save; the declared types say only which are worth
-         moving.  A save it did not plan moves nothing, and is a violation
-         under [CRANE_CHECK_IR]. *)
+         moving.  A save it did not plan moves nothing of the plan's, and is
+         a violation under [CRANE_CHECK_IR].  The plan speaks of the let,
+         which the machine may write once per branch leading to it: what
+         every one of them owns.  A binder an earlier frame of this branch
+         restored is the branch's own though another branch borrows it, and
+         is moved here too ([owned] below). *)
       let plan_moves =
         let b = match tgt with Declare (_, b) | Declare_deduced (_, b) -> b | Existing -> binder_of ctx id | Declare_static _ -> None in
         Option.bind b Ownership_ir.Region.Frame_save.lookup
@@ -1545,20 +1549,15 @@ and rewrite_enter_stmts ctx stmts =
         List.map2
           (fun cid pointer ->
             let planned =
-              (not pointer)
-              && (match List.assoc_opt cid env with Some ty -> movable ty | None -> false)
+              (match List.assoc_opt cid env with Some ty -> movable ty | None -> false)
               && moved_by_plan cid
               && not (Id.Set.mem cid lent && Id.Set.mem cid ctx.aliased)
             in
-            (* Under [CRANE_CHECK_IR], the plan moves at least what the
-               C++ reading -- a local declared by value, not aliased, that
-               the call does not read -- would: it moves more where a binder
-               the C++ finds aliased is one it owns, a structured binding's
-               by value or a field of an owned match. *)
-            if Base.Probe.checking () && (not pointer) && owned cid && read_by_call cid = Some false && not planned then
-              Base.Probe.violation "frame save"
-                (Pp.str "a frame save the plan decides keeps a local the C++ reading would move");
-            if planned then Move (Local cid) else Local cid )
+            (* On this branch a local declared by value, which nothing
+               aliases and the call does not read, is the save's to take,
+               whatever the plan finds of the let's other branches. *)
+            let own_here = owned cid && read_by_call cid = Some false && not (Id.Set.mem cid lent) in
+            if (not pointer) && (planned || own_here) then Move (Local cid) else Local cid )
           cont_vars pointers
       in
       register_frame frames_ref ~name:call_name ~named ~saved_types:cont_types

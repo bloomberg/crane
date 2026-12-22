@@ -173,8 +173,9 @@ let rec provenance ~in_place env = function
 (* Each Continue of the loop [l], in order, with the provenance of each
    binder it stands under inside [l]'s parameters, innermost first: of
    the fields [pointer_fields] gives, those [cell_fields] gives hold their
-   value in a cell. *)
-let turn_provenances ~pointer_fields ~cell_fields ~in_place (l : loop) =
+   value in a cell, and one [copied] says is bound as a copy made in the
+   turn. *)
+let turn_provenances ~pointer_fields ~cell_fields ~copied ~in_place (l : loop) =
   let n = List.length l.parameters in
   let provenance = provenance ~in_place in
   let derived env e = Option.map (fun p -> Derived (origin_of p)) (provenance env e) in
@@ -182,23 +183,26 @@ let turn_provenances ~pointer_fields ~cell_fields ~in_place (l : loop) =
   (* The binders of a branch, [Core.Pattern.Bound_variable 1] first, of its pattern matching a
      value derived from the parameter [whole]: one bound at a field its
      constructor stores behind the pointer is stored in what the caller
-     passed, any other derived from it. *)
+     passed, any other derived from it -- but one bound as a copy is a value
+     of the turn's own, whose elements go with it: the tail of a list mapped
+     to a container is a new container. *)
   let branch_provenance whole (b : branch) =
     let count = List.length b.binders in
     let bound = Array.make count None in
-    let at (fields, cells) j k =
-      if k >= 1 && k <= count then
+    let at (fields, cells, made) j k =
+      if k >= 1 && k <= count && not (made j) then
         bound.(k - 1) <-
           Some (if List.mem j cells then Cell whole else if List.mem j fields then Stored whole else Derived whole)
     in
+    let whole_value = ([], [], fun _ -> false) in
     let rec bind fields j = function
       | Core.Pattern.Bound_variable k -> at fields j k
       | Core.Pattern.Constructor {constructor = r; fields = ps} ->
-        List.iteri (bind (Option.default [] (pointer_fields r), Option.default [] (cell_fields r))) ps
-      | Core.Pattern.Tuple ps -> List.iteri (bind ([], [])) ps
+        List.iteri (bind (Option.default [] (pointer_fields r), Option.default [] (cell_fields r), copied r)) ps
+      | Core.Pattern.Tuple ps -> List.iteri (bind whole_value) ps
       | Core.Pattern.Wildcard -> ()
     in
-    bind ([], []) (-1) b.pattern;
+    bind whole_value (-1) b.pattern;
     Array.to_list bound
   in
   (* Each Continue of [target] in [t], with the provenance of the binders it
@@ -259,9 +263,9 @@ let turn_provenances ~pointer_fields ~cell_fields ~in_place (l : loop) =
 (* For each parameter of the loop [l], whether every Continue of [l] passes
    it an argument whose provenance [accepted] accepts of its position;
    [false] for each where none continues [l]. *)
-let passed ~accepted ~pointer_fields ~cell_fields ~in_place (l : loop) =
+let passed ~accepted ~pointer_fields ~cell_fields ~copied ~in_place (l : loop) =
   let n = List.length l.parameters in
-  match turn_provenances ~pointer_fields ~cell_fields ~in_place l with
+  match turn_provenances ~pointer_fields ~cell_fields ~copied ~in_place l with
   | [] -> List.init n (fun _ -> false)
   | turns ->
     List.init n (fun i ->
@@ -282,7 +286,7 @@ type rebuilt = {
   read_elsewhere : bool;
 }
 
-let rebuilt ~pointer_fields ~in_place (l : loop) i =
+let rebuilt ~pointer_fields ~copied ~in_place (l : loop) i =
   let of_parameter = function Some p -> Int.equal i (origin_of p) | None -> false in
   (* Whether [e], under [env], reads the parameter or a binder derived from
      it. *)
@@ -327,7 +331,7 @@ let rebuilt ~pointer_fields ~in_place (l : loop) i =
         let others = List.filteri (fun j _ -> j <> i) c.arguments in
         Some {turn = c.occurrence; read_elsewhere = List.exists (reads env) others}
       | Some _ | None -> None )
-    (turn_provenances ~pointer_fields ~cell_fields:pointer_fields ~in_place l)
+    (turn_provenances ~pointer_fields ~cell_fields:pointer_fields ~copied ~in_place l)
 
 let invariant_parameters (l : loop) =
   let n = List.length l.parameters in

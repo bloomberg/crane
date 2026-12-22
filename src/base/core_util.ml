@@ -1271,10 +1271,6 @@ let term_defs = function
   | Core.Decl.Recursive_group fds -> Core.Nonempty.to_list fds
   | Core.Decl.Inductive _ | Core.Decl.Type_alias _ -> []
 
-let sign_of_id = function
-  | Core.Binder_name.Anonymous -> Core.Signature.Argument.Erased Core.Erasure_reason.Proof
-  | Core.Binder_name.Source _ | Core.Binder_name.Generated _ -> Core.Signature.Argument.Runtime
-
 (** Classification of a type signature by its logical content. *)
 type sign_kind =
   | EmptySig
@@ -3085,13 +3081,46 @@ let bind_of_variable f a =
     | _ -> None )
   | _ -> None
 
+(** [bind m (fun y => ret y)], in a monad run where it is evaluated, is [m];
+    and so is [bind m (fun _ => ret tt)] where [m] answers [unit], whose one
+    value is [tt].  Written so, a recursive action whose last step is
+    [p k;; Ret tt] calls itself last. *)
+let bind_then_ret f a =
+  match (f, List.rev a) with
+  | ( Core.Expr.Global {callee = b; _},
+      Core.Expr.Lambda {parameter_type = ty;
+                        body = Core.Expr.Apply {callee = Core.Expr.Global {callee = r; _}; arguments}; _}
+      :: m :: rest )
+    when Table.is_sequential_bind b && Table.is_ret r
+         && List.for_all (function Core.Expr.Erased_value _ -> true | _ -> false) rest -> (
+    let answers_unit () =
+      match type_simpl ty with
+      | Core.Type.Global_app {head; _} -> Table.is_unit_type head
+      | _ -> false
+    in
+    match List.rev arguments with
+    | value :: types when List.for_all (function Core.Expr.Erased_value _ -> true | _ -> false) types -> (
+      match value with
+      | Core.Expr.Bound_variable {index = 1; _} -> Some m
+      | Core.Expr.Construct {constructor; arguments = []; _} when Table.is_tt_constructor constructor && answers_unit ()
+        -> Some m
+      | _ -> None )
+    | _ -> None )
+  | _ -> None
+
 (** Core simplification: beta-reduction, iota-reduction, let-inlining, and
     other optimizations. *)
 let rec simpl o = function
   | Core.Expr.Apply {callee = f; arguments = []} -> simpl o f
   | Core.Expr.Apply {callee = Core.Expr.Apply {callee = f; arguments = a}; arguments = a'} ->
     simpl o (Core.Expr.Apply {callee = f; arguments = a @ a'})
-  | Core.Expr.Apply {callee = f; arguments = a} -> simpl_app o (List.map (simpl o) a) (simpl o f)
+  | Core.Expr.Apply {callee = f; arguments = a} ->
+    let argument =
+      match f with
+      | Core.Expr.Global {callee; _} when Table.is_sequential_bind callee -> simpl_continuation o
+      | _ -> simpl o
+    in
+    simpl_app o (List.map argument a) (simpl o f)
   | Core.Expr.Match {scrutinee_type = typ; scrutinee = e; branches = br; occurrence = occ} ->
     let br = Array.map (fun (b : _ Core.Match.Branch.at) -> {b with Core.Match.Branch.body = simpl o b.body}) br in
     simpl_case o typ br (simpl o e) occ
@@ -3121,6 +3150,14 @@ let rec simpl o = function
     | Some e' -> e'
     | None -> ast_map (simpl o) e )
   | a -> ast_map (simpl o) a
+
+(* The argument [e] of a [bind] written in sequence.  [fun x => f x], [f] a
+   global, keeps its binder: it names the variable the action's result is
+   put in, and a mapped [f] has no C++ but at its arguments. *)
+and simpl_continuation o e =
+  match (e, atomic_eta_red e) with
+  | Core.Expr.Lambda _, Some (Core.Expr.Global {callee; _}) when not (Table.is_ret callee) -> ast_map (simpl o) e
+  | _ -> simpl o e
 
 (** Simplifies function application, performing beta-reduction and pushing
     applications into let/case. Invariant: argument list [a] is non-empty. *)
@@ -3186,7 +3223,10 @@ and simpl_app o a = function
     | None -> (
       match bind_of_variable f a with
       | Some e -> simpl o e
-      | None -> Core.Expr.Apply {callee = f; arguments = a} ) )
+      | None -> (
+        match bind_then_ret f a with
+        | Some m -> m
+        | None -> Core.Expr.Apply {callee = f; arguments = a} ) ) )
 
 (** Simplifies match expressions via iota-reduction and case permutation.
     Invariant: all empty matches should be [Core.Expr.Runtime_error]. *)
@@ -3281,13 +3321,24 @@ let kill_some_lams bl (ids, c) =
     nothing to do, or if there is no lambda left at all. In addition, it
     accepts a signature that may mention some implicits} *)
 
-(** Merges an implicit signature with an identifier list, creating a full
-    [Runtime]/[Erased] signature. *)
+(* Whether a lambda's binder is an erased one.  Its type says so, not its
+   name alone: {!dump_unused_vars} names a parameter nothing reads
+   [Anonymous] too, and that one is passed a value at every call, and
+   counted by the function's type. *)
+let is_dummy_binder (x, ty) = x = Core.Binder_name.Anonymous && is_erased_type ty
+
+(** Merges an implicit signature with a list of typed binders, creating a
+    full [Runtime]/[Erased] signature. *)
 let rec merge_implicits ids s =
   match (ids, s) with
   | [], _ -> []
-  | _, [] -> List.map sign_of_id ids
-  | Core.Binder_name.Anonymous :: ids, _ :: s ->
+  | _, [] ->
+    List.map
+      (fun b ->
+        if is_dummy_binder b then Core.Signature.Argument.Erased Core.Erasure_reason.Proof
+        else Core.Signature.Argument.Runtime )
+      ids
+  | b :: ids, _ :: s when is_dummy_binder b ->
     Core.Signature.Argument.Erased Core.Erasure_reason.Proof :: merge_implicits ids s
   | _ :: ids, (Core.Signature.Argument.Erased (Core.Erasure_reason.Configured_implicit _) as k) :: s ->
     k :: merge_implicits ids s
@@ -3297,7 +3348,7 @@ let rec merge_implicits ids s =
     nothing to remove. *)
 let kill_dummy_lams sign c =
   let ids, c = collect_lams c in
-  let bl = merge_implicits (List.map fst ids) (List.rev sign) in
+  let bl = merge_implicits ids (List.rev sign) in
   if not (List.memq Core.Signature.Argument.Runtime bl) then raise Impossible;
   let rec fst_kill n = function
     | [] -> raise Impossible

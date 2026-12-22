@@ -21,7 +21,10 @@
 
     The continuations run in the order the machine would run them, after the
     base case, each on the value the previous one made; where each adds a
-    constant, {!Cpp_passes.Counted_sums} writes their sum. *)
+    constant, {!Cpp_passes.Counted_sums} writes their sum.
+
+    Where [k] returns [x] itself there is nothing to count: the calls are
+    tail calls whose value is named first. *)
 
 open Names
 open Cpp_ir.Type
@@ -90,10 +93,17 @@ let continuation check ret_ty body =
     | Some _ | None -> None
   end
 
+(** Whether the continuation [k] of [x] is [x] itself. *)
+let is_identity (x, k) =
+  match Cpp_ir.Typed.head k with
+  | Local y | Move (Local y) -> Id.equal x y
+  | _ -> false
+
 (** [body] with each call that is not a tail call made a tail call counted
     pending, and each base case unwinding the pending continuations [k] of
     [x] on its value. *)
-let counted check ret_ty (x, k) body =
+let counted check ret_ty ((x, k) as continuation) body =
+  let identity = is_identity continuation in
   let result = id_result in
   let pending_plus n = Binary ((if n > 0 then Add else Subtract), Local id_pending, Literal (Int 1)) in
   let resumed = subst_expr [(x, result)] k in
@@ -107,9 +117,10 @@ let counted check ret_ty (x, k) body =
   let rec flow = function
     | [] -> []
     | [Bind_variable (_, (Declare _ | Declare_deduced _), e); Return (Some _)] when Option.has_some (check e) ->
-      [Bind_variable (id_pending, Existing, pending_plus 1); Return (Some e)]
+      if identity then [Return (Some e)]
+      else [Bind_variable (id_pending, Existing, pending_plus 1); Return (Some e)]
     | [Return (Some e)] when Option.has_some (check e) -> [Return (Some e)]
-    | [Return (Some b)] -> unwind b
+    | [Return (Some b)] -> if identity then [Return (Some b)] else unwind b
     | [If i] -> [If {i with then_ = flow i.then_; else_ = flow i.else_}]
     | [Block ss] -> [Block (flow ss)]
     | [Match (scrut, branches, default)] ->
@@ -126,6 +137,7 @@ let counted check ret_ty (x, k) body =
 let loop ~tail check ret_ty body =
   Option.map
     (fun c ->
-      Cpp_ir.Typed.bind id_pending (External (Cpp_ir.Integer_type.spelling Size, [])) (Literal (Int 0))
-      :: tail (counted check ret_ty c body) )
+      let body = tail (counted check ret_ty c body) in
+      if is_identity c then body
+      else Cpp_ir.Typed.bind id_pending (External (Cpp_ir.Integer_type.spelling Size, [])) (Literal (Int 0)) :: body )
     (continuation check ret_ty body)

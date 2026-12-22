@@ -364,6 +364,18 @@ let constructor_cell_fields u c =
   Core_plan.Pointer_fields.cells u.Unit_plan.Context.pointer_fields
     (Base.Common.ctor_owner_key c, Base.Type_util.ctor_struct_name_of_ref c)
 
+(** Whether a match on the constructor [c] of a custom inductive binds its
+    argument [j] as a variable of its own, a copy rather than a part of the
+    matched value: its template declares it by value
+    ({!Cpp_ir.Foreign_template.declared_by_value}). *)
+let constructor_copies_field c j =
+  match c with
+  | GlobRef.ConstructRef (ind, k) when Base.Table.is_custom (GlobRef.IndRef ind) -> (
+    match Base.Table.inductive_match_template ind with
+    | Some template -> Cpp_ir.Foreign_template.declared_by_value template (k - 1) j
+    | None -> false )
+  | _ -> false
+
 (** Check the pointer fields read off a generated constructor struct against
     the ones planned before rendering, under [CRANE_CHECK_IR]. *)
 let agree_ptr_fields u owner ctor_name fields =

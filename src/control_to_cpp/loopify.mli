@@ -167,6 +167,12 @@ val value_receiver : string
     argument: the receiver is parked before that argument is evaluated. *)
 val rebuilt_receiver_read : string
 
+(** Whether a local fixpoint is used in its own body as no turn of its loop
+    -- named as a value, applied in part, or called in a closure -- as its
+    Core and ControlIR have it.  No loop is made of one: what those uses
+    call would not be in scope. *)
+val member_escapes : unit:Unit_plan.Context.t -> Core.Occurrence.t * int -> bool
+
 (** [lower_local_tail_loops ~tparams stmts] is [stmts] with the
     tail-recursive local fixpoints in them turned into loops, under the
     template parameters [tparams]. *)

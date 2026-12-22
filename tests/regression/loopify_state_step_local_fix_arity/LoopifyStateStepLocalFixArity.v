@@ -1,12 +1,8 @@
-(** Crane bug: compile error, "type 'const List<uint64_t>' does not provide a
-    call operator".  Under [Loopify], [f] calls itself after a bind of a state
-    monad whose first step returns a local fixpoint's result as the state.
-    Once the bind is unfolded, the fixpoint is given one argument too many: its
-    result is taken for a function, and the list [z] is called:
-      auto go = [=](List<uint64_t> l, List<uint64_t> x) { .. return z(x); };
-    Without [Loopify], or when [f] does not call itself, it compiles.
-    Found by cranefuzz round 56 (FZ_MORE).
-    Expected: compiles; [t = 2]. *)
+(** Under [Loopify], [f] calls itself after a bind of a state monad whose
+    first step returns a local fixpoint's result as the state.  The bind is
+    unfolded, and the fixpoint keeps the parameter it does not read, which
+    its type counts and every call passes.
+    Expected: [t = 2]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import List.

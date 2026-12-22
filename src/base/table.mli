@@ -1148,6 +1148,9 @@ val indref_of_match : 'p Core.Match.Branch.at array -> GlobRef.t
 (** Find custom match extraction code. *)
 val find_custom_match : 'p Core.Match.Branch.at array -> string
 
+(** The match template of the custom inductive [ip], if it has one. *)
+val inductive_match_template : Names.inductive -> string option
+
 (** Look up the element box ([BoxedComponent], e.g. ["immer::box<%t0>"])
     for a custom container.  The wrapper is applied to the container's element
     only where the element type is incomplete at the point the container is
