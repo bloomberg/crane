@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets constant_family_list_deduction.cpp constant_family_list_deduction.h)
+ (deps ConstantFamilyListDeduction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} constant_family_list_deduction.cpp constant_family_list_deduction.h)))
+(rule
+ (targets constant_family_list_deduction.t.exe)
+ (deps constant_family_list_deduction.t.cpp constant_family_list_deduction.cpp constant_family_list_deduction.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} constant_family_list_deduction.t.exe constant_family_list_deduction.t.cpp constant_family_list_deduction.cpp)))
+(rule
+ (alias runtest)
+ (deps constant_family_list_deduction.t.exe)
+ (action (run ./constant_family_list_deduction.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConstantFamilyListDeduction.vo)
+ (action (progn)))

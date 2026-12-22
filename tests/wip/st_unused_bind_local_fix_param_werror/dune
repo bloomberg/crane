@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets st_unused_bind_local_fix_param_werror.cpp st_unused_bind_local_fix_param_werror.h)
+ (deps StUnusedBindLocalFixParamWerror.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} st_unused_bind_local_fix_param_werror.cpp st_unused_bind_local_fix_param_werror.h)))
+(rule
+ (targets st_unused_bind_local_fix_param_werror.t.exe)
+ (deps st_unused_bind_local_fix_param_werror.t.cpp st_unused_bind_local_fix_param_werror.cpp st_unused_bind_local_fix_param_werror.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} st_unused_bind_local_fix_param_werror.t.exe st_unused_bind_local_fix_param_werror.t.cpp st_unused_bind_local_fix_param_werror.cpp)))
+(rule
+ (alias runtest)
+ (deps st_unused_bind_local_fix_param_werror.t.exe)
+ (action (run ./st_unused_bind_local_fix_param_werror.t.exe)))
+(rule
+ (alias runtest)
+ (deps StUnusedBindLocalFixParamWerror.vo)
+ (action (progn)))

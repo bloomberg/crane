@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets nary_function_family_typed_fit.cpp nary_function_family_typed_fit.h)
+ (deps NaryFunctionFamilyTypedFit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nary_function_family_typed_fit.cpp nary_function_family_typed_fit.h)))
+(rule
+ (targets nary_function_family_typed_fit.t.exe)
+ (deps nary_function_family_typed_fit.t.cpp nary_function_family_typed_fit.cpp nary_function_family_typed_fit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nary_function_family_typed_fit.t.exe nary_function_family_typed_fit.t.cpp nary_function_family_typed_fit.cpp)))
+(rule
+ (alias runtest)
+ (deps nary_function_family_typed_fit.t.exe)
+ (action (run ./nary_function_family_typed_fit.t.exe)))
+(rule
+ (alias runtest)
+ (deps NaryFunctionFamilyTypedFit.vo)
+ (action (progn)))
