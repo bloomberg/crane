@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets option_action_match_coercion_position_ir.cpp option_action_match_coercion_position_ir.h)
+ (deps OptionActionMatchCoercionPositionIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} option_action_match_coercion_position_ir.cpp option_action_match_coercion_position_ir.h)))
+(rule
+ (targets option_action_match_coercion_position_ir.t.exe)
+ (deps option_action_match_coercion_position_ir.t.cpp option_action_match_coercion_position_ir.cpp option_action_match_coercion_position_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} option_action_match_coercion_position_ir.t.exe option_action_match_coercion_position_ir.t.cpp option_action_match_coercion_position_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps option_action_match_coercion_position_ir.t.exe)
+ (action (run ./option_action_match_coercion_position_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps OptionActionMatchCoercionPositionIr.vo)
+ (action (progn)))

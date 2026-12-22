@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets action_answering_function_polymorphic_choice.cpp action_answering_function_polymorphic_choice.h)
+ (deps ActionAnsweringFunctionPolymorphicChoice.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} action_answering_function_polymorphic_choice.cpp action_answering_function_polymorphic_choice.h)))
+(rule
+ (targets action_answering_function_polymorphic_choice.t.exe)
+ (deps action_answering_function_polymorphic_choice.t.cpp action_answering_function_polymorphic_choice.cpp action_answering_function_polymorphic_choice.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} action_answering_function_polymorphic_choice.t.exe action_answering_function_polymorphic_choice.t.cpp action_answering_function_polymorphic_choice.cpp)))
+(rule
+ (alias runtest)
+ (deps action_answering_function_polymorphic_choice.t.exe)
+ (action (run ./action_answering_function_polymorphic_choice.t.exe)))
+(rule
+ (alias runtest)
+ (deps ActionAnsweringFunctionPolymorphicChoice.vo)
+ (action (progn)))

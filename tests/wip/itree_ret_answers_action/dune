@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_ret_answers_action.cpp itree_ret_answers_action.h)
+ (deps ItreeRetAnswersAction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_ret_answers_action.cpp itree_ret_answers_action.h)))
+(rule
+ (targets itree_ret_answers_action.t.exe)
+ (deps itree_ret_answers_action.t.cpp itree_ret_answers_action.cpp itree_ret_answers_action.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_ret_answers_action.t.exe itree_ret_answers_action.t.cpp itree_ret_answers_action.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_ret_answers_action.t.exe)
+ (action (run ./itree_ret_answers_action.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeRetAnswersAction.vo)
+ (action (progn)))

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets unit_action_container_polymorphic_call.cpp unit_action_container_polymorphic_call.h)
+ (deps UnitActionContainerPolymorphicCall.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} unit_action_container_polymorphic_call.cpp unit_action_container_polymorphic_call.h)))
+(rule
+ (targets unit_action_container_polymorphic_call.t.exe)
+ (deps unit_action_container_polymorphic_call.t.cpp unit_action_container_polymorphic_call.cpp unit_action_container_polymorphic_call.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unit_action_container_polymorphic_call.t.exe unit_action_container_polymorphic_call.t.cpp unit_action_container_polymorphic_call.cpp)))
+(rule
+ (alias runtest)
+ (deps unit_action_container_polymorphic_call.t.exe)
+ (action (run ./unit_action_container_polymorphic_call.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnitActionContainerPolymorphicCall.vo)
+ (action (progn)))

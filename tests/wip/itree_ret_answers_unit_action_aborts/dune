@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_ret_answers_unit_action_aborts.cpp itree_ret_answers_unit_action_aborts.h)
+ (deps ItreeRetAnswersUnitActionAborts.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_ret_answers_unit_action_aborts.cpp itree_ret_answers_unit_action_aborts.h)))
+(rule
+ (targets itree_ret_answers_unit_action_aborts.t.exe)
+ (deps itree_ret_answers_unit_action_aborts.t.cpp itree_ret_answers_unit_action_aborts.cpp itree_ret_answers_unit_action_aborts.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_ret_answers_unit_action_aborts.t.exe itree_ret_answers_unit_action_aborts.t.cpp itree_ret_answers_unit_action_aborts.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_ret_answers_unit_action_aborts.t.exe)
+ (action (run ./itree_ret_answers_unit_action_aborts.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeRetAnswersUnitActionAborts.vo)
+ (action (progn)))

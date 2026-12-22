@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets closure_local_function_answering_function_anomaly.cpp closure_local_function_answering_function_anomaly.h)
+ (deps ClosureLocalFunctionAnsweringFunctionAnomaly.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} closure_local_function_answering_function_anomaly.cpp closure_local_function_answering_function_anomaly.h)))
+(rule
+ (targets closure_local_function_answering_function_anomaly.t.exe)
+ (deps closure_local_function_answering_function_anomaly.t.cpp closure_local_function_answering_function_anomaly.cpp closure_local_function_answering_function_anomaly.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} closure_local_function_answering_function_anomaly.t.exe closure_local_function_answering_function_anomaly.t.cpp closure_local_function_answering_function_anomaly.cpp)))
+(rule
+ (alias runtest)
+ (deps closure_local_function_answering_function_anomaly.t.exe)
+ (action (run ./closure_local_function_answering_function_anomaly.t.exe)))
+(rule
+ (alias runtest)
+ (deps ClosureLocalFunctionAnsweringFunctionAnomaly.vo)
+ (action (progn)))

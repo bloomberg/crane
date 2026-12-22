@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_state_abbreviation_binder_ir.cpp effect_state_abbreviation_binder_ir.h)
+ (deps EffectStateAbbreviationBinderIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_state_abbreviation_binder_ir.cpp effect_state_abbreviation_binder_ir.h)))
+(rule
+ (targets effect_state_abbreviation_binder_ir.t.exe)
+ (deps effect_state_abbreviation_binder_ir.t.cpp effect_state_abbreviation_binder_ir.cpp effect_state_abbreviation_binder_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_state_abbreviation_binder_ir.t.exe effect_state_abbreviation_binder_ir.t.cpp effect_state_abbreviation_binder_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_state_abbreviation_binder_ir.t.exe)
+ (action (run ./effect_state_abbreviation_binder_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectStateAbbreviationBinderIr.vo)
+ (action (progn)))

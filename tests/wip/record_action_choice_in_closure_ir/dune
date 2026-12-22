@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets record_action_choice_in_closure_ir.cpp record_action_choice_in_closure_ir.h)
+ (deps RecordActionChoiceInClosureIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} record_action_choice_in_closure_ir.cpp record_action_choice_in_closure_ir.h)))
+(rule
+ (targets record_action_choice_in_closure_ir.t.exe)
+ (deps record_action_choice_in_closure_ir.t.cpp record_action_choice_in_closure_ir.cpp record_action_choice_in_closure_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} record_action_choice_in_closure_ir.t.exe record_action_choice_in_closure_ir.t.cpp record_action_choice_in_closure_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps record_action_choice_in_closure_ir.t.exe)
+ (action (run ./record_action_choice_in_closure_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecordActionChoiceInClosureIr.vo)
+ (action (progn)))

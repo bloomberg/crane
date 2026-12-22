@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets abbreviated_state_result_pair_gmp.cpp abbreviated_state_result_pair_gmp.h)
+ (deps AbbreviatedStateResultPairGmp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} abbreviated_state_result_pair_gmp.cpp abbreviated_state_result_pair_gmp.h)))
+(rule
+ (targets abbreviated_state_result_pair_gmp.t.exe)
+ (deps abbreviated_state_result_pair_gmp.t.cpp abbreviated_state_result_pair_gmp.cpp abbreviated_state_result_pair_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} abbreviated_state_result_pair_gmp.t.exe abbreviated_state_result_pair_gmp.t.cpp abbreviated_state_result_pair_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps abbreviated_state_result_pair_gmp.t.exe)
+ (action (run ./abbreviated_state_result_pair_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps AbbreviatedStateResultPairGmp.vo)
+ (action (progn)))

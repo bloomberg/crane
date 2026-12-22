@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_bind_discarded_self_call_control_ir.cpp loopify_bind_discarded_self_call_control_ir.h)
+ (deps LoopifyBindDiscardedSelfCallControlIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_bind_discarded_self_call_control_ir.cpp loopify_bind_discarded_self_call_control_ir.h)))
+(rule
+ (targets loopify_bind_discarded_self_call_control_ir.t.exe)
+ (deps loopify_bind_discarded_self_call_control_ir.t.cpp loopify_bind_discarded_self_call_control_ir.cpp loopify_bind_discarded_self_call_control_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_bind_discarded_self_call_control_ir.t.exe loopify_bind_discarded_self_call_control_ir.t.cpp loopify_bind_discarded_self_call_control_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_bind_discarded_self_call_control_ir.t.exe)
+ (action (run ./loopify_bind_discarded_self_call_control_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyBindDiscardedSelfCallControlIr.vo)
+ (action (progn)))
