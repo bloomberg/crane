@@ -719,9 +719,6 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
         match head t with
         | Entity_application (g, _ :: _, ns) ->
           Types.resolves_to_any_type cx (Entity_application (g, [], ns))
-        (* A record's [Type] field no instance in scope resolves ([car M]
-           at a known record): the file-scope alias of the box. *)
-        | Promoted_member _ -> true
         | _ -> false
       in
       if Base.Type_util.names_erased_alias n || al.boxed_source n || family_box then Some Any else Some t
@@ -863,7 +860,7 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
         && not
              ( Erasure.reads_erased_pair_component cx env t
              && match ty with Entity_application (g, _, _) -> is_prod_global g | _ -> false )
-      then (if recorded = `Opaque && not boxed_from then inner else cross ~concrete:true ~into:(Erasure.boxed_shape_of ty))
+      then (if recorded = `Opaque then inner else cross ~concrete:true ~into:(Erasure.boxed_shape_of ty))
       else (
         match coercion with
         (* Absurd only at some instantiations: [tt] read at the index [T1]
@@ -885,16 +882,4 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
            dimensions at this boundary have already been settled by the
            sub-expression that produced [inner]. *)
         | _ -> cross ~concrete:false ~into:ty )
-    (* A position that states no type -- a constructor's field at its
-       template parameter -- still has the coercion's target: a box the
-       value is ([get TN n], whose declared result is a family) is
-       recovered at it where it is concrete. *)
-    | None when boxed_from -> (
-      match coercion with
-      | Some (_, target) -> (
-        let into = Types.cpp_of_core cx env target in
-        match into with
-        | _ when Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any into || contains_tvar into || into = Void -> inner
-        | _ -> cross ~concrete:true ~into )
-      | None -> inner )
     | _ -> inner )

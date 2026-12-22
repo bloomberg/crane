@@ -1,11 +1,16 @@
-(** A call whose declared result type is a type family, [get : forall t,
-    nat -> den t], returns a [crane::obj] in C++; used at a concrete type it
-    is recovered at that type: returned from a function of type [nat]
-    ([f]) or [bool] ([b]), bound by a [let] at [nat] ([squared]), and
-    stored in a list of [nat] ([listed]).  The same holds for a result
-    typed by a record's carrier, [car M], at a known record ([carried]).
+(** Crane bug: compile error, "no viable conversion from returned value of
+    type 'crane::obj' to function return type 'uint64_t'".  [get]'s result
+    type is [den t], computed from its argument, so its C++ returns a
+    [crane::obj]; a function of type [nat] that returns the call writes
+      uint64_t f(uint64_t n) { return get(Ty::TN, n); }
+    with no cast back.  The same holds for a call bound by a [let] at [nat]
+    ([squared]), put in a list ([listed]), or at [bool]; as an operand of [+]
+    or an argument of a function on [nat], the call is cast.  A result typed
+    by a record's carrier, [car M], fails alike at a known record
+    ([carried]).
     Next to [den_fn_result_not_cast], which calls a function-typed value.
-    Expected: [t_f = 4], [t_b = 1], [t_squared = 16], [t_listed = 4],
+    Found while adding a typed evaluator to cranefuzz (round 53).
+    Expected: compiles; [t_f = 4], [t_b = 1], [t_squared = 16], [t_listed = 4],
     [t_carried = 5]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
