@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_state_step_local_fix_arity.cpp loopify_state_step_local_fix_arity.h)
+ (deps LoopifyStateStepLocalFixArity.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_state_step_local_fix_arity.cpp loopify_state_step_local_fix_arity.h)))
+(rule
+ (targets loopify_state_step_local_fix_arity.t.exe)
+ (deps loopify_state_step_local_fix_arity.t.cpp loopify_state_step_local_fix_arity.cpp loopify_state_step_local_fix_arity.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_state_step_local_fix_arity.t.exe loopify_state_step_local_fix_arity.t.cpp loopify_state_step_local_fix_arity.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_state_step_local_fix_arity.t.exe)
+ (action (run ./loopify_state_step_local_fix_arity.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyStateStepLocalFixArity.vo)
+ (action (progn)))

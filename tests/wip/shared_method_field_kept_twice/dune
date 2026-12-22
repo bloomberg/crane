@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets shared_method_field_kept_twice.cpp shared_method_field_kept_twice.h)
+ (deps SharedMethodFieldKeptTwice.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} shared_method_field_kept_twice.cpp shared_method_field_kept_twice.h)))
+(rule
+ (targets shared_method_field_kept_twice.t.exe)
+ (deps shared_method_field_kept_twice.t.cpp shared_method_field_kept_twice.cpp shared_method_field_kept_twice.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} shared_method_field_kept_twice.t.exe shared_method_field_kept_twice.t.cpp shared_method_field_kept_twice.cpp)))
+(rule
+ (alias runtest)
+ (deps shared_method_field_kept_twice.t.exe)
+ (action (run ./shared_method_field_kept_twice.t.exe)))
+(rule
+ (alias runtest)
+ (deps SharedMethodFieldKeptTwice.vo)
+ (action (progn)))

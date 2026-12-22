@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets fix_closure_branch_occurrence_anomaly.cpp fix_closure_branch_occurrence_anomaly.h)
+ (deps FixClosureBranchOccurrenceAnomaly.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fix_closure_branch_occurrence_anomaly.cpp fix_closure_branch_occurrence_anomaly.h)))
+(rule
+ (targets fix_closure_branch_occurrence_anomaly.t.exe)
+ (deps fix_closure_branch_occurrence_anomaly.t.cpp fix_closure_branch_occurrence_anomaly.cpp fix_closure_branch_occurrence_anomaly.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fix_closure_branch_occurrence_anomaly.t.exe fix_closure_branch_occurrence_anomaly.t.cpp fix_closure_branch_occurrence_anomaly.cpp)))
+(rule
+ (alias runtest)
+ (deps fix_closure_branch_occurrence_anomaly.t.exe)
+ (action (run ./fix_closure_branch_occurrence_anomaly.t.exe)))
+(rule
+ (alias runtest)
+ (deps FixClosureBranchOccurrenceAnomaly.vo)
+ (action (progn)))
