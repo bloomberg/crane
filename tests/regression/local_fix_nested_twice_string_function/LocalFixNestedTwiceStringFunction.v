@@ -1,11 +1,9 @@
-(** Crane bug: compile error ("no matching function for call"), and with
-    [CRANE_CHECK_IR] an IR check failure at extraction (typed fit:
-    destination, unrelated: a closure [(fn(string)->string, string)->string]
-    put in a slot [fn(string)->string]).  [twice] of a local fixpoint
-    returning [string -> string], whose branch is [twice] of another
-    returning a function transformer.  The same program at [nat] compiles, as
-    does the inner [twice] in a function of its own.  Variant of
-    [local_fix_function_result_nested_twice_typed_fit].
+(** [twice] of a local fixpoint returning [string -> string], whose branch
+    is [twice] of a [let]-bound local fixpoint applied to two of its four
+    arguments, a function transformer.  The [let] in argument position is
+    written against the parameter's slot at its declared arity, as its body
+    would be, so the partial application's closure takes its two remaining
+    arguments curried, as [twice] calls it.
     Found by cranefuzz (round 50, FZ_PARR mode, seed 50005).
     Expected: compiles; [t = 1]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.

@@ -2390,7 +2390,9 @@ let argument_position cx ~ret ~local_callable env id plan i core_arg =
       with
     | Some _ as t -> t
     | None ->
-    ( match core_arg with
+    (* Under its lets the argument is the value its body is, as above,
+       save a variable read there, whose index counts the lets' binders. *)
+    ( match (match let_body core_arg with Core.Expr.Bound_variable _ -> core_arg | e -> e) with
     | Core.Expr.Coerce _ | Core.Expr.Boxed_value _ | Core.Expr.Lambda_group_barrier _ -> param_expected_subst ()
     (* [Core.Expr.Global]: a bare function name handed over as a value may need
        re-currying.  Count the arrows in the callee's {e unsubstituted}
