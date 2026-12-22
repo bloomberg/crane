@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_match_capture_anomaly.cpp loopify_match_capture_anomaly.h)
+ (deps LoopifyMatchCaptureAnomaly.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_match_capture_anomaly.cpp loopify_match_capture_anomaly.h)))
+(rule
+ (targets loopify_match_capture_anomaly.t.exe)
+ (deps loopify_match_capture_anomaly.t.cpp loopify_match_capture_anomaly.cpp loopify_match_capture_anomaly.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_match_capture_anomaly.t.exe loopify_match_capture_anomaly.t.cpp loopify_match_capture_anomaly.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_match_capture_anomaly.t.exe)
+ (action (run ./loopify_match_capture_anomaly.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMatchCaptureAnomaly.vo)
+ (action (progn)))

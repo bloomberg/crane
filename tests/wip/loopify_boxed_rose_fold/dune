@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_boxed_rose_fold.cpp loopify_boxed_rose_fold.h)
+ (deps LoopifyBoxedRoseFold.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_boxed_rose_fold.cpp loopify_boxed_rose_fold.h)))
+(rule
+ (targets loopify_boxed_rose_fold.t.exe)
+ (deps loopify_boxed_rose_fold.t.cpp loopify_boxed_rose_fold.cpp loopify_boxed_rose_fold.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_boxed_rose_fold.t.exe loopify_boxed_rose_fold.t.cpp loopify_boxed_rose_fold.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_boxed_rose_fold.t.exe)
+ (action (run ./loopify_boxed_rose_fold.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyBoxedRoseFold.vo)
+ (action (progn)))

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_mutual_match_const_param.cpp loopify_mutual_match_const_param.h)
+ (deps LoopifyMutualMatchConstParam.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_mutual_match_const_param.cpp loopify_mutual_match_const_param.h)))
+(rule
+ (targets loopify_mutual_match_const_param.t.exe)
+ (deps loopify_mutual_match_const_param.t.cpp loopify_mutual_match_const_param.cpp loopify_mutual_match_const_param.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_mutual_match_const_param.t.exe loopify_mutual_match_const_param.t.cpp loopify_mutual_match_const_param.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_mutual_match_const_param.t.exe)
+ (action (run ./loopify_mutual_match_const_param.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyMutualMatchConstParam.vo)
+ (action (progn)))

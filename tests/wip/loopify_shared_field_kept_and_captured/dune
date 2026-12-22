@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_shared_field_kept_and_captured.cpp loopify_shared_field_kept_and_captured.h)
+ (deps LoopifySharedFieldKeptAndCaptured.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_shared_field_kept_and_captured.cpp loopify_shared_field_kept_and_captured.h)))
+(rule
+ (targets loopify_shared_field_kept_and_captured.t.exe)
+ (deps loopify_shared_field_kept_and_captured.t.cpp loopify_shared_field_kept_and_captured.cpp loopify_shared_field_kept_and_captured.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_shared_field_kept_and_captured.t.exe loopify_shared_field_kept_and_captured.t.cpp loopify_shared_field_kept_and_captured.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_shared_field_kept_and_captured.t.exe)
+ (action (run ./loopify_shared_field_kept_and_captured.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifySharedFieldKeptAndCaptured.vo)
+ (action (progn)))

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets method_loop_nested_type_control_ir.cpp method_loop_nested_type_control_ir.h)
+ (deps MethodLoopNestedTypeControlIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_loop_nested_type_control_ir.cpp method_loop_nested_type_control_ir.h)))
+(rule
+ (targets method_loop_nested_type_control_ir.t.exe)
+ (deps method_loop_nested_type_control_ir.t.cpp method_loop_nested_type_control_ir.cpp method_loop_nested_type_control_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} method_loop_nested_type_control_ir.t.exe method_loop_nested_type_control_ir.t.cpp method_loop_nested_type_control_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps method_loop_nested_type_control_ir.t.exe)
+ (action (run ./method_loop_nested_type_control_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodLoopNestedTypeControlIr.vo)
+ (action (progn)))

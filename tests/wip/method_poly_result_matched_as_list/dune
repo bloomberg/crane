@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets method_poly_result_matched_as_list.cpp method_poly_result_matched_as_list.h)
+ (deps MethodPolyResultMatchedAsList.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_poly_result_matched_as_list.cpp method_poly_result_matched_as_list.h)))
+(rule
+ (targets method_poly_result_matched_as_list.t.exe)
+ (deps method_poly_result_matched_as_list.t.cpp method_poly_result_matched_as_list.cpp method_poly_result_matched_as_list.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} method_poly_result_matched_as_list.t.exe method_poly_result_matched_as_list.t.cpp method_poly_result_matched_as_list.cpp)))
+(rule
+ (alias runtest)
+ (deps method_poly_result_matched_as_list.t.exe)
+ (action (run ./method_poly_result_matched_as_list.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodPolyResultMatchedAsList.vo)
+ (action (progn)))
