@@ -1,12 +1,11 @@
 #include "system_model.h"
 
 void SystemModelTest::add_header() {
-  List<std::string> arguments = List<std::string>::nil();
+  List<std::string> arguments;
   std::size_t count = crane::arguments.size();
   while (count > 1) {
     --count;
-    arguments = List<std::string>::cons(crane::arguments.at(count),
-                                        std::move(arguments));
+    crane::push_front(arguments, crane::arguments.at(count));
   }
   if (std::holds_alternative<List<std::string>::Nil>(arguments.v())) {
     std::cout << "usage: path header" << '\n';

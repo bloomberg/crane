@@ -9,6 +9,7 @@
 #include "small_vector.h"
 #include <algorithm>
 #include <atomic>
+#include <crane_list.h>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -513,15 +514,14 @@ struct DirModelTest {
         return answer::did(b);
       } else if (std::holds_alternative<Entries>(this->v())) {
         const auto &[p] = std::get<Entries>(this->v());
-        List<std::string> l = List<std::string>::nil();
+        List<std::string> l;
         {
           std::error_code ec1;
           std::size_t count = 0;
           std::filesystem::directory_iterator entry(p, ec1);
           while (!ec1 && entry != std::filesystem::directory_iterator() &&
                  count < 65536) {
-            l = List<std::string>::cons(entry->path().filename().string(),
-                                        std::move(l));
+            crane::push_front(l, entry->path().filename().string());
             entry.increment(ec1);
             ++count;
           }
@@ -637,24 +637,23 @@ struct DirModelTest {
         auto file2 = std::make_shared<std::fstream>(
             p, std::ios::binary | std::ios::in | std::ios::out |
                std::ios::trunc | std::ios::noreplace);
-        std::optional<std::shared_ptr<std::fstream>> _bind_result =
-            file2->is_open() ? std::optional<std::shared_ptr<std::fstream>>(
-                                   file2)
-                             : std::optional<std::shared_ptr<std::fstream>>();
-        return close_opened(_bind_result);
+        std::optional<std::shared_ptr<std::fstream>> o0 = file2->is_open()
+            ? std::optional<std::shared_ptr<std::fstream>>(file2)
+            : std::optional<std::shared_ptr<std::fstream>>();
+        return close_opened(o0);
       } else if (std::holds_alternative<Open_>(this->v())) {
         const auto &[p] = std::get<Open_>(this->v());
         auto file3 = std::make_shared<std::fstream>(
             p, std::ios::binary | std::ios::in | std::ios::out | std::ios::app);
         file3->seekg(0);
-        std::optional<std::shared_ptr<std::fstream>> _bind_result =
-            file3->is_open() ? std::optional<std::shared_ptr<std::fstream>>(
-                                   file3)
-                             : std::optional<std::shared_ptr<std::fstream>>();
-        return close_opened(_bind_result);
+        std::optional<std::shared_ptr<std::fstream>> o0 = file3->is_open()
+            ? std::optional<std::shared_ptr<std::fstream>>(file3)
+            : std::optional<std::shared_ptr<std::fstream>>();
+        return close_opened(o0);
       } else if (std::holds_alternative<TryEntries>(this->v())) {
         const auto &[p] = std::get<TryEntries>(this->v());
-        auto entries = List<std::string>::nil();
+        std::optional<List<std::string>> l;
+        l.emplace();
         bool whole0 = false;
         {
           std::error_code ec18;
@@ -662,16 +661,15 @@ struct DirModelTest {
           std::filesystem::directory_iterator entry0(p, ec18);
           while (!ec18 && entry0 != std::filesystem::directory_iterator() &&
                  count0 < 65536) {
-            entries = List<std::string>::cons(
-                entry0->path().filename().string(), std::move(entries));
+            crane::push_front(*l, entry0->path().filename().string());
             entry0.increment(ec18);
             ++count0;
           }
           whole0 = !ec18 && entry0 == std::filesystem::directory_iterator();
         }
-        std::optional<List<std::string>> l =
-            whole0 ? std::optional<List<std::string>>(std::move(entries))
-                   : std::optional<List<std::string>>();
+        if (!whole0) {
+          l.reset();
+        }
         return l.has_value() ? answer::names(in_order(*l)) : answer::nothing();
       } else if (std::holds_alternative<TryCanon>(this->v())) {
         const auto &[p] = std::get<TryCanon>(this->v());

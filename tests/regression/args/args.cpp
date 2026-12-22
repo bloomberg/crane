@@ -6,12 +6,11 @@ void ArgsTest::main() {
   std::string name =
       crane::arguments.empty() ? std::string()
                                : std::string(crane::arguments.front());
-  List<std::string> argv_ = List<std::string>::nil();
+  List<std::string> argv_;
   std::size_t count0 = crane::arguments.size();
   while (count0 > 1) {
     --count0;
-    argv_ =
-        List<std::string>::cons(crane::arguments.at(count0), std::move(argv_));
+    crane::push_front(argv_, crane::arguments.at(count0));
   }
   std::cout << [&]() -> std::string {
     if (static_cast<int64_t>(std::string_view{name}.size()) == INT64_C(0)) {

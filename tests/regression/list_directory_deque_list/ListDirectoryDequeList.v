@@ -1,10 +1,6 @@
-(** Crane bug: compile error, "no template named 'List'".  With lists mapped to
-    [std::deque], the C++ of [list_directory] still builds a [List]:
-      std::deque<std::string> l = List<std::string>::nil();
-    The operation's mapping spells the constructors of the list type
-    out.
-    Found by cranefuzz round 57 (FZ_EFF, DequeList).
-    Expected: compiles; [t = 1], the folder exists. *)
+(** [list_directory] with lists mapped to [std::deque]: the entries are put
+    in the program's own list type, through [crane::push_front].
+    Expected: [t = 1], the folder exists. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO Mapping.Std.Dir Mapping.DequeList.
 From Crane Require Extraction.

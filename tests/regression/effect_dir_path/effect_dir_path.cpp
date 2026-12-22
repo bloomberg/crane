@@ -1,15 +1,14 @@
 #include "effect_dir_path.h"
 
 std::optional<std::string> EffectDirPath::first_file(const std::string &path) {
-  List<std::string> files = List<std::string>::nil();
+  List<std::string> files;
   {
     std::error_code ec;
     std::size_t count = 0;
     std::filesystem::directory_iterator entry(path, ec);
     while (!ec && entry != std::filesystem::directory_iterator() &&
            count < 65536) {
-      files = List<std::string>::cons(entry->path().filename().string(),
-                                      std::move(files));
+      crane::push_front(files, entry->path().filename().string());
       entry.increment(ec);
       ++count;
     }
@@ -77,15 +76,14 @@ uint64_t EffectDirPath::count_entries(const List<std::string> &dirs,
     return acc;
   }
   const auto &[d, rest] = std::get<List<std::string>::Cons>(dirs.v());
-  List<std::string> files = List<std::string>::nil();
+  List<std::string> files;
   {
     std::error_code ec;
     std::size_t count = 0;
     std::filesystem::directory_iterator entry(d, ec);
     while (!ec && entry != std::filesystem::directory_iterator() &&
            count < 65536) {
-      files = List<std::string>::cons(entry->path().filename().string(),
-                                      std::move(files));
+      crane::push_front(files, entry->path().filename().string());
       entry.increment(ec);
       ++count;
     }

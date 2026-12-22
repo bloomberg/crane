@@ -707,6 +707,7 @@ Generated code includes these by name, so `theories/cpp` (or
 | `crane_bake.h` | the `Crane Bake` writer and reader |
 | `crane_itree.h` | reified interaction trees |
 | `crane_args.h` | `crane::arguments`, the command line that `main` records (`Monad/Args.v`) |
+| `crane_list.h` | `crane::push_front`, building a program's list from a mapping's C++, whatever type lists are mapped to |
 | `crane_real.h` | the `Real` class |
 | `stm_adapter.h`, `crane-stm/` | the STM API and its implementation |
 | `stats.h`, `count_rc.h` | measurement: event counters (`CRANE_STATS`), reference-count traffic (`CRANE_COUNT_RC=1` at extraction) |

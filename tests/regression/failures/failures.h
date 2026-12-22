@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cerrno>
 #include <crane_itree.h>
+#include <crane_list.h>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>

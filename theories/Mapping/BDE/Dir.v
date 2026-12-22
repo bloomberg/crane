@@ -32,12 +32,12 @@ Definition current_path_body : list Stmt :=
    (CWE-400).
 *)
 #[export] Instance dirE_mapping (T : Type) : TypeMapping (dirE T) :=
-  event_family ["bdls_filesystemutil.h"; "filesystem"; "system_error"]
+  event_family ["crane_list.h"; "bdls_filesystemutil.h"; "filesystem"; "system_error"]
     [event (Ref (@CreateDirectory)) "(bdls::FilesystemUtil::createDirectories(%a0.c_str(), true) == 0)";
      event (Ref (@RemoveDirectory)) "(bdls::FilesystemUtil::remove(%a0.c_str(), true) == 0)";
-     event_statements (Ref (@ListDirectory)) (list_directory_body "bsl" (Arg "0"));
+     event_statements (Ref (@ListDirectory)) (list_directory_body (Arg "0"));
      event_statements (Ref (@CurrentPath)) current_path_body;
-     event_statements (Ref (@TryListDirectory)) (try_list_directory_body "bsl" (Arg "0"));
+     event_statements (Ref (@TryListDirectory)) (try_list_directory_body (Arg "0"));
      event_statements (Ref (@TryCurrentPath)) try_current_path_body].
 
 (** [create_directory] is [bdls::FilesystemUtil::createDirectories]. *)
@@ -53,8 +53,8 @@ Definition current_path_body : list Stmt :=
 (** [list_directory] falls back to [std::filesystem::directory_iterator],
     keeping at most 65536 names. *)
 #[export] Instance list_directory_mapping : OperationMapping (Ref (@list_directory)) :=
-  effect_cpp ["bdls_filesystemutil.h"; "filesystem"; "system_error"] ["path"]
-    (Statements (list_directory_body "bsl" (Arg "path"))).
+  effect_cpp ["bdls_filesystemutil.h"; "crane_list.h"; "filesystem"; "system_error"] ["path"]
+    (Statements (list_directory_body (Arg "path"))).
 
 (** [current_path] is [bdls::FilesystemUtil::getWorkingDirectory]. *)
 #[export] Instance current_path_mapping : OperationMapping (Ref (@current_path)) :=
@@ -63,8 +63,8 @@ Definition current_path_body : list Stmt :=
 
 (** [try_list_directory] is [try_list_directory_body]. *)
 #[export] Instance try_list_directory_mapping : OperationMapping (Ref (@try_list_directory)) :=
-  effect_cpp ["filesystem"; "system_error"; "cstddef"; "utility"] ["path"]
-    (Statements (try_list_directory_body "bsl" (Arg "path"))).
+  effect_cpp ["crane_list.h"; "filesystem"; "system_error"; "cstddef"; "utility"] ["path"]
+    (Statements (try_list_directory_body (Arg "path"))).
 
 (** [try_current_path] is [try_current_path_body]. *)
 #[export] Instance try_current_path_mapping : OperationMapping (Ref (@try_current_path)) :=

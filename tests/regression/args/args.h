@@ -6,6 +6,7 @@
 #include "crane_fn.h"
 #include <atomic>
 #include <crane_args.h>
+#include <crane_list.h>
 #include <cstddef>
 #include <cstdint>
 #include <iostream>

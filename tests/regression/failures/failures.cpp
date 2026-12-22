@@ -158,7 +158,8 @@ bool FailuresTest::remove_it(const std::string &path) {
 }
 
 std::optional<uint64_t> FailuresTest::how_many(const std::string &path) {
-  auto entries = List<std::string>::nil();
+  std::optional<List<std::string>> l;
+  l.emplace();
   bool whole = false;
   {
     std::error_code ec;
@@ -166,16 +167,15 @@ std::optional<uint64_t> FailuresTest::how_many(const std::string &path) {
     std::filesystem::directory_iterator entry(path, ec);
     while (!ec && entry != std::filesystem::directory_iterator() &&
            count < 65536) {
-      entries = List<std::string>::cons(entry->path().filename().string(),
-                                        std::move(entries));
+      crane::push_front(*l, entry->path().filename().string());
       entry.increment(ec);
       ++count;
     }
     whole = !ec && entry == std::filesystem::directory_iterator();
   }
-  std::optional<List<std::string>> l =
-      whole ? std::optional<List<std::string>>(std::move(entries))
-            : std::optional<List<std::string>>();
+  if (!whole) {
+    l.reset();
+  }
   return Datatypes::option_map<List<std::string>, uint64_t>(
       [](const List<std::string> &_x) { return _x.length(); },
       l);

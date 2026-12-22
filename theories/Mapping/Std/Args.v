@@ -19,13 +19,11 @@ Local Open Scope pstring_scope.
 
 (** [get_arguments]: a list of all but the first, the last put in it first. *)
 Definition get_arguments_body : list Stmt :=
-  [Init "list" ResultType (Call "List<std::string>::nil" [] []);
+  [Declare "list" ResultType [];
    Init "count" (Int Size) (Method (Verbatim "crane::arguments") "size" []);
    While (Binop Greater (Var "count") (lit 1))
      [Assign (Var "count") (Binop (Sub Unchecked) (Var "count") (lit 1));
-      Assign (Var "list")
-        (Call "List<std::string>::cons" []
-           [Method (Verbatim "crane::arguments") "at" [Var "count"]; Call "std::move" [] [Var "list"]])];
+      Do (Call "crane::push_front" [] [Var "list"; Method (Verbatim "crane::arguments") "at" [Var "count"]])];
    Return (Var "list")].
 
 (** [program_name]: the first, if there is one. *)
@@ -35,13 +33,13 @@ Definition program_name_body : list Stmt :=
 
 (** [argsE] events, by the statements above. *)
 #[export] Instance argsE_mapping (T : Type) : TypeMapping (argsE T) :=
-  event_family ["crane_args.h"; "cstddef"; "string"; "utility"]
+  event_family ["crane_args.h"; "crane_list.h"; "cstddef"; "string"; "utility"]
     [event_statements (Ref (@GetArguments)) get_arguments_body;
      event_statements (Ref (@ProgramName)) program_name_body].
 
 (** [get_arguments] copies what [main] recorded. *)
 #[export] Instance get_arguments_mapping : OperationMapping (Ref (@get_arguments)) :=
-  effect_cpp ["crane_args.h"; "cstddef"; "string"; "utility"] [] (Statements get_arguments_body).
+  effect_cpp ["crane_args.h"; "crane_list.h"; "cstddef"; "string"; "utility"] [] (Statements get_arguments_body).
 (** [program_name] copies what [main] recorded. *)
 #[export] Instance program_name_mapping : OperationMapping (Ref (@program_name)) :=
   effect_cpp ["crane_args.h"; "string"] [] (Statements program_name_body).

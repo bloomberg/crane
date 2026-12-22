@@ -1,12 +1,7 @@
-(** Crane bug: compile error, "expected '(' for function-style cast or type
-    construction".  With [Set Crane Reuse] and [Set Crane SharedVariant], and
-    [List.rev] in the program, the list type is [List::list], and the C++ of [list_directory] still says
-    [List<std::string>]:
-      List::list<std::string> l = List<std::string>::nil();
-    Under separate extraction the type is [Datatypes::List], and it fails in the
-    same way without a function of [List].
-    Found by cranefuzz round 57 (FZ_EFF).
-    Expected: compiles; [t = 1], the folder exists. *)
+(** [list_directory] where the list type is written [List::list]: under
+    [Set Crane Reuse] and [Set Crane SharedVariant], with [List.rev] in the
+    program.  The operation's C++ names no list type of its own.
+    Expected: [t = 1], the folder exists. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO Mapping.Std.Dir.
 From Crane Require Extraction.

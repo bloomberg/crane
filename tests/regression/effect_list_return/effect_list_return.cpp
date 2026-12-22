@@ -1,15 +1,14 @@
 #include "effect_list_return.h"
 
 List<std::string> EffectListReturn::list_files(const std::string &path) {
-  List<std::string> entries = List<std::string>::nil();
+  List<std::string> entries;
   {
     std::error_code ec;
     std::size_t count = 0;
     std::filesystem::directory_iterator entry(path, ec);
     while (!ec && entry != std::filesystem::directory_iterator() &&
            count < 65536) {
-      entries = List<std::string>::cons(entry->path().filename().string(),
-                                        std::move(entries));
+      crane::push_front(entries, entry->path().filename().string());
       entry.increment(ec);
       ++count;
     }
@@ -45,15 +44,14 @@ EffectListReturn::create_and_list(const std::string &dir) {
   std::filesystem::create_directories(dir, ec);
   bool ok = !ec;
   if (ok) {
-    List<std::string> files = List<std::string>::nil();
+    List<std::string> files;
     {
       std::error_code ec0;
       std::size_t count = 0;
       std::filesystem::directory_iterator entry(dir, ec0);
       while (!ec0 && entry != std::filesystem::directory_iterator() &&
              count < 65536) {
-        files = List<std::string>::cons(entry->path().filename().string(),
-                                        std::move(files));
+        crane::push_front(files, entry->path().filename().string());
         entry.increment(ec0);
         ++count;
       }

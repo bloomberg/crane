@@ -9,6 +9,7 @@
 #include <chrono>
 #include <crane_args.h>
 #include <crane_itree.h>
+#include <crane_list.h>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>

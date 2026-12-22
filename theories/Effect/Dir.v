@@ -71,32 +71,24 @@ Definition try_current_path {E} `{dirE -< E} : itree E (option string) :=
 
 (** * The C++
 
-    The statements that read a directory, [ns] being the namespace of the
-    library's strings, [std] or [bsl]. *)
+    The statements that read a directory, alike in both flavours. *)
 Module DirCpp.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
-Section Bodies.
-Variable ns : string.
-
-(** The type of a list of names. *)
-Definition names_type : string := cat "List<" (cat ns "::string>").
-
-(** Put before [entries] the names in the directory [path], at most 65536, the
-    last read first, and then do [after].  [entry] is at the end unless there
+(** Put before the list [entries] the names in the directory [path], at most
+    65536, the last read first ([crane_list.h], for any type lists are mapped
+    to), and then do [after].  [entry] is at the end unless there
     are more, and [ec] tells of an error. *)
-Definition read_entries (path : Term) (after : list Stmt) : list Stmt :=
+Definition read_entries (path entries : Term) (after : list Stmt) : list Stmt :=
   let iterator := Name "std::filesystem::directory_iterator" in
   [Declare "ec" (Name "std::error_code") [];
    Init "count" (Int Size) (lit 0);
    Declare "entry" iterator [path; Var "ec"];
    While (Binop And (Binop And (Unop Not (Var "ec")) (Binop NotEqual (Var "entry") (Build iterator [])))
             (Binop Less (Var "count") (lit 65536)))
-     [Assign (Var "entries")
-        (Call (cat names_type "::cons") []
-           [Method (Method (Method (Unop Deref (Var "entry")) "path" []) "filename" []) "string" [];
-            Call "std::move" [] [Var "entries"]]);
+     [Do (Call "crane::push_front" []
+            [entries; Method (Method (Method (Unop Deref (Var "entry")) "path" []) "filename" []) "string" []]);
       Do (Method (Var "entry") "increment" [Var "ec"]);
       Assign (Var "count") (Binop (Add Unchecked) (Var "count") (lit 1))]]
   ++ after.
@@ -104,22 +96,22 @@ Definition read_entries (path : Term) (after : list Stmt) : list Stmt :=
 (** [list_directory]: what was read before an error.  The directory is closed
     before the statements after it run. *)
 Definition list_directory_body (path : Term) : list Stmt :=
-  [Init "entries" ResultType (Call (cat names_type "::nil") [] []);
-   Block (read_entries path []);
+  [Declare "entries" ResultType [];
+   Block (read_entries path (Var "entries") []);
    Return (Var "entries")].
 
 (** [try_list_directory]: nothing, if not all were read. *)
 Definition try_list_directory_body (path : Term) : list Stmt :=
-  [Bind "entries" (Call (cat names_type "::nil") [] []);
+  [Declare "entries" ResultType [];
+   Do (Method (Var "entries") "emplace" []);
    Init "whole" Bool (BoolLit false);
    Block
-     (read_entries path
+     (read_entries path (Unop Deref (Var "entries"))
         [Assign (Var "whole")
            (Binop And (Unop Not (Var "ec"))
               (Binop Equal (Var "entry") (Build (Name "std::filesystem::directory_iterator") [])))]);
-   some_if (Var "whole") (Call "std::move" [] [Var "entries"])].
-
-End Bodies.
+   If (Unop Not (Var "whole")) [Do (Method (Var "entries") "reset" [])] [];
+   Return (Var "entries")].
 
 (** [std::filesystem] in both flavours. *)
 Definition try_current_path_body : list Stmt :=

@@ -3,6 +3,7 @@
 
 #include "crane_fn.h"
 #include <atomic>
+#include <crane_list.h>
 #include <cstddef>
 #include <filesystem>
 #include <memory>

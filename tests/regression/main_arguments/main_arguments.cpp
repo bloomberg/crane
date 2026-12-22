@@ -13,13 +13,12 @@ void Echo::print_all(const List<std::string> &l) {
 
 int main(int argc, char **argv) {
   crane::arguments.assign(argv, argv + argc);
-  List<std::string> _bind_result = List<std::string>::nil();
+  List<std::string> arguments;
   std::size_t count = crane::arguments.size();
   while (count > 1) {
     --count;
-    _bind_result = List<std::string>::cons(crane::arguments.at(count),
-                                           std::move(_bind_result));
+    crane::push_front(arguments, crane::arguments.at(count));
   }
-  Echo::print_all(_bind_result);
+  Echo::print_all(arguments);
   return 0;
 }

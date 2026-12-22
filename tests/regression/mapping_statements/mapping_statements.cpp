@@ -144,15 +144,14 @@ List<std::string> MappingStatements::listed(const std::string &d) {
   std::error_code ec;
   std::filesystem::create_directories((d + "/sub").substr(0, 16777211), ec);
   bool ok = !ec;
-  List<std::string> entries = List<std::string>::nil();
+  List<std::string> entries;
   {
     std::error_code ec0;
     std::size_t count = 0;
     std::filesystem::directory_iterator entry(d, ec0);
     while (!ec0 && entry != std::filesystem::directory_iterator() &&
            count < 65536) {
-      entries = List<std::string>::cons(entry->path().filename().string(),
-                                        std::move(entries));
+      crane::push_front(entries, entry->path().filename().string());
       entry.increment(ec0);
       ++count;
     }
