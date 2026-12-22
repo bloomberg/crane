@@ -28,7 +28,9 @@ val nb_occur_match : int -> Core.Expr.t -> int
     positions.
     - [Conservative]: a lambda passed as an argument forces its captures to
       escape, and so does a constructor argument.
-    - [Of_sub_binding]: a lambda passed as an argument is inspected instead;
+    - [Of_sub_binding]: a lambda passed as an argument is inspected instead,
+      and so is a local fixpoint applied at once, passed as an argument, or
+      bound and never returned, stored or captured;
       a constructor argument still escapes, so a scrutinee whose
       sub-bindings are rebuilt into a new constructor stays owned and they
       can move out of it.

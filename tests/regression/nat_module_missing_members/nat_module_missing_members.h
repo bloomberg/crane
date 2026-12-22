@@ -1399,10 +1399,10 @@ struct Nat {
   template <typename X, typename A, typename F>
     requires std::is_invocable_r_v<A, const F &, X &&, crane::fn<A(X)>>
   static A
-  measure_right_induction(std::type_identity_t<crane::fn<uint64_t(X)>> f,
+  measure_right_induction(const std::type_identity_t<crane::fn<uint64_t(X)>> &f,
                           uint64_t, F &&iH, const X &x) {
     uint64_t t0 = f(x);
-    auto f0_impl = [=, f = std::move(f)](auto &_self_f0, uint64_t, X y) -> A {
+    auto f0_impl = [=, f = f](auto &_self_f0, uint64_t, X y) -> A {
       return iH(std::move(y), [=, f = f](const X &y_) {
         uint64_t y0 = f(y_);
         return _self_f0(_self_f0, y0, y_);
@@ -1533,7 +1533,7 @@ struct Nat {
   static bool min_dec(uint64_t n, uint64_t m);
 
   template <typename A, typename P, typename F, typename G>
-  static P iter_rect(F &&f, A a, P h0, G &&hS, uint64_t n) {
+  static P iter_rect(F &&f, const A &a, P h0, G &&hS, uint64_t n) {
     if (n == 0) {
       return h0;
     }
@@ -1760,7 +1760,7 @@ template <OrderedType X> struct MakeRaw {
     }
   }
 
-  static t union_(List<typename X::t> s, t x) {
+  static t union_(const List<typename X::t> &s, t x) {
     if (std::holds_alternative<typename List<typename X::t>::Nil>(s.v())) {
       return x;
     }
@@ -1823,7 +1823,7 @@ template <OrderedType X> struct MakeRaw {
     return inter_aux(x);
   }
 
-  static t diff(List<typename X::t> s, const t &x) {
+  static t diff(const List<typename X::t> &s, const t &x) {
     if (std::holds_alternative<typename List<typename X::t>::Nil>(s.v())) {
       return List<typename X::t>::nil();
     }

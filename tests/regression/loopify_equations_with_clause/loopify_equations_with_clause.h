@@ -319,13 +319,13 @@ struct LoopifyEquationsWithClause {
 
   template <typename P, typename P0, typename F>
   static P
-  zeros_graph_mut(P zeros_graph_equation_2, F &&zeros_graph_refinement_3,
-                  std::type_identity_t<
+  zeros_graph_mut(const P &zeros_graph_equation_2, F &&zeros_graph_refinement_3,
+                  const std::type_identity_t<
                       crane::fn<P0(uint64_t, List<uint64_t>, zeros_graph,
-                                   P)>> zeros_clause_2_graph_equation_3,
-                  std::type_identity_t<
+                                   P)>> &zeros_clause_2_graph_equation_3,
+                  const std::type_identity_t<
                       crane::fn<P0(uint64_t, List<uint64_t>, zeros_graph,
-                                   P)>> zeros_clause_2_graph_equation_4,
+                                   P)>> &zeros_clause_2_graph_equation_4,
                   const List<uint64_t> &x, uint64_t x0, const zeros_graph &x1) {
     auto f_impl = [&](auto &_self_f, auto &_self_f0, const List<uint64_t> &,
                       uint64_t, const zeros_graph &z) -> P {
@@ -371,7 +371,7 @@ struct LoopifyEquationsWithClause {
 
   template <typename P, typename P0, typename F, typename G, typename H>
   static P0 zeros_clause_2_graph_mut(
-      P zeros_graph_equation_2, F &&zeros_graph_refinement_3,
+      const P &zeros_graph_equation_2, F &&zeros_graph_refinement_3,
       G &&zeros_clause_2_graph_equation_3, H &&zeros_clause_2_graph_equation_4,
       uint64_t x, bool x0, const List<uint64_t> &x1, uint64_t x2,
       const zeros_clause_2_graph &x3) {
@@ -414,12 +414,11 @@ struct LoopifyEquationsWithClause {
   }
 
   template <typename P, typename P0, typename F, typename G, typename H>
-  static P
-  zeros_graph_rect(P zeros_graph_equation_2, F &&zeros_graph_refinement_3,
-                   G &&zeros_clause_2_graph_equation_3,
-                   H &&zeros_clause_2_graph_equation_4, const List<uint64_t> &l,
-                   uint64_t n, const zeros_graph &z) {
-    return zeros_graph_mut<P, P0>(std::move(zeros_graph_equation_2),
+  static P zeros_graph_rect(
+      const P &zeros_graph_equation_2, F &&zeros_graph_refinement_3,
+      G &&zeros_clause_2_graph_equation_3, H &&zeros_clause_2_graph_equation_4,
+      const List<uint64_t> &l, uint64_t n, const zeros_graph &z) {
+    return zeros_graph_mut<P, P0>(zeros_graph_equation_2,
                                   zeros_graph_refinement_3,
                                   zeros_clause_2_graph_equation_3,
                                   zeros_clause_2_graph_equation_4, l, n, z);
@@ -428,17 +427,16 @@ struct LoopifyEquationsWithClause {
   static zeros_graph zeros_graph_correct(const List<uint64_t> &x);
 
   template <typename P>
-  static P
-  zeros_elim(P zeros_graph_equation_2,
-             const std::type_identity_t<
-                 crane::fn<P(uint64_t, List<uint64_t>,
-                             P)>> &zeros_clause_2_graph_equation_3,
-             const std::type_identity_t<
-                 crane::fn<P(uint64_t, List<uint64_t>,
-                             P)>> &zeros_clause_2_graph_equation_4,
-             const List<uint64_t> &l) {
+  static P zeros_elim(const P &zeros_graph_equation_2,
+                      const std::type_identity_t<
+                          crane::fn<P(uint64_t, List<uint64_t>,
+                                      P)>> &zeros_clause_2_graph_equation_3,
+                      const std::type_identity_t<
+                          crane::fn<P(uint64_t, List<uint64_t>,
+                                      P)>> &zeros_clause_2_graph_equation_4,
+                      const List<uint64_t> &l) {
     return zeros_graph_mut<P, P>(
-        std::move(zeros_graph_equation_2),
+        zeros_graph_equation_2,
         [](uint64_t, List<uint64_t>, zeros_clause_2_graph, const P &x) {
           return x;
         },
@@ -600,8 +598,8 @@ struct LoopifyEquationsWithClause {
 
   template <typename P, typename F>
     requires std::is_invocable_r_v<P, F &, uint64_t &, List<uint64_t> &, P &&>
-  static P plain_elim(P plain_graph_equation_3, F &&plain_graph_equation_4,
-                      const List<uint64_t> &l) {
+  static P plain_elim(const P &plain_graph_equation_3,
+                      F &&plain_graph_equation_4, const List<uint64_t> &l) {
     uint64_t _x0 = plain(l);
     const plain_graph &p = plain_graph_correct(l);
 

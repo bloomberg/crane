@@ -1451,17 +1451,16 @@ struct N {
 
   template <typename X, typename A, typename F>
     requires std::is_invocable_r_v<A, const F &, X &&, crane::fn<A(X)>>
-  static A
-  measure_right_induction(std::type_identity_t<crane::fn<unsigned int(X)>> f0,
-                          unsigned int, F &&iH, const X &x) {
+  static A measure_right_induction(
+      const std::type_identity_t<crane::fn<unsigned int(X)>> &f0, unsigned int,
+      F &&iH, const X &x) {
     unsigned int t0 = f0(x);
-    auto f1_impl =
-        [=, f0 = std::move(f0)](auto &_self_f1, unsigned int, X y) -> A {
-          return iH(std::move(y), [=, f0 = f0](const X &y_) {
-            unsigned int y0 = f0(y_);
-            return _self_f1(_self_f1, y0, y_);
-          });
-        };
+    auto f1_impl = [=, f0 = f0](auto &_self_f1, unsigned int, X y) -> A {
+      return iH(std::move(y), [=, f0 = f0](const X &y_) {
+        unsigned int y0 = f0(y_);
+        return _self_f1(_self_f1, y0, y_);
+      });
+    };
     X y1 = x;
     return f1_impl(f1_impl, t0, std::move(y1));
   }

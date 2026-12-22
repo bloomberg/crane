@@ -11,5 +11,5 @@
 #include <memory>
 
 struct StLocalFixReturn {
-  static void v2(std::shared_ptr<uint64_t> p, uint64_t i);
+  static void v2(const std::shared_ptr<uint64_t> &p, uint64_t i);
 };

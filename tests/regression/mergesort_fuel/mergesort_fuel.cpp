@@ -16,7 +16,7 @@ MergesortFuel::split(const List<uint64_t> &l) {
                         List<uint64_t>::cons(y, std::move(l2)));
 }
 
-List<uint64_t> MergesortFuel::merge(List<uint64_t> l1,
+List<uint64_t> MergesortFuel::merge(const List<uint64_t> &l1,
                                     const List<uint64_t> &l2) {
   auto merge_aux_impl =
       [&](auto &_self_merge_aux, const List<uint64_t> &l3) -> List<uint64_t> {

@@ -258,6 +258,6 @@ struct ReuseForcedViews {
   static List<tree> carry(List<tree> q, tree t);
   static List<std::pair<
       uint64_t, std::pair<std::optional<uint64_t>, std::optional<uint64_t>>>>
-  combine(List<std::pair<uint64_t, uint64_t>> m,
+  combine(const List<std::pair<uint64_t, uint64_t>> &m,
           const List<std::pair<uint64_t, uint64_t>> &x);
 };

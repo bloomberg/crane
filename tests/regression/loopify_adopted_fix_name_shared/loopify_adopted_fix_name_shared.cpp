@@ -28,7 +28,7 @@ LoopifyAdoptedFixNameShared::f(const LoopifyAdoptedFixNameShared::tree &t,
           std::optional<Nat>(std::optional<Nat>,
                              List<LoopifyAdoptedFixNameShared::tree>,
                              Nat)> struct_bytes =
-          [=](std::optional<Nat> pad,
+          [=](const std::optional<Nat> &pad,
               const List<LoopifyAdoptedFixNameShared::tree> &x, const Nat &x0) {
             auto loop = [&](const List<LoopifyAdoptedFixNameShared::tree> &ts,
                             Nat k) -> std::optional<Nat> {

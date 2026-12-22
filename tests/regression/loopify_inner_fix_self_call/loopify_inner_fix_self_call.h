@@ -155,5 +155,5 @@ struct LoopifyInnerFixSelfCall {
   static tree add(uint64_t x, const tree &r);
   /// As `FMapAVL.join`: each branch is a function of the remaining arguments,
   /// and the `Node` branch is the inner fixpoint itself.
-  static tree join(tree l, uint64_t x, const tree &x0);
+  static tree join(const tree &l, uint64_t x, const tree &x0);
 };

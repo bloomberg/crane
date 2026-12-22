@@ -22,7 +22,7 @@ List<uint64_t> Sort::isort(const List<uint64_t> &l) {
   return sort_cons_prog(a, *l0, x);
 }
 
-List<uint64_t> Sort::merge(List<uint64_t> l1, const List<uint64_t> &l2) {
+List<uint64_t> Sort::merge(const List<uint64_t> &l1, const List<uint64_t> &l2) {
   auto merge_aux_impl =
       [&](auto &_self_merge_aux, const List<uint64_t> &l3) -> List<uint64_t> {
         if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
@@ -40,9 +40,10 @@ List<uint64_t> Sort::merge(List<uint64_t> l1, const List<uint64_t> &l2) {
   return merge_aux_impl(merge_aux_impl, l2);
 }
 
-List<uint64_t> Sort::merge_prog(const List<uint64_t> &, List<uint64_t> l1,
-                                const List<uint64_t> &l2) {
-  return merge(std::move(l1), l2);
+List<uint64_t>
+Sort::merge_prog(const List<uint64_t> &, const List<uint64_t> &l1,
+                 const List<uint64_t> &l2) {
+  return merge(l1, l2);
 }
 
 List<uint64_t> Sort::msort(const List<uint64_t> &ls) {
@@ -60,8 +61,8 @@ List<uint64_t> Sort::msort(const List<uint64_t> &ls) {
 
 List<uint64_t> Sort::pair_merge_prog(uint64_t, uint64_t, const List<uint64_t> &,
                                      const List<uint64_t> &l_,
-                                     List<uint64_t> l_0) {
-  return merge(std::move(l_0), l_);
+                                     const List<uint64_t> &l_0) {
+  return merge(l_0, l_);
 }
 
 List<uint64_t> Sort::psort(const List<uint64_t> &l) {

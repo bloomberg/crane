@@ -155,7 +155,8 @@ struct LoopifySequences {
   }
 
   /// `join_with sep l` joins list elements with separator.
-  template <typename A> static List<A> join_with(A sep, const List<A> &l) {
+  template <typename A>
+  static List<A> join_with(const A &sep, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return List<A>::nil();
     }

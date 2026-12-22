@@ -192,11 +192,12 @@ struct LoopifyAdoptedFixAliasResult {
   }
 
   template <typename A, typename B, typename C, typename F>
-  static t<C> map2(F &&f, List<std::pair<uint64_t, A>> m, const t<B> &x) {
+  static t<C> map2(F &&f, const List<std::pair<uint64_t, A>> &m,
+                   const t<B> &x) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const t<B> *x;
-      List<std::pair<uint64_t, A>> m;
+      const List<std::pair<uint64_t, A>> *m;
     };
 
     struct _call_map2_aux {
@@ -231,12 +232,12 @@ struct LoopifyAdoptedFixAliasResult {
                                 _after_map2_aux, _after_map2_in_false>;
     t<C> _result{};
     crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{&x, std::move(m)});
+    _stack.emplace_back(_call{&x, &m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
         const t<B> &x = *std::get<_call>(_popped).x;
-        auto [_, m] = std::move(std::get<_call>(_popped));
+        const List<std::pair<uint64_t, A>> &m = *std::get<_call>(_popped).m;
         _stack.pop_back();
         if (std::holds_alternative<typename List<std::pair<uint64_t, A>>::Nil>(
                 m.v())) {
@@ -261,14 +262,14 @@ struct LoopifyAdoptedFixAliasResult {
           const auto &[k_, e_] = p0;
           if (k < k_) {
             _stack.emplace_back(_after_map2{f, k, std::move(e)});
-            _stack.emplace_back(_call{&m_, *l});
+            _stack.emplace_back(_call{&m_, crane_raw(l)});
           } else if (k_ < k) {
             _stack.emplace_back(_after_map2_aux{f, k_, e_});
             _stack.emplace_back(_call_map2_aux{l_.get(), std::move(e), f, k,
                                                std::move(l), std::move(m)});
           } else {
             _stack.emplace_back(_after_map2_in_false{f, k, std::move(e), e_});
-            _stack.emplace_back(_call{l_.get(), *l});
+            _stack.emplace_back(_call{l_.get(), crane_raw(l)});
           }
         }
       } else if (std::holds_alternative<_after_map2>(_popped)) {

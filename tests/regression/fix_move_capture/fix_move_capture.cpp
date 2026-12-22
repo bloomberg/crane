@@ -25,7 +25,7 @@ FixMoveCapture::dup_head(const FixMoveCapture::mylist &l) {
   return mylist::mycons(h, l);
 }
 
-uint64_t FixMoveCapture::f(FixMoveCapture::mylist l) {
+uint64_t FixMoveCapture::f(const FixMoveCapture::mylist &l) {
   auto go_impl = [&](auto &_self_go, uint64_t n) -> uint64_t {
     if (n == 0) {
       return sum(l);
@@ -37,7 +37,7 @@ uint64_t FixMoveCapture::f(FixMoveCapture::mylist l) {
   return go(UINT64_C(3)) + length(dup_head(l));
 }
 
-uint64_t FixMoveCapture::f2(FixMoveCapture::mylist l) {
+uint64_t FixMoveCapture::f2(const FixMoveCapture::mylist &l) {
   auto go_impl = [&](auto &_self_go, uint64_t n) -> uint64_t {
     if (n == 0) {
       return sum(l);

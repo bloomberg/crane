@@ -1,23 +1,16 @@
-(** A large parameter that a mutual fixpoint only passes along is taken
-    by value, and copied at every call that is not its last use, as soon
-    as a local [fix] in the block captures it.
+(** A large parameter that a mutual fixpoint only reads and passes along
+    is taken by const reference, even where a local [fix] in the block
+    captures it.
 
     [walk] and [walk_forest] never consume [env]: they read [f0] and pass
-    [env] to recursive calls, a [flat_map] closure and the local [go].
-    Without [go] (FCons t tl => walk w env t ++ walk_forest w env tl),
-    both take [const big &env]. With [go], both take [big env], so each
-    recursive call in a branch copies the whole record into its own
-    temporary, and clang keeps one stack slot per copy. Here [big] is
-    about 4 KB and [walk]'s frame is 11488 bytes at -O2 (clang 22).
+    [env] to recursive calls, a [flat_map] closure and the local [go],
+    which is applied where it is written.  Capturing [env] in [go] does
+    not keep it, so both functions take [const big &env] (checked by a
+    static_assert in the test) and no call copies the 4 KB record.
 
-    Found in qedb: Sql/ColumnRefs.v [expr_columns] took the 11 KB
-    catalog by value (its block has two local fixes in [query_columns_in])
-    and made 70 copies, a 815 KB frame, so a WHERE of 14 conjuncts
-    overflowed an 8 MB stack. qedb now passes two small fields instead.
-
-    Expected: [env] by const reference in both functions.
-    Actual: by value. Checked with the Crane installed in the
-    crane-rocq93-flambda switch (qedb's CRANE_COMMIT); not built here. *)
+    From qedb: Sql/ColumnRefs.v [expr_columns] took an 11 KB catalog by
+    value, copied it 70 times into an 815 KB frame, and overflowed the
+    stack. *)
 
 From Crane Require Import Extraction.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt.

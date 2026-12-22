@@ -1,6 +1,6 @@
 #include "st_local_fix_return.h"
 
-void StLocalFixReturn::v2(std::shared_ptr<uint64_t> p, uint64_t i) {
+void StLocalFixReturn::v2(const std::shared_ptr<uint64_t> &p, uint64_t i) {
   {
     if (i < 5) {
       auto h3 = [&](uint64_t k4) -> uint64_t {

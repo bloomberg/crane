@@ -831,7 +831,7 @@ template <OrderedType X> struct Coq_Raw {
   }
 
   template <typename T1, typename T2, typename T3, typename F>
-  static t<T3> map2(F &&f, List<std::pair<typename X::t, T1>> m,
+  static t<T3> map2(F &&f, const List<std::pair<typename X::t, T1>> &m,
                     const t<T2> &x) {
     if (std::holds_alternative<typename List<std::pair<typename X::t,
                                                        T1>>::Nil>(m.v())) {
@@ -877,7 +877,7 @@ template <OrderedType X> struct Coq_Raw {
 
   template <typename T1, typename T2>
   static t<std::pair<std::optional<T1>, std::optional<T2>>>
-  combine(List<std::pair<typename X::t, T1>> m, const t<T2> &x) {
+  combine(const List<std::pair<typename X::t, T1>> &m, const t<T2> &x) {
     if (std::holds_alternative<typename List<std::pair<typename X::t,
                                                        T1>>::Nil>(m.v())) {
       return map<T2, std::pair<std::optional<T1>, std::optional<T2>>>(
@@ -955,11 +955,11 @@ template <OrderedType X> struct Coq_Raw {
       const std::type_identity_t<
           crane::fn<std::optional<T3>(std::optional<T1>,
                                       std::optional<T2>)>> &f,
-      List<std::pair<typename X::t, T1>> m,
+      const List<std::pair<typename X::t, T1>> &m,
       const List<std::pair<typename X::t, T2>> &m_) {
     List<std::pair<typename X::t,
                    std::pair<std::optional<T1>, std::optional<T2>>>> m0 =
-        combine<T1, T2>(std::move(m), m_);
+        combine<T1, T2>(m, m_);
     List<std::pair<typename X::t, std::optional<T3>>> m1 = map<
         std::pair<std::optional<T1>, std::optional<T2>>, std::optional<T3>>(
         [=, f = f](const std::pair<std::optional<T1>, std::optional<T2>> &p) {
@@ -1292,7 +1292,8 @@ template <Int I, OrderedType X> struct Raw {
   }
 
   template <typename T1>
-  static tree<T1> join(tree<T1> l, key x, T1 x0, const tree<T1> &x1) {
+  static tree<T1> join(const tree<T1> &l, key x, const T1 &x0,
+                       const tree<T1> &x1) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(l.v())) {
       return add<T1>(std::move(x), x0, x1);
     }
@@ -1336,8 +1337,7 @@ template <Int I, OrderedType X> struct Raw {
       tree<T1> ll = std::move(_cs).t_left;
       std::optional<T1> o = std::move(_cs).t_opt;
       tree<T1> rl = std::move(_cs).t_right;
-      return triple<T1>{std::move(ll), std::move(o),
-                        join<T1>(std::move(rl), y, d, *r)};
+      return triple<T1>{std::move(ll), std::move(o), join<T1>(rl, y, d, *r)};
     } else if (std::holds_alternative<typename Compare<typename X::t>::EQ>(
                    _sv.v())) {
       return triple<T1>{*l, std::make_optional<T1>(d), *r};
@@ -1351,7 +1351,7 @@ template <Int I, OrderedType X> struct Raw {
   }
 
   template <typename T1>
-  static tree<T1> concat(tree<T1> m1, const tree<T1> &m2) {
+  static tree<T1> concat(const tree<T1> &m1, const tree<T1> &m2) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m1.v())) {
       return m2;
     }

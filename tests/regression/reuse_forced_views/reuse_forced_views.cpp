@@ -297,7 +297,7 @@ ReuseForcedViews::carry(List<ReuseForcedViews::tree> q,
 
 List<std::pair<uint64_t,
                std::pair<std::optional<uint64_t>, std::optional<uint64_t>>>>
-ReuseForcedViews::combine(List<std::pair<uint64_t, uint64_t>> m,
+ReuseForcedViews::combine(const List<std::pair<uint64_t, uint64_t>> &m,
                           const List<std::pair<uint64_t, uint64_t>> &x) {
   // _stack holds the calls still to run and the work left after each.
   struct _call {

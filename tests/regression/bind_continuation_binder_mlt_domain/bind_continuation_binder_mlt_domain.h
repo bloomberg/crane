@@ -345,7 +345,8 @@ struct Byte {
 /// `Params` at all.
 template <Params ParamsI>
 EOU<Dv<typename ParamsI::tag, typename ParamsI::addr>>
-bytes_to_dv(typename ParamsI::addr a, const Nat &n, const List<Byte> &bs) {
+bytes_to_dv(const typename ParamsI::addr &a, const Nat &n,
+            const List<Byte> &bs) {
   if (std::holds_alternative<Nat::O>(n.v())) {
     return EOU_monad::template ret<
         Dv<typename ParamsI::tag, typename ParamsI::addr>>(
@@ -357,41 +358,39 @@ bytes_to_dv(typename ParamsI::addr a, const Nat &n, const List<Byte> &bs) {
     return EOU_monad::template ret<
         Dv<typename ParamsI::tag, typename ParamsI::addr>>(
         Dv<typename ParamsI::tag, typename ParamsI::addr>::daddr(ParamsI::t0(),
-                                                                 std::move(a)));
+                                                                 a));
   }
   const auto &[b, rest] = std::get<List<Byte>::Cons>(bs.v());
   const auto &[v] = b;
-  auto go_impl =
-      [=, k_value = k_value, a = std::move(a)](auto &_self_go, List<Nat> ds,
+  auto go_impl = [=, a = a, k_value = k_value](auto &_self_go, List<Nat> ds,
                                                List<Byte> bs0)
-          -> EOU<List<Dv<typename ParamsI::tag, typename ParamsI::addr>>> {
-        if (std::holds_alternative<List<Nat>::Nil>(ds.v())) {
-          return EOU_monad::template ret<
+      -> EOU<List<Dv<typename ParamsI::tag, typename ParamsI::addr>>> {
+    if (std::holds_alternative<List<Nat>::Nil>(ds.v())) {
+      return EOU_monad::template ret<
+          List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
+          List<Dv<typename ParamsI::tag, typename ParamsI::addr>>::nil());
+    }
+    const auto &[_, ds_] = std::get<List<Nat>::Cons>(ds.v());
+    const List<Nat> &ds_value_ = *ds_;
+    return EOU_monad::template bind<
+        Dv<typename ParamsI::tag, typename ParamsI::addr>,
+        List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
+        bytes_to_dv<ParamsI>(a, k_value, bs0),
+        [=, ds_value_ = ds_value_](
+            const Dv<typename ParamsI::tag, typename ParamsI::addr> &f) {
+          return EOU_monad::template bind<
+              List<Dv<typename ParamsI::tag, typename ParamsI::addr>>,
               List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
-              List<Dv<typename ParamsI::tag, typename ParamsI::addr>>::nil());
-        }
-        const auto &[_, ds_] = std::get<List<Nat>::Cons>(ds.v());
-        const List<Nat> &ds_value_ = *ds_;
-        return EOU_monad::template bind<
-            Dv<typename ParamsI::tag, typename ParamsI::addr>,
-            List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
-            bytes_to_dv<ParamsI>(a, k_value, bs0),
-            [=, ds_value_ = ds_value_](
-                const Dv<typename ParamsI::tag, typename ParamsI::addr> &f) {
-              return EOU_monad::template bind<
-                  List<Dv<typename ParamsI::tag, typename ParamsI::addr>>,
-                  List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
-                  _self_go(_self_go, ds_value_, bs0),
-                  [=, f = f](const List<
-                      Dv<typename ParamsI::tag, typename ParamsI::addr>> &r) {
-                    return EOU_monad::template ret<
-                        List<Dv<typename ParamsI::tag,
-                                typename ParamsI::addr>>>(
-                        List<Dv<typename ParamsI::tag,
-                                typename ParamsI::addr>>::cons(f, r));
-                  });
-            });
-      };
+              _self_go(_self_go, ds_value_, bs0),
+              [=, f = f](const List<
+                  Dv<typename ParamsI::tag, typename ParamsI::addr>> &r) {
+                return EOU_monad::template ret<
+                    List<Dv<typename ParamsI::tag, typename ParamsI::addr>>>(
+                    List<Dv<typename ParamsI::tag,
+                            typename ParamsI::addr>>::cons(f, r));
+              });
+        });
+  };
   auto go = [=, go_impl = std::move(go_impl)](List<Nat> ds,
                                               List<Byte> bs0)
       -> EOU<List<Dv<typename ParamsI::tag, typename ParamsI::addr>>> {

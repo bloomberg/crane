@@ -116,8 +116,8 @@ public:
 struct Rank2CallbackKeptAsFn {
   template <typename P, typename A>
   static std::pair<P, P>
-  both(P f,
-       std::type_identity_t<crane::fn<P(crane::obj, List<crane::obj>, P)>> g,
+  both(const P &f, const std::type_identity_t<
+                       crane::fn<P(crane::obj, List<crane::obj>, P)>> &g,
        const List<A> &l) {
     auto f0_impl = [&](auto &_self_f0, const List<A> &m) -> P {
       if (std::holds_alternative<typename List<A>::Nil>(m.v())) {

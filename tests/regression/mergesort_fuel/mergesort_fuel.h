@@ -18,7 +18,8 @@ template <typename A> struct List;
 struct MergesortFuel {
   static std::pair<List<uint64_t>, List<uint64_t>>
   split(const List<uint64_t> &l);
-  static List<uint64_t> merge(List<uint64_t> l1, const List<uint64_t> &l2);
+  static List<uint64_t> merge(const List<uint64_t> &l1,
+                              const List<uint64_t> &l2);
   static List<uint64_t> msort_go(uint64_t fuel, const List<uint64_t> &l);
   static List<uint64_t> msort(const List<uint64_t> &l);
 };

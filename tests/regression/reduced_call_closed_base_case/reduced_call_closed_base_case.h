@@ -812,7 +812,7 @@ struct ReducedCallClosedBaseCase {
     List<N> l10 = Maybe<Sum<uint64_t,
                             mterm>>::nothing().mb_to_list().template fold_right<
         List<N>>(
-        [=](const Sum<uint64_t, mterm> &e27, List<N>) {
+        [=](const Sum<uint64_t, mterm> &e27, const List<N> &) {
           auto go28 = [&](const List<mterm> &l29, const List<N> &) -> List<N> {
             const List<mterm> *cur_l29 = &l29;
             while (const auto *c =

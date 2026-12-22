@@ -18,7 +18,7 @@ struct Nat {
 };
 
 struct STLoopResultInUnitAction {
-  static void v(std::shared_ptr<bool> p, uint64_t i);
+  static void v(const std::shared_ptr<bool> &p, uint64_t i);
   static inline const uint64_t t = []() {
     std::shared_ptr<bool> r0 = std::make_shared<bool>(true);
     v(r0, 4);

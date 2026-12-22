@@ -361,7 +361,7 @@ struct TopologicalSort {
 
   template <typename Node>
   static List<Node>
-  get_elems(std::type_identity_t<crane::fn<bool(Node, Node)>> eqb_node,
+  get_elems(const std::type_identity_t<crane::fn<bool(Node, Node)>> &eqb_node,
             const List<bsl::pair<Node, Node>> &l) {
     List<Node> cur_h = List<Node>::nil();
     const List<bsl::pair<Node, Node>> *cur_l0 = &l;
@@ -370,10 +370,10 @@ struct TopologicalSort {
                    &cur_l0->v())) {
       const auto &[p, l_] = *c;
       const auto &[e1, e2] = p;
-      bsl::optional<Node> f1 =
-          cur_h.find([=](const Node &x) { return eqb_node(e1, x); });
-      bsl::optional<Node> f2 =
-          cur_h.find([=](const Node &x) { return eqb_node(e2, x); });
+      bsl::optional<Node> f1 = cur_h.find(
+          [=, eqb_node = eqb_node](const Node &x) { return eqb_node(e1, x); });
+      bsl::optional<Node> f2 = cur_h.find(
+          [=, eqb_node = eqb_node](const Node &x) { return eqb_node(e2, x); });
       if (f1.has_value()) {
         if (!f2.has_value()) {
           cur_h = List<Node>::cons(e2, bsl::move(cur_h));
@@ -408,11 +408,11 @@ struct TopologicalSort {
 
   template <typename Node>
   static graph<Node>
-  make_graph(std::type_identity_t<crane::fn<bool(Node, Node)>> eqb_node,
+  make_graph(const std::type_identity_t<crane::fn<bool(Node, Node)>> &eqb_node,
              const List<bsl::pair<Node, Node>> &l) {
     List<Node> elems = get_elems<Node>(eqb_node, l);
     return elems.template fold_right<List<entry<Node>>>(
-        [=, l = l, eqb_node = std::move(eqb_node)](
+        [=, eqb_node = eqb_node, l = l](
             const Node &e,
             const List<bsl::pair<Node, List<Node>>> &ret) {
           return List<entry<Node>>::cons(make_entry<Node>(eqb_node, l, e), ret);

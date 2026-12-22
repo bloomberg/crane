@@ -1,6 +1,6 @@
 #include "st_loop_result_in_unit_action.h"
 
-void STLoopResultInUnitAction::v(std::shared_ptr<bool> p, uint64_t i) {
+void STLoopResultInUnitAction::v(const std::shared_ptr<bool> &p, uint64_t i) {
   auto h = [&](uint64_t k) -> uint64_t {
     uint64_t cur_acc = i;
     while (k != 0) {

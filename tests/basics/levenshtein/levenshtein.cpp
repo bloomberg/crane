@@ -57,7 +57,7 @@ Levenshtein::chain Levenshtein::aux_both_empty(const String &, const String &) {
   return chain::empty();
 }
 
-SigT<Nat, Levenshtein::chain> Levenshtein::levenshtein_chain(String s,
+SigT<Nat, Levenshtein::chain> Levenshtein::levenshtein_chain(const String &s,
                                                              const String &x) {
   auto levenshtein_chain1_impl =
       [&](auto &_self_levenshtein_chain1,
@@ -117,12 +117,12 @@ SigT<Nat, Levenshtein::chain> Levenshtein::levenshtein_chain(String s,
   return levenshtein_chain1_impl(levenshtein_chain1_impl, x);
 }
 
-Nat Levenshtein::levenshtein_computed(String s, const String &t) {
-  return levenshtein_chain(std::move(s), t).projT1();
+Nat Levenshtein::levenshtein_computed(const String &s, const String &t) {
+  return levenshtein_chain(s, t).projT1();
 }
 
-Nat Levenshtein::levenshtein(String s, const String &t) {
-  return levenshtein_computed(std::move(s), t);
+Nat Levenshtein::levenshtein(const String &s, const String &t) {
+  return levenshtein_computed(s, t);
 }
 
 Sumbool Bool::bool_dec(Bool_ b1, Bool_ b2) {

@@ -1,7 +1,8 @@
 #include "loopify_frame_captured_gmp_local.h"
 
-mpz_class LoopifyFrameCapturedGmpLocal::g(const mpz_class &c, mpz_class a) {
-  mpz_class acc = a;
+mpz_class LoopifyFrameCapturedGmpLocal::g(const mpz_class &c,
+                                          const mpz_class &a) {
+  const mpz_class &acc = a;
 
   // _stack holds the calls still to run and the work left after each.
   struct _call {
@@ -16,7 +17,7 @@ mpz_class LoopifyFrameCapturedGmpLocal::g(const mpz_class &c, mpz_class a) {
   using _frame = std::variant<_call, _after_h>;
   mpz_class _result{};
   crane::small_vector<_frame> _stack;
-  _stack.emplace_back(_call{std::move(acc), c});
+  _stack.emplace_back(_call{acc, c});
   while (!_stack.empty()) {
     _frame &_popped = _stack.back();
     if (std::holds_alternative<_call>(_popped)) {
@@ -26,7 +27,7 @@ mpz_class LoopifyFrameCapturedGmpLocal::g(const mpz_class &c, mpz_class a) {
         _result = (6_mpz);
       } else {
         mpz_class k1 = c - 1;
-        auto h31 = [](const mpz_class &j, const mpz_class &) -> mpz_class {
+        auto h31 = [](const mpz_class &j) -> mpz_class {
           mpz_class cur_j = j;
           while (cur_j > 0) {
             mpz_class j1 = cur_j - 1;
@@ -34,7 +35,7 @@ mpz_class LoopifyFrameCapturedGmpLocal::g(const mpz_class &c, mpz_class a) {
           }
           return (7_mpz);
         };
-        h31((1_mpz), a);
+        h31((1_mpz));
         auto h37 = [&](const mpz_class &m, const mpz_class &d) -> mpz_class {
           // _stack holds the calls still to run and the work left after each.
           struct _call {
@@ -69,7 +70,7 @@ mpz_class LoopifyFrameCapturedGmpLocal::g(const mpz_class &c, mpz_class a) {
           return _result;
         };
         h37((2_mpz), acc);
-        _stack.emplace_back(_after_h{std::move(acc)});
+        _stack.emplace_back(_after_h{acc});
         _stack.emplace_back(_call{a, std::move(k1)});
       }
     } else {

@@ -1,25 +1,16 @@
 #pragma once
 /// @file
-/// A large parameter that a mutual fixpoint only passes along is taken by
-/// value, and copied at every call that is not its last use, as soon as a local
-/// `fix` in the block captures it.
+/// A large parameter that a mutual fixpoint only reads and passes along is
+/// taken by const reference, even where a local `fix` in the block captures it.
 ///
 /// `walk` and `walk_forest` never consume `env`: they read `f0` and pass `env`
-/// to recursive calls, a `flat_map` closure and the local `go`. Without `go`
-/// (FCons t tl =\> walk w env t ++ walk_forest w env tl), both take
-/// `const big &env`. With `go`, both take `big env`, so each recursive call in
-/// a branch copies the whole record into its own temporary, and clang keeps one
-/// stack slot per copy. Here `big` is about 4 KB and `walk`'s frame is 11488
-/// bytes at -O2 (clang 22).
+/// to recursive calls, a `flat_map` closure and the local `go`, which is
+/// applied where it is written. Capturing `env` in `go` does not keep it, so
+/// both functions take `const big &env` (checked by a static_assert in the
+/// test) and no call copies the 4 KB record.
 ///
-/// Found in qedb: Sql/ColumnRefs.v `expr_columns` took the 11 KB catalog by
-/// value (its block has two local fixes in `query_columns_in`) and made 70
-/// copies, a 815 KB frame, so a WHERE of 14 conjuncts overflowed an 8 MB stack.
-/// qedb now passes two small fields instead.
-///
-/// Expected: `env` by const reference in both functions. Actual: by value.
-/// Checked with the Crane installed in the crane-rocq93-flambda switch (qedb's
-/// CRANE_COMMIT); not built here.
+/// From qedb: Sql/ColumnRefs.v `expr_columns` took an 11 KB catalog by value,
+/// copied it 70 times into an 815 KB frame, and overflowed the stack.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -365,7 +356,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  List<uint64_t> walk(List<uint64_t> w, big env) const;
+  List<uint64_t> walk(List<uint64_t> w, const big &env) const;
 };
 
 struct Forest {
@@ -406,7 +397,7 @@ public:
   // ACCESSORS
   const variant_t &v() const { return v_; }
 
-  List<uint64_t> walk_forest(List<uint64_t> w, big env) const;
+  List<uint64_t> walk_forest(List<uint64_t> w, const big &env) const;
 };
 
 inline Tree Tree::leaf() { return Tree(Leaf{}); }
@@ -504,7 +495,7 @@ inline Tree::~Tree() {
   }
 }
 
-inline List<uint64_t> Tree::walk(List<uint64_t> w, big env) const {
+inline List<uint64_t> Tree::walk(List<uint64_t> w, const big &env) const {
   const Tree *_self = this;
 
   // _stack holds the calls still to run and the work left after each.
@@ -558,8 +549,10 @@ inline List<uint64_t> Tree::walk(List<uint64_t> w, big env) const {
         _stack.emplace_back(_call{a.get()});
       } else if (std::holds_alternative<Tree::NL>(_self->v())) {
         const auto &[ts] = std::get<Tree::NL>(_self->v());
-        _result = ts->template flat_map<uint64_t>(
-            [=](Tree _x0) -> List<uint64_t> { return _x0.walk(w, env); });
+        _result = ts->template flat_map<uint64_t>([=, env = env](Tree _x0)
+                                                      -> List<uint64_t> {
+          return _x0.walk(w, env);
+        });
       } else {
         const auto &[f] = std::get<Tree::NF>(_self->v());
         if (std::holds_alternative<Forest::FNil>(f->v())) {
@@ -689,7 +682,8 @@ inline Forest::~Forest() {
   }
 }
 
-inline List<uint64_t> Forest::walk_forest(List<uint64_t> w, big env) const {
+inline List<uint64_t> Forest::walk_forest(List<uint64_t> w,
+                                          const big &env) const {
   const Forest *_self = this;
 
   // _stack holds the calls still to run and the work left after each.

@@ -119,12 +119,12 @@ struct FixMoveCapture {
   /// - Generates `dup_head(std::move(l))`
   /// - @p l is now null in caller scope
   /// - `g(3)` calls fixpoint, which accesses @p l via `&` → null → CRASH
-  static uint64_t f(mylist l);
+  static uint64_t f(const mylist &l);
   static inline const uint64_t test1 = f(mylist::of({10, 20, 30}));
   /// Even simpler: use the fixpoint, then pass @p l to a consuming function.
   /// The addition's evaluation order is unspecified in C++, so we use a
   /// let-binding to force the order.
-  static uint64_t f2(mylist l);
+  static uint64_t f2(const mylist &l);
   static inline const uint64_t test2 =
       f2(mylist::mycons(5, mylist::mycons(15, mylist::mynil())));
 };

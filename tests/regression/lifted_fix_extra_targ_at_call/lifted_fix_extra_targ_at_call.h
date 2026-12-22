@@ -377,46 +377,48 @@ std::optional<Dvalue<typename ParamsI::ptr>> to_dvalue(const List<Nat> &dbs,
                                                        const Dtyp &dt) {
   crane::fn<std::optional<List<Dvalue<typename ParamsI::ptr>>>(
       std::optional<Nat>, Nat, List<Dtyp>, List<Nat>)> list_to_dvalue =
-      [](std::optional<Nat> pad, const Nat &x, const List<Dtyp> &x0,
+      [](const std::optional<Nat> &pad, const Nat &x, const List<Dtyp> &x0,
          const List<Nat> &x1) {
-        auto go_impl = [=, pad = std::move(pad)](auto &_self_go, Nat offset,
-                                                 List<Dtyp> dts,
-                                                 List<Nat> dbs0)
-            -> std::optional<List<Dvalue<typename ParamsI::ptr>>> {
-          if (std::holds_alternative<List<Dtyp>::Nil>(dts.v())) {
-            return Monad_option::template ret<
-                List<Dvalue<typename ParamsI::ptr>>>(
-                List<Dvalue<typename ParamsI::ptr>>::nil());
-          } else {
-            const auto &[dt0, dts0] = std::get<List<Dtyp>::Cons>(dts.v());
-            const List<Dtyp> &dts0_value = *dts0;
-            Nat padding;
-            if (pad.has_value()) {
-              const Nat &p = *pad;
-              padding = p;
-            } else {
-              padding = Nat::o();
-            }
-            return Monad_option::template bind<
-                Dvalue<typename ParamsI::ptr>,
-                List<Dvalue<typename ParamsI::ptr>>>(
-                to_dvalue<ParamsI>(dbs0, dt0),
-                [=, dts0_value = dts0_value, offset = std::move(offset),
-                 padding = std::move(padding)](
-                    const Dvalue<typename ParamsI::ptr> &f) {
-                  return Monad_option::template bind<
-                      List<Dvalue<typename ParamsI::ptr>>,
-                      List<Dvalue<typename ParamsI::ptr>>>(
-                      _self_go(_self_go, offset.add(padding), dts0_value, dbs0),
-                      [=, f = f](
-                          const List<Dvalue<typename ParamsI::ptr>> &rest) {
-                        return Monad_option::template ret<
-                            List<Dvalue<typename ParamsI::ptr>>>(
-                            List<Dvalue<typename ParamsI::ptr>>::cons(f, rest));
-                      });
-                });
-          }
-        };
+        auto go_impl =
+            [=, pad = pad](auto &_self_go, Nat offset, List<Dtyp> dts,
+                           List<Nat> dbs0)
+                -> std::optional<List<Dvalue<typename ParamsI::ptr>>> {
+              if (std::holds_alternative<List<Dtyp>::Nil>(dts.v())) {
+                return Monad_option::template ret<
+                    List<Dvalue<typename ParamsI::ptr>>>(
+                    List<Dvalue<typename ParamsI::ptr>>::nil());
+              } else {
+                const auto &[dt0, dts0] = std::get<List<Dtyp>::Cons>(dts.v());
+                const List<Dtyp> &dts0_value = *dts0;
+                Nat padding;
+                if (pad.has_value()) {
+                  const Nat &p = *pad;
+                  padding = p;
+                } else {
+                  padding = Nat::o();
+                }
+                return Monad_option::template bind<
+                    Dvalue<typename ParamsI::ptr>,
+                    List<Dvalue<typename ParamsI::ptr>>>(
+                    to_dvalue<ParamsI>(dbs0, dt0),
+                    [=, dts0_value = dts0_value, offset = std::move(offset),
+                     padding = std::move(padding)](
+                        const Dvalue<typename ParamsI::ptr> &f) {
+                      return Monad_option::template bind<
+                          List<Dvalue<typename ParamsI::ptr>>,
+                          List<Dvalue<typename ParamsI::ptr>>>(
+                          _self_go(_self_go, offset.add(padding), dts0_value,
+                                   dbs0),
+                          [=, f = f](
+                              const List<Dvalue<typename ParamsI::ptr>> &rest) {
+                            return Monad_option::template ret<
+                                List<Dvalue<typename ParamsI::ptr>>>(
+                                List<Dvalue<typename ParamsI::ptr>>::cons(f,
+                                                                          rest));
+                          });
+                    });
+              }
+            };
         auto go = [=, go_impl = std::move(go_impl)](Nat offset, List<Dtyp> dts,
                                                     List<Nat> dbs0)
             -> std::optional<List<Dvalue<typename ParamsI::ptr>>> {

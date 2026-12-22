@@ -201,7 +201,7 @@ public:
 };
 
 struct UnreadParamCaptured {
-  static String op(String u, String v);
+  static String op(const String &u, const String &v);
   static inline const uint64_t result =
       op(String::of(
           {Ascii::ascii0(true, false, false, false, false, true, true, false),

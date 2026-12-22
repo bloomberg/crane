@@ -1,10 +1,9 @@
 #include "st_ref_param_moved_while_lent.h"
 
 uint64_t STRefParamMovedWhileLent::g1(const std::shared_ptr<uint64_t> &p) {
-  auto h2 = [](uint64_t k, std::shared_ptr<uint64_t> p5,
-               std::shared_ptr<uint64_t> p6) -> uint64_t {
-    std::shared_ptr<uint64_t> cur_p6 = std::move(p6);
-    std::shared_ptr<uint64_t> cur_p5 = std::move(p5);
+  auto h2 = [&](uint64_t k) -> uint64_t {
+    std::shared_ptr<uint64_t> cur_p6 = p;
+    std::shared_ptr<uint64_t> cur_p5 = p;
     while (k != 0) {
       auto h9_impl = [&](auto &_self_h9, uint64_t j,
                          const std::shared_ptr<uint64_t> &p12) -> uint64_t {
@@ -32,7 +31,7 @@ uint64_t STRefParamMovedWhileLent::g1(const std::shared_ptr<uint64_t> &p) {
     }
     return 0;
   };
-  uint64_t y = h2(UINT64_C(3), p, p);
+  uint64_t y = h2(UINT64_C(3));
   uint64_t x = *p;
   return x + y;
 }

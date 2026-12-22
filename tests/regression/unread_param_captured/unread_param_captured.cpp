@@ -1,13 +1,13 @@
 #include "unread_param_captured.h"
 
-String UnreadParamCaptured::op(String u, String) {
+String UnreadParamCaptured::op(const String &u, const String &) {
   return List<Ascii>::cons(
       Ascii::ascii0(true, false, false, false, false, true, true, false),
       List<Ascii>::cons(
           Ascii::ascii0(false, true, false, false, false, true, true, false),
           List<Ascii>::nil()))
       .template fold_left<String>(
-          [=, u = std::move(u)](String, Ascii) {
+          [=, u = u](String, Ascii) {
             auto go = [&](const List<std::optional<uint64_t>> &l,
                           const String &) -> String {
               const List<std::optional<uint64_t>> *cur_l = &l;

@@ -2,9 +2,9 @@
 
 std::pair<std::optional<std::basic_string_view<char>>,
           std::basic_string_view<char>>
-Tokenizer::next_token(std::basic_string_view<char> input,
-                      std::basic_string_view<char> soft,
-                      std::basic_string_view<char> hard) {
+Tokenizer::next_token(const std::basic_string_view<char> &input,
+                      const std::basic_string_view<char> &soft,
+                      const std::basic_string_view<char> &hard) {
   uint64_t fuel = static_cast<uint64_t>(input.length());
   int64_t index = INT64_C(0);
   const std::basic_string_view<char> &s = input;
@@ -94,18 +94,17 @@ Tokenizer::next_token(std::basic_string_view<char> input,
 
 List<std::basic_string_view<char>>
 Tokenizer::list_tokens(const std::basic_string_view<char> &input,
-                       std::basic_string_view<char> soft,
-                       std::basic_string_view<char> hard) {
+                       const std::basic_string_view<char> &soft,
+                       const std::basic_string_view<char> &hard) {
   auto aux_impl = [&](auto &_self_aux, uint64_t fuel,
-                      std::basic_string_view<char> rest)
+                      const std::basic_string_view<char> &rest)
       -> List<std::basic_string_view<char>> {
     if (fuel == 0) {
       return List<std::basic_string_view<char>>::nil();
     }
     uint64_t fuel_ = fuel - 1;
     std::pair<std::optional<std::basic_string_view<char>>,
-              std::basic_string_view<char>> t =
-        next_token(std::move(rest), soft, hard);
+              std::basic_string_view<char>> t = next_token(rest, soft, hard);
     auto _cs = std::move(t.first);
     return _cs.has_value() ? List<std::basic_string_view<char>>::cons(
                                  *_cs, _self_aux(_self_aux, fuel_,
@@ -113,6 +112,5 @@ Tokenizer::list_tokens(const std::basic_string_view<char> &input,
                            : List<std::basic_string_view<char>>::nil();
   };
   uint64_t fuel0 = static_cast<uint64_t>(input.length());
-  std::basic_string_view<char> rest0 = input;
-  return aux_impl(aux_impl, fuel0, std::move(rest0));
+  return aux_impl(aux_impl, fuel0, input);
 }

@@ -180,13 +180,13 @@ struct ToString {
 struct Tokenizer {
   static std::pair<std::optional<std::basic_string_view<char>>,
                    std::basic_string_view<char>>
-  next_token(std::basic_string_view<char> input,
-             std::basic_string_view<char> soft,
-             std::basic_string_view<char> hard);
+  next_token(const std::basic_string_view<char> &input,
+             const std::basic_string_view<char> &soft,
+             const std::basic_string_view<char> &hard);
   static List<std::basic_string_view<char>>
   list_tokens(const std::basic_string_view<char> &input,
-              std::basic_string_view<char> soft,
-              std::basic_string_view<char> hard);
+              const std::basic_string_view<char> &soft,
+              const std::basic_string_view<char> &hard);
 
   template <typename A> static std::vector<A> list_to_vec_h(const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {

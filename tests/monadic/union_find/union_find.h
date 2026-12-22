@@ -835,12 +835,12 @@ template <OrderedType X> struct Coq_Raw {
   }
 
   template <typename T1, typename T2, typename T3, typename F>
-  static t<T3> map2(F &&f, List<std::pair<typename X::t, T1>> m,
+  static t<T3> map2(F &&f, const List<std::pair<typename X::t, T1>> &m,
                     const t<T2> &x) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const t<T2> *x;
-      List<std::pair<typename X::t, T1>> m;
+      const List<std::pair<typename X::t, T1>> *m;
     };
 
     struct _call_map2_aux {
@@ -875,12 +875,13 @@ template <OrderedType X> struct Coq_Raw {
                                 _after_map2_in_EQ, _after_map2_aux>;
     t<T3> _result{};
     crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{&x, std::move(m)});
+    _stack.emplace_back(_call{&x, &m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
         const t<T2> &x = *std::get<_call>(_popped).x;
-        auto [_, m] = std::move(std::get<_call>(_popped));
+        const List<std::pair<typename X::t, T1>> &m =
+            *std::get<_call>(_popped).m;
         _stack.pop_back();
         if (std::holds_alternative<
                 typename List<std::pair<typename X::t, T1>>::Nil>(m.v())) {
@@ -908,13 +909,13 @@ template <OrderedType X> struct Coq_Raw {
           if (std::holds_alternative<typename Compare<typename X::t>::LT>(
                   _sv.v())) {
             _stack.emplace_back(_after_map2{f, std::move(e), std::move(k)});
-            _stack.emplace_back(_call{&m_, *l});
+            _stack.emplace_back(_call{&m_, crane_raw(l)});
           } else if (
               std::holds_alternative<typename Compare<typename X::t>::EQ>(
                   _sv.v())) {
             _stack.emplace_back(
                 _after_map2_in_EQ{f, std::move(e), e_, std::move(k)});
-            _stack.emplace_back(_call{l_.get(), *l});
+            _stack.emplace_back(_call{l_.get(), crane_raw(l)});
           } else {
             _stack.emplace_back(_after_map2_aux{f, k_, e_});
             _stack.emplace_back(
@@ -947,11 +948,11 @@ template <OrderedType X> struct Coq_Raw {
 
   template <typename T1, typename T2>
   static t<std::pair<std::optional<T1>, std::optional<T2>>>
-  combine(List<std::pair<typename X::t, T1>> m, const t<T2> &x) {
+  combine(const List<std::pair<typename X::t, T1>> &m, const t<T2> &x) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const t<T2> *x;
-      List<std::pair<typename X::t, T1>> m;
+      const List<std::pair<typename X::t, T1>> *m;
     };
 
     struct _call_combine_aux {
@@ -982,12 +983,13 @@ template <OrderedType X> struct Coq_Raw {
                                 _after_combine_in_EQ, _after_combine_aux>;
     t<std::pair<std::optional<T1>, std::optional<T2>>> _result{};
     crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{&x, std::move(m)});
+    _stack.emplace_back(_call{&x, &m});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
         const t<T2> &x = *std::get<_call>(_popped).x;
-        auto [_, m] = std::move(std::get<_call>(_popped));
+        const List<std::pair<typename X::t, T1>> &m =
+            *std::get<_call>(_popped).m;
         _stack.pop_back();
         if (std::holds_alternative<
                 typename List<std::pair<typename X::t, T1>>::Nil>(m.v())) {
@@ -1025,13 +1027,13 @@ template <OrderedType X> struct Coq_Raw {
           if (std::holds_alternative<typename Compare<typename X::t>::LT>(
                   _sv.v())) {
             _stack.emplace_back(_after_combine{std::move(e), std::move(k)});
-            _stack.emplace_back(_call{&m_, *l});
+            _stack.emplace_back(_call{&m_, crane_raw(l)});
           } else if (
               std::holds_alternative<typename Compare<typename X::t>::EQ>(
                   _sv.v())) {
             _stack.emplace_back(
                 _after_combine_in_EQ{std::move(e), e_, std::move(k)});
-            _stack.emplace_back(_call{l_.get(), *l});
+            _stack.emplace_back(_call{l_.get(), crane_raw(l)});
           } else {
             _stack.emplace_back(_after_combine_aux{k_, e_});
             _stack.emplace_back(
@@ -1089,11 +1091,11 @@ template <OrderedType X> struct Coq_Raw {
       const std::type_identity_t<
           crane::fn<std::optional<T3>(std::optional<T1>,
                                       std::optional<T2>)>> &f,
-      List<std::pair<typename X::t, T1>> m,
+      const List<std::pair<typename X::t, T1>> &m,
       const List<std::pair<typename X::t, T2>> &m_) {
     List<std::pair<typename X::t,
                    std::pair<std::optional<T1>, std::optional<T2>>>> m0 =
-        combine<T1, T2>(std::move(m), m_);
+        combine<T1, T2>(m, m_);
     List<std::pair<typename X::t, std::optional<T3>>> m1 = map<
         std::pair<std::optional<T1>, std::optional<T2>>, std::optional<T3>>(
         [=, f = f](const std::pair<std::optional<T1>, std::optional<T2>> &p) {
@@ -1745,11 +1747,12 @@ template <Int I, OrderedType X> struct Raw {
   }
 
   template <typename T1>
-  static tree<T1> join(tree<T1> l, key x, T1 x0, const tree<T1> &x1) {
+  static tree<T1> join(const tree<T1> &l, key x, const T1 &x0,
+                       const tree<T1> &x1) {
     // _stack holds the calls still to run and the work left after each.
     struct _call {
       const tree<T1> *x1;
-      tree<T1> l;
+      const tree<T1> *l;
     };
 
     struct _call_join_aux {
@@ -1780,12 +1783,12 @@ template <Int I, OrderedType X> struct Raw {
         std::variant<_call, _call_join_aux, _after_join, _after_join_aux>;
     tree<T1> _result{};
     crane::small_vector<_frame> _stack;
-    _stack.emplace_back(_call{&x1, std::move(l)});
+    _stack.emplace_back(_call{&x1, &l});
     while (!_stack.empty()) {
       _frame &_popped = _stack.back();
       if (std::holds_alternative<_call>(_popped)) {
         const tree<T1> &x1 = *std::get<_call>(_popped).x1;
-        auto [_, l] = std::move(std::get<_call>(_popped));
+        const tree<T1> &l = *std::get<_call>(_popped).l;
         _stack.pop_back();
         if (std::holds_alternative<typename tree<T1>::Leaf>(l.v())) {
           _result = add<T1>(x, x0, x1);
@@ -1808,7 +1811,7 @@ template <Int I, OrderedType X> struct Raw {
           if (I::gt_le_dec(lh, I::add(rh, I::_2))) {
             _stack.emplace_back(
                 _after_join{std::move(ll), std::move(lx), std::move(ld)});
-            _stack.emplace_back(_call{&r, *lr});
+            _stack.emplace_back(_call{&r, crane_raw(lr)});
           } else if (I::gt_le_dec(rh, I::add(lh, I::_2))) {
             _stack.emplace_back(_after_join_aux{rx, rd, rr});
             _stack.emplace_back(_call_join_aux{
@@ -1892,9 +1895,8 @@ template <Int I, OrderedType X> struct Raw {
         tree<T1> ll = std::move(_cs).t_left;
         std::optional<T1> o = std::move(_cs).t_opt;
         tree<T1> rl = std::move(_cs).t_right;
-        _result =
-            triple<T1>{std::move(ll), std::move(o),
-                       join<T1>(std::move(rl), std::move(y), std::move(d), *r)};
+        _result = triple<T1>{std::move(ll), std::move(o),
+                             join<T1>(rl, std::move(y), d, *r)};
       } else {
         auto [l, y, d] = std::move(std::get<_after_split_in_GT>(_popped));
         _stack.pop_back();
@@ -1902,15 +1904,15 @@ template <Int I, OrderedType X> struct Raw {
         tree<T1> rl = std::move(_cs).t_left;
         std::optional<T1> o = std::move(_cs).t_opt;
         tree<T1> rr = std::move(_cs).t_right;
-        _result = triple<T1>{join<T1>(*l, std::move(y), std::move(d), rl),
-                             std::move(o), std::move(rr)};
+        _result = triple<T1>{join<T1>(*l, std::move(y), d, rl), std::move(o),
+                             std::move(rr)};
       }
     }
     return _result;
   }
 
   template <typename T1>
-  static tree<T1> concat(tree<T1> m1, const tree<T1> &m2) {
+  static tree<T1> concat(const tree<T1> &m1, const tree<T1> &m2) {
     if (std::holds_alternative<typename tree<T1>::Leaf>(m1.v())) {
       return m2;
     }
@@ -2387,8 +2389,7 @@ template <Int I, OrderedType X> struct Raw {
         auto [x, d_, map_option_result] =
             std::move(std::get<_after_second_map_option>(_popped));
         _stack.pop_back();
-        _result = join<T2>(std::move(map_option_result), std::move(x),
-                           std::move(d_), _result);
+        _result = join<T2>(map_option_result, std::move(x), d_, _result);
       } else if (std::holds_alternative<_after_first_map_option_in_None>(
                      _popped)) {
         const tree<T1> &r =
@@ -2401,7 +2402,7 @@ template <Int I, OrderedType X> struct Raw {
         auto [map_option_result] =
             std::move(std::get<_after_second_map_option_in_None>(_popped));
         _stack.pop_back();
-        _result = concat<T2>(std::move(map_option_result), _result);
+        _result = concat<T2>(map_option_result, _result);
       }
     }
     return _result;
@@ -2492,8 +2493,7 @@ template <Int I, OrderedType X> struct Raw {
         auto [x1, e, map2_opt_result] =
             std::move(std::get<_after_second_map2_opt>(_popped));
         _stack.pop_back();
-        _result = join<T3>(std::move(map2_opt_result), std::move(x1),
-                           std::move(e), _result);
+        _result = join<T3>(map2_opt_result, std::move(x1), e, _result);
       } else if (std::holds_alternative<_after_first_map2_opt_in_None>(_popped)) {
         const tree<T1> &r1 =
             *std::get<_after_first_map2_opt_in_None>(_popped).r1;
@@ -2506,7 +2506,7 @@ template <Int I, OrderedType X> struct Raw {
         auto [map2_opt_result] =
             std::move(std::get<_after_second_map2_opt_in_None>(_popped));
         _stack.pop_back();
-        _result = concat<T3>(std::move(map2_opt_result), _result);
+        _result = concat<T3>(map2_opt_result, _result);
       }
     }
     return _result;

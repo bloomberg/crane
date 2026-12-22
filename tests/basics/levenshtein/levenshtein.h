@@ -559,9 +559,9 @@ struct Levenshtein {
     }
   }
 
-  static SigT<Nat, chain> levenshtein_chain(String s, const String &x);
-  static Nat levenshtein_computed(String s, const String &t);
-  static Nat levenshtein(String s, const String &t);
+  static SigT<Nat, chain> levenshtein_chain(const String &s, const String &x);
+  static Nat levenshtein_computed(const String &s, const String &t);
+  static Nat levenshtein(const String &s, const String &t);
 };
 
 inline Sumbool Ascii::ascii_dec(const Ascii &b) const {

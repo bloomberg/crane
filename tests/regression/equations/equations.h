@@ -280,12 +280,12 @@ struct Equations {
   static P
   gcd_graph_mut(F &&gcd_graph_equation_3, G &&gcd_graph_equation_4,
                 H &&gcd_graph_refinement_4,
-                std::type_identity_t<
+                const std::type_identity_t<
                     crane::fn<P0(uint64_t, uint64_t, gcd_graph,
-                                 P)>> gcd_clause_3_graph_equation_3,
-                std::type_identity_t<
+                                 P)>> &gcd_clause_3_graph_equation_3,
+                const std::type_identity_t<
                     crane::fn<P0(uint64_t, uint64_t, gcd_graph,
-                                 P)>> gcd_clause_3_graph_equation_4,
+                                 P)>> &gcd_clause_3_graph_equation_4,
                 std::pair<uint64_t, uint64_t> x, uint64_t x0,
                 const gcd_graph &x1) {
     auto f_impl =
@@ -719,12 +719,15 @@ struct Equations {
 
   template <typename P, typename P0, typename F>
   static P collatz_steps_graph_mut(
-      P collatz_steps_graph_equation_3, P collatz_steps_graph_equation_4,
+      const P &collatz_steps_graph_equation_3,
+      const P &collatz_steps_graph_equation_4,
       F &&collatz_steps_graph_refinement_4,
-      std::type_identity_t<crane::fn<P0(uint64_t, collatz_steps_graph,
-                                        P)>> collatz_steps_clause_3_graph_equation_3,
-      std::type_identity_t<crane::fn<P0(uint64_t, collatz_steps_graph,
-                                        P)>> collatz_steps_clause_3_graph_equation_4,
+      const std::type_identity_t<
+          crane::fn<P0(uint64_t, collatz_steps_graph,
+                       P)>> &collatz_steps_clause_3_graph_equation_3,
+      const std::type_identity_t<
+          crane::fn<P0(uint64_t, collatz_steps_graph,
+                       P)>> &collatz_steps_clause_3_graph_equation_4,
       uint64_t x, uint64_t x0, const collatz_steps_graph &x1) {
     auto f_impl = [&](auto &_self_f, auto &_self_f0, uint64_t, uint64_t,
                       const collatz_steps_graph &c) -> P {
@@ -776,12 +779,14 @@ struct Equations {
   }
 
   template <typename P, typename P0, typename F, typename G, typename H>
-  static P0 collatz_steps_clause_3_graph_mut(
-      P collatz_steps_graph_equation_3, P collatz_steps_graph_equation_4,
-      F &&collatz_steps_graph_refinement_4,
-      G &&collatz_steps_clause_3_graph_equation_3,
-      H &&collatz_steps_clause_3_graph_equation_4, uint64_t x, bool x0,
-      uint64_t x1, const collatz_steps_clause_3_graph &x2) {
+  static P0
+  collatz_steps_clause_3_graph_mut(const P &collatz_steps_graph_equation_3,
+                                   const P &collatz_steps_graph_equation_4,
+                                   F &&collatz_steps_graph_refinement_4,
+                                   G &&collatz_steps_clause_3_graph_equation_3,
+                                   H &&collatz_steps_clause_3_graph_equation_4,
+                                   uint64_t x, bool x0, uint64_t x1,
+                                   const collatz_steps_clause_3_graph &x2) {
     auto f_impl = [&](auto &_self_f, auto &_self_f0, uint64_t, uint64_t,
                       const collatz_steps_graph &c) -> P {
       if (std::holds_alternative<
@@ -828,15 +833,15 @@ struct Equations {
   }
 
   template <typename P, typename P0, typename F, typename G, typename H>
-  static P collatz_steps_graph_rect(
-      P collatz_steps_graph_equation_3, P collatz_steps_graph_equation_4,
-      F &&collatz_steps_graph_refinement_4,
-      G &&collatz_steps_clause_3_graph_equation_3,
-      H &&collatz_steps_clause_3_graph_equation_4, uint64_t n, uint64_t n0,
-      const collatz_steps_graph &c) {
+  static P collatz_steps_graph_rect(const P &collatz_steps_graph_equation_3,
+                                    const P &collatz_steps_graph_equation_4,
+                                    F &&collatz_steps_graph_refinement_4,
+                                    G &&collatz_steps_clause_3_graph_equation_3,
+                                    H &&collatz_steps_clause_3_graph_equation_4,
+                                    uint64_t n, uint64_t n0,
+                                    const collatz_steps_graph &c) {
     return collatz_steps_graph_mut<P, P0>(
-        std::move(collatz_steps_graph_equation_3),
-        std::move(collatz_steps_graph_equation_4),
+        collatz_steps_graph_equation_3, collatz_steps_graph_equation_4,
         collatz_steps_graph_refinement_4,
         collatz_steps_clause_3_graph_equation_3,
         collatz_steps_clause_3_graph_equation_4, n, n0, c);
@@ -845,16 +850,18 @@ struct Equations {
   static collatz_steps_graph collatz_steps_graph_correct(uint64_t x);
 
   template <typename P>
-  static P collatz_steps_elim(
-      P collatz_steps_graph_equation_3, P collatz_steps_graph_equation_4,
+  static P
+  collatz_steps_elim(
+      const P &collatz_steps_graph_equation_3,
+      const P &collatz_steps_graph_equation_4,
       const std::type_identity_t<crane::fn<P(uint64_t,
                                              P)>> &collatz_steps_clause_3_graph_equation_3,
       const std::type_identity_t<crane::fn<P(uint64_t,
                                              P)>> &collatz_steps_clause_3_graph_equation_4,
       uint64_t n) {
     return collatz_steps_graph_mut<P, P>(
-        std::move(collatz_steps_graph_equation_3),
-        std::move(collatz_steps_graph_equation_4),
+        collatz_steps_graph_equation_3,
+        collatz_steps_graph_equation_4,
         [](uint64_t, collatz_steps_clause_3_graph, const P &x) { return x; },
         [=, collatz_steps_clause_3_graph_equation_3 =
              collatz_steps_clause_3_graph_equation_3](

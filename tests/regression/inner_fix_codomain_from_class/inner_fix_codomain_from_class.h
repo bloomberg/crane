@@ -322,7 +322,7 @@ collect(const Nat &n, const List<std::pair<typename ParamsI::PTR::ptr,
           std::optional<Nat>, Nat,
           List<std::pair<typename ParamsI::PTR::ptr,
                          typename ParamsI::IPTR::iptr>>)> go_all =
-      [](std::optional<Nat> pad, const Nat &x,
+      [](const std::optional<Nat> &pad, const Nat &x,
          const List<std::pair<typename ParamsI::PTR::ptr,
                               typename ParamsI::IPTR::iptr>> &x0) {
         auto go_impl = [&](
@@ -349,7 +349,7 @@ collect(const Nat &n, const List<std::pair<typename ParamsI::PTR::ptr,
                 List<dv<typename ParamsI::PTR::ptr,
                         typename ParamsI::IPTR::iptr>>>(
                 _self_go(_self_go, m, *ys_),
-                [=, y = y](
+                [=, pad = pad, y = y](
                     const List<std::pair<typename ParamsI::PTR::ptr,
                                          typename ParamsI::IPTR::iptr>> &rest)
                     -> EOU<List<dv<typename ParamsI::PTR::ptr, typename ParamsI::IPTR::iptr>>> {

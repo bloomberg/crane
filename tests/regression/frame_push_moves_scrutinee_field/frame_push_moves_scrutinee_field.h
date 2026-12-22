@@ -97,7 +97,7 @@ struct FramePushMovesScrutineeField {
   /// which what follows reads; the call passes @p s on whole, so the frame
   /// copies @p x. It used to move it, leaving the @p s the call is given
   /// without its head.
-  static uint64_t weigh(List<List<uint64_t>> s, const List<uint64_t> &x);
+  static uint64_t weigh(const List<List<uint64_t>> &s, const List<uint64_t> &x);
   /// 5 + 12 + ... : `weigh [x2] t` is `2 * length t`, so `weigh1 t` is
   /// `weigh1 ys + 3 + 2 * length t`: 5, 12, 21.
   static inline const uint64_t result = weigh(

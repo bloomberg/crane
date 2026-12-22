@@ -2020,7 +2020,7 @@ template <OrderedType X> struct Raw {
   }
 
   template <typename T1, typename T2, typename T3, typename F>
-  static t<T3> map2(F &&f, List<std::pair<typename X::t, T1>> m0,
+  static t<T3> map2(F &&f, const List<std::pair<typename X::t, T1>> &m0,
                     const t<T2> &x) {
     if (std::holds_alternative<typename List<std::pair<typename X::t,
                                                        T1>>::Nil>(m0.v())) {
@@ -2066,7 +2066,7 @@ template <OrderedType X> struct Raw {
 
   template <typename T1, typename T2>
   static t<std::pair<std::optional<T1>, std::optional<T2>>>
-  combine(List<std::pair<typename X::t, T1>> m0, const t<T2> &x) {
+  combine(const List<std::pair<typename X::t, T1>> &m0, const t<T2> &x) {
     if (std::holds_alternative<typename List<std::pair<typename X::t,
                                                        T1>>::Nil>(m0.v())) {
       return map<T2, std::pair<std::optional<T1>, std::optional<T2>>>(
@@ -2144,11 +2144,11 @@ template <OrderedType X> struct Raw {
       const std::type_identity_t<
           crane::fn<std::optional<T3>(std::optional<T1>,
                                       std::optional<T2>)>> &f,
-      List<std::pair<typename X::t, T1>> m0,
+      const List<std::pair<typename X::t, T1>> &m0,
       const List<std::pair<typename X::t, T2>> &m_) {
     List<std::pair<typename X::t,
                    std::pair<std::optional<T1>, std::optional<T2>>>> m1 =
-        combine<T1, T2>(std::move(m0), m_);
+        combine<T1, T2>(m0, m_);
     List<std::pair<typename X::t, std::optional<T3>>> m2 = map<
         std::pair<std::optional<T1>, std::optional<T2>>, std::optional<T3>>(
         [=, f = f](const std::pair<std::optional<T1>, std::optional<T2>> &p) {

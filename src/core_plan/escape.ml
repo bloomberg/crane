@@ -210,7 +210,9 @@ let passed_to_owned callee_flags g k args =
       (fun (j, a) -> j < n && direct a && List.nth flags (n - 1 - j))
       (List.mapi (fun j a -> (j, a)) args)
 
-let escapes ?(query = Conservative) ?(callee_flags = fun _ -> None) ?(return_escapes = true) k t =
+let rec lambda_arity = function Core.Expr.Lambda {body; _} -> 1 + lambda_arity body | _ -> 0
+
+let rec escapes ?(query = Conservative) ?(callee_flags = fun _ -> None) ?(return_escapes = true) k t =
   let refined = query <> Conservative in
   let cons_escapes = query <> Of_param in
   let rec check k in_tail in_fn_arg = function
@@ -223,6 +225,9 @@ let escapes ?(query = Conservative) ?(callee_flags = fun _ -> None) ?(return_esc
            (fun {Core.Match.Branch.binders = ids; body = body; _} ->
              check (k + List.length ids) in_tail false body )
            branches
+    | Core.Expr.Let {value = Core.Expr.Fixpoint rec_group; body = cont; _}
+      when refined && not (escapes_conservatively 1 cont) ->
+      fix_bodies_escape k rec_group || check (k + 1) in_tail false cont
     | Core.Expr.Let {value = rhs; body = cont; _} ->
       check k false false rhs || check (k + 1) in_tail false cont
     | Core.Expr.Lambda {body; _} ->
@@ -233,6 +238,10 @@ let escapes ?(query = Conservative) ?(callee_flags = fun _ -> None) ?(return_esc
         occurs (k + 1) body
     | Core.Expr.Apply {callee = Core.Expr.Global {callee = g; _};
                        arguments = args} when query = Of_param && passed_to_owned callee_flags g k args -> true
+    | Core.Expr.Apply {callee = Core.Expr.Fixpoint rec_group; arguments = args}
+      when refined && List.length args >= lambda_arity (Core.Recursion.Group.selected_member rec_group).body ->
+      fix_bodies_escape k rec_group || List.exists (check k false refined) args
+    | Core.Expr.Fixpoint rec_group when refined && in_fn_arg -> fix_bodies_escape k rec_group
     | Core.Expr.Apply {callee = head; arguments = args} ->
       check k false false head
       || List.exists (check k false (refined)) args
@@ -261,6 +270,14 @@ let escapes ?(query = Conservative) ?(callee_flags = fun _ -> None) ?(return_esc
      |Core.Expr.UInt63 _ | Core.Expr.Numeral _
      |Core.Expr.Float64 _
      |Core.Expr.String _ -> false
+  (* A local fixpoint applied at once, passed as an argument, or bound and
+     only ever called lives no longer than the call it is in, so it reads
+     what it captures as a lambda passed as an argument does: capturing [k]
+     is not keeping it, and only what its bodies do with [k] may be. *)
+  and fix_bodies_escape k rec_group =
+    let k' = k + Core.Recursion.Group.length rec_group in
+    Array.exists (check k' false true) (Core.Recursion.Group.bodies rec_group)
+  and escapes_conservatively k t = escapes ~query:Conservative k t
   in
   check k true false t
 

@@ -115,7 +115,7 @@ struct LocalFixOwnTypeVariable {
     return f_crane_go<T1, T2>(*r, List<T1>::cons(a, acc), a);
   }
 
-  template <typename A> static uint64_t f(A a) {
+  template <typename A> static uint64_t f(const A &a) {
     return f_crane_go(
         List<pt>::cons(pt{1, true},
                        List<pt>::cons(pt{2, false}, List<pt>::nil())),

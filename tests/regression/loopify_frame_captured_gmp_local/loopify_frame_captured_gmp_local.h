@@ -20,6 +20,6 @@
 #include <variant>
 
 struct LoopifyFrameCapturedGmpLocal {
-  static mpz_class g(const mpz_class &c, mpz_class a);
+  static mpz_class g(const mpz_class &c, const mpz_class &a);
   static inline const mpz_class t = []() { return g((2_mpz), (10_mpz)); }();
 };
