@@ -1,14 +1,13 @@
-(** Crane bug, under [CRANE_CHECK_IR] only: extraction fails with
-      Crane IR check (typed fit): a value of type st<nat> put in a slot of
-      type prod<nat, nat> (destination, unrelated)
-    A [fold_right] whose accumulator is a state computation, [st nat], is
-    applied to a state where it is written; the step is a local fixpoint over
-    a list of strings that returns functions into [st nat].  It takes all of
-    these: with a list of [nat], with [st nat] written out as
-    [nat -> nat * nat], or without [Mapping.DequeList], it passes.  Without
-    the check the C++ is right.
-    Found by cranefuzz (round 52, FZ_DEQUE mode, seed 52101).
-    Expected: extracts; [t = 3]. *)
+(** A [fold_right] whose accumulator is a state computation, [st nat] with
+    [st A := nat -> A * nat], is applied to a state where it is written; the
+    step calls a local fixpoint over a list of strings, under
+    [Mapping.DequeList], returning [nat -> st nat] and given that [nat] too,
+    so its body, eta-expanded, applies a match to it.  The match, in callee position, is
+    written under the type of the function it yields, [nat -> st nat], not
+    under the return type in force: a branch's lambda [fun _ => a] returns
+    [a], an [st nat], not a [nat * nat].  Extracts under [CRANE_CHECK_IR];
+    [t = 3].
+    Found by cranefuzz (round 52, FZ_DEQUE mode, seed 52101). *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std Mapping.DequeList.
 From Corelib Require Import PrimString.
 From Crane Require Extraction.

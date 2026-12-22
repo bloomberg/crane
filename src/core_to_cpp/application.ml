@@ -2014,8 +2014,23 @@ let eta_fun cx (slot : Slot.slot) env f args :
        leaves the argument list for the callee's explicit template arguments,
        which is the only place that parameter can be given. *)
     let tc_args, _, args = Calls.split_instance_args ~lex:(current_lexenv cx ()) args in
+    (* The callee is no tail position: a match or a let in its place is
+       an immediately invoked lambda yielding the function called, so it is
+       written under that function's type, where it states one, not under
+       the return type in force -- the type of what the call yields.  Under
+       that, a branch's lambda [fun _ => a] returning a [st nat], [st A :=
+       nat -> A * nat], would return into the slot of a [nat * nat]. *)
+    let callee_ret =
+      match Typed_checks.core_type_of cx f with
+      | Some ty when Base.Type_util.is_function_type ty && not (core_type_contains_erased ty) -> (
+        match Types.cpp_of_core cx env ty with
+        | t when Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any t -> ret
+        | t -> Some t
+        | exception e when CErrors.noncritical e -> ret )
+      | _ -> ret
+    in
     let gen_callee () : Cpp_ir.Lowered.Expr.t =
-      match (tc_args, (gen_expr_typed cx (Slot.at ~ret ()) env f).expr) with
+      match (tc_args, (gen_expr_typed cx (Slot.at ~ret:callee_ret ()) env f).expr) with
       | [], e -> e
       | _, Scope (b, id, tys) ->
         Scope (b, id, tys @ List.filter_map (fun a -> Calls.core_arg_to_template_type cx env a) tc_args)
