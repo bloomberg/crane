@@ -1,14 +1,10 @@
-(** Crane bug, under [CRANE_CHECK_IR] only: extraction of [g] fails with
-      Crane IR check (moved value read): in g, a is read after it is moved
-    Under [Set Crane Loopify] [g] is a loop over an explicit stack, and its
-    even branch moves the parameter [a] into a closure ([a = std::move(a)]).
-    That branch makes no further call and [g] calls itself once elsewhere,
-    so no iteration that reads [a] follows: the check, which sees a loop,
-    takes the move for one before a read.  With two recursive calls Crane
-    makes no such move, and without the check the C++ is right.
-    It takes the other closure, whose local fixpoint reads [l], and the
-    recursive call as the argument of a local fixpoint: with either gone it
-    passes.
+(** A move of a loop invariant into a closure on a frame machine's final
+    path passes [CRANE_CHECK_IR].  Under [Set Crane Loopify] [g] is a loop
+    over an explicit stack with [a] a loop invariant; its even branch pushes
+    no call frame and moves [a] into a closure ([a = std::move(a)]), the
+    last use of [a].  The move check finds that final path although the
+    move is a closure capture and the other closure takes the address of
+    its own local fixpoint's parameter.
     Found by cranefuzz (round 53, FZ_LIB FZ_GMP mode, seed 53106).
     Expected: extracts; [t = 16]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.

@@ -128,22 +128,42 @@ let movable ~entry ~entry_body ~others candidates =
     Id.Set.filter (fun id -> not (Id.Set.mem id read_elsewhere)) candidates
   else Id.Set.empty
 
-(* Whether [l] takes an address anywhere: a frame may then point into a
-   local the final path moves. *)
+(* Whether [l] takes an address of what it may share with a frame: a frame
+   may then point into a local the final path moves.  Inside a closure only
+   what the closure reads from outside counts: an address of the closure's
+   own parameter or local dies with its call. *)
 let takes_address l =
   let found = ref false in
+  (* [None] at the top, where every local counts; inside closures, the
+     locals they read from outside. *)
+  let outer = ref None in
+  let counts x = match !outer with None -> true | Some xs -> Id.Set.mem x xs in
   let rec fe (e : expr) : expr =
-    (match e with Expr.Unary (Unary_operator.Address_of, _) -> found := true | _ -> ());
-    Cpp_ir.Map.expr (rw ()) e
+    match e with
+    | Expr.Unary (Unary_operator.Address_of, a) ->
+      if List.exists counts (Cpp_ir.Variables.free_in_expr a) then found := true;
+      Cpp_ir.Map.expr (rw ()) e
+    | Expr.Lambda _ ->
+      let saved = !outer in
+      let free = Id.Set.of_list (List.filter counts (Cpp_ir.Variables.free_in_expr e)) in
+      outer := Some free;
+      let e = Cpp_ir.Map.expr (rw ()) e in
+      outer := saved;
+      e
+    | _ -> Cpp_ir.Map.expr (rw ()) e
   and fs (s : stmt) = Cpp_ir.Map.stmt (rw ()) s
   and rw () = Cpp_ir.Map.make ~expr:fe ~stmt:fs ~type_:Fun.id () in
   List.iter (fun s -> ignore (fs s)) l;
   !found
 
+(* The locals [l] moves: by [std::move], and into a closure's captures. *)
 let moves_in l =
   let found = ref Id.Set.empty in
   let rec fe (e : expr) : expr =
-    (match e with Expr.Move (Expr.Local id) -> found := Id.Set.add id !found | _ -> ());
+    ( match e with
+    | Expr.Move (Expr.Local id) -> found := Id.Set.add id !found
+    | Expr.Lambda lam -> found := List.fold_right Id.Set.add lam.moved !found
+    | _ -> () );
     Cpp_ir.Map.expr (rw ()) e
   and fs (s : stmt) = Cpp_ir.Map.stmt (rw ()) s
   and rw () = Cpp_ir.Map.make ~expr:fe ~stmt:fs ~type_:Fun.id () in
