@@ -1,14 +1,11 @@
-(** Crane bug, under [Set Crane Loopify] and [CRANE_CHECK_IR]: extraction
-    of [f] fails with
-      Crane IR check (resume plan): the recursion plan and the finished body
-      disagree on whether a statement resumes after a recursive call
-    [f] is a constant of type [st nat], a function, whose body applies a
-    local fixpoint that binds its recursive call by [let].  Taking the list
-    as a parameter of [f], it passes.
-    Without the check the value is right, but [go] is not made a loop
-    ([Not_linearisable]) and recurs once per element.
+(** Under [Set Crane Loopify], a constant [f] of type [st nat], a name
+    standing for an arrow, applies a local fixpoint [go] that binds its
+    recursive call by [let].  The constant is generated eta-expanded to the
+    arrow, and the recursion plan counts its binders from that expansion as
+    lowering does, so [go] becomes a frame machine whose resume point the
+    plan and the lowered body agree on (checked by [CRANE_CHECK_IR]).
     Found by cranefuzz (round 53, FZ_LIB mode, seed 53102).
-    Expected: extracts; [t = 7]. *)
+    Expected: [t = 7]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import List.

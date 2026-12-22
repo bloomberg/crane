@@ -93,6 +93,14 @@ val structure :
     them. *)
 val declaration_scope : Core.Type.t -> Core.Expr.t -> Core.Lexenv.t * Core.Expr.t
 
+(** [generated_scope ty body] is {!declaration_scope}, except for a
+    constant typed by a name standing for arrows, which is generated
+    eta-expanded to them ({!Core_to_cpp.Functions.gen_spec}): that
+    expansion, binding no parameter, in the empty environment.  Its
+    binders are counted from the lambda the expansion adds, as lowering
+    counts them. *)
+val generated_scope : Core.Type.t -> Core.Expr.t -> Core.Lexenv.t * Core.Expr.t
+
 (** [generated_definition ty body] is the definition [body] of type [ty],
     eta-expanded ({!Normalize.eta_expand}), with every let-bound lambda in
     it as it is generated ({!Query.let_lambda}): an alias of a

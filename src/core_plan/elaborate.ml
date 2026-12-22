@@ -825,16 +825,28 @@ let declaration ?caller ?scope b ty body =
 (* A constant typed by a name that stands for arrows -- an instance of a
    single-method class is typed by the class -- is generated eta-expanded to
    those arrows ({!Core_to_cpp.Functions.gen_spec}): the slot it initialises is a
-   function of the full signature, which no partial application fills. *)
-let constant_at_alias ~caller b ty body =
+   function of the full signature, which no partial application fills.
+   [None] for any other definition. *)
+let constant_at_alias_body ty body =
   let ty = Base.Core_util.type_simpl ty in
   let body =
     match body with Core.Expr.Coerce {value = b; _} | Core.Expr.Boxed_value {value = b; _}
       | Core.Expr.Lambda_group_barrier {value = b; _} -> b | b -> b in
   if Base.Type_util.core_domains ty = [] then
     match Base.Type_util.eta_expand_to (Base.Type_util.expand_core_fun_alias ty) body with
-    | expanded when expanded != body -> walk (walker ~caller b ~n_outer:(head_variables ty)) Core.Lexenv.empty expanded
-    | _ -> ()
+    | expanded when expanded != body -> Some expanded
+    | _ -> None
+  else None
+
+let generated_scope ty body =
+  match constant_at_alias_body ty body with
+  | Some expanded -> (Core.Lexenv.empty, expanded)
+  | None -> declaration_scope ty body
+
+let constant_at_alias ~caller b ty body =
+  Option.iter
+    (walk (walker ~caller b ~n_outer:(head_variables (Base.Core_util.type_simpl ty))) Core.Lexenv.empty)
+    (constant_at_alias_body ty body)
 
 (* An instance's methods are generated from its record's fields not as
    written but as {!Instance_methods} elaborates them -- expanded to the arity

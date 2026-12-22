@@ -1122,7 +1122,7 @@ let local_groups ~suspension ~effects defs =
   in
   Core.Ref.User.Map.iter
     (fun r (fd : Core.Recursion.Definition.t) ->
-      let lex, body = Elaborate.declaration_scope fd.type_ fd.body in
+      let lex, body = Elaborate.generated_scope fd.type_ fd.body in
       let bound = bound_calls body in
       iter_scoped
         (fun lex -> function
@@ -1735,7 +1735,7 @@ let analyze ~suspension groups (program : Core_passes.Phase.normalizing) =
             [{target = Function use.callee; occurrence = Core.Global_use.occurrence use}]
           | _ -> []
         in
-        let lex, body = Elaborate.declaration_scope fd.type_ fd.body in
+        let lex, body = Elaborate.generated_scope fd.type_ fd.body in
         (* The machine enters a partner's copy spliced into the body, and
            the fixpoint it adopts. *)
         let entered o =
