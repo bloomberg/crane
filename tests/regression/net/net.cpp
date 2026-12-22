@@ -120,7 +120,8 @@ std::optional<std::string> NetTest::hear(const std::shared_ptr<int> &c,
   std::string
   bytes(static_cast<std::size_t>(std::min<int64_t>(n, INT64_C(16777211))),
         '\0');
-  ssize_t count = ::recv(*c, bytes.data(), bytes.size(), 0);
+  ssize_t count =
+      bytes.empty() && *c >= 0 ? 0 : ::recv(*c, bytes.data(), bytes.size(), 0);
   while (count < 0 && errno == EINTR) {
     count = ::recv(*c, bytes.data(), bytes.size(), 0);
   }
@@ -160,7 +161,9 @@ bool NetTest::echo(const std::shared_ptr<int> &c) {
         static_cast<std::size_t>(
             std::min<int64_t>(INT64_C(4096), INT64_C(16777211))),
         '\0');
-    ssize_t count = ::recv(*c, bytes.data(), bytes.size(), 0);
+    ssize_t count =
+        bytes.empty() && *c >= 0 ? 0
+                                 : ::recv(*c, bytes.data(), bytes.size(), 0);
     while (count < 0 && errno == EINTR) {
       count = ::recv(*c, bytes.data(), bytes.size(), 0);
     }
@@ -289,7 +292,8 @@ Net::receive_more(const std::shared_ptr<int> &c, int64_t n,
                   UINT64_C(9223372036854775807)),
               INT64_C(16777211))),
       '\0');
-  ssize_t count = ::recv(*c, bytes.data(), bytes.size(), 0);
+  ssize_t count =
+      bytes.empty() && *c >= 0 ? 0 : ::recv(*c, bytes.data(), bytes.size(), 0);
   while (count < 0 && errno == EINTR) {
     count = ::recv(*c, bytes.data(), bytes.size(), 0);
   }
@@ -327,7 +331,8 @@ Net::receive_rest(const std::shared_ptr<int> &c, int64_t limit,
       static_cast<std::size_t>(
           std::min<int64_t>(INT64_C(65536), INT64_C(16777211))),
       '\0');
-  ssize_t count = ::recv(*c, bytes.data(), bytes.size(), 0);
+  ssize_t count =
+      bytes.empty() && *c >= 0 ? 0 : ::recv(*c, bytes.data(), bytes.size(), 0);
   while (count < 0 && errno == EINTR) {
     count = ::recv(*c, bytes.data(), bytes.size(), 0);
   }

@@ -65,6 +65,7 @@ void test_connecting() {
 
 void test_talking() {
   const Pair p;
+  CHECK(T::hear(p.client, 0) == Bytes("")); // no bytes are not waited for
   CHECK(T::say(p.client, std::string("a\0\xff\n", 4)));
   CHECK(T::hear_exactly(p.server, 4) == Bytes(std::string("a\0\xff\n", 4)));
   CHECK(T::say(p.server, "abc") && T::say(p.server, "def"));
@@ -87,6 +88,7 @@ void test_talking() {
   CHECK(T::hear_all(p.client, 4) == Bytes());
   // Closed.
   CHECK(T::hear(p.server, 1) == Bytes() && !T::say(p.server, "x"));
+  CHECK(T::hear(p.server, 0) == Bytes());
   CHECK(!T::patience(p.server, 1));
 }
 

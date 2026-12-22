@@ -158,12 +158,17 @@ jobs:
                 "$GITHUB_WORKSPACE/$compile_script" "$GITHUB_WORKSPACE" "$test_name.t.exe" \
                   "${cpp_sources[@]}" "$test_name.t.cpp"
               ) 2>&1; then
-                # Run the test from its directory (tests may read files by relative path)
-                if (cd "$test_dir" && "./$test_name.t.exe"); then
+                # Run the test from its directory (tests may read files by
+                # relative path).  One that hangs is stopped, and fails (status
+                # 124, or 137 if it had to be killed), rather than hold the job
+                # until GitHub cancels it.
+                status=0
+                (cd "$test_dir" && timeout -k 10 600 "./$test_name.t.exe") || status=$?
+                if [ $status -eq 0 ]; then
                   echo "✓ PASSED: $test_name"
                   passed=$((passed + 1))
                 else
-                  echo "✗ FAILED: $test_name (runtime error)"
+                  echo "✗ FAILED: $test_name (runtime error, status $status)"
                   failed=$((failed + 1))
                 fi
               else

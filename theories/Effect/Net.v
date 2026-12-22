@@ -285,12 +285,16 @@ Definition send_body (c s : Term) : list Stmt :=
         [If (errno_is "EINTR") [Assign (Var "count") (lit 0)] []]];
    Return (Binop Equal (Var "sent") (Method s "size" []))].
 
+(** Nothing is asked of the system for no bytes, unless the connection is
+    closed: where [recv] of 0 bytes waits for one to come (Linux), it could wait
+    forever. *)
 Definition receive_body (c n : Term) : list Stmt :=
-  Declare "bytes" (Name (lib "string"))
-    [to_size (Call (lib "min") [Int I64] [n; IntLit I64 16777211]); Verbatim "'\0'"]
-  :: retrying "count" "ssize_t"
-       (Call "::recv" [] [descriptor c; Method (Var "bytes") "data" []; Method (Var "bytes") "size" []; lit 0])
-       (errno_is "EINTR")
+  let recv := Call "::recv" [] [descriptor c; Method (Var "bytes") "data" []; Method (Var "bytes") "size" []; lit 0] in
+  [Declare "bytes" (Name (lib "string"))
+     [to_size (Call (lib "min") [Int I64] [n; IntLit I64 16777211]); Verbatim "'\0'"];
+   Init "count" (Name "ssize_t")
+     (Cond (Binop And (Method (Var "bytes") "empty" []) (Binop GreaterEq (descriptor c) (lit 0))) (lit 0) recv);
+   While (Binop And (is_error (Var "count")) (errno_is "EINTR")) [Assign (Var "count") recv]]
   ++ [Do (Method (Var "bytes") "resize" [to_size (Call (lib "max") [Name "ssize_t"] [Var "count"; lit 0])]);
       some_if (Binop GreaterEq (Var "count") (lit 0)) (Call "std::move" [] [Var "bytes"])].
 
