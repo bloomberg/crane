@@ -38,6 +38,15 @@ let aliases_in cx =
     (* A variable standing for an instance's associated type is that type,
        as the body will be rewritten to say. *)
     | Variable (Index (i, _)) when List.mem_assoc i hkt -> List.assoc i hkt
+    (* A member of a known instance naming one of its class's promoted
+       variables is the alias the instance's struct declares for it:
+       [nat_monoid::car] is [uint64_t], what a call of [msum<nat_monoid>]
+       returns. *)
+    | Member ((Entity_application (g, _, _) | In_namespace (_, Entity_application (g, _, _))), v) -> (
+      let bindings = Unit_plan.Context.instance_promoted_types_of (Lowering_state.unit_context cx) g in
+      match List.find_opt (fun (n, _) -> Id.equal n v) bindings with
+      | Some (_, core_ty) -> Types.cpp_of_core cx (empty_env ()) core_ty
+      | None -> t )
     | Entity_application (g, [], _) when Base.Table.is_custom g -> (
       match Base.Table.find_custom_opt g with Some text -> External (text, []) | None -> t )
     (* A typed mapping whose C++ type is one of its components is that
