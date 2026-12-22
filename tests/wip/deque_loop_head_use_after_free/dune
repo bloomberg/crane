@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets deque_loop_head_use_after_free.cpp deque_loop_head_use_after_free.h)
+ (deps DequeLoopHeadUseAfterFree.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deque_loop_head_use_after_free.cpp deque_loop_head_use_after_free.h)))
+(rule
+ (targets deque_loop_head_use_after_free.t.exe)
+ (deps deque_loop_head_use_after_free.t.cpp deque_loop_head_use_after_free.cpp deque_loop_head_use_after_free.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deque_loop_head_use_after_free.t.exe deque_loop_head_use_after_free.t.cpp deque_loop_head_use_after_free.cpp)))
+(rule
+ (alias runtest)
+ (deps deque_loop_head_use_after_free.t.exe)
+ (action (run ./deque_loop_head_use_after_free.t.exe)))
+(rule
+ (alias runtest)
+ (deps DequeLoopHeadUseAfterFree.vo)
+ (action (progn)))

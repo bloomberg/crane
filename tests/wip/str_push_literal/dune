@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets str_push_literal.cpp str_push_literal.h)
+ (deps StrPushLiteral.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} str_push_literal.cpp str_push_literal.h)))
+(rule
+ (targets str_push_literal.t.exe)
+ (deps str_push_literal.t.cpp str_push_literal.cpp str_push_literal.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} str_push_literal.t.exe str_push_literal.t.cpp str_push_literal.cpp)))
+(rule
+ (alias runtest)
+ (deps str_push_literal.t.exe)
+ (action (run ./str_push_literal.t.exe)))
+(rule
+ (alias runtest)
+ (deps StrPushLiteral.vo)
+ (action (progn)))
