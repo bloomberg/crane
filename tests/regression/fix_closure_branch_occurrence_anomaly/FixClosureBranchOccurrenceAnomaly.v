@@ -1,13 +1,8 @@
-(** Crane bug: under [CRANE_CHECK_IR=1] extraction ends in an anomaly:
-      Crane: the normalized Core program holds one occurrence at several
-      terms: construction in .. f, construction in .. f.
-    A fixpoint returning closures picks one by an [if] whose condition is a
-    match on [t] again, with a nested match in the arm of [A].  Normalizing
-    presumably copies a branch without renaming its occurrences.  With the
-    inner match reduced to [false], or [f] not recursive, it passes.  Without
-    the check the program compiles and is right.
-    Found by cranefuzz round 56 (FZ_ADT).
-    Expected: extracts; [t = 2]. *)
+(** A fixpoint returning closures picks one by an [if] whose condition is a
+    match on [t] again, with a nested match in the arm of [A].  Applying
+    the closures to the parameter eta-expansion adds copies a branch into
+    several, and each copy is given occurrences of its own.
+    Expected: extracts under [CRANE_CHECK_IR]; [t = 2]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import List.

@@ -361,6 +361,34 @@ let capitalize_base = Base.Cpp_name.map_base String.capitalize_ascii
 let capitalize_struct n =
   if Base.Common.get_force_cross_file_qualification () then capitalize_base n else capitalize_initial n
 
+(** Whether capitalizing [base_name], the name of the inductive [r], would
+    collide with its parent module's struct name. *)
+let collides_with_parent base_name r =
+  match r with
+  | GlobRef.IndRef (kn, _) ->
+    let capitalized = String.capitalize_ascii base_name in
+    let parent_mp = Names.MutInd.modpath kn in
+    ( match parent_mp with
+    | Names.ModPath.MPdot (_, label) ->
+      String.equal
+        capitalized
+        (String.capitalize_ascii (Names.Id.to_string label))
+    | _ -> false )
+  | _ -> false
+
+(** Whether the inductive [r] is a member of the struct its own capitalized
+    name would repeat: one named as its module, case aside, that is not
+    promoted to the module's struct.  C++ allows no member its class's name,
+    so such a one is spelled as it is declared, [Outer::Stack::stack], under
+    separate extraction as under any other. *)
+let keeps_declared_name ~promoted r =
+  collides_with_parent (Base.Common.pp_global_name Type r) r && not (promoted r)
+
+(** {!capitalize_base}, of the name [n] of the inductive [r] at the position
+    [ctx], unless it keeps its declared name ({!keeps_declared_name}). *)
+let capitalize_member ctx r n =
+  if keeps_declared_name ~promoted:(promoted_at ctx) r then n else capitalize_base n
+
 (** The name of the inductive [r] at the position [ctx], and whether it is
     a non-local inductive's, which stands for its namespace wrapper:
     {ul
@@ -380,29 +408,16 @@ let inductive_name ctx r =
       (capitalize_struct (global_name ctx Type r), false)
     | GlobRef.IndRef _ when local_at ctx r ->
       if Base.Common.get_force_cross_file_qualification () then
-        (Base.Cpp_name.unqualified (String.capitalize_ascii (Base.Common.pp_global_name Type r)), false)
+        (capitalize_member ctx r (Base.Cpp_name.unqualified (Base.Common.pp_global_name Type r)), false)
       else (global_name ctx Type r, false)
-    | GlobRef.IndRef _ -> (capitalize_struct (global_name ctx Type r), true)
+    | GlobRef.IndRef _ when Base.Common.get_force_cross_file_qualification () ->
+      (capitalize_member ctx r (global_name ctx Type r), true)
+    | GlobRef.IndRef _ -> (capitalize_initial (global_name ctx Type r), true)
     | _ -> (global_name ctx Type r, false)
   in
   (n, needs_ns)
 
-(** Whether capitalizing [base_name], the name of the enum [r], would
-    collide with its parent module's struct name. *)
-let enum_name_collides base_name r =
-  match r with
-  | GlobRef.IndRef (kn, _) ->
-    let capitalized = String.capitalize_ascii base_name in
-    let parent_mp = Names.MutInd.modpath kn in
-    ( match parent_mp with
-    | Names.ModPath.MPdot (_, label) ->
-      String.equal
-        capitalized
-        (String.capitalize_ascii (Names.Id.to_string label))
-    | _ -> false )
-  | _ -> false
-
-let enum_name_collides_with_parent r = enum_name_collides (Base.Common.pp_global_name Type r) r
+let enum_name_collides_with_parent r = collides_with_parent (Base.Common.pp_global_name Type r) r
 
 (** Capitalize an enum type name, avoiding collision with parent module.
     @param s the base (unqualified) name string of the enum type
@@ -420,7 +435,7 @@ let capitalize_enum_name s r =
 let enum_name n r = if enum_name_collides_with_parent r then n else capitalize_base n
 
 (** {!enum_name}, its short name read at the position [c]. *)
-let enum_name_at c n r = if enum_name_collides (short_name c Type r) r then n else capitalize_base n
+let enum_name_at c n r = if collides_with_parent (short_name c Type r) r then n else capitalize_base n
 
 (** The name of a promoted inductive (one that IS its module struct), from its
     resolved name: the inductive's own label goes when it is its parent
@@ -477,7 +492,8 @@ let inductive_type_name ctx r =
        else Base.Cpp_name.unqualified (Base.Common.pp_global_name Type r))
       r
   | GlobRef.IndRef _ when local_at ctx r ->
-    if force then capitalize_base (global_name ctx Type r) else global_name ctx Type r
+    if force then capitalize_member ctx r (global_name ctx Type r) else global_name ctx Type r
+  | GlobRef.IndRef _ when force && keeps_declared_name ~promoted:(promoted_at ctx) r -> global_name ctx Type r
   | GlobRef.IndRef _ ->
     let n = global_name ctx Type r in
     if Base.Cpp_name.is_qualified n then
@@ -866,7 +882,8 @@ let struct_spelling (u : Context.t) ~merged ~promoted ~local id =
   | GlobRef.IndRef _ when is_eponymous_record_cached u.modules id -> Eponymous_record_name
   | GlobRef.IndRef _ when promoted id -> Capitalized
   | GlobRef.IndRef _ when is_record_cached u id -> As_declared
-  | GlobRef.IndRef _ when Base.Common.get_force_cross_file_qualification () -> Capitalized
+  | GlobRef.IndRef _ when Base.Common.get_force_cross_file_qualification () ->
+    if keeps_declared_name ~promoted id then As_declared else Capitalized
   | GlobRef.IndRef _ when (not local) && merged id ->
     (* An inductive written straight into an enclosing struct has no
        namespace wrapper to be merged with, so nothing capitalised its
@@ -1049,7 +1066,7 @@ let inductive_value_name ctx v x =
   else if promoted_at ctx x then
     dedup_tail (if force then capitalize_base type_name else capitalize_initial type_name)
   else if Base.Cpp_name.is_qualified type_name then
-    let cap = if force then capitalize_base type_name else type_name in
+    let cap = if force then capitalize_member ctx x type_name else type_name in
     if merged_at ctx x then
       let allow_bare =
         let ref_base = base_mp (modpath_of_r x) in
@@ -1063,7 +1080,7 @@ let inductive_value_name ctx v x =
       List.fold_right Base.Cpp_name.within (global_scopes_for ctx.unit x ns_name) ns_name
     else (* Unmerged non-local inductive: Wrapper::inner *)
       Base.Cpp_name.inside ns_name (fun s -> Base.Cpp_name.Class s) type_name
-  else if force then capitalize_initial type_name
+  else if force then capitalize_member ctx x type_name
   else (* Local inductive: use original name directly *)
     type_name
 
@@ -1148,7 +1165,7 @@ and live_inductive_head ctx r : Cpp_resolution.head =
     {(unqualified_head head) with outer = qualifier}
   else if Base.Cpp_name.is_qualified type_name then
     let cap =
-      if Base.Common.get_force_cross_file_qualification () then capitalize_base type_name else type_name
+      if Base.Common.get_force_cross_file_qualification () then capitalize_member ctx r type_name else type_name
     in
     let cap =
       if merged_at ctx r then dedup_tail ~allow_bare:(Base.Table.modular () && not needs_ns) cap

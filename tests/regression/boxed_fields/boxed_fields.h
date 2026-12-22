@@ -328,8 +328,7 @@ struct BoxedFields {
           _write = &std::get<Layer>(_node.v_mut()).a1;
           cur = rest.get();
         } else {
-          auto _cell =
-              Layer(std::make_shared<std::decay_t<decltype(*t)>>(*t), nullptr);
+          auto _cell = Layer(std::make_shared<shape>(*t), nullptr);
           scene &_node =
               _write ? *(*_write = std::make_shared<scene>(std::move(_cell)))
                      : _root.emplace(std::move(_cell));

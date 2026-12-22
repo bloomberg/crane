@@ -18,6 +18,7 @@ module Map = Map.Make (Key)
 type planned = {
   index : int;
   recursive : bool;
+  pointee : Cpp_ir.Lowered.Type.t;
   in_slot : bool;
 }
 
@@ -32,6 +33,12 @@ let add m planned =
 
 let find m key =
   Option.map (List.map (fun p -> if p.recursive then Recursive p.index else Boxed p.index)) (Map.find_opt key m)
+
+let pointee m key ~type_arguments i =
+  Option.bind (Map.find_opt key m) (fun fields ->
+      Option.map
+        (fun p -> Cpp_ir.Types.substitute (fun j -> List.nth_opt type_arguments (j - 1)) p.pointee)
+        (List.find_opt (fun p -> Int.equal p.index i) fields) )
 
 let cells m key =
   Option.map (List.filter_map (fun p -> if p.in_slot then None else Some p.index)) (Map.find_opt key m)

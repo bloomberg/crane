@@ -26,13 +26,15 @@ module Key : sig
 end
 
 (** A pointer field as planned: its index, whether it holds the inductive
-    itself, and whether the value is held in the slot itself -- a shared
+    itself, the type of what it holds at the inductive's own type variables,
+    and whether the value is held in the slot itself -- a shared
     variant's [crane::shared_box], or a [crane::shared_or_t] only an
     instantiation decides ({!Pointer_slot}) -- rather than in a cell the
     slot points at, which a copy of the slot shares. *)
 type planned = {
   index : int;
   recursive : bool;
+  pointee : Cpp_ir.Lowered.Type.t;
   in_slot : bool;
 }
 
@@ -49,6 +51,11 @@ val add : t -> (Names.GlobRef.t * string * planned list) list -> t
 
 (** The pointer fields of the constructor struct [key], if it has any. *)
 val find : t -> Key.t -> field list option
+
+(** What the pointer field [i] of the constructor struct [key] holds, its
+    inductive applied to [type_arguments]. *)
+val pointee :
+  t -> Key.t -> type_arguments:Cpp_ir.Lowered.Type.t list -> int -> Cpp_ir.Lowered.Type.t option
 
 (** The indices of the pointer fields of the constructor struct [key] whose
     value lies in a cell the slot points at, not in the slot: a pointer to

@@ -3130,6 +3130,9 @@ let rec simpl o = function
     if
       is_atomic c
       || is_atomic e
+      (* A dictionary is a type in C++, which no variable holds: each use
+         names the instance. *)
+      || Table.is_typeclass_type (type_simpl t)
       ||
       let n = nb_occur_match e in
       Int.equal n 0 || (Int.equal n 1 && expand_linear_let o id e)
@@ -3598,6 +3601,71 @@ let normalize a =
   in
   norm a
 
+(* The occurrence of the node [e] itself, if it has one. *)
+let node_occurrence = function
+  | Core.Expr.Bound_variable {occurrence; _}
+  | Core.Expr.Let {occurrence; _}
+  | Core.Expr.Match {occurrence; _}
+  | Core.Expr.Construct {occurrence; _}
+  | Core.Expr.Coerce {occurrence; _}
+  | Core.Expr.Boxed_value {occurrence; _}
+  | Core.Expr.Lambda_group_barrier {occurrence; _}
+  | Core.Expr.Fixpoint {occurrence; _}
+  | Core.Expr.Cofixpoint {occurrence; _} -> Some occurrence
+  | Core.Expr.Global use -> Some (Core.Global_use.occurrence use)
+  | _ -> None
+
+(* The node [e] at an occurrence of its own.  A fixpoint group typed from
+   its declared types is known by its occurrence
+   ({!Table.add_erased_fix_group}), and so is its copy. *)
+let renewed_node e =
+  let occurrence = Core.Occurrence.fresh () in
+  let group g =
+    if Table.is_erased_fix_group g.Core.Recursion.Group.occurrence then Table.add_erased_fix_group occurrence;
+    Core.Recursion.Group.with_occurrence g occurrence
+  in
+  match e with
+  | Core.Expr.Bound_variable v -> Core.Expr.Bound_variable {v with occurrence}
+  | Core.Expr.Let l -> Core.Expr.Let {l with occurrence}
+  | Core.Expr.Match m -> Core.Expr.Match {m with occurrence}
+  | Core.Expr.Construct c -> Core.Expr.Construct {c with occurrence}
+  | Core.Expr.Coerce c -> Core.Expr.Coerce {c with occurrence}
+  | Core.Expr.Boxed_value b -> Core.Expr.Boxed_value {b with occurrence}
+  | Core.Expr.Lambda_group_barrier b -> Core.Expr.Lambda_group_barrier {b with occurrence}
+  | Core.Expr.Fixpoint g -> Core.Expr.Fixpoint (group g)
+  | Core.Expr.Cofixpoint g -> Core.Expr.Cofixpoint (group g)
+  | Core.Expr.Global use -> Core.Expr.Global (Core.Global_use.refresh use)
+  | e -> e
+
+(* [e] with every term in it an occurrence of its own: of the terms sharing
+   one, the first met keeps it. *)
+let distinct_occurrences e =
+  let shared =
+    Core.Occurrence.shared (fun visit ->
+        let rec walk e =
+          Option.iter visit (node_occurrence e);
+          ast_iter walk e
+        in
+        walk e )
+  in
+  if shared = [] then e
+  else
+    let met = ref [] in
+    let rec own e =
+      let copy =
+        match node_occurrence e with
+        | Some o when List.exists (Core.Occurrence.equal o) shared ->
+          List.exists (Core.Occurrence.equal o) !met
+          || begin
+            met := o :: !met;
+            false
+          end
+        | Some _ | None -> false
+      in
+      ast_map own (if copy then renewed_node e else e)
+    in
+    own e
+
 (** [apply_eta_args f args] is [f] applied to [args], with the application
     placed where [f] produces its value rather than wrapped around [f].
 
@@ -3610,20 +3678,16 @@ let normalize a =
     already knows where an application belongs; this is the entry point for
     the callers that build one late.
 
-    Placed in each branch of a match, a read among [args] is copied, and it
-    is copied after {!Core_passes.Fresh_occurrences} made every read one of its own: each
-    copy is given an occurrence of its own here. *)
+    Placed in each branch of a match, a read among [args] is copied, and
+    simplifying the applied term may copy a branch the redex exposed into
+    several others.  That is after {!Core_passes.Fresh_occurrences} made
+    every term one of its own, so the copies are given occurrences of their
+    own here ({!distinct_occurrences}). *)
 let apply_eta_args f args =
   match args with
   | [] -> f
   | _ ->
-    let reads = List.filter_map (function Core.Expr.Bound_variable {occurrence = o; _} -> Some o | _ -> None) args in
-    let rec own = function
-      | Core.Expr.Bound_variable {index = i; occurrence = o} when List.exists (Core.Occurrence.equal o) reads ->
-        Core.Expr.fresh_rel i
-      | e -> ast_map own e
-    in
-    own (canonical (simpl_app (optims ()) args f))
+    distinct_occurrences (canonical (simpl_app (optims ()) args f))
 
 (** {1 Special treatment of fixpoints: argument reordering} *)
 

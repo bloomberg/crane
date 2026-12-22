@@ -1,13 +1,8 @@
-(** Crane bug: compile error, "no template named 'Dft'".  A [let] binds an
-    instance that takes another instance, and the body uses it as a dictionary.
-    The class is a C++ concept, and Crane declares a local of that type,
-    initialised with the instance's struct template:
-      Dft<..> h = dft_opt<dft_nat, uint64_t>;
-    The fuzzer's program has no such [let]: there, inlining makes it, from one
-    dictionary passed to two nested calls.  With the plain instance [dft_nat]
-    in the [let], it compiles.
-    Found by cranefuzz round 56 (FZ_MORE, FZ_SEP).
-    Expected: compiles; [t = 7]. *)
+(** A [let] binds an instance that takes another instance, and the body uses
+    it as a dictionary.  A class is a C++ concept and an instance a struct,
+    which no variable holds, so each use names [dft_opt<dft_nat, uint64_t>]
+    itself.
+    Expected: [t = 7]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import List.

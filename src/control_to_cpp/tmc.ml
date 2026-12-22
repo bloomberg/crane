@@ -388,10 +388,9 @@ let build_cell_call ~unit ?token ?(rec_arg = Literal Null_pointer) ?(allocate = 
           | Some (Boxed _) ->
             (* A boxed field holds some other inductive: allocate at the
                argument's own type, as the call building it records it, or
-               else as [decltype] of it.  Spelled as a type, the argument is
-               not written twice: a copy in [decltype] would be left
-               unfinished by the passes that rewrite expressions, a
-               lambda's capture undecided among them. *)
+               else at the type the field is declared to hold, which alone
+               says whether it is a pointer's cell or a shared variant's
+               slot ({!Core_plan.Pointer_slot}). *)
             let boxed =
               match Cpp_ir.Typed.carried e with
               | Some (Typed t)
@@ -400,7 +399,19 @@ let build_cell_call ~unit ?token ?(rec_arg = Literal Null_pointer) ?(allocate = 
                           (function Auto | Any | Obligation _ | Decltype_auto | Type_of _ -> true | _ -> false)
                           t ) ->
                 t
-              | _ -> Decay (Type_of e)
+              | _ -> (
+                let rec type_arguments : ty -> ty list = function
+                  | In_namespace (_, t) | Const t -> type_arguments t
+                  | Entity_application (_, l, _) -> l
+                  | _ -> []
+                in
+                match
+                  Core_plan.Pointer_fields.pointee unit.Unit_plan.Context.pointer_fields
+                    (Base.Common.ctor_owner_key cell.constructor, cell.ctor_name)
+                    ~type_arguments:(type_arguments cell.type_) i
+                with
+                | Some t -> t
+                | None -> Decay (Type_of e) )
             in
             Call
               ( signature ~yields:(Shared_pointer boxed) ~nargs:1 (),

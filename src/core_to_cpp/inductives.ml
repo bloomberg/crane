@@ -1177,7 +1177,7 @@ let constructor_pointer_fields cx ~name ~is_coinductive vars tys =
          | Shared_pointer p ->
            let recursive = match p with Entity_application (r, _, _) -> globref_equal r name | _ -> false in
            let in_slot = Core_plan.Pointer_slot.of_pointee p <> Core_plan.Pointer_slot.Pointer in
-           [{Core_plan.Pointer_fields.index = i; recursive; in_slot}]
+           [{Core_plan.Pointer_fields.index = i; recursive; pointee = p; in_slot}]
          | _ -> [] )
        tys )
 

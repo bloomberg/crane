@@ -1,12 +1,8 @@
-(** Crane bug: compile error, "cannot initialize a variable of type 'uint64_t'
-    with an lvalue of type 'uint64_t ()'".  A non-tail recursive call sits in
-    one branch of a match and a class constant in another.  Under [Loopify]
-    the branch binds the constant without calling the instance's function:
-      uint64_t dft0 = dft_nat::dft;
-    A member function needs no flag for this.  Without a recursive call in the
-    match, it compiles.
-    Found by cranefuzz round 56 (FZ_MORE).
-    Expected: compiles; [t = 8]. *)
+(** Under [Loopify], a non-tail recursive call in one branch of a match and a
+    class constant, [dft], in another.  The constant is read by calling the
+    instance's function, [dft_nat::dft()], also where the match's
+    continuation is copied into its branches.
+    Expected: [t = 8]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import List.

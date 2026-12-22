@@ -2139,10 +2139,8 @@ let eta_fun cx (slot : Slot.slot) env f args :
        [Core.Type.Unknown], a bare [Core.Type.Variable]) or only once converted: a type-level
        [Fixpoint] applied to an argument is a perfectly concrete [Core.Type.Global_app] in
        Core and still lands on a [using sem = std::any] alias in C++. *)
-    let erases_to_any ty =
-      is_core_erased_ty ty
-      || Erasure.core_erases_to_box cx env ty
-    in
+    let erases_to_any_box ty = Erasure.core_erases_to_box cx env ty in
+    let erases_to_any ty = is_core_erased_ty ty || erases_to_any_box ty in
     let callee_is_bare_any =
       callee_cpp_erased
       || ( (not callee_known_concrete)
@@ -2160,7 +2158,15 @@ let eta_fun cx (slot : Slot.slot) env f args :
     let callee_has_erased_params =
       callee_is_bare_any ||
       (match callee_env_ty with
-      | Some (Core.Type.Arrow {parameter = param; _}) -> is_core_erased_ty param
+      (* A type variable the declaration binds is a template parameter, and
+         the callee takes its argument at it, not boxed: [a : A -> nat] of a
+         function of [A] is passed an [A]. *)
+      | Some (Core.Type.Arrow {parameter = param; _}) -> (
+        is_core_erased_ty param
+        &&
+        match resolve_meta param with
+        | Core.Type.Variable _ -> erases_to_any_box param
+        | _ -> true )
       | _ -> false) ||
       (match callee_rel_idx with
        | Some i ->

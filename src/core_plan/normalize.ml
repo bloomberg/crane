@@ -210,11 +210,13 @@ let into_branches ~opens ~fresh ~rty (id, ty, occ) branches rest =
       let rec plug m = function
         | Core.Expr.Let {binder = x; binder_type = tx; value = a; body = b; occurrence = o} ->
           Core.Expr.Let {binder = x; binder_type = tx; value = a; body = plug (m + 1) b; occurrence = o}
-        | Core.Expr.Match ({branches = [|({binders = xs; body = b; _} as br)|]; _} as mt) ->
+        | Core.Expr.Match ({scrutinee_type; branches = [|({binders = xs; body = b; _} as br)|]; _} as mt)
+          when not (Base.Table.is_typeclass_type scrutinee_type) ->
           (* A match of one branch destructures, as a let binds: [let (x, s) :=
              walk t s0 in k] binds [x] and [s] like any let.  Left as the
              value of [id], its calls would run inside that value, its
-             binders in the block the copy is declared in. *)
+             binders in the block the copy is declared in.  A match on a
+             dictionary reads a member of a struct and binds nothing. *)
           Core.Expr.Match
             { mt with
               branches = [|{br with Core.Match.Branch.result_type = rty; body = plug (m + List.length xs) b}|] }
