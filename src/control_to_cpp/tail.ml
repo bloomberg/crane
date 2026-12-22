@@ -653,6 +653,14 @@ type top_rewrite_config = {
     [aliases] are the binders inside the storage of a shadow kept by value,
     each with its shadow, and [derefs] the references to a dereference in
     scope ({!make_shadow_updates}). *)
+(* The shadow kept by value whose storage [e] stays inside, directly or
+   through a binder [aliases] maps to it ({!storage_root}). *)
+let shadow_storage_root trc aliases e =
+  let by_value =
+    List.filter_map (fun (s : Shadow.t) -> if Shadow.by_value s then Some s.name else None) trc.inner.shadow_params
+  in
+  storage_root ~root:(fun x -> List.exists (Id.equal x) by_value) ~bound:(fun x -> List.assoc_opt x aliases) e
+
 let rec generic_rewrite_stmt ?(aliases = []) ?(derefs = []) trc = function
   | Return (Some e) ->
     ( match trc.inner.check e with
@@ -677,24 +685,28 @@ let rec generic_rewrite_stmt ?(aliases = []) ?(derefs = []) trc = function
            dropped. *)
         Option.map rw default}
   | Custom_match m ->
-    let rw = generic_rewrite_stmts ~aliases ~derefs trc in
-    Custom_match {m with branches = List.map (fun (b : custom_branch) -> {b with body = rw b.body}) m.branches}
+    (* A mapped match's template may bind a field by reference into the
+       scrutinee ([const T &x = %scrut.front();]), and which it does only
+       its text says: every variable it binds out of the storage of a
+       shadow kept by value is taken for an alias of the shadow, so that
+       an update reading one is made before the shadow is overwritten. *)
+    let inside (b : custom_branch) =
+      match shadow_storage_root trc aliases m.scrutinee with
+      | None -> aliases
+      | Some s -> List.map (fun (p : custom_param) -> (p.name, s)) b.params @ aliases
+    in
+    Custom_match
+      { m with
+        branches =
+          List.map
+            (fun (b : custom_branch) -> {b with body = generic_rewrite_stmts ~aliases:(inside b) ~derefs trc b.body})
+            m.branches }
   | Match (scrut, branches, default) ->
     (* A match on the storage of a shadow kept by value binds into it: its
        bindings are aliases of the shadow while the branch runs, and
        overwriting the shadow overwrites them.  A pointer shadow is only
        repointed; what it pointed at stays where it was. *)
-    let by_value =
-      List.filter_map
-        (fun (s : Shadow.t) -> if Shadow.by_value s then Some s.name else None)
-        trc.inner.shadow_params
-    in
-    let root =
-      storage_root
-        ~root:(fun x -> List.exists (Id.equal x) by_value)
-        ~bound:(fun x -> List.assoc_opt x aliases)
-        scrut.expr
-    in
+    let root = shadow_storage_root trc aliases scrut.expr in
     let inside (br : branch) =
       match root with
       | None -> aliases
