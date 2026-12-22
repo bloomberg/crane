@@ -1313,7 +1313,15 @@ and extract_family_type env sg db c =
         (has_value || snd (flag_of_type env sg t) == Default) d
     | _ when has_value || (n > 0 && EConstr.Vars.noccur_between sg 1 n c) ->
       Some (extract_type ~quantifiers:Erased env sg db 0 c [])
-    | _ -> None
+    | _ -> (
+      (* A family named rather than written ([V] for [fun _ => nat]) is
+         read at its eta-expansion, without unfolding it: its applications
+         [V k] are what the callee's other positions are annotated at, and
+         unapplied it would extract as nothing. *)
+      match EConstr.kind sg (whd_all env sg (type_of env sg c)) with
+      | Prod (x, t, _) -> peel env db n has_value (EConstr.mkLambda (x, t, EConstr.mkApp (EConstr.Vars.lift 1 c, [|EConstr.mkRel 1|])))
+      | _ -> None
+      | exception e when CErrors.noncritical e -> None )
   in
   match peel env db 0 false c with
   | Some t -> Some t
