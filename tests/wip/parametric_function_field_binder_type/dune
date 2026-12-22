@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets parametric_function_field_binder_type.cpp parametric_function_field_binder_type.h)
+ (deps ParametricFunctionFieldBinderType.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} parametric_function_field_binder_type.cpp parametric_function_field_binder_type.h)))
+(rule
+ (targets parametric_function_field_binder_type.t.exe)
+ (deps parametric_function_field_binder_type.t.cpp parametric_function_field_binder_type.cpp parametric_function_field_binder_type.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} parametric_function_field_binder_type.t.exe parametric_function_field_binder_type.t.cpp parametric_function_field_binder_type.cpp)))
+(rule
+ (alias runtest)
+ (deps parametric_function_field_binder_type.t.exe)
+ (action (run ./parametric_function_field_binder_type.t.exe)))
+(rule
+ (alias runtest)
+ (deps ParametricFunctionFieldBinderType.vo)
+ (action (progn)))
