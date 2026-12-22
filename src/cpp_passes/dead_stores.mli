@@ -13,11 +13,11 @@
 
     Scalar replacement leaves such variables: a reference written and never
     read is a local only ever set, and a loop helper's parameter read only
-    by such a write is only ever assigned.  A variable is its declaration:
-    locals that share a name, each declared in its own scope, are dropped
-    or kept each on its own.  A name something else binds as well (a
-    parameter, a lambda's, a match's), or a variable at a reference type,
-    is left alone.  A body is a function's or a method's, or that of the
+    by such a write is only ever assigned.  A variable is its binder:
+    binders that share a name (locals, parameters, a lambda's, a match's),
+    each in its own scope, are told apart, so each local or parameter is
+    dropped or kept on its own.  A variable bound otherwise than by a
+    declaration or a parameter, or at a reference type, is left alone.  A body is a function's or a method's, or that of the
     lambda computing a variable's initialiser.
 
     One of the per-declaration passes of {!Pipeline}, run through

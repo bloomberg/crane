@@ -27,25 +27,20 @@ let local_declaration (s : stmt) =
   | Bind_variable (x, (Declare _ | Declare_deduced _), _) | Declare (x, _, _) | Declare_value_initialized (x, _) -> Some x
   | _ -> None
 
-(* [ss] with each local that more than one declaration names, and nothing
-   else binds (no parameter, lambda parameter, match binding, ...), named
-   apart per declaration, in the scope of that declaration; and the names
-   given, each with the name it stands for. *)
+(* [ss] with every binder of a name bound more than once named apart:
+   each local, lambda parameter, match binding, structured binding or
+   loop or condition variable of that name given its own name, in its own
+   scope, a function parameter ([params]) keeping its; and the names
+   given, each with the name it stands for.  Every binder
+   {!Cpp_ir.Variables.iter_declarations} counts is renamed, so no name is
+   left that two binders share. *)
 let distinct params (ss : stmt list) : (Names.Id.t * Names.Id.t) list * stmt list =
-  let all = Hashtbl.create 16 and local = Hashtbl.create 16 in
-  let count t x = Hashtbl.replace t x (1 + Stdlib.Option.value (Hashtbl.find_opt t x) ~default:0) in
-  Cpp_ir.Variables.iter_declarations (count all) ss;
-  let rec v : phase Cpp_ir.Children.visitor =
-    { expr = (fun e -> Cpp_ir.Children.expr v e);
-      stmt = (fun s -> Option.iter (count local) (local_declaration s); Cpp_ir.Children.stmt v s);
-      type_ = ignore }
-  in
-  List.iter v.stmt ss;
-  let apart x =
-    (not (List.mem_assoc x params))
-    && match Hashtbl.find_opt local x with Some n -> n > 1 && Hashtbl.find_opt all x = Some n | None -> false
-  in
-  if not (Hashtbl.fold (fun x _ any -> any || apart x) local false) then ([], ss)
+  let all = Hashtbl.create 16 in
+  let count x = Hashtbl.replace all x (1 + Stdlib.Option.value (Hashtbl.find_opt all x) ~default:0) in
+  List.iter (fun (x, _) -> count x) params;
+  Cpp_ir.Variables.iter_declarations count ss;
+  let apart x = match Hashtbl.find_opt all x with Some n -> n > 1 | None -> false in
+  if not (Hashtbl.fold (fun x _ any -> any || apart x) all false) then ([], ss)
   else
     let back = ref [] in
     (* A name no C++ name is, never printed: each is given back. *)
@@ -54,26 +49,93 @@ let distinct params (ss : stmt list) : (Names.Id.t * Names.Id.t) list * stmt lis
       back := (y, x) :: !back;
       y
     in
-    (* Inner declarations first, and later ones before earlier ones: what
-       still reads [x] in the scope of a declaration of [x] is then its. *)
+    let rename x y = Local_closures.rename_ids (fun z -> if Names.Id.equal z x then y else z) in
+    let rename_expr x y (e : expr) = match rename x y [Expression e] with [Expression e] -> e | _ -> assert false in
+    (* The names a branch binds, each named apart in the branch. *)
+    let match_branch (b : phase Cpp_ir.Stmt.Match.branch) =
+      let names = Stdlib.Option.to_list b.var @ List.map (fun (f : phase Cpp_ir.Stmt.Match.field_binding) -> f.name) b.field_bindings in
+      List.fold_left
+        (fun (b : phase Cpp_ir.Stmt.Match.branch) x ->
+          if not (apart x) then b
+          else
+            let y = fresh x in
+            let sub z = if Names.Id.equal z x then y else z in
+            { b with
+              var = Option.map sub b.var;
+              field_bindings =
+                List.map (fun (f : phase Cpp_ir.Stmt.Match.field_binding) -> {f with name = sub f.name}) b.field_bindings;
+              extra_conditions = List.map (rename_expr x y) b.extra_conditions;
+              body = rename x y b.body } )
+        b (List.sort_uniq Names.Id.compare names)
+    in
+    let custom_branch (b : phase Cpp_ir.Stmt.Custom_match.branch) =
+      List.fold_left
+        (fun (b : phase Cpp_ir.Stmt.Custom_match.branch) x ->
+          if not (apart x) then b
+          else
+            let y = fresh x in
+            let sub z = if Names.Id.equal z x then y else z in
+            { b with
+              params = List.map (fun (p : phase Cpp_ir.Stmt.Custom_match.param) -> {p with name = sub p.name}) b.params;
+              body = rename x y b.body } )
+        b
+        (List.sort_uniq Names.Id.compare (List.map (fun (p : phase Cpp_ir.Stmt.Custom_match.param) -> p.name) b.params))
+    in
+    (* A statement whose binders scope over its own children, those named
+       apart there. *)
+    let scoped (s : stmt) : stmt =
+      match s with
+      | Match (sc, branches, default) -> Match (sc, List.map match_branch branches, default)
+      | Custom_match c -> Custom_match {c with branches = List.map custom_branch c.branches}
+      | For_range (x, e, body) when apart x ->
+        let y = fresh x in
+        For_range (y, e, rename x y body)
+      | If_declaration i when apart i.name ->
+        let y = fresh i.name in
+        If_declaration {i with name = y; then_ = rename i.name y i.then_; else_ = rename i.name y i.else_}
+      | While_declaration w when apart w.name ->
+        let y = fresh w.name in
+        While_declaration {w with name = y; body = rename w.name y w.body}
+      | s -> s
+    in
+    (* The variables [s] binds for the statements after it. *)
+    let binds_rest (s : stmt) =
+      match s with
+      | Structured_binding (_, xs, _) -> List.sort_uniq Names.Id.compare xs
+      | Foreign_block b -> [b.result]
+      | s -> Stdlib.Option.to_list (local_declaration s)
+    in
+    let rebind x y (s : stmt) : stmt =
+      let sub z = if Names.Id.equal z x then y else z in
+      match s with
+      | Bind_variable (_, b, e) -> Bind_variable (y, b, e)
+      | Declare (_, t, b) -> Declare (y, t, b)
+      | Declare_value_initialized (_, t) -> Declare_value_initialized (y, t)
+      | Structured_binding (u, xs, e) -> Structured_binding (u, List.map sub xs, e)
+      | Foreign_block b -> Foreign_block {b with result = y}
+      | s -> s
+    in
+    (* Inner binders first, and later ones before earlier ones: what still
+       reads [x] in the scope of a binder of [x] is then its. *)
     let rec stmts ss =
       List.fold_right
         (fun s rest ->
-          let s = Map.stmt (m ()) s in
-          match local_declaration s with
-          | Some x when apart x ->
-            let y = fresh x in
-            let s : stmt =
-              match s with
-              | Bind_variable (_, b, e) -> Bind_variable (y, b, e)
-              | Declare (_, t, b) -> Declare (y, t, b)
-              | Declare_value_initialized (_, t) -> Declare_value_initialized (y, t)
-              | s -> s
-            in
-            s :: Local_closures.rename_ids (fun z -> if Names.Id.equal z x then y else z) rest
-          | _ -> s :: rest )
+          let s = scoped (Map.stmt (m ()) s) in
+          List.fold_left
+            (fun (s, rest) x -> if apart x then let y = fresh x in (rebind x y s, rename x y rest) else (s, rest))
+            (s, rest) (binds_rest s)
+          |> fun (s, rest) -> s :: rest )
         ss []
-    and m () = Map.make ~stmts ~expr:(fun e -> Map.expr (m ()) e) ~stmt:(fun s -> Map.stmt (m ()) s) ~type_:Fun.id () in
+    (* A lambda's parameters, named apart in it. *)
+    and expr (e : expr) : expr =
+      match Map.expr (m ()) e with
+      | Lambda l ->
+        List.fold_left
+          (fun e x -> if apart x then rename_expr x (fresh x) e else e)
+          (Lambda l)
+          (List.sort_uniq Names.Id.compare (List.filter_map snd l.params))
+      | e -> e
+    and m () = Map.make ~stmts ~expr ~stmt:(fun s -> Map.stmt (m ()) s) ~type_:Fun.id () in
     let ss = stmts ss in
     (!back, ss)
 
@@ -164,9 +226,9 @@ let decl (d : decl) : decl =
   let rec rounds params ss n =
     match body params ss with Some ss' when n > 0 -> rounds params ss' (n - 1) | Some ss' -> ss' | None -> ss
   in
-  (* A variable is its declaration, not its name: one declared more than
-     once is first given a name per declaration, so each is dropped or kept
-     on its own, and then its name back. *)
+  (* A variable is its binder, not its name: a name bound more than once
+     is first given a name per binder, so each is dropped or kept on its
+     own, and then its name back. *)
   let fixpoint params ss n =
     match distinct params ss with
     | [], _ -> rounds params ss n
