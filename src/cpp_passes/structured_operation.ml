@@ -112,9 +112,15 @@ let lower_folded r ?(local = fun x -> CErrors.anomaly Pp.(str "a structured oper
     | None -> false
   in
   let cpp_type = cpp_type r ~types ~yields in
-  let rec string_literal (e : T.t) : expr option =
+  let string_literal (e : T.t) : expr option =
     match e with Arg i when i < Array.length values -> ( match values.(i) with Literal (String _) as v -> Some v | _ -> None ) | _ -> None
-  and go (e : T.t) : expr =
+  in
+  (* [e], lowered to [v], may be the string object a literal beside it
+     converts to: it is of no integer type and no character array. *)
+  let string_operand (e : T.t) (v : expr) =
+    (not (Option.has_some (T.type_of ~arg_type e))) && match v with Literal (Characters _ | String _) -> false | _ -> true
+  in
+  let rec go (e : T.t) : expr =
     match e with
     | Arg i -> (
       if i >= Array.length values then
@@ -140,11 +146,12 @@ let lower_folded r ?(local = fun x -> CErrors.anomaly Pp.(str "a structured oper
       let f = go f in
       Cpp_ir.Build.call f (List.map go args)
     (* A string literal beside a string object converts to it: [", " + s].
-       Only two literals need one of them made the object. *)
+       Beside anything else -- another literal, or a character [push]
+       appends -- it is made the object. *)
     | Binop (o, a, b) -> (
       match (string_literal a, string_literal b) with
-      | Some l, None -> ( match go b with Literal (Characters _) as b -> Binary (o, go a, b) | b -> Binary (o, l, b) )
-      | None, Some l -> ( match go a with Literal (Characters _) as a -> Binary (o, a, go b) | a -> Binary (o, a, l) )
+      | Some l, None -> ( match go b with b' when string_operand b b' -> Binary (o, l, b') | b' -> Binary (o, go a, b') )
+      | None, Some l -> ( match go a with a' when string_operand a a' -> Binary (o, a', l) | a' -> Binary (o, a', go b) )
       | _ -> Binary (o, go a, go b) )
     (* At the operands' one type, where it is known: [crane::saturating_sub]
        deduces it from both operands, which a value of another integer type

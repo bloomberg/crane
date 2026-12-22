@@ -1,12 +1,8 @@
-(** Crane bug: [Str.push] ([Utils.Strings]) of a string literal is
-    written as
-      ("a" + static_cast<char>(INT64_C(66))).substr(0, 16777211)
-    which adds to the address of the literal: "adding 'char' to a string
-    does not append to the string", and then "member reference base type
-    'const char *' is not a structure or union".  The literal is to be a
-    [std::string] here, as it is in [Str.append "a" "b"], which compiles.  A
-    conditional between two literals fails in the same way; a literal bound
-    by [let] first compiles.
+(** [Str.push] ([Utils.Strings]) of a string literal makes the literal the
+    [std::string] the character is appended to,
+      (std::string("a") + static_cast<char>(INT64_C(66))).substr(0, 16777211)
+    rather than adding the character to the literal's address; and a
+    conditional between two literals is pushed onto as a string.
     Found by hand while extending cranefuzz to [Utils.Strings] (round 50).
     Expected: compiles; [t_lit = 1], [t_if = 1]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std Mapping.Std.Strings.
