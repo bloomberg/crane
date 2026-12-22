@@ -472,14 +472,18 @@ and gen_stmts_scoped cx (slot : Slot.slot) env (k : Destination.t) ast : Cpp_ir.
          time even though its Core type is concrete.  In tail position that value
          is the result, so cast it back to the declared return type -- the same
          recovery the let-binding path performs by marking the bound variable
-         erased. *)
+         erased.  A value returned into a type family's box is stored in the
+         form its readers open: a closure erased ([crane_erase_fn]), a list
+         boxed deep ({!Coerce.any_slot_plan}). *)
       let e =
         match ret with
         | Some rt when Destination.returns k -> (
           let adapt f = Typed_checks.adapted ~before:e (Some rt) (f e.expr) in
           match Types.slot_repr_of_cpp_type cx rt with
           | Boxed Family_box ->
-            adapt (fun v -> Coerce.into_slot ~origin:(Family_list {cx; term = t}) (Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated v) (Exactly rt))
+            adapt (fun v ->
+                Coerce.into_slot ~origin:(Any_slot {cx; kind = Family_box; term = t})
+                  (Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated v) (Exactly rt))
           | Boxed Var_box -> e
           | Native -> adapt (Coerce.recover_boxed_component cx rt) )
         | _ -> e
