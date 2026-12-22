@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets let_bound_action_auto_declaration.cpp let_bound_action_auto_declaration.h)
+ (deps LetBoundActionAutoDeclaration.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} let_bound_action_auto_declaration.cpp let_bound_action_auto_declaration.h)))
+(rule
+ (targets let_bound_action_auto_declaration.t.exe)
+ (deps let_bound_action_auto_declaration.t.cpp let_bound_action_auto_declaration.cpp let_bound_action_auto_declaration.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} let_bound_action_auto_declaration.t.exe let_bound_action_auto_declaration.t.cpp let_bound_action_auto_declaration.cpp)))
+(rule
+ (alias runtest)
+ (deps let_bound_action_auto_declaration.t.exe)
+ (action (run ./let_bound_action_auto_declaration.t.exe)))
+(rule
+ (alias runtest)
+ (deps LetBoundActionAutoDeclaration.vo)
+ (action (progn)))

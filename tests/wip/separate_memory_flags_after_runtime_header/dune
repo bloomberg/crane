@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets SeparateMemoryFlagsAfterRuntimeHeader.cpp SeparateMemoryFlagsAfterRuntimeHeader.h BinNums.cpp BinNums.h BinPos.cpp BinPos.h)
+ (deps SeparateMemoryFlagsAfterRuntimeHeader.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} SeparateMemoryFlagsAfterRuntimeHeader.cpp SeparateMemoryFlagsAfterRuntimeHeader.h BinNums.cpp BinNums.h BinPos.cpp BinPos.h)))
+(rule
+ (targets separate_memory_flags_after_runtime_header.t.exe)
+ (deps separate_memory_flags_after_runtime_header.t.cpp SeparateMemoryFlagsAfterRuntimeHeader.cpp SeparateMemoryFlagsAfterRuntimeHeader.h BinNums.cpp BinNums.h BinPos.cpp BinPos.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} separate_memory_flags_after_runtime_header.t.exe separate_memory_flags_after_runtime_header.t.cpp SeparateMemoryFlagsAfterRuntimeHeader.cpp BinNums.cpp BinPos.cpp)))
+(rule
+ (alias runtest)
+ (deps separate_memory_flags_after_runtime_header.t.exe)
+ (action (run ./separate_memory_flags_after_runtime_header.t.exe)))
+(rule
+ (alias runtest)
+ (deps SeparateMemoryFlagsAfterRuntimeHeader.vo)
+ (action (progn)))

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets bind_ret_alias_self_comparison.cpp bind_ret_alias_self_comparison.h)
+ (deps BindRetAliasSelfComparison.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} bind_ret_alias_self_comparison.cpp bind_ret_alias_self_comparison.h)))
+(rule
+ (targets bind_ret_alias_self_comparison.t.exe)
+ (deps bind_ret_alias_self_comparison.t.cpp bind_ret_alias_self_comparison.cpp bind_ret_alias_self_comparison.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} bind_ret_alias_self_comparison.t.exe bind_ret_alias_self_comparison.t.cpp bind_ret_alias_self_comparison.cpp)))
+(rule
+ (alias runtest)
+ (deps bind_ret_alias_self_comparison.t.exe)
+ (action (run ./bind_ret_alias_self_comparison.t.exe)))
+(rule
+ (alias runtest)
+ (deps BindRetAliasSelfComparison.vo)
+ (action (progn)))

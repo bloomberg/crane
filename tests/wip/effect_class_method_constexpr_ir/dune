@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_class_method_constexpr_ir.cpp effect_class_method_constexpr_ir.h)
+ (deps EffectClassMethodConstexprIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_class_method_constexpr_ir.cpp effect_class_method_constexpr_ir.h)))
+(rule
+ (targets effect_class_method_constexpr_ir.t.exe)
+ (deps effect_class_method_constexpr_ir.t.cpp effect_class_method_constexpr_ir.cpp effect_class_method_constexpr_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_class_method_constexpr_ir.t.exe effect_class_method_constexpr_ir.t.cpp effect_class_method_constexpr_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_class_method_constexpr_ir.t.exe)
+ (action (run ./effect_class_method_constexpr_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectClassMethodConstexprIr.vo)
+ (action (progn)))

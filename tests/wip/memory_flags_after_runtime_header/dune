@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets memory_flags_after_runtime_header.cpp memory_flags_after_runtime_header.h)
+ (deps MemoryFlagsAfterRuntimeHeader.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} memory_flags_after_runtime_header.cpp memory_flags_after_runtime_header.h)))
+(rule
+ (targets memory_flags_after_runtime_header.t.exe)
+ (deps memory_flags_after_runtime_header.t.cpp memory_flags_after_runtime_header.cpp memory_flags_after_runtime_header.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} memory_flags_after_runtime_header.t.exe memory_flags_after_runtime_header.t.cpp memory_flags_after_runtime_header.cpp)))
+(rule
+ (alias runtest)
+ (deps memory_flags_after_runtime_header.t.exe)
+ (action (run ./memory_flags_after_runtime_header.t.exe)))
+(rule
+ (alias runtest)
+ (deps MemoryFlagsAfterRuntimeHeader.vo)
+ (action (progn)))

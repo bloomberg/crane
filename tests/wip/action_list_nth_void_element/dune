@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets action_list_nth_void_element.cpp action_list_nth_void_element.h)
+ (deps ActionListNthVoidElement.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} action_list_nth_void_element.cpp action_list_nth_void_element.h)))
+(rule
+ (targets action_list_nth_void_element.t.exe)
+ (deps action_list_nth_void_element.t.cpp action_list_nth_void_element.cpp action_list_nth_void_element.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} action_list_nth_void_element.t.exe action_list_nth_void_element.t.cpp action_list_nth_void_element.cpp)))
+(rule
+ (alias runtest)
+ (deps action_list_nth_void_element.t.exe)
+ (action (run ./action_list_nth_void_element.t.exe)))
+(rule
+ (alias runtest)
+ (deps ActionListNthVoidElement.vo)
+ (action (progn)))

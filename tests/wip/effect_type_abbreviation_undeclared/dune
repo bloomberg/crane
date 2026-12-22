@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets effect_type_abbreviation_undeclared.cpp effect_type_abbreviation_undeclared.h)
+ (deps EffectTypeAbbreviationUndeclared.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} effect_type_abbreviation_undeclared.cpp effect_type_abbreviation_undeclared.h)))
+(rule
+ (targets effect_type_abbreviation_undeclared.t.exe)
+ (deps effect_type_abbreviation_undeclared.t.cpp effect_type_abbreviation_undeclared.cpp effect_type_abbreviation_undeclared.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} effect_type_abbreviation_undeclared.t.exe effect_type_abbreviation_undeclared.t.cpp effect_type_abbreviation_undeclared.cpp)))
+(rule
+ (alias runtest)
+ (deps effect_type_abbreviation_undeclared.t.exe)
+ (action (run ./effect_type_abbreviation_undeclared.t.exe)))
+(rule
+ (alias runtest)
+ (deps EffectTypeAbbreviationUndeclared.vo)
+ (action (progn)))

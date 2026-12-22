@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets local_effect_function_specialization.cpp local_effect_function_specialization.h)
+ (deps LocalEffectFunctionSpecialization.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_effect_function_specialization.cpp local_effect_function_specialization.h)))
+(rule
+ (targets local_effect_function_specialization.t.exe)
+ (deps local_effect_function_specialization.t.cpp local_effect_function_specialization.cpp local_effect_function_specialization.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_effect_function_specialization.t.exe local_effect_function_specialization.t.cpp local_effect_function_specialization.cpp)))
+(rule
+ (alias runtest)
+ (deps local_effect_function_specialization.t.exe)
+ (action (run ./local_effect_function_specialization.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalEffectFunctionSpecialization.vo)
+ (action (progn)))

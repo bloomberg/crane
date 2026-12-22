@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets stored_action_performed_when_built.cpp stored_action_performed_when_built.h)
+ (deps StoredActionPerformedWhenBuilt.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} stored_action_performed_when_built.cpp stored_action_performed_when_built.h)))
+(rule
+ (targets stored_action_performed_when_built.t.exe)
+ (deps stored_action_performed_when_built.t.cpp stored_action_performed_when_built.cpp stored_action_performed_when_built.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} stored_action_performed_when_built.t.exe stored_action_performed_when_built.t.cpp stored_action_performed_when_built.cpp)))
+(rule
+ (alias runtest)
+ (deps stored_action_performed_when_built.t.exe)
+ (action (run ./stored_action_performed_when_built.t.exe)))
+(rule
+ (alias runtest)
+ (deps StoredActionPerformedWhenBuilt.vo)
+ (action (progn)))

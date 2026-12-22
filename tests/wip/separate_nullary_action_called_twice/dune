@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets SeparateNullaryActionCalledTwice.cpp SeparateNullaryActionCalledTwice.h)
+ (deps SeparateNullaryActionCalledTwice.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} SeparateNullaryActionCalledTwice.cpp SeparateNullaryActionCalledTwice.h)))
+(rule
+ (targets separate_nullary_action_called_twice.t.exe)
+ (deps separate_nullary_action_called_twice.t.cpp SeparateNullaryActionCalledTwice.cpp SeparateNullaryActionCalledTwice.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} separate_nullary_action_called_twice.t.exe separate_nullary_action_called_twice.t.cpp SeparateNullaryActionCalledTwice.cpp)))
+(rule
+ (alias runtest)
+ (deps separate_nullary_action_called_twice.t.exe)
+ (action (run ./separate_nullary_action_called_twice.t.exe)))
+(rule
+ (alias runtest)
+ (deps SeparateNullaryActionCalledTwice.vo)
+ (action (progn)))

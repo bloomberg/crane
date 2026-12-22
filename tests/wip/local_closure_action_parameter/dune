@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets local_closure_action_parameter.cpp local_closure_action_parameter.h)
+ (deps LocalClosureActionParameter.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_closure_action_parameter.cpp local_closure_action_parameter.h)))
+(rule
+ (targets local_closure_action_parameter.t.exe)
+ (deps local_closure_action_parameter.t.cpp local_closure_action_parameter.cpp local_closure_action_parameter.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_closure_action_parameter.t.exe local_closure_action_parameter.t.cpp local_closure_action_parameter.cpp)))
+(rule
+ (alias runtest)
+ (deps local_closure_action_parameter.t.exe)
+ (action (run ./local_closure_action_parameter.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalClosureActionParameter.vo)
+ (action (progn)))

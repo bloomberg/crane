@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets ret_computed_unit_in_closure.cpp ret_computed_unit_in_closure.h)
+ (deps RetComputedUnitInClosure.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ret_computed_unit_in_closure.cpp ret_computed_unit_in_closure.h)))
+(rule
+ (targets ret_computed_unit_in_closure.t.exe)
+ (deps ret_computed_unit_in_closure.t.cpp ret_computed_unit_in_closure.cpp ret_computed_unit_in_closure.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ret_computed_unit_in_closure.t.exe ret_computed_unit_in_closure.t.cpp ret_computed_unit_in_closure.cpp)))
+(rule
+ (alias runtest)
+ (deps ret_computed_unit_in_closure.t.exe)
+ (action (run ./ret_computed_unit_in_closure.t.exe)))
+(rule
+ (alias runtest)
+ (deps RetComputedUnitInClosure.vo)
+ (action (progn)))

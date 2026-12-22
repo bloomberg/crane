@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets nested_suspended_action_ir.cpp nested_suspended_action_ir.h)
+ (deps NestedSuspendedActionIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} nested_suspended_action_ir.cpp nested_suspended_action_ir.h)))
+(rule
+ (targets nested_suspended_action_ir.t.exe)
+ (deps nested_suspended_action_ir.t.cpp nested_suspended_action_ir.cpp nested_suspended_action_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nested_suspended_action_ir.t.exe nested_suspended_action_ir.t.cpp nested_suspended_action_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps nested_suspended_action_ir.t.exe)
+ (action (run ./nested_suspended_action_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps NestedSuspendedActionIr.vo)
+ (action (progn)))
