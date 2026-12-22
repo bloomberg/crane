@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets deque_fold_state_fix_typed_fit.cpp deque_fold_state_fix_typed_fit.h)
+ (deps DequeFoldStateFixTypedFit.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} deque_fold_state_fix_typed_fit.cpp deque_fold_state_fix_typed_fit.h)))
+(rule
+ (targets deque_fold_state_fix_typed_fit.t.exe)
+ (deps deque_fold_state_fix_typed_fit.t.cpp deque_fold_state_fix_typed_fit.cpp deque_fold_state_fix_typed_fit.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} deque_fold_state_fix_typed_fit.t.exe deque_fold_state_fix_typed_fit.t.cpp deque_fold_state_fix_typed_fit.cpp)))
+(rule
+ (alias runtest)
+ (deps deque_fold_state_fix_typed_fit.t.exe)
+ (action (run ./deque_fold_state_fix_typed_fit.t.exe)))
+(rule
+ (alias runtest)
+ (deps DequeFoldStateFixTypedFit.vo)
+ (action (progn)))
