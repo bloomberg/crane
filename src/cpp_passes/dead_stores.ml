@@ -21,6 +21,62 @@ let a_call (e : expr) =
     Base.Mapping_plan.is_event_constructor r
   | _ -> false
 
+(* The variable [s] declares as a local, by a declaration. *)
+let local_declaration (s : stmt) =
+  match s with
+  | Bind_variable (x, (Declare _ | Declare_deduced _), _) | Declare (x, _, _) | Declare_value_initialized (x, _) -> Some x
+  | _ -> None
+
+(* [ss] with each local that more than one declaration names, and nothing
+   else binds (no parameter, lambda parameter, match binding, ...), named
+   apart per declaration, in the scope of that declaration; and the names
+   given, each with the name it stands for. *)
+let distinct params (ss : stmt list) : (Names.Id.t * Names.Id.t) list * stmt list =
+  let all = Hashtbl.create 16 and local = Hashtbl.create 16 in
+  let count t x = Hashtbl.replace t x (1 + Stdlib.Option.value (Hashtbl.find_opt t x) ~default:0) in
+  Cpp_ir.Variables.iter_declarations (count all) ss;
+  let rec v : phase Cpp_ir.Children.visitor =
+    { expr = (fun e -> Cpp_ir.Children.expr v e);
+      stmt = (fun s -> Option.iter (count local) (local_declaration s); Cpp_ir.Children.stmt v s);
+      type_ = ignore }
+  in
+  List.iter v.stmt ss;
+  let apart x =
+    (not (List.mem_assoc x params))
+    && match Hashtbl.find_opt local x with Some n -> n > 1 && Hashtbl.find_opt all x = Some n | None -> false
+  in
+  if not (Hashtbl.fold (fun x _ any -> any || apart x) local false) then ([], ss)
+  else
+    let back = ref [] in
+    (* A name no C++ name is, never printed: each is given back. *)
+    let fresh x =
+      let y = Names.Id.of_string_soft (Printf.sprintf "%s'%d" (Names.Id.to_string x) (List.length !back)) in
+      back := (y, x) :: !back;
+      y
+    in
+    (* Inner declarations first, and later ones before earlier ones: what
+       still reads [x] in the scope of a declaration of [x] is then its. *)
+    let rec stmts ss =
+      List.fold_right
+        (fun s rest ->
+          let s = Map.stmt (m ()) s in
+          match local_declaration s with
+          | Some x when apart x ->
+            let y = fresh x in
+            let s : stmt =
+              match s with
+              | Bind_variable (_, b, e) -> Bind_variable (y, b, e)
+              | Declare (_, t, b) -> Declare (y, t, b)
+              | Declare_value_initialized (_, t) -> Declare_value_initialized (y, t)
+              | s -> s
+            in
+            s :: Local_closures.rename_ids (fun z -> if Names.Id.equal z x then y else z) rest
+          | _ -> s :: rest )
+        ss []
+    and m () = Map.make ~stmts ~expr:(fun e -> Map.expr (m ()) e) ~stmt:(fun s -> Map.stmt (m ()) s) ~type_:Fun.id () in
+    let ss = stmts ss in
+    (!back, ss)
+
 (* Dead stores dropped: see [dead_stores.mli]. *)
 let decl (d : decl) : decl =
   let fx = Effects.of_decl d in
@@ -105,8 +161,16 @@ let decl (d : decl) : decl =
   (* Dropping one store may leave what it read unread: again, while a
      store is dropped (a chain of temporaries through a loop's variables
      can take more than a few rounds). *)
-  let rec fixpoint params ss n =
-    match body params ss with Some ss' when n > 0 -> fixpoint params ss' (n - 1) | Some ss' -> ss' | None -> ss
+  let rec rounds params ss n =
+    match body params ss with Some ss' when n > 0 -> rounds params ss' (n - 1) | Some ss' -> ss' | None -> ss
+  in
+  (* A variable is its declaration, not its name: one declared more than
+     once is first given a name per declaration, so each is dropped or kept
+     on its own, and then its name back. *)
+  let fixpoint params ss n =
+    match distinct params ss with
+    | [], _ -> rounds params ss n
+    | back, ss -> Local_closures.rename_ids (fun y -> Stdlib.Option.value (List.assoc_opt y back) ~default:y) (rounds params ss n)
   in
   (* A variable's initialiser computed by a lambda is that lambda's body. *)
   let rec initialiser (e : expr) : expr =

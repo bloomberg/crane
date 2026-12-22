@@ -1,14 +1,10 @@
-(** Crane bug: compile error under the test suite's [-Werror].  A
-    monadic bind of a conditional whose value is never read ([y]) is
-    declared and only assigned:
-      uint64_t _x0;
-      if (n < 9) { r = 1; _x0 = n; } else { r = 3; _x0 = 2; }
-    "variable '_x0' set but not used".  Crane drops such a variable, except
-    here, where an enclosing scope declares another unused binding ([b])
-    that gets the same fallback name: without [b], or with [y]'s bind in the same
-    scope as [b]'s, it is dropped.  Variant of [unused_let_local_fix_werror].
-    Found by cranefuzz (round 50, FZ_ST FZ_ARRAYS mode, seed 50010).
-    Expected: compiles; [t = 1]. *)
+(** A monadic bind of a conditional whose value is never read ([y]) is
+    not kept as a variable only assigned ("variable set but not used" under
+    the test suite's [-Werror]), although an enclosing scope declares
+    another unused binding ([b]) under the same fallback name: dead stores
+    are decided per declaration, not per name.  Variant of
+    [unused_let_local_fix_werror].  Found by cranefuzz (round 50, FZ_ST
+    FZ_ARRAYS mode, seed 50010).  Expected: compiles; [t = 1]. *)
 From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List PrimString.
