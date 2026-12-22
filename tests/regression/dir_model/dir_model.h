@@ -539,7 +539,9 @@ struct DirModelTest {
       } else if (std::holds_alternative<Rel>(this->v())) {
         const auto &[p] = std::get<Rel>(this->v());
         std::error_code ec4;
-        auto resolved1 = std::filesystem::relative(p, ec4);
+        auto whole = std::filesystem::absolute(p, ec4);
+        auto resolved1 = ec4 ? std::filesystem::path()
+                             : std::filesystem::relative(whole, ec4);
         std::string s = ec4 ? std::string() : resolved1.string();
         return answer::text(std::move(s));
       } else if (std::holds_alternative<Abs>(this->v())) {
@@ -653,7 +655,7 @@ struct DirModelTest {
       } else if (std::holds_alternative<TryEntries>(this->v())) {
         const auto &[p] = std::get<TryEntries>(this->v());
         auto entries = List<std::string>::nil();
-        bool whole = false;
+        bool whole0 = false;
         {
           std::error_code ec18;
           std::size_t count0 = 0;
@@ -665,11 +667,11 @@ struct DirModelTest {
             entry0.increment(ec18);
             ++count0;
           }
-          whole = !ec18 && entry0 == std::filesystem::directory_iterator();
+          whole0 = !ec18 && entry0 == std::filesystem::directory_iterator();
         }
         std::optional<List<std::string>> l =
-            whole ? std::optional<List<std::string>>(std::move(entries))
-                  : std::optional<List<std::string>>();
+            whole0 ? std::optional<List<std::string>>(std::move(entries))
+                   : std::optional<List<std::string>>();
         return l.has_value() ? answer::names(in_order(*l)) : answer::nothing();
       } else if (std::holds_alternative<TryCanon>(this->v())) {
         const auto &[p] = std::get<TryCanon>(this->v());
@@ -685,7 +687,9 @@ struct DirModelTest {
       } else if (std::holds_alternative<TryRel>(this->v())) {
         const auto &[p] = std::get<TryRel>(this->v());
         std::error_code ec21;
-        auto resolved6 = std::filesystem::relative(p, ec21);
+        auto whole1 = std::filesystem::absolute(p, ec21);
+        auto resolved6 = ec21 ? std::filesystem::path()
+                              : std::filesystem::relative(whole1, ec21);
         std::optional<std::string> s =
             !ec21 ? std::optional<std::string>(resolved6.string())
                   : std::optional<std::string>();
@@ -728,7 +732,7 @@ struct DirModelTest {
       } else if (std::holds_alternative<TryRead>(this->v())) {
         const auto &[p] = std::get<TryRead>(this->v());
         std::string contents;
-        bool whole0 = false;
+        bool whole2 = false;
         {
           std::error_code ec26;
           std::ifstream file6(p, std::ios::binary);
@@ -739,11 +743,11 @@ struct DirModelTest {
               file6.read(contents.data() + size0, 65536);
               contents.resize(size0 + static_cast<std::size_t>(file6.gcount()));
             }
-            whole0 = !file6.bad() && contents.size() <= 16777211;
+            whole2 = !file6.bad() && contents.size() <= 16777211;
           }
         }
         std::optional<std::string> s =
-            whole0 ? std::optional<std::string>(std::move(contents))
+            whole2 ? std::optional<std::string>(std::move(contents))
                    : std::optional<std::string>();
         return text(s);
       } else {

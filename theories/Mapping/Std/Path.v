@@ -27,6 +27,10 @@ Definition path_test (f : PrimString.string) (path : Term) : list Stmt :=
   [Declare "ec" (Name "std::error_code") [];
    Return (Call f [] [path; Var "ec"])].
 
+(** [relative]: the empty string on error. *)
+Definition relative_body (path : Term) : list Stmt :=
+  relative_then path [Return (Cond (Var "ec") (Build ResultType []) (Method (Var "resolved") "string" []))].
+
 (**
    Safety: every mapping uses the non-throwing [std::error_code] overload so
    that an ordinary invalid, inaccessible, or raced path cannot raise a
@@ -38,22 +42,22 @@ Definition path_test (f : PrimString.string) (path : Term) : list Stmt :=
 #[export] Instance pathE_mapping (T : Type) : TypeMapping (pathE T) :=
   event_family ["filesystem"; "system_error"]
     [event_statements (Ref (@Canonical)) (resolved_path "std::filesystem::canonical" (Arg "0"));
-     event_statements (Ref (@Relative)) (resolved_path "std::filesystem::relative" (Arg "0"));
+     event_statements (Ref (@Relative)) (relative_body (Arg "0"));
      event_statements (Ref (@Absolute)) (resolved_path "std::filesystem::absolute" (Arg "0"));
      event_statements (Ref (@IsDirectory)) (path_test "std::filesystem::is_directory" (Arg "0"));
      event_statements (Ref (@IsRegularFile)) (path_test "std::filesystem::is_regular_file" (Arg "0"));
      event_statements (Ref (@TryCanonical)) (try_path "std::filesystem::canonical" (Arg "0"));
-     event_statements (Ref (@TryRelative)) (try_path "std::filesystem::relative" (Arg "0"));
+     event_statements (Ref (@TryRelative)) (try_relative_body (Arg "0"));
      event_statements (Ref (@TryAbsolute)) (try_path "std::filesystem::absolute" (Arg "0"))].
 
 (** [canonical] is [std::filesystem::canonical], empty on error. *)
 #[export] Instance canonical_mapping : OperationMapping (Ref (@canonical)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
     (Statements (resolved_path "std::filesystem::canonical" (Arg "path"))).
-(** [relative] is [std::filesystem::relative], empty on error. *)
+(** [relative] is [std::filesystem::relative] of the path made absolute, empty on error. *)
 #[export] Instance relative_mapping : OperationMapping (Ref (@relative)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Statements (resolved_path "std::filesystem::relative" (Arg "path"))).
+    (Statements (relative_body (Arg "path"))).
 (** [absolute] is [std::filesystem::absolute], empty on error. *)
 #[export] Instance absolute_mapping : OperationMapping (Ref (@absolute)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
@@ -70,10 +74,10 @@ Definition path_test (f : PrimString.string) (path : Term) : list Stmt :=
 #[export] Instance try_canonical_mapping : OperationMapping (Ref (@try_canonical)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
     (Statements (try_path "std::filesystem::canonical" (Arg "path"))).
-(** [try_relative] is [std::filesystem::relative]. *)
+(** [try_relative] is [std::filesystem::relative] of the path made absolute. *)
 #[export] Instance try_relative_mapping : OperationMapping (Ref (@try_relative)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]
-    (Statements (try_path "std::filesystem::relative" (Arg "path"))).
+    (Statements (try_relative_body (Arg "path"))).
 (** [try_absolute] is [std::filesystem::absolute]. *)
 #[export] Instance try_absolute_mapping : OperationMapping (Ref (@try_absolute)) :=
   effect_cpp ["filesystem"; "system_error"] ["path"]

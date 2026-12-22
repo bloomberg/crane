@@ -73,4 +73,21 @@ Definition try_path (f : string) (path : Term) : list Stmt :=
    Bind "resolved" (Call f [] [path; Var "ec"]);
    some_if (Unop Not (Var "ec")) (Method (Var "resolved") "string" [])].
 
+(** [resolved], [path] relative to the working directory, then [answer]; [ec]
+    tells of an error.  The path is made absolute first: libstdc++'s
+    [weakly_canonical] keeps a relative path none of whose leading names
+    exists relative, which [std::filesystem::relative] then cannot relate to
+    the absolute working directory and answers with the empty path. *)
+Definition relative_then (path : Term) (answer : list Stmt) : list Stmt :=
+  List.app
+  [Declare "ec" (Name "std::error_code") [];
+   Bind "whole" (Call "std::filesystem::absolute" [] [path; Var "ec"]);
+   Bind "resolved"
+     (Cond (Var "ec") (Build (Name "std::filesystem::path") [])
+        (Call "std::filesystem::relative" [] [Var "whole"; Var "ec"]))]
+  answer.
+(** [try_relative]: none on error. *)
+Definition try_relative_body (path : Term) : list Stmt :=
+  relative_then path [some_if (Unop Not (Var "ec")) (Method (Var "resolved") "string" [])].
+
 End PathCpp.

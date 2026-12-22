@@ -197,7 +197,9 @@ std::optional<std::string> FailuresTest::find_it(const std::string &path) {
 
 std::optional<std::string> FailuresTest::from_here(const std::string &path) {
   std::error_code ec;
-  auto resolved = std::filesystem::relative(path, ec);
+  auto whole = std::filesystem::absolute(path, ec);
+  auto resolved =
+      ec ? std::filesystem::path() : std::filesystem::relative(whole, ec);
   return !ec ? std::optional<std::string>(resolved.string())
              : std::optional<std::string>();
 }

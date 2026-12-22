@@ -14,7 +14,9 @@ std::string Path::canon_path(const std::string &p) {
 
 std::string Path::rel_path(const std::string &p) {
   std::error_code ec;
-  auto resolved = std::filesystem::relative(p, ec);
+  auto whole = std::filesystem::absolute(p, ec);
+  auto resolved =
+      ec ? std::filesystem::path() : std::filesystem::relative(whole, ec);
   return ec ? std::string() : resolved.string();
 }
 
