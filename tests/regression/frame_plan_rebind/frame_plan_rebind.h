@@ -190,7 +190,6 @@ struct FramePlanRebind {
               while (const auto *c =
                          std::get_if<List<std::string>::Cons>(&cur_m->v())) {
                 const auto &[_, rest] = *c;
-                bool _tmp1 = l->g2();
                 cur_m = rest.get();
               }
               return true;
@@ -206,7 +205,6 @@ struct FramePlanRebind {
             while (const auto *c =
                        std::get_if<List<std::string>::Cons>(&cur_m->v())) {
               const auto &[_, rest] = *c;
-              bool _tmp1 = l->g2();
               cur_m = rest.get();
             }
             return true;

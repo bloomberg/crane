@@ -581,7 +581,7 @@ uint64_t StNestedFixMismatch::st_2() {
               }
               return _result;
             };
-            uint64_t _x = h104(UINT64_C(5), y96, &*p101, q102);
+            h104(UINT64_C(5), y96, &*p101, q102);
             uint64_t _x0 =
                 h104(UINT64_C(5), UINT64_C(7) % UINT64_C(1000), &*r0, q102);
             uint64_t _x1 = *r0;

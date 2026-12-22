@@ -417,7 +417,6 @@ uint64_t STRefLoopHelpersMismatch::st_1() {
         uint64_t r29 = crane::saturating_sub((2 + y14) % 1000, 5 * y13 % 97);
         auto h30 = [&](uint64_t k31, uint64_t, uint64_t *p33_view) -> uint64_t {
           while (k31 != 0) {
-            uint64_t _x2 = *p33_view;
             uint64_t x38 = *p33_view;
             *p33_view = 2;
             *p33_view = (x38 + x38) % 1000;
@@ -426,7 +425,7 @@ uint64_t STRefLoopHelpersMismatch::st_1() {
           return std::min(y23, UINT64_C(6));
         };
         uint64_t y39 = h30(UINT64_C(5), UINT64_C(9), &r0);
-        uint64_t _x2 = h30(UINT64_C(0), (y39 + y13) % 1000, &r29);
+        h30(UINT64_C(0), (y39 + y13) % 1000, &r29);
         _stack0.emplace_back(_after_h24{});
         _stack0.emplace_back(
             _call{(acc26 + 0 * y23 % 97) % UINT64_C(1000), km28});
