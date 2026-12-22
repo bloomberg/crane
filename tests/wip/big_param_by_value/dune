@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets big_param_by_value.cpp big_param_by_value.h)
+ (deps BigParamByValue.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} big_param_by_value.cpp big_param_by_value.h)))
+(rule
+ (targets big_param_by_value.t.exe)
+ (deps big_param_by_value.t.cpp big_param_by_value.cpp big_param_by_value.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} big_param_by_value.t.exe big_param_by_value.t.cpp big_param_by_value.cpp)))
+(rule
+ (alias runtest)
+ (deps big_param_by_value.t.exe)
+ (action (run ./big_param_by_value.t.exe)))
+(rule
+ (alias runtest)
+ (deps BigParamByValue.vo)
+ (action (progn)))
