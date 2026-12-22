@@ -1,19 +1,11 @@
-(** Crane bug, WRONG RESULT (heap-use-after-free): the case that the fix
-    of [deque_loop_head_use_after_free] misses.  Under [Set Crane Loopify]
-    and [Mapping.DequeList], the accumulator is a closure that captures the
-    list's head.  The head is bound by reference, and the closure copies it
-    only after the list, and the head with it, is overwritten:
-      const uint64_t &t = cur_l.front();
-      std::deque<uint64_t> r = std::deque<uint64_t>(cur_l.begin() + 1, cur_l.end());
-      cur_l = std::move(r);
-      cur_f = [=](uint64_t x) { return cur_f(x) * 3 + t; };
-    The read inside the lambda is not seen as a read of the head.  Nor is one
-    in the statements an accumulator that is an [if], a [match] or a [let] is
-    written as ([t_if], [t_let]): those run after the list is overwritten.
-    A list of closures, and a head that is a list or a pair, fail alike.  With the
-    list before the accumulator, without Loopify, or without DequeList, the
-    answers are right.
-    Found by cranefuzz (round 52, FZ_DEQUE mode, seed 52001).
+(** Under [Set Crane Loopify] and [Mapping.DequeList], a loop whose
+    accumulator reads the list's head, bound by reference into the list,
+    other than by name in the update: a closure capturing the head
+    ([t_fun]), a closure pushed onto a list ([t_list]), fields of a pair
+    head ([t_pair]), and an accumulator that is an [if] ([t_if]) or a
+    [let] ([t_let]).  The list's next value is staged in a temporary and
+    assigned after the accumulator, so the head is read before the list is
+    overwritten.  Found by cranefuzz (round 52, FZ_DEQUE mode, seed 52001).
     Expected: [t_fun = 139], [t_list = 223], [t_pair = 13],
     [t_if = 1200], [t_let = 1040403]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std Mapping.DequeList.

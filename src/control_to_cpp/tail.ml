@@ -484,18 +484,11 @@ let make_shadow_updates ?(aliases = []) ?(derefs = []) ?(last_reads = []) shadow
         else Some (Bind_variable (shadow_id, Existing, make_rhs ty arg)) )
       pairs
   else (* 2+ assignments: use temporaries only where needed *)
-    (* Whether [e] reads one of the variables [names]. *)
-    let rec mentions names e =
-      match e with
-      | Local v -> List.exists (Id.equal v) names
-      | _ ->
-        let found = ref false in
-        iter_expr_children
-          ~on_expr:(fun e' -> if mentions names e' then found := true)
-          ~on_stmts:(fun _ -> ())
-          e;
-        !found
-    in
+    (* Whether [e] reads one of the variables [names], in the statements
+       it holds too: a lambda's capture of a head bound by reference copies
+       the head when the lambda is made, and the statements an [if] or a
+       [let] is written as run where [e] is evaluated. *)
+    let mentions names e = List.exists (fun x -> Cpp_ir.Variables.mentions x e) names in
     (* A variable needs a temporary iff some OTHER non-trivial assignment reads
        it in its RHS by name, or one made after it, not itself through a
        temporary, reads a binder inside it.  A right-hand side put in a
