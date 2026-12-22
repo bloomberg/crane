@@ -15,6 +15,21 @@ open Base.Type_util
 open Core_plan.Query
 open Cpp_ir.Type
 
+(** [stored_position slot e]: the type a value a constructor stores is
+    generated against where its field, at a template parameter, states none
+    and the value is a coercion out of a global's call result to a concrete
+    type: [get TN n], whose declared result is a family's box, stored in a
+    [List<uint64_t>] is recovered at [uint64_t].  [None] where the field
+    states a type, is stored as the box, or the target is not concrete. *)
+let stored_position cx env (slot : Slot.slot) (e : Core.Expr.t) : Cpp_ir.Lowered.Type.t option =
+  match e with
+  | Core.Expr.Coerce {target_type; value = Core.Expr.Apply {callee = Core.Expr.Global _; _}; _}
+    when Option.is_empty (Slot.expected slot) && not (Slot.boxed slot) -> (
+    match Types.cpp_of_core cx env target_type with
+    | into when Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any into || contains_tvar into || into = Void -> None
+    | into -> Some into )
+  | _ -> None
+
 (** [slot], noting that a constructor built here goes straight into an erased
     ([std::any]) result -- the enclosing function's C++ return type is opaque,
     as for a definition whose return type is value-dependent.  The value must

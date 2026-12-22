@@ -702,6 +702,7 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
   (* What the inner value is, as lowering typed it: a box where its type is
      one under any alias (a value-indexed family's [dt<>], a box variable),
      an abort at the type it prints at. *)
+  let global_call = match t with Core.Expr.Apply {callee = Core.Expr.Global _; _} -> true | _ -> false in
   let from : Cpp_ir.Lowered.Type.t option =
     match (inner, inner_typed.ty) with
     | Abort (_, t), _ -> Some t
@@ -719,6 +720,11 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
         match head t with
         | Entity_application (g, _ :: _, ns) ->
           Types.resolves_to_any_type cx (Entity_application (g, [], ns))
+        (* A record's [Type] field no instance in scope resolves, as a
+           global's call result ([point_of nat_pointed : car M]): the
+           callee returns the file-scope alias of the box.  Not a variable:
+           inside an instance the name is the instance's own member. *)
+        | Promoted_member _ -> global_call
         | _ -> false
       in
       if Base.Type_util.names_erased_alias n || al.boxed_source n || family_box then Some Any else Some t
@@ -860,7 +866,12 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
         && not
              ( Erasure.reads_erased_pair_component cx env t
              && match ty with Entity_application (g, _, _) -> is_prod_global g | _ -> false )
-      then (if recorded = `Opaque then inner else cross ~concrete:true ~into:(Erasure.boxed_shape_of ty))
+      then
+        (* Opaque is left alone, unless lowering typed the value a box and
+           the position a type whose boxed shape is itself: a family's call
+           result returned or bound at [nat] is opened there.  An aggregate
+           is left to its consumer, which reads the box at its own shape. *)
+        (if recorded = `Opaque && not (boxed_from && Erasure.boxed_shape_of ty = ty) then inner else cross ~concrete:true ~into:(Erasure.boxed_shape_of ty))
       else (
         match coercion with
         (* Absurd only at some instantiations: [tt] read at the index [T1]

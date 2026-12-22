@@ -168,7 +168,10 @@ let region cx ~ret ~outer ~reads body =
     match e with
     | Core.Expr.Erased_value _ -> ()
     | e when Monadic.core_value_is_void_call cx e -> expr ~pos:None ~ret ~slot lex e
-    | e -> expr ~pos ~ret ~slot lex e
+    | e ->
+      let stated = Slot.at ~ret ?expected_ty:pos ~slot () in
+      let pos = match Constructors.stored_position cx (named_env lex) stated e with Some _ as p -> p | None -> pos in
+      expr ~pos ~ret ~slot lex e
   (* A constructor of Crane's own, each argument at the field it fills
      ({!Constructors}). *)
   and construction ~pos ~ret ~slot lex ty r ts =

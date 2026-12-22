@@ -79,7 +79,10 @@ let gen_stored_value_typed cx (slot : Slot.slot) env e : Cpp_ir.Typed.t =
   | e when Monadic.core_value_is_void_call cx e ->
     let x = Monadic.wrap_void_call_as_value ((gen_expr_typed cx (Slot.at ~ret ~slot ()) env e).expr) in
     Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated x
-  | _ -> gen_expr_typed cx slot env e
+  | _ -> (
+    match Constructors.stored_position cx env slot e with
+    | Some _ as expected_ty -> gen_expr_typed cx (Slot.at ~ret ?expected_ty ~slot ()) env e
+    | None -> gen_expr_typed cx slot env e )
 
 (** {!gen_stored_value_typed}'s expression. *)
 let gen_stored_value cx slot env e = (gen_stored_value_typed cx slot env e).expr
