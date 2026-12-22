@@ -119,11 +119,13 @@ struct EffectPoly {
 
   static void test_unless();
   /// 5. Monadic sequence of list of actions
-  static void sequence_void(const List<std::monostate> &actions);
+  static void
+  sequence_void(const List<crane::fn<void(std::monostate)>> &actions);
   static void test_sequence_void();
 
   /// 6. Polymorphic fold over itree results
   template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<A, F &, const A &, const B &>
   static A fold_m(F &&f, const A &init, const List<B> &xs) {
     if (std::holds_alternative<typename List<B>::Nil>(xs.v())) {
       return init;

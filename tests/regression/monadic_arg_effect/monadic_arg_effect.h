@@ -6,19 +6,25 @@
 
 #include <cstdint>
 #include <iostream>
+#include <type_traits>
 
 struct MonadicArgEffect {
   static int64_t tick(int64_t n);
   static int64_t bound(int64_t n);
 
-  template <typename F> static int64_t bound_hof(F &&f, int64_t n) {
+  template <typename F>
+    requires std::is_invocable_r_v<int64_t, F &, int64_t &>
+  static int64_t bound_hof(F &&f, int64_t n) {
     f(n);
     return n;
   }
 
   static int64_t ordered(int64_t n);
 
-  template <typename F> static int64_t ordered_hof(F &&f, int64_t n) {
+  template <typename F>
+    requires std::is_invocable_r_v<int64_t, F &, int64_t &> &&
+             std::is_invocable_r_v<int64_t, F &, int64_t>
+  static int64_t ordered_hof(F &&f, int64_t n) {
     int64_t x = f(n);
     int64_t y = f(static_cast<int64_t>((static_cast<uint64_t>(n) + 1) &
                                        UINT64_C(9223372036854775807)));

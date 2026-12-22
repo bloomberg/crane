@@ -2175,13 +2175,18 @@ let print_per_library cx ~dry loops (core : Core_plan.Normal_form.t) =
   (* The accessors a pre-scan of the whole program finds, which every unit
      starts from. *)
   let accessors = ref Unit_plan.Cpp_state.no_accessors in
+  (* A value declared a function -- of no parameters, where naming it runs
+     code -- is called where it is named, and has no accessor. *)
+  let declared_function r ty =
+    match ty with Core.Type.Arrow _ -> true | _ -> Core_to_cpp.Suspension.thunk_reason cx r <> None
+  in
   let rec pre_scan_meyers_singletons ~in_template sel =
     List.iter (fun (_l, se) ->
       match se with
       | Core.Module.Structure_item.Declaration ((Core.Decl.Value _ | Core.Decl.Recursive_group _) as d) ->
         List.iter
           (fun {Core.Recursion.Definition.entity = r; type_ = ty; _} ->
-            let is_function = match ty with Core.Type.Arrow _ -> true | _ -> false in
+            let is_function = declared_function r ty in
             (* A type class instance is written as a struct, not a value. *)
             if in_template && not is_function && not (Core_to_cpp.Instances.is_typeclass_instance ty) then
               accessors := Unit_plan.Cpp_state.add_accessor_ref !accessors r )
@@ -2197,7 +2202,7 @@ let print_per_library cx ~dry loops (core : Core_plan.Normal_form.t) =
             List.iter (fun (l, specif) ->
               match specif with
               | Core.Module.Signature_item.Declaration (Core.Signature.Declaration.Value {entity = r; type_ = ty; _}) ->
-                let is_function = match ty with Core.Type.Arrow _ -> true | _ -> false in
+                let is_function = declared_function r ty in
                 if not is_function then begin
                   let lbl = Base.Table.label_of_r r in
                   accessors := Unit_plan.Cpp_state.add_accessor !accessors (Base.Table.modpath_of_r r) lbl;
@@ -2321,7 +2326,7 @@ let print_per_library cx ~dry loops (core : Core_plan.Normal_form.t) =
     | Core.Module.Structure_item.Declaration ((Core.Decl.Value _ | Core.Decl.Recursive_group _) as d) when in_struct ->
       List.iter
         (fun {Core.Recursion.Definition.entity = r; type_ = ty; _} ->
-          if (match ty with Core.Type.Arrow _ -> false | _ -> true)
+          if (not (declared_function r ty))
              && not (Core_to_cpp.Instances.is_typeclass_instance ty) then
             accessors := Unit_plan.Cpp_state.add_accessor !accessors (Base.Table.modpath_of_r r) (Base.Table.label_of_r r) )
         (Base.Core_util.term_defs d)

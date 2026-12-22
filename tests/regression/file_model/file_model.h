@@ -23,6 +23,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -790,7 +791,11 @@ struct FileModelTest {
 
   /// A file of contents `FileModelTest::start`, opened by @p open, and what
   /// @p use does with it.
+  ///
+  /// @tparam F callable for parameter @p open
   template <typename A, typename F, typename G>
+    requires std::is_invocable_r_v<std::optional<std::shared_ptr<std::fstream>>,
+                                   F &, const std::string &>
   static A on_start(F &&open, const std::string &path, const A &otherwise,
                     G &&use) {
     {

@@ -84,11 +84,10 @@ struct BindTypeInference {
   static int64_t test2();
 
   template <typename A, typename B, typename C, typename F, typename G>
-    requires std::is_invocable_r_v<B, F &, A &&> &&
+    requires std::is_invocable_r_v<B, F &, const A &> &&
              std::is_invocable_r_v<C, G &, B &&>
   static C nested(const A &a, F &&f, G &&g) {
-    A x = a;
-    return g(f(std::move(x)));
+    return g(f(a));
   }
 
   static int64_t test3();

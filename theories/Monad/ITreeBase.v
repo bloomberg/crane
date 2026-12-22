@@ -88,7 +88,6 @@ Crane Extract Skip Embeddable_forall.
   effect_cpp ["crane_itree.h"] ["step"; "i"] (Structured (Call "itree_iter" [] [Arg "step"; Arg "i"])).
 Crane Extract Skip ITree.forever.
 Crane Extract Skip ITree.spin.
-Crane Extract Skip ITree.ignore.
 Crane Extract Skip ITree.cat.
 Crane Extract Skip translateF.
 

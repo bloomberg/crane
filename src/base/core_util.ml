@@ -3068,6 +3068,23 @@ let taken_branch = function
     | _ -> None )
   | _ -> None
 
+(** [bind (ret x) (fun y => k)] with [x] a variable, in a monad run where it
+    is evaluated, is [k] at [x]: [y] is another name of [x], which nothing
+    may tell from it ([Nat.eqb x y] is [true], and C++ refuses to compare a
+    variable with itself). *)
+let bind_of_variable f a =
+  match (f, List.rev a) with
+  | ( Core.Expr.Global {callee = b; _},
+      Core.Expr.Lambda {body = k; _} :: Core.Expr.Apply {callee = Core.Expr.Global {callee = r; _}; arguments} :: rest )
+    when Table.is_sequential_bind b && Table.is_ret r
+         && List.for_all (function Core.Expr.Erased_value _ -> true | _ -> false) rest -> (
+    match List.rev arguments with
+    | (Core.Expr.Bound_variable _ as x) :: types
+      when List.for_all (function Core.Expr.Erased_value _ -> true | _ -> false) types ->
+      Some (ast_subst x k)
+    | _ -> None )
+  | _ -> None
+
 (** Core simplification: beta-reduction, iota-reduction, let-inlining, and
     other optimizations. *)
 let rec simpl o = function
@@ -3166,7 +3183,10 @@ and simpl_app o a = function
   | f -> (
     match fold_self_comparison f a with
     | Some b -> b
-    | None -> Core.Expr.Apply {callee = f; arguments = a} )
+    | None -> (
+      match bind_of_variable f a with
+      | Some e -> simpl o e
+      | None -> Core.Expr.Apply {callee = f; arguments = a} ) )
 
 (** Simplifies match expressions via iota-reduction and case permutation.
     Invariant: all empty matches should be [Core.Expr.Runtime_error]. *)

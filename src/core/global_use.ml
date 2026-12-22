@@ -71,6 +71,20 @@ let map_types f g =
   | Monomorphic -> g
   | Polymorphic inst -> Grammar.Global_use.make ~origin:g.origin g.callee (Polymorphic (Scheme.Instantiation.map f inst)) g.occurrence
 
+let mapi_types f g =
+  match g.instance with
+  | Monomorphic -> g
+  | Polymorphic inst ->
+    let slot v {Scheme.solution; source} =
+      let f = f (Scheme.Var.ordinal v) in
+      { Scheme.solution = (match solution with Scheme.Type t -> Scheme.Type (f t) | Scheme.Identity -> Scheme.Identity);
+        source =
+          ( match source with
+          | Scheme.Written {binder; observed} -> Scheme.Written {binder; observed = Option.map f observed}
+          | Scheme.Not_written -> Scheme.Not_written ) }
+    in
+    Grammar.Global_use.make ~origin:g.origin g.callee (Polymorphic (Scheme.Instantiation.map_slots slot inst)) g.occurrence
+
 let slot_types g =
   List.rev
     (fold_slots

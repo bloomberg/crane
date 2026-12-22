@@ -99,8 +99,8 @@ struct ParFutureReadTwice {
   static List<std::shared_future<uint64_t>> spawn_all(const List<uint64_t> &l);
   static uint64_t join_all(const List<std::shared_future<uint64_t>> &l);
   static inline const uint64_t listed = []() {
-    List<std::shared_future<uint64_t>> _bind_result =
+    List<std::shared_future<uint64_t>> fs =
         spawn_all(List<uint64_t>::of({1, 2, 3}));
-    return join_all(_bind_result);
+    return join_all(fs);
   }();
 };

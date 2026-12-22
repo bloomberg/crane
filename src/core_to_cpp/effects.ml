@@ -261,5 +261,18 @@ let gen_return_stmts cx (slot : Slot.slot) env (k : Destination.t) (ast : Core.E
       (* Void-returning function: discard the value and return. *)
       [Return None]
     else
-      [Destination.finish cx k (Knot.gen_expr_typed cx (Slot.at ~ret ?expected_ty:(ret) ()) env t)]
+      let unit_value =
+        match Typed_checks.core_type_of cx t with Some ty -> core_type_is_unit ty | None -> false
+      in
+      let value = Knot.gen_expr_typed cx (Slot.at ~ret ?expected_ty:(ret) ()) env t in
+      (* A computed [unit] may come out as a call returning [void], which no
+         other [return] of the body, answering [tt], would agree with: the
+         value says nothing, so it is discarded as above. *)
+      let value =
+        match (value.expr, value.ty) with
+        | (Local _ | Entity _ | Enum_value _), _ -> value
+        | _ when unit_value -> Cpp_ir.Typed.v ~ty:value.ty (Monadic.mk_tt_expr ())
+        | _ -> value
+      in
+      [Destination.finish cx k value]
   end

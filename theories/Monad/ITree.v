@@ -55,6 +55,9 @@ Crane Extract Skip ITree.trigger.
     that result.  Reified mode keeps [ITree.map] skipped. *)
 #[export] Instance map_mapping : OperationMapping (Ref (@ITree.map)) :=
   effect_cpp [] ["f"; "t"] (Expr "%arg(f)(%arg(t))").
+(** [ITree.ignore t] performs [t] and drops its result. *)
+#[export] Instance ignore_mapping : OperationMapping (Ref (@ITree.ignore)) :=
+  effect_cpp [] ["t"] (Statements [Do (Call "static_cast<void>" [] [Arg "t"])]).
 
 (** The ITree library defines [Ret] as a [Notation]. We shadow it with
     a [Definition] so Crane's monad registration can reference it as a

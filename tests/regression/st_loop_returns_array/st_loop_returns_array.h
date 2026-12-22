@@ -7,7 +7,6 @@
 /// helper's body returns the monad's result type. Ephyra round 43. Expected:
 /// `t` is 3.
 
-#include "obj.h"
 #include <cstdint>
 #include <memory>
 #include <span>

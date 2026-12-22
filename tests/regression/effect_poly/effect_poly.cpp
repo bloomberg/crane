@@ -28,27 +28,30 @@ void EffectPoly::test_unless() {
   });
 }
 
-void EffectPoly::sequence_void(const List<std::monostate> &actions) {
-  if (std::holds_alternative<List<std::monostate>::Nil>(actions.v())) {
+void EffectPoly::sequence_void(
+    const List<crane::fn<void(std::monostate)>> &actions) {
+  if (std::holds_alternative<List<crane::fn<void(std::monostate)>>::Nil>(
+          actions.v())) {
     return;
   }
-  const auto &[a, rest] = std::get<List<std::monostate>::Cons>(actions.v());
-  a;
+  const auto &[a, rest] =
+      std::get<List<crane::fn<void(std::monostate)>>::Cons>(actions.v());
+  a(std::monostate{});
   sequence_void(*rest);
 }
 
 void EffectPoly::test_sequence_void() {
-  sequence_void(List<std::monostate>::cons(
-      []() {
+  sequence_void(List<crane::fn<void(std::monostate)>>::cons(
+      [](std::monostate) {
         std::cout << "a" << '\n';
         return std::monostate{};
-      }(),
-      List<std::monostate>::cons(
-          []() {
+      },
+      List<crane::fn<void(std::monostate)>>::cons(
+          [](std::monostate) {
             std::cout << "b" << '\n';
             return std::monostate{};
-          }(),
-          List<std::monostate>::nil())));
+          },
+          List<crane::fn<void(std::monostate)>>::nil())));
 }
 
 uint64_t EffectPoly::sum_with_logging(uint64_t acc, uint64_t n) {

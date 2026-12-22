@@ -42,6 +42,7 @@ Local Open Scope pstring_scope.
    spelled out in C++ here. *)
 (** [ITree.map] has no reified spelling. *)
 Crane Extract Skip ITree.map.
+Crane Extract Skip ITree.ignore.
 
 #[export] Instance itreeF_mapping (E : Type -> Type) (R T : Type) : TypeMapping (itreeF E R T) :=
   {| type_headers := ["crane_itree.h"];

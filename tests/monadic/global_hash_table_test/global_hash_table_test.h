@@ -244,6 +244,7 @@ struct ST {
   /// shape of an imperative `for` loop. Written as a `Fixpoint` because the
   /// equivalent `foldM` does not extract well.
   template <typename A, typename B, typename F>
+    requires std::is_invocable_r_v<B, F &, const B &, const A &>
   static B for_each_with(const List<A> &xs, const B &v, F &&f);
 };
 
@@ -415,6 +416,7 @@ template <typename A> List<A> ST::array_to_list(std::span<const A> arr) {
 }
 
 template <typename A, typename B, typename F>
+  requires std::is_invocable_r_v<B, F &, const B &, const A &>
 B ST::for_each_with(const List<A> &xs, const B &v, F &&f) {
   if (std::holds_alternative<typename List<A>::Nil>(xs.v())) {
     return v;

@@ -2564,7 +2564,8 @@ let plan_accessors cx (u : Unit_plan.Context.t) s =
       | _ -> (
         match Core_to_cpp.Types.cpp_ir_of_core_type cx (empty_env ()) [] ty with
         | Function _ -> false
-        | _ when Core_to_cpp.Suspension.thunk_reason cx r = Some Core_to_cpp.Suspension.Throws -> false
+        (* Declared a function of no parameters, which naming it calls. *)
+        | _ when Core_to_cpp.Suspension.thunk_reason cx r <> None -> false
         | cty ->
           in_template
           || in_struct

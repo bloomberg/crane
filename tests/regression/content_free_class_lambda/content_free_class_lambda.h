@@ -12,6 +12,7 @@
 #include "shared_block.h"
 #include <cstdint>
 #include <stm_adapter.h>
+#include <type_traits>
 #include <utility>
 static_assert(crane::rc_is_atomic,
               "this unit runs on several threads, but a header included before "
@@ -42,9 +43,15 @@ struct ContentFreeClassLambda {
 
   /// A program applied to the class value it is polymorphic in: to the one the
   /// library's runner takes, and to a bound one.
-  template <typename F> static uint64_t applied(F &&f) { return f(); }
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &>
+  static uint64_t applied(F &&f) {
+    return f();
+  }
 
-  template <typename F> static uint64_t twice(F &&f) {
+  template <typename F>
+    requires std::is_invocable_r_v<uint64_t, F &>
+  static uint64_t twice(F &&f) {
     uint64_t x = f();
     uint64_t y = f();
     return x + y;

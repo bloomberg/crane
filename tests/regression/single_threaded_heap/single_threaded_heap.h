@@ -5,16 +5,16 @@
 /// dropped, and a closure is kept: every kind of block is allocated and freed
 /// through the global heap.
 
-#include <cstddef>
-#include <cstdint>
-#include <optional>
-#include <type_traits>
-#include <utility>
 #define CRANE_NON_ATOMIC_RC 1
 #define CRANE_SINGLE_THREADED 1
 #include "crane_variant.h"
 #include "rc.h"
 #include "shared_variant.h"
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <type_traits>
+#include <utility>
 
 template <typename A> struct List;
 

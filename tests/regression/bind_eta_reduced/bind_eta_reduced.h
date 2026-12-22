@@ -19,7 +19,9 @@ struct BindEtaReduced {
   /// Bug case 1: bind with a callback as continuation. `get_line` is bound,
   /// then @p f is applied to the result. Coq reduces `fun line => f line` to
   /// @p f, breaking the bind.
-  template <typename F> static std::string with_line(F &&f) {
+  template <typename F>
+    requires std::is_invocable_r_v<std::string, F &, std::string &&>
+  static std::string with_line(F &&f) {
     std::string _bind_result;
     std::getline(std::cin, _bind_result);
     return f(std::move(_bind_result));
@@ -35,7 +37,9 @@ struct BindEtaReduced {
   }
 
   /// Control case: explicit lambda prevents eta-reduction.
-  template <typename F> static std::string with_line_explicit(F &&f) {
+  template <typename F>
+    requires std::is_invocable_r_v<std::string, F &, std::string &&>
+  static std::string with_line_explicit(F &&f) {
     std::string _bind_result;
     std::getline(std::cin, _bind_result);
     return f(std::move(_bind_result));

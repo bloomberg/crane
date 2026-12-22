@@ -1197,6 +1197,14 @@ val is_ghost : GlobRef.t -> bool
 (** Check if reference is Rocq's [unit] type. *)
 val is_unit_type : GlobRef.t -> bool
 
+(** Whether [b] is the bind of a monad run where it is evaluated
+    ({!runs_actions}). *)
+val is_sequential_bind : GlobRef.t -> bool
+
+(** Whether some registered monad is run where it is evaluated rather than
+    kept as a tree ({!is_monad_reified}). *)
+val runs_actions : unit -> bool
+
 (** Check if reference is Rocq's [tt] constructor. *)
 val is_tt_constructor : GlobRef.t -> bool
 
@@ -1252,6 +1260,22 @@ val freeze_types : (Core.Type.extracted -> Core.Type.t) -> Core.Type.t Core.Ref.
     current session only: the cache {!register_glob_def} fills, without the
     library object that makes it persist. *)
 val add_type : GlobRef.t -> Core.Type.extracted -> unit
+
+(** What {!retype_declarations} makes of a global's type, an abbreviation's
+    body, an inductive and its kind. *)
+type retyping = {
+  global : 'p. GlobRef.t -> 'p Core.Type.at -> 'p Core.Type.at;
+  alias : Core.Type.t -> Core.Type.t;
+  inductive : MutInd.t -> Core.Inductive.t -> Core.Inductive.t;
+  kind : MutInd.t -> Core.Inductive.Kind.t -> Core.Inductive.Kind.t;
+}
+
+(** Rewrites what is registered of every declaration: for a Core pass that
+    changes the types declarations have
+    ({!Core_passes.Suspended_actions}), so that the readers of these tables
+    see the types the program has after it.  A declaration may have been
+    rewritten for a former unit, so each function is idempotent. *)
+val retype_declarations : retyping -> unit
 
 (** {2 Extraction commands} *)
 

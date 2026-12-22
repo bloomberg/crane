@@ -30,6 +30,7 @@ struct EffectHofVoid {
 
   /// 3. Apply a value callback
   template <typename F>
+    requires std::is_invocable_r_v<std::string, F &, const std::string &>
   static std::string apply_value(F &&f, const std::string &x) {
     return f(x);
   }

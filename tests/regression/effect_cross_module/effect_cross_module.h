@@ -12,6 +12,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -82,7 +83,9 @@ struct EffectCrossModule {
     static std::string ask_name();
 
     /// Function taking a callback.
-    template <typename A, typename F> static A with_greeting(F &&f) {
+    template <typename A, typename F>
+      requires std::is_invocable_r_v<A, F &, std::string &&>
+    static A with_greeting(F &&f) {
       std::string name = ask_name();
       greet(name);
       return f(std::move(name));

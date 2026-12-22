@@ -415,6 +415,22 @@ let freeze_types f =
   glob_tys := Core.Ref.Can.Map.map (function Extracted_type t -> Frozen_type (f t) | r -> r) !glob_tys;
   Core.Ref.Can.Map.filter_map (fun _ -> function Frozen_type t -> Some t | Extracted_type _ -> None) !glob_tys
 
+type retyping = {
+  global : 'p. GlobRef.t -> 'p Core.Type.at -> 'p Core.Type.at;
+  alias : Core.Type.t -> Core.Type.t;
+  inductive : MutInd.t -> Core.Inductive.t -> Core.Inductive.t;
+  kind : MutInd.t -> Core.Inductive.Kind.t -> Core.Inductive.Kind.t;
+}
+
+let retype_declarations {global; alias; inductive; kind} =
+  glob_tys :=
+    Core.Ref.Can.Map.mapi
+      (fun r -> function Extracted_type t -> Extracted_type (global r t) | Frozen_type t -> Frozen_type (global r t))
+      !glob_tys;
+  typedefs := Cmap_env.map (fun (cb, t) -> (cb, alias t)) !typedefs;
+  inductives := Mindmap_env.mapi (fun kn (mib, d) -> (mib, inductive kn d)) !inductives;
+  inductive_kinds := Mindmap_env.mapi kind !inductive_kinds
+
 (* The custom extraction mappings, by global; declared here, ahead of their
    commands, because whether a class is kept depends on them.  A mapping is
    about a definition, so it is keyed by the canonical name: a reference
@@ -3705,6 +3721,11 @@ let is_monad_reified m =
     let n = String.length t and k = String.length "ITree" in
     let rec at i = i + k <= n && (String.sub t i k = "ITree" || at (i + 1)) in
     at 0
+
+let is_sequential_bind b =
+  match Core.Ref.Can.Map.find_opt b !binds with Some (m, _, _) -> not (is_monad_reified m) | None -> false
+
+let runs_actions () = Core.Ref.Can.Map.exists (fun m _ -> not (is_monad_reified m)) !monads
 
 let monad_extraction : GlobRef.t * GlobRef.t * GlobRef.t * string -> obj =
   declare_object

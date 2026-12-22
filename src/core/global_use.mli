@@ -69,6 +69,9 @@ val eta_expanded : t -> t
     evidence, the holes and the occurrence. *)
 val map_types : ('p Type.at -> 'p Type.at) -> 'p at -> 'p at
 
+(** {!map_types}, told the ordinal of the variable each type is for. *)
+val mapi_types : (int -> 'p Type.at -> 'p Type.at) -> 'p at -> 'p at
+
 (** Every type of the instantiation: solutions and written arguments. *)
 val iter_types : ('p Type.at -> unit) -> 'p at -> unit
 

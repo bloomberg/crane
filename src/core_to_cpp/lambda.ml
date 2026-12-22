@@ -793,8 +793,11 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
         | _ -> Binders.read_value_type cx env index )
       | _, Lambda l ->
         let folded = List.length l.params - List.length filtered_args in
-        Typed_checks.core_value_type cx env
-          (Option.bind (Typed_checks.core_type_of cx a) (Base.Type_util.strip_arrows_n folded))
+        let core = Option.bind (Typed_checks.core_type_of cx a) (Base.Type_util.strip_arrows_n folded) in
+        (* An action answering [unit] is run for nothing: [void], as every
+           function type spells it. *)
+        if Option.cata Monadic.core_type_is_void_call false core then Typed Void
+        else Typed_checks.core_value_type cx env core
       | _ -> Deduced Unannotated )
   in
   let body_result = Lazy.force body_result in

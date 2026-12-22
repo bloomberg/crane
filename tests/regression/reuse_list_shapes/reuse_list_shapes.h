@@ -12,17 +12,17 @@
 /// itself under a new head, so the arm that would recycle its tail's cell must
 /// not.
 
+#define CRANE_NON_ATOMIC_RC 1
+#include "crane_variant.h"
+#include "field.h"
+#include "obj.h"
+#include "rc.h"
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
 #include <ranges>
 #include <type_traits>
 #include <utility>
-#define CRANE_NON_ATOMIC_RC 1
-#include "crane_variant.h"
-#include "field.h"
-#include "obj.h"
-#include "rc.h"
 
 /// Polymorphic lists and some operations.
 template <typename A> struct List {

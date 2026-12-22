@@ -142,7 +142,10 @@ before freezing; proof display freezes its term as extracted.
 
 - **Core passes** (the driver's `optimize_struct`) run the `core` pass list: `rank_storage` (a quantified
   value stored where C++ cannot make it polymorphic, boxed explicitly as a
-  `Core.Type.Boxed_quantifier`), `modutil` (beta/iota, inlining,
+  `Core.Type.Boxed_quantifier`), `suspended_actions` (an action held as a
+  value -- a parameter, a let, a field, a type argument -- in a monad run
+  where it is evaluated is `unit -> M A`, performed where the program runs
+  it), `modutil` (beta/iota, inlining,
   pruning; a use of a definition at type arguments that change its
   result's mapping calls a definition of its own at them,
   `array_of_list_bool`), `instance_fields` (an instance written inline in

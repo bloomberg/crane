@@ -13,7 +13,7 @@ uint64_t STLoopReturnsArray::v(const bool *, uint64_t i) {
       (*q)[modulo1] = std::move(value);
       k = k_;
     }
-    return crane::any_cast<std::shared_ptr<std::valarray<bool>>>(q);
+    return q;
   };
   std::shared_ptr<std::valarray<bool>> b = h(i, std::move(a));
   uint64_t n = static_cast<uint64_t>(b->size());

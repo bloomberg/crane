@@ -96,7 +96,9 @@ struct EffectHigherOrder {
   }
 
   /// 3. Callback that returns a value
-  template <typename F> static std::string with_line(F &&f) {
+  template <typename F>
+    requires std::is_invocable_r_v<std::string, F &, std::string &&>
+  static std::string with_line(F &&f) {
     std::string _bind_result;
     std::getline(std::cin, _bind_result);
     return f(std::move(_bind_result));

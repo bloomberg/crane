@@ -460,26 +460,42 @@ let check_fixpoint_escape name ~closures generated_escapes =
              ( if closures then " escapes in Core but nowhere in its generated code"
                else " escapes in its generated code but nowhere in Core" ) )
 
-(** The helper [r] lifted out of a body: the function returning [ret] that
+(** Whether a function of type [ty] runs an action when it is called. *)
+let runs_action ty = is_monadic_core_type (core_codomain ty)
 
+(** The helper [r] lifted out of a body: the function returning [ret] that
    takes [params], last first as {!Lifting.build_lifted_cpp_params} gives them,
    passed as [modes] says,
    standing for the Core binders [binders], with body [body], under the
-   template parameters [tparams]. *)
-let lifted_definition ~binders ~modes ~ret r params body tparams : Cpp_ir.Lowered.Decl.t =
-  Template
-    ( tparams,
-      None,
-      Function
-        { path = {outer = (r, []); inner = []};
-          return_type = ret;
-          no_pure = false;
-          constexpr = Undecided;
-          shape = Definition (List.rev params, body);
-          binders;
-          modes;
-          control = Control_ir.Outcome.Generated;
-          after_declaration = false } )
+   template parameters [tparams] if there are any.  [effectful]: it runs an
+   action. *)
+let lifted_definition ~binders ~modes ~effectful ~ret r params body tparams : Cpp_ir.Lowered.Decl.t =
+  let f : Cpp_ir.Lowered.Decl.t =
+    Function
+      { path = {outer = (r, []); inner = []};
+        return_type = ret;
+        no_pure = effectful;
+        constexpr = Undecided;
+        shape = Definition (List.rev params, body);
+        binders;
+        modes;
+        control = Control_ir.Outcome.Generated;
+        after_declaration = false }
+  in
+  match tparams with [] -> f | _ -> Template (tparams, None, f)
+
+(** What the body of a local function of type [ty] binding [n] parameters
+    returns: its own codomain, [void] where it answers nothing
+    ({!Types.result_is_void}), and [enclosing], the enclosing body's result,
+    where the codomain is a box or unknown. *)
+let own_result cx env ~enclosing n ty =
+  match core_codomain_after n ty with
+  | None -> enclosing
+  | Some cod ->
+    let t = Types.cpp_of_core cx env cod in
+    if n > 0 && (match t with Function _ -> false | _ -> Types.result_is_void cod t) then Some Cpp_ir.Type.Void
+    else if not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any t) then Some t
+    else enclosing
 
 (** Lower the body of member [fix_idx] of a fixpoint group, the member
     [(n, ty)] with lambda [f], under the group's names [all_fix_ids] (array
@@ -543,24 +559,7 @@ let gen_fix cx (slot : Slot.slot) env ?(all_fix_ids = []) ?(by_value = false) ?l
      declares it ({!Types.result_is_void}), so the body's [return]s agree
      with it. *)
   let fix_return_type =
-    let n_values = List.length (List.filter (fun (_, t) -> not (erased_by_extraction t)) ids) in
-    match core_codomain_after n_values ty with
-    | Some cod ->
-      let t = Types.cpp_of_core cx env cod in
-      let returns_nothing =
-        n_values > 0 && (match t with Function _ -> false | _ -> Types.result_is_void cod t)
-      in
-      (* A sequential monad's C++ is its result's: an erased argument
-         naming its events is not part of it. *)
-      let written =
-        if is_monadic_core_type cod && not (Monadic.codomain_is_reified_monad cod) then
-          Types.cpp_of_core cx env (Monadic.core_result_type cod)
-        else t
-      in
-      if returns_nothing then Some Cpp_ir.Type.Void
-      else if not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any written) then Some written
-      else ret
-    | None -> ret
+    own_result cx env ~enclosing:ret (List.length (List.filter (fun (_, t) -> not (erased_by_extraction t)) ids)) ty
   in
   (* The local fixpoint at [local], of one member, lowered as a machine with
      a stack of frames ({!local_fix_stmts}, or as the entry of the machine
@@ -690,7 +689,7 @@ let gen_let_fix cx (slot : Slot.slot) env (k : Destination.t) ~let_ty ~x ~ids ~f
           parameter_binders cx env (List.map (fun (n, t, _) -> (n, t)) free_vars) @ param_binders
         in
         let lifted_decl =
-          lifted_definition ~binders ~modes ~ret:cod member_refs.(i) cpp_params body (class_temps @ all_temps_with_funs)
+          lifted_definition ~binders ~modes ~effectful:(runs_action fix_ty) ~ret:cod member_refs.(i) cpp_params body (class_temps @ all_temps_with_funs)
         in
         add_lifted_decl cx (Control_to_cpp.Lower.lower_lifted ~unit:(Lowering_state.unit_context cx) lifted_decl) )
       funs_compiled;
@@ -1148,8 +1147,10 @@ let gen_let_lambda cx (slot : Slot.slot) env (k : Destination.t) ~x ~t ~a ~b ~le
              not even name the same variables, being indexed from outside
              the lambda's binders. *)
           let compiled_body =
-            with_escape_analysis cx ~ret (fun ret -> with_region cx ~ret body (fun () ->
-                gen_stmts cx (Slot.at ~ret ()) lam_env (Destination.Return Join) body ) )
+            with_escape_analysis cx ~ret (fun enclosing ->
+                let ret = own_result cx env ~enclosing n_params t in
+                with_region cx ~ret body (fun () ->
+                gen_stmts cx (Slot.at ~ret ()) lam_env (Destination.return_at ret) body ) )
           in
           restore_env_types cx saved_env_types;
           (free_var_params, lam_param_ids, lam_env, compiled_body) )
@@ -1215,7 +1216,7 @@ let gen_let_lambda cx (slot : Slot.slot) env (k : Destination.t) ~x ~t ~a ~b ~le
       Lifting.generalize_lambda_only_tparams ~class_temps all_temps_with_funs cpp_params cod compiled_body
     in
     let lifted_decl =
-      lifted_definition ~binders:[] ~modes ~ret:cod lifted_ref cpp_params compiled_body (class_temps @ all_temps_with_funs)
+      lifted_definition ~binders:[] ~modes ~effectful:(runs_action t) ~ret:cod lifted_ref cpp_params compiled_body (class_temps @ all_temps_with_funs)
     in
     add_lifted_decl cx lifted_decl;
 
@@ -1376,7 +1377,7 @@ let gen_applied_fix cx (slot : Slot.slot) env (k : Destination.t) ~x ~ids ~funs 
               body
           in
           let lifted_decl =
-            lifted_definition ~binders:param_binders ~modes ~ret:cod member_refs.(i) cpp_params body
+            lifted_definition ~binders:param_binders ~modes ~effectful:(runs_action fix_ty) ~ret:cod member_refs.(i) cpp_params body
               (class_temps @ all_temps_with_funs)
           in
           add_lifted_decl cx (Control_to_cpp.Lower.lower_lifted ~unit:(Lowering_state.unit_context cx) lifted_decl) )

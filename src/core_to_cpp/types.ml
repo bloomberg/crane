@@ -119,6 +119,13 @@ let type_term_arg : (Lowering_state.t -> env -> Core.Expr.t -> Cpp_ir.Lowered.Ex
 let result_is_void (t2 : Core.Type.t) (c : Cpp_ir.Lowered.Type.t) =
   is_cpp_unit_type c || Monadic.core_type_is_void_call t2
 
+(** The argument of the monad [g], applied to [ts], that is its C++: the
+    answer, for a monad run where it is evaluated and written as it. *)
+let sequential_answer g ts =
+  if Base.Table.is_monad g && not (Base.Table.is_monad_reified g) then
+    Option.bind (Base.Type_util.spelled_as_argument g) (List.nth_opt ts)
+  else None
+
 (** [cpp_ir_of_core_type env ~ns tvars t] is the C++ type of the Core type [t],
     a variable named as [tvars] names it; [ns] are the inductives whose
     recursive occurrences, at a constructor's storage, are held behind a
@@ -219,6 +226,15 @@ let rec cpp_ir_of_core_type cx
        [std::any], so the types that mention them are [std::any] too, and no
        [any_cast] guard is needed at use sites. *)
     Any
+  (* A sequential monad written as its answer ([itree E R], [%t1]) is that
+     answer's type: the name has no C++ of its own, and a reader asking
+     whether it is [void], or a literal type, is asking of the answer.  An
+     action answering a function keeps the name, which holds the answer's
+     parameters apart from the action's own. *)
+  | Core.Type.Global_app {head = g; type_arguments = ts; _} when Option.has_some (sequential_answer g ts) -> (
+    match cpp_ir_of_core_type cx env ~ns tvars (Option.get (sequential_answer g ts)) with
+    | Function _ -> Entity_application (g, List.map (cpp_ir_of_core_type cx env ~ns tvars) ts, [])
+    | answer -> answer )
   | Core.Type.Global_app {head = g; type_arguments = ts; index_arguments = args} when is_custom g ->
     Entity_application
       ( g,

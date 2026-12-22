@@ -5,6 +5,7 @@
 #include <variant>
 
 struct SequentialMonadAlias {
+  template <typename R> using IOt = R;
   static void aliased();
   static void direct();
   static void both();
