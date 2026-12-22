@@ -22,6 +22,9 @@
 #include <variant>
 #include <vector>
 
+/// The value types of a store holding tables from `K` to `A` only: code `0`
+/// holds buckets, every other code states.
+template <typename K = void, typename A = void> using store = crane::obj;
 /// Keys: a hash, and an equality that equal keys hash alike under.
 template <typename I, typename A>
 concept Hashable = requires {

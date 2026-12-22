@@ -98,9 +98,7 @@ struct LocalFixNestedTwiceStringFunction {
                  const std::string &x) {
                 return (std::holds_alternative<List<uint64_t>::Nil>(l.v())
                             ? crane::fn<std::string(std::string)>(
-                                  [](const std::string &) {
-                                    return std::string("");
-                                  })
+                                  [](std::string) { return std::string(""); })
                             : crane::fn<std::string(std::string)>(twice<
                                   crane::fn<std::string(std::string)>>(
                                   []() {

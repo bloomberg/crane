@@ -368,7 +368,6 @@ uint64_t StNestedFixMismatch::st_2() {
                 h39(UINT64_C(2), crane::saturating_sub<uint64_t>(acc35, 3), r0);
             h39(UINT64_C(5), (acc35 + y45) % UINT64_C(1000), r0);
             *r0 = y32;
-            uint64_t _x1 = 3 * km37 % 97;
             uint64_t x48 = *r0;
             auto h49 = [&](uint64_t k50, uint64_t _x2,
                            uint64_t *p52_view) -> uint64_t {
@@ -418,8 +417,8 @@ uint64_t StNestedFixMismatch::st_2() {
             auto h58 = [&](uint64_t k59, uint64_t acc60,
                            const std::shared_ptr<uint64_t> &) -> uint64_t {
               while (k59 != 0) {
-                uint64_t _x0 = g1(&*r0, *a0, std::min(y57, acc35),
-                                  crane::saturating_sub(y32, UINT64_C(2)));
+                g1(&*r0, *a0, std::min(y57, acc35),
+                   crane::saturating_sub(y32, UINT64_C(2)));
                 *r0 = crane::saturating_sub(km37, UINT64_C(1)) *
                       std::min(acc60, y57) % UINT64_C(97);
                 acc60 = 0;
@@ -463,7 +462,7 @@ uint64_t StNestedFixMismatch::st_2() {
             }
             return 0;
           };
-          uint64_t _x0 = h73(UINT64_C(3), (acc35 + acc35) % UINT64_C(1000), r0);
+          h73(UINT64_C(3), (acc35 + acc35) % UINT64_C(1000), r0);
           _stack.emplace_back(_after_h33{km37});
           _stack.emplace_back(_call{z38, km37});
         }
@@ -582,9 +581,7 @@ uint64_t StNestedFixMismatch::st_2() {
               return _result;
             };
             h104(UINT64_C(5), y96, &*p101, q102);
-            uint64_t _x0 =
-                h104(UINT64_C(5), UINT64_C(7) % UINT64_C(1000), &*r0, q102);
-            uint64_t _x1 = *r0;
+            h104(UINT64_C(5), UINT64_C(7) % UINT64_C(1000), &*r0, q102);
             uint64_t x114 = *r0;
             *r0 = UINT64_C(7);
             *r0 = (x114 + x114) % 1000;

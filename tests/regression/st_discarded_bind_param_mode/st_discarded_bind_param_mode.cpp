@@ -7,7 +7,7 @@ uint64_t StDiscardedBindParamMode::act() {
     }
     return 3;
   };
-  uint64_t _x2 = h(UINT64_C(5), UINT64_C(1));
+  h(UINT64_C(5), UINT64_C(1));
   auto g = [](uint64_t k, uint64_t) -> uint64_t {
     while (k != 0) {
       --k;

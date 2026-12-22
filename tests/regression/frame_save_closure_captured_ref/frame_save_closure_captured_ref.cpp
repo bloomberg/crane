@@ -40,7 +40,7 @@ uint64_t FrameSaveClosureCapturedRef::g(
           }
           return 0;
         };
-        uint64_t _x0 = h11(UINT64_C(2));
+        h11(UINT64_C(2));
         _stack.emplace_back(_after_h5{std::move(r)});
         _stack.emplace_back(_call{k_});
       }

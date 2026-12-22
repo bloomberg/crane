@@ -274,13 +274,12 @@ struct HalistDependentValue {
   };
   static inline const halist<Key, vty> m0 = List<SigT<Key, crane::obj>>::nil();
   static inline const halist<Key, vty> m1 =
-      HAList0::halist_add(keyEq, Key::KNAT, crane::obj(UINT64_C(7)), m0);
-  static inline const halist<Key, vty> m2 = HAList0::halist_add(
+      HAList0::halist_add<Key, vty>(keyEq, Key::KNAT, UINT64_C(7), m0);
+  static inline const halist<Key, vty> m2 = HAList0::halist_add<Key, vty>(
       keyEq, Key::KLIST,
-      crane::obj(List<crane::obj>::of({UINT64_C(1), UINT64_C(2), UINT64_C(3)})),
-      m1);
+      List<crane::obj>::of({UINT64_C(1), UINT64_C(2), UINT64_C(3)}), m1);
   static inline const uint64_t run = []() -> uint64_t {
-    auto _cs = HAList0::halist_lookup(keyEq, Key::KNAT, m2);
+    auto _cs = HAList0::halist_lookup<Key, vty>(keyEq, Key::KNAT, m2);
     if (_cs.has_value()) {
       const auto &n = *_cs;
       return crane::any_cast<uint64_t>(n);
@@ -288,7 +287,7 @@ struct HalistDependentValue {
       return 0;
     }
   }() + []() -> uint64_t {
-    auto _cs1 = HAList0::halist_lookup(keyEq, Key::KLIST, m2);
+    auto _cs1 = HAList0::halist_lookup<Key, vty>(keyEq, Key::KLIST, m2);
     if (_cs1.has_value()) {
       const auto &l = *_cs1;
       return List<uint64_t>(crane::any_cast<List<crane::obj>>(l)).length();

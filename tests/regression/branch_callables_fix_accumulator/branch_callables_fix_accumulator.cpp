@@ -17,7 +17,6 @@ uint64_t BranchCallablesFixAccumulator::pick(bool b) {
         List<uint64_t>::nil(),
         [&]() -> crane::fn<List<uint64_t>(crane::fn<uint64_t(uint64_t)>)> {
           auto _cs = r3{0, List<uint64_t>::nil(), b};
-          crane::obj _x = std::move(_cs).ra;
           bool c0 = std::move(_cs).rc;
           if (c0) {
             crane::fn<List<uint64_t>(bool)> cf = [](bool) {
