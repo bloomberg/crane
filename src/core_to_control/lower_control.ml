@@ -112,8 +112,9 @@ let tail_loop ?(modulo_cons = false) ?(frames = false) ?adopted ~effects ~target
     {loop = target; parameters = List.rev parameters; body = lower callee 0 inner}
   (* [bound] says [e] is a let's value, or a bind's action: a match there
      that translation does not generate as statements each assigning the
-     binder ({!Core_plan.Recursion.match_bound_in_place}) runs in a lambda
-     invoked in place, where no call is a turn. *)
+     binder ({!Core_plan.Recursion.match_bound_in_place}), and a bind,
+     sequenced in expression position ({!Core_to_cpp.Effects.gen_bind_expr}),
+     run in a lambda invoked in place, where no call is a turn. *)
   and recognise ~bound callee depth e =
     let lower ?(bound = bound) = lower ~bound in
     let continue_ f target arguments =
@@ -162,6 +163,8 @@ let tail_loop ?(modulo_cons = false) ?(frames = false) ?adopted ~effects ~target
     | Core.Expr.Apply {callee = Core.Expr.Global use;
                        arguments = [a]} when Core_plan.Recursion.identity use.callee && Base.Table.to_inline use.callee ->
       lower callee depth a
+    | Core.Expr.Apply {callee = Core.Expr.Global use; _} when bound && effect_ use = Some Core_plan.Effects.Bind ->
+      Return e
     | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args} when effect_ use = Some Core_plan.Effects.Bind -> (
       match List.rev args with
       | Core.Expr.Lambda {parameter = x;

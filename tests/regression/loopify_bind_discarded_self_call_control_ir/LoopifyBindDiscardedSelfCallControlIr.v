@@ -1,11 +1,8 @@
-(** Crane bug: under [CRANE_CHECK_IR=1] extraction stops in the control IR
-    check: "the calls the machine of .. is entered by are not its Continues".
-    [Loopify]; a recursive action calls itself in the action of a [bind] with
-    more to do there, [p k ;; Ret 1], and again in tail position.  The two calls in one
-    sequence are accepted, and so is the pure program.  The C++ is right with the
-    check off.
-    Found by cranefuzz round 58 (FZ_EFF, FZ_CENSUS).
-    Expected: extracts; [t] prints "zzzz" and answers 1. *)
+(** [Loopify] under [CRANE_CHECK_IR=1]: a recursive action calls itself in
+    the action of a [bind] that is itself a bind, [p k ;; Ret 1], and again
+    in tail position.  The inner bind runs in a lambda invoked in place, so
+    its call is no turn of the machine: the machine is entered by the tail
+    call only, and its ControlIR agrees.  [t] prints "zzzz" and answers 1. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 From Crane Require Extraction.
