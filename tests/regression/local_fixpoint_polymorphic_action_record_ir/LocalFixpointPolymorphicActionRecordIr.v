@@ -1,12 +1,11 @@
-(** Crane bug: under [CRANE_CHECK_IR=1] extraction stops in the typed fit
-    check: a value of a type variable put in a slot of type [bool]
-    (destination, unrelated).  A local fixpoint takes a record [job A] whose
-    field answers an action of [A], and calls itself from a local function
-    that is called twice.  With a record that is not polymorphic, or whose
-    field is an [A], or with the [Ret] of [Crane.Monad.ITree] in place of the
-    ITree library's notation, the check accepts.  The C++ is right with the check
-    off.
-    Found by cranefuzz round 58 (FZ_EFFX).
+(** Regression: a local fixpoint takes a record [job A] whose field
+    answers an action of [A], is entered at a [job string] built from a
+    string literal, and calls itself from a local function [f] called
+    twice, at a [job string] built from [f]'s [string] binder.  A literal's
+    type and the [string] an annotation names are one type: unification
+    used to fail between them, so [f]'s result was left open, generalised
+    into a type variable of its own, and the helper [f] lifted to returned
+    a [T1] that its [bool] destination rejected under [CRANE_CHECK_IR=1].
     Expected: extracts; [t] prints nothing and answers 1. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.

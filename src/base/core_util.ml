@@ -666,6 +666,12 @@ let quantified_head_arguments : type p. p Core.Type.at list -> p Core.Type.at li
   then Some leading
   else None
 
+(* Whether [r] is Rocq's primitive string type, the type of a string
+   literal ({!Core.Type.String}). *)
+let is_prim_string r =
+  let name = "strings.pstring.type" in
+  Rocqlib.has_ref name && GlobRef.CanOrd.equal r (Rocqlib.lib_ref name)
+
 let rec mgu : type p. p Core.Type.at * p Core.Type.at -> unit = function
   | Core.Type.Meta (m : _ Core.Extracted.Meta.cell), Core.Type.Meta (m' : _ Core.Extracted.Meta.cell)
     when Int.equal m.id m'.id ->
@@ -723,6 +729,11 @@ let rec mgu : type p. p Core.Type.at * p Core.Type.at -> unit = function
   | Core.Type.Unknown, Core.Type.Unknown -> ()
   | Core.Type.Axiom, Core.Type.Axiom -> ()
   | Core.Type.String, Core.Type.String -> ()
+  (* A string literal's type and Rocq's primitive string named by an
+     annotation are one type, spelled two ways. *)
+  | Core.Type.String, Core.Type.Global_app {head = r; type_arguments = []; _}
+  | Core.Type.Global_app {head = r; type_arguments = []; _}, Core.Type.String
+    when is_prim_string r -> ()
   | Core.Type.Global_app {head = r; type_arguments = l; _}, u when Option.has_some (!function_abbrevs.body r) ->
     mgu (type_subst_list l (Option.get (!function_abbrevs.body r)), u)
   | u, Core.Type.Global_app {head = r; type_arguments = l; _} when Option.has_some (!function_abbrevs.body r) ->
