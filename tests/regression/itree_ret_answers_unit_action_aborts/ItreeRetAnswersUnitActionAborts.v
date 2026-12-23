@@ -1,14 +1,7 @@
-(** Crane bug: the program aborts with an uncaught [std::logic_error],
-    "unreachable: impossible dependent match branch".  With the ITree library's
-    notation [Ret], [go (RetF m)], an action answers an action that answers
-    [unit].  [m] is performed where it should be returned, and there is
-    nothing to return:
-      crane::fn<void(std::monostate)> mk(uint64_t) {
-        std::cout << "a";
-        throw std::logic_error("unreachable: ..");
-      }
-    Next to [itree_ret_answers_action], whose inner action answers a [nat]
-    and does not compile.
+(** With the ITree library's notation [Ret], [go (RetF m)], an action answers
+    an action that answers [unit].  [m] is held suspended and returned, not
+    performed where it is built.  Next to [itree_ret_answers_action], whose
+    inner action answers a [nat].
     Found by cranefuzz round 58 (hand probe after FZ_EFFX).
     Expected: runs; [t] prints "aa" and answers 1. *)
 From Corelib Require Import PrimString.
