@@ -1,5 +1,7 @@
-(** Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
-    Expected: runs and prints what vm_compute gives.  Actual: aborts with an uncaught std::bad_any_cast: a box read at a shape it was not stored in. *)
+(** A list of polymorphic functions folded over, each called at two types:
+    an [option] passed to a stored function is converted as it enters the
+    box (see rank2_stored_function_called).  Found by Ephyra round 33
+    (FZ_RANK2).  Expected: runs; [t_1 = 1271]. *)
 From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Import Mapping.Std.
 From Stdlib Require Uint63.

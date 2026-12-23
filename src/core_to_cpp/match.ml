@@ -1985,6 +1985,24 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
       in
       let given_count = List.length value_args in
       let value_args = passed value_args and fld_param_tys = passed fld_param_tys in
+      (* A mapped structure over the variable of a stored polymorphic
+         function's quantifier, [option X], which the field has at the box:
+         [std::optional<crane::obj>] built from an [std::optional<X>] would
+         hold the whole optional in its box, so it is converted, going in
+         and coming out.  A generated one converts its elements itself. *)
+      let holds_boxes ty =
+        (not is_typeclass)
+        &&
+        match resolve_meta ty with
+        | Core.Type.Global_app {head; type_arguments; _} ->
+          (* Not an action, whose erased event family no C++ type shows. *)
+          Base.Mapping_plan.is_type_head head
+          && List.exists (Base.Core_util.exists_core_type (function Core.Type.Unknown -> true | _ -> false)) type_arguments
+          &&
+          let written = Types.cpp_of_core cx env' ty in
+          (not (Cpp_ir.Types.prints_as_any written)) && Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any written
+        | _ -> false
+      in
       let call =
         (* Source order, as {!Cpp_ir.Typed.apply} takes them. *)
         let arg_exprs =
@@ -2002,6 +2020,7 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
                    [Nat].  Box the elements on the way in, as the result is
                    unboxed on the way out. *)
                 Cpp_ir.Expr.Container_cast (Types.cpp_of_core cx env' pt, e, false)
+              | Some pt when holds_boxes pt -> Cpp_ir.Expr.Convert (Types.cpp_of_core cx env' pt, e)
               | Some pt -> Coerce.at_param cx env' ~value pt a e
               | None -> e )
             value_args
@@ -2076,6 +2095,12 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
         | None -> false
       in
       let call = Coerce.recover_boxed_result cx ~ret ~boxed:erased_cod ~expected:expected_ty call in
+      let call : Cpp_ir.Lowered.Expr.t =
+        match fld_ty_opt with
+        | Some ft when holds_boxes (snd (get_args_and_ret [] ft)) && not (core_type_contains_erased r) ->
+          Convert (Types.cpp_of_core cx env r, call)
+        | _ -> call
+      in
       perform
       @@ Coerce.into_slot
         ~origin:(Carrier_result {fun_ty = (if is_typeclass then None else fld_ty_opt); n_args = n_value_args})

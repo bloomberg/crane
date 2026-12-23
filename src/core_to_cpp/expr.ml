@@ -818,8 +818,12 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
      types differ only where one reads the variable and the other the box,
      and the crossing is the coercion's own, whatever the context expects. *)
   | Some (source, target) when boxing source target || boxing target source ->
-    let from = match from with Some f -> f | None -> Types.cpp_of_core cx env source in
-    let into = Types.cpp_of_core cx env target in
+    (* A part no type is known for is the box itself on this boundary. *)
+    let at_the_box =
+      Cpp_ir.Types.rewrite (function Cpp_ir.Type.Obligation Opaque_type -> Some Cpp_ir.Type.Any | _ -> None)
+    in
+    let from = match from with Some f -> f | None -> at_the_box (Types.cpp_of_core cx env source) in
+    let into = at_the_box (Types.cpp_of_core cx env target) in
     let is_function = function Cpp_ir.Type.Function _ -> true | _ -> false in
     if opened target then
       (* Out of the box at the variable: what C++ substitutes for it is
@@ -830,10 +834,22 @@ and gen_crossing cx (slot : Slot.slot) env ~coercion ~boxed t occ :
       else if Cpp_ir.Types.prints_as_any from then Coerce.unbox ~tolerant:true into inner
       else if is_function into then Coerce.coerce cx ~from ~into inner
       else Convert (into, inner)
-    (* Into the box: a callable is erased to the box's arrows; anything else
-       the boxed callee converts as it takes it. *)
-    else if is_function into then Coerce.coerce cx ~from ~into inner
-    else inner
+    (* Into the box: a bare value is boxed, so that a template taking it is
+       instantiated at the box and a let holds one; a callable taking values
+       at the variable is erased to one taking boxes; a callable only
+       answering one, or a structure holding them, is converted.  C++
+       converting it as the callee takes it is not enough: a
+       [std::optional<crane::obj>] made from a [std::optional<X>] holds the
+       whole optional in its box. *)
+    else if Cpp_ir.Types.prints_as_any from then inner
+    else
+      let takes_a_box =
+        match into with
+        | Function (doms, _) -> List.exists (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any) doms
+        | _ -> false
+      in
+      if Cpp_ir.Types.prints_as_any into || takes_a_box then Coerce.coerce cx ~from ~into inner
+      else Convert (into, inner)
   | _ ->
   ( match expected_ty with
     | Some ty when not (Cpp_ir.Types.prints_as_any ty) && ty <> Void

@@ -219,7 +219,8 @@ struct Rank2BoxOpenedAtQuantifier {
       return c_nat([=, c = c]<typename X>(
           std::type_identity<X>, const std::type_identity_t<crane::fn<X(X)>> &x,
           const X &x0) -> X {
-        return crane_any_cast<X>(c(crane_erase_fn<crane::obj>(x), x0));
+        return crane_any_cast<X>(
+            c(crane_erase_fn<crane::obj>(x), crane::obj(x0)));
       });
     });
   }();
@@ -233,7 +234,8 @@ struct Rank2BoxOpenedAtQuantifier {
                 std::type_identity<X_1>,
                 const std::type_identity_t<crane::fn<X_1(X_1)>> &x1,
                 const X_1 &x2) -> X_1 {
-              return crane_any_cast<X_1>(c(crane_erase_fn<crane::obj>(x1), x2));
+              return crane_any_cast<X_1>(
+                  c(crane_erase_fn<crane::obj>(x1), crane::obj(x2)));
             },
             x,
             x0);
@@ -243,7 +245,8 @@ struct Rank2BoxOpenedAtQuantifier {
                  std::type_identity<X>,
                  const std::type_identity_t<crane::fn<X(X)>> &x,
                  const X &x0) -> X {
-               return crane_any_cast<X>(c(crane_erase_fn<crane::obj>(x), x0));
+               return crane_any_cast<X>(
+                   c(crane_erase_fn<crane::obj>(x), crane::obj(x0)));
              });
     });
   }();
@@ -290,7 +293,8 @@ struct Rank2BoxOpenedAtQuantifier {
   static inline const uint64_t t_3 = []() {
     return rank3([](const auto &h) {
       return use([=]<typename X>(const List<X> &x) -> std::optional<X> {
-        return crane_convert<std::optional<X>>(h(x));
+        return crane_convert<std::optional<X>>(
+            h(crane_convert<List<crane::obj>>(x)));
       }) +
              1;
     });

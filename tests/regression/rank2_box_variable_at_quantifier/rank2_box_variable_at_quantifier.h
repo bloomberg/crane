@@ -228,9 +228,11 @@ struct Rank2BoxVariableAtQuantifier {
   static inline const uint64_t t_1 = []() {
     return app1<crane::fn<List<crane::obj>(List<crane::obj>)>>(
         [](const auto &h) {
-          return use([=]<typename X>(const List<X> &x) -> List<X> {
-            return crane_convert<List<X>>(h(x));
-          });
+          return use(
+              [=]<typename X>(const List<X> &x) -> List<X> {
+                return crane_convert<List<X>>(
+                    h(crane_convert<List<crane::obj>>(x)));
+              });
         },
         [](auto &&a0)
              -> decltype(auto) {
@@ -250,7 +252,8 @@ struct Rank2BoxVariableAtQuantifier {
             [](uint64_t acc, const auto &h) {
               return acc * 5 +
                      use([=]<typename X>(const List<X> &x) -> List<X> {
-                       return crane_convert<List<X>>(h(x));
+                       return crane_convert<List<X>>(
+                           h(crane_convert<List<crane::obj>>(x)));
                      });
             },
             UINT64_C(1));

@@ -1,8 +1,9 @@
 #pragma once
 /// @file
-/// Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
-/// Expected: runs and prints what vm_compute gives. Actual: aborts with an
-/// uncaught std::bad_any_cast: a box read at a shape it was not stored in.
+/// A list of polymorphic functions folded over, each called at two types: an
+/// `option` passed to a stored function is converted as it enters the box (see
+/// rank2_stored_function_called). Found by Ephyra round 33 (FZ_RANK2).
+/// Expected: runs; `t_1 = 1271`.
 
 #include "crane_fn.h"
 #include "lazy.h"
@@ -1629,7 +1630,8 @@ struct Rank2BadAnyCast {
                          use_option_option([=]<typename X>(
                              std::type_identity<X>,
                              const std::optional<X> &x) -> std::optional<X> {
-                           return crane_convert<std::optional<X>>(h(x));
+                           return crane_convert<std::optional<X>>(
+                               h(crane_convert<std::optional<crane::obj>>(x)));
                          })) %
                             10007;
                    },

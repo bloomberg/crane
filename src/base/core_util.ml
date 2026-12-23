@@ -3159,6 +3159,10 @@ let rec simpl o = function
   | Core.Expr.Coerce {value = (Core.Expr.Runtime_error _ as e); _}
   | Core.Expr.Boxed_value {value = (Core.Expr.Runtime_error _ as e); _}
   | Core.Expr.Lambda_group_barrier {value = (Core.Expr.Runtime_error _ as e); _} -> e
+  (* A coercion from the box to the box around a value already put there says
+     nothing the value's own does not. *)
+  | Core.Expr.Coerce {source_type; target_type; value = Core.Expr.Coerce {target_type = t; _} as e; _}
+    when List.for_all (fun t -> core_resolve t = Core.Type.Unknown) [source_type; target_type; t] -> simpl o e
   | Core.Expr.Lambda _ as e ->
     ( match atomic_eta_red e with
     | Some e' -> e'
@@ -3436,10 +3440,41 @@ let term_expunge s (ids, c) =
       named_lams ids c
 
 (** Removes dummy arguments from applications of [Core.Expr.Bound_variable r], purging arguments
-    marked [Erased]. *)
+    marked [Erased].  A coercion a use reads the variable through goes from
+    and to the type without them, as the variable now has it, and a
+    parameter added in front of such a use is the coercion's target's. *)
 let kill_dummy_args (ids, bl) r t =
   let m = List.length ids in
   let sign = List.rev bl in
+  let rec without_dummies sign ty =
+    match (sign, core_resolve ty) with
+    | Core.Signature.Argument.Erased _ :: sign, Core.Type.Arrow {result; _} -> without_dummies sign result
+    | Core.Signature.Argument.Runtime :: sign, Core.Type.Arrow {parameter; result} ->
+      Core.Type.Arrow {parameter; result = without_dummies sign result}
+    | _ -> ty
+  in
+  let rec retyped = function
+    | Core.Expr.Coerce c ->
+      Core.Expr.Coerce
+        { c with
+          source_type = without_dummies sign c.source_type;
+          target_type = without_dummies sign c.target_type;
+          value = retyped c.value }
+    | Core.Expr.Boxed_value b -> Core.Expr.Boxed_value {b with value = retyped b.value}
+    | Core.Expr.Lambda_group_barrier b -> Core.Expr.Lambda_group_barrier {b with value = retyped b.value}
+    | e -> e
+  in
+  (* [ids], innermost first, at the domains of the type [e] is read at. *)
+  let parameters e =
+    let rec read ids ty =
+      match (ids, core_resolve ty) with
+      | (id, _) :: ids, Core.Type.Arrow {parameter; result} -> (id, parameter) :: read ids result
+      | ids, _ -> ids
+    in
+    match e with
+    | Core.Expr.Coerce {target_type; _} -> List.rev (read (List.rev ids) target_type)
+    | _ -> ids
+  in
   let rec found n = function
     | Core.Expr.Bound_variable {index = r'; _} when Int.equal r' (r + n) -> true
     | Core.Expr.Coerce {value = e; _}
@@ -3453,10 +3488,10 @@ let kill_dummy_args (ids, bl) r t =
       let a = List.map (killrec n) a in
       let a = List.map (ast_lift k) a in
       let a = select_via_bl sign (a @ eta_args k) in
-      named_lams (List.firstn k ids) (Core.Expr.Apply {callee = ast_lift k e; arguments = a})
+      named_lams (List.firstn k (parameters e)) (Core.Expr.Apply {callee = ast_lift k (retyped e); arguments = a})
     | e when found n e ->
       let a = select_via_bl sign (eta_args m) in
-      named_lams ids (Core.Expr.Apply {callee = ast_lift m e; arguments = a})
+      named_lams (parameters e) (Core.Expr.Apply {callee = ast_lift m (retyped e); arguments = a})
     | e -> ast_map_lift killrec n e
   in
   killrec 0 t

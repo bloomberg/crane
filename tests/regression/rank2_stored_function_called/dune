@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_stored_function_called.cpp rank2_stored_function_called.h)
+ (deps Rank2StoredFunctionCalled.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_stored_function_called.cpp rank2_stored_function_called.h)))
+(rule
+ (targets rank2_stored_function_called.t.exe)
+ (deps rank2_stored_function_called.t.cpp rank2_stored_function_called.cpp rank2_stored_function_called.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_stored_function_called.t.exe rank2_stored_function_called.t.cpp rank2_stored_function_called.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_stored_function_called.t.exe)
+ (action (run ./rank2_stored_function_called.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2StoredFunctionCalled.vo)
+ (action (progn)))
