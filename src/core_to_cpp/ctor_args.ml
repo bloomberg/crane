@@ -105,9 +105,14 @@ let field_stores_erased_fn_value ~(field_cpp_ty : Cpp_ir.Lowered.Type.t option) 
     let slot_is_erased =
       match field_cpp_ty with Some ct -> Cpp_ir.Types.prints_as_any ct | None -> false
     in
+    (* A box somewhere in the result.  An opaque type there
+       ({!Cpp_ir.Representation_obligation.Opaque_type}) -- the event
+       family of an [itree ioE (nat -> nat)], which no C++ type spells --
+       prints as one but claims nothing about how the result is held, so
+       it asks no producer for the erased shape. *)
     let result_is_erased =
       match field_cpp_ty with
-      | Some (Function (_, cod)) -> Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any cod
+      | Some (Function (_, cod)) -> Cpp_ir.Types.exists Cpp_ir.Types.is_box cod
       | Some ct -> Cpp_ir.Types.prints_as_any ct
       | None -> true
     in
