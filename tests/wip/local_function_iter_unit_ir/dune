@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets local_function_iter_unit_ir.cpp local_function_iter_unit_ir.h)
+ (deps LocalFunctionIterUnitIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} local_function_iter_unit_ir.cpp local_function_iter_unit_ir.h)))
+(rule
+ (targets local_function_iter_unit_ir.t.exe)
+ (deps local_function_iter_unit_ir.t.cpp local_function_iter_unit_ir.cpp local_function_iter_unit_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} local_function_iter_unit_ir.t.exe local_function_iter_unit_ir.t.cpp local_function_iter_unit_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps local_function_iter_unit_ir.t.exe)
+ (action (run ./local_function_iter_unit_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps LocalFunctionIterUnitIr.vo)
+ (action (progn)))

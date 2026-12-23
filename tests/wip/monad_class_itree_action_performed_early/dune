@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets monad_class_itree_action_performed_early.cpp monad_class_itree_action_performed_early.h)
+ (deps MonadClassItreeActionPerformedEarly.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} monad_class_itree_action_performed_early.cpp monad_class_itree_action_performed_early.h)))
+(rule
+ (targets monad_class_itree_action_performed_early.t.exe)
+ (deps monad_class_itree_action_performed_early.t.cpp monad_class_itree_action_performed_early.cpp monad_class_itree_action_performed_early.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monad_class_itree_action_performed_early.t.exe monad_class_itree_action_performed_early.t.cpp monad_class_itree_action_performed_early.cpp)))
+(rule
+ (alias runtest)
+ (deps monad_class_itree_action_performed_early.t.exe)
+ (action (run ./monad_class_itree_action_performed_early.t.exe)))
+(rule
+ (alias runtest)
+ (deps MonadClassItreeActionPerformedEarly.vo)
+ (action (progn)))

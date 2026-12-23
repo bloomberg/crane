@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets printing_function_in_list.cpp printing_function_in_list.h)
+ (deps PrintingFunctionInList.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} printing_function_in_list.cpp printing_function_in_list.h)))
+(rule
+ (targets printing_function_in_list.t.exe)
+ (deps printing_function_in_list.t.cpp printing_function_in_list.cpp printing_function_in_list.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} printing_function_in_list.t.exe printing_function_in_list.t.cpp printing_function_in_list.cpp)))
+(rule
+ (alias runtest)
+ (deps printing_function_in_list.t.exe)
+ (action (run ./printing_function_in_list.t.exe)))
+(rule
+ (alias runtest)
+ (deps PrintingFunctionInList.vo)
+ (action (progn)))

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets gadt_action_answering_unit_and_nat.cpp gadt_action_answering_unit_and_nat.h)
+ (deps GadtActionAnsweringUnitAndNat.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} gadt_action_answering_unit_and_nat.cpp gadt_action_answering_unit_and_nat.h)))
+(rule
+ (targets gadt_action_answering_unit_and_nat.t.exe)
+ (deps gadt_action_answering_unit_and_nat.t.cpp gadt_action_answering_unit_and_nat.cpp gadt_action_answering_unit_and_nat.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} gadt_action_answering_unit_and_nat.t.exe gadt_action_answering_unit_and_nat.t.cpp gadt_action_answering_unit_and_nat.cpp)))
+(rule
+ (alias runtest)
+ (deps gadt_action_answering_unit_and_nat.t.exe)
+ (action (run ./gadt_action_answering_unit_and_nat.t.exe)))
+(rule
+ (alias runtest)
+ (deps GadtActionAnsweringUnitAndNat.vo)
+ (action (progn)))

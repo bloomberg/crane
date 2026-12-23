@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets monad_record_bind_deduction.cpp monad_record_bind_deduction.h)
+ (deps MonadRecordBindDeduction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} monad_record_bind_deduction.cpp monad_record_bind_deduction.h)))
+(rule
+ (targets monad_record_bind_deduction.t.exe)
+ (deps monad_record_bind_deduction.t.cpp monad_record_bind_deduction.cpp monad_record_bind_deduction.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monad_record_bind_deduction.t.exe monad_record_bind_deduction.t.cpp monad_record_bind_deduction.cpp)))
+(rule
+ (alias runtest)
+ (deps monad_record_bind_deduction.t.exe)
+ (action (run ./monad_record_bind_deduction.t.exe)))
+(rule
+ (alias runtest)
+ (deps MonadRecordBindDeduction.vo)
+ (action (progn)))

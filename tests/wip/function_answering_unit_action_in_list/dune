@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets function_answering_unit_action_in_list.cpp function_answering_unit_action_in_list.h)
+ (deps FunctionAnsweringUnitActionInList.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} function_answering_unit_action_in_list.cpp function_answering_unit_action_in_list.h)))
+(rule
+ (targets function_answering_unit_action_in_list.t.exe)
+ (deps function_answering_unit_action_in_list.t.cpp function_answering_unit_action_in_list.cpp function_answering_unit_action_in_list.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} function_answering_unit_action_in_list.t.exe function_answering_unit_action_in_list.t.cpp function_answering_unit_action_in_list.cpp)))
+(rule
+ (alias runtest)
+ (deps function_answering_unit_action_in_list.t.exe)
+ (action (run ./function_answering_unit_action_in_list.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctionAnsweringUnitActionInList.vo)
+ (action (progn)))

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets rec_unit_computed_answer.cpp rec_unit_computed_answer.h)
+ (deps RecUnitComputedAnswer.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rec_unit_computed_answer.cpp rec_unit_computed_answer.h)))
+(rule
+ (targets rec_unit_computed_answer.t.exe)
+ (deps rec_unit_computed_answer.t.cpp rec_unit_computed_answer.cpp rec_unit_computed_answer.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rec_unit_computed_answer.t.exe rec_unit_computed_answer.t.cpp rec_unit_computed_answer.cpp)))
+(rule
+ (alias runtest)
+ (deps rec_unit_computed_answer.t.exe)
+ (action (run ./rec_unit_computed_answer.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecUnitComputedAnswer.vo)
+ (action (progn)))

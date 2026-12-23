@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets action_answering_type_family_bound.cpp action_answering_type_family_bound.h)
+ (deps ActionAnsweringTypeFamilyBound.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} action_answering_type_family_bound.cpp action_answering_type_family_bound.h)))
+(rule
+ (targets action_answering_type_family_bound.t.exe)
+ (deps action_answering_type_family_bound.t.cpp action_answering_type_family_bound.cpp action_answering_type_family_bound.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} action_answering_type_family_bound.t.exe action_answering_type_family_bound.t.cpp action_answering_type_family_bound.cpp)))
+(rule
+ (alias runtest)
+ (deps action_answering_type_family_bound.t.exe)
+ (action (run ./action_answering_type_family_bound.t.exe)))
+(rule
+ (alias runtest)
+ (deps ActionAnsweringTypeFamilyBound.vo)
+ (action (progn)))

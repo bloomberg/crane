@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_combinators_without_name.cpp itree_combinators_without_name.h)
+ (deps ItreeCombinatorsWithoutName.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_combinators_without_name.cpp itree_combinators_without_name.h)))
+(rule
+ (targets itree_combinators_without_name.t.exe)
+ (deps itree_combinators_without_name.t.cpp itree_combinators_without_name.cpp itree_combinators_without_name.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_combinators_without_name.t.exe itree_combinators_without_name.t.cpp itree_combinators_without_name.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_combinators_without_name.t.exe)
+ (action (run ./itree_combinators_without_name.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeCombinatorsWithoutName.vo)
+ (action (progn)))

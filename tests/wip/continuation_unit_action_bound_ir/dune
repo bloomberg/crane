@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets continuation_unit_action_bound_ir.cpp continuation_unit_action_bound_ir.h)
+ (deps ContinuationUnitActionBoundIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} continuation_unit_action_bound_ir.cpp continuation_unit_action_bound_ir.h)))
+(rule
+ (targets continuation_unit_action_bound_ir.t.exe)
+ (deps continuation_unit_action_bound_ir.t.cpp continuation_unit_action_bound_ir.cpp continuation_unit_action_bound_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} continuation_unit_action_bound_ir.t.exe continuation_unit_action_bound_ir.t.cpp continuation_unit_action_bound_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps continuation_unit_action_bound_ir.t.exe)
+ (action (run ./continuation_unit_action_bound_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps ContinuationUnitActionBoundIr.vo)
+ (action (progn)))

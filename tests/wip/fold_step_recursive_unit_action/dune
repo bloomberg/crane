@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets fold_step_recursive_unit_action.cpp fold_step_recursive_unit_action.h)
+ (deps FoldStepRecursiveUnitAction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} fold_step_recursive_unit_action.cpp fold_step_recursive_unit_action.h)))
+(rule
+ (targets fold_step_recursive_unit_action.t.exe)
+ (deps fold_step_recursive_unit_action.t.cpp fold_step_recursive_unit_action.cpp fold_step_recursive_unit_action.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} fold_step_recursive_unit_action.t.exe fold_step_recursive_unit_action.t.cpp fold_step_recursive_unit_action.cpp)))
+(rule
+ (alias runtest)
+ (deps fold_step_recursive_unit_action.t.exe)
+ (action (run ./fold_step_recursive_unit_action.t.exe)))
+(rule
+ (alias runtest)
+ (deps FoldStepRecursiveUnitAction.vo)
+ (action (progn)))

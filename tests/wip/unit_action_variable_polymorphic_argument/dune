@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets unit_action_variable_polymorphic_argument.cpp unit_action_variable_polymorphic_argument.h)
+ (deps UnitActionVariablePolymorphicArgument.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} unit_action_variable_polymorphic_argument.cpp unit_action_variable_polymorphic_argument.h)))
+(rule
+ (targets unit_action_variable_polymorphic_argument.t.exe)
+ (deps unit_action_variable_polymorphic_argument.t.cpp unit_action_variable_polymorphic_argument.cpp unit_action_variable_polymorphic_argument.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unit_action_variable_polymorphic_argument.t.exe unit_action_variable_polymorphic_argument.t.cpp unit_action_variable_polymorphic_argument.cpp)))
+(rule
+ (alias runtest)
+ (deps unit_action_variable_polymorphic_argument.t.exe)
+ (action (run ./unit_action_variable_polymorphic_argument.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnitActionVariablePolymorphicArgument.vo)
+ (action (progn)))

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_map_printing_action.cpp itree_map_printing_action.h)
+ (deps ItreeMapPrintingAction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_map_printing_action.cpp itree_map_printing_action.h)))
+(rule
+ (targets itree_map_printing_action.t.exe)
+ (deps itree_map_printing_action.t.cpp itree_map_printing_action.cpp itree_map_printing_action.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_map_printing_action.t.exe itree_map_printing_action.t.cpp itree_map_printing_action.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_map_printing_action.t.exe)
+ (action (run ./itree_map_printing_action.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeMapPrintingAction.vo)
+ (action (progn)))
