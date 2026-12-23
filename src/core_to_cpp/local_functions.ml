@@ -1336,6 +1336,14 @@ let gen_applied_fix cx (slot : Slot.slot) env (k : Destination.t) ~x ~ids ~funs 
          reference: nothing deduces a class instance from an argument. *)
       let class_temps = current_class_temps cx in
       let class_args = List.map (fun (_, id) -> Cpp_ir.Build.named_variable id) class_temps in
+      (* Lifted out of the scope that bound its free variables, as at a
+         let-bound group ({!gen_let_fix}): each becomes a trailing parameter
+         and every call, the one here included, grows an argument. *)
+      let free_vars =
+        Lifting.lifted_free_vars cx ~class_temps env (Lifting.collect_free_rels 0 fix_term)
+      in
+      let free_args = List.map (fun (name, _, _) : Cpp_ir.Lowered.Expr.t -> Local name) free_vars in
+      let free_params = List.map (fun (n, t, _) -> (n, t)) free_vars in
       let extended_tvar_names =
         Lifting.build_extended_tvar_names fix_tvar_indices all_tvar_names all_body_tvars
       in
@@ -1367,17 +1375,17 @@ let gen_applied_fix cx (slot : Slot.slot) env (k : Destination.t) ~x ~ids ~funs 
               ~non_fwd_source_indices
               (Types.cpp_ir_of_core_type cx env extended_tvar_names)
               all_temps
-              params
+              (free_params @ params)
           in
           let body =
-            Lifting.subst_lifted_members
+            Lifting.subst_lifted_members ~extra_args:(List.rev free_args)
               ~concrete:(Lifting.concrete_results (Types.cpp_ir_of_core_type cx env extended_tvar_names) ids)
               renamed member_refs
               (class_args @ List.map (fun id -> Cpp_ir.Build.named_variable id) all_tvar_names)
               body
           in
           let lifted_decl =
-            lifted_definition ~binders:param_binders ~modes ~effectful:(runs_action fix_ty) ~ret:cod member_refs.(i) cpp_params body
+            lifted_definition ~binders:(parameter_binders cx env free_params @ param_binders) ~modes ~effectful:(runs_action fix_ty) ~ret:cod member_refs.(i) cpp_params body
               (class_temps @ all_temps_with_funs)
           in
           add_lifted_decl cx (Control_to_cpp.Lower.lower_lifted ~unit:(Lowering_state.unit_context cx) lifted_decl) )
@@ -1394,7 +1402,7 @@ let gen_applied_fix cx (slot : Slot.slot) env (k : Destination.t) ~x ~ids ~funs 
       [ Destination.finish cx k
           (fix_value (List.length cpp_args)
              (made_of occ
-                (Call (Cpp_ir.Build.signature ~nargs:0 (), Base.Type_util.global_entity lifted_ref call_type_args, List.rev cpp_args)) ) ) ] )
+                (Call (Cpp_ir.Build.signature ~nargs:0 (), Base.Type_util.global_entity lifted_ref call_type_args, List.rev cpp_args @ List.rev free_args)) ) ) ] )
     else (* No extra Tvars - proceed with by-ref local fixpoint (immediately applied) *)
       let all_fix_ids_list = Array.to_list ids in
       (* A group escaping in its own bodies is closures, and so is one
