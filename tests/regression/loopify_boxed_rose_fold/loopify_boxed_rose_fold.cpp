@@ -38,7 +38,7 @@ uint64_t LoopifyBoxedRoseFold::sum(const LoopifyBoxedRoseFold::rose &r) {
         const auto &[b, l0] =
             std::get<List<LoopifyBoxedRoseFold::rose>::Cons>(l.v());
         _stack.emplace_back(_after_first_sum{a0, l0.get()});
-        _stack.emplace_back(_call{crane::unbox(b)});
+        _stack.emplace_back(_call{&crane::unbox(b)});
       }
     } else {
       const List<LoopifyBoxedRoseFold::rose> &l0 =
@@ -98,7 +98,7 @@ LoopifyBoxedRoseFold::mirror(const LoopifyBoxedRoseFold::rose &r) {
         const auto &[a, l0] =
             std::get<List<LoopifyBoxedRoseFold::rose>::Cons>(l.v());
         _stack.emplace_back(_after_first_mirror{l0.get()});
-        _stack.emplace_back(_call{crane::unbox(a)});
+        _stack.emplace_back(_call{&crane::unbox(a)});
       }
     } else if (std::holds_alternative<_after_map>(_popped)) {
       auto [n] = std::move(std::get<_after_map>(_popped));
@@ -163,7 +163,7 @@ uint64_t LoopifyBoxedRoseFold::size(const LoopifyBoxedRoseFold::rose &r) {
         const auto &[x, q] =
             std::get<List<LoopifyBoxedRoseFold::rose>::Cons>(l.v());
         _stack.emplace_back(_after_first_size{q.get()});
-        _stack.emplace_back(_call{crane::unbox(x)});
+        _stack.emplace_back(_call{&crane::unbox(x)});
       }
     } else if (std::holds_alternative<_after_go>(_popped)) {
       _stack.pop_back();

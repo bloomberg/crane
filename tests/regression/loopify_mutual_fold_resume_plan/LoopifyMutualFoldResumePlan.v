@@ -1,13 +1,9 @@
-(** Crane bug, under [CRANE_CHECK_IR] only: extraction of the mutual [oa]
-    and [ob] fails with
-      Crane IR check (resume plan): the recursion plan and the finished body
-      disagree on whether a statement resumes after a recursive call
-    [Loopify]; [oa] folds over a [list b] calling [ob], inside [6 + ..], and
-    over a [list a] calling itself.  With either fold gone the check accepts.
-    The C++ is right without the check.
-    Next to [loopify_function_constant_resume_plan] (fixed).
-    Found by cranefuzz round 55 (FZ_ADT).
-    Expected: extracts; [t = 11]. *)
+(** Of the mutual [oa] and [ob] under [Loopify], [oa] folds over a [list b]
+    calling [ob], and over a [list a] calling itself: its machine takes in the
+    second fold, which calls back into it, and leaves the first, which calls
+    a function of its own.
+    Found by cranefuzz (FZ_ADT).
+    Expected: extracts under [CRANE_CHECK_IR]; [t = 11]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import List.

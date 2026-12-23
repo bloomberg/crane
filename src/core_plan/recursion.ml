@@ -103,7 +103,7 @@ type t = {
          its chains, if every such call is the one call of a chain *)
   suspended : Core.Ref.User.Set.t;  (* the definitions whose body suspends *)
   resumes : resume list Core.Ref.User.Map.t;  (* per definition, its resume points *)
-  adoptable : Core.Occurrence.t list Core.Ref.User.Map.t;  (* per definition, {!flow_fixpoints} calling its group *)
+  adoptable : Core.Occurrence.t list Core.Ref.User.Map.t;  (* per definition, {!flow_fixpoints} calling it *)
   adopted : Core.Occurrence.t Core.Ref.User.Map.t;  (* per definition, the fixpoint its machine adopts, if any *)
   adopted_alike : Core.Occurrence.t list;  (* those of [adopted] yielding what their definition does *)
   kinds : kind Core.Ref.User.Map.t;  (* per definition, its own calls *)
@@ -1669,12 +1669,15 @@ let analyze ~suspension groups (program : Core_passes.Phase.normalizing) =
         if definition_suspends ~suspension r fd.type_ fd.body then Core.Ref.User.Set.add r s else s )
       defs Core.Ref.User.Set.empty
   in
+  (* A definition's machine is entered by its own calls ([resumes] below):
+     a fixpoint calling only a partner, a function of its own, is none of
+     its entries. *)
   let adoptable =
     Core.Ref.User.Map.mapi
       (fun r (fd : Core.Recursion.Definition.t) ->
-        let members = match Core.Ref.User.Map.find_opt r by_member with Some g -> g.members | None -> [] in
+        let recurses = Core.Ref.User.Map.mem r by_member in
         let names ~depth:_ = function
-          | Core.Expr.Global (use : Core.Global_use.t) -> List.exists (Base.Common.globref_equal use.callee) members
+          | Core.Expr.Global (use : Core.Global_use.t) -> recurses && Base.Common.globref_equal use.callee r
           | _ -> false
         in
         let lex, body = Elaborate.declaration_scope fd.type_ fd.body in

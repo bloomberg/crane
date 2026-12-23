@@ -1,16 +1,10 @@
 #pragma once
 /// @file
-/// Crane bug: compile error, "cannot initialize a member subobject of type
-/// 'const d *' with an rvalue of type 'const crane::field\<d\> *'". Under
-/// `BoxedFields`, `f` is a member function of `d` and runs on a frame stack;
-/// the frame for the work left after the inner call of `f x (f x a)` saves the
-/// address of the list's element as it is stored, boxed:
-/// _stack.emplace_back(_after_first_f{\&x});
-/// _stack.emplace_back(_call{\&crane::unbox(x), ..}); where the call's own
-/// frame unboxes it. The type `e` must come first: without it `f` is a function
-/// outside `d`, and compiles. Next to `loopify_boxed_rose_fold`, which unboxes
-/// and lacks the `&`. Found by cranefuzz round 55 (FZ_ADT). Expected: compiles;
-/// `t = 5`.
+/// Under `BoxedFields`, `f` is a member function of `d` and runs on a frame
+/// stack: the frame for the work left after the inner call of `f x (f x a)`
+/// keeps the address of the list's element, `&crane::unbox(x)`, not that of the
+/// cell it is stored in. Next to `loopify_boxed_rose_fold`. Found by cranefuzz
+/// (FZ_ADT). Expected: compiles; `t = 5`.
 
 #include "crane_fn.h"
 #include "field.h"
@@ -236,7 +230,7 @@ struct BoxedFieldsMethodFrameElement {
               _result = a;
             } else {
               const auto &[x, _] = std::get<List<d>::Cons>(l->v());
-              _stack.emplace_back(_after_first_f{&x});
+              _stack.emplace_back(_after_first_f{&crane::unbox(x)});
               _stack.emplace_back(_call{&crane::unbox(x), a});
             }
           }

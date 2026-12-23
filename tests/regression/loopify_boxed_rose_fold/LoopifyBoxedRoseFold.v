@@ -1,11 +1,9 @@
-(** Crane bug: compile error, "no viable conversion from 'const rose' to
-    'const rose *'".  Under [Loopify] and [BoxedFields], a function over a
-    rose tree whose recursive call is on the elements of the [list rose]
-    field pushes the element itself where the frame holds a pointer:
-      _stack.emplace_back(_call{crane::unbox(b)});
-    with no [&].  [fold_left] ([sum]), [map] ([mirror]) and a nested fixpoint
-    ([size]) all fail; either flag alone is right.
-    Found by cranefuzz round 55 (FZ_ADT).
+(** Under [Loopify] and [BoxedFields], a function over a rose tree whose
+    recursive call is on the elements of the [list rose] field: a frame points
+    at the element itself, [&crane::unbox(b)], not at the cell the field is
+    stored in.  By [fold_left] ([sum]), [map] ([mirror]) and a nested fixpoint
+    ([size]).
+    Found by cranefuzz (FZ_ADT).
     Expected: compiles; [t_sum = 6], [t_mirror = 13], [t_size = 3]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.

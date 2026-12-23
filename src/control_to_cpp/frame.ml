@@ -1777,6 +1777,20 @@ let make_param_copies ~unit varying_params =
           Cpp_ir.Typed.bind (id) (stripped) (Access (Dot, Local (id_f), id)) )
     varying_params
 
+(** The locals [stmts] read through [crane::unbox]: a constructor's fields
+    that [Crane BoxedFields] may hold in a cell of their own. *)
+let unboxed_locals stmts =
+  let found = ref Id.Set.empty in
+  ignore
+    (body_exists
+       (function
+         | Call (_, Runtime Cpp_ir.Crane_rt.Unbox_field, [Local x]) ->
+           found := Id.Set.add x !found;
+           false
+         | _ -> false )
+       stmts);
+  !found
+
 (** Rewrite frame push expressions so that pointer-safe positions use
     [&x] (for variables) or [crane_raw(x)] (for dereferences) instead of
     deep-copying.  Handles both [_call] and [_after_f] pushes.
@@ -1790,8 +1804,10 @@ let make_param_copies ~unit varying_params =
     @param frame_pointer_safe [(frame_name, bool list)] mapping
     @param frame_sptr  [(frame_name, bool list)] — positions where the
            original saved type is [Shared_pointer _]. At these positions, emit
-           [crane_raw(...)] instead of [&] to extract the raw pointer. *)
-let adjust_frame_push_args ?(frame_sptr = []) frame_pointer_safe stmts =
+           [crane_raw(...)] instead of [&] to extract the raw pointer.
+    @param unboxed the locals read through [crane::unbox] ({!unboxed_locals}):
+           one's address is its value's, not that of the cell holding it *)
+let adjust_frame_push_args ?(frame_sptr = []) ~unboxed frame_pointer_safe stmts =
   if frame_pointer_safe = [] then stmts
   else
     let lookup name_s = List.assoc_opt name_s frame_pointer_safe in
@@ -1849,7 +1865,10 @@ let adjust_frame_push_args ?(frame_sptr = []) frame_pointer_safe stmts =
               and the frame pushed would point at it. *)
            | Some (Move (Access (Dot, Local f, _)) | Access (Dot, Local f, _)) when Id.equal f id_f ->
              raise (Not_linearisable "a frame would point at a copy its handler took out of the frame it popped")
+           | _ when Id.Set.mem x unboxed ->
+             Unary (Address_of, Call (call_opaque, Runtime Cpp_ir.Crane_rt.Unbox_field, [arg]))
            | _ -> Unary (Address_of, arg))
+        | Call (_, Runtime Cpp_ir.Crane_rt.Unbox_field, [_]) -> Unary (Address_of, arg)
         | _ -> arg
     in
     (* [crane_raw(x)] of a local read through a pointer the frame saved --
@@ -2756,6 +2775,11 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
           | _ -> None )
       ee.Entry_emission.params
   in
+  let unboxed =
+    Id.Set.union
+      (unboxed_locals (List.concat_map (fun ee -> ee.Entry_emission.body) emissions))
+      (unboxed_locals (List.concat_map (fun (cf : Call_frame_info.t) -> cf.handler) frames))
+  in
   (* Enter handler: copy frame fields to locals (only varying params; invariant
      params are captured directly from function scope) *)
   let entry_branch ee =
@@ -2769,7 +2793,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
        [std::move] into a const reference binding of a frame field, which
        moves nothing. *)
     let handler =
-      adjust_frame_push_args ~frame_sptr all_frame_ps (make_param_copies ~unit ee.params @ body)
+      adjust_frame_push_args ~frame_sptr ~unboxed all_frame_ps (make_param_copies ~unit ee.params @ body)
     in
     make_frame_branch ~unit ~fields:(entry_fields ee) (ee_name ee) handler
   in
@@ -2813,7 +2837,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
            fields are pointer-safe, and that push needs adjusting too. *)
         let handler =
           if all_frame_ps <> [] then
-            adjust_frame_push_args ~frame_sptr all_frame_ps handler
+            adjust_frame_push_args ~frame_sptr ~unboxed all_frame_ps handler
           else handler
         in
         make_frame_branch ~unit ~fields:(call_fields cf) cf.name handler)

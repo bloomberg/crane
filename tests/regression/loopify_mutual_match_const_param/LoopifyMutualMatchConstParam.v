@@ -1,10 +1,8 @@
-(** Crane bug: compile error, "'this' argument to member function 'v_mut'
-    has type 'const b', but function is not marked const".  Under [Loopify],
-    [ob] of a mutual pair takes [const b &t], and its body matches
-    [t.v_mut()] as though it owned [t].  Without [B2]'s pair, whose [bool] is
-    tested, it compiles.  Under [CRANE_CHECK_IR] extraction stops earlier, at
-    the resume plan check, as in [loopify_mutual_fold_resume_plan].
-    Found by cranefuzz round 55 (FZ_ADT).
+(** Of the mutual [oa] and [ob] under [Loopify], [ob] folds over a [list a]
+    calling [oa] and calls itself: its machine leaves the fold, and owns the
+    [t] it matches.
+    Next to [loopify_mutual_fold_resume_plan].
+    Found by cranefuzz (FZ_ADT).
     Expected: compiles; [t = 48]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.

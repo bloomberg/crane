@@ -178,8 +178,9 @@ val strategy_of_let : t -> Core.Occurrence.t -> strategy option
 (** The local fixpoints the machine of the function [r], in the plan [t], lowered by an
     explicit stack, may adopt as a second entry: those in its flow -- run
     where its body runs, not under a lambda nor in another local fixpoint --
-    some member of which names a function of its recursive group, read in
-    its body as translation generates it.  Two machines cannot unwind each
+    some member of which names [r], read in its body as translation
+    generates it: one naming only a partner calls a function of its own, which
+    enters no machine of [r]'s.  Two machines cannot unwind each
     other's stack, so such a fixpoint is lowered inside [r]'s; the first of
     them in the flow that lowering can take is adopted
     ({!Control_to_cpp.Frame.find_adopted}). *)
