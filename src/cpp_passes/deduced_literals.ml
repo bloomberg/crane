@@ -49,6 +49,21 @@ let proxy_value_type (stated : ty option) (e : expr) : ty option =
 
 let stated_type : Cpp_ir.Lowered.Value_type.t -> ty option = function Typed t -> Some t | _ -> None
 
+(* [e] with each proxy of a value it is built from ({!proxy_value_type})
+   constructed at that value's type: where C++ deduces the type of a text
+   built from a proxy, as a lambda of no stated result does
+   [std::make_pair(m, mpz_class(s) + 1)], it deduces a pair holding the
+   expression template, which outlives the temporary [mpz_class(s)]. *)
+let rec materialise_proxies (e : expr) : expr =
+  match proxy_value_type None e with
+  | Some t -> Converting_construct (t, [e])
+  | None -> (
+    match e with
+    | Mapped_operation (r, e) -> Mapped_operation (r, materialise_proxies e)
+    | Foreign (u, fr) -> Foreign (u, {fr with values = List.map materialise_proxies fr.values})
+    | Call (c, (Entity (_, _, Some {inline = Some _; _}) as f), args) -> Call (c, f, List.map materialise_proxies args)
+    | e -> e )
+
 let transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
   let object_of s = Option.get (string_object s) in
   let strings = Option.has_some (Base.Mapping_plan.mapped_prim_string ()) in
@@ -63,6 +78,9 @@ let transform_decl (d : Cpp_ir.Lowered.Decl.t) : Cpp_ir.Lowered.Decl.t =
     | Bind_variable (x, Declare_deduced (vt, binder), e)
       when Option.has_some (proxy_value_type (stated_type vt) e) ->
       Bind_variable (x, Declare (Option.get (proxy_value_type (stated_type vt) e), binder), fe e)
+    | Return (Some e) when deduced && Base.Table.may_be_proxy e -> Return (Some (materialise_proxies (fe e)))
+    | Bind_variable (x, (Declare_deduced _ as b), e) when Base.Table.may_be_proxy e ->
+      Bind_variable (x, b, materialise_proxies (fe e))
     | _ -> Cpp_ir.Map.stmt (rw ~deduced) s
   and rw ~deduced = Cpp_ir.Map.make ~expr:fe ~stmt:(fs ~deduced) ~type_:Fun.id () in
   Cpp_ir.Map.decl (rw ~deduced:false) d
