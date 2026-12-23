@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets mapped_fold_curried_step_result.cpp mapped_fold_curried_step_result.h)
+ (deps MappedFoldCurriedStepResult.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} mapped_fold_curried_step_result.cpp mapped_fold_curried_step_result.h)))
+(rule
+ (targets mapped_fold_curried_step_result.t.exe)
+ (deps mapped_fold_curried_step_result.t.cpp mapped_fold_curried_step_result.cpp mapped_fold_curried_step_result.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} mapped_fold_curried_step_result.t.exe mapped_fold_curried_step_result.t.cpp mapped_fold_curried_step_result.cpp)))
+(rule
+ (alias runtest)
+ (deps mapped_fold_curried_step_result.t.exe)
+ (action (run ./mapped_fold_curried_step_result.t.exe)))
+(rule
+ (alias runtest)
+ (deps MappedFoldCurriedStepResult.vo)
+ (action (progn)))

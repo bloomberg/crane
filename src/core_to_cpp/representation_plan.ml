@@ -229,6 +229,30 @@ let region cx ~ret body =
   (* A lambda stored in a constructor's field is written against [slot]
      where the constructor's lowering says what it is, otherwise against the
      field's type: its Core type converted. *)
+  (* The type a constructor of type [ty] in the position [pos] stores the
+     field declared at [ft] at, where the position groups a function type in
+     [ty]'s arguments otherwise: the elements of a list a call takes, as the
+     call writes them ({!Constructors}). *)
+  let field_at_position pos ty ft =
+    let env = Base.Common.empty_env () in
+    match (Option.map (Types.unfold_cpp_typedef cx env) pos, resolve_meta ty) with
+    | Some (Entity_application (g, slots, _)), Core.Type.Global_app {head; type_arguments = tys; _}
+      when Names.GlobRef.CanOrd.equal g head && List.compare_lengths slots tys = 0 -> (
+      match
+        List.map2
+          (fun t slot ->
+            let local = Types.cpp_of_core cx env t in
+            if local <> slot && Types.same_through_aliases cx env local slot then (true, Cpp_ir.Types.regroup_as local slot)
+            else (false, local) )
+          tys slots
+      with
+      | args when List.exists fst args ->
+        Some (Cpp_ir.Types.substitute (fun j -> if j >= 1 then Option.map snd (List.nth_opt args (j - 1)) else None) (Types.cpp_of_core cx env ft))
+      | _ -> None
+      | exception e when CErrors.noncritical e -> None )
+    | _ -> None
+  in
+  let is_construct a = match strip_magic a with Core.Expr.Construct {arguments = _ :: _; _} -> true | _ -> false in
   let rec walk_field_lambda ?slot scope field_ty lam =
     let ids, body = Base.Core_util.collect_lams lam in
     let slot_ty =
@@ -335,8 +359,13 @@ let region cx ~ret body =
                   | _ -> None )
                 | _ -> None
             in
-            walk_field_lambda ?slot:(Option.map (fun t -> Some t) erased_fn_slot) scope (List.nth_opt field_tys i) lam
-          | _ -> walk scope e )
+            let slot =
+              match Option.bind (List.nth_opt field_tys i) (field_at_position pos ty) with
+              | Some _ as grouped -> grouped
+              | None -> erased_fn_slot
+            in
+            walk_field_lambda ?slot:(Option.map (fun t -> Some t) slot) scope (List.nth_opt field_tys i) lam
+          | _ -> walk ?pos:(Option.bind (List.nth_opt field_tys i) (field_at_position pos ty)) scope e )
         args
     (* A record's field is written against the field's type at the record's
        arguments only where that type returns a function
@@ -382,7 +411,8 @@ let region cx ~ret body =
           | (Core.Expr.Lambda _ as lam), None -> walk_field_lambda ~slot:None scope None lam
           | _ -> walk scope e )
         args
-    | Core.Expr.Construct {result_type = ty; constructor = r; arguments = args; _} when List.exists is_lambda args ->
+    | Core.Expr.Construct {result_type = ty; constructor = r; arguments = args; _}
+      when List.exists is_lambda args || (Option.has_some pos && Base.Table.record_fields_of_type ty = []) ->
       let field_tys =
         match Base.Table.get_ctor_ip_types_opt r with
         | Some ft -> List.filter (fun t -> not (Base.Core_util.is_erased_type t)) ft
@@ -399,10 +429,12 @@ let region cx ~ret body =
             let slot =
               Option.bind (List.nth_opt field_tys i) (fun ft ->
                   Option.map (fun t -> Some t)
-                    (Ctor_args.function_field_slot cx (Base.Common.empty_env ()) ~type_arguments ft lam))
+                    ( match field_at_position pos ty ft with
+                    | Some _ as grouped -> grouped
+                    | None -> Ctor_args.function_field_slot cx (Base.Common.empty_env ()) ~type_arguments ft lam ))
             in
             walk_field_lambda ?slot scope (List.nth_opt field_tys i) lam
-          | _ -> walk scope e )
+          | _ -> walk ?pos:(Option.bind (List.nth_opt field_tys i) (field_at_position pos ty)) scope e )
         args
     (* A lambda passed to a global is generated in the slot of the parameter
        it is passed at, its binders refined against that parameter's Core type
@@ -413,7 +445,7 @@ let region cx ~ret body =
        grouping of the position the call is in ([pos], as the call
        enclosing it groups its parameter there). *)
     | Core.Expr.Apply {callee = Core.Expr.Global (use : Core.Global_use.t);
-                       arguments = args} when List.exists (fun a -> is_lambda a || is_global_call a) args ->
+                       arguments = args} when List.exists (fun a -> is_lambda a || is_global_call a || is_construct a) args ->
       let call = Core_plan.Elaborate.elaborate_arguments ~lex:scope.lex use args in
       let inst =
         Core_plan.Elaborate.instantiate ~lex:scope.lex ~expected_core:None ~stated_core:None ~caller:ctx.input.body_owner
@@ -442,7 +474,7 @@ let region cx ~ret body =
       List.iter
         (fun a ->
           match (strip_magic a, regular_index a) with
-          | a', Some i when is_global_call a' ->
+          | a', Some i when is_global_call a' || is_construct a' ->
             let pos =
               match param_core_ty i with
               | Some t -> (
@@ -485,6 +517,16 @@ let region cx ~ret body =
               | None -> None
             in
             let slot_ty = grouped i slot_ty in
+            walk (parameters ?slot_ty ~body ids scope) body
+          (* One past the callee's parameters is taken by what it answers. *)
+          | (Core.Expr.Lambda _ as lam), None when List.memq a call.excess ->
+            let slot_ty =
+              Option.bind (callee_core_type cx use.callee) (fun declared ->
+                  let codomain = Base.Core_util.Var_types.apply inst.tys (core_codomain declared) in
+                  let i = Option.default 0 (List.find_index (fun x -> x == a) call.excess) in
+                  Calls.excess_function_domain cx env ~grouping:(Lazy.force grouping) ~declared ~codomain i )
+            in
+            let ids, body = Base.Core_util.collect_lams lam in
             walk (parameters ?slot_ty ~body ids scope) body
           | _ -> walk scope a )
         args

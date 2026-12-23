@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets function_instance_result_applied_partly.cpp function_instance_result_applied_partly.h)
+ (deps FunctionInstanceResultAppliedPartly.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} function_instance_result_applied_partly.cpp function_instance_result_applied_partly.h)))
+(rule
+ (targets function_instance_result_applied_partly.t.exe)
+ (deps function_instance_result_applied_partly.t.cpp function_instance_result_applied_partly.cpp function_instance_result_applied_partly.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} function_instance_result_applied_partly.t.exe function_instance_result_applied_partly.t.cpp function_instance_result_applied_partly.cpp)))
+(rule
+ (alias runtest)
+ (deps function_instance_result_applied_partly.t.exe)
+ (action (run ./function_instance_result_applied_partly.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctionInstanceResultAppliedPartly.vo)
+ (action (progn)))

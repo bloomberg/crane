@@ -1,14 +1,9 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Crane bug: with [ap] and [hd] both at a function type, the list's
-    element [fun y => y] takes a curried [y], a [crane::fn] answering a
-    [crane::fn], and its expansion calls it with both arguments at once,
-    [y(_ec0, _ec1)]: "no matching function for call".
-    Under [CRANE_CHECK_IR], extraction fails instead:
-
-      Crane IR check (variable read binder type)
-
+(** With [ap] and [hd] both at a function type, [hd]'s list is built at the
+    grouping [ap]'s parameter writes: its element [fun y => y] takes and
+    answers a curried [y], in the body as in the signature.
     Next to [function_instance_hd_result_applied].
     Found by cranefuzz (FZ_ADT).
     Expected: compiles; [t = 1]. *)

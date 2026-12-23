@@ -2256,6 +2256,29 @@ let grouped_parameter cx env grouping (orig : Core.Type.t) =
   then Option.map fst (parameter_at_written cx env ~written_by_var:grouping orig)
   else None
 
+(** [excess_function_domain ~grouping ~declared ~codomain i]: the function
+    type the [i]th argument past a callee's own parameters is taken at, where
+    it is one with nothing erased: the domain there of the callee's
+    [codomain] at the call's instantiation, grouped as the codomain of its
+    type as [declared] groups it at the type arguments the call writes
+    ([grouping]), which is what C++ returns.  Read by the call's lowering and
+    by {!Representation_plan.region}. *)
+let excess_function_domain cx env ~grouping ~(declared : Core.Type.t) ~(codomain : Core.Type.t) i =
+  let rec domains (t : Cpp_ir.Lowered.Type.t) = match t with Function (dom, cod) -> dom @ domains cod | _ -> [] in
+  match resolve_meta (expand_core_fun_alias (core_drop_arrows i codomain)) with
+  | Core.Type.Arrow {parameter; _} when not (core_type_contains_erased parameter) -> (
+    match Types.cpp_of_core cx env parameter with
+    | Function _ as d when not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any d) -> (
+      match Types.cpp_of_core cx env declared with
+      | Function (_, returned) -> (
+        let written = Cpp_ir.Types.substitute (fun v -> Core.Scheme.Var.assoc_tvar v grouping) returned in
+        match List.nth_opt (domains written) i with
+        | Some w when w <> d && Cpp_ir.Types.same_arrows_unqualified w d -> Some w
+        | _ -> Some d )
+      | _ -> Some d )
+    | _ -> None )
+  | _ -> None
+
 (** The slot an argument of the call to [id] fills at the parameter
     declared at the Core type [orig]: what C++ checks it against.  A
     forwarding reference for a deduced callable; for an inline mapping, a

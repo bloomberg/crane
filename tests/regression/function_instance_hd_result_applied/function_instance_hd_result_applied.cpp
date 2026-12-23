@@ -10,7 +10,7 @@ bool FunctionInstanceHdResultApplied::g(
       l,
       [](const crane::fn<bool(crane::fn<bool(uint64_t)>, uint64_t)> &y,
          const crane::fn<bool(uint64_t)> &x, uint64_t x0) { return y(x, x0); })(
-      [](crane::fn<bool(uint64_t)> y) { return y; },
+      [](const crane::fn<bool(uint64_t)> &y, uint64_t x) { return y(x); },
       [=](uint64_t) { return b; },
       d);
 }

@@ -387,6 +387,13 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) ?direct e
             when List.compare_lengths doms l.params = 0
                  && Types.names_only_scoped_tvars cx cod
                  && not (Base.Type_util.has_tany_written cod) ->
+            (* As the call groups the variable, which is how the lambda's
+               body is written ({!Calls.grouped_parameter}). *)
+            let cod =
+              match Calls.grouped_parameter cx env (Lazy.force plan.Calls.grouping) orig with
+              | Some (Function (_, g)) when Cpp_ir.Types.same_arrows_unqualified cod g -> Cpp_ir.Types.regroup_as cod g
+              | _ -> cod
+            in
             Lambda {l with return_type = Some cod}
           | _ -> expr )
         | _ -> expr
@@ -914,6 +921,9 @@ let eta_fun cx (slot : Slot.slot) env f args :
       let cod = core_codomain core_ty in
       if Base.Core_util.Var_types.is_empty inst_tys then cod else Base.Core_util.Var_types.apply inst_tys cod
     in
+    (* The type of what is left of the closure the callee answers, where the
+       excess arguments are fewer than it takes at once. *)
+    let excess_partial_ty = ref Typed.unannotated in
     let wrap_excess (base : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t =
       if excess_args = [] then
         base
@@ -1066,7 +1076,28 @@ let eta_fun cx (slot : Slot.slot) env f args :
                   (fun a : Cpp_ir.Lowered.Type.t -> match Cpp_ir.Typed.carried a with Some (Typed t) -> t | _ -> Auto)
                   excess ]
         in
+        (* Given fewer arguments than the function it answers takes at once,
+           the result is that function curried after them, evaluated once, and
+           grouped as the call's position takes it. *)
+        let curried_after base cod excess =
+          let given = List.length excess in
+          match Option.map (fun c -> Types.cpp_of_core cx env (expand_core_fun_alias c)) cod with
+          | Some (Function (dom, result) as from)
+            when List.length dom > given && not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any from) ->
+            let taken = List.filteri (fun i _ -> i < given) dom and left = List.filteri (fun i _ -> i >= given) dom in
+            let rest : Cpp_ir.Lowered.Type.t = Function (left, result) in
+            let rest =
+              match expected_ty with
+              | Some exp when Cpp_ir.Types.same_arrows_unqualified exp rest -> Cpp_ir.Types.regroup_as rest exp
+              | _ -> rest
+            in
+            let into : Cpp_ir.Lowered.Type.t = Function (taken, rest) in
+            excess_partial_ty := Typed rest;
+            Coerce.into_slot ~origin:Rg (Typed.typed from base) (Exactly into)
+          | _ -> base
+        in
         let chain_excess base cod excess =
+          let base = curried_after base cod excess in
           match excess_groups cod excess with
           | [] -> base
           | groups -> (Cpp_ir.Typed.apply (Cpp_ir.Typed.typed (Cpp_ir.Arrows.to_type {groups; result = Auto}) base) excess).expr
@@ -1135,8 +1166,14 @@ let eta_fun cx (slot : Slot.slot) env f args :
                   | _ -> None
                 in
                 let ret = if Option.has_some dom then dom else ret in
+                let expected_ty =
+                  match (callee_core_type cx id, cod_inst) with
+                  | Some declared, Some codomain ->
+                    Calls.excess_function_domain cx env ~grouping:written_tvar_args ~declared ~codomain i
+                  | _ -> None
+                in
                 gen_expr_typed cx
-                  (Slot.at ~ret ~slot:{slot with Slot.expected_core_ty = dom_core; stated_core_ty = dom_core; call_result = None} ())
+                  (Slot.at ~ret ?expected_ty ~slot:{slot with Slot.expected_core_ty = dom_core; stated_core_ty = dom_core; call_result = None} ())
                   env e)
               excess_args
           in
@@ -1989,7 +2026,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
         when excess_args = [] && List.length doms = List.length args
              && (match f with Lambda _ -> false | _ -> true) ->
         Typed.typed cod result
-      | _ -> Typed.v ~ty:Typed.unannotated result ) )
+      | _ -> Typed.v ~ty:!excess_partial_ty result ) )
   | _ ->
     (* The type of a closure over the rest of a local callee's group, where
        the call is one: the only form below typed here. *)

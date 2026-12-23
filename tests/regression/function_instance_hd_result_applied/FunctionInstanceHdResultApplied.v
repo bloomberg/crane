@@ -1,12 +1,9 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Crane bug: [h] at a type of functions on functions answers a flat
-    closure, [crane::fn<bool(crane::fn<bool(crane::fn<..>, uint64_t)>, ..)>],
-    called with all its arguments; the first of them, [fun y => y], is
-    generated curried, [[](crane::fn<bool(uint64_t)> y) { return y; }], where
-    the closure takes it flat: "no matching function for call".  Passes
-    [CRANE_CHECK_IR].
+(** [h] at a type of functions on functions answers a closure taking all its
+    arguments at once: those the call goes on to give it, [fun y => y] among
+    them, are built at the types it takes them at.
     Next to [function_instance_hd_argument_curried].
     Expected: compiles; [t = 1]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
