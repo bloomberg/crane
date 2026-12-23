@@ -32,6 +32,10 @@ let tail_loop ?(modulo_cons = false) ?(frames = false) ?adopted ~effects ~target
   (* The loops a read names, by the binders it stands under: the loop it
      continues, and its number of parameters. *)
   let own ~depth f = Option.map (fun n -> (target, n)) (callee ~depth f) in
+  (* A binder of unit type binds nothing: translation runs the value as a
+     statement, discarded ({!Core_to_cpp.Stmts.gen_stmts}), where no machine
+     resumes, so a call there is an ordinary recursive call, no turn. *)
+  let discarded ty = Base.Type_util.core_type_is_unit ty in
   let adopts o = Option.cata (Core.Occurrence.equal o) false adopted in
   let rec lower ?(bound = false) callee depth e =
     match recognise ~bound callee depth e with
@@ -169,7 +173,7 @@ let tail_loop ?(modulo_cons = false) ?(frames = false) ?adopted ~effects ~target
       match List.rev args with
       | Core.Expr.Lambda {parameter = x;
                           parameter_type = ty;
-                          body = k} :: action :: _ when frames && calls callee ~depth action > 0 ->
+                          body = k} :: action :: _ when frames && calls callee ~depth action > 0 && not (discarded ty) ->
         Resume {binder = x;
                 binder_type = ty;
                 value = lower ~bound:true callee depth action;
@@ -189,7 +193,8 @@ let tail_loop ?(modulo_cons = false) ?(frames = false) ?adopted ~effects ~target
         | _, _ :: _ -> Return e
       in
       enter depth f args
-    | Core.Expr.Let {binder = x; binder_type = ty; value = a; body = b; _} when frames && calls callee ~depth a > 0 ->
+    | Core.Expr.Let {binder = x; binder_type = ty; value = a; body = b; _}
+      when frames && calls callee ~depth a > 0 && not (discarded ty) ->
       Resume {binder = x; binder_type = ty; value = lower ~bound:true callee depth a; body = lower callee (depth + 1) b}
     | Core.Expr.Let {binder = x; binder_type = ty; value = a; body = b; _} ->
       Let {binder = x; binder_type = ty; value = a; body = lower callee (depth + 1) b}

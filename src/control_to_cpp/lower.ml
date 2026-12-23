@@ -41,7 +41,13 @@ let shaped_loop ~unit ~lowerings r planned target =
       && (Control_ir.Term.entries l.body = [] || lowering = Frames) ->
       let builds = Control_ir.Term.continues_into l.body <> [] in
       let shaped = match lowering with Tail -> not builds | Modulo_cons -> builds | Frames -> true in
-      if shaped then Some (l, lowering)
+      if shaped then
+        (* A machine resuming after none of its turns, entered by no further
+           loop, is a tail loop: its calls that are no tail calls are
+           ordinary recursive calls there, which no frame waits on. *)
+        let tail_only = lowering = Frames && (not builds) && Control_ir.Term.entries l.body = []
+                        && Control_ir.Term.resumed l.body = [] in
+        Some (l, if tail_only then Tail else lowering)
       else begin
         Base.Probe.violation "control IR"
           Pp.(
@@ -979,8 +985,11 @@ let keeps_call taken (stmts : Ir.Stmt.t list) =
   match List.iter stmt stmts with () -> false | exception Found -> true
 
 (* Whether [stmts], outside every lambda, make a call of one of the
-   occurrences [calls] as a whole statement or the value they return or
-   bind: one a loop's transform takes where it is one of the loop's turns. *)
+   occurrences [calls] as the value they return or bind, or as a whole
+   statement the function returns after: one a loop's transform takes where
+   it is one of the loop's turns.  A whole statement something else follows
+   is a value discarded, which no transform resumes after
+   ({!Core_to_control.Lower_control.tail_loop}). *)
 let makes_statement_call calls (stmts : Ir.Stmt.t list) =
   let rec bare : Ir.Expr.t -> Ir.Expr.t = function Any_cast (_, e) | Move e -> bare e | Coerce _ as e -> bare (Cpp_ir.Typed.head e) | e -> e in
   let made e =
@@ -988,16 +997,19 @@ let makes_statement_call calls (stmts : Ir.Stmt.t list) =
     | Call ({occurrence = Some o; _}, _, _) -> List.exists (Core.Occurrence.equal o) calls
     | _ -> false
   in
-  let rec stmt (s : Ir.Stmt.t) =
-    ( match s with
-    | Bind_variable (_, _, e) | Return (Some e) | Expression e -> made e
-    | _ -> false )
-    ||
+  let rec list = function
+    | [] -> false
+    | s :: rest ->
+      ( match (s, rest) with
+      | (Bind_variable (_, _, e) | Return (Some e)), _ | Expression e, ([] | Return _ :: _) -> made e
+      | _ -> false )
+      || children s || list rest
+  and children (s : Ir.Stmt.t) =
     let found = ref false in
-    Cpp_ir.Children.stmt (visit ~expr:ignore ~stmt:(fun s -> if not !found then found := stmt s)) s;
+    Cpp_ir.Subterms.stmt ~expr:ignore ~stmts:(fun ss -> if not !found then found := list ss) s;
     !found
   in
-  List.exists stmt stmts
+  list stmts
 
 (* The recursive calls of the function of the loop [l], by the Core use
    each is made of. *)

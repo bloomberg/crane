@@ -455,13 +455,14 @@ and gen_stmts_scoped cx (slot : Slot.slot) env (k : Destination.t) ast : Cpp_ir.
     in
     if is_void_tail then begin
       let e = (gen_expr_typed cx (Slot.at ~ret ~slot ?expected_ty:(ret) ()) env t).expr in
-      if (ret = Some Cpp_ir.Type.Void) then
-        [Expression e; Return None]
-      else if Destination.discards k then
+      if Destination.discards k then
         (* Side-effect-only destination (e.g. from unit let handler).
            The void call provides the side effect; the caller handles
-           the variable declaration separately.  No value needed. *)
+           the variable declaration separately.  No value needed, and no
+           return: [ret] is the enclosing function's, and a discarded
+           value is no tail of it. *)
         [Expression e]
+      else if ret = Some Cpp_ir.Type.Void then [Expression e; Return None]
       else
         [(Expression e : Cpp_ir.Lowered.Stmt.t)]
         @ Destination.finish_inlined cx k (Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated (Monadic.mk_tt_expr ()))
