@@ -151,7 +151,7 @@ template <typename F> Option<Nat> useTwice(F &&f) {
 
 /// Rank 3: its own argument takes a handler.
 template <typename F> Option<Nat> runWith(F &&k) {
-  return k([]<typename X>(const ReqA<X> &a) {
+  return k([]<typename X>(const ReqA<X> &a) -> Option<X> {
     const auto &[x] = a;
     return Option<X>::some(x);
   });
@@ -161,7 +161,7 @@ template <typename F> Option<Nat> runWith(F &&k) {
 /// supplies is the same polymorphic function object, and only the consumer's
 /// result differs.
 template <typename F> Option<Bool_> runWith2(F &&k) {
-  return k([]<typename X>(const ReqA<X> &a) {
+  return k([]<typename X>(const ReqA<X> &a) -> Option<X> {
     const auto &[x] = a;
     return Option<X>::some(x);
   });

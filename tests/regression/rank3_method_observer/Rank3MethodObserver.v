@@ -1,11 +1,9 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** A rank-3 parameter given a function whose argument's results are
-    observed by a method of the inductive they are ([ob_two], a method of
-    [two]).  Expected: the value vm_compute gives.  Actual: "no matching member function for call
-    to 'ob_two'".  Fails on main 365a475ea too.  Found by Ephyra round 32
-    (FZ_RANK2). *)
+(** A function of a polymorphic function given a definition that observes
+    its argument's results (see rank3_callback_takes_generic_lambda).  Found
+    by Ephyra (FZ_RANK2).  Expected: compiles; [t_2 = 6408]. *)
 
 From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.

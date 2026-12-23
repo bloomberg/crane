@@ -1,8 +1,8 @@
 #pragma once
 /// @file
-/// Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
-/// Expected: compiles. Actual: clang: no matching function for call to object
-/// of type of a lambda passed as a rank-2 argument.
+/// Monad morphisms over abbreviations of function types composed over type
+/// constructors (see function_type_family_argument). Found by Ephyra
+/// (FZ_RANK2). Expected: extracts under `CRANE_CHECK_IR`; `t_2 = 112`.
 
 #include "crane_fn.h"
 #include "lazy.h"
@@ -13,6 +13,8 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -325,6 +327,9 @@ struct ListDef {
 };
 
 struct Pos {
+  static Positive succ(const Positive &x);
+  static Positive pred_double(const Positive &x);
+
   template <typename A, typename F>
     requires std::is_invocable_r_v<A, F &, A &, A> &&
              std::is_invocable_r_v<A, F &, A &, A &>
@@ -341,12 +346,32 @@ struct Pos {
   }
 
   static uint64_t to_nat(const Positive &x);
+  static Positive of_succ_nat(uint64_t n);
 };
 
 struct BinInt {
   /// From `Z` to `nat` by rounding negative numbers to 0.
   static uint64_t to_nat(const Z &z);
+  /// From `nat` to `Z`.
+  static Z of_nat(uint64_t n);
   static Z abs(const Z &z);
+};
+
+struct IntDef {
+  static Z double_(const Z &x);
+  static Z succ_double(const Z &x);
+};
+
+struct Uint63Axioms {
+  static constexpr uint64_t size = 63;
+  /// Translation to Z.
+  static bool is_zero(int64_t i);
+  static bool is_even(int64_t i);
+  static Z to_Z_rec(uint64_t n, int64_t i);
+  static Z to_Z(int64_t i);
+  static int64_t of_pos_rec(uint64_t n, const Positive &p);
+  static int64_t of_pos(const Positive &p);
+  static int64_t of_Z(const Z &z);
 };
 
 template <typename I, typename A>
@@ -359,7 +384,7 @@ concept Mon = requires {
   { I::mop(std::declval<A>(), std::declval<A>()) } -> std::convertible_to<A>;
 };
 
-struct Rank2NoMatchingLambdaCall {
+struct Rank2TypedFitArgumentUnrelated {
   struct tree {
     // TYPES
     struct Leaf {};
@@ -1410,6 +1435,28 @@ struct Rank2NoMatchingLambdaCall {
     return ListDef::nth<A>(n, l, std::move(d));
   }
 
+  static uint64_t i2n(int64_t i);
+  static int64_t n2i(uint64_t n);
+  static inline const int64_t i10007 =
+      Uint63Axioms::of_Z(
+          Z::zpos(
+              Positive::xi(
+                  Positive::xi(
+                      Positive::xi(
+                          Positive::xo(
+                              Positive::xi(Positive::xo(
+                                  Positive::xo(
+                                      Positive::xo(
+                                          Positive::xi(
+                                              Positive::xi(Positive::xi(
+                                                  Positive::xo(Positive::xo(
+                                                      Positive::xh())))))))))))))));
+
+  struct rs {
+    std::string sn;
+    List<uint64_t> sl;
+  };
+
   template <typename A> struct box {
     // DATA
     A a0;
@@ -1517,39 +1564,77 @@ struct Rank2NoMatchingLambdaCall {
         n.run_nt(crane_container_cast<F>(std::move(x))));
   }
 
-  template <typename X> static List<X> nt2(const std::optional<X> &a) {
-    return a.has_value() ? List<X>::cons(*a, List<X>::nil()) : List<X>::nil();
+  template <typename A> using sm = crane::fn<std::pair<A, uint64_t>(uint64_t)>;
+  template <typename A> using rd = crane::fn<A(uint64_t)>;
+  template <typename A> using idm = A;
+
+  template <typename A> static sm<A> sm_ret(A a) {
+    return [=, a = std::move(a)](uint64_t s) { return std::make_pair(a, s); };
   }
 
-  template <typename F> static uint64_t use_option_list(F &&h) {
-    return (
-        ob_list<uint64_t>(
-            [](uint64_t n) { return n; },
-            h(std::type_identity<uint64_t>{},
-              std::make_optional<uint64_t>(UINT64_C(5)))) *
-        3 +
-        ob_list<std::pair<uint64_t, bool>>(
-            [](std::pair<uint64_t, bool> p) { return p.first + b2n(p.second); },
-            h(std::type_identity<std::pair<uint64_t, bool>>{},
-              std::optional<std::pair<uint64_t, bool>>()))) %
+  template <typename A, typename B>
+  static sm<B> sm_bind(std::type_identity_t<sm<A>> m,
+                       std::type_identity_t<crane::fn<sm<B>(A)>> f) {
+    return [=, f = std::move(f), m = std::move(m)](uint64_t s) {
+      auto [a, s_] = m(s);
+      return crane::apply2(f, std::move(a), s_);
+    };
+  }
+
+  static inline const sm<std::monostate> sm_tick = [](uint64_t s) {
+    return std::make_pair(std::monostate{}, (s + 1) % 1009);
+  };
+  static inline const sm<uint64_t> sm_get =
+      [](uint64_t s) { return std::make_pair(s, s); };
+
+  template <typename A, typename F>
+  static uint64_t ob_sm(F &&f, const std::type_identity_t<sm<A>> &m,
+                        uint64_t s) {
+    auto [a, s_] = m(s);
+    return (f(std::move(a)) * 7 + s_) % 10007;
+  }
+
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, A>
+  static uint64_t ob_rd(F &&f, const std::type_identity_t<rd<A>> &r,
+                        uint64_t s) {
+    return f(r(s)) % 10007;
+  }
+
+  template <typename A, typename F>
+    requires std::is_invocable_r_v<uint64_t, F &, const A &>
+  static uint64_t ob_idm(F &&f, const A &x, uint64_t s) {
+    return (f(x) + s) % 10007;
+  }
+
+  template <typename X>
+  static std::pair<X, uint64_t> mm9(const std::type_identity_t<sm<X>> &m,
+                                    uint64_t x) {
+    return m(x);
+  }
+
+  static inline const uint64_t t_2 = []() {
+    return ob_sm<uint64_t>(
+        [](uint64_t x) { return x; },
+        compose_nt<sm<crane::obj>, sm<crane::obj>, sm<crane::obj>, uint64_t>(
+            []<typename X>(std::type_identity<X>,
+                           std::type_identity_t<sm<X>> x) {
+              return [=, x = std::move(x)](uint64_t _x0)
+                  -> std::pair<X, uint64_t> { return mm9<X>(x, _x0); };
+            },
+            []<typename X>(std::type_identity<X>,
+                           std::type_identity_t<sm<X>> x) {
+              return [=, x = std::move(x)](uint64_t _x0)
+                  -> std::pair<X, uint64_t> { return mm9<X>(x, _x0); };
+            },
+            sm_bind<uint64_t, uint64_t>(sm_get, [](uint64_t n) {
+              return sm_bind<std::monostate, uint64_t>(
+                  sm_tick,
+                  [=](std::monostate) { return sm_ret<uint64_t>(n + 9); });
+            })),
+        6) %
            10007;
-  }
-
-  template <typename F> static uint64_t rank3_5(F &&k) {
-    return (k([](auto &&a0)
-                   -> decltype(auto) {
-                    return nt2<crane::obj>(std::forward<decltype(a0)>(a0));
-                  }) *
-            7 +
-            k([](auto &&a0)
-                   -> decltype(auto) {
-                    return nt2<crane::obj>(std::forward<decltype(a0)>(a0));
-                  })) %
-           10007;
-  }
-
-  static inline const uint64_t t_1 =
-      rank3_5([](auto &&_ec0) { return use_option_list(_ec0); }) % 10007;
+  }();
 };
 
 template <typename A> A ListDef::nth(uint64_t n, const List<A> &l, A default_) {

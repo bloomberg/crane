@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets rank3_callback_takes_generic_lambda.cpp rank3_callback_takes_generic_lambda.h)
+ (deps Rank3CallbackTakesGenericLambda.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank3_callback_takes_generic_lambda.cpp rank3_callback_takes_generic_lambda.h)))
+(rule
+ (targets rank3_callback_takes_generic_lambda.t.exe)
+ (deps rank3_callback_takes_generic_lambda.t.cpp rank3_callback_takes_generic_lambda.cpp rank3_callback_takes_generic_lambda.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank3_callback_takes_generic_lambda.t.exe rank3_callback_takes_generic_lambda.t.cpp rank3_callback_takes_generic_lambda.cpp)))
+(rule
+ (alias runtest)
+ (deps rank3_callback_takes_generic_lambda.t.exe)
+ (action (run ./rank3_callback_takes_generic_lambda.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank3CallbackTakesGenericLambda.vo)
+ (action (progn)))

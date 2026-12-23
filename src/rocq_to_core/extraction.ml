@@ -1201,9 +1201,10 @@ and extract_spine ~quantifiers env sg db j c args =
     | Info, Default ->
       (* Standard case: two [extract_type] ... *)
       (* Inside a type, an arrow's domain is a callable's parameter: a
-         quantifier there would be rank three, which stays erased. *)
+         quantifier there is kept as one of a declaration's own is, the
+         callable given a generic lambda. *)
       let dom =
-        lazy (if j > 0 then parameter_type ~quantifiers env sg db t else extract_type ~quantifiers:Erased env sg db 0 t [])
+        lazy (parameter_type ~quantifiers env sg db t)
       in
       let ((extracted_ty, _) as res) = arrow dom (extract_spine ~quantifiers env' sg (Db.Opaque :: db) j d []) in
       binder ~tvar:None (match extracted_ty with Core.Type.Arrow _ -> Some (Lazy.force dom) | _ -> None) res
@@ -2315,11 +2316,21 @@ and seed_binder_type ?(late = false) env sg ~is_fix t1 a =
       (fun r -> match constant_body_at env r with Some b when informative_type b -> Some b | _ -> None)
       ty
   in
+  (* A quantifier in a parameter's type is kept ([k : (forall X, option X ->
+     list X) -> nat]); one the binder's own type opens with is no annotation
+     of it, as the let generalises what it binds. *)
+  let read quantifiers =
+    try Some (unfold_informative (extract_type ~quantifiers env sg (db_from_rel_context env) 0 t1 []))
+    with e when CErrors.noncritical e -> None
+  in
+  let rec opens_quantifier t =
+    match core_resolve t with
+    | Core.Type.Forall _ -> true
+    | Core.Type.Arrow {result; _} -> opens_quantifier result
+    | _ -> false
+  in
   if lang () == Cpp then
-    match
-      try Some (unfold_informative (extract_type ~quantifiers:Erased env sg (db_from_rel_context env) 0 t1 []))
-      with e when CErrors.noncritical e -> None
-    with
+    match (match read Kept with Some t when not (opens_quantifier t) -> Some t | _ -> read Erased) with
     | Some ty when Int.equal (type_maxvar ty) 0 && informative_type ty ->
       try_mgu a ty
     | Some ty when (is_fix || late) && informative_type ty && names_signature_variables env sg t1 ty ->
@@ -2534,14 +2545,13 @@ and extract_term ~session env sg type_env (extracted_ty : Core.Type.extracted) c
   | Rel n -> (
     match instantiate_quantifiers env sg ~known:(Type_env.get type_env n) (Core.Expr.fresh_rel n) args with
     | Some (head, head_ty, args) ->
-      extract_app ~session env sg type_env extracted_ty (fun ty -> put_magic ~from:head_ty ~into:ty head) args
+      extract_app ~session ~known:head_ty env sg type_env extracted_ty (fun ty -> put_magic ~from:head_ty ~into:ty head) args
     | None ->
       (* As soon as the expected [extracted_ty] for the head is known, *)
       (* we unify it with an fresh copy of the stored type of [Rel n]. *)
-      let extract_rel extracted_ty =
-        put_magic ~from:(Type_env.get type_env n) ~into:extracted_ty (Core.Expr.fresh_rel n)
-      in
-      extract_app ~session env sg type_env extracted_ty extract_rel args )
+      let known = Type_env.get type_env n in
+      let extract_rel extracted_ty = put_magic ~from:known ~into:extracted_ty (Core.Expr.fresh_rel n) in
+      extract_app ~session ~known env sg type_env extracted_ty extract_rel args )
   | Case (ci, u, pms, r, iv, c0, br) ->
     (* If invert_case then this is a match that will get erased later, but right
        now we don't care. *)
@@ -2747,9 +2757,20 @@ and extract_maybe_term ~session env sg type_env extracted_ty c =
     @param type_env type environment for bound variables
     @param extracted_ty Expected Core type of the whole application
     @param mk_head Function that, given the inferred type of the head, produces the Core head expression
+    @param known The head's own type, where it is known before its arguments
+           are typed: an argument for a parameter of quantified type is
+           typed at the quantifier, so that it is extracted as a type
+           abstraction ({!quantified_eta}), not at what its own type says
     @param args Rocq argument terms *)
-and extract_app ~session env sg type_env extracted_ty mk_head args =
-  let metas = List.map new_meta args in
+and extract_app ~session ?known env sg type_env extracted_ty mk_head args =
+  let rec slots ty args =
+    match (Option.map (fun ty -> expand env (core_resolve ty)) ty, args) with
+    | _, [] -> []
+    | Some (Core.Type.Arrow {parameter; result}), _ :: args ->
+      (if Option.has_some (expected_quantifier parameter) then parameter else new_meta ()) :: slots (Some result) args
+    | _, _ :: args -> new_meta () :: slots None args
+  in
+  let metas = slots known args in
   let type_head = type_recomp (metas, extracted_ty) in
   let extracted_args = List.map2 (extract_maybe_term ~session env sg type_env) metas args in
   apply_args (mk_head type_head) extracted_args
@@ -2795,9 +2816,27 @@ and make_args ~session env sg e s args typs =
        logical one has no bare spelling;}
     {- a [Rel] the caller binds at a type ({!returns_type_sort}: [A : Type],
        [F : Type -> Type]) and numbers as one of its variables.}}
-    Anything else -- a proof or value [Rel], an application, a lambda -- says
-    nothing. *)
-and observe_type_arg env sg db a =
+    A type constructor that answers a function type, [rd] with [rd X := nat
+    -> X], says what it is at the box, [rd _]: applied, the [_] is the
+    argument ({!Base.Core_util.apply_core_type}).  Not where the callee
+    takes a class's dictionary ([~dictionary]), which says what its
+    constructor is.  Anything else -- a proof or value [Rel], an application,
+    a lambda -- says nothing. *)
+and observe_type_arg ~dictionary env sg db a =
+  let function_family () =
+    match EConstr.kind sg (whd_all env sg (type_of env sg a)) with
+    | Prod (x, t, _) when is_info_scheme env sg t && not (EConstr.isRel sg (fst (EConstr.decompose_app sg a))) -> (
+      let env' = push_rel_assum (x, t) env in
+      let applied = EConstr.mkApp (EConstr.Vars.lift 1 a, [|EConstr.mkRel 1|]) in
+      match EConstr.kind sg (whd_all env' sg applied) with
+      | Prod _ -> (
+        match extract_type ~quantifiers:Erased env' sg (Db.Opaque :: db) 0 applied [] with
+        | Core.Type.Erased _ -> None
+        | ty -> Some ty )
+      | _ -> None )
+    | _ -> None
+    | exception e when CErrors.noncritical e -> None
+  in
   let extracted =
     try extract_family_type env sg db a with e when CErrors.noncritical e -> None
   in
@@ -2827,7 +2866,7 @@ and observe_type_arg env sg db a =
       ( match (if is_type_param then Db.variable db n else None) with
       | Some n' -> Some (Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic; variable = n'})
       | None -> None )
-    | _ -> None )
+    | _ -> if dictionary then None else function_family () )
 
 (** Whether the type function [a] is a family that computes on a value:
     a [match] on one decides the type ([fun i => match i with 0 => list nat
@@ -2980,6 +3019,11 @@ and extract_cst_app ~session env sg type_env extracted_ty kn args =
      binder.  A binder with no variable -- a proof, an erased family, a
      binder over propositions -- is not observed at all. *)
   let db = db_from_rel_context env in
+  let dictionary =
+    match whd_decompose_prod env sg (EConstr.of_constr (fst (Typeops.type_of_global_in_context env (GlobRef.ConstRef kn)))) with
+    | binders, _ -> List.exists (fun (_, t) -> class_head sg t) binders
+    | exception e when CErrors.noncritical e -> false
+  in
   let observations =
     List.map
       (fun v ->
@@ -2989,7 +3033,7 @@ and extract_cst_app ~session env sg type_env extracted_ty kn args =
               Option.map
                 (fun a ->
                   let at_index = if is_value_family env sg a then family_at_index env sg db kn args p a else None in
-                  match at_index with Some _ -> at_index | None -> observe_type_arg env sg db a )
+                  match at_index with Some _ -> at_index | None -> observe_type_arg ~dictionary env sg db a )
                 (List.nth_opt args p) ) ) )
       (Core.Schema.vars schema)
   in

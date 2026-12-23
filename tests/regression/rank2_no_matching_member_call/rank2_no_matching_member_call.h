@@ -1447,25 +1447,6 @@ struct Rank2NoMatchingMemberCall {
     // ACCESSORS
     two<A> clone() const { return {a0, a1}; }
 
-    template <typename U> operator two<U>() const {
-      return {[&]() -> U {
-                if constexpr (crane_convertible<U, const A &>) {
-                  return crane_convert<U>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> U {
-                if constexpr (crane_convertible<U, const A &>) {
-                  return crane_convert<U>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
-
     // CREATORS
     static two<A> two0(A a0, A a1) { return {std::move(a0), std::move(a1)}; }
 
@@ -1580,8 +1561,9 @@ struct Rank2NoMatchingMemberCall {
   }
 
   template <typename F> static uint64_t rank3_8(F &&k) {
-    return (k([](const two<crane::obj> &_x) { return _x.nt3(); }) * 7 +
-            k([](const auto &_x) { return _x.nt2(); })) %
+    return (k([]<typename X>(const two<X> &x) -> two<X> { return x.nt3(); }) *
+            7 +
+            k([]<typename X>(const two<X> &x) -> two<X> { return x.nt2(); })) %
            10007;
   }
 

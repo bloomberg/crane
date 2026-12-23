@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets ascii_match_local_fix_capture.cpp ascii_match_local_fix_capture.h)
+ (deps AsciiMatchLocalFixCapture.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} ascii_match_local_fix_capture.cpp ascii_match_local_fix_capture.h)))
+(rule
+ (targets ascii_match_local_fix_capture.t.exe)
+ (deps ascii_match_local_fix_capture.t.cpp ascii_match_local_fix_capture.cpp ascii_match_local_fix_capture.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} ascii_match_local_fix_capture.t.exe ascii_match_local_fix_capture.t.cpp ascii_match_local_fix_capture.cpp)))
+(rule
+ (alias runtest)
+ (deps ascii_match_local_fix_capture.t.exe)
+ (action (run ./ascii_match_local_fix_capture.t.exe)))
+(rule
+ (alias runtest)
+ (deps AsciiMatchLocalFixCapture.vo)
+ (action (progn)))

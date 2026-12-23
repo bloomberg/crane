@@ -85,6 +85,9 @@ let rebind_applied_head : type p. p Type.t -> p Type.t list -> p Type.t =
     | Entity_application (r, tys, es) -> Entity_application (r, List.map sub tys, es)
     | In_namespace (r, Entity_application (g, tys, es)) ->
       In_namespace (r, Entity_application (g, List.map sub tys, es))
+    (* A carrier that is a function type, [rd X := nat -> X] written
+       [fn<obj(nat)>], as the runtime's [crane::rebind_t] reads one. *)
+    | Function _ -> sub h
     | h -> h )
   | _ -> h
 
@@ -111,7 +114,7 @@ let rec map : type p. (p Type.t -> p Type.t) -> p Type.t -> p Type.t =
   | Member (t, id) -> Member (go t, id)
   | Apply (h, ts) -> (
     let rec applied_head (h : p Type.t) =
-      match h with Entity_application (_, _ :: _, _) -> true | In_namespace (_, h) -> applied_head h | _ -> false
+      match h with Entity_application (_, _ :: _, _) | Function _ -> true | In_namespace (_, h) -> applied_head h | _ -> false
     in
     match go h with
     | h when match h with Type_constructor h' -> prints_as_any h' | h' -> prints_as_any h' -> Any
@@ -133,7 +136,7 @@ let rec map : type p. (p Type.t -> p Type.t) -> p Type.t -> p Type.t =
 let apply : type p. p Type.t -> p Type.t list -> p Type.t =
  fun h args ->
   let rec applied_head (h : p Type.t) =
-    match h with Entity_application (_, _ :: _, _) -> true | In_namespace (_, h) -> applied_head h | _ -> false
+    match h with Entity_application (_, _ :: _, _) | Function _ -> true | In_namespace (_, h) -> applied_head h | _ -> false
   in
   let erased_head = match h with Type_constructor h' -> prints_as_any h' | h' -> prints_as_any h' in
   match (h, args) with
@@ -230,6 +233,11 @@ let rec exists : type p. (p Type.t -> bool) -> p Type.t -> bool =
   | Polymorphic_callable ts -> List.exists (exists p) ts
   | Variable _ | Instance _ | Promoted_member _ | Void | Any | Auto | Carrier_parameter | Erased _ | Obligation _ ->
     false
+
+(** Whether a value of type [t] is a generic lambda, or a function some
+    argument of which is one: a type C++ cannot write, passed and taken as
+    whatever it is deduced to be. *)
+let takes_polymorphic t = exists (function Polymorphic_callable _ -> true | _ -> false) t
 
 (** Whether [a] and [b] are one type once every arrow chain in each is spelled
     curried, as a type variable spells it. *)

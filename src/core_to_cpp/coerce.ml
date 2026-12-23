@@ -251,7 +251,12 @@ let decide_with al (from : Cpp_ir.Lowered.Value_type.t) (into : Cpp_ir.Lowered.S
          ({!eta_global_plan}). *)
       | Some ({groups = d :: _; _} as a), Some b
         when (match from with Function_name _ -> true | _ -> false)
-             && List.exists (fun t -> Option.has_some (Cpp_ir.Arrows.of_type (strip_cpp_ref_const t))) d ->
+             && List.exists
+                  (fun t ->
+                    match strip_cpp_ref_const t with
+                    | Polymorphic_callable _ -> true
+                    | t -> Option.has_some (Cpp_ir.Arrows.of_type t) )
+                  d ->
         Some (Eta {declared = a; into = b})
       | Some a, Some b when Cpp_ir.Arrows.equal a b || (same_domain && Cpp_ir.Arrows.same_function a b && List.length a.groups = List.length b.groups) -> None
       | Some a, Some b when Cpp_ir.Arrows.same_function a b -> (

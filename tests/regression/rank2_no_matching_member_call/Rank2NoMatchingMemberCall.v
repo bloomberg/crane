@@ -1,5 +1,8 @@
 (** Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
     Expected: compiles.  Actual: clang: no matching member function for call to a method taking a rank-2 argument (ob_two). *)
+(** A function of a polymorphic function given a definition that observes
+    its argument's results (see rank3_callback_takes_generic_lambda).  Found
+    by Ephyra (FZ_RANK2).  Expected: compiles; [t_2 = 6408]. *)
 From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List ZArith NArith Ascii Strings.String Sumbool Compare_dec.

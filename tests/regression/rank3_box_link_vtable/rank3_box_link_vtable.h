@@ -19,7 +19,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -47,27 +46,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -214,20 +192,16 @@ struct Rank3BoxLinkVtable {
   }
 
   template <typename F> static uint64_t rank3(F &&k) {
-    return k([](const auto &a0) -> List<crane::obj> {
-      return nt4<crane::obj>(crane_convert<List<crane::obj>>(a0));
-    }) *
+    return k(
+        []<typename X>(List<X> a) -> List<X> { return nt4<X>(std::move(a)); }) *
            7 +
-           k([](const auto &a0) -> List<crane::obj> {
-             return nt5<crane::obj>(crane_convert<List<crane::obj>>(a0));
-           });
+           k([]<typename X>(const List<X> &x) -> List<X> { return nt5<X>(x); });
   }
 
   static inline const uint64_t t_1 = []() {
-    return rank3([](const auto &h) {
-      return use([=]<typename X>(const List<X> &x) -> List<X> {
-        return crane_convert<List<X>>(h(crane_convert<List<crane::obj>>(x)));
-      });
+    return rank3([](auto h) {
+      return use([=, h = std::move(h)]<typename X>(const List<X> &x)
+                     -> List<X> { return h(x); });
     });
   }();
 };

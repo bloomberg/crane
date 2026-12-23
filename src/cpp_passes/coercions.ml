@@ -227,8 +227,9 @@ let eta_global ~declared ~(into : Cpp_ir.Lowered.Type.t option) ~site ~exact (cg
           (fun (ty : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t ->
             match ty with
             | Function _ when has_tany_in_type ty -> Reference (Forwarding, Auto)
-            (* A polymorphic function object has no type to write. *)
-            | Polymorphic_callable _ -> Reference (Forwarding, Auto)
+            (* A polymorphic function object has no type to write, nor has
+               a function taking one. *)
+            | _ when Cpp_ir.Types.takes_polymorphic ty -> Reference (Forwarding, Auto)
             | _ -> ty )
           decl_dom
     in

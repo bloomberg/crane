@@ -258,6 +258,10 @@ let settle_parameters ~params ?modes body (ps : parameters) : parameters =
       match k with
       | Callable_declared _ when stored id -> (Parameter_kind.Typename, id)
       | Callable_declared (dom, cod) when constraint_is_vacuous dom cod -> (Typename, id)
+      (* An argument of quantified type is a generic lambda, whose type
+         nothing can name. *)
+      | Callable_declared (dom, _) when List.exists Cpp_ir.Types.takes_polymorphic dom ->
+        (Typename, id)
       | Callable_declared (dom, cod) -> (
         match invocations ~params ?modes body id dom with
         (* A [unit] nothing reads is asked of no caller: a C++ callback

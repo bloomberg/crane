@@ -1017,10 +1017,12 @@ let dfun_body_scope cx ~minted n b (cty : Cpp_ir.Lowered.Type.t) ty (temps : hea
   in
   (* A parameter of quantified type takes a generic lambda: it is a deduced
      callable whatever else holds, constrained by nothing C++ could write of
-     a polymorphic call ({!Core_plan.Callable_abi.quantified_params}). *)
+     a polymorphic call ({!Core_plan.Callable_abi.quantified_params}).  So
+     does one taking a function that takes a generic lambda: no [crane::fn]
+     has it as an argument. *)
   let polymorphic x ty =
     match Cpp_ir.Param_mode.value_type (wrapped_mode x) ty with
-    | Const Polymorphic_callable _ | Polymorphic_callable _ -> true
+    | Const (Polymorphic_callable _ | Function _ as t) | (Polymorphic_callable _ | Function _ as t) -> Cpp_ir.Types.takes_polymorphic t
     | _ -> false
   in
   let fun_tys =

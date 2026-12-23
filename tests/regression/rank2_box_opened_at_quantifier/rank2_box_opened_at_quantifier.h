@@ -19,7 +19,6 @@
 #include <memory>
 #include <optional>
 #include <ranges>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -47,27 +46,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -207,47 +185,24 @@ struct Rank2BoxOpenedAtQuantifier {
   }
 
   template <typename F> static uint64_t app(F &&k) {
-    return k([](auto &&a0, const auto &a1)
-                  -> decltype(auto) {
-                   return c_two<crane::obj>(std::forward<decltype(a0)>(a0),
-                                            crane_convert<crane::obj>(a1));
-                 });
+    return k([]<typename X>(std::type_identity<X>,
+                            const std::type_identity_t<crane::fn<X(X)>> &x,
+                            const std::type_identity_t<X> &x0) -> X {
+      return c_two<X>(x, x0);
+    });
   }
 
-  static inline const uint64_t t_1 = []() {
-    return app([](const church &c) {
-      return c_nat([=, c = c]<typename X>(
-          std::type_identity<X>, const std::type_identity_t<crane::fn<X(X)>> &x,
-          const std::type_identity_t<X> &x0) -> X {
-        return crane_any_cast<X>(
-            c(crane_erase_fn<crane::obj>(x), crane::obj(x0)));
-      });
-    });
-  }();
+  static inline const uint64_t t_1 =
+      app([](auto &&_ec0) { return c_nat(_ec0); });
   static inline const uint64_t t_2 = []() {
-    return app([](const church &c) {
-      return c_nat([=, c = c]<typename X>(
+    return app([](auto c) {
+      return c_nat([=]<typename X>(
           std::type_identity<X>, const std::type_identity_t<crane::fn<X(X)>> &x,
           const std::type_identity_t<X> &x0) -> X {
-        return c_succ<X>(
-            [=, c = c]<typename X_1>(
-                std::type_identity<X_1>,
-                const std::type_identity_t<crane::fn<X_1(X_1)>> &x1,
-                const std::type_identity_t<X_1> &x2) -> X_1 {
-              return crane_any_cast<X_1>(
-                  c(crane_erase_fn<crane::obj>(x1), crane::obj(x2)));
-            },
-            x,
-            x0);
+        return c_succ<X>(c, x, x0);
       }) *
              10 +
-             c_nat([=, c = c]<typename X>(
-                 std::type_identity<X>,
-                 const std::type_identity_t<crane::fn<X(X)>> &x,
-                 const std::type_identity_t<X> &x0) -> X {
-               return crane_any_cast<X>(
-                   c(crane_erase_fn<crane::obj>(x), crane::obj(x0)));
-             });
+             c_nat(c);
     });
   }();
 
@@ -283,19 +238,19 @@ struct Rank2BoxOpenedAtQuantifier {
   }
 
   template <typename F> static uint64_t rank3(F &&k) {
-    return k([](const auto &a0) -> std::optional<crane::obj> {
-      return nt3<crane::obj>(crane_convert<List<crane::obj>>(a0));
+    return k([]<typename X>(const List<X> &x) -> std::optional<X> {
+      return nt3<X>(x);
     }) *
            7 +
-           k([](const List<crane::obj> &_x) { return _x.hd_error(); });
+           k([]<typename X>(const List<X> &l) -> std::optional<X> {
+             return l.hd_error();
+           });
   }
 
   static inline const uint64_t t_3 = []() {
-    return rank3([](const auto &h) {
-      return use([=]<typename X>(const List<X> &x) -> std::optional<X> {
-        return crane_convert<std::optional<X>>(
-            h(crane_convert<List<crane::obj>>(x)));
-      }) +
+    return rank3([](auto h) {
+      return use([=, h = std::move(h)]<typename X>(const List<X> &x)
+                     -> std::optional<X> { return h(x); }) +
              1;
     });
   }();

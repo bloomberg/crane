@@ -1,6 +1,12 @@
-(** Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
-    Expected: compiles.  Actual: clang: no matching function for call to object of type of a lambda passed as a rank-2 argument. *)
+(** Monad morphisms over abbreviations of function types composed over type
+    constructors (see function_type_family_argument).  Found by Ephyra
+    (FZ_RANK2).  Expected: extracts under [CRANE_CHECK_IR];
+    [t_2 = 112]. *)
 From Crane Require Import Mapping.Std.NatInt.
+From Crane Require Import Mapping.Std.
+From Stdlib Require Uint63.
+From Corelib Require PrimArray.
+From Corelib Require Import PrimString.
 From Crane Require Extraction.
 From Stdlib Require Import List ZArith NArith Ascii Strings.String Sumbool Compare_dec.
 Import ListNotations.
@@ -8,7 +14,7 @@ Local Open Scope nat_scope.
 Infix "mod" := Nat.modulo (at level 40, no associativity).
 Infix "/" := Nat.div.
 
-Module Rank2NoMatchingLambdaCall.
+Module Rank2TypedFitArgumentUnrelated.
 
 Inductive tree : Type := Leaf : tree | Node : tree -> nat -> tree -> tree.
 Record pt : Type := mkpt { px : nat; py : bool }.
@@ -84,6 +90,10 @@ Definition hd_or {A : Type} (d : A) (l : list A) : A := match l with [] => d | x
 Definition twice {A : Type} (f : A -> A) (x : A) : A := f (f x).
 Definition nth_or {A : Type} (l : list A) (n : nat) (d : A) : A := nth n l d.
 
+Definition i2n (i : PrimInt63.int) : nat := Z.to_nat (Uint63.to_Z i).
+Definition n2i (n : nat) : PrimInt63.int := Uint63.of_Z (Z.of_nat n).
+Definition i10007 : PrimInt63.int := Uint63.of_Z 10007%Z.
+Record rs : Type := mkrs { sn : PrimString.string; sl : list nat }.
 Inductive box (A : Type) : Type := Box : A -> box A.
 Arguments Box {A}.
 Inductive two (A : Type) : Type := Two : A -> A -> two A.
@@ -104,14 +114,22 @@ Arguments mkNt {F G} _.
 Arguments run_nt {F G} _ _ _.
 
 
-Definition nt2 : forall X : Type, option X -> list X := fun _ a => match a with Some x => [x] | None => [] end.
+Definition sm (A : Type) : Type := nat -> A * nat.
+Definition rd (A : Type) : Type := nat -> A.
+Definition idm (A : Type) : Type := A.
+Definition sm_ret {A : Type} (a : A) : sm A := fun s => (a, s).
+Definition sm_bind {A B : Type} (m : sm A) (f : A -> sm B) : sm B := fun s => let (a, s') := m s in f a s'.
+Definition sm_tick : sm unit := fun s => (tt, (s + 1) mod 1009).
+Definition sm_get : sm nat := fun s => (s, s).
+Definition ob_sm {A : Type} (f : A -> nat) (m : sm A) (s : nat) : nat := let (a, s') := m s in (f a * 7 + s') mod 10007.
+Definition ob_rd {A : Type} (f : A -> nat) (r : rd A) (s : nat) : nat := f (r s) mod 10007.
+Definition ob_idm {A : Type} (f : A -> nat) (x : idm A) (s : nat) : nat := (f x + s) mod 10007.
 
-Definition use_option_list (h : ntr option list) : nat := (ob_list (fun n => n) (h nat (Some 5)) * 3 + ob_list (fun p => fst p + b2n (snd p)) (h (prod nat bool) None)) mod 10007.
 
-Definition rank3_5 (k : (forall X, option X -> list X) -> nat) : nat := (k (fun X => nt2 X) * 7 + k (fun X => nt2 X)) mod 10007.
+Definition mm9 : ntr sm sm := fun X m => m.
 
-Definition t_1 : nat := (rank3_5 use_option_list) mod 10007.
+Definition t_2 : nat := (ob_sm (fun x => x) (compose_nt mm9 mm9 nat (sm_bind sm_get (fun n => sm_bind sm_tick (fun _ => sm_ret (n + 9))))) 6) mod 10007.
 
-End Rank2NoMatchingLambdaCall.
+End Rank2TypedFitArgumentUnrelated.
 
-Crane Extraction "rank2_no_matching_lambda_call" Rank2NoMatchingLambdaCall.
+Crane Extraction "rank2_typed_fit_argument_unrelated" Rank2TypedFitArgumentUnrelated.

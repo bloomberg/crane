@@ -1,9 +1,8 @@
 #pragma once
 /// @file
-/// A rank-3 parameter given a function whose argument's results are observed by
-/// a method of the inductive they are (`ob_two`, a method of `two`). Expected:
-/// the value vm_compute gives. Actual: "no matching member function for call to
-/// 'ob_two'". Fails on main 365a475ea too. Found by Ephyra round 32 (FZ_RANK2).
+/// A function of a polymorphic function given a definition that observes its
+/// argument's results (see rank3_callback_takes_generic_lambda). Found by
+/// Ephyra (FZ_RANK2). Expected: compiles; `t_2 = 6408`.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -11,7 +10,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -260,25 +258,6 @@ struct Rank3MethodObserver {
     // ACCESSORS
     two<A> clone() const { return {a0, a1}; }
 
-    template <typename U> operator two<U>() const {
-      return {[&]() -> U {
-                if constexpr (crane_convertible<U, const A &>) {
-                  return crane_convert<U>(a0);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }(),
-              [&]() -> U {
-                if constexpr (crane_convertible<U, const A &>) {
-                  return crane_convert<U>(a1);
-                } else {
-                  throw std::logic_error("unreachable: inactive constructor "
-                                         "field at this instantiation");
-                }
-              }()};
-    }
-
     // CREATORS
     static two<A> two0(A a0, A a1) { return {std::move(a0), std::move(a1)}; }
 
@@ -359,8 +338,9 @@ struct Rank3MethodObserver {
   }
 
   template <typename F> static uint64_t rank3_8(F &&k) {
-    return (k([](const two<crane::obj> &_x) { return _x.nt3(); }) * 7 +
-            k([](const auto &_x) { return _x.nt2(); })) %
+    return (k([]<typename X>(const two<X> &x) -> two<X> { return x.nt3(); }) *
+            7 +
+            k([]<typename X>(const two<X> &x) -> two<X> { return x.nt2(); })) %
            10007;
   }
 

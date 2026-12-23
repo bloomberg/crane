@@ -1,13 +1,10 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Two monad morphisms over abbreviations of function types ([rd X :=
-    nat -> X], [sm X := nat -> X * nat]) composed by a combinator over type
-    constructors, [compose_nt mr mr nat r], read by [ob_rd].  Expected: the values vm_compute gives.  Actual:
-    "Crane IR check (typed fit): a value of type app(fn(nat)->nat)<nat> put
-    in a slot of type rd<nat> (argument, unrelated)": [F X] at [F := rd] is
-    not unfolded to the arrow it abbreviates.  Fails on main 365a475ea too
-    (there the C++ does not compile).  Found by Ephyra round 32 (FZ_RANK2). *)
+(** Monad morphisms over abbreviations of function types composed over type
+    constructors (see function_type_family_argument).  Found by Ephyra
+    (FZ_RANK2).  Expected: extracts under [CRANE_CHECK_IR];
+    [t_1 = 14], [t_2 = 111]. *)
 
 From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets identity_family_argument.cpp identity_family_argument.h)
+ (deps IdentityFamilyArgument.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} identity_family_argument.cpp identity_family_argument.h)))
+(rule
+ (targets identity_family_argument.t.exe)
+ (deps identity_family_argument.t.cpp identity_family_argument.cpp identity_family_argument.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} identity_family_argument.t.exe identity_family_argument.t.cpp identity_family_argument.cpp)))
+(rule
+ (alias runtest)
+ (deps identity_family_argument.t.exe)
+ (action (run ./identity_family_argument.t.exe)))
+(rule
+ (alias runtest)
+ (deps IdentityFamilyArgument.vo)
+ (action (progn)))
