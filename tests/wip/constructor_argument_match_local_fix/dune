@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets constructor_argument_match_local_fix.cpp constructor_argument_match_local_fix.h)
+ (deps ConstructorArgumentMatchLocalFix.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} constructor_argument_match_local_fix.cpp constructor_argument_match_local_fix.h)))
+(rule
+ (targets constructor_argument_match_local_fix.t.exe)
+ (deps constructor_argument_match_local_fix.t.cpp constructor_argument_match_local_fix.cpp constructor_argument_match_local_fix.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} constructor_argument_match_local_fix.t.exe constructor_argument_match_local_fix.t.cpp constructor_argument_match_local_fix.cpp)))
+(rule
+ (alias runtest)
+ (deps constructor_argument_match_local_fix.t.exe)
+ (action (run ./constructor_argument_match_local_fix.t.exe)))
+(rule
+ (alias runtest)
+ (deps ConstructorArgumentMatchLocalFix.vo)
+ (action (progn)))
