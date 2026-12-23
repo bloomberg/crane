@@ -1892,6 +1892,16 @@ let record_call_sig ?(written : Cpp_ir.Lowered.Type.t option) ?declared_arity cx
       | Some k, Some n -> Some (drop (k + n + List.length args) core_ty)
       | _ -> None
     in
+    (* What a call yields where it runs an action of a sequential monad
+       answering [unit]: [void], as every function type running one spells
+       its result ({!Monadic.core_type_is_void_call}), not the answer's
+       [unit]. *)
+    let yield_of t =
+      match Base.Type_util.resolve_meta t with
+      | Core.Type.Global_app {head; _} when Base.Table.is_monad head && Monadic.core_type_is_void_call t ->
+        Cpp_ir.Type.Void
+      | _ -> cpp_of t
+    in
     ( match
         match (written, over_applied) with
         | Some t, _ -> t
@@ -1901,13 +1911,13 @@ let record_call_sig ?(written : Cpp_ir.Lowered.Type.t option) ?declared_arity cx
            a function of the result), so nothing here says what it yields. *)
         | None, Some None -> raise Not_found
         | None, Some (Some t) -> (
-          match cpp_of t with
-          | (Erased _ | Any | Obligation _ | Auto) -> cpp_of (core_codomain core_ty)
+          match yield_of t with
+          | (Erased _ | Any | Obligation _ | Auto) -> yield_of (core_codomain core_ty)
           | c -> c )
         (* Where the codomain's head is a carrier the call leaves to its
            dictionary ([M (S * R)]), what is left says nothing: the
            codomain does. *)
-        | None, None -> cpp_of (core_codomain core_ty)
+        | None, None -> yield_of (core_codomain core_ty)
       with
     | exception Not_found -> e
     | exception e' when CErrors.noncritical e' -> e
