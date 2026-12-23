@@ -15,8 +15,6 @@
     + For each function in that module (and wrapper modules), it checks
       whether the function's type has the eponymous type as an argument.
     + It verifies the function body is safe (no bare [return this]).
-    + After all methods are found, [compute_returns_any] checks which methods
-      have return types that need to be erased to [std::any].
 
     See method_registry.mli for the full interface documentation. *)
 
@@ -482,7 +480,7 @@ let register_into
       this_pos;
       ind_tvar_positions;
       returns_any = false;
-      (* computed later by [compute_returns_any] *)
+      (* {!settle_returns_any} *)
       arity;
     }
 
@@ -1039,90 +1037,6 @@ and pre_register_methods_from_module_expr
     pre_register_methods_from_module_expr tbl cands parent_decls body
   | _ -> ()
 
-(** {2 Compute returns_any for all registered methods} *)
-
-(** After the full structure has been scanned for methods, determine which
-    methods return [std::any] (erased indexed return types).
-
-    In C++, when an inductive type has type parameters, those parameters become
-    template parameters on the struct. If a method's return type involves a type
-    variable that is NOT one of the inductive's parameters (i.e. it is an
-    "indexed" type variable), it cannot be expressed in the C++ type system and
-    must be erased to [std::any].
-
-    For example, consider: [Inductive Foo (A : Type) := mk : A -> Foo A.]
-    [Definition bar (A B : Type) (x : Foo A) : B := ...] Here [B] is not a
-    parameter of [Foo], so [bar]'s return type is erased to [std::any] in the
-    method signature.
-
-    The algorithm: 1. Build a mapping from each inductive [GlobRef] to its
-    parameter variable names (the [type_variables] that correspond to kept parameters).
-    2. For each registered method, find its Core type in the structure, extract
-    the return type, and ask [ret_is_erased] whether it has a C++ spelling. 3.
-    If it does not, set [returns_any = true] in the method's entry.
-
-    Whether a type erases is a judgement about C++ types, which this module does
-    not otherwise make: it records which functions are methods, it does not type
-    them.  So the judgement arrives as a parameter rather than as a call into
-    {!Core_to_cpp.Lower_expr}, which would make the two modules mutually dependent. *)
-let compute_returns_any
-    ~(ret_is_erased : Id.t list -> Core.Type.t -> bool) tbl
-    (s : Core.Program.t) =
-  (* Step 1: In a single walk of the structure, build (a) IndRef -> param_vars
-     for all inductives and (b) a term-ref -> Core type index so step 2 can look
-     up each method's type in O(1) instead of re-walking the whole structure
-     per method. *)
-  let ind_param_vars : Id.t list Core.Ref.User.Tbl.t = Core.Ref.User.Tbl.create 32 in
-  let method_types : Core.Type.t Core.Ref.User.Tbl.t = Core.Ref.User.Tbl.create 256 in
-  let rec collect_from_sel sel =
-    List.iter
-      (fun (_l, se) ->
-        match se with
-        | Core.Module.Structure_item.Declaration (Core.Decl.Inductive {entity = kn; definition = ind}) ->
-          Array.iteri
-            (fun i p ->
-              let ind_ref = GlobRef.IndRef (kn, i) in
-              let (param_vars, _) = Base.Table.ind_param_vars ind p in
-              (* Including the promoted variables the payloads name: those are
-                 parameters of the generated struct too, so they are in scope
-                 in a method's return type.  See {!Base.Table.ind_promoted_params}. *)
-              Core.Ref.User.Tbl.replace ind_param_vars ind_ref
-                (Base.Table.ind_promoted_params kn @ param_vars) )
-            ind.packets
-        | Core.Module.Structure_item.Declaration ((Core.Decl.Value _ | Core.Decl.Recursive_group _) as d) ->
-          List.iter
-            (fun (fd : Core.Recursion.Definition.t) -> Core.Ref.User.Tbl.replace method_types fd.entity fd.type_)
-            (Base.Core_util.term_defs d)
-        | Core.Module.Structure_item.Module m ->
-          ( match m.expr with
-          | Core.Module.Expr.Structure {path = _mp; items = inner_sel} -> collect_from_sel inner_sel
-          | _ -> () )
-        | _ -> () )
-      sel
-  in
-  List.iter (fun (_mp, sel) -> collect_from_sel sel) s;
-  (* Step 2: For each registered method, find its Core type and check whether the
-     return type is erased. *)
-  RefTbl.iter
-    (fun func_ref info ->
-      match Core.Ref.User.Tbl.find_opt ind_param_vars info.epon_ref with
-      | None -> ()
-      | Some param_vars ->
-        (* Extract the return type from a curried arrow type. *)
-        let rec get_return_type = function
-          | Core.Type.Arrow {result = t2; _} -> get_return_type t2
-          | ret -> ret
-        in
-        (* Step 3: Look up this method's Core type (indexed in step 1) and check
-           whether its return type is erased. *)
-        ( match Core.Ref.User.Tbl.find_opt method_types func_ref with
-        | None -> ()
-        | Some ty ->
-          let ret_core = get_return_type ty in
-          if ret_is_erased param_vars ret_core then
-            RefTbl.replace tbl func_ref {info with returns_any = true} ) )
-    tbl
-
 (** {2 Public API} *)
 
 (** Tell the naming layer which functions [reg] emits inside their
@@ -1138,10 +1052,8 @@ let reserve_names (reg : t) =
     by {!Driver.Program_facts.analyze_program}, by {!Emit.Files.prepare_structure} for the
     unit being rendered, and by [Normalize].
 
-    The two-phase approach (register methods, then compute returns_any) is
-    necessary because [compute_returns_any] needs the full set of registered
-    methods and all inductives' parameter information to work correctly. *)
-let create ~ret_is_erased (s : Core.Program.t) : t =
+    Which methods return a box is told it later ({!settle_returns_any}). *)
+let create (s : Core.Program.t) : t =
   let tbl = RefTbl.create 100 in
   let cands = Core.Ref.User.Tbl.create 32 in
   (* Gather all top-level declarations across all modules. These serve as
@@ -1170,7 +1082,6 @@ let create ~ret_is_erased (s : Core.Program.t) : t =
        ~calls:(fun (_, callees, _) -> callees)
        ~ref_of:(fun (r, _, _) -> r)
        deferred);
-  compute_returns_any ~ret_is_erased tbl s;
   {methods = tbl; candidates = cands}
 
 (** Lookup full method information for a registered function. Returns
@@ -1203,6 +1114,11 @@ let lookup_ind_tvar_positions (reg : t) (func_ref : GlobRef.t) : int list =
 (** Check if a method returns [std::any] due to type erasure of indexed return
     types. Returns [true] if the method's return type cannot be expressed in C++
     template parameters. *)
+let settle_returns_any (reg : t) (func_ref : GlobRef.t) returns_any =
+  match RefTbl.find_opt reg.methods func_ref with
+  | Some info -> RefTbl.replace reg.methods func_ref {info with returns_any}
+  | None -> ()
+
 let method_returns_any (reg : t) (func_ref : GlobRef.t) : bool =
   match RefTbl.find_opt reg.methods func_ref with
   | Some info -> info.returns_any

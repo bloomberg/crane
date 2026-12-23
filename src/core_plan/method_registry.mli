@@ -30,12 +30,10 @@
     {2 Lifecycle}
 
     + [create s] scans the full [Core.Program.t] to find all methods.
-    + [compute_returns_any] (called internally by [create]) determines which
-      methods have erased return types that must be rendered as [std::any].  It
-      is told what erases rather than deciding it, so that this module stays
-      below the type translation rather than beside it.
+    + [settle_returns_any] is told which methods return [std::any], once
+      their C++ heads are planned.
     + During rendering, [lookup] / [is_registered_method] / [method_returns_any]
-      are used to query the registry, which is complete once created:
+      are used to query the registry, whose methods are all there once created:
       rendering adds nothing to it ({!planned_candidate}). *)
 
 open Names
@@ -61,11 +59,11 @@ type method_info = {
           [list A] also has [A], so [ind_tvar_positions = [0]], meaning template
           parameter 0 is redundant in the method signature. *)
   returns_any : bool;
-      (** Whether the method's return type is erased to [std::any]. This happens
-          when the return type involves indexed type variables that cannot be
-          represented in C++ (the "type erasure" pattern). When true, the method
-          signature uses [std::any] as return type and callers must use
-          [std::any_cast] to recover the value. *)
+      (** Whether the method is declared to return [std::any], so that a caller
+          has to cast its result.  Its head decides: the variable [B] of
+          [bar : foo A -> B] is no parameter of the method, and is erased,
+          where that of [choose : e -> B -> B -> B] is one.  [false] until
+          the head is planned ({!settle_returns_any}). *)
   arity : int;
       (** Number of value parameters the method takes, receiver included, or
           [0] when the registration site had no type to count them from.  A
@@ -98,17 +96,12 @@ type t
       not directly return the receiver.
     + Settles the sibling functions of top-level inductives
       ({!settle_file_calls}) once every other method is registered.
-    + After all methods are registered, runs [compute_returns_any] to determine
-      which methods have erased return types.
 
     Enum inductives (all-nullary constructors with no type parameters) are
     detected early during this pass and registered via
     [Base.Table.add_enum_inductive], since the method scanner needs to exclude them.
 *)
-val create :
-  ret_is_erased:(Id.t list -> Core.Type.t -> bool) ->
-  Core.Program.t ->
-  t
+val create : Core.Program.t -> t
 
 (** Tell the naming layer which functions the registry emits inside their
     inductive's struct ({!Base.Common.reserve_methodified}).  {!create} does not:
@@ -156,7 +149,13 @@ val lookup_arity : t -> GlobRef.t -> int
       [[]] if [func_ref] is not registered *)
 val lookup_ind_tvar_positions : t -> GlobRef.t -> int list
 
-(** Does this method return [std::any] (erased indexed return type)? Returns
+(** [settle_returns_any reg r b] records whether the method [r] is declared to
+    return [std::any], as its planned head says
+    ({!Callable_abi.receiver}).  A unit's methods are settled before anything
+    that calls them is generated. *)
+val settle_returns_any : t -> GlobRef.t -> bool -> unit
+
+(** Does this method return [std::any] ({!settle_returns_any})? Returns
     [false] if the function is not registered. *)
 val method_returns_any : t -> GlobRef.t -> bool
 

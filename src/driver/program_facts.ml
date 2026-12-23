@@ -26,7 +26,7 @@ type program = {
 let analyze_program cx normalized =
   let struc = Core_plan.Normal_form.structure normalized in
   let recursive_groups = Core_plan.Recursive_groups.analyze struc in
-  let methods = Core_plan.Method_registry.create ~ret_is_erased:(Core_to_cpp.Lower_expr.return_type_is_erased cx) struc in
+  let methods = Core_plan.Method_registry.create struc in
   let receiver r = Option.map snd (Core_plan.Method_registry.is_registered_method methods r) in
   let recursion = Core_plan.Normal_form.recursion ~suspension:(Core_to_cpp.Suspension.suspension cx) recursive_groups
     normalized in

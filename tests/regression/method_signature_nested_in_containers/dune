@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets method_signature_nested_in_containers.cpp method_signature_nested_in_containers.h)
+ (deps MethodSignatureNestedInContainers.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_signature_nested_in_containers.cpp method_signature_nested_in_containers.h)))
+(rule
+ (targets method_signature_nested_in_containers.t.exe)
+ (deps method_signature_nested_in_containers.t.cpp method_signature_nested_in_containers.cpp method_signature_nested_in_containers.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} method_signature_nested_in_containers.t.exe method_signature_nested_in_containers.t.cpp method_signature_nested_in_containers.cpp)))
+(rule
+ (alias runtest)
+ (deps method_signature_nested_in_containers.t.exe)
+ (action (run ./method_signature_nested_in_containers.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodSignatureNestedInContainers.vo)
+ (action (progn)))

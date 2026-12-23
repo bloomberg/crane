@@ -251,7 +251,7 @@ struct AstLike {
       }
     }
 
-    bool raw_id_eqb(const Raw_id &b) const {
+    bool raw_id_eqb(const AstLike::Raw_id &b) const {
       if (std::holds_alternative<Name>(this->v())) {
         const auto &[n] = std::get<Name>(this->v());
         if (std::holds_alternative<Anon>(b.v())) {

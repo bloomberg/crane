@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets method_own_type_variable_result.cpp method_own_type_variable_result.h)
+ (deps MethodOwnTypeVariableResult.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} method_own_type_variable_result.cpp method_own_type_variable_result.h)))
+(rule
+ (targets method_own_type_variable_result.t.exe)
+ (deps method_own_type_variable_result.t.cpp method_own_type_variable_result.cpp method_own_type_variable_result.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} method_own_type_variable_result.t.exe method_own_type_variable_result.t.cpp method_own_type_variable_result.cpp)))
+(rule
+ (alias runtest)
+ (deps method_own_type_variable_result.t.exe)
+ (action (run ./method_own_type_variable_result.t.exe)))
+(rule
+ (alias runtest)
+ (deps MethodOwnTypeVariableResult.vo)
+ (action (progn)))

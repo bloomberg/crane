@@ -65,12 +65,8 @@ struct ErasedFieldDangle {
   /// Chain unbox through multiple let bindings.
   static inline const uint64_t test_chain_unbox = []() {
     box b1 = box::mkbox(UINT64_C(5));
-    box b2 =
-        box::mkbox(crane::any_cast<uint64_t>(b1.template unbox<uint64_t>()) +
-                   UINT64_C(10));
-    box b3 =
-        box::mkbox(crane::any_cast<uint64_t>(b2.template unbox<uint64_t>()) +
-                   UINT64_C(20));
+    box b2 = box::mkbox(b1.template unbox<uint64_t>() + UINT64_C(10));
+    box b3 = box::mkbox(b2.template unbox<uint64_t>() + UINT64_C(20));
     return b3.template unbox<uint64_t>();
   }();
   /// Pass unboxed value to a higher-order function.

@@ -1,15 +1,9 @@
 #pragma once
 /// @file
-/// Crane bug: the program compiles, then ends in an uncaught
-/// `std::bad_any_cast`. No flag is needed. `choose` is polymorphic and becomes
-/// a member function of `e`; at `list nat` it returns a `List<uint64_t>`. A
-/// `match` on the call casts it from a box it is not in:
-/// List\<uint64_t\>(crane::any_cast\<List\<crane::obj\>\>( x.template
-/// choose\<List\<uint64_t\>\>(l, ..))) Bound by the callee as an argument
-/// (`List.length (choose ..)`), or at `option nat` or a pair, the call is not
-/// cast and is right. The type `d` must come first: without it `choose` is a
-/// function outside `e`, and the match is right. Found by cranefuzz round 55
-/// (FZ_ADT). Expected: runs; `t_first = 1`, `t_in_function = 7`,
+/// `choose`, polymorphic in a type of its own, becomes a member function of `e`
+/// with a template parameter for it: at `list nat` it returns a
+/// `List<uint64_t>`, no box, and a `match` on the call reads it as it is. Found
+/// by cranefuzz. Expected: runs; `t_first = 1`, `t_in_function = 7`,
 /// `t_length = 2`.
 
 #include "crane_fn.h"
@@ -17,7 +11,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -45,27 +38,6 @@ public:
   explicit List(Nil _v) : v_(_v) {}
 
   explicit List(Cons _v) : v_(std::move(_v)) {}
-
-  template <typename U>
-  List(const List<U> &_other)
-      : v_([&]() -> variant_t {
-          if (std::holds_alternative<typename List<U>::Nil>(_other.v())) {
-            return Nil{};
-          } else {
-            const auto &[a, l] = std::get<typename List<U>::Cons>(_other.v());
-            return Cons{
-                [&]() -> A {
-                  if constexpr (crane_convertible<A, const U &>) {
-                    return crane_convert<A>(a);
-                  } else {
-                    throw std::logic_error("unreachable: inactive constructor "
-                                           "field at this instantiation");
-                  }
-                }(),
-                l ? std::make_shared<List<A>>(crane_convert<List<A>>(*l))
-                  : nullptr};
-          }
-        }()) {}
 
   static List<A> nil() { return List<A>(Nil{}); }
 
@@ -170,9 +142,8 @@ struct MethodPolyResultMatchedAsList {
     const variant_t &v() const { return v_; }
 
     uint64_t first(List<uint64_t> l) const {
-      auto &&_sv = List<uint64_t>(crane::any_cast<List<crane::obj>>(
-          this->template choose<List<uint64_t>>(
-              std::move(l), List<uint64_t>::cons(3, List<uint64_t>::nil()))));
+      auto &&_sv = this->template choose<List<uint64_t>>(
+          std::move(l), List<uint64_t>::cons(3, List<uint64_t>::nil()));
       if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
         return 0;
       } else {
@@ -210,12 +181,12 @@ struct MethodPolyResultMatchedAsList {
           List<uint64_t>::cons(3, List<uint64_t>::nil()))
           .length();
   static inline const uint64_t t_first = []() {
-    auto &&_sv = List<uint64_t>(crane::any_cast<List<crane::obj>>(
+    auto &&_sv =
         e::f(3)
             .template choose<List<uint64_t>>(
                 List<uint64_t>::cons(4, List<uint64_t>::nil()),
                 List<uint64_t>::cons(
-                    1, List<uint64_t>::cons(2, List<uint64_t>::nil())))));
+                    1, List<uint64_t>::cons(2, List<uint64_t>::nil())));
     if (std::holds_alternative<List<uint64_t>::Nil>(_sv.v())) {
       return UINT64_C(0);
     } else {

@@ -1,10 +1,7 @@
-(** Crane bug, under [CRANE_CHECK_IR] only: extraction of [f] fails with
-      control IR: the calls the loop of ...f jumps at are not its Continues
-    [f], a member function of [d] that calls itself in tail position, returns
-    a [d (d A)]; returning [nat] or [d A], the check accepts.  The type [e]
-    must come first, as in [method_param_at_own_type].  The C++ is right
-    without the check.
-    Found by cranefuzz round 55 (FZ_ADT).
+(** [f], a member function of [d] that calls itself in tail position, returns
+    a [d (d A)], [d<d<A>>]: its self-call is the loop's next turn, under
+    [CRANE_CHECK_IR] too.
+    Found by cranefuzz (FZ_ADT).
     Expected: extracts; [t = 1]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.

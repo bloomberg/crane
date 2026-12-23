@@ -332,5 +332,5 @@ struct InductiveLetinParams {
 
   static inline const wrap sample_wrap = wrap::wrap0(UINT64_C(5));
   static inline const uint64_t unwrapped =
-      crane::any_cast<const uint64_t>(sample_wrap.template unwrap<uint64_t>());
+      sample_wrap.template unwrap<uint64_t>();
 };

@@ -702,6 +702,16 @@ let default_tvar_names (t : Cpp_ir.Lowered.Type.t) =
       | t -> t )
     t
 
+(** Whether two types are one, their variables told apart by index: a
+    binder's type is recorded before its variables are named, and one the
+    definition names [A] is the same variable. *)
+let same_but_names (a : Cpp_ir.Lowered.Type.t) (b : Cpp_ir.Lowered.Type.t) =
+  let unnamed =
+    Cpp_ir.Types.map (fun (t : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t ->
+        match t with Variable (Index (i, Some _)) -> Variable (Index (i, None)) | t -> t )
+  in
+  unnamed a = unnamed b
+
 (** Collapse the erased parts of a type to [std::any]: the type itself when it
     resolves to [std::any], and, structurally, a function type's arguments and
     result.  Lets an expected type argument be compared against a computed one

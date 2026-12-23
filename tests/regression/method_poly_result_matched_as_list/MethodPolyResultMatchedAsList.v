@@ -1,14 +1,7 @@
-(** Crane bug: the program compiles, then ends in an uncaught
-    [std::bad_any_cast].  No flag is needed.  [choose] is polymorphic and
-    becomes a member function of [e]; at [list nat] it returns a
-    [List<uint64_t>].  A [match] on the call casts it from a box it is not in:
-      List<uint64_t>(crane::any_cast<List<crane::obj>>(
-          x.template choose<List<uint64_t>>(l, ..)))
-    Bound by the callee as an argument ([List.length (choose ..)]), or at
-    [option nat] or a pair, the call is not cast and is right.  The type [d]
-    must come first: without it [choose] is a function outside [e], and the
-    match is right.
-    Found by cranefuzz round 55 (FZ_ADT).
+(** [choose], polymorphic in a type of its own, becomes a member function of
+    [e] with a template parameter for it: at [list nat] it returns a
+    [List<uint64_t>], no box, and a [match] on the call reads it as it is.
+    Found by cranefuzz.
     Expected: runs; [t_first = 1], [t_in_function = 7], [t_length = 2]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.

@@ -2200,10 +2200,9 @@ let eta_fun cx (slot : Slot.slot) env f args :
       match
         match local_head with
         | Some (j, occ) ->
-          let respelled = Option.map Types.default_tvar_names in
-          respelled
+          Option.map Types.default_tvar_names
             (Binders.planned_binder_type cx ~use:"declared domain"
-               ~agree:(fun p l -> respelled p = respelled l) j occ)
+               ~agree:(Option.equal Types.same_but_names) j occ)
         | _ -> None
       with
       | Some (Cpp_ir.Type.Function (dom, _)) -> (

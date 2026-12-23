@@ -1,11 +1,7 @@
-(** Crane bug: compile error, "no viable conversion from 'd<d<uint64_t>>' to
-    'const d<std::shared_ptr<d<uint64_t>>>'".  [f] becomes a member function
-    of [d], and its parameter of type [d (d A)] is declared, inside [d], as
-    [const d<std::shared_ptr<d<A>>> &]: the box of a field of an incomplete
-    type, where the caller passes a [d<d<A>>].  So does [onto], which joins.
-    The type [e] must come first: without it [f] is a function outside [d],
-    and compiles.
-    Found by cranefuzz round 55 (FZ_ADT).
+(** [f] and [onto] become member functions of [d], and a parameter of type
+    [d (d A)] is declared [const d<d<A>> &], as a function's is: only a
+    constructor's field holds a [d A] behind a pointer.
+    Found by cranefuzz.
     Expected: compiles; [t_f = 9], [t_onto = 2]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.

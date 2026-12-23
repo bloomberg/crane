@@ -1071,6 +1071,14 @@ let plan_layout cx u (acc : Accumulated_plan.t) struc k =
   let decided =
     Core_plan.Callable_abi.decide ~earlier_modes:acc.callable_modes ~callables ~assumed ~instance_methods ()
   in
+  List.iter
+    (fun abi ->
+      Option.iter
+        (fun (r : Core_plan.Callable_abi.receiver) ->
+          Core_plan.Method_registry.settle_returns_any (Unit_plan.Cpp_state.get_method_registry ())
+            (Core_plan.Callable_abi.callee abi) (Base.Type_util.type_is_erased r.ret) )
+        (Core_plan.Callable_abi.receiver abi) )
+    callables;
   let acc = {acc with callable_modes = Core_plan.Callable_abi.decided_modes decided} in
   let u = {u with Unit_plan.Context.callables = decided} in
   with_context cx u @@ fun u ->
@@ -1353,7 +1361,6 @@ let freeze cx core f =
     Core_to_cpp.Lowering_state.generating_outside_modules cx @@ fun () ->
     let lowering =
       { Core_plan.Normalize.app_result_type = (fun f args -> Core_to_cpp.Calls.core_app_result_type cx f args);
-        return_type_is_erased = (fun params ret -> Core_to_cpp.Lower_expr.return_type_is_erased cx params ret);
         suspension = Core_to_cpp.Suspension.suspension cx }
     in
     let normalized = Core_plan.Normal_form.normalize lowering frozen in
@@ -2274,7 +2281,7 @@ let print_per_library cx ~dry loops (core : Core_plan.Normal_form.t) =
   in
   (* Pre-build the method registry from the full structure so that
      cross-module method calls are recognized during per-module rendering. *)
-  Unit_plan.Cpp_state.set_global_method_registry (Emit.Files.method_registry_of cx struc);
+  Unit_plan.Cpp_state.set_global_method_registry (Core_plan.Method_registry.create struc);
   (* Which values another declaration names, any unit's: a function of a
      later unit may read a value of an earlier one, which then has to be
      initialised wherever its header is included

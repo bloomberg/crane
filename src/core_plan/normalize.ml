@@ -59,7 +59,6 @@ let full_result = function Some (Core.Type.Arrow _) -> None | ty -> ty
 
 type lowering = {
   app_result_type : Core.Expr.t -> Core.Expr.t list -> Core.Type.t option;
-  return_type_is_erased : Id.t list -> Core.Type.t -> bool;
   suspension : Recursion.suspension;
 }
 
@@ -792,14 +791,11 @@ let let_lambdas =
            fds)
     | d -> d )
 
-(* The methods the structure's functions become. *)
-let methods_of cx struc = Method_registry.create ~ret_is_erased:cx.return_type_is_erased struc
-
 (* The effect operations are those of the program being normalized, read
    off it first ({!Effects.analyze}): a bind is sequencing only where
    the declaration it is written in erases its monad. *)
 let structure cx (program : Core_passes.Phase.normalizing) : Core_passes.Phase.normalizing =
-  let methods = methods_of cx program.structure in
+  let methods = Method_registry.create program.structure in
   let {Core_passes.Phase.structure = struc; splices} =
     Recursion.splice_partners ~suspension:cx.suspension ~loopified:(loopified ~methods)
       ~inlines:(fun r -> Method_registry.is_registered_method methods r = None)
@@ -807,5 +803,5 @@ let structure cx (program : Core_passes.Phase.normalizing) : Core_passes.Phase.n
   in
   {program with
    structure = Core_passes.Modutil.map_struct_decls
-    (decl cx ~opens:program.opens ~effects:(Effects.analyze struc) ~splices ~methods:(methods_of cx struc)) struc;
+    (decl cx ~opens:program.opens ~effects:(Effects.analyze struc) ~splices ~methods:(Method_registry.create struc)) struc;
    splices}

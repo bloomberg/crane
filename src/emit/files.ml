@@ -1425,12 +1425,6 @@ let module_plan_of_analysis
          ({!plan_concept_prerequisites}). *)
       concept_prerequisites = [] }
 
-(** The methods registered for the inductives of [s], created outside every
-    module body. *)
-let method_registry_of cx s =
-  Core_to_cpp.Lowering_state.generating_outside_modules cx (fun () ->
-      Core_plan.Method_registry.create ~ret_is_erased:(Core_to_cpp.Lower_expr.return_type_is_erased cx) s )
-
 (** Decide everything about the structure that does not depend on which file is
     being written, record what rendering reads of it here, and return its
     {!Core_plan.Module_plan} -- the layout -- for the target plan to hold.
@@ -1447,7 +1441,7 @@ let prepare_structure cx (u : Unit_plan.Context.t) s =
       ( match !global_method_registry with
       | Some reg -> reg
       | None ->
-        method_registry_of cx s );
+        Core_plan.Method_registry.create s );
   (* Every unit's renaming tables start empty, a registry built once for the
      whole program ahead of separately extracted units among them. *)
   Core_plan.Method_registry.reserve_names (get_method_registry ());

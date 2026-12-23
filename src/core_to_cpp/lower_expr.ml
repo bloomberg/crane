@@ -9,7 +9,6 @@
     ({!Knot}) and the forward references of the layers below
     them, once, at load time. *)
 
-open Names
 
 let gen_expr_typed = Expr.gen_expr_typed
 let gen_stmts = Stmts.gen_stmts
@@ -40,13 +39,3 @@ let with_method_ns_for_locals cx ?base (f : unit -> 'a) : 'a =
       (Lowering_state.local_inductives_in_scope cx)
   in
   Lowering_state.with_method_self_ns cx full_ns f
-
-(** [return_type_is_erased param_vars ret] -- [ret], the return type of a method
-    on an inductive whose kept parameters are [param_vars], has no C++ spelling
-    and must be rendered as [std::any].
-
-    This is the judgement {!Core_plan.Method_registry.create} asks for.  It lives here
-    because it is a question about C++ types, and the registry is deliberately
-    kept below the type translation. *)
-let return_type_is_erased cx (param_vars : Id.t list) (ret : Core.Type.t) : bool =
-  Base.Type_util.type_is_erased (Types.cpp_ir_of_core_type cx (Base.Common.empty_env ()) param_vars ret)

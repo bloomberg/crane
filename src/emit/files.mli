@@ -38,10 +38,6 @@ val file_uses : prepared_file -> Cpp_passes.Unit_program.uses
 (** C++ backend hooks for file preparation, printing and the preamble. *)
 val cpp_descr : (Core_to_cpp.Lowering_state.t, prepared_file) Backend.t
 
-(** The methods registered for the inductives of a structure
-    ({!Core_plan.Method_registry.create}), decided outside every module body. *)
-val method_registry_of : Core_to_cpp.Lowering_state.t -> Core.Program.t -> Core_plan.Method_registry.t
-
 (** Decide the unit's layout before either file is rendered: analyse the
     structure ({!Core_plan.Structure}), record what rendering reads of the
     analysis, and return the {!Core_plan.Module_plan} it decides, which the unit's

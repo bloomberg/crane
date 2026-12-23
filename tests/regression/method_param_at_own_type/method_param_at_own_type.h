@@ -1,13 +1,9 @@
 #pragma once
 /// @file
-/// Crane bug: compile error, "no viable conversion from 'd\<d\<uint64_t\>\>' to
-/// 'const d\<std::shared_ptr\<d\<uint64_t\>\>\>'". `f` becomes a member
-/// function of `d`, and its parameter of type `d (d A)` is declared, inside
-/// `d`, as `const d<std::shared_ptr<d<A>>> &`: the box of a field of an
-/// incomplete type, where the caller passes a `d<d<A>>`. So does `onto`, which
-/// joins. The type `e` must come first: without it `f` is a function outside
-/// `d`, and compiles. Found by cranefuzz round 55 (FZ_ADT). Expected: compiles;
-/// `t_f = 9`, `t_onto = 2`.
+/// `f` and `onto` become member functions of `d`, and a parameter of type
+/// `d (d A)` is declared `const d<d<A>> &`, as a function's is: only a
+/// constructor's field holds a `d A` behind a pointer. Found by cranefuzz.
+/// Expected: compiles; `t_f = 9`, `t_onto = 2`.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -137,7 +133,7 @@ struct MethodParamAtOwnType {
       return _pending;
     }
 
-    d<A> onto(const d<std::shared_ptr<d<A>>> &a) const {
+    d<A> onto(const d<d<A>> &a) const {
       return this->app(join<A>(a, d<A>::k0()));
     }
 
@@ -162,7 +158,7 @@ struct MethodParamAtOwnType {
       return std::move(*_root);
     }
 
-    uint64_t f(const d<std::shared_ptr<d<A>>> &a) const {
+    uint64_t f(const d<d<A>> &a) const {
       if (std::holds_alternative<typename d<d<A>>::K0>(a.v())) {
         return 3;
       }

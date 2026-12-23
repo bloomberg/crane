@@ -2,7 +2,6 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
 open Base.Common
-open Names
 
 (** {1 Translation: Core to CppIR}
 
@@ -54,10 +53,3 @@ val gen_stmts :
     [f] leaves.  Containers built inside such a scope then spell those
     inductives' type parameters as their struct fields do. *)
 val with_method_ns_for_locals : Lowering_state.t -> ?base:Core.Ref.User.Set.t -> (unit -> 'a) -> 'a
-
-(** [return_type_is_erased param_vars ret] -- [ret], the return type of a method
-    on an inductive whose kept parameters are [param_vars], has no C++ spelling
-    and must be rendered as [std::any].  Pass this to
-    {!Core_plan.Method_registry.create}: the registry needs the judgement but is kept
-    below the type translation, so it is told rather than deciding. *)
-val return_type_is_erased : Lowering_state.t -> Id.t list -> Core.Type.t -> bool

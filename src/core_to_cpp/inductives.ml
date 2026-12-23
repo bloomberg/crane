@@ -220,12 +220,8 @@ type method_scope = {
   subst_extra_tvars : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t;
       (** Spells the function's own variables in a C++ type by their names. *)
   method_ns : Core.Ref.User.Set.t;
-      (** The inductive alone: the scope its types are converted in, so a
-          recursive occurrence inside a container is spelled as the struct's
-          fields spell it. *)
-  strip_self_ptr : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t;
-      (** Removes the [shared_ptr] around a value-type inductive, which a
-          method takes and returns by value. *)
+      (** The inductive alone: what its body reads the inductive's own
+          values under. *)
   ret_cpp : Cpp_ir.Lowered.Type.t;
       (** The C++ return type, before {!method_head} erases the variables it
           alone mentions. *)
@@ -289,24 +285,12 @@ let method_scope cx name vars (func_ref, body, ty, this_pos) =
   let extra_tvar_map = List.combine extra_tvars extra_tvar_names in
   let subst_extra_tvars = Tvars.make_subst_extra_tvars num_ind_vars extra_tvar_map in
 
-  (* For type conversion in method contexts, use ns = {name} so that
-     self-references INSIDE container types get shared_ptr wrapping
-     (matching how struct fields are defined).  Then strip the top-level
-     shared_ptr for the method's own type (value-type inductives are
-     passed/returned by value, not by shared_ptr). *)
+  (* What a method's body reads its own inductive's values under.  Its
+     signature is typed as a function's is, with no [ns]: only a constructor's
+     field holds a value of its own type behind a pointer, and [d (d A)] is
+     [d<d<A>>] to the method as to its callers. *)
   let method_ns = Core.Ref.User.Set.singleton name in
-  let rec strip_self_ptr (ty : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
-    match ty with
-    | Shared_pointer (Entity_application (g, _, _) as inner) when not (is_enum_inductive g) -> inner
-    | Entity_application (r, args, es) -> Entity_application (r, List.map strip_self_ptr args, es)
-    | Function (args, ret) -> Function (List.map strip_self_ptr args, strip_self_ptr ret)
-    | Reference (k, t) -> Reference (k, strip_self_ptr t)
-    | Const t -> Const (strip_self_ptr t)
-    | _ -> ty
-  in
-  let strip_top_level_self_ptr ty = strip_self_ptr ty in
-  let ret_cpp = Types.cpp_ir_of_core_type cx (empty_env ()) ~ns:method_ns vars ret_ty in
-  let ret_cpp = strip_top_level_self_ptr ret_cpp in
+  let ret_cpp = Types.cpp_ir_of_core_type cx (empty_env ()) vars ret_ty in
   let ret_cpp = subst_extra_tvars ret_cpp in
   (* A method returns [void] where the function it was made of does. *)
   let ret_cpp = Monadic.apply_unit_void (Monadic.core_type_is_void_call ty) ret_cpp in
@@ -378,9 +362,6 @@ let method_scope cx name vars (func_ref, body, ty, this_pos) =
     | None -> false
   in
 
-  (* Convert params to C++ types.  Use method_ns so that self-references
-     inside container types get shared_ptr (matching struct field types).
-     Strip top-level shared_ptr since value-type params are bare values. *)
   (* A callable parameter is generalised to [F &&] as a free function's is:
      not where a self-call passes something else for it, nor where a closure
      holds on to it. *)
@@ -391,8 +372,7 @@ let method_scope cx name vars (func_ref, body, ty, this_pos) =
   let params_with_idx =
     List.mapi
       (fun i (id, ty, orig_idx) ->
-        let cpp_ty = Types.cpp_ir_of_core_type cx env ~ns:method_ns vars ty in
-        let cpp_ty = strip_top_level_self_ptr cpp_ty in
+        let cpp_ty = Types.cpp_ir_of_core_type cx env vars ty in
         let cpp_ty = subst_extra_tvars cpp_ty in
         let owned = get_param_owned_flag orig_idx in
         (id, cpp_ty, i, owned, not (Core_plan.Escape.IntSet.mem orig_idx ungeneralised)) )
@@ -476,7 +456,6 @@ let method_scope cx name vars (func_ref, body, ty, this_pos) =
     extra_tvar_names = extra_tvar_names;
     subst_extra_tvars = subst_extra_tvars;
     method_ns = method_ns;
-    strip_self_ptr = strip_top_level_self_ptr;
     ret_cpp = ret_cpp;
     ids_with_types = ids_with_types;
     inner_body = inner_body;
@@ -533,7 +512,6 @@ let method_head cx vars s =
     extra_tvar_names = extra_tvar_names;
     subst_extra_tvars = subst_extra_tvars;
     method_ns = method_ns;
-    strip_self_ptr = strip_top_level_self_ptr;
     ret_cpp = ret_cpp;
     inner_body = inner_body;
     params = params;
@@ -573,8 +551,7 @@ let method_head cx vars s =
           List.rev_map
             (fun t ->
               subst_extra_tvars
-                (strip_top_level_self_ptr
-                  (Types.cpp_ir_of_core_type cx (empty_env ()) ~ns:method_ns vars (declined t))) )
+                (Types.cpp_ir_of_core_type cx (empty_env ()) vars (declined t)) )
             !annotations )
     in
     let constraints =

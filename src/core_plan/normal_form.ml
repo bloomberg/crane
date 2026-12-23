@@ -19,7 +19,6 @@ let pass_names =
   Base.Pipeline_trace.names
     (passes
        { Normalize.app_result_type = (fun _ -> unasked);
-         return_type_is_erased = (fun _ -> unasked);
          suspension = { Recursion.whole = (fun _ _ -> unasked); at_constructor = (fun ~self:_ ~binder_type:_ _ -> unasked) } })
 
 let normalize lowering frozen =

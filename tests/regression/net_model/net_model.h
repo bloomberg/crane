@@ -152,26 +152,24 @@ struct List {
     }
 
     /// Concatenation of two lists.
-    typename List::template list<A>
-    app(typename List::template list<A> m) const {
+    List::list<A> app(List::list<A> m) const {
       // Builds the result front to back: _write points at the empty tail the
       // next cell fills.
-      std::optional<typename List::template list<A>> _root{};
-      std::shared_ptr<typename List::template list<A>> *_write = nullptr;
+      std::optional<List::list<A>> _root{};
+      std::shared_ptr<List::list<A>> *_write = nullptr;
       const typename List::template list<A> *cur = this;
       while (const auto *c = std::get_if<Cons>(&cur->v())) {
         const auto &[a, l1] = *c;
         auto _cell = Cons(a, nullptr);
-        typename List::template list<A> &_node = _write
-            ? *(*_write = std::make_shared<typename List::template list<A>>(
-                    std::move(_cell)))
-            : _root.emplace(std::move(_cell));
+        List::list<A> &_node =
+            _write ? *(*_write =
+                           std::make_shared<List::list<A>>(std::move(_cell)))
+                   : _root.emplace(std::move(_cell));
         _write = &std::get<Cons>(_node.v_mut()).l;
         cur = l1.get();
       }
       auto _value = std::move(m);
-      (_write ? *(*_write = std::make_shared<typename List::template list<A>>(
-                      std::move(_value)))
+      (_write ? *(*_write = std::make_shared<List::list<A>>(std::move(_value)))
               : _root.emplace(std::move(_value)));
       return std::move(*_root);
     }
