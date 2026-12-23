@@ -37,7 +37,7 @@ let of_use ?(facts = []) ?name use =
     match use with
     | Ignore -> least
     | Read -> {least with access = Read_access}
-    | Read_canonical -> canonical_read
+    | Read_canonical | Perform -> canonical_read
     | Write -> {least with access = Write_access}
     | Write_canonical -> {least with access = Write_access; representation = Canonical}
     | Take ->

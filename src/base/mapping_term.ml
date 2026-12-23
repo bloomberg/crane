@@ -221,6 +221,8 @@ let rec falls_through ss =
   | (Return _ | Throw _) :: _ -> false
   | If (_, a, b) :: _ -> falls_through a || falls_through b
   | Block b :: _ -> falls_through b
+  (* Nothing leaves a loop but its condition. *)
+  | While (Bool_lit true, _) :: _ -> false
   | _ -> true
 
 let rec returns ss =

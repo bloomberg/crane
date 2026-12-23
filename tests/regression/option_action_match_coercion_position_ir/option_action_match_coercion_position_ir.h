@@ -16,6 +16,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -80,13 +81,15 @@ public:
 };
 
 struct OptionActionMatchCoercionPositionIr {
-  template <typename A, typename F, typename G> static A orelse(F &&m, G &&k) {
-    std::optional<A> o = m(std::monostate{});
+  template <typename A, typename F, typename G>
+    requires std::is_invocable_r_v<std::optional<A>, F &>
+  static A orelse(F &&m, G &&k) {
+    std::optional<A> o = m();
     if (o.has_value()) {
       const A &x = *o;
       return x;
     }
-    return k(std::monostate{});
+    return k();
   }
 
   static std::optional<std::string> f(const List<bool> &l);

@@ -194,17 +194,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-struct FailE {
-  // DATA
-  std::monostate a0;
-
-  // ACCESSORS
-  FailE clone() const { return {a0}; }
-
-  // CREATORS
-  static FailE Throw_(std::monostate a0) { return {a0}; }
-};
-
+enum class FailE { THROW };
 template <typename ptr, typename E = void>
 using semantic_function =
     crane::fn<std::shared_ptr<ITree<Nat>>(List<ptr>, std::optional<ptr>)>;

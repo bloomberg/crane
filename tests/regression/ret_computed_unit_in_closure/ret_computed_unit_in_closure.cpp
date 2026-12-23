@@ -2,7 +2,7 @@
 
 uint64_t RetComputedUnitInClosure::in_each() {
   each(
-      [](uint64_t n) {
+      [](uint64_t n) -> std::monostate {
         if (Nat::even(n)) {
           return std::monostate{};
         }
@@ -19,7 +19,8 @@ uint64_t RetComputedUnitInClosure::in_iter() {
           return Sum<uint64_t, std::monostate>::inr(std::monostate{});
         }
         uint64_t k0 = k - 1;
-        Nat::even(k0);
+        if (Nat::even(k0)) {
+        }
         return Sum<uint64_t, std::monostate>::inl(k0);
       },
       UINT64_C(2));

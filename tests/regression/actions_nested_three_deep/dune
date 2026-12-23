@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets actions_nested_three_deep.cpp actions_nested_three_deep.h)
+ (deps ActionsNestedThreeDeep.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} actions_nested_three_deep.cpp actions_nested_three_deep.h)))
+(rule
+ (targets actions_nested_three_deep.t.exe)
+ (deps actions_nested_three_deep.t.cpp actions_nested_three_deep.cpp actions_nested_three_deep.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} actions_nested_three_deep.t.exe actions_nested_three_deep.t.cpp actions_nested_three_deep.cpp)))
+(rule
+ (alias runtest)
+ (deps actions_nested_three_deep.t.exe)
+ (action (run ./actions_nested_three_deep.t.exe)))
+(rule
+ (alias runtest)
+ (deps ActionsNestedThreeDeep.vo)
+ (action (progn)))

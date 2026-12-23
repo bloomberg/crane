@@ -9,7 +9,6 @@
 #include "fn.h"
 #include <cstdint>
 #include <iostream>
-#include <variant>
 
 struct ActionAnsweringFunctionPolymorphicChoice {
   template <typename A> static A pick(bool c, A x, A y) {

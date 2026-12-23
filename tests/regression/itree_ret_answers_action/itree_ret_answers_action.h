@@ -9,17 +9,18 @@
 #include "fn.h"
 #include <cstdint>
 #include <iostream>
+#include <type_traits>
 #include <utility>
-#include <variant>
 
 struct ItreeRetAnswersAction {
-  static crane::fn<uint64_t(std::monostate)> mk(uint64_t n);
+  static crane::fn<uint64_t()> mk(uint64_t n);
   static uint64_t t();
 
   template <typename A, typename B, typename F, typename G>
+    requires std::is_invocable_r_v<A, F &> && std::is_invocable_r_v<B, G &>
   static std::pair<A, B> both(F &&m, G &&k) {
-    A x = m(std::monostate{});
-    return std::make_pair(std::move(x), k(std::monostate{}));
+    A x = m();
+    return std::make_pair(std::move(x), k());
   }
 
   static uint64_t t_both();

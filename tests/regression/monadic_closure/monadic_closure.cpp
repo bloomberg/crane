@@ -18,7 +18,7 @@ int64_t MonadicClosure::test_apply_after() {
       [](std::string _x0) -> int64_t {
         return static_cast<int64_t>(std::string_view{_x0}.size());
       },
-      [](std::monostate) {
+      []() {
         std::string result;
         std::getline(std::cin, result);
         return result;

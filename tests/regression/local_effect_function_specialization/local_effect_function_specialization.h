@@ -9,7 +9,6 @@
 #include <iostream>
 #include <string>
 #include <string_view>
-#include <variant>
 
 struct LocalEffectFunctionSpecialization {
   static std::string ys(uint64_t n);

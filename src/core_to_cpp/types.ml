@@ -111,14 +111,6 @@ let scope_writes cx ty = names_only_scoped_tvars cx ty && not (mentions_unresolv
 let type_term_arg : (Lowering_state.t -> env -> Core.Expr.t -> Cpp_ir.Lowered.Expr.t) ref =
   ref (fun _ _ _ -> CErrors.anomaly (Pp.str "Lower_expr.type_term_arg: unset"))
 
-(** Whether a function whose Core result is [t2], converted to [c], returns
-    C++ [void]: [c] is the unit type, or [t2] is unit under a sequential
-    monad ({!Monadic.core_type_is_void_call}).  Every function type's codomain
-    is decided here, so a body generated against a function's result reads
-    the same answer its signature does. *)
-let result_is_void (t2 : Core.Type.t) (c : Cpp_ir.Lowered.Type.t) =
-  is_cpp_unit_type c || Monadic.core_type_is_void_call t2
-
 (** The argument of the monad [g], applied to [ts], that is its C++: the
     answer, for a monad run where it is evaluated and written as it. *)
 let sequential_answer g ts =
@@ -131,19 +123,18 @@ let sequential_answer g ts =
     recursive occurrences, at a constructor's storage, are held behind a
     pointer.
 
-    [held]: [t] is a type argument.  A type variable a declaration writes
-    [fn<A(..)>] with is instantiated in C++ by substitution, so a function
-    answering an action keeps its answer there: [unit -> itree E unit] given
-    for [A] in [list (unit -> itree E A)] is [fn<std::monostate(..)>], as the
-    declaration at [A := unit] spells it, not the [void] a function type's
-    codomain is elsewhere. *)
+    A function type answers what its codomain is, [unit] included:
+    [crane::fn<std::monostate(A)>], never [crane::fn<void(A)>].  C++
+    instantiates a type variable by substitution, so [B] in [fn<B(A)>] at
+    [B := unit] is [std::monostate], and a function value has one type
+    wherever it is written.  Only a definition returns [void]
+    ({!Monadic.core_type_is_void_call}). *)
 let rec cpp_ir_of_core_type cx
     env
     ?(ns : Core.Ref.User.Set.t = Core.Ref.User.Set.empty)
-    ?(held = false)
     (tvars : Id.t list)
     (core_t : Core.Type.t) : Cpp_ir.Lowered.Type.t =
-  let argument = cpp_ir_of_core_type cx env ~held:true in
+  let argument = cpp_ir_of_core_type cx env in
   (* [ns] is the only source of recursive-storage wrapping.  Most callers
      omit it (defaulting to empty), so types like [List<tree>] stay value
      shaped in function signatures.  Struct-field storage conversion passes the
@@ -161,7 +152,7 @@ let rec cpp_ir_of_core_type cx
     (* Reify monadic domain types: itree E R in parameter position becomes
        shared_ptr<ITree<R>> so the tree can be passed as a value. *)
     let t1c = Monadic.reify_monadic_param_type cx t1 t1c in
-    let t2c = cpp_ir_of_core_type cx env ~held tvars t2 in
+    let t2c = cpp_ir_of_core_type cx env tvars t2 in
     (* Skip erased params: is_erased_type catches direct Core.Type.Erased, is_cpp_dummy_type
        catches Core.Type.Erased wrapped in Core.Type.Meta (e.g.,
        Core.Type.Meta{contents=Some(Core.Type.Erased Core.Erasure_reason.Proof)}
@@ -172,18 +163,19 @@ let rec cpp_ir_of_core_type cx
     if erased_by_extraction t1 || match t1c with Erased _ -> true | _ -> false then
       t2c
     else (
-      (* Void-ify unit codomain: function types returning [unit] (directly
-         or via monadic wrapper like [itree E unit]) should map to [void]
-         to match void-ified function definitions. Check the Core type [t2]
-         since the C++ type may still be a monad Core.Type.Global_app, not bare unit. *)
-      let keeps_answer = held && is_monadic_core_type (core_codomain t2) in
-      let voidify_cod (c : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
-        if result_is_void t2 c && not keeps_answer then Void else c
+      (* An action answering [unit] is performed by the call, which answers
+         the [unit]. *)
+      let answered (c : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
+        match c with
+        | Function _ -> c
+        | _ when (not (is_cpp_unit_type c)) && Monadic.core_type_is_void_call t2 ->
+          cpp_ir_of_core_type cx env tvars (Monadic.core_result_type t2)
+        | _ -> c
       in
       (* A result the arguments only pin down as a type index is not something
          a template parameter can stand for; erase it. *)
-      let voidify_cod c : Cpp_ir.Lowered.Type.t =
-        if result_is_index_only_tvar core_t then Any else voidify_cod c
+      let answered c : Cpp_ir.Lowered.Type.t =
+        if result_is_index_only_tvar core_t then Any else answered c
       in
       (* A domain no C++ signature writes ({!Base.Type_util.unwritten_binder}:
          [void], the [ST.Refs] a program is polymorphic in) is no parameter:
@@ -192,8 +184,11 @@ let rec cpp_ir_of_core_type cx
       match
         t2c
       with
-      | Function (l, t) -> Function (doms @ l, voidify_cod t)
-      | _ -> Function (doms, voidify_cod t2c) )
+      (* A suspended action is a function of its own, whatever answers it:
+         [fun x => m] and [m] run nothing until performed. *)
+      | Function _ when core_type_is_suspended t2 -> Function (doms, t2c)
+      | Function (l, t) -> Function (doms @ l, answered t)
+      | _ -> Function (doms, answered t2c) )
   | Core.Type.Global_app {head = g; _} when is_void g -> Void
   (* PROMOTED TYPE VARIABLES: Handle references to record fields that were
      "promoted" from value-level fields to type-level parameters.
@@ -404,7 +399,7 @@ let rec cpp_ir_of_core_type cx
   | Core.Type.Variable_app {head = i; arguments = args} ->
     let head : Cpp_ir.Lowered.Type.t = Variable (Index (i, Tvars.tvar_name_at tvars i)) in
     Apply (head, List.map (argument ~ns tvars) args)
-  | Core.Type.Meta {contents = Some t} -> cpp_ir_of_core_type cx env ~ns ~held tvars t
+  | Core.Type.Meta {contents = Some t} -> cpp_ir_of_core_type cx env ~ns tvars t
   | Core.Type.Meta {contents = None} | Core.Type.Open _ ->
     (* Unresolved meta - use std::any for type erasure. This happens for
        existential type variables in indexed inductives. *)
@@ -512,10 +507,6 @@ let slot_repr_of_cpp_type cx t =
     passing the wrong scope. *)
 let cpp_of_core cx env t = cpp_ir_of_core_type cx env (get_current_type_vars cx) t
 
-(** [t] as a type argument: what a declaration's type variable is
-    substituted by ({!cpp_ir_of_core_type}'s [held]). *)
-let cpp_of_core_argument cx env t = cpp_ir_of_core_type cx env ~held:true (get_current_type_vars cx) t
-
 (** [is_closed_core_type env t]: [t] names no type variable and erases
     nothing, so the C++ type it converts to is the one place it is spelled.
     A field or parameter declared at such a type holds that type whatever
@@ -589,7 +580,7 @@ let template_arg_of_core_type cx ~site env tvars ty =
   (* Template params emitted at expression/function-call sites are public API
      types. Recursive storage wrapping is introduced only when converting
      constructor fields with an explicit storage namespace. *)
-  Cpp_ir.Types.spell_arrows site (cpp_ir_of_core_type cx env ~ns:Core.Ref.User.Set.empty ~held:true tvars (type_simpl ty))
+  Cpp_ir.Types.spell_arrows site (cpp_ir_of_core_type cx env ~ns:Core.Ref.User.Set.empty tvars (type_simpl ty))
 
 let build_template_params cx ~site env tvars tys =
   List.map

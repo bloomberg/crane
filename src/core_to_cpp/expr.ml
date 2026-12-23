@@ -55,14 +55,19 @@ let check_binder_scopes cx env i =
           ++ name (Option.map (fun b -> b.id) b)
           ++ str " to the binders typed in scope")
 
-(** [unit_parameter_adapter x cglob] is the callable value of the global
-    function [x], named [cglob], where its declaration left a [unit]
-    parameter out ({!Base.Type_util.declaration_drops_binder}): a lambda taking one
-    parameter per value domain of [x]'s type, as a slot of that type calls
-    it, and forwarding the ones the declaration kept.  [None] where the
-    declaration keeps every parameter, or is not one Crane writes. *)
-let unit_parameter_adapter cx x (cglob : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t option =
-  if Base.Table.is_custom x || Base.Table.is_projection x || Option.has_some (Unit_plan.Cpp_names.lookup_method_this_pos x) then None
+(** [definition_value x cglob] is the callable value of the global function
+    [x], named [cglob], where its declaration erased a [unit]: a parameter it
+    left out ({!Base.Type_util.declaration_drops_binder}), or a result it
+    returns [void] for ({!Monadic.global_is_void}).  A function value
+    writes both, so it is a lambda taking one parameter per value domain of
+    [x]'s type, as a slot of that type calls it, forwarding the ones the
+    declaration kept, and answering the [unit].  [None] where the declaration
+    erased none, or is not one Crane writes, or where all it erased is the
+    result and [slot] takes the name all the same ({!Slot.unit_answer}).
+    [instantiated] is [x]'s type at this use. *)
+let definition_value cx env (slot : Slot.slot) x ~instantiated (cglob : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Typed.t option =
+  let returns_void = Monadic.global_is_void x in
+  if Base.Type_util.projects_stored_field x || Option.has_some (Unit_plan.Cpp_names.lookup_method_this_pos x) then None
   else
     match callee_core_type cx x with
     | None -> None
@@ -74,26 +79,41 @@ let unit_parameter_adapter cx x (cglob : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered
           (fun d -> not (Base.Table.is_typeclass_type d || Base.Type_util.unwritten_binder d))
           (Base.Type_util.core_value_domains ty)
       in
-      if not (List.exists Base.Type_util.declaration_drops_binder doms) then None
+      let drops d = Base.Type_util.declaration_drops_binder d && not (Base.Table.is_custom x) in
+      (* The declaration at this use, each domain its written type where the
+         scope can write it. *)
+      let written =
+        match Option.map (fun t -> Types.cpp_of_core cx env (expand_core_fun_alias t)) instantiated with
+        | Some (Function (l, cod)) when List.compare_lengths l doms = 0 -> Some (l, cod)
+        | _ -> None
+      in
+      let plain (t : Cpp_ir.Lowered.Type.t) =
+        Types.scope_writes cx t && (not (has_tany_in_type t))
+        && not (Cpp_ir.Types.exists (function Function _ | Polymorphic_callable _ | Obligation _ | Auto -> true | _ -> false) t)
+      in
+      let nameable = match written with Some (l, _) -> List.for_all plain l | None -> false in
+      let by_name =
+        match (slot.Slot.unit_answer, Option.map strip_cpp_ref_const (Slot.expected slot)) with
+        | Slot.Unread, _ -> true
+        | Slot.Of_type, Some (Function (l, cod)) ->
+          nameable && is_cpp_unit_type cod && List.compare_lengths l doms = 0
+        | Slot.Of_type, Some t -> nameable && Types.resolves_to_any_type cx t
+        | Slot.Of_type, None -> nameable && Slot.boxed slot
+        | Slot.Read, _ -> false
+      in
+      if doms = [] || not (List.exists drops doms || (returns_void && not by_name)) then None
       else
-        let params =
+        let domains =
           List.mapi
             (fun j d ->
-              ( ( (Reference (Lvalue, Const Auto) : Cpp_ir.Lowered.Type.t),
-                  Some (Id.of_string (Printf.sprintf "_wa%d" j)) ),
-                Base.Type_util.declaration_drops_binder d ) )
+              ( (match Option.bind written (fun (l, _) -> List.nth_opt l j) with Some t when plain t -> Some t | _ -> None),
+                drops d ) )
             doms
         in
-        let args =
-          List.filter_map
-            (fun ((_, id), dropped) -> if dropped then None else Some (Local (Option.get id) : Cpp_ir.Lowered.Expr.t))
-            params
-        in
-        let call = Cpp_ir.Build.call cglob args in
-        let body : Cpp_ir.Lowered.Stmt.t list =
-          if Monadic.core_type_is_void_call ty then [Expression call] else [Return (Some call)]
-        in
-        Some (Cpp_ir.Build.lambda (List.map fst params) None body ~capture:Stored)
+        Some
+          (Typed_checks.erased_unit_adapter ?expected:(Slot.expected slot) ~given:[] ~domains ~returns_void
+             ?codomain:(match written with Some (_, cod) when nameable -> Some cod | _ -> None)
+             cglob)
 
 (** The construction of the one value of binder [i]'s type, where that is a
     content-free singleton ({!Base.Table.is_content_free_singleton}). *)
@@ -304,6 +324,21 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
     && not (Core_passes.Spines.canonical_application e) ->
     Base.Probe.violation "non-canonical application" (Pp.str "a term Core_normalize writes otherwise");
     gen_expr_typed cx slot env (Core_passes.Spines.spine e)
+  (* Performing the action a call answers is a call of what it answers. *)
+  | Core.Expr.Apply {callee; arguments} as e when Base.Type_util.performed_answer arguments <> None ->
+    let given = Option.get (Base.Type_util.performed_answer arguments) in
+    let action = gen_expr_typed cx (Slot.at ~ret:None ()) env (Core.Expr.Apply {callee; arguments = given}) in
+    let ty : Cpp_ir.Lowered.Value_type.t =
+      match action.ty with
+      | Typed (Function ([], r)) -> Typed r
+      | _ -> (
+        match Typed_checks.core_value_type cx env (Typed_checks.core_type_of cx e) with
+        (* An action of an instance's carrier, [M nat]: only the instance
+           says what performing it answers. *)
+        | t when Cpp_ir.Value_type.unstated t -> Deduced Foreign_text
+        | t -> t )
+    in
+    typed_form @@ Typed.v ~ty (Cpp_ir.Build.call action.expr [])
   | Core.Expr.Apply {callee = Core.Expr.Global ({callee = r; _} as use);
                      arguments = a1 :: l} when Monadic.is_effect cx Core_plan.Effects.Return use ->
     form @@ Effects.gen_return_expr cx (Slot.at ~ret ()) env ~r ~use ~a1 ~l
@@ -511,8 +546,8 @@ and gen_form cx (slot : Slot.slot) env (core_e : Core.Expr.t) : Typed.t =
         | Some into -> Typed_checks.adapted ~before:named (Some into) (Coerce.coerce cx ~from ~into cglob)
         | None -> named )
       | _ -> (
-        match unit_parameter_adapter cx x cglob with
-        | Some adapter -> Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated adapter
+        match definition_value cx env slot x ~instantiated cglob with
+        | Some adapter -> adapter
         | None -> (
           let adapter = Calls.curry_to_expected cx env ?expected_ty use cglob in
           (* An adapter for a global taking a polymorphic function object

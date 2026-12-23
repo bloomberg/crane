@@ -13,7 +13,6 @@
 #include <iostream>
 #include <string>
 #include <string_view>
-#include <variant>
 
 struct NestedActionLetOccurrenceIr {
   static uint64_t t();

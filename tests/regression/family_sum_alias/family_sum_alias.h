@@ -121,8 +121,8 @@ template <typename E, typename R, typename itree> struct ItreeF {
   };
 
   struct VisF {
-    E x;
-    crane::fn<itree(crane::obj)> e;
+    E e;
+    crane::fn<itree(crane::obj)> k;
   };
 
   using variant_t = std::variant<RetF, TauF, VisF>;
@@ -170,18 +170,18 @@ public:
               }
             }()};
           } else {
-            const auto &[x, e] =
+            const auto &[e, k] =
                 std::get<typename ItreeF<U0, U1, U2>::VisF>(_other.v());
             return VisF{
                 [&]() -> E {
                   if constexpr (crane_convertible<E, const U0 &>) {
-                    return crane_convert<E>(x);
+                    return crane_convert<E>(e);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                crane_convert<crane::fn<itree(crane::obj)>>(e)};
+                crane_convert<crane::fn<itree(crane::obj)>>(k)};
           }
         }()) {}
 
@@ -193,8 +193,8 @@ public:
     return ItreeF<E, R, itree>(TauF{std::move(t)});
   }
 
-  static ItreeF<E, R, itree> visf(E x, crane::fn<itree(crane::obj)> e) {
-    return ItreeF<E, R, itree>(VisF{std::move(x), std::move(e)});
+  static ItreeF<E, R, itree> visf(E e, crane::fn<itree(crane::obj)> k) {
+    return ItreeF<E, R, itree>(VisF{std::move(e), std::move(k)});
   }
 
   // MANIPULATORS

@@ -720,8 +720,8 @@ let deapply_families name vars =
     [fields] gives each field's name together with its C++ type {e at a given
     spelling of the type parameters}, because the two callers -- a Rocq
     [Record] and a flat single-constructor [Inductive] -- compute that type
-    differently.  Nothing is emitted where the type has no parameters, or no
-    fields: there is no other instantiation to read it at.
+    differently.  Nothing is emitted where the type has no parameters: there
+    is no other instantiation to read it at.
 
     [leading] are arguments the conversion keeps rather than respells: the
     promoted variables a caller did not put in [vars] (see
@@ -732,7 +732,7 @@ let deapply_families name vars =
     type is never selected, so declaring it is harmless and saying so costs a
     [requires] clause on every generated struct. *)
 let conversion_to_other_instantiation cx ~leading ~name ~templates ~vars ~fields =
-  if vars = [] || fields = [] then []
+  if vars = [] then []
   else
     let n_vars = List.length vars in
     let u_var_names =

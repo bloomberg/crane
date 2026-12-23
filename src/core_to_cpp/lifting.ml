@@ -342,7 +342,6 @@ let build_lifted_cpp_params ?(non_fwd_source_indices = []) (convert_fn : _ -> Cp
       (fun (x, ty, j) ->
         match unwrap_fun_ty x ty with
         | Some (Function (dom, cod_f)) when not (is_non_fwd_source j) ->
-          let cod_f : Cpp_ir.Lowered.Type.t = if is_cpp_unit_type cod_f then Void else cod_f in
           Some
             (x,
               (Callable_declared (dom, cod_f) : Cpp_ir.Lowered.phase Cpp_ir.Template.Parameter_kind.t), fun_tparam_id j)

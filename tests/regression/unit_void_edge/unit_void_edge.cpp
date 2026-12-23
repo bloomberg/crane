@@ -45,7 +45,7 @@ void UnitVoidEdge::conditional_unit(bool) {}
 uint64_t UnitVoidEdge::double_match_unit() { return 99; }
 
 UnitVoidEdge::tagged_nat UnitVoidEdge::make_tagged(uint64_t n) {
-  return tagged_nat{n, std::monostate{}};
+  return tagged_nat{n};
 }
 
 uint64_t UnitVoidEdge::get_value(const UnitVoidEdge::tagged_nat &t) {

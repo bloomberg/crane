@@ -63,6 +63,10 @@
     instantiated: a match on a [bool] is a custom match until then, and
     only its instantiation makes it the [if] these passes read. *)
 
+(** The tail of a function's body without the [return;] control reaches its
+    end with. *)
+val drop_tail : Effects.t -> Cpp_ir.Lowered.Stmt.t list -> Cpp_ir.Lowered.Stmt.t list
+
 val drop_trailing_returns : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
 val hoist_common_suffixes : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t
 val order_branches : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t

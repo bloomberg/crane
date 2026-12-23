@@ -926,6 +926,7 @@ let with_region cx ~(ret : Cpp_ir.Lowered.Type.t option) ?(owned = []) ?(copied 
     Ownership_ir.Region.region ~owned ~copied ~outer ?resumes ?certain ~effects:cx.ctx.input.unit.effects
       ~n_outer:(List.length cx.ctx.lexical.current_type_vars) body
   in
+  let p = Ownership_ir.Region.within ~enclosing:cx.ctx.lexical.move_plan p in
   (* The frames a machine enters its entries by are planned with it. *)
   Ownership_ir.Region.Entry_moves.record_plan p;
   (* A region inside another of the same body -- a lambda's -- was walked
@@ -1167,7 +1168,8 @@ let with_escape_analysis cx ~(ret : Cpp_ir.Lowered.Type.t option) (f : Cpp_ir.Lo
     { cx.ctx with
       lexical =
         { cx.ctx.lexical with
-          move_plan = Ownership_ir.Region.empty;
+          (* The block may stand in a machine's turn. *)
+          move_plan = Ownership_ir.Region.within ~enclosing:cx.ctx.lexical.move_plan Ownership_ir.Region.empty;
           in_constructor_expr = false };
       threaded = {match_param_counter = 0; cs_counter = 0} };
   f inner_return_type

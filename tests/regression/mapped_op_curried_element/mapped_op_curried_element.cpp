@@ -6,7 +6,12 @@ uint64_t MappedOpCurriedElement::deque_map(
     std::deque<crane::fn<uint64_t(uint64_t, uint64_t)>> _r;
     for (const auto &_x : _l) _r.push_back(_f(_x));
     return _r;
-  }([](crane::fn<uint64_t(uint64_t, uint64_t)> g) { return g; }, l).size());
+  }(
+      [](crane::fn<uint64_t(uint64_t,
+                            uint64_t)> g)
+          -> crane::fn<uint64_t(uint64_t, uint64_t)> { return g; },
+      l)
+                                   .size());
 }
 
 uint64_t MappedOpCurriedElement::maybe_get(

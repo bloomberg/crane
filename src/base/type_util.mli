@@ -264,6 +264,42 @@ val core_type_is_content_free_class : 'p Core.Type.at -> bool
     writes it. *)
 val unwritten_binder : 'p Core.Type.at -> bool
 
+(** {2 [unit]}
+
+    [unit] is written nowhere Crane decides how a value travels, and as
+    [std::monostate] wherever a type variable could stand
+    ([docs/Design-Principles.md], principle 7):
+
+    - what a definition or a class's method answers: [void]
+      ({!Core_to_cpp.Monadic.global_is_void});
+    - what it takes: no parameter ({!declaration_drops_binder}), the
+      instance's method adapted to a class whose method keeps one;
+    - a constructor's or record's field declared [unit]: no field, its reads
+      [tt] ({!Rocq_to_core.Extraction}, {!Table.unit_fields_of});
+    - an action held as a value: [crane::fn<A()>]
+      ({!core_type_is_suspended});
+    - a type argument, and what a function {e value} takes or answers:
+      [std::monostate], since the holder may be generic in it.
+
+    The declared type decides, not the instantiated one: a field of type [A]
+    at [A := unit] is a [std::monostate].  Where the two sides meet, a value
+    is built from the [void] call ({!Core_to_cpp.Monadic.wrap_void_call_as_value})
+    or dropped, and {!Cpp_passes.Unread_answers} drops an answer nothing
+    reads. *)
+
+(** Whether [ty] is what performing a suspended action passes it. *)
+val core_type_is_suspension : 'p Core.Type.at -> bool
+
+(** Whether [ty] is a suspended action
+    ({!Core_passes.Suspended_actions}): a function of its own, called with
+    nothing, that no other arrow of a type is grouped with. *)
+val core_type_is_suspended : 'p Core.Type.at -> bool
+
+(** Where the arguments of a call end by performing the action the call with
+    those before answers, those before: performing it is a call of its own,
+    of what the first answers. *)
+val performed_answer : Core.Expr.t list -> Core.Expr.t list option
+
 (** Whether a Core type is unit. *)
 val core_type_is_unit : 'p Core.Type.at -> bool
 
@@ -278,6 +314,11 @@ val declaration_drops_binder : Core.Type.t -> bool
     read off the declared domain; [binder_ty] answers past the declared
     arrows. *)
 val declaration_drops_parameter : Core.Type.t -> int -> Core.Type.t -> bool
+
+(** Whether [r] projects a field holding a value, a record's: a class's
+    projection is its method, a definition of each instance, declared as
+    definitions are. *)
+val projects_stored_field : Names.GlobRef.t -> bool
 
 (** [own_type_variables ~n_outer tys] -- whether a local definition whose
     types are [tys], lowered under a head of [n_outer] type variables, has a

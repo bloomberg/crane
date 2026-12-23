@@ -28,6 +28,7 @@
 #include <new>
 #include <type_traits>
 #include <utility>
+#include <variant>
 #include "pool.h"
 #include "shared_block.h"
 #ifdef CRANE_FN_STATS
@@ -93,10 +94,33 @@ struct block : shared_block, curried_entry<R, A...> {
   R (*const invoke_ref)(const block *, const A &...);
 };
 
-// [std::invoke_r], which is C++23; the BDE flavour compiles as C++20.
+// The C++ type of Rocq's [unit]: [std::monostate] where it is mapped, else
+// the enumeration generated for it, whose one enumerator is [TT].
+template <class R>
+concept unit_type = std::is_same_v<R, std::monostate> ||
+                    (std::is_enum_v<R> && requires { R::TT; });
+
+// Whether [F] takes [A...] and answers what converts to [R].  A definition
+// whose Rocq result is [unit] returns [void], as does a callback written so
+// by hand; as an [fn] it answers the [unit].
+template <class R, class F, class... A> consteval bool answers() {
+  if constexpr (std::is_invocable_r_v<R, F, A...>)
+    return true;
+  else if constexpr (unit_type<R> && std::is_invocable_v<F, A...>)
+    return std::is_void_v<std::invoke_result_t<F, A...>>;
+  else
+    return false;
+}
+
+// [std::invoke_r], which is C++23 -- the BDE flavour compiles as C++20 --
+// for whatever [answers].
 template <class R, class F, class... A> R invoke_as(F &&f, A &&...a) {
   if constexpr (std::is_void_v<R>)
     std::invoke(std::forward<F>(f), std::forward<A>(a)...);
+  else if constexpr (!std::is_invocable_r_v<R, F, A...>) {
+    std::invoke(std::forward<F>(f), std::forward<A>(a)...);
+    return R{};
+  }
   else
     return std::invoke(std::forward<F>(f), std::forward<A>(a)...);
 }
@@ -132,7 +156,7 @@ struct holder : block<R, A...>,
   }
   static R call_ref(const block<R, A...> *b, const A &...a) {
     const F &f = static_cast<const holder *>(b)->f;
-    if constexpr (std::is_invocable_r_v<R, const F &, const A &...>)
+    if constexpr (answers<R, const F &, const A &...>())
       return invoke_as<R>(f, a...);
     else
       // A parameter that wants a mutable argument gets its own copy.
@@ -226,7 +250,7 @@ template <class F, class R, class... A> struct regroup<F, R, types<A...>> {
       return false;
   }
   static consteval bool compute() {
-    if constexpr (std::is_invocable_r_v<R, const F &, A...>)
+    if constexpr (answers<R, const F &, A...>())
       return true;
     else if constexpr (into_result())
       return true;
@@ -240,7 +264,7 @@ template <class F, class R, class... A> struct regrouped<F, R, types<A...>> {
   F f;
   R operator()(A... a) const {
     using G = regroup<F, R, types<A...>>;
-    if constexpr (std::is_invocable_r_v<R, const F &, A...>)
+    if constexpr (answers<R, const F &, A...>())
       return invoke_as<R>(f, std::move(a)...);
     else if constexpr (G::into_result())
       return [&]<class... B>(types<B...>) {
@@ -292,14 +316,15 @@ public:
 
   // Any callable that can be called through a [const] reference with these
   // arguments, and whose result converts to [R]: the same set
-  // [std::function] accepts, less the callables that mutate themselves.
+  // [std::function] accepts, less the callables that mutate themselves, and
+  // one returning [void] where [R] is [unit] ([fn_detail::answers]).
   //
   // Separate conjuncts, checked in order: a type that is not callable at all
   // stops at the second, before its copy constructor is asked about -- which
   // for a type holding an [fn] would be the question being answered.
   template <class F, class D = std::decay_t<F>>
     requires(!std::is_same_v<D, fn>) &&
-            (std::is_invocable_r_v<R, const D &, A...>) &&
+            (fn_detail::answers<R, const D &, A...>()) &&
             (std::is_copy_constructible_v<D>)
   fn(F &&f) {
     // A null function pointer, or an empty [std::function], is an empty
@@ -326,7 +351,7 @@ public:
   // takes it away so that a missed crossing does not compile.
   template <class F, class D = std::decay_t<F>>
     requires(!std::is_same_v<D, fn>) &&
-            (!std::is_invocable_r_v<R, const D &, A...>) &&
+            (!fn_detail::answers<R, const D &, A...>()) &&
             (fn_detail::regroup<D, R, fn_detail::types<A...>>::value) &&
             (std::is_copy_constructible_v<D>)
   fn(F &&f)

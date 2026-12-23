@@ -108,6 +108,10 @@ let mapping_statements preparations = Base.Pipeline_trace.pass "mapping_statemen
     may then hold, and before {!flat_exits}. *)
 let invoked_lambdas = Base.Pipeline_trace.pass "invoked_lambdas" Erasure.place_invoked
 
+(** A local lambda performed only for what it does returns [void]
+    ({!Unread_answers}). *)
+let unread_answers = Base.Pipeline_trace.pass "unread_answers" Erasure.drop_unread_answers
+
 (** A local's address dereferenced, written once the mappings' texts are,
     is the local itself ({!Erasure.drop_local_derefs}). *)
 let local_derefs = Base.Pipeline_trace.pass "local_derefs" Erasure.drop_local_derefs
@@ -326,7 +330,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     struct bare.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes preparations u =
-  [scrutinee_bindings; foreign preparations; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; list_literals; depth; loop_shape; trailing_returns; common_suffixes; exit_dead_stores; branch_order; mapping_statements preparations; invoked_lambdas; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
+  [scrutinee_bindings; foreign preparations; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; list_literals; depth; loop_shape; trailing_returns; common_suffixes; exit_dead_stores; branch_order; mapping_statements preparations; invoked_lambdas; unread_answers; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
 
 let pass_names =
   let preparations = Structured_operation.create_preparations () in

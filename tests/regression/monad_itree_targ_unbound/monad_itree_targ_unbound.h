@@ -201,17 +201,7 @@ struct Monads {
   };
 };
 
-struct FailE {
-  // DATA
-  std::monostate a0;
-
-  // ACCESSORS
-  FailE clone() const { return {a0}; }
-
-  // CREATORS
-  static FailE Throw_(std::monostate a0) { return {a0}; }
-};
-
+enum class FailE { THROW };
 enum class Ev { EV0 };
 using env = Nat;
 template <typename CraneTcArg>
@@ -231,7 +221,7 @@ Monads::stateT<env, crane_carrier_tc_609e8855cd7ad294, T2> handle(Ev) {
       -> crane_carrier_tc_609e8855cd7ad294<std::pair<env, T2>> {
     if (s.eqb(Nat::o())) {
       return itree_vis(
-          FailE::Throw_(std::monostate{}), [](crane::obj)
+          FailE::THROW, [](crane::obj)
               -> std::shared_ptr<ITree<std::pair<Nat, T2>>> {
                 throw std::logic_error("absurd case");
               });

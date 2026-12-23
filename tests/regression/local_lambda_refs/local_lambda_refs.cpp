@@ -2,12 +2,11 @@
 
 uint64_t bump_twice() {
   uint64_t r = 0;
-  auto bump = [&](uint64_t k) -> void {
+  auto bump = [&](uint64_t k) {
     while (k != 0) {
       ++r;
       --k;
     }
-    return;
   };
   bump(UINT64_C(3));
   bump(UINT64_C(4));
@@ -17,13 +16,12 @@ uint64_t bump_twice() {
 std::pair<uint64_t, uint64_t> bump_each() {
   uint64_t r = 0;
   uint64_t s = 10;
-  auto bump = [](uint64_t k, uint64_t *x_view) -> void {
+  auto bump = [](uint64_t k, uint64_t *x_view) {
     while (k != 0) {
       uint64_t v = *x_view;
       *x_view = v + 1;
       --k;
     }
-    return;
   };
   bump(UINT64_C(3), &r);
   bump(UINT64_C(4), &s);
@@ -33,13 +31,12 @@ std::pair<uint64_t, uint64_t> bump_each() {
 std::pair<List<uint64_t>, List<uint64_t>> fill_each() {
   std::vector<uint64_t> a(3, 0);
   std::vector<uint64_t> b(2, 0);
-  auto fill = [](uint64_t i, uint64_t n, std::span<uint64_t> arr_view) -> void {
+  auto fill = [](uint64_t i, uint64_t n, std::span<uint64_t> arr_view) {
     while (n != 0) {
       arr_view[i] = i + 1;
       --n;
       ++i;
     }
-    return;
   };
   fill(UINT64_C(0), UINT64_C(3), a);
   fill(UINT64_C(0), UINT64_C(2), b);

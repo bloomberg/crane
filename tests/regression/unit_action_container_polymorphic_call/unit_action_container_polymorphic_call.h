@@ -89,23 +89,20 @@ public:
 };
 
 struct UnitActionContainerPolymorphicCall {
-  template <typename A>
-  static List<A> seqM(const List<crane::fn<A(std::monostate)>> &l) {
-    if (std::holds_alternative<typename List<crane::fn<A(std::monostate)>>::Nil>(
-            l.v())) {
+  template <typename A> static List<A> seqM(const List<crane::fn<A()>> &l) {
+    if (std::holds_alternative<typename List<crane::fn<A()>>::Nil>(l.v())) {
       return List<A>::nil();
     }
-    const auto &[m, r] =
-        std::get<typename List<crane::fn<A(std::monostate)>>::Cons>(l.v());
-    A x = m(std::monostate{});
+    const auto &[m, r] = std::get<typename List<crane::fn<A()>>::Cons>(l.v());
+    A x = m();
     return List<A>::cons(std::move(x), seqM<A>(*r));
   }
 
   static uint64_t t();
 
   template <typename A, typename F>
-  static A run(const std::optional<crane::fn<A(std::monostate)>> &o, F &&d) {
-    return o.has_value() ? (*o)(std::monostate{}) : d(std::monostate{});
+  static A run(const std::optional<crane::fn<A()>> &o, F &&d) {
+    return o.has_value() ? (*o)() : d();
   }
 
   static uint64_t t_option();

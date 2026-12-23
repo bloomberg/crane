@@ -85,7 +85,7 @@ struct EffectHigherOrder {
 
   /// 2. Map-like function over a list with effects
   template <typename F>
-    requires std::is_invocable_r_v<void, F &, const std::string &>
+    requires std::is_invocable_r_v<std::monostate, F &, const std::string &>
   static void for_each_str(F &&f, const List<std::string> &xs) {
     if (std::holds_alternative<List<std::string>::Nil>(xs.v())) {
       return;

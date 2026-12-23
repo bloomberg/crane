@@ -229,7 +229,7 @@ let compile g =
       match use with
       | Replace -> Mapping_plan.replace_form p = Mapping_plan.Physical_mutable_reference
       | Write | Write_canonical -> Mapping_plan.write_through p = Mapping_plan.Physical_mutable_reference
-      | Ignore | Read | Read_canonical | Take | Opaque_use -> false )
+      | Ignore | Read | Read_canonical | Take | Opaque_use | Perform -> false )
     | _ -> false
   in
   let arguments =
@@ -488,6 +488,21 @@ let arity p = List.length p.arguments
 
 (* The [T] of the constructor [g] of a family [E], which builds an [E T]:
    [None] unless it is a closed application of globals to types. *)
+let event_conclusion env g = snd (Term.decompose_prod_decls (fst (Typeops.type_of_global_in_context env g)))
+
+let event_yields_unit g =
+  Mapping_plan.is_event_constructor g
+  &&
+  let env = Global.env () in
+  yields_unit (Evd.from_env env) (EConstr.of_constr (event_conclusion env g))
+
+let passes_through g =
+  is_operation_head g
+  &&
+  match (find g).body with
+  | Structured t -> List.mem (Mapping_term.text t) (List.init (arity (find g)) (Printf.sprintf "%%a%d"))
+  | Statements _ | Text _ -> false
+
 let event_result_type (type p) g : p Cpp_ir.Type.t option =
   let env = Global.env () in
   let rec type_ t : p Cpp_ir.Type.t option =
@@ -503,7 +518,7 @@ let event_result_type (type p) g : p Cpp_ir.Type.t option =
     | Some g when List.for_all Option.has_some args -> Some (Entity_application (g, List.map Option.get args, []))
     | _ -> None
   in
-  let conclusion = snd (Term.decompose_prod_decls (fst (Typeops.type_of_global_in_context env g))) in
+  let conclusion = event_conclusion env g in
   if yields_unit (Evd.from_env env) (EConstr.of_constr conclusion) then None
   else match List.rev (snd (Constr.decompose_app_list conclusion)) with t :: _ -> type_ t | [] -> None
 
@@ -602,7 +617,7 @@ let construction p (plan : Mapping_plan.t) =
 let owns p a =
   match a.use with
   | Take | Opaque_use -> true
-  | Ignore | Read | Read_canonical | Write | Write_canonical | Replace ->
+  | Ignore | Read | Read_canonical | Write | Write_canonical | Replace | Perform ->
     List.exists (function Retains_argument (x, _) -> x = a.name | _ -> false) p.facts
 
 let stored p a =
@@ -631,6 +646,11 @@ let splices p =
 let is_instance_slot p i = match List.nth_opt p.call_slots i with Some (Instance _) -> true | Some (Argument _) | None -> false
 
 let owned_call_arguments p = List.map (function Argument a -> owns p a | Instance _ -> false) p.call_slots
+
+let performed_arguments g =
+  if is_operation_head g then
+    List.filter_map (fun a -> if a.use = Perform then Some a.position else None) (find g).arguments
+  else []
 
 let headers g = if is_operation_head g then (find g).headers else []
 

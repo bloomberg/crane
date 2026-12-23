@@ -86,26 +86,10 @@ Crane Extract Skip Embeddable_forall.
    tree the Rocq definition denotes. *)
 #[export] Instance iter_mapping : OperationMapping (Ref (@ITree.iter)) :=
   effect_cpp ["crane_itree.h"] ["step"; "i"] (Structured (Call "itree_iter" [] [Arg "step"; Arg "i"])).
-Crane Extract Skip ITree.forever.
 Crane Extract Skip ITree.spin.
-Crane Extract Skip ITree.cat.
 Crane Extract Skip translateF.
 
-(** [Functor_itree] is the [Functor_itree] dictionary of [crane_itree.h]. *)
-#[export] Instance Functor_itree_mapping : OperationMapping (Ref (@Functor_itree)) :=
-  dictionary ["crane_itree.h"] [] "Functor_itree<%t0>".
 Crane Extract Skip Applicative_itree.
-(** Not skipped, unlike its siblings: a tree's [bind] and [ret] are named by
-   their own mappings wherever they are written directly, but a generic
-   definition constrained by [Monad] has a dictionary parameter that must be
-   given a type -- [Monad_stateT<Monad_itree, S>].  The header supplies one. *)
-#[export] Instance Monad_itree_mapping : OperationMapping (Ref (@Monad_itree)) :=
-  dictionary ["crane_itree.h"] [] "Monad_itree<%t0>".
-(** Not skipped, for the reason [Monad_itree] is not: a definition that
-   iterates generically has a [MonadIter] dictionary parameter, and skipped
-   the instance left the argument with no value at all. *)
-#[export] Instance MonadIter_itree_mapping : OperationMapping (Ref (@MonadIter_itree)) :=
-  dictionary ["crane_itree.h"] ["step"; "init"] "MonadIter_itree<%t0>".
 (** [idM], the identity event morphism, is the identity. *)
 #[export] Instance idM_mapping : OperationMapping (Ref (@idM)) := pass_through [] "e" [].
 
@@ -166,5 +150,4 @@ Crane Extract Skip Inr_sum1.
 
 Crane Extract Skip subevent_void1.
 
-Crane Extract Skip ITree.subst.
 Crane Extract Skip Module ITree.

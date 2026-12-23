@@ -171,8 +171,9 @@ Inductive Term : Type :=
     and [While c b] are C++'s, and [Throw t args] is [throw t(args);].
     [Block b] is [{ b }]: what [b] declares is destroyed at its end, as a
     file to close must be.  [Return v] gives the operation's result, and
-    ends every path of a body whose operation has one, where a [Throw] does
-    not: it is never inside a loop or followed by another statement.
+    ends every path of a body whose operation has one, where a [Throw] or a
+    [While (BoolLit true)] does not: it is never inside a loop or followed by
+    another statement.
 
     A body is not a function's: Crane writes it in place, where its result
     is declared, returned or discarded, and as an immediately invoked lambda
@@ -428,7 +429,10 @@ Class TypeMapping (T : Type) : Type := {
 
 (** How an operation uses an argument; it decides the parameter form the
     argument is passed in ([Read] may take a view, [ReadCanonical] may not,
-    [Take] owns it, [Replace] may reseat the caller's value). *)
+    [Take] owns it, [Replace] may reseat the caller's value).  [Perform] is
+    an action the C++ runs itself, as often as it likes: it is given
+    suspended, a callable of no arguments, where any other action is
+    performed by the time the C++ sees it. *)
 Inductive InputUse : Type :=
 | Ignore
 | Read
@@ -437,7 +441,8 @@ Inductive InputUse : Type :=
 | WriteCanonical
 | Take
 | Replace
-| OpaqueUse.
+| OpaqueUse
+| Perform.
 
 (** One retained argument of an operation, [%arg(name)] in its template. *)
 Record ArgumentSpec : Type := {

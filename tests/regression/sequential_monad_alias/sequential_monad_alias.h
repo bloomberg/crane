@@ -2,7 +2,7 @@
 /// @file
 
 #include <iostream>
-#include <variant>
+#include <type_traits>
 
 struct SequentialMonadAlias {
   template <typename R> using IOt = R;
@@ -10,8 +10,10 @@ struct SequentialMonadAlias {
   static void direct();
   static void both();
 
-  template <typename F> static void twice(F &&m) {
-    m(std::monostate{});
-    m(std::monostate{});
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &>
+  static void twice(F &&m) {
+    m();
+    m();
   }
 };

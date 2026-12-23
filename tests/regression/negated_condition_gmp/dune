@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets negated_condition_gmp.cpp negated_condition_gmp.h)
+ (deps NegatedConditionGmp.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} negated_condition_gmp.cpp negated_condition_gmp.h)))
+(rule
+ (targets negated_condition_gmp.t.exe)
+ (deps negated_condition_gmp.t.cpp negated_condition_gmp.cpp negated_condition_gmp.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-gmp.sh)
+ (action
+  (run %{project_root}/scripts/compile-gmp.sh %{project_root} negated_condition_gmp.t.exe negated_condition_gmp.t.cpp negated_condition_gmp.cpp)))
+(rule
+ (alias runtest)
+ (deps negated_condition_gmp.t.exe)
+ (action (run ./negated_condition_gmp.t.exe)))
+(rule
+ (alias runtest)
+ (deps NegatedConditionGmp.vo)
+ (action (progn)))

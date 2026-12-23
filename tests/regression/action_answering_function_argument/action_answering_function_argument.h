@@ -7,13 +7,14 @@
 #include "fn.h"
 #include <cstdint>
 #include <iostream>
-#include <variant>
+#include <type_traits>
 
 struct ActionAnsweringFunctionArgument {
   template <typename A, typename B, typename F, typename G>
+    requires std::is_invocable_r_v<A, G &>
   static B ap(F &&f, G &&x) {
-    crane::fn<B(A)> g = f(std::monostate{});
-    return g(x(std::monostate{}));
+    crane::fn<B(A)> g = f();
+    return g(x());
   }
 
   static uint64_t t();

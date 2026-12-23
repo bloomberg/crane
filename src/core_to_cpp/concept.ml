@@ -117,10 +117,19 @@ let requirements cx signature = function
           { value = r;
             class_ = cls;
             arguments = List.map (fun a -> concept_type cx signature (convert cx a)) cls_args } ]
+    | _ when args = [] && Monadic.core_type_is_void_call ret ->
+      [Function_member {value = r; parameters = []; result = Plain Void}]
     | _ when args = [] -> [Nullary_member {value = r; result = concept_type cx signature result}]
     | _ ->
+      (* As a definition of the module declares it: a parameter it drops is
+         not passed, and a [unit] is answered [void]. *)
+      let args = List.filter (fun a -> not (Base.Type_util.declaration_drops_binder a)) args in
       let parameters = List.map (fun a -> concept_type cx signature (convert cx a)) args in
-      [Function_member {value = r; parameters; result = concept_type cx signature result}] )
+      let result : _ =
+        if Base.Type_util.core_type_is_unit ret || Monadic.core_type_is_void_call ret then Plain Void
+        else concept_type cx signature result
+      in
+      [Function_member {value = r; parameters; result}] )
   | Core.Signature.Declaration.Type {entity = r; parameters = vl; _} ->
     [Type_member {member = r; arity = List.length vl}]
 

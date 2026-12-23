@@ -111,6 +111,27 @@ and atomic_text s =
   (n > 0 && String.for_all name_char s)
   || (n >= 3 && s.[0] = '\'' && s.[n - 1] = '\'' && not (String.contains (String.sub s 1 (n - 2)) '\''))
 
+(* Whether [e] is a mapping's text with an operator of its own outside any
+   bracket, [%a0 < %a1]: a blank there, no operand or call having one.  What
+   binds to its first operand alone if written before it, [!%scrut], needs
+   parentheses around it. *)
+let rec open_text (e : expr) =
+  match e with
+  | Mapped_operation (_, e) -> open_text e
+  | Foreign (_, fr) ->
+    let depth = ref 0 and found = ref false in
+    let text = String.concat "_" (List.map (function I.Foreign.Text s -> s | _ -> "") fr.pieces) in
+    String.iter
+      (fun c ->
+        match c with
+        | '(' | '[' | '{' -> incr depth
+        | ')' | ']' | '}' -> decr depth
+        | ' ' | '\n' -> if !depth = 0 then found := true
+        | _ -> () )
+      (String.trim text);
+    !found
+  | _ -> false
+
 (** The C++ source spelling of a unary prefix operator. *)
 let spell_unop : I.Unary_operator.t -> _ = function
   | Not -> "!"
@@ -2041,7 +2062,7 @@ and pp_foreign ?result ?(delimited = false) ctx env vl (fr : foreign) =
   let text_delimited = delimited in
   Base.Common.writes_custom fr.custom;
   let arg i = pp_cpp_type ctx false vl (Option.default I.Type.Any (List.nth_opt fr.types i)) in
-  let piece ~delimited ~edge ~followed_by_dot ~followed_by_subscript : I.Foreign.piece -> _ = function
+  let piece ~negated ~delimited ~edge ~followed_by_dot ~followed_by_subscript : I.Foreign.piece -> _ = function
     | (Text _ | Type_argument _ | Element _) as p -> pp_type_piece fr.custom arg p
     | Yields -> (
       match fr.yields with
@@ -2054,6 +2075,7 @@ and pp_foreign ?result ?(delimited = false) ctx env vl (fr : foreign) =
          [%scrut] as a conditional's condition -- is an operand of what
          surrounds the text, and [?:] binds looser than anything: it keeps
          the parentheses it prints with. *)
+      | Some e when negated && open_text e -> str "(" ++ pp_cpp_expr ctx env [] e ++ str ")"
       | Some ((Conditional _ | Mapped_operation (_, Conditional _)) as e) when edge && not text_delimited ->
         pp_spliced ctx env ~delimited:false ~followed_by_dot ~followed_by_subscript e
       | Some e -> pp_spliced ctx env ~delimited ~followed_by_dot ~followed_by_subscript e
@@ -2093,7 +2115,8 @@ and pp_foreign ?result ?(delimited = false) ctx env vl (fr : foreign) =
       let delimited = opens prev && closes next in
       let edge = blank before || blank rest in
       let prev' = match p with Text s -> Some s | _ -> Some "?" in
-      pieces prev' (p :: before) (acc ++ piece ~delimited ~edge ~followed_by_dot ~followed_by_subscript p) rest
+      let negated = match prev with Some s -> String.ends_with ~suffix:"!" (String.trim s) | None -> false in
+      pieces prev' (p :: before) (acc ++ piece ~negated ~delimited ~edge ~followed_by_dot ~followed_by_subscript p) rest
   in
   pieces None [] (mt ()) fr.pieces
 

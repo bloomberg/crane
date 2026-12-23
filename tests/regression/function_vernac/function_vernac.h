@@ -109,8 +109,8 @@ struct FunctionVernac {
     struct R_div2_2 {
       uint64_t n;
       uint64_t p;
-      uint64_t a2;
-      std::shared_ptr<R_div2> _res;
+      uint64_t _res;
+      std::shared_ptr<R_div2> a3;
     };
 
     using variant_t = std::variant<R_div2_0, R_div2_1, R_div2_2>;
@@ -133,9 +133,9 @@ struct FunctionVernac {
 
     static R_div2 r_div2_1(uint64_t n) { return R_div2(R_div2_1{n}); }
 
-    static R_div2 r_div2_2(uint64_t n, uint64_t p, uint64_t a2,
-                           crane::shared_child_slot<R_div2> _res) {
-      return R_div2(R_div2_2{n, p, a2, _res.take()});
+    static R_div2 r_div2_2(uint64_t n, uint64_t p, uint64_t _res,
+                           crane::shared_child_slot<R_div2> a3) {
+      return R_div2(R_div2_2{n, p, _res, a3.take()});
     }
 
     // MANIPULATORS
@@ -144,9 +144,9 @@ struct FunctionVernac {
       // so a deep value cannot overflow the stack.
       auto _next = [&](variant_t &_v) -> std::shared_ptr<R_div2> {
         if (auto *_alt = std::get_if<R_div2_2>(&_v)) {
-          if (_alt->_res && _alt->_res.use_count() == 1) {
+          if (_alt->a3 && _alt->a3.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            return std::move(_alt->_res);
+            return std::move(_alt->a3);
           }
         }
         return nullptr;
@@ -273,8 +273,8 @@ struct FunctionVernac {
       List<uint64_t> l;
       uint64_t x;
       List<uint64_t> xs;
-      uint64_t a3;
-      std::shared_ptr<R_list_sum> _res;
+      uint64_t _res;
+      std::shared_ptr<R_list_sum> a4;
     };
 
     using variant_t = std::variant<R_list_sum_0, R_list_sum_1>;
@@ -296,10 +296,10 @@ struct FunctionVernac {
     }
 
     static R_list_sum r_list_sum_1(List<uint64_t> l, uint64_t x,
-                                   List<uint64_t> xs, uint64_t a3,
-                                   crane::shared_child_slot<R_list_sum> _res) {
+                                   List<uint64_t> xs, uint64_t _res,
+                                   crane::shared_child_slot<R_list_sum> a4) {
       return R_list_sum(
-          R_list_sum_1{std::move(l), x, std::move(xs), a3, _res.take()});
+          R_list_sum_1{std::move(l), x, std::move(xs), _res, a4.take()});
     }
 
     // MANIPULATORS
@@ -308,9 +308,9 @@ struct FunctionVernac {
       // so a deep value cannot overflow the stack.
       auto _next = [&](variant_t &_v) -> std::shared_ptr<R_list_sum> {
         if (auto *_alt = std::get_if<R_list_sum_1>(&_v)) {
-          if (_alt->_res && _alt->_res.use_count() == 1) {
+          if (_alt->a4 && _alt->a4.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            return std::move(_alt->_res);
+            return std::move(_alt->a4);
           }
         }
         return nullptr;

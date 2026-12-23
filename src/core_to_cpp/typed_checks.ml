@@ -45,6 +45,44 @@ let adapted_to (t : Cpp_ir.Lowered.Type.t option) e =
     | None -> Typed.typed t e )
   | None -> Typed.v ~ty:Typed.unannotated e
 
+(** The callable value of a definition, or a class's method, whose
+    declaration erased a [unit]: [callee] under a lambda taking one parameter
+    per entry of [domains] -- its type, where the scope can write it, and
+    whether the declaration dropped it -- and calling [callee] on the
+    arguments [given] first and then on those it kept, answering [tt] where
+    [callee] [returns_void].  Grouped as the function type [expected] takes
+    its arguments; typed where [codomain] says what it answers. *)
+let erased_unit_adapter ?(expected : Cpp_ir.Lowered.Type.t option) ?(codomain : Cpp_ir.Lowered.Type.t option)
+    ~(given : Cpp_ir.Lowered.Expr.t list) ~(domains : (Cpp_ir.Lowered.Type.t option * bool) list) ~returns_void
+    (callee : Cpp_ir.Lowered.Expr.t) : Typed.t =
+  let name j = Names.Id.of_string (Printf.sprintf "_wa%d" j) in
+  let params =
+    List.mapi
+      (fun j (ty, _) : (Cpp_ir.Lowered.Type.t * Names.Id.t option) ->
+        (Reference (Lvalue, Const (Option.default (Auto : Cpp_ir.Lowered.Type.t) ty)), Some (name j)))
+      domains
+  in
+  let kept =
+    List.concat
+      (List.mapi (fun j (_, dropped) : Cpp_ir.Lowered.Expr.t list -> if dropped then [] else [Local (name j)]) domains)
+  in
+  let call = Cpp_ir.Build.call callee (given @ kept) in
+  let body : Cpp_ir.Lowered.Stmt.t list =
+    if returns_void then [Expression call; Return (Some (Monadic.mk_tt_expr ()))] else [Return (Some call)]
+  in
+  let adapter = Cpp_ir.Build.lambda params None body ~capture:Stored in
+  let adapter =
+    match codomain with
+    | Some result when List.for_all (fun (t, _) -> Option.has_some t) domains ->
+      Typed.v ~ty:(Closure {groups = [List.map (fun (t, _) -> Option.get t) domains]; result}) adapter
+    | _ -> Typed.of_node ~fallback:Typed.unannotated adapter
+  in
+  match expected with
+  | Some (Function _ as into) ->
+    let e = Coerce.into_slot ~origin:Rg adapter (Exactly into) in
+    if e == adapter.expr then adapter else adapted_to (Some into) e
+  | _ -> adapter
+
 (** [adapted ~before into e]: [e], built from the typed value [before] to
     fill a slot of type [into]: [before] itself where nothing was built,
     and otherwise the adapter, at the slot's type. *)
@@ -108,6 +146,10 @@ let rec core_type_of cx (e : Core.Expr.t) : Core.Type.t option =
   match e with
   | Coerce {target_type; _} -> Some target_type
   | Bound_variable {index; _} -> Lowering_state.get_env_type_opt cx index
+  | Apply {callee; arguments} when Base.Type_util.performed_answer arguments <> None ->
+    Option.bind
+      (core_type_of cx (Apply {callee; arguments = Option.get (Base.Type_util.performed_answer arguments)}))
+      (Base.Type_util.strip_arrows_n 1)
   | Apply {callee = Bound_variable {index; _}; arguments} ->
     Option.bind (Lowering_state.get_env_type_opt cx index)
       (Base.Type_util.strip_arrows_n (Base.Type_util.count_real_core_args arguments))
@@ -226,6 +268,10 @@ let of_built cx env (e : Core.Expr.t) (x : Cpp_ir.Lowered.Expr.t) : Typed.t =
         | None -> Cpp_ir.Arrows.of_type (Coerce.normal (Coerce.aliases_in cx) t)
       in
       match arrows with
+      (* A suspended action takes nothing, and is a group of its own: what it
+         answers may be another, which counting parameters does not see. *)
+      | Some {groups = [] :: rest; result} when l.params = [] ->
+        Typed.v ~ty:(Closure {groups = [[]]; result = Cpp_ir.Arrows.to_type {groups = rest; result}}) x
       | Some a ->
         let doms, result = Cpp_ir.Arrows.curried a in
         let n = List.length l.params in
@@ -310,7 +356,8 @@ let fit_allowlist =
       application to an index ([app(getE)<nat>]): the slot is the family
       applied, the value the family;
     - [carrier]: a higher-kinded carrier applied ([app(M)<A>]) against a type
-      whose trailing type arguments are [A]: the slot is the carrier's
+      whose trailing type arguments are [A], or a function type answering
+      [A]: the slot is the carrier's
       application, which unfolds to the value's type;
     - [itreeF]: the observation of an interaction tree ([itreeF]) against
       the tree ([itree], or an alias of a tree's type);
@@ -346,6 +393,7 @@ let known_class cx (x : Typed.t) (into : Cpp_ir.Lowered.Slot_type.t) : string op
     | Entity_application (_, targs, _), Apply (_, (_ :: _ as args))
       when List.length targs >= List.length args && List.for_all2 related (CList.lastn (List.length args) targs) args ->
       Some "carrier"
+    | Function (_, r), Apply (_, (_ :: _ as args)) when related r (CList.last args) -> Some "carrier"
     | f, s when is_ind "itreeF" f && (is_ind "itree" s || match s with Entity_application (Names.GlobRef.ConstRef _, _, _) -> true | _ -> false) ->
       Some "itreeF"
     | f, s ->
@@ -358,6 +406,13 @@ let known_class cx (x : Typed.t) (into : Cpp_ir.Lowered.Slot_type.t) : string op
       if (Cpp_ir.Types.exists undecided f || Cpp_ir.Types.exists undecided s) && related (boxed f) (boxed s) then
         Some "promoted"
       else None )
+  (* A carrier that is a function type: a state monad's, a suspended
+     action's. *)
+  | (Closure a | Function_name (_, a)), Exactly slot -> (
+    match bare slot with
+    | Apply (_, (_ :: _ as args)) when related (Cpp_ir.Arrows.to_type a |> function Function (_, r) -> r | t -> t) (CList.last args) ->
+      Some "carrier"
+    | _ -> None )
   | _ -> None
 
 (** [s] on one line, its whitespace runs one space: a type's shape as

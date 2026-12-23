@@ -23,13 +23,13 @@ struct ErasedFieldDangle {
   /// erased to std::any in C++.
   struct box {
     // DATA
-    crane::obj a;
+    crane::obj a0;
 
     // ACCESSORS
-    box clone() const { return {a}; }
+    box clone() const { return {a0}; }
 
     // CREATORS
-    static box mkbox(crane::obj a) { return {std::move(a)}; }
+    static box mkbox(crane::obj a0) { return {std::move(a0)}; }
 
     /// Extract the value from a box. In Rocq this is safe. In C++, the any_cast
     /// result is a temporary.
@@ -83,15 +83,15 @@ struct ErasedFieldDangle {
   /// Existential container: hide the type.
   struct exists_box {
     // DATA
-    crane::obj a;
+    crane::obj a0;
     crane::fn<uint64_t(crane::obj)> a1;
 
     // ACCESSORS
-    exists_box clone() const { return {a, a1}; }
+    exists_box clone() const { return {a0, a1}; }
 
     // CREATORS
-    static exists_box pack(crane::obj a, crane::fn<uint64_t(crane::obj)> a1) {
-      return {std::move(a), std::move(a1)};
+    static exists_box pack(crane::obj a0, crane::fn<uint64_t(crane::obj)> a1) {
+      return {std::move(a0), std::move(a1)};
     }
 
     uint64_t run_exists() const {

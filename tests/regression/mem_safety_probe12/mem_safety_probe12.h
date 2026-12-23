@@ -11,13 +11,13 @@ struct MemSafetyProbe12 {
   /// field types become std::any.
   struct wrap {
     // DATA
-    crane::obj a;
+    crane::obj a0;
 
     // ACCESSORS
-    wrap clone() const { return {a}; }
+    wrap clone() const { return {a0}; }
 
     // CREATORS
-    static wrap wrap0(crane::obj a) { return {std::move(a)}; }
+    static wrap wrap0(crane::obj a0) { return {std::move(a0)}; }
   };
 
   template <typename P, typename F>

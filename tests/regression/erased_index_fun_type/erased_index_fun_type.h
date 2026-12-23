@@ -77,8 +77,8 @@ struct ErasedIndexFunType {
     struct TN {};
 
     struct TF {
-      std::shared_ptr<ty> a;
-      std::shared_ptr<ty> b;
+      std::shared_ptr<ty> a0;
+      std::shared_ptr<ty> a1;
     };
 
     using variant_t = std::variant<TN, TF>;
@@ -97,9 +97,9 @@ struct ErasedIndexFunType {
 
     static ty tn() { return ty(TN{}); }
 
-    static ty tf(crane::shared_child_slot<ty> a,
-                 crane::shared_child_slot<ty> b) {
-      return ty(TF{a.take(), b.take()});
+    static ty tf(crane::shared_child_slot<ty> a0,
+                 crane::shared_child_slot<ty> a1) {
+      return ty(TF{a0.take(), a1.take()});
     }
 
     // MANIPULATORS
@@ -110,19 +110,19 @@ struct ErasedIndexFunType {
         return;
       }
       if (auto *_alt = std::get_if<TF>(&v_mut())) {
-        if (!((_alt->a && _alt->a.use_count() == 1) ||
-              (_alt->b && _alt->b.use_count() == 1))) {
+        if (!((_alt->a0 && _alt->a0.use_count() == 1) ||
+              (_alt->a1 && _alt->a1.use_count() == 1))) {
           return;
         }
       }
       crane::small_vector<std::shared_ptr<ty>> _stack = {};
       auto _drain = [&](variant_t &_v) {
         if (auto *_alt = std::get_if<TF>(&_v)) {
-          if (_alt->a && _alt->a.use_count() == 1) {
-            _stack.push_back(std::move(_alt->a));
+          if (_alt->a0 && _alt->a0.use_count() == 1) {
+            _stack.push_back(std::move(_alt->a0));
           }
-          if (_alt->b && _alt->b.use_count() == 1) {
-            _stack.push_back(std::move(_alt->b));
+          if (_alt->a1 && _alt->a1.use_count() == 1) {
+            _stack.push_back(std::move(_alt->a1));
           }
         }
       };

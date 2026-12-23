@@ -7,7 +7,8 @@ uint64_t DequeFoldFixInit::compose_all(const std::deque<uint64_t> &l,
     for (const auto &_x : _l) _a = _f(_a, _x);
     return _a;
   }(
-      [](crane::fn<uint64_t(uint64_t)> acc, uint64_t k) {
+      [](crane::fn<uint64_t(uint64_t)> acc,
+         uint64_t k) -> crane::fn<uint64_t(uint64_t)> {
         return [=, acc = std::move(acc)](uint64_t x) { return acc(x) + k; };
       },
       l,
@@ -42,7 +43,8 @@ DequeFoldFixInit::with_let(bool b, const std::deque<uint64_t> &a0) {
     for (const auto &_x : _l) _a = _f(_a, _x);
     return _a;
   }(
-      [](crane::fn<std::deque<uint64_t>(std::deque<uint64_t>)> acc, uint64_t) {
+      [](crane::fn<std::deque<uint64_t>(std::deque<uint64_t>)> acc,
+         uint64_t) -> crane::fn<std::deque<uint64_t>(std::deque<uint64_t>)> {
         return acc;
       },
       [](auto _a0, auto _a1) {

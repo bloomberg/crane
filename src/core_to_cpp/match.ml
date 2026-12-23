@@ -667,12 +667,10 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
         (fun (br : Core.Match.Branch.t) -> gen_stmts cx (Slot.at ~ret ~slot:(branch_slot slot br.result_type) ()) env (iife_return ret) br.body)
         wild_br
     in
-    let void_ret = Match_types.iife_void_return cx env typ pv in
+    let unit_ret = Match_types.iife_unit_return cx env typ pv in
     let (branches, default), returned =
       let ret =
-        match void_ret with
-        | Some Void -> void_ret
-        | _ -> ret
+        match unit_ret with Some _ -> unit_ret | None -> ret
       in
       with_returns cx (fun () ->
           let branches = gen_enum_branches ~ret (Array.to_list pv) in
@@ -682,8 +680,8 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
       [Switch {scrutinee = scrutinee; enum = ind_ref; branches = branches; default = default}]
     in
     let iife_ret_opt =
-      match void_ret with
-      | Some _ -> Some Cpp_ir.Type.Void
+      match unit_ret with
+      | Some _ -> unit_ret
       | None ->
         Match_types.join_branches ~own:(Destination.slot_of ret) ~returned cx env typ pv body
     in
@@ -785,8 +783,8 @@ and gen_cpp_case_once cx (slot : Slot.slot) (typ : Core.Type.t) t env pv case_oc
     in
     let (branches, wildcard), returned = with_returns cx (fun () -> gen_branches 0 (Array.to_list pv)) in
     let iife_ret_opt =
-      match Match_types.iife_void_return cx env typ pv with
-      | Some _ -> Some Cpp_ir.Type.Void
+      match Match_types.iife_unit_return cx env typ pv with
+      | Some _ as unit_ret -> unit_ret
       | None ->
         (* The branches were written under [branch_return] of the return
            type in force (see {!gen_match_branch}). *)
@@ -1607,9 +1605,9 @@ let gen_custom_match_expr cx (slot : Slot.slot) env ~typ ~t ~pv ~case_occ : Cpp_
        and so does the lambda returning them. *)
     let branch_rty = Constructors.refined_by_slot slot branch_rty in
     let r = Types.cpp_of_core cx env branch_rty in
-    if is_cpp_unit_type r
-       || Monadic.core_type_is_void_call branch_rty
-    then Cpp_ir.Type.Void
+    if is_cpp_unit_type r then r
+    else if Monadic.core_type_is_void_call branch_rty then
+      Types.cpp_of_core cx env (Monadic.core_result_type branch_rty)
     else
       (* The branches are written under the return type in force: where
          that is the annotation's function type grouped otherwise, the
@@ -1618,13 +1616,46 @@ let gen_custom_match_expr cx (slot : Slot.slot) env ~typ ~t ~pv ~case_occ : Cpp_
   in
   let stmts =
     let ret =
-      match iife_ret with
-      | Void -> Some iife_ret
-      | _ -> ret
+      if is_cpp_unit_type iife_ret then Some iife_ret else ret
     in
     gen_custom_cpp_case cx (Slot.at ~ret ~slot ()) env (iife_return ~own:iife_ret ret) typ t pv case_occ
   in
   Cpp_ir.Build.iife (Some iife_ret) stmts
+
+(** The value of a class's method, [callee] applied to its first
+    [given_count] parameters, of which it takes [given], where the method
+    erased a [unit]: among the parameters left, or as what it answers
+    ({!Typed_checks.erased_unit_adapter}).  [declared] is the field's type,
+    which decides, and [at_instance] that type at the instance.  [None] where
+    the method's own name is such a value. *)
+let method_adapter cx env ?expected_ty ~declared ~at_instance ?(given = []) ?(given_count = 0) callee =
+  let domains t =
+    List.filter
+      (fun t -> not (Base.Table.is_typeclass_type t || Base.Type_util.unwritten_binder t))
+      (Base.Type_util.core_value_domains t)
+  in
+  let missing l = List.filteri (fun i _ -> i >= given_count) l in
+  let left = missing (domains declared) and at_instance = missing (domains at_instance) in
+  let answer = Base.Type_util.core_codomain declared in
+  let returns_void = Base.Type_util.core_type_is_unit answer || Monadic.core_type_is_void_call answer in
+  if left = [] || not (returns_void || List.exists Base.Type_util.declaration_drops_binder left) then None
+  else
+    let writable (t : Cpp_ir.Lowered.Type.t) =
+      Types.scope_writes cx t && (not (has_tany_in_type t))
+      && not (Cpp_ir.Types.exists (function Function _ | Obligation _ | Auto -> true | _ -> false) t)
+    in
+    let domains =
+      List.mapi
+        (fun i d ->
+          let ty =
+            Option.map (Types.cpp_of_core cx env)
+              (if List.compare_lengths left at_instance = 0 then List.nth_opt at_instance i else None)
+          in
+          ((match ty with Some t when writable t -> Some t | _ -> None), Base.Type_util.declaration_drops_binder d) )
+        left
+    in
+    let codomain = if returns_void then Some (Types.cpp_of_core cx env (Monadic.core_result_type answer)) else None in
+    Some (Typed_checks.erased_unit_adapter ?expected:expected_ty ?codomain ~given ~domains ~returns_void callee).expr
 
 (** The class method a record projection [typ]/[pv] reads, where it reads
     one (a field of a type class, not applied). *)
@@ -1723,7 +1754,8 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
           | _ -> true
         in
         if is_value_field then
-          Cpp_ir.Build.call access []
+          let call = Cpp_ir.Build.call access [] in
+          if Base.Type_util.core_type_is_unit fld_ty then Monadic.wrap_void_call_as_value call else call
         else
           (* A method named rather than called: curried to the slot as
              a global function would be. *)
@@ -1740,12 +1772,23 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
             | Core.Type.Global_app {type_arguments = args; _} -> Base.Core_util.type_subst_list args fld_ty
             | _ -> fld_ty
           in
-          Coerce.eta_global cx env ?expected_ty (Some fld_ty) access
+          let declared = try List.nth non_erased_field_types field with _ -> Core.Type.Unknown in
+          ( match method_adapter cx env ?expected_ty ~declared ~at_instance:fld_ty ~given:[] access with
+          | Some e -> e
+          | None -> Coerce.eta_global cx env ?expected_ty (Some fld_ty) access )
       else
         access
     | _ ->
       CErrors.anomaly (Pp.str "record field index out of bounds") )
   | Projection {field; application = Call | Coerced_call}, Core.Expr.Apply {arguments = args; _} ->
+    (* A method answering an action that is performed: the action, called. *)
+    let performed = Base.Type_util.performed_answer args in
+    let args = Option.default args performed in
+    let expected_ty = if Option.has_some performed then None else expected_ty in
+    let ret = if Option.has_some performed then None else ret in
+    let perform (x : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t =
+      if Option.has_some performed then Cpp_ir.Build.call x [] else x
+    in
     let fld =
       try Some (List.nth non_erased_fields field) with _ -> None
     in
@@ -1862,7 +1905,7 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
         | Some ft ->
           List.filter_map
             (fun t ->
-              if erased_by_extraction t || Base.Table.is_typeclass_type t then None
+              if erased_by_extraction t || Base.Table.is_typeclass_type t || Base.Type_util.unwritten_binder t then None
               else Some (at_instance_args t) )
             (fst (get_args_and_ret [] ft))
         | None -> []
@@ -1893,6 +1936,15 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
             (fun i a -> not (is_erased a) || not (erased_by_extraction (List.nth doms i)))
             args
       in
+      (* Performing a stored action passes nothing. *)
+      let value_args =
+        List.filter
+          (fun a ->
+            match strip_magic a with
+            | Core.Expr.Construct {constructor; _} -> not (Base.Table.is_perform_constructor constructor)
+            | _ -> true )
+          value_args
+      in
       (* A class-typed argument is not a value: the concept is met by a type,
          and the method declares it as a template parameter.  It leaves the
          argument list for the callee's explicit template arguments, which is
@@ -1913,6 +1965,26 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
       let tc_args, _, value_args =
         under_branch_binders (fun () -> Calls.split_instance_args ~lex:(current_lexenv cx ()) value_args)
       in
+      (* A method's parameter declared [unit] is left out, as a
+         definition's is. *)
+      let declared_params =
+        match declared with
+        | Some t when is_typeclass ->
+          List.filter
+            (fun t -> not (erased_by_extraction t || Base.Table.is_typeclass_type t || Base.Type_util.unwritten_binder t))
+            (fst (get_args_and_ret [] t))
+        | _ -> []
+      in
+      let passed l =
+        List.filteri
+          (fun i _ ->
+            match List.nth_opt declared_params i with
+            | Some t -> not (Base.Type_util.declaration_drops_binder t)
+            | None -> true )
+          l
+      in
+      let given_count = List.length value_args in
+      let value_args = passed value_args and fld_param_tys = passed fld_param_tys in
       let call =
         (* Source order, as {!Cpp_ir.Typed.apply} takes them. *)
         let arg_exprs =
@@ -1985,6 +2057,16 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
                    Types.cpp_of_core cx env' (snd (get_args_and_ret [] ft)) ))
           | None -> Deduced Untranslated
         in
+        let adapter =
+          match declared with
+          | Some ft when is_typeclass && not member_template ->
+            method_adapter cx env ?expected_ty ~declared:ft
+              ~at_instance:(Option.default ft fld_ty_opt) ~given:arg_exprs ~given_count callee
+          | _ -> None
+        in
+        match adapter with
+        | Some e -> e
+        | None ->
         (Cpp_ir.Typed.apply ~first:(Cpp_ir.Build.call callee) (Cpp_ir.Typed.v ~ty:method_ty callee) arg_exprs).expr
       in
       let n_value_args = List.length value_args in
@@ -1994,7 +2076,8 @@ let gen_record_projection cx (slot : Slot.slot) env (core_e : Core.Expr.t) ~typ 
         | None -> false
       in
       let call = Coerce.recover_boxed_result cx ~ret ~boxed:erased_cod ~expected:expected_ty call in
-      Coerce.into_slot
+      perform
+      @@ Coerce.into_slot
         ~origin:(Carrier_result {fun_ty = (if is_typeclass then None else fld_ty_opt); n_args = n_value_args})
         (Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated call) (Coerce.slot_of_expected expected_ty)
     | _ -> CErrors.anomaly (Pp.str "record field index out of bounds") )
@@ -2104,7 +2187,18 @@ let gen_record_match_stmts cx (slot : Slot.slot) env (k : Destination.t) (ast : 
         | Native -> value )
       | None -> value
     in
-    Destination.finish_inlined cx k value
+    (* A method answering [unit] is a [void] call: performed, and [tt] is
+       what a destination that keeps a value gets. *)
+    let performed_whole =
+      Monadic.core_value_is_void_call cx ast
+      && match resolve_meta pv.(0).Core.Match.Branch.result_type with Core.Type.Arrow _ -> false | _ -> true
+    in
+    match (k : Destination.t) with
+    | Return_void | Discard -> Destination.finish_inlined cx k value
+    | _ when performed_whole ->
+      (Expression value.expr : Cpp_ir.Lowered.Stmt.t)
+      :: Destination.finish_inlined cx k (Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated (Monadic.mk_tt_expr ()))
+    | _ -> Destination.finish_inlined cx k value
   else
     (* Complex body: emit field extraction assignments as flat statements
        instead of wrapping in an IIFE. This produces clean code for all

@@ -80,10 +80,8 @@ uint64_t InvokedLambdaStatements::kept(uint64_t n, const List<uint64_t> &l,
 }
 
 uint64_t InvokedLambdaStatements::said(bool b, const List<uint64_t> &l) {
-  {
-    if (b) {
-      std::cout << "yes" << '\n';
-    }
+  if (b) {
+    std::cout << "yes" << '\n';
   }
   if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
     std::cout << "none" << '\n';

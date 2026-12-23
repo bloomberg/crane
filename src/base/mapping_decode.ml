@@ -546,6 +546,7 @@ let input_use cx c =
   | 6, [] -> Take
   | 7, [] -> Replace
   | 8, [] -> Opaque_use
+  | 9, [] -> Perform
   | _ -> fail cx ~what:"an InputUse" c
 
 let argument_spec cx c =
@@ -837,6 +838,7 @@ let pr_use = function
   | Take -> str "Take"
   | Replace -> str "Replace"
   | Opaque_use -> str "OpaqueUse"
+  | Perform -> str "Perform"
 
 let pr_path p =
   str "{" ++ pr_string p.path_argument ++ str " " ++ pr_strings p.path_components ++ str "}"

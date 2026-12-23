@@ -13,8 +13,7 @@ uint64_t FunctorBinderScopeCheck::h(uint64_t a, Z z, const List<uint64_t> &l,
           cur_acc = [=](uint64_t) { return a; };
         } else {
           List<uint64_t> l1 = List<uint64_t>::cons(0, List<uint64_t>::nil());
-          if (std::holds_alternative<List<uint64_t>::Nil>(l1.v())) {
-          } else {
+          if (std::holds_alternative<List<uint64_t>::Cons>(l1.v())) {
             cur_acc = [](uint64_t) { return UINT64_C(1); };
           }
         }

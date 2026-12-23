@@ -12,6 +12,6 @@
 #include <variant>
 
 struct ItreeRetAnswersUnitActionAborts {
-  static crane::fn<void(std::monostate)> mk(uint64_t _x);
+  static crane::fn<std::monostate()> mk(uint64_t _x);
   static uint64_t t();
 };

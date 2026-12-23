@@ -236,8 +236,8 @@ template <typename E, typename R, typename itree> struct ItreeF {
   };
 
   struct VisF {
-    E x;
-    crane::fn<itree(crane::obj)> e;
+    E e;
+    crane::fn<itree(crane::obj)> k;
   };
 
   using variant_t = std::variant<RetF, TauF, VisF>;
@@ -265,8 +265,8 @@ public:
     return ItreeF<E, R, itree>(TauF{std::move(t)});
   }
 
-  static ItreeF<E, R, itree> visf(E x, crane::fn<itree(crane::obj)> e) {
-    return ItreeF<E, R, itree>(VisF{std::move(x), std::move(e)});
+  static ItreeF<E, R, itree> visf(E e, crane::fn<itree(crane::obj)> k) {
+    return ItreeF<E, R, itree>(VisF{std::move(e), std::move(k)});
   }
 
   // MANIPULATORS

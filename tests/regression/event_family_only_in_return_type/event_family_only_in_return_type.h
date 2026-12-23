@@ -73,51 +73,8 @@ struct Vd {
   crane::obj vd_elim() const { throw std::logic_error("absurd case"); }
 };
 
-struct OOME {
-  // DATA
-  std::monostate a0;
-
-  // ACCESSORS
-  OOME clone() const { return {a0}; }
-
-  // CREATORS
-  static OOME throwoom(std::monostate a0) { return {a0}; }
-};
-
-struct UBE {
-  // TYPES
-  struct Throwub {
-    std::monostate a0;
-  };
-
-  struct Ubread {
-    std::monostate a0;
-  };
-
-  using variant_t = std::variant<Throwub, Ubread>;
-
-private:
-  // DATA
-  variant_t v_;
-
-public:
-  // CREATORS
-  UBE() {}
-
-  explicit UBE(Throwub _v) : v_(std::move(_v)) {}
-
-  explicit UBE(Ubread _v) : v_(std::move(_v)) {}
-
-  static UBE throwub(std::monostate a0) { return UBE(Throwub{a0}); }
-
-  static UBE ubread(std::monostate a0) { return UBE(Ubread{a0}); }
-
-  // MANIPULATORS
-  inline variant_t &v_mut() { return v_; }
-
-  // ACCESSORS
-  const variant_t &v() const { return v_; }
-};
+enum class OOME { THROWOOM };
+enum class UBE { THROWUB, UBREAD };
 
 template <typename E, typename A>
 std::shared_ptr<ITree<A>> trigger_cast_(crane::rebind_t<E, Vd> e) {
@@ -127,7 +84,7 @@ std::shared_ptr<ITree<A>> trigger_cast_(crane::rebind_t<E, Vd> e) {
 
 struct EventFamilyOnlyInReturnType {
   template <typename X> static std::shared_ptr<ITree<X>> raiseUB() {
-    return trigger_cast_<crane::obj, X>(UBE::throwub(std::monostate{}));
+    return trigger_cast_<crane::obj, X>(UBE::THROWUB);
   }
 
   static std::shared_ptr<ITree<Nat>> run();

@@ -485,16 +485,15 @@ let lifted_definition ~binders ~modes ~effectful ~ret r params body tparams : Cp
   match tparams with [] -> f | _ -> Template (tparams, None, f)
 
 (** What the body of a local function of type [ty] binding [n] parameters
-    returns: its own codomain, [void] where it answers nothing
-    ({!Types.result_is_void}), and [enclosing], the enclosing body's result,
-    where the codomain is a box or unknown. *)
+    returns: its own codomain, a [unit] included, since it is a function
+    value; and [enclosing], the enclosing body's result, where the codomain is
+    a box or unknown. *)
 let own_result cx env ~enclosing n ty =
   match core_codomain_after n ty with
   | None -> enclosing
   | Some cod ->
     let t = Types.cpp_of_core cx env cod in
-    if n > 0 && (match t with Function _ -> false | _ -> Types.result_is_void cod t) then Some Cpp_ir.Type.Void
-    else if not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any t) then Some t
+    if not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any t) then Some t
     else enclosing
 
 (** Lower the body of member [fix_idx] of a fixpoint group, the member

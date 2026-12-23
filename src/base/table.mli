@@ -543,6 +543,27 @@ val projection_arity : GlobRef.t -> int
 (** Get projection info (inductive and arity). *)
 val projection_info : GlobRef.t -> inductive * int (* arity *)
 
+(** The positions, from 0 and past the parameters, of a constructor's
+    arguments declared [unit] where Crane lays the constructor out.  They are
+    erased, as a proof is: a [unit]'s one value is known without being
+    stored, and is written [tt] where a match or a projection reads it. *)
+val add_unit_fields : GlobRef.t -> int list -> unit
+
+val unit_fields_of : GlobRef.t -> int list
+
+(** The positions, from 0 and past the parameters, of a constructor's
+    arguments its Core type leaves out -- a proof, a type, a configured
+    implicit, a [unit]: what aligns the kernel's binder names with the fields
+    that are left. *)
+val add_erased_fields : GlobRef.t -> int list -> unit
+
+val erased_fields_of : GlobRef.t -> int list
+
+(** The projections of {!unit_fields_of}. *)
+val add_unit_projection : GlobRef.t -> unit
+
+val is_unit_projection : GlobRef.t -> bool
+
 (** Add promoted type variable. *)
 val add_promoted_type_var : GlobRef.t -> Names.Id.t -> unit
 
@@ -1191,7 +1212,14 @@ val get_monad_template_opt : GlobRef.t -> string option
 (** Whether a monad's C++ spelling names [ITree], i.e. it is reified. *)
 val is_monad_reified : GlobRef.t -> bool
 
-(** Check if reference is void type. *)
+(** The type and the value a suspended action is performed by, registered by
+    [Crane.Extraction]; [None] where it is not loaded. *)
+val suspension : unit -> (GlobRef.t * GlobRef.t) option
+
+val is_suspension_type : GlobRef.t -> bool
+val is_perform_constructor : GlobRef.t -> bool
+
+(** Check if reference is void type, a suspension's included. *)
 val is_void : GlobRef.t -> bool
 
 (** Check if reference is ghost (erased). *)

@@ -15,7 +15,7 @@ uint64_t MonadicVoidEdge::let_bind_monadic_void() {
   return 99;
 }
 
-void MonadicVoidEdge::unit_chain() { std::monostate{}; }
+void MonadicVoidEdge::unit_chain() {}
 
 uint64_t MonadicVoidEdge::match_after_bind() {
   bool b = true;
@@ -78,11 +78,11 @@ uint64_t MonadicVoidEdge::mixed_binds() {
 
 void MonadicVoidEdge::test_sequence() {
   sequence_effects(
-      [](std::monostate) {
+      []() {
         std::cout << "first" << '\n';
         return std::monostate{};
       },
-      [](std::monostate) {
+      []() {
         std::cout << "second" << '\n';
         return std::monostate{};
       });

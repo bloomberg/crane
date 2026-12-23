@@ -177,6 +177,10 @@ let compute_field_name ~owner ctor_struct_name field_consarg_names
     binding variable generation. *)
 let compute_and_register_field_names ~owner ctor_struct_name
     field_consarg_names bind_consarg_names n_fields =
+  (* The kernel names every argument, those left out of the fields too. *)
+  let erased = Base.Table.erased_fields_of owner in
+  let of_fields names = List.filteri (fun i _ -> not (List.mem i erased)) names in
+  let field_consarg_names = of_fields field_consarg_names and bind_consarg_names = of_fields bind_consarg_names in
   List.init n_fields (fun j ->
     compute_field_name ~owner ctor_struct_name field_consarg_names
       bind_consarg_names n_fields j)

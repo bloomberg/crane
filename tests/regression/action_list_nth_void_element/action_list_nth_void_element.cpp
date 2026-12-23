@@ -1,20 +1,20 @@
 #include "action_list_nth_void_element.h"
 
 void ActionListNthVoidElement::choose(uint64_t n) {
-  ListDef::nth<crane::fn<std::monostate(std::monostate)>>(
+  ListDef::nth<crane::fn<std::monostate()>>(
       n,
-      List<crane::fn<std::monostate(std::monostate)>>::cons(
-          [](std::monostate) {
+      List<crane::fn<std::monostate()>>::cons(
+          []() {
             std::cout << "x";
             return std::monostate{};
           },
-          List<crane::fn<std::monostate(std::monostate)>>::cons(
-              [](std::monostate) {
+          List<crane::fn<std::monostate()>>::cons(
+              []() {
                 std::cout << "y";
                 return std::monostate{};
               },
-              List<crane::fn<std::monostate(std::monostate)>>::nil())),
-      [](std::monostate) { return std::monostate{}; })(std::monostate{});
+              List<crane::fn<std::monostate()>>::nil())),
+      []() { return std::monostate{}; })();
 }
 
 uint64_t ActionListNthVoidElement::t() {

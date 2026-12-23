@@ -277,6 +277,22 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) ?direct e
       | Some t when Types.is_closed_core_type cx env t -> Native
       | _ -> slot.Slot.repr
     in
+    (* The type variable a parameter declared at [t] answers, a function's
+       result or an action's, and whether another parameter of the callee is
+       declared over it: what answers a [v] is read. *)
+    let answers t =
+      let t = resolve_meta (core_codomain t) in
+      match (type_monad t, t) with
+      | Some _, Core.Type.Global_app {type_arguments = _ :: _ as l; _} -> (
+        match resolve_meta (CList.last l) with Core.Type.Variable {variable; _} -> Some variable | _ -> None )
+      | _, Core.Type.Variable {variable; _} -> Some variable
+      | _ -> None
+    in
+    let read_by_another v =
+      List.exists
+        (fun (pos, t) -> pos <> param_index && IntSet.mem v (collect_core_tvars t))
+        (Core_plan.Param_pos.positioned fn_param_core_tys_orig)
+    in
     let arg_typed =
       let at =
         Slot.at ~ret ?expected_ty:arg_expected_ty ~slot:
@@ -295,7 +311,23 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) ?direct e
         Base.Table.is_inline_custom id
         && (slot.Slot.deduced || match Slot.expected slot with Some t -> Coerce.keeps_instantiation t | None -> false)
       in
-      Knot.gen_expr_typed cx { at with Slot.deduced } env core_arg
+      let unit_answer =
+        match Option.map resolve_meta (Core_plan.Param_pos.nth fn_param_core_tys_orig param_index) with
+        (* The mapping's text reads what the callable answers only to hand it
+           on: to another argument, or as its own answer. *)
+        | Some (Core.Type.Arrow _ as t) when Base.Table.is_inline_custom id -> (
+          match answers t with
+          | Some variable
+            when read_by_another variable
+                 || (let mentions t = IntSet.mem variable (collect_core_tvars t) in
+                     match Base.Table.find_type id with
+                    | ty -> mentions (core_codomain ty)
+                    | exception Not_found -> false) -> Slot.Read
+          | _ -> Slot.Unread )
+        | _ when deduced_callable -> Slot.Read
+        | _ -> Slot.Of_type
+      in
+      Knot.gen_expr_typed cx { at with Slot.deduced; unit_answer } env core_arg
     in
     let expr = arg_typed.expr in
     let expr : Cpp_ir.Lowered.Expr.t =
@@ -343,6 +375,19 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) ?direct e
              witness -- is one too. *)
           | Some (Core.Type.Global_app _ as t) -> (
             match spell t with Some f -> named (Some f) | None -> expr )
+          | _ -> expr )
+        (* A lambda answering a function where the mapping's type has a
+           variable says so: C++ deduces what the mapping builds from what the
+           lambda returns ([std::async]'s future), and would find the
+           closure. *)
+        | Some (Core.Type.Arrow _ as orig), Lambda ({return_type = None; _} as l)
+          when (match resolve_meta (core_codomain orig) with Core.Type.Variable _ -> true | _ -> false) -> (
+          match Option.map (fun t -> Types.spell_as_declared orig (Types.cpp_of_core cx env t)) param_core_ty with
+          | Some (Function (doms, (Function _ as cod)))
+            when List.compare_lengths doms l.params = 0
+                 && Types.names_only_scoped_tvars cx cod
+                 && not (Base.Type_util.has_tany_written cod) ->
+            Lambda {l with return_type = Some cod}
           | _ -> expr )
         | _ -> expr
     in
@@ -411,7 +456,12 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) ?direct e
         when is_inline_custom id
              && (match param_core_ty with
                  | Some t -> is_monadic_core_type t && Monadic.core_type_is_void_call t
-                 | None -> false) ->
+                 | None -> false)
+             (* Unless the text hands its answer to another argument:
+                [ITree.map f t] is [f(t)]. *)
+             && not
+                  (Option.cata read_by_another false
+                     (Option.bind (Core_plan.Param_pos.nth fn_param_core_tys_orig param_index) answers)) ->
         expr
       | a when Monadic.core_value_is_void_call cx a ->
         (* Don't wrap eta-expanded lambdas (partial applications) — they
@@ -592,56 +642,6 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) ?direct e
         else [Return (Some ret_expr)]
       in
       Cpp_ir.Build.iife (Some itree_ty) body
-    (* Void-ified function reference passed as callback to polymorphic
-       HOF where the ORIGINAL (non-substituted) parameter codomain is a
-       type variable (not concrete unit).  The C++ definition uses a
-       template type parameter constrained with is_invocable_v, so the void
-       function needs wrapping to return std::monostate.  When the original
-       codomain IS concrete unit, the constraint uses void which already
-       accepts void-returning functions. *)
-    | Some param_ty
-      when (match core_arg with
-            | Core.Expr.Global {callee = r; _}
-            | Core.Expr.Coerce {value = Core.Expr.Global {callee = r; _}; _}
-            | Core.Expr.Boxed_value {value = Core.Expr.Global {callee = r; _}; _}
-            | Core.Expr.Lambda_group_barrier {value = Core.Expr.Global {callee = r; _}; _} ->
-              Monadic.is_void_ified_ref r
-            | _ -> false)
-           && (match param_ty with Core.Type.Arrow _ -> true | _ -> false)
-           && core_type_is_unit (core_codomain param_ty)
-           && (match Core_plan.Param_pos.nth fn_param_core_tys_orig param_index with
-               | Some orig_pt ->
-                 not (core_type_is_unit (core_codomain orig_pt))
-               | None -> false) ->
-      let dom_core_tys =
-        let rec collect acc = function
-          | Core.Type.Arrow {parameter = t; result = rest} ->
-            ( match resolve_meta t with
-            | Core.Type.Erased _ -> collect acc rest
-            | t -> collect (t :: acc) rest )
-          | _ -> List.rev acc
-        in
-        collect [] param_ty
-      in
-      let dom_cpps =
-        List.map
-          (fun t -> Types.cpp_of_core cx env t)
-          dom_core_tys
-      in
-      let params =
-        List.mapi
-          (fun j ty ->
-            ((Reference (Lvalue, Const ty) : Cpp_ir.Lowered.Type.t), Some (Id.of_string (Printf.sprintf "_wa%d" j))))
-          dom_cpps
-      in
-      let args =
-        List.map (fun (_, id) : Cpp_ir.Lowered.Expr.t -> Local (Option.get id)) params
-      in
-      let body : Cpp_ir.Lowered.Stmt.t list =
-        [ Expression (Call (Cpp_ir.Build.signature ~nargs:0 (), expr, args));
-          Return (Some (Monadic.mk_tt_expr ())) ]
-      in
-      Cpp_ir.Build.lambda params None body ~capture:Runs_in_place
     | _ -> as_value ()
     in
     let passed = Typed_checks.adapted ~before:arg_typed arg_expected_ty passed in
@@ -730,7 +730,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
        lead -- a section's [{R : ST.Refs}] comes before the definition's
        [`{ST.stE R V -< E}]. *)
     let passed (l : Cpp_ir.Lowered.Expr.t list) =
-      if Base.Table.is_custom id || Base.Table.is_projection id then l
+      if Base.Table.is_custom id || Base.Type_util.projects_stored_field id then l
       else
         List.filteri
           (fun i _ ->
@@ -1698,7 +1698,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
               let fill = List.map snd fill in
               (* A call that fills the callee exactly yields the lambda's
                  result: recorded, so a mapping's [%ret] can name it. *)
-              let yields = if surplus = [] && cod <> Void then Some cod else None in
+              let yields = if surplus = [] && not (Monadic.global_is_void id) then Some cod else None in
               let filled =
                 made_of (Core.Global_use.occurrence use) (Cpp_ir.Build.call ?yields cglob (passed (args @ fill)))
               in
@@ -1719,10 +1719,10 @@ let eta_fun cx (slot : Slot.slot) env f args :
             | None -> made_of (Core.Global_use.occurrence use) (Cpp_ir.Build.call cglob (passed call_args))
           in
           let ret_ty, (body : Cpp_ir.Lowered.Stmt.t list) =
-            if cod = Void then
-              (* Void-returning function: execute for side effects, then
-                 return without a value. *)
-              (None, [Expression call; Return None])
+            if is_cpp_unit_type cod && Monadic.global_is_void id then
+              (* A definition returning [void]: the lambda is a function
+                 value, and answers the [unit]. *)
+              (None, [Expression call; Return (Some (Monadic.mk_tt_expr ()))])
             else
               (Some cod, [Return (Some call)])
           in
@@ -2323,6 +2323,20 @@ let eta_fun cx (slot : Slot.slot) env f args :
       | Some param_ty -> Coerce.at_param cx env ~value param_ty x expr
       | None -> expr) operands
     in
+    (* The first [k] value domains of a type, and what it returns past them.
+       A suspended action it answers is a function of its own. *)
+    let rec first_group k : Core.Type.t -> Core.Type.t list * Core.Type.t = function
+      | Core.Type.Arrow {parameter = t; result = rest} when k > 0 -> (
+        match resolve_meta t with
+        | Core.Type.Erased _ -> first_group k rest
+        (* Performing a suspended action passes nothing. *)
+        | t when core_type_is_suspension t -> ([], rest)
+        | t ->
+          let ds, r = if core_type_is_suspended rest then ([], rest) else first_group (k - 1) rest in
+          (t :: ds, r) )
+      | Core.Type.Meta {contents = Some t} -> first_group k t
+      | ty -> ([], ty)
+    in
     (* Detect over-application: when a local variable's C++ type has fewer
        value-domain arrows than the number of Core arguments, the call must be split
        into a primary call and a chained application of excess args. Example: [f
@@ -2336,7 +2350,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
             (* A function alias ([consumer := list nat -> nat -> nat]) takes
                the arrows it abbreviates: the C++ alias is one group of them. *)
             let ty = expand_core_fun_alias ty in
-            let n = count_core_value_arrows ty in
+            let n = List.length (fst (first_group max_int ty)) in
             (* The declaration is what says how the arrows are taken.  A
                parameter the class declares as [A -> m B], whose [m] this
                instance fixes at something itself arrow-shaped, has one domain
@@ -2367,16 +2381,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
     let binder_core_type =
       Option.bind callee_rel_idx (fun i -> Option.map expand_core_fun_alias (get_env_type_opt cx i))
     in
-    let rec value_domains k : Core.Type.t -> Core.Type.t list * Core.Type.t = function
-      | Core.Type.Arrow {parameter = t; result = rest} when k > 0 -> (
-        match resolve_meta t with
-        | Core.Type.Erased _ -> value_domains k rest
-        | t ->
-          let ds, r = value_domains (k - 1) rest in
-          (t :: ds, r) )
-      | Core.Type.Meta {contents = Some t} -> value_domains k t
-      | ty -> ([], ty)
-    in
+    let value_domains = first_group in
     (* The callee typed from its binder: one group of its first [k] value
        domains. *)
     let callee_typed k core_ty =
@@ -2547,7 +2552,21 @@ let plan_singleton_dictionary_call cx env ~index ~occurrence ~args =
         { receiver;
           method_name = Base.Common.id_of_global Term method_ref;
           template_arguments;
-          operands = List.filter (fun arg -> not (Base.Core_util.is_erased_value arg)) args;
+          operands =
+            (* A parameter the method declares [unit] is left out. *)
+            (let args = List.filter (fun arg -> not (Base.Core_util.is_erased_value arg)) args in
+             let declared =
+               match callee_core_type cx method_ref with
+               | Some ty ->
+                 List.filter (fun t -> not (Base.Table.is_typeclass_type t)) (Base.Type_util.core_value_domains ty)
+               | None -> []
+             in
+             List.filteri
+               (fun i _ ->
+                 match List.nth_opt declared i with
+                 | Some t -> not (Base.Type_util.declaration_drops_binder t)
+                 | None -> true )
+               args);
           result = Typed_checks.core_value_type cx env (Some result_type) })
       (Base.Common.get_db_name_opt index env)
 

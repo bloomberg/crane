@@ -126,13 +126,17 @@ struct UnitVoidEdge {
   }
 
   static inline const std::monostate test_apply_discard = []() {
-    apply_and_discard(return_unit, 42);
+    apply_and_discard(
+        [](const uint64_t &_wa0) {
+          return_unit(_wa0);
+          return std::monostate{};
+        },
+        42);
     return std::monostate{};
   }();
 
   struct tagged_nat {
     uint64_t tn_value;
-    std::monostate tn_tag;
   };
 
   static tagged_nat make_tagged(uint64_t n);
@@ -152,16 +156,36 @@ struct UnitVoidEdge {
 
   static void dummy_bool_void(bool _x);
   static inline const std::monostate test_multi_cb = []() {
-    multi_void_callbacks(return_unit, dummy_bool_void, 7, true);
+    multi_void_callbacks(
+        [](const uint64_t &_wa0) {
+          return_unit(_wa0);
+          return std::monostate{};
+        },
+        [](const bool &_wa0) {
+          dummy_bool_void(_wa0);
+          return std::monostate{};
+        },
+        7,
+        true);
     return std::monostate{};
   }();
   static inline const uint64_t test_let_bind = let_bind_void_call;
   static constexpr std::monostate test_count_down = std::monostate{};
   static inline const std::monostate test_apply = []() {
-    apply_unit_fn(return_unit, 5);
+    apply_unit_fn(
+        [](const uint64_t &_wa0) {
+          return_unit(_wa0);
+          return std::monostate{};
+        },
+        5);
     return std::monostate{};
   }();
-  static inline const uint64_t test_map = map_to_unit(return_unit, 5);
+  static inline const uint64_t test_map = map_to_unit(
+      [](const uint64_t &_wa0) {
+        return_unit(_wa0);
+        return std::monostate{};
+      },
+      5);
   static inline const uint64_t test_nested = nested_lets;
   static inline const uint64_t test_match_some = match_option_unit(unit_some);
   static inline const uint64_t test_match_none = match_option_unit(unit_none);

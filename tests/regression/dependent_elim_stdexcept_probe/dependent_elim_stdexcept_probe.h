@@ -1,6 +1,7 @@
 #pragma once
 /// @file
 
+#include "obj.h"
 #include <stdexcept>
 #include <utility>
 

@@ -237,6 +237,19 @@ let order_branches : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
   and rw () = Cpp_ir.Map.make ~expr ~stmt ~type_:Fun.id () in
   Cpp_ir.Map.decl (rw ())
 
+(* [if (c) {} else { b }] is [if (!c) { b }], where the condition can be
+   negated plainly ({!negation}) -- a mapping's text is not known to bind
+   tighter than [!] -- and a match of two constructors the first of which does
+   nothing tests the second alone. *)
+let without_empty_branch (s : stmt) : stmt =
+  match s with
+  | If {condition; then_ = []; else_ = _ :: _ as then_} -> (
+    match negation condition with Some condition -> If {condition; then_; else_ = []} | None -> s )
+  | Match (scrut, [{body = []; extra_conditions = []; _}; ({body = _ :: _; extra_conditions = []; _} as b)], None)
+    when not scrut.flat ->
+    Match (scrut, [b], Some [])
+  | s -> s
+
 let flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
   Cpp_ir.Decl.map_bodies (fun (signature : _ Cpp_ir.Decl.signature) body ->
       (* How often each name is declared in the whole body, a parameter
@@ -270,7 +283,7 @@ let flatten_exits : Cpp_ir.Lowered.Decl.t -> Cpp_ir.Lowered.Decl.t =
         match ss with
         | [] -> []
         | s :: rest -> (
-          match (stmt s : stmt) with
+          match without_empty_branch (stmt s) with
           | If ({else_ = _ :: _ as else_; _} as i)
             when exits i.then_ && movable ~last:(rest = []) else_ (List.concat_map V.declared_here else_) ->
             (If {i with else_ = []} : stmt) :: (else_ @ stmts rest)

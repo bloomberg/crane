@@ -124,17 +124,7 @@ template <Monad MonadI, typename T1> struct Monad_stateT {
   }
 };
 
-struct FailE {
-  // DATA
-  std::monostate a0;
-
-  // ACCESSORS
-  FailE clone() const { return {a0}; }
-
-  // CREATORS
-  static FailE Throw_(std::monostate a0) { return {a0}; }
-};
-
+enum class FailE { THROW };
 using env = Nat;
 stateT<env, std::shared_ptr<ITree<crane::obj>>, Nat> step(Nat n);
 stateT<env, std::shared_ptr<ITree<crane::obj>>, Nat> twice(Nat n);

@@ -9,6 +9,7 @@
 
 #include <iostream>
 #include <utility>
+#include <variant>
 
 struct UnitMonostateErase {
   /// --- Example 1: sequenced `if` returning unit ---

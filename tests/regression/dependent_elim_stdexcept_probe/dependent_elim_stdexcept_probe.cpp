@@ -4,11 +4,12 @@ void
 DependentElimStdexceptProbe::get_present(DependentElimStdexceptProbe::Avail a) {
   switch (a) {
   case Avail::PRESENT: {
-    break;
+    return;
   }
   case Avail::ABSENT: {
-    throw std::logic_error("unreachable");
-    break;
+    crane::any_cast<Unit>(
+        ([]() -> crane::obj { throw std::logic_error("unreachable"); })());
+    return;
   }
   default:
     std::unreachable();

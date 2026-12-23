@@ -90,7 +90,7 @@ concept S = requires {
 
 struct RocqBug20894 {
   struct M {
-    using t = crane::fn<void(List<Unit>)>;
+    using t = crane::fn<Unit(List<Unit>)>;
     static void fold(const List<Unit> &l);
   };
 

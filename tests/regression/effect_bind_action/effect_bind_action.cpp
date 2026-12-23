@@ -10,11 +10,13 @@ std::string EffectBindAction::conditional_read(bool use_stdin) {
 }
 
 int64_t EffectBindAction::conditional_effect(bool flag) {
-  return flag ? static_cast<int64_t>(
-                    std::chrono::duration_cast<std::chrono::milliseconds>(
-                        std::chrono::steady_clock::now().time_since_epoch())
-                        .count())
-              : INT64_C(0);
+  if (flag) {
+    return static_cast<int64_t>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch())
+            .count());
+  }
+  return INT64_C(0);
 }
 
 std::string EffectBindAction::maybe_override(const std::string &name,
@@ -48,10 +50,8 @@ std::pair<int64_t, int64_t> EffectBindAction::timed_if_needed(bool measure) {
 std::string EffectBindAction::echo_if(bool flag) {
   std::string line;
   std::getline(std::cin, line);
-  {
-    if (flag) {
-      std::cout << line << '\n';
-    }
+  if (flag) {
+    std::cout << line << '\n';
   }
   return line;
 }
@@ -77,10 +77,8 @@ std::string EffectBindAction::let_match_then_effect(uint64_t n) {
 }
 
 uint64_t EffectBindAction::discard_conditional(bool flag) {
-  {
-    if (flag) {
-      std::cout << "flagged" << '\n';
-    }
+  if (flag) {
+    std::cout << "flagged" << '\n';
   }
   return 42;
 }

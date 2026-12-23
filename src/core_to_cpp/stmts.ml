@@ -103,7 +103,10 @@ and gen_stmts_scoped cx (slot : Slot.slot) env (k : Destination.t) ast : Cpp_ir.
          so we can't assign its result to a variable.  Execute the RHS for
          side effects, then declare the variable as Unit::e_TT (its only
          possible value) so the body can still reference it. *)
-      let rhs = gen_stmts cx (Slot.at ~ret ()) env_rhs Discard a in
+      let rhs =
+        Cpp_build.without_empty_blocks
+          (gen_stmts cx (Slot.at ~ret:(Some (Types.cpp_of_core cx env t)) ()) env_rhs Discard a)
+      in
       Binders.push_binders cx env [(x_renamed, t)];
       (* Drop trivially pure RHS (e.g. Unit::e_TT from tt, variable refs) *)
       let rhs = List.filter (fun (s : Cpp_ir.Lowered.Stmt.t) ->
@@ -123,7 +126,7 @@ and gen_stmts_scoped cx (slot : Slot.slot) env (k : Destination.t) ast : Cpp_ir.
           [ Cpp_ir.Typed.bind ?binder:(core_binder cx ~site:(Binding let_occ) env' 1) (x_renamed) (cpp_ty) (Monadic.mk_tt_expr ()) ]
         else []
       in
-      rhs @ decl @ body )
+      Cpp_build.run_apart rhs @ decl @ body )
     else
       (* Where a machine resumes at this let, which of what its frame keeps
          the save moves is the plan's: the machine reads it by the let's
@@ -400,7 +403,7 @@ and gen_stmts_scoped cx (slot : Slot.slot) env (k : Destination.t) ast : Cpp_ir.
                        when Core_plan.Elaborate.match_kind ~walk:(elaborations cx) typ pv case_occ = Core_plan.Match_kind.Custom ->
     gen_custom_cpp_case cx (Slot.at ~ret ~slot ()) env k typ t pv case_occ
   | Core.Expr.Construct {constructor = r; arguments = []; _} when Base.Table.is_tt_constructor r
-      && (ret = Some Cpp_ir.Type.Void) ->
+      && ret = Some Cpp_ir.Type.Void ->
     (* tt (unit constructor) in tail position of a void-returning function *)
     if cx.ctx.input.itree_mode = Reified then [Destination.finish cx k (Cpp_ir.Typed.of_node ~fallback:Cpp_ir.Typed.unannotated (Monadic.mk_itree_ret Void []))]
     else
@@ -433,11 +436,12 @@ and gen_stmts_scoped cx (slot : Slot.slot) env (k : Destination.t) ast : Cpp_ir.
        variables are direct values (bind desugars to let-binding); in
        reified mode, they are trees returned as-is. *)
     let is_void_tail = match t with
+      | t when Monadic.performs_unit_event t -> true
       | Core.Expr.Apply {callee = f; arguments = args}
       | Core.Expr.Coerce {value = Core.Expr.Apply {callee = f; arguments = args}; _}
       | Core.Expr.Boxed_value {value = Core.Expr.Apply {callee = f; arguments = args}; _}
       | Core.Expr.Lambda_group_barrier {value = Core.Expr.Apply {callee = f; arguments = args}; _} ->
-        Monadic.core_callee_is_void cx f
+        Monadic.core_callee_is_void f
         (* Only treat as void if fully applied — partial applications
            return a function value, not void. *)
         && ( match f with

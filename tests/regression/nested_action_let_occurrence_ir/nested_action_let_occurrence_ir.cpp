@@ -1,17 +1,13 @@
 #include "nested_action_let_occurrence_ir.h"
 
 uint64_t NestedActionLetOccurrenceIr::t() {
-  crane::fn<void(std::monostate)> a = [](std::monostate) {
-    crane::fn<void(std::monostate)> b = [](std::monostate) {
-      std::cout << "b";
-      return std::monostate{};
-    };
-    b(std::monostate{});
-    b(std::monostate{});
-    return std::monostate{};
+  crane::fn<void()> a = []() {
+    crane::fn<void()> b = []() { std::cout << "b"; };
+    b();
+    b();
   };
-  a(std::monostate{});
-  a(std::monostate{});
+  a();
+  a();
   return 1;
 }
 

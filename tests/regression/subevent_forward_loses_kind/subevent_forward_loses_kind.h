@@ -9,9 +9,6 @@
 #include <utility>
 #include <variant>
 
-/// `unit` is a singleton datatype with sole inhabitant `tt`.
-enum class Unit { TT };
-
 /// `nat` is the datatype of natural numbers built from `O` and successor `S`;
 /// note that the constructor name is the letter O. Numbers in `nat` can be
 /// denoted using a decimal notation; e.g. `3%nat` abbreviates `S (S (S O))`.
@@ -152,16 +149,13 @@ public:
 };
 
 template <typename A> struct UBE {
-  // DATA
-  Unit a0;
-
   // ACCESSORS
-  UBE<A> clone() const { return {a0}; }
+  UBE<A> clone() const { return {}; }
 
-  template <typename U> operator UBE<U>() const { return {a0}; }
+  template <typename U> operator UBE<U>() const { return {}; }
 
   // CREATORS
-  static UBE<A> throwub(Unit a0) { return {a0}; }
+  static UBE<A> throwub() { return {}; }
 };
 
 template <typename I>
@@ -186,7 +180,7 @@ template <typename E = void, typename B, typename P0> List<B> trigger_cast(P0) {
 struct SubeventForwardLosesKind {
   template <Sub SubI, typename B> static List<B> raiseUB() {
     return trigger_cast<void, B>(
-        SubI::template inj<Nat>(UBE<crane::obj>::throwub(Unit::TT)));
+        SubI::template inj<Nat>(UBE<crane::obj>::throwub()));
   }
 
   struct sub_refl {

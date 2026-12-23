@@ -194,19 +194,15 @@ template <typename K, typename V> struct SkipList {
       }
       SkipList<int, int>::template link_node<K, V>(
           path, this->sl_head, SkipNode<K, V>::create(k, v, newLevel));
-      {
-        if (curLvl < newLevel) {
-          stm::writeTVar(this->sl_level, newLevel);
-        }
+      if (curLvl < newLevel) {
+        stm::writeTVar(this->sl_level, newLevel);
       }
       return true;
     }
     SkipList<int, int>::template link_node<K, V>(
         path, this->sl_head, SkipNode<K, V>::create(k, v, newLevel));
-    {
-      if (curLvl < newLevel) {
-        stm::writeTVar(this->sl_level, newLevel);
-      }
+    if (curLvl < newLevel) {
+      stm::writeTVar(this->sl_level, newLevel);
     }
     return true;
   }
@@ -328,10 +324,8 @@ template <typename K, typename V> struct SkipList {
         std::shared_ptr<SkipNode<K, V>> newN =
             SkipNode<K, V>::create(key0, data0, level);
         SkipList<int, int>::template link_node<K, V>(path, this->sl_head, newN);
-        {
-          if (curLvl < level) {
-            stm::writeTVar(this->sl_level, level);
-          }
+        if (curLvl < level) {
+          stm::writeTVar(this->sl_level, level);
         }
         return std::make_pair(std::move(newN), isNewFront);
       }
@@ -339,10 +333,8 @@ template <typename K, typename V> struct SkipList {
       std::shared_ptr<SkipNode<K, V>> newN =
           SkipNode<K, V>::create(key0, data0, level);
       SkipList<int, int>::template link_node<K, V>(path, this->sl_head, newN);
-      {
-        if (curLvl < level) {
-          stm::writeTVar(this->sl_level, level);
-        }
+      if (curLvl < level) {
+        stm::writeTVar(this->sl_level, level);
       }
       return std::make_pair(std::move(newN), isNewFront);
     }
@@ -380,10 +372,8 @@ template <typename K, typename V> struct SkipList {
         std::shared_ptr<SkipNode<K, V>> newN =
             SkipNode<K, V>::create(key0, data0, level);
         SkipList<int, int>::template link_node<K, V>(path, this->sl_head, newN);
-        {
-          if (curLvl < level) {
-            stm::writeTVar(this->sl_level, level);
-          }
+        if (curLvl < level) {
+          stm::writeTVar(this->sl_level, level);
         }
         return std::make_pair(
             std::make_pair(SkipList<int, int>::e_success,
@@ -395,10 +385,8 @@ template <typename K, typename V> struct SkipList {
       std::shared_ptr<SkipNode<K, V>> newN =
           SkipNode<K, V>::create(key0, data0, level);
       SkipList<int, int>::template link_node<K, V>(path, this->sl_head, newN);
-      {
-        if (curLvl < level) {
-          stm::writeTVar(this->sl_level, level);
-        }
+      if (curLvl < level) {
+        stm::writeTVar(this->sl_level, level);
       }
       return std::make_pair(
           std::make_pair(SkipList<int, int>::e_success,

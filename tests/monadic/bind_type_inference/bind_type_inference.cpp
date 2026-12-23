@@ -6,7 +6,7 @@ int64_t BindTypeInference::test1() {
 
 int64_t BindTypeInference::test2() {
   return transform<std::monostate, int64_t>(
-      [](std::monostate) { return std::monostate{}; },
+      []() { return std::monostate{}; },
       [](std::monostate) { return INT64_C(42); });
 }
 

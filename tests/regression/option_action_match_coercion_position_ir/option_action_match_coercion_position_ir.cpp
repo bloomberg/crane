@@ -5,7 +5,7 @@ OptionActionMatchCoercionPositionIr::f(const List<bool> &l) {
   std::string s = std::holds_alternative<List<bool>::Nil>(l.v())
       ? std::string("hey")
       : orelse<std::string>(
-            [](std::monostate) {
+            []() {
               std::string line;
               std::optional<std::string> result0 = std::getline(std::cin,
                                                                 line)
@@ -13,7 +13,7 @@ OptionActionMatchCoercionPositionIr::f(const List<bool> &l) {
                   : std::optional<std::string>();
               return result0;
             },
-            [](std::monostate) {
+            []() {
               std::string result;
               std::getline(std::cin, result);
               return result;

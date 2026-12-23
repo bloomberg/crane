@@ -197,17 +197,7 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-struct FailE {
-  // DATA
-  std::monostate a0;
-
-  // ACCESSORS
-  FailE clone() const { return {a0}; }
-
-  // CREATORS
-  static FailE Throw_(std::monostate a0) { return {a0}; }
-};
-
+enum class FailE { THROW };
 template <typename E = void>
 using semantic_function = crane::fn<std::shared_ptr<ITree<Nat>>(List<Nat>)>;
 template <typename E = void>
@@ -228,7 +218,8 @@ intrinsic_definitions<crane::obj> defined_intrinsics() {
 }
 
 struct Qs {
-  template <Params ParamsI> static intrinsic_definitions<FailE> use() {
+  template <Params ParamsI>
+  static constexpr intrinsic_definitions<FailE> use() {
     return defined_intrinsics<ParamsI, FailE>();
   }
 };

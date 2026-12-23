@@ -34,10 +34,8 @@ void NonatomicRcThreadRace::worker(uint64_t n) {
     return;
   }
   uint64_t k = n - 1;
-  {
-    if (churn(2000, shared) == 0) {
-      std::cout << "unreachable" << '\n';
-    }
+  if (churn(2000, shared) == 0) {
+    std::cout << "unreachable" << '\n';
   }
   worker(k);
 }

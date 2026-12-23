@@ -238,11 +238,14 @@ let dead_unit_returns_to_abort cx (cod : Cpp_ir.Lowered.Type.t) (body : Cpp_ir.L
     | Entity_application (r, _, _) | In_namespace (r, _) -> Base.Table.is_unit_type r
     | _ -> false
   in
-  let rec is_tt : Cpp_ir.Lowered.Expr.t -> bool = function
-    | Entity (r, _, _) -> Base.Table.is_tt_constructor r
-    | Call (_, f, _) -> is_tt f
-    | _ -> false
+  let rec tt_type : Cpp_ir.Lowered.Expr.t -> Cpp_ir.Lowered.Type.t option = function
+    | Entity ((GlobRef.ConstructRef (ind, _) as r), _, _) when Base.Table.is_tt_constructor r ->
+      Some (Entity_application (GlobRef.IndRef ind, [], []))
+    | Enum_value (r, _) when Base.Table.is_unit_type r -> Some (Entity_application (r, [], []))
+    | Call (_, f, _) -> tt_type f
+    | _ -> None
   in
+  let is_tt e = match e with Cpp_ir.Expr.Enum_value _ -> false | _ -> Option.has_some (tt_type e) in
   let rec fix_stmts ret_ty stmts =
     match ret_ty with
     | Some t when not (is_unit t || Types.resolves_to_any_type cx t) ->
@@ -250,6 +253,13 @@ let dead_unit_returns_to_abort cx (cod : Cpp_ir.Lowered.Type.t) (body : Cpp_ir.L
     | _ -> List.map (fix_stmt None) stmts
   and fix_stmt ret_ty (s : Cpp_ir.Lowered.Stmt.t) : Cpp_ir.Lowered.Stmt.t =
     match s with
+    | Return (Some e)
+      when Option.has_some (tt_type e) && (match ret_ty with Some (Variable _) -> true | _ -> false) ->
+      Coerce.return_at_index ~from:(Option.get (tt_type e)) ~into:(Option.get ret_ty) e
+    (* A block computing what is returned returns it: [return [&] { ..; return
+       tt; }();]. *)
+    | Return (Some (Call (c, Lambda ({return_type = None; params = []; _} as l), []))) when ret_ty <> None ->
+      Return (Some (Call (c, Lambda {l with body = List.map (fix_stmt ret_ty) l.body}, [])))
     | Return (Some e) when ret_ty <> None && is_tt e ->
       Return (Some (Abort (Cpp_build.dead_branch_message, match ret_ty with Some t -> t | None -> Any)))
     | _ -> Cpp_ir.Map.stmt (fix_map ret_ty) s
@@ -1027,7 +1037,6 @@ let dfun_body_scope cx ~minted n b (cty : Cpp_ir.Lowered.Type.t) ty (temps : hea
           if has_undeclared then
             Some (x, Cpp_ir.Template.Parameter_kind.Typename, fun_tparam_id i, i)
           else
-            let fcod : Cpp_ir.Lowered.Type.t = if is_cpp_unit_type fcod then Void else fcod in
             Some (x, Cpp_ir.Template.Parameter_kind.Callable_declared (fdom, fcod), fun_tparam_id i, i)
         | _ -> None )
       (List.mapi (fun i (x, ty) -> (x, ty, i)) (List.rev ids))

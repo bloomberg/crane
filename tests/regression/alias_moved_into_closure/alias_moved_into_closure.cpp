@@ -26,7 +26,7 @@ uint64_t AliasMovedIntoClosure::step(bool b, uint64_t n) {
   AliasMovedIntoClosure::report r = mk(n);
   const List<std::string> &res = r.lines;
   const auto &r_tag = r.tag;
-  when(b, [=](std::monostate) {
+  when(b, [=]() {
     out(r_tag);
     return std::monostate{};
   });

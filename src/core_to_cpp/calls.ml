@@ -73,7 +73,7 @@ let check_planned_arity abi (live : Cpp_ir.Lowered.Type.t) =
       let dropped =
         let r = Core_plan.Callable_abi.callee abi in
         match find_type_opt r with
-        | Some ty when not (Base.Table.is_custom r || Base.Table.is_projection r) ->
+        | Some ty when not (Base.Table.is_custom r || Base.Type_util.projects_stored_field r) ->
           List.length
             (List.filter
                (fun d ->
@@ -419,6 +419,16 @@ let result_cpp_via_receiver cx env callee_ty args : Cpp_ir.Lowered.Type.t option
     nothing -- [fun T => list nat], which extraction writes as its body
     [list nat] -- when it is the constant one, [crane::constant_tc<c>::c]. *)
 let carrier_template cx env tvars c : Cpp_ir.Lowered.Type.t =
+  match resolve_meta c with
+  (* A type-level lambda whose body is a function type, the [fun A => unit ->
+     itree E A] of suspended actions: abstracted over what fills its hole, a
+     variable nothing else is. *)
+  | Core.Type.Arrow _ as c when Base.Core_util.type_has_hole c && core_type_is_suspended c ->
+    let conv t = Types.template_arg_of_core_type cx ~site:Through_tvar env tvars t in
+    let element = Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic; variable = max_int} in
+    let applied = conv (Base.Core_util.apply_core_type c [element]) in
+    Type_constructor (Option.default applied (Tvars.abstract_cpp_type ~over:(conv element) applied))
+  | c ->
   let carrier = Types.template_arg_of_core_type cx ~site:Through_tvar env tvars c in
   let constant = Base.Core_util.ignores_argument c in
   Type_constructor
@@ -1424,6 +1434,25 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
      first variable. *)
   let carrier_first carrier = Option.cata (fun v -> [(v, carrier)]) [] (scheme_var 1) in
 
+  (* The variables quantified after the carrier, where one of them is beyond
+     deduction -- the [B] of [mbind : forall A B, M A -> (A -> M B) -> M B],
+     which only a callable and the result name -- as the use writes them. *)
+  let undeduced_past_carrier () =
+    match deducible_tvars_of_glob id with
+    | None -> []
+    | Some deducible ->
+      let past = List.filter (fun v -> Core.Scheme.Var.ordinal v > 1) (Option.cata Core.Schema.vars [] schema) in
+      if List.for_all (fun v -> IntSet.mem (Core.Scheme.Var.ordinal v) deducible) past then []
+      else
+        let rec prefix = function
+          | [] -> []
+          | v :: rest -> (
+            match Base.Core_util.Var_types.find_tvar tys (Core.Scheme.Var.ordinal v) with
+            | Some t when not (core_type_contains_erased t) -> (v, Types.cpp_of_core cx env t) :: prefix rest
+            | _ -> [] )
+        in
+        prefix past
+  in
   (* Nothing survived the erasure filters, so if the callee opens with
      parameters its signature never mentions, deduction has nothing to work
      from and the call has to name them. *)
@@ -1436,12 +1465,12 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
       match
         hkt_carrier_type_args cx env ~ret tvars ?result:expected_ty id tys
       with
-      | Some [carrier] -> carrier_first carrier
+      | Some [carrier] -> carrier_first carrier @ undeduced_past_carrier ()
       | _ -> (
         (* The result did not say what the carrier is; the dictionary the
            call passes for the class still does. *)
         match dict_carrier_type_args cx env tvars id primary_core_args with
-        | Some [carrier] -> carrier_first carrier
+        | Some [carrier] -> carrier_first carrier @ undeduced_past_carrier ()
         | _ ->
           (* Neither route knew the carrier.  An argument's type may still
              say what an erased plain type argument was, which is worth
@@ -1893,13 +1922,13 @@ let record_call_sig ?(written : Cpp_ir.Lowered.Type.t option) ?declared_arity cx
       | _ -> None
     in
     (* What a call yields where it runs an action of a sequential monad
-       answering [unit]: [void], as every function type running one spells
-       its result ({!Monadic.core_type_is_void_call}), not the answer's
-       [unit]. *)
+       answering [unit]: the [unit], where a function value is called, and
+       [void] where a definition is ({!Monadic.core_callee_is_void}). *)
+    let of_definition = match f with Local _ | Move (Local _) | Call _ | Project _ -> false | _ -> over_applied = None in
     let yield_of t =
       match Base.Type_util.resolve_meta t with
       | Core.Type.Global_app {head; _} when Base.Table.is_monad head && Monadic.core_type_is_void_call t ->
-        Cpp_ir.Type.Void
+        if of_definition then Cpp_ir.Type.Void else cpp_of (Monadic.core_result_type t)
       | _ -> cpp_of t
     in
     ( match
@@ -2303,17 +2332,10 @@ let argument_position cx ~ret ~local_callable env id plan i core_arg =
       | Some t when not (erased_by_extraction t) -> Some t
       | _ -> None )
   in
-  (* A parameter the callee declares at one of its variables is the type
-     argument the call gives it, spelled as one. *)
-  let at_variable =
-    match Option.map resolve_meta (Core_plan.Param_pos.nth fn_param_core_tys_orig param_index) with
-    | Some (Core.Type.Variable _) -> true
-    | _ -> false
-  in
   let param_expected_at params pos =
     match Core_plan.Param_pos.nth params pos with
     | Some core_ty ->
-      let cpp_ty = (if at_variable then Types.cpp_of_core_argument else Types.cpp_of_core) cx env core_ty in
+      let cpp_ty = Types.cpp_of_core cx env core_ty in
       if Cpp_ir.Types.prints_as_any cpp_ty then None else Some cpp_ty
     | None -> None
   in

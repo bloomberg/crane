@@ -14,13 +14,13 @@ concept RefClass = requires {
 
 struct RefNat {
   // DATA
-  uint64_t a;
+  uint64_t idx;
 
   // ACCESSORS
-  RefNat clone() const { return {a}; }
+  RefNat clone() const { return {idx}; }
 
   // CREATORS
-  static RefNat mkrefnat(uint64_t a) { return {a}; }
+  static RefNat mkrefnat(uint64_t idx) { return {idx}; }
 
   uint64_t refToIxNat() const {
     const auto &[i] = *this;

@@ -117,7 +117,7 @@ let rec build d (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Stmt.t =
   | Return _ -> Return (Some e)
   | Return_void -> Cpp_build.return_into_void e
   | Assign {var; _} -> Bind_variable (var, Existing, e)
-  | Discard -> Expression e
+  | Discard -> if Cpp_build.says_nothing e then Block [] else Expression e
   | Adapted (f, d) -> build d (f e)
   | Custom c -> c.build e
 

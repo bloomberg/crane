@@ -91,13 +91,11 @@ public:
 struct ItreeRetAnswersFunctionInList {
   template <typename A>
   static A chain(const List<crane::fn<A(A)>> &l, const A &x) {
-    return l.template fold_left<crane::fn<A(std::monostate)>>(
-        [](crane::fn<A(std::monostate)> m, crane::fn<A(A)> f) {
-          return [=, f = std::move(f), m = std::move(m)](std::monostate) {
-            return f(m(std::monostate{}));
-          };
+    return l.template fold_left<crane::fn<A()>>(
+        [](crane::fn<A()> m, crane::fn<A(A)> f) {
+          return [=, f = std::move(f), m = std::move(m)]() { return f(m()); };
         },
-        [=, x = x](std::monostate) { return x; })(std::monostate{});
+        [=, x = x]() { return x; })();
   }
 
   static uint64_t t();

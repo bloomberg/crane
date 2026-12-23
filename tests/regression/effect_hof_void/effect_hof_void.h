@@ -10,6 +10,7 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <variant>
 
 struct EffectHofVoid {
   /// 1. Apply a void callback

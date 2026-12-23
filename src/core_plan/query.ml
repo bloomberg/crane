@@ -1107,10 +1107,26 @@ let static_projection ~lex (use : Core.Global_use.t) args : Elaborated_call.stat
       (* Preserve the suffix convention for mapped projections: the value
          operands correspond to the trailing domains of the member. *)
       let extra = List.length domains - List.length operand_positions in
+      (* A parameter the method declares [unit] is no parameter of the
+         member. *)
+      let dropped i =
+        (not (Base.Table.is_inline_custom x))
+        &&
+        match find_type_opt x with
+        | None -> false
+        | Some ty ->
+          let declared =
+            List.filter (fun t -> not (Base.Table.is_typeclass_type t)) (Base.Type_util.core_value_domains ty)
+          in
+          ( match List.nth_opt declared (List.length declared - List.length operand_positions + i) with
+          | Some d -> Base.Type_util.declaration_drops_binder d
+          | None -> false )
+      in
       let operands =
         List.mapi
-          (fun i position -> (position, if extra < 0 then None else List.nth_opt domains (extra + i)))
+          (fun i position -> (i, (position, if extra < 0 then None else List.nth_opt domains (extra + i))))
           operand_positions
+        |> List.filter_map (fun (i, operand) -> if dropped i then None else Some operand)
       in
       let codomain = Option.map core_codomain (projection_type ~lex use inst) in
       {Elaborated_call.instance = position 0 args; operands; missing; codomain} )

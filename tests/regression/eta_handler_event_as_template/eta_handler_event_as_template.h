@@ -82,18 +82,7 @@ struct Monads {
 };
 
 enum class AE { A0 };
-
-struct FailE {
-  // DATA
-  std::monostate a0;
-
-  // ACCESSORS
-  FailE clone() const { return {a0}; }
-
-  // CREATORS
-  static FailE Throw_(std::monostate a0) { return {a0}; }
-};
-
+enum class FailE { THROW };
 using st = Nat;
 template <typename CraneTcArg>
 using crane_carrier_tc_609e8855cd7ad294 = std::shared_ptr<ITree<CraneTcArg>>;

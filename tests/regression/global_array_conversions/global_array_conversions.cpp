@@ -37,13 +37,10 @@ std::shared_ptr<std::vector<uint64_t>> Programs::no_nats() {
 List<bool> Programs::negate_last(const List<bool> &bs) {
   std::shared_ptr<std::valarray<bool>> arr = bools_of(bs);
   uint64_t n = static_cast<uint64_t>(arr->size());
-  {
-    if (n == 0) {
-    } else {
-      uint64_t i = n - 1;
-      bool b = (*arr)[i];
-      (*arr)[i] = !b;
-    }
+  if (n != 0) {
+    uint64_t i = n - 1;
+    bool b = (*arr)[i];
+    (*arr)[i] = !b;
   }
   return ST::array_to_list<bool>(*arr);
 }

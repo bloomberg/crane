@@ -1,9 +1,15 @@
 #include "itree_argument_performed_early.h"
 
 void ItreeArgumentPerformedEarly::prog(bool b) {
-  when(b, [](std::monostate) { return probe_with(Nat::s(Nat::o())); });
+  when(b, []() {
+    probe_with(Nat::s(Nat::o()));
+    return std::monostate{};
+  });
 }
 
 void ItreeArgumentPerformedEarly::prog_rep(const Nat &n) {
-  rep(n, [](std::monostate) { return probe(); });
+  rep(n, []() {
+    probe();
+    return std::monostate{};
+  });
 }

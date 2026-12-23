@@ -131,15 +131,15 @@ struct ExistentialCtorErasedFn {
   /// inductive with an existential constructor rather than through `sigT`.
   struct dynamic {
     // DATA
-    crane::obj a;
+    crane::obj a0;
     crane::fn<uint64_t(crane::obj)> a1;
 
     // ACCESSORS
-    dynamic clone() const { return {a, a1}; }
+    dynamic clone() const { return {a0, a1}; }
 
     // CREATORS
-    static dynamic dyn(crane::obj a, crane::fn<uint64_t(crane::obj)> a1) {
-      return {std::move(a), std::move(a1)};
+    static dynamic dyn(crane::obj a0, crane::fn<uint64_t(crane::obj)> a1) {
+      return {std::move(a0), std::move(a1)};
     }
   };
 

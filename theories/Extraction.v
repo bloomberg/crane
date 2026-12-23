@@ -9,6 +9,14 @@
 *)
 Declare ML Module "rocq-crane.plugin".
 
+(** What performing a suspended action passes it
+    (src/core_passes/suspended_actions.ml).  A type of Crane's own, so that no
+    [unit -> itree E A] a program writes is taken for an action Crane
+    suspended; no C++ writes it. *)
+Variant suspension : Set := perform.
+Register suspension as crane.suspension.type.
+Register perform as crane.suspension.perform.
+
 (** The digests of the C++ runtime headers, of the plugin and of the Loopify
     census log: a file that loads Crane depends on all three, so an image
     [Crane Bake] computed from old headers is rebuilt

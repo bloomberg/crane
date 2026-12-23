@@ -1061,6 +1061,36 @@ let add_projection n kn ip =
 
 let is_projection r = Core.Ref.Can.Map.mem r !projs
 
+(** The positions, from 0, of a constructor's arguments declared [unit]
+    where Crane lays the constructor out: extraction erases them, as it does
+    a proof, a [unit]'s one value being known without being stored. *)
+let unit_fields = ref (Core.Ref.Can.Map.empty : int list Core.Ref.Can.Map.t)
+
+let () = on_reset (fun () -> unit_fields := Core.Ref.Can.Map.empty)
+
+let add_unit_fields ctor l = unit_fields := Core.Ref.Can.Map.add ctor l !unit_fields
+
+let unit_fields_of ctor = Option.default [] (Core.Ref.Can.Map.find_opt ctor !unit_fields)
+
+(** The positions, from 0, of a constructor's arguments no constructor type
+    keeps -- a proof, a type, a configured implicit, a [unit]. *)
+let erased_fields = ref (Core.Ref.Can.Map.empty : int list Core.Ref.Can.Map.t)
+
+let () = on_reset (fun () -> erased_fields := Core.Ref.Can.Map.empty)
+
+let add_erased_fields ctor l = erased_fields := Core.Ref.Can.Map.add ctor l !erased_fields
+
+let erased_fields_of ctor = Option.default [] (Core.Ref.Can.Map.find_opt ctor !erased_fields)
+
+(** The projections of such fields. *)
+let unit_projections = ref Core.Ref.Can.Set.empty
+
+let () = on_reset (fun () -> unit_projections := Core.Ref.Can.Set.empty)
+
+let add_unit_projection r = unit_projections := Core.Ref.Can.Set.add r !unit_projections
+
+let is_unit_projection r = Core.Ref.Can.Set.mem r !unit_projections
+
 let projection_arity r = snd (Core.Ref.Can.Map.find r !projs)
 
 let projection_info r = Core.Ref.Can.Map.find r !projs
@@ -3787,7 +3817,24 @@ let add_void_ty v g = void_ty := Core.Ref.Can.Map.add v g !void_ty
 
 let add_ghost_tm v g = ghost_tm := Core.Ref.Can.Map.add g v !ghost_tm
 
-let is_void v = Core.Ref.Can.Map.mem v !void_ty
+(** The type and the value a suspended action is performed by
+    ([Crane.Extraction.suspension]), cached as [unit]'s are. *)
+let suspension_cache : (GlobRef.t * GlobRef.t) option ref = ref None
+
+let suspension () =
+  match !suspension_cache with
+  | Some _ as s -> s
+  | None -> (
+    match (Rocqlib.lib_ref "crane.suspension.type", Rocqlib.lib_ref "crane.suspension.perform") with
+    | s ->
+      suspension_cache := Some s;
+      Some s
+    | exception e when CErrors.noncritical e -> None )
+
+let is_suspension_type r = match suspension () with Some (t, _) -> GlobRef.CanOrd.equal r t | None -> false
+let is_perform_constructor r = match suspension () with Some (_, c) -> GlobRef.CanOrd.equal r c | None -> false
+
+let is_void v = Core.Ref.Can.Map.mem v !void_ty || is_suspension_type v
 
 let is_ghost g = Core.Ref.Can.Map.mem g !ghost_tm
 

@@ -431,7 +431,16 @@ let gen_instance_struct cx ?(bodies = true) (name : GlobRef.t) (body : Core.Expr
           in
           (* Determine return type: if type_subst resolved everything, use the
              substituted type. Otherwise, infer from the lambda binders. *)
+          (* A method the class declares answering [unit] is declared as a
+             definition is, [void]; one it declares answering a variable
+             answers that variable's type at this instance. *)
+          let answers_void =
+            let ret = snd (orig_args_and_ret ()) in
+            Base.Type_util.core_type_is_unit ret || Monadic.core_type_is_void_call ret
+          in
           let method_ret_ty : Cpp_ir.Lowered.Type.t =
+            if answers_void then Void
+            else
             let ret = snd (method_args_and_ret ()) in
             (* A variable the substitution put there -- [B := A] for
                [Instance : Conv (wrap A) A] -- is one of the instance's own
@@ -682,6 +691,18 @@ let gen_instance_struct cx ?(bodies = true) (name : GlobRef.t) (body : Core.Expr
                         gen_body ~ret env inner_body ) )
               in
               (cpp_params, method_ret_ty, stmts, tc_tparams)
+          in
+          (* A parameter the class declares [unit] is left out, as a
+             definition's is. *)
+          let cpp_params =
+            let declared = List.filter_map snd kept_arg_pairs in
+            let values = List.filter (fun t -> not (Base.Table.is_typeclass_type t)) declared in
+            if List.compare_lengths values cpp_params <> 0 then cpp_params
+            else
+              List.concat
+                (List.map2
+                   (fun t p -> if Base.Type_util.declaration_drops_binder t then [] else [p])
+                   values cpp_params )
           in
           (* The class-typed arguments are the method's dictionaries, in
              order; its own variables are no scheme's. *)

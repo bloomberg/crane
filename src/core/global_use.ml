@@ -85,6 +85,18 @@ let mapi_types f g =
     in
     Grammar.Global_use.make ~origin:g.origin g.callee (Polymorphic (Scheme.Instantiation.map_slots slot inst)) g.occurrence
 
+let observe f g =
+  match g.instance with
+  | Monomorphic -> g
+  | Polymorphic inst ->
+    let slot v s =
+      match (f (Scheme.Var.ordinal v), s) with
+      | Some t, {Scheme.source = Scheme.Written ({observed = None; _} as w); _} ->
+        {Scheme.solution = Scheme.Type t; source = Scheme.Written {w with observed = Some t}}
+      | _ -> s
+    in
+    Grammar.Global_use.make ~origin:g.origin g.callee (Polymorphic (Scheme.Instantiation.map_slots slot inst)) g.occurrence
+
 let slot_types g =
   List.rev
     (fold_slots

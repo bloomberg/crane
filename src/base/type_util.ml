@@ -475,6 +475,20 @@ let core_type_is_unit (ty : _ Core.Type.at) : bool =
   | Core.Type.Global_app {head = r; _} -> Table.is_unit_type r
   | _ -> false
 
+(** Whether [ty] is what performing a suspended action passes it. *)
+let core_type_is_suspension (ty : _ Core.Type.at) : bool =
+  match resolve_meta ty with
+  | Core.Type.Global_app {head = r; _} -> Table.is_suspension_type r
+  | _ -> false
+
+(** Whether [ty] is a suspended action
+    ({!Core_passes.Suspended_actions}): a function of its own, called with
+    nothing, that no other arrow of a type is grouped with. *)
+let core_type_is_suspended (ty : _ Core.Type.at) : bool =
+  match resolve_meta ty with
+  | Core.Type.Arrow {parameter; _} -> core_type_is_suspension parameter
+  | _ -> false
+
 (** Whether a function declaration's parameter of type [ty] is left out of
     its C++ signature, a call by name passing nothing for it: a [void] one
     ({!unwritten_binder}), or one whose one value is known without being passed --
@@ -501,6 +515,11 @@ let declaration_drops_parameter decl_ty i binder_ty =
   match List.nth_opt (core_domains decl_ty) i with
   | Some d -> declaration_drops_binder d
   | None -> declaration_drops_binder binder_ty
+
+(** Whether [r] projects a field holding a value, a record's: a class's
+    projection is its method, a definition of each instance. *)
+let projects_stored_field r =
+  Table.is_projection r && not (Table.is_typeclass (GlobRef.IndRef (fst (Table.projection_info r))))
 
 let own_type_variables ~n_outer tys =
   List.exists (fun ty -> Core_util.IntSet.exists (fun i -> i > n_outer) (Core_util.core_tvars ty)) tys
@@ -1022,6 +1041,19 @@ let strip_cpp_ref_const : Cpp_ir.Lowered.Type.t -> Cpp_ir.Lowered.Type.t = funct
 let count_real_core_args args =
   List.length (List.filter (fun a ->
     match a with Core.Expr.Erased_value _ -> false | _ -> true) args)
+
+(** Where the arguments [args] of a call end by performing the action the
+    call with those before answers, those before: performing it is a call of
+    its own, of what the first answers. *)
+let performed_answer (args : Core.Expr.t list) : Core.Expr.t list option =
+  match List.rev args with
+  | last :: given
+    when (match Core.Expr.strip_crossings last with
+          | Core.Expr.Construct {constructor; _} -> Table.is_perform_constructor constructor
+          | _ -> false )
+         && List.exists (function Core.Expr.Erased_value _ -> false | _ -> true) given ->
+    Some (List.rev given)
+  | _ -> None
 
 (** Whether copying a value of this C++ type is free: a typed mapping's
     copy model says, at its type arguments. *)

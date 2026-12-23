@@ -305,6 +305,12 @@ let unrelated cx (from : Cpp_ir.Lowered.Value_type.t) (into : Cpp_ir.Lowered.Slo
   let al = aliases_in cx in
   let undecided (t : Cpp_ir.Lowered.Type.t) =
     has_obligation t || Cpp_ir.Types.prints_as_any t || al.boxed_source t || t = Auto
+    ||
+    (* The carrier of an instance the runtime supplies ([Monad_itree]'s [m]):
+       its header says what it is. *)
+    match t with
+    | Entity_application ((GlobRef.ConstRef _ as r), _, _) -> Base.Mapping_operation.is_operation_head r
+    | _ -> false
   in
   (* Equal where both decide: an erased or undecided part on either side
      says nothing the other could contradict.  [auto] is a type C++ deduces
@@ -629,6 +635,26 @@ let absurd_coercion cx from (into : Cpp_ir.Lowered.Type.t) =
   && (not (is_cpp_unit_type into))
   && into <> Void
   && not (Types.resolves_to_any_type cx into)
+
+(** [return e], of type [from], from a function answering the type variable
+    [into]: the index a match refined, [A] in the branch [Next : op nat] of
+    [run : op A -> itree E A].  C++ instantiates the branch at every [A], and
+    decides once it does whether it is the one the index allows. *)
+let return_at_index ~(from : Cpp_ir.Lowered.Type.t) ~(into : Cpp_ir.Lowered.Type.t) e : Cpp_ir.Lowered.Stmt.t =
+  If_constexpr
+    { test = Convertible (into, Reference (Lvalue, Const from));
+      then_ = [Return (Some (Convert (into, e)))];
+      else_ = [Throw Cpp_build.dead_branch_message] }
+
+(** Whether a value of type [from] returned at [into] is one a match refined
+    [into] to ({!return_at_index}). *)
+let refined_index ~(from : Cpp_ir.Lowered.Type.t) ~(into : Cpp_ir.Lowered.Type.t) =
+  match into with
+  | Variable _ ->
+    from <> Void && from <> Auto
+    && (not (contains_tvar from))
+    && not (Cpp_ir.Types.exists (fun t -> Cpp_ir.Types.prints_as_any t || has_obligation t) from)
+  | _ -> false
 
 (** The C++ type of a global named at the Core type [core_ty], an
     instantiation of [decl], the type it is declared at where given: its

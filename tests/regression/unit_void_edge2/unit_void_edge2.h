@@ -26,10 +26,8 @@ struct UnitVoidEdge2 {
   static uint64_t mono_bind_opaque();
   static void count_down_unit(uint64_t n);
   static constexpr uint64_t call_fixpoint = 7;
-  static inline const uint64_t fixpoint_result_used = []() {
-    std::monostate{};
-    return take_unit();
-  }();
+  static inline const uint64_t fixpoint_result_used =
+      []() { return take_unit(); }();
 
   template <typename F> static uint64_t call_and_discard(F &&, uint64_t n) {
     return n;
@@ -50,7 +48,7 @@ struct UnitVoidEdge2 {
 
   static inline const uint64_t apply_take_unit =
       apply<std::monostate, uint64_t>(
-          [](const auto &) { return take_unit(); },
+          [](const std::monostate &) { return take_unit(); },
           std::monostate{});
   static std::optional<std::monostate> make_some_unit(bool b);
   static uint64_t use_option_unit(std::optional<std::monostate> o);
@@ -101,8 +99,19 @@ struct UnitVoidEdge2 {
   static inline const uint64_t test_call_fix = call_fixpoint;
   static inline const uint64_t test_fix_used = fixpoint_result_used;
   static inline const uint64_t test_call_discard =
-      call_and_discard(opaque_unit, 11);
-  static inline const uint64_t test_call_use = call_and_use(opaque_unit, 22);
+      call_and_discard(
+          [](const uint64_t &_wa0) {
+            opaque_unit(_wa0);
+            return std::monostate{};
+          },
+          11);
+  static inline const uint64_t test_call_use =
+      call_and_use(
+          [](const uint64_t &_wa0) {
+            opaque_unit(_wa0);
+            return std::monostate{};
+          },
+          22);
   static inline const uint64_t test_apply_take = apply_take_unit;
   static inline const uint64_t test_option_use =
       use_option_unit(std::make_optional<std::monostate>(std::monostate{}));

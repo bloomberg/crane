@@ -159,3 +159,36 @@ usable by any Rocq programmer:
 
 You can adopt Crane in a non-Bloomberg codebase and still get idiomatic C++
 tailored to your own libraries and conventions.
+
+### 7. `unit` is erased where Crane decides, and is one type where it cannot
+
+Rocq's `unit` carries nothing, so the C++ should not mention it. But a C++
+template cannot take `void` for a type argument, nor hold a `void` field, so it
+cannot disappear everywhere. The line between the two is not a list of special
+cases; it is who decides how the value travels.
+
+**Where Crane decides the calling convention, `unit` is gone:**
+
+| Position | Rocq | C++ |
+| --- | --- | --- |
+| result of a definition or class method | `f : nat -> unit` | `void f(uint64_t)` |
+| parameter of a definition or class method | `f : unit -> nat` | `uint64_t f()` |
+| field declared `unit` | `C : nat -> unit -> t` | `t::c(3)` |
+| action held as a value | `itree E nat` in a list | `crane::fn<uint64_t()>` |
+| local of type `unit` | `let u := f x in ...` | `f(x);` |
+
+**Where a type variable could stand, `unit` is `std::monostate`:**
+
+| Position | Rocq | C++ |
+| --- | --- | --- |
+| type argument | `list unit` | `List<std::monostate>` |
+| argument or result of a function value | `f : nat -> unit` as a parameter | `crane::fn<std::monostate(uint64_t)>` |
+
+The *declared* type decides, not the instantiated one. A field of type `A` is a
+`std::monostate` at `A := unit`, because the struct is one template for every
+`A`. Generic code therefore never asks whether a type is `unit`, and there is no
+`void` specialisation of anything.
+
+Where the two sides meet there is one conversion: a `void` call used as a value
+is performed and answers `std::monostate{}`, and a value nobody uses is not
+built.

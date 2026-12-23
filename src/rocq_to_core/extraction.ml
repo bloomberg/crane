@@ -945,6 +945,72 @@ let type_extraction_declined = function
   | Assert_failure _ -> true
   | e -> CErrors.noncritical e
 
+(** {2 Fields declared [unit]}
+
+    A constructor's argument declared [unit] is stored nowhere: its one value
+    is known.  It is erased, as a proof is, where Crane lays the constructor
+    out -- a mapped inductive's constructors are written by its mapping, and a
+    class's fields are its methods, which answer [void] instead. *)
+
+let unit_type () : Core.Type.extracted =
+  Core.Type.Global_app
+    {head = Option.get (resolve_unit_type ()); type_arguments = []; index_arguments = []}
+
+let tt_constructor () =
+  match resolve_tt_ctor () with Some (GlobRef.ConstructRef c) -> c | _ -> CErrors.anomaly (Pp.str "tt is no constructor")
+
+(* The argument types [types] of the constructor [ctor] of the packet [p],
+   with each declared [unit], [expand]ed, erased, and its position and
+   projection recorded. *)
+let without_unit_fields ~expand ~projections env ((ip, _) as ctor) (p : Core.Inductive.Packet.t) types =
+  let ind = GlobRef.IndRef ip in
+  let kept = List.length (List.filter (fun x -> x == Core.Signature.Argument.Runtime) p.signature) in
+  let is_unit t =
+    match expand t with Core.Type.Global_app {head; _} -> is_unit_type head | _ -> false
+  in
+  if
+    is_any_custom ind || Typeclasses.is_class env ind
+    (* A record holding a type is a class too, where it has a method. *)
+    || List.length p.type_variables > kept
+    || not (List.exists is_unit types)
+  then types
+  else begin
+    let units = List.filteri (fun _ (_, t) -> is_unit t) (List.mapi (fun i t -> (i, t)) types) |> List.map fst in
+    add_unit_fields (GlobRef.ConstructRef ctor) units;
+    let nparams = Inductiveops.inductive_nparams env ip in
+    List.iteri
+      (fun i -> function
+        | Some c when List.mem i units ->
+          add_projection nparams c ip;
+          add_unit_projection (GlobRef.ConstRef c)
+        | _ -> () )
+      projections;
+    List.map (fun t -> if is_unit t then Core.Type.Erased Core.Erasure_reason.Proof else t) types
+  end
+
+(* [e], a branch as a function of its constructor's [n] arguments, with [tt]
+   where it reads one at a position of [units]. *)
+let reading_unit_fields units n e =
+  let m = Base.Core_util.nb_lams e in
+  let ids, body =
+    if n <= m then collect_n_lams n e
+    else
+      let runtime = List.init (n - m) (fun _ -> Core.Signature.Argument.Runtime) in
+      Base.Core_util.eta_expansion_sign runtime (collect_lams e)
+  in
+  let tt () =
+    Core.Expr.Construct
+      { result_type = unit_type ();
+        constructor = GlobRef.ConstructRef (tt_constructor ());
+        arguments = [];
+        occurrence = Core.Occurrence.fresh () }
+  in
+  let rec read depth = function
+    | Core.Expr.Bound_variable {index; _} when List.mem (n - (index - depth)) units && index > depth && index - depth <= n -> tt ()
+    | e -> ast_map_lift read depth e
+  in
+  named_lams ids (read 0 body)
+
 (** The inductives whose extraction {!extract_type} or {!extract_really_ind}
     has started out of turn and not finished.  Extracting a class to answer a
     question about one of its projections can reach that projection again;
@@ -961,6 +1027,103 @@ let with_extracting mind f =
   Fun.protect ~finally:(fun () ->
       extracting_inds := Mindset.remove mind !extracting_inds )
     f
+
+
+(** The body of the constant [c], at its own universes. *)
+let constant_body_of env c =
+  let instance = UVars.make_abstract_instance (Declareops.constant_polymorphic_context (lookup_constant c env)) in
+  Option.map EConstr.of_constr (Environ.constant_opt_value_in env (c, instance))
+
+(** Whether a constant of body [body] is the one method of a class that is
+    its method's type: the instance it is given, and nothing else. *)
+let is_definitional_method sg body =
+  match EConstr.decompose_lambda sg body with
+  | _ :: _, inner -> EConstr.isRelN sg 1 inner
+  | [], _ -> false
+
+(** [method_of_supplied_instance env sg kn args]: the call of [kn], a class's
+    method, at an instance the runtime supplies the dictionary of --
+    [Basics.iter] at [MonadIter_itree].  The dictionary is for a generic
+    definition to be given; what the method is there is what the instance
+    says, [ITree.iter]. *)
+let method_of_supplied_instance env sg kn args =
+  let supplied a =
+    let f, given = EConstr.decompose_app sg a in
+    match EConstr.kind sg f with
+    | Const (c, _)
+      when Base.Table.is_custom (GlobRef.ConstRef c) && Option.has_some (Typeclasses.class_of_constr env sg (Retyping.get_type_of env sg a)) ->
+      Option.map (fun b -> beta_applist sg (b, Array.to_list given)) (constant_body_of env c)
+    | _ -> None
+  in
+  let r = GlobRef.ConstRef kn in
+  if Base.Table.is_custom r && not (Base.Table.has_no_spelling r) then None
+  else
+    match constant_body_of env kn with
+    | None -> None
+    | Some body ->
+      let n = List.length (fst (EConstr.decompose_lambda sg body)) in
+      let is_method = is_definitional_method sg body || Structures.Structure.is_projection kn in
+      if (not is_method) || n = 0 || List.length args < n then None
+      else
+        Option.bind (supplied (List.nth args (n - 1))) (fun instance ->
+            let args = List.mapi (fun i a -> if i = n - 1 then instance else a) args in
+            let c = whd_betaiotazeta env sg (applistc body args) in
+            match EConstr.kind sg (fst (EConstr.decompose_app sg c)) with
+            | Case _ | Proj _ -> None
+            | _ -> Some c )
+
+(** [unfolded_at_kind env sg kn args]: the application of [kn] to [args]
+    unfolded, where a type parameter of [kn] is instantiated at a kind --
+    [CategoryOps.iter], for which a category's objects are the values of a
+    type [obj], at the category of types, [obj := Type].  A C++ template's
+    parameter ranges over types, not over kinds, and what the constant does at
+    a kind is only written by unfolding it.  So is an instance whose class is
+    at one ([Iter_Kleisli : Iter (Kleisli m) sum]).  None for a constant that
+    has text of its own or is recursive, and for one that matches on what its
+    type parameter is the type of ([projT2]), which is no better unfolded. *)
+let unfolded_at_kind env sg kn args =
+  (* Whether a type binder of [ty] is given [Type] by [args]; [k] asks what is
+     left of [ty] past them.  A family's kind is not meant: the category of
+     families has text of its own ([ReSum], [case_] on handlers). *)
+  let rec at_kind k ty = function
+    | [] -> k ty
+    | a :: rest -> (
+      match EConstr.kind sg (whd_betaiotazeta env sg ty) with
+      | Prod (_, t, c) ->
+        (EConstr.isSort sg (whd_all env sg t) && EConstr.Vars.closed0 sg a && EConstr.isSort sg (whd_all env sg a))
+        || at_kind k (EConstr.Vars.subst1 a c) rest
+      | _ -> k ty )
+  in
+  let of_class_at_kind ty =
+    let f, a = EConstr.decompose_app sg (snd (EConstr.decompose_prod sg ty)) in
+    match EConstr.kind sg f with
+    | Const (cls, _) when Typeclasses.is_class env (GlobRef.ConstRef cls) ->
+      at_kind (fun _ -> false) (Retyping.get_type_of env sg f) (Array.to_list a)
+    | _ -> false
+  in
+  let r = GlobRef.ConstRef kn in
+  if Environ.polymorphic_constant kn env then None
+  else
+    match constant_body_of env kn with
+    | None -> None
+    | Some body ->
+      let ty = EConstr.of_constr (lookup_constant kn env).const_type in
+      let head, _ = EConstr.decompose_app sg (snd (EConstr.decompose_lambda sg body)) in
+      let unfolds =
+        match EConstr.kind sg head with
+        | Fix _ | CoFix _ -> false
+        (* An instance that matches ([case_sum]) is a function on values,
+           whatever its class is at. *)
+        | Case _ | Proj _ -> of_class_at_kind (EConstr.of_constr (lookup_constant kn env).const_type)
+        (* The text a category's method is mapped to is for the category of
+           families, whose arrows are handlers: [case_] at functions is no
+           dispatch on an event. *)
+        | _ when Base.Table.is_custom r && not (Base.Table.has_no_spelling r) ->
+          is_definitional_method sg body
+          && at_kind (fun _ -> false) ty args
+        | _ -> at_kind of_class_at_kind ty args
+      in
+      if unfolds then Some (beta_applist sg (body, args)) else None
 
 (** Extracts a Rocq type into a Core type. The [db] context translates [Rel]
     to [Core.Type.Variable], and [j] is the next type var.
@@ -1631,8 +1794,23 @@ and extract_really_ind env kn mib =
         let db = db_from_ind dbmap ndecls in
         (* A constructor type is frozen as it is stored: an index argument is
            a term, reconstructed here and solved as far as it can be. *)
-        p.constructor_argument_types.(j) <-
-          List.map (Core.Freezer.type_ freezer) (extract_type_cons epar sg db dbmap (EConstr.of_constr t) (ndecls + 1));
+        let types =
+          List.map (Core.Freezer.type_ freezer) (extract_type_cons epar sg db dbmap (EConstr.of_constr t) (ndecls + 1))
+        in
+        (* The projections of a record, by position. *)
+        let projections =
+          if mib.mind_packets.(i).mind_record == Declarations.NotRecord then []
+          else
+            List.map
+              (fun n ->
+                match n.binder_name with
+                | Name id ->
+                  let c = Constant.make2 (MutInd.modpath kn) id in
+                  if Environ.mem_constant c env then Some c else None
+                | Anonymous -> None )
+              (List.skipn mib.mind_nparams (names_prod mib.mind_packets.(i).mind_user_lc.(j)))
+        in
+        p.constructor_argument_types.(j) <- without_unit_fields ~expand:(expand env) ~projections env ((kn, i), j + 1) p types;
         (* Populate constructor argument names from kernel binder names only.
            [mind_user_lc] has anonymous binders when constructors use [->]
            syntax.  [Arguments_renaming] names are applied later in
@@ -2771,6 +2949,25 @@ and freeze_instantiation schema ~rigid metas written_at =
     @param kn The constant being applied
     @param args Rocq arguments (may be fewer than the full arity — partial application) *)
 and extract_cst_app ~session env sg type_env extracted_ty kn args =
+  if is_unit_projection (GlobRef.ConstRef kn) then
+    (* A field declared [unit] is stored nowhere: its projection is [tt],
+       under a lambda for each argument not given. *)
+    let applied = EConstr.applist (EConstr.UnsafeMonomorphic.mkConst kn, args) in
+    let rec answer env ty =
+      match EConstr.kind sg (whd_all env sg ty) with
+      | Prod (x, t, c) -> EConstr.mkLambda (x, t, answer (push_rel_assum (x, t) env) c)
+      | _ -> EConstr.UnsafeMonomorphic.mkConstruct (tt_constructor ())
+    in
+    extract_term ~session env sg type_env extracted_ty (answer env (Retyping.get_type_of env sg applied)) []
+  else
+  let unfolded =
+    match unfolded_at_kind env sg kn args with
+    | Some _ as c -> c
+    | None -> method_of_supplied_instance env sg kn args
+  in
+  match unfolded with
+  | Some c -> extract_term ~session env sg type_env extracted_ty c []
+  | None ->
   (* First, the {!Core.Schema} of the constant, in expanded version. *)
   let schema = record_constant_type env sg kn None in
   let schema = Core.Schema.with_body (expand_values env (Core.Schema.body schema)) schema in
@@ -3097,7 +3294,16 @@ and extract_cons_app ~session env sg type_env extracted_ty ((((kn, i) as ip), j)
                             Core.Type.Arrow {parameter = erase_leaves a; result = erase_leaves b}
                           | _ -> Core.Type.Erased Core.Erasure_reason.Type_argument
                         in
-                        session.meta_fills <- (r, erase_leaves concrete) :: session.meta_fills
+                        (* An event's family has no C++ type to agree with, and
+                           the text performing the event names its parameters:
+                           [Call], of [callE A B], calls the handler of [A] and
+                           [B]. *)
+                        let fill =
+                          match find_custom_opt (GlobRef.IndRef ip) with
+                          | Some "" -> concrete
+                          | _ -> erase_leaves concrete
+                        in
+                        session.meta_fills <- (r, fill) :: session.meta_fills
                       | _ -> () )
                     with e when best_effort_failure e -> () )
                 | None -> () )
@@ -3367,11 +3573,16 @@ and extract_case ~session env sg type_env (((kn, i) as ip), c, br) extracted_ty 
         (* The types of the arguments of the corresponding constructor. *)
         let f t = type_subst_vect metas (expand_values env (Core.Widen.type_ t)) in
         let l = List.map f oi.constructor_argument_types.(i) in
+        (* A field declared [unit] is erased, and a branch reading it reads
+           [tt]. *)
+        let units = unit_fields_of r in
+        let l = if units = [] then l else List.mapi (fun k t -> if List.mem k units then unit_type () else t) l in
         (* the corresponding signature *)
         let s = List.map (type2sign env) oi.constructor_argument_types.(i) in
         let s = sign_with_implicits r s mi.parameter_count in
         (* Extraction of the branch (in functional form). *)
         let e = extract_maybe_term ~session env sg type_env (type_recomp (l, extracted_ty)) br.(i) in
+        let e = if units = [] then e else reading_unit_fields units (List.length s) e in
         (* We suppress dummy arguments according to signature. *)
         let ids, e = case_expunge s e in
         {Core.Match.Branch.binders = List.rev ids;
@@ -4295,16 +4506,10 @@ let extract_inductive env kn =
     let implicits =
       implicits_of_global (GlobRef.ConstructRef ((kn, i), j + 1))
     in
-    let rec filter i = function
-      | [] -> []
-      | t :: l ->
-        let l' = filter (succ i) l in
-        if is_erased_type (expand env t) || Int.Set.mem i implicits then
-          l'
-        else
-          t :: l'
-    in
-    filter (1 + ind.parameter_count) l
+    let erased i t = is_erased_type (expand env t) || Int.Set.mem (1 + ind.parameter_count + i) implicits in
+    let positions = List.concat (List.mapi (fun i t -> if erased i t then [i] else []) l) in
+    if positions <> [] then add_erased_fields (GlobRef.ConstructRef ((kn, i), j + 1)) positions;
+    List.filteri (fun i _ -> not (List.mem i positions)) l
   in
   let packets =
     Array.mapi

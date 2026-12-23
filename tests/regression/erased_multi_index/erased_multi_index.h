@@ -18,15 +18,15 @@ struct ErasedMultiIndex {
   /// Two type indices — both erased.
   struct tagged {
     // DATA
-    crane::obj k;
-    crane::obj v_1;
+    crane::obj a0;
+    crane::obj a1;
 
     // ACCESSORS
-    tagged clone() const { return {k, v_1}; }
+    tagged clone() const { return {a0, a1}; }
 
     // CREATORS
-    static tagged mktagged(crane::obj k, crane::obj v_1) {
-      return {std::move(k), std::move(v_1)};
+    static tagged mktagged(crane::obj a0, crane::obj a1) {
+      return {std::move(a0), std::move(a1)};
     }
 
     template <typename V> V get_val() const {
@@ -63,7 +63,7 @@ struct ErasedMultiIndex {
     struct HNil {};
 
     struct HCons {
-      crane::obj a;
+      crane::obj a0;
       std::shared_ptr<hlist> a1;
     };
 
@@ -83,8 +83,8 @@ struct ErasedMultiIndex {
 
     static hlist hnil() { return hlist(HNil{}); }
 
-    static hlist hcons(crane::obj a, crane::shared_child_slot<hlist> a1) {
-      return hlist(HCons{std::move(a), a1.take()});
+    static hlist hcons(crane::obj a0, crane::shared_child_slot<hlist> a1) {
+      return hlist(HCons{std::move(a0), a1.take()});
     }
 
     // MANIPULATORS

@@ -20,6 +20,34 @@ open Base.Type_util
     them apart. *)
 let dead_branch_message = "unreachable: impossible dependent match branch"
 
+(** Whether [x], its value unused, is no statement: a [tt], a variable, a
+    literal, which run nothing. *)
+let says_nothing : Cpp_ir.Lowered.Expr.t -> bool = function
+  | Enum_value _ | Local _ | Move (Local _) | Literal (Int _) | Literal (Float _) | Foreign_text _ -> true
+  | Entity ((Names.GlobRef.ConstructRef _ as r), _, Some ci) ->
+    ci.inline <> None && not (Base.Mapping_plan.is_event_constructor r)
+  | _ -> false
+
+(** [stmts] without the empty blocks a discarded value left ({!says_nothing}),
+    wherever they are nested. *)
+let without_empty_blocks (stmts : Cpp_ir.Lowered.Stmt.t list) : Cpp_ir.Lowered.Stmt.t list =
+  let rec list ss = List.filter (fun (s : Cpp_ir.Lowered.Stmt.t) -> s <> Block []) (List.map stmt ss)
+  and stmt s = Cpp_ir.Map.stmt (Cpp_ir.Map.make ~stmts:list ~expr:Fun.id ~stmt ~type_:Fun.id ()) s in
+  list stmts
+
+(** [stmts], run for nothing among others: a block of their own where they
+    declare a variable -- one a later statement declares again, its name being
+    fresh where this one is out of scope -- and otherwise as they are.  A match
+    of one constructor is written without braces, its fields declared where it
+    stands. *)
+let run_apart (stmts : Cpp_ir.Lowered.Stmt.t list) : Cpp_ir.Lowered.Stmt.t list =
+  let declares (s : Cpp_ir.Lowered.Stmt.t) =
+    match s with
+    | Match (_, [_], None) | Custom_match {branches = [_]; _} | Bind_variable (_, Declare_static _, _) -> true
+    | s -> Cpp_ir.Variables.declared_here s <> []
+  in
+  if List.exists declares stmts then [Block stmts] else stmts
+
 (** The statement returning [x] from a function whose result is [void]: [x]
     runs for its side effects, then a bare [return;].  A pure [x] (a
     variable, an enumerator, a literal, the text a mapped constructor builds
@@ -30,12 +58,7 @@ let dead_branch_message = "unreachable: impossible dependent match branch"
     result is [void], so a value a branch hands back -- a [unit] accumulator,
     say -- is returned as nothing, as the signature declares. *)
 let return_into_void (x : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Stmt.t =
-  match x with
-  | Enum_value _ | Local _ | Literal (Int _) | Literal (Float _) | Foreign_text _ -> Return None
-  | Entity ((Names.GlobRef.ConstructRef _ as r), _, Some ci)
-    when ci.inline <> None && not (Base.Mapping_plan.is_event_constructor r) ->
-    Return None
-  | _ -> Block [Expression x; Return None]
+  if says_nothing x then Return None else Block [Expression x; Return None]
 
 (** [mk_lambda ?tparams params ret body ~capture] is {!Cpp_ir.Build.lambda}
     with template parameters of its own, [tparams], less those none of its

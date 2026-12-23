@@ -101,7 +101,7 @@ struct AliasMovedIntoClosure {
 
   template <typename F> static void when(bool b, F &&t) {
     if (b) {
-      t(std::monostate{});
+      t();
     }
   }
 

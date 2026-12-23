@@ -29,6 +29,21 @@ From Stdlib Require List.
 Import List.ListNotations Crane.Cpp.
 Local Open Scope pstring_scope.
 
+(** [Functor_itree] is the [Functor_itree] dictionary of [crane_itree.h]. *)
+#[export] Instance Functor_itree_mapping : OperationMapping (Ref (@Functor_itree)) :=
+  dictionary ["crane_itree.h"] [] "Functor_itree<%t0>".
+(** Not skipped, unlike its siblings: a tree's [bind] and [ret] are named by
+   their own mappings wherever they are written directly, but a generic
+   definition constrained by [Monad] has a dictionary parameter that must be
+   given a type -- [Monad_stateT<Monad_itree, S>].  The header supplies one. *)
+#[export] Instance Monad_itree_mapping : OperationMapping (Ref (@Monad_itree)) :=
+  dictionary ["crane_itree.h"] [] "Monad_itree<%t0>".
+(** Not skipped, for the reason [Monad_itree] is not: a definition that
+   iterates generically has a [MonadIter] dictionary parameter, and skipped
+   the instance left the argument with no value at all. *)
+#[export] Instance MonadIter_itree_mapping : OperationMapping (Ref (@MonadIter_itree)) :=
+  dictionary ["crane_itree.h"] ["step"; "init"] "MonadIter_itree<%t0>".
+
 (** Extract itreeF as a custom inductive: the type maps to ITree<R>::variant_t,
    each constructor builds the corresponding node, and the custom match
    template generates an if/else-if chain using holds_alternative and get_if,
@@ -40,9 +55,12 @@ Local Open Scope pstring_scope.
    surrounding signature says [T1].  Each is one deducing helper from
    [crane_itree.h], so the deduction lives in the header rather than being
    spelled out in C++ here. *)
-(** [ITree.map] has no reified spelling. *)
+(** [ITree.map], [cat] and their like have no reified spelling. *)
 Crane Extract Skip ITree.map.
 Crane Extract Skip ITree.ignore.
+Crane Extract Skip ITree.forever.
+Crane Extract Skip ITree.cat.
+Crane Extract Skip ITree.subst.
 
 #[export] Instance itreeF_mapping (E : Type -> Type) (R T : Type) : TypeMapping (itreeF E R T) :=
   {| type_headers := ["crane_itree.h"];

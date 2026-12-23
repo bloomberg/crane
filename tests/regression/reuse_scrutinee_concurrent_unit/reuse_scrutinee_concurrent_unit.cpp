@@ -32,11 +32,8 @@ void ReuseScrutineeConcurrentUnit::worker(uint64_t n) {
     return;
   }
   uint64_t k = n - 1;
-  {
-    if (churn(100, shared) == 500) {
-    } else {
-      std::cout << "wrong total" << '\n';
-    }
+  if (!(churn(100, shared) == 500)) {
+    std::cout << "wrong total" << '\n';
   }
   worker(k);
 }

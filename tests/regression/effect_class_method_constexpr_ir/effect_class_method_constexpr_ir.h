@@ -8,19 +8,15 @@
 #include <cstdint>
 #include <iostream>
 #include <utility>
-#include <variant>
 
 template <typename I, typename T>
 concept Log = requires {
-  { I::log(std::declval<T>()) } -> std::convertible_to<std::monostate>;
+  { I::log(std::declval<T>()) } -> std::convertible_to<void>;
 };
 
 struct EffectClassMethodConstexprIr {
   struct log_nat {
-    static constexpr std::monostate log(uint64_t) {
-      std::cout << "x";
-      return std::monostate{};
-    }
+    static void log(uint64_t) { std::cout << "x"; }
   };
 
   static_assert(Log<log_nat, uint64_t>);

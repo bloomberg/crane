@@ -68,6 +68,10 @@ let region cx ~ret ~outer ~reads body =
     | Core.Expr.Construct {arguments = []; _} -> ()
     | Core.Expr.Construct {result_type = ty; constructor = r; arguments = ts; _} ->
       construction ~pos ~ret ~slot lex ty r ts
+    (* Performing what a call answers: the call, at no position. *)
+    | Core.Expr.Apply {callee; arguments} when Base.Type_util.performed_answer arguments <> None ->
+      expr ~pos:None ~ret:None lex
+        (Core.Expr.Apply {callee; arguments = Option.get (Base.Type_util.performed_answer arguments)})
     (* Only the returned value is generated, at no position. *)
     | Core.Expr.Apply {callee = Core.Expr.Global use;
                        arguments = (_ :: _ as args)} when Monadic.is_effect cx Core_plan.Effects.Return use ->
@@ -93,20 +97,30 @@ let region cx ~ret ~outer ~reads body =
       | Core_plan.Match_kind.Custom ->
         let rty = match Array.to_list branches with {Core.Match.Branch.result_type = rty; _} :: _ -> rty | [] -> typ in
         let r = Types.cpp_of_core cx env rty in
-        let ret = if is_cpp_unit_type r || Monadic.core_type_is_void_call rty then Some Void else ret in
+        let ret =
+          if is_cpp_unit_type r then Some r
+          else if Monadic.core_type_is_void_call rty then
+            Some (Types.cpp_of_core cx env (Monadic.core_result_type rty))
+          else ret
+        in
         Array.iter (branch ~ret lex) branches
       | Core_plan.Match_kind.Variant ->
-        let is_enum =
-          match typ with Core.Type.Global_app {head = (Names.GlobRef.IndRef _ as r); _} ->
-            Base.Table.is_enum_inductive r | _ -> false
-        in
-        let ret =
-          if is_enum && Match_types.iife_void_return cx env typ branches = Some Void then Some Void else ret
-        in
+        let ret = variant_result ~ret lex typ branches in
         Array.iter (branch ~ret lex) branches )
     (* A lambda's body is a region of its own, planned where it begins. *)
     | Core.Expr.Lambda _ -> ()
     | e -> Base.Core_util.ast_iter (expr ~pos:None ~ret lex) e
+  (* The return type the branches of a match on a variant are generated
+     under: a match on an enumeration answering [unit] is a lambda returning
+     it, whatever the enclosing function returns. *)
+  and variant_result ~ret lex typ branches =
+    let is_enum =
+      match typ with Core.Type.Global_app {head = (Names.GlobRef.IndRef _ as r); _} -> Base.Table.is_enum_inductive r
+        | _ -> false
+    in
+    match if is_enum then Match_types.iife_unit_return cx (named_env lex) typ branches else None with
+    | Some _ as r -> r
+    | None -> ret
   (* A local function's arguments ({!Application.eta_fun}): one of no
      special form is generated under the parameter the binder's type
      states, where it states one C++ writes, rather than the return type
@@ -221,13 +235,16 @@ let region cx ~ret ~outer ~reads body =
       | Core.Binder_name.Anonymous -> ()
       | _ ->
         let slot = {slot with Slot.repr = Native; expected_core_ty = Some t} in
-        if core_type_is_unit t then stmts ~ret ~slot lex a else stmts ~ret:(let_result cx env ~ret t) ~slot lex a );
+        if core_type_is_unit t then stmts ~ret:(Some (Types.cpp_of_core cx env t)) ~slot lex a else stmts ~ret:(let_result cx env ~ret t) ~slot lex a );
       stmts ~ret ~slot (push [(x, t)] lex) b
     | Core.Expr.Match {scrutinee_type = typ; scrutinee = scrut; branches; occurrence = occ} ->
       scrutinee ~ret lex typ scrut branches occ;
-      let slot =
-        match Core_plan.Elaborate.match_kind ~walk:(elaborations cx) typ branches occ with Core_plan.Match_kind.Record _ ->
-          slot | _ -> Slot.empty_slot in
+      let ret, slot =
+        match Core_plan.Elaborate.match_kind ~walk:(elaborations cx) typ branches occ with
+        | Core_plan.Match_kind.Record _ -> (ret, slot)
+        | Core_plan.Match_kind.Custom -> (ret, Slot.empty_slot)
+        | Core_plan.Match_kind.Variant -> (variant_result ~ret lex typ branches, Slot.empty_slot)
+      in
       Array.iter (branch ~ret ~slot lex) branches
     | Core.Expr.Fixpoint rec_group | Core.Expr.Cofixpoint rec_group ->
       let fs = Core.Recursion.Group.functions rec_group and defs = Core.Recursion.Group.bodies rec_group in
@@ -240,8 +257,11 @@ let region cx ~ret ~outer ~reads body =
                        arguments = (_ :: _ :: _ as args)} when Monadic.is_effect cx Core_plan.Effects.Bind use ->
       if Monadic.is_sequential_effect cx Core_plan.Effects.Bind use then (
         let a, f = Base.Common.last_two args in
-        expr ~pos:None ~ret:(Effects.bind_action_ret cx (named_env lex) ~ret use) lex a;
-        let ids, body = Base.Core_util.collect_lams f in
+        if Effects.returns_answer cx f then stmts ~ret ~slot lex a else
+        let ids, body = Effects.continuation f in
+        ( match Effects.run_for_nothing cx (named_env lex) use f with
+        | Some ret -> stmts ~ret lex a
+        | None -> expr ~pos:(Effects.bind_action_position cx (named_env lex) a f) ~ret:(Effects.bind_action_ret cx (named_env lex) ~ret use) lex a );
         stmts ~ret ~slot (push ids lex) body )
       else expr ~pos:None ~ret lex e
     | Core.Expr.Apply {callee = Core.Expr.Global use;

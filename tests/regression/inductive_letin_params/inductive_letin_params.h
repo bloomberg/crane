@@ -307,13 +307,13 @@ struct InductiveLetinParams {
   /// past the parameter context, the let-in counted.
   struct wrap {
     // DATA
-    crane::obj t;
+    crane::obj a0;
 
     // ACCESSORS
-    wrap clone() const { return {t}; }
+    wrap clone() const { return {a0}; }
 
     // CREATORS
-    static wrap wrap0(crane::obj t) { return {std::move(t)}; }
+    static wrap wrap0(crane::obj a0) { return {std::move(a0)}; }
 
     template <typename T> T unwrap() const {
       const auto &[x] = *this;

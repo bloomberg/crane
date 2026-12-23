@@ -153,16 +153,17 @@ let rec is_trivial_scrut : Cpp_ir.Lowered.Expr.t -> bool = function
   | Member (e, _) | Project (e, _, _) | Access (_, e, _) | Dereference e -> is_trivial_scrut e
   | _ -> false
 
-(** [iife_void_return env typ pv] is [Some Tvoid] when the match's branches
-    produce nothing: a lambda that may fall off its end has to say [-> void]
-    explicitly. *)
-let iife_void_return cx env typ pv : Cpp_ir.Lowered.Type.t option =
+(** [iife_unit_return env typ pv] is the C++ type of [unit] where that is
+    what the match's branches answer: the lambda the match is lowered to is
+    a value like any other, and answers it. *)
+let iife_unit_return cx env typ pv : Cpp_ir.Lowered.Type.t option =
   let branch_rty =
     match Array.to_list pv with {Core.Match.Branch.result_type = rty; _} :: _ -> rty | [] -> typ
   in
   let r = Types.cpp_of_core cx env branch_rty in
-  if is_cpp_unit_type r || Monadic.core_type_is_void_call branch_rty then
-    Some Void
+  if is_cpp_unit_type r then Some r
+  else if Monadic.core_type_is_void_call branch_rty then
+    Some (Types.cpp_of_core cx env (Monadic.core_result_type branch_rty))
   else None
 
 (** The values [stmts] return at their own level (the [return]s of a

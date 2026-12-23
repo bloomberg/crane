@@ -4,6 +4,9 @@
 #include <type_traits>
 #include <variant>
 
+/// `unit` is a singleton datatype with sole inhabitant `tt`.
+enum class Unit { TT };
+
 struct Lib {
   template <typename A>
   static void f(std::conditional_t<true, std::monostate, A> _x);

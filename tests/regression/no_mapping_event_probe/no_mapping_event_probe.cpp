@@ -14,12 +14,10 @@ void NoMappingEventProbe::loop(uint64_t x, uint64_t y,
     return;
   }
   const auto &[revealed, rest] = std::get<List<bool>::Cons>(cells.v());
-  {
-    if (revealed) {
-      draw_revealed_tile(x, y);
-    } else {
-      draw_hidden_tile(x, y);
-    }
+  if (revealed) {
+    draw_revealed_tile(x, y);
+  } else {
+    draw_hidden_tile(x, y);
   }
   loop(x + cell_size, y, *rest);
 }

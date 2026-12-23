@@ -85,10 +85,13 @@ public:
 
 struct EffectPoly {
   /// 1. Polymorphic monadic map
+  ///
+  /// @tparam G callable for parameter @p m
   template <typename A, typename B, typename F, typename G>
-    requires std::is_invocable_r_v<B, F &, A &&>
+    requires std::is_invocable_r_v<B, F &, A &&> &&
+             std::is_invocable_r_v<A, G &>
   static B map_result(F &&f, G &&m) {
-    return f(m(std::monostate{}));
+    return f(m());
   }
 
   static uint64_t test_map_result();
@@ -103,7 +106,7 @@ struct EffectPoly {
   /// 3. Monadic when / guard
   template <typename F> static void when_(bool b, F &&action) {
     if (b) {
-      action(std::monostate{});
+      action();
     }
   }
 
@@ -114,13 +117,12 @@ struct EffectPoly {
     if (b) {
       return;
     }
-    action(std::monostate{});
+    action();
   }
 
   static void test_unless();
   /// 5. Monadic sequence of list of actions
-  static void
-  sequence_void(const List<crane::fn<std::monostate(std::monostate)>> &actions);
+  static void sequence_void(const List<crane::fn<std::monostate()>> &actions);
   static void test_sequence_void();
 
   /// 6. Polymorphic fold over itree results

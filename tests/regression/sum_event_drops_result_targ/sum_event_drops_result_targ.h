@@ -132,21 +132,17 @@ public:
   const variant_t &v() const { return v_; }
 };
 
-struct FailE {
-  // DATA
-  std::monostate a0;
+enum class FailE { THROW };
 
-  // ACCESSORS
-  FailE clone() const { return {a0}; }
-
-  // CREATORS
-  static FailE Throw_(std::monostate a0) { return {a0}; }
-
-  template <typename E, typename A> std::shared_ptr<ITree<A>> cast_() const;
-};
+template <typename A> std::shared_ptr<ITree<A>> cast_(FailE e) {
+  return itree_bind(
+      itree_trigger(e), [](Empty_set) -> std::shared_ptr<ITree<A>> {
+        throw std::logic_error("absurd case");
+      });
+}
 
 template <typename A> std::shared_ptr<ITree<A>> raise0(const Nat &) {
-  return FailE::Throw_(std::monostate{}).template cast_<crane::obj, A>();
+  return cast_<A>(FailE::THROW);
 }
 
 template <typename X> using E2 = Sum1<FailE, FailE, X>;
@@ -154,11 +150,3 @@ template <typename X> using E2 = Sum1<FailE, FailE, X>;
 struct SumEventDropsResultTarg {
   static std::shared_ptr<ITree<std::pair<Nat, Nat>>> use(const List<Nat> &l);
 };
-
-template <typename E, typename A>
-std::shared_ptr<ITree<A>> FailE::cast_() const {
-  return itree_bind(
-      itree_trigger(*this), [](Empty_set) -> std::shared_ptr<ITree<A>> {
-        throw std::logic_error("absurd case");
-      });
-}

@@ -103,7 +103,7 @@ public:
 
 struct UnitFieldCallAsValue {
   struct debug_globals {
-    crane::fn<void(Nat)> globals_set;
+    crane::fn<std::monostate(Nat)> globals_set;
     crane::fn<Nat(std::monostate)> globals_get;
   };
 

@@ -95,35 +95,35 @@ struct UnitVoidStress {
   static uint64_t void_in_one_branch(bool b, uint64_t n);
 
   template <typename A, typename F>
-    requires std::is_invocable_r_v<void, F &, const A &>
+    requires std::is_invocable_r_v<std::monostate, F &, const A &>
   static List<std::monostate> map_void(F &&f, const List<A> &l) {
     if (std::holds_alternative<typename List<A>::Nil>(l.v())) {
       return List<std::monostate>::nil();
     }
     const auto &[x, xs] = std::get<typename List<A>::Cons>(l.v());
-    return List<std::monostate>::cons(
-        [&]() {
-          f(x);
-          return std::monostate{};
-        }(),
-        map_void<A>(f, *xs));
+    return List<std::monostate>::cons(f(x), map_void<A>(f, *xs));
   }
 
   static inline const List<std::monostate> test_map_void = map_void<uint64_t>(
-      discard,
+      [](const uint64_t &_wa0) {
+        discard(_wa0);
+        return std::monostate{};
+      },
       List<uint64_t>::cons(1, List<uint64_t>::cons(2, List<uint64_t>::nil())));
 
   template <typename F>
-    requires std::is_invocable_r_v<void, F &, uint64_t &>
+    requires std::is_invocable_r_v<std::monostate, F &, uint64_t &>
   static std::optional<std::monostate> apply_void_to_option(F &&f, uint64_t n) {
-    return std::make_optional<std::monostate>([&]() {
-      f(n);
-      return std::monostate{};
-    }());
+    return std::make_optional<std::monostate>(f(n));
   }
 
   static inline const std::optional<std::monostate> test_apply_void_option =
-      apply_void_to_option(discard, 42);
+      apply_void_to_option(
+          [](const uint64_t &_wa0) {
+            discard(_wa0);
+            return std::monostate{};
+          },
+          42);
   static inline const std::optional<std::monostate> make_some_tt =
       std::make_optional<std::monostate>(std::monostate{});
   static inline const List<std::monostate> make_unit_list =

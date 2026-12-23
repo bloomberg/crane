@@ -13,13 +13,13 @@ namespace PairIndexedInductiveAnyCast {
 /// `std::any_cast<A>` in generated C++.
 struct Pair_wrap {
   // DATA
-  crane::obj a;
+  crane::obj a0;
 
   // ACCESSORS
-  Pair_wrap clone() const { return {a}; }
+  Pair_wrap clone() const { return {a0}; }
 
   // CREATORS
-  static Pair_wrap mk_pair_wrap(crane::obj a) { return {std::move(a)}; }
+  static Pair_wrap mk_pair_wrap(crane::obj a0) { return {std::move(a0)}; }
 };
 
 struct Ops {

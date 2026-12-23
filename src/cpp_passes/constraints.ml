@@ -222,6 +222,24 @@ let invocations ~params ?(modes = []) (body : stmt list) tparam (dom : ty list) 
   let env = List.fold_left (fun env (x, ty) -> bind env x (parameter modes (x, ty))) Id.Map.empty params in
   match ignore (stmts env body) with () -> Some (List.rev !found) | exception Inexact -> None
 
+(** Whether [body] reads nothing of what the callable parameter of template
+    type [tparam] answers: every read of it is a call that is a statement of
+    its own. *)
+let answer_unread ~params (body : stmt list) tparam =
+  let callable ty =
+    let rec strip : ty -> ty = function Reference (_, t) | Const t -> strip t | t -> t in
+    tvar_is tparam (strip ty)
+  in
+  let is_callable x = List.exists (fun (y, ty) -> Id.equal x y && callable ty) params in
+  let rec expr : expr -> unit = function
+    | Local x when is_callable x -> raise_notrace Exit
+    | e -> iter_expr ~expr ~stmts:(List.iter stmt) e
+  and stmt : stmt -> unit = function
+    | Expression (Call (_, Local f, args)) when is_callable f -> List.iter expr args
+    | s -> iter_stmt ~expr ~stmts:(List.iter stmt) s
+  in
+  match List.iter stmt body with () -> true | exception Exit -> false
+
 (** The parameters, how they are passed, and the statements of a
     declaration's body; empty for a declaration with none.  A variable's body returns its initialiser. *)
 let rec body : decl -> (Id.t * ty) list * (Id.t * Cpp_ir.Param_mode.t) list * stmt list = function
@@ -242,7 +260,11 @@ let settle_parameters ~params ?modes body (ps : parameters) : parameters =
       | Callable_declared (dom, cod) when constraint_is_vacuous dom cod -> (Typename, id)
       | Callable_declared (dom, cod) -> (
         match invocations ~params ?modes body id dom with
-        | Some (_ :: _ as invs) -> (Invocable (invs, cod), id)
+        (* A [unit] nothing reads is asked of no caller: a C++ callback
+           returning [void] will do. *)
+        | Some (_ :: _ as invs) ->
+          let cod : ty = if Base.Type_util.is_cpp_unit_type cod && answer_unread ~params body id then Void else cod in
+          (Invocable (invs, cod), id)
         | Some [] | None -> (Typename, id) )
       | _ -> p )
     ps

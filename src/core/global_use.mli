@@ -69,6 +69,10 @@ val eta_expanded : t -> t
     evidence, the holes and the occurrence. *)
 val map_types : ('p Type.at -> 'p Type.at) -> 'p at -> 'p at
 
+(** [observe f g]: [g] with each variable [j] it was written nothing readable
+    at, and [f j] says, written at that type. *)
+val observe : (int -> 'p Type.at option) -> 'p at -> 'p at
+
 (** {!map_types}, told the ordinal of the variable each type is for. *)
 val mapi_types : (int -> 'p Type.at -> 'p Type.at) -> 'p at -> 'p at
 

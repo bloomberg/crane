@@ -8,7 +8,6 @@
 
 #include "fn.h"
 #include <cstdint>
-#include <variant>
 
 struct LocalFixpointUnreadActionParameterCapture {
   static uint64_t p(uint64_t a);

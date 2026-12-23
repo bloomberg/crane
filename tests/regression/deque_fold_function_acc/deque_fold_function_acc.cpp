@@ -6,7 +6,8 @@ uint64_t DequeFoldFunctionAcc::compose_all(const std::deque<uint64_t> &l,
     for (const auto &_x : _l) _a = _f(_a, _x);
     return _a;
   }(
-      [](crane::fn<uint64_t(uint64_t)> acc, uint64_t k) {
+      [](crane::fn<uint64_t(uint64_t)> acc,
+         uint64_t k) -> crane::fn<uint64_t(uint64_t)> {
         return [=, acc = std::move(acc)](uint64_t x) { return acc(x) + k; };
       },
       l,
@@ -19,7 +20,8 @@ uint64_t DequeFoldFunctionAcc::compose_right(const std::deque<uint64_t> &l,
     for (auto _it = _l.rbegin(); _it != _l.rend(); ++_it) _a = _f(*_it, _a);
     return _a;
   }(
-      [](uint64_t k, crane::fn<uint64_t(uint64_t)> acc) {
+      [](uint64_t k,
+         crane::fn<uint64_t(uint64_t)> acc) -> crane::fn<uint64_t(uint64_t)> {
         return [=, acc = std::move(acc)](uint64_t x) { return acc(x) * k; };
       },
       crane::fn<uint64_t(uint64_t)>([](uint64_t x) { return x; }),
@@ -34,7 +36,8 @@ uint64_t DequeFoldFunctionAcc::compose_glob(const std::deque<uint64_t> &l,
     for (const auto &_x : _l) _a = _f(_a, _x);
     return _a;
   }(
-      [](crane::fn<uint64_t(uint64_t)> acc, uint64_t k) {
+      [](crane::fn<uint64_t(uint64_t)> acc,
+         uint64_t k) -> crane::fn<uint64_t(uint64_t)> {
         return [=, acc = std::move(acc)](uint64_t x) { return acc(x) + k; };
       },
       l,
@@ -48,7 +51,7 @@ DequeFoldFunctionAcc::adders(const std::deque<uint64_t> &l) {
     for (const auto &_x : _l) _r.push_back(_f(_x));
     return _r;
   }(
-      [](uint64_t k) {
+      [](uint64_t k) -> crane::fn<uint64_t(uint64_t)> {
         return [=](uint64_t x) { return x + k; };
       },
       l);

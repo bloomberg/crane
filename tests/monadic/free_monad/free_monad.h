@@ -15,12 +15,12 @@ struct FreeMonad {
   struct IO {
     // TYPES
     struct Pure {
-      crane::obj a;
+      crane::obj a0;
     };
 
     struct Bind {
-      std::shared_ptr<IO> a;
-      crane::fn<IO(crane::obj)> b;
+      std::shared_ptr<IO> a0;
+      crane::fn<IO(crane::obj)> a1;
     };
 
     struct Get_line {};
@@ -47,11 +47,11 @@ struct FreeMonad {
 
     explicit IO(Print _v) : v_(std::move(_v)) {}
 
-    static IO pure(crane::obj a) { return IO(Pure{std::move(a)}); }
+    static IO pure(crane::obj a0) { return IO(Pure{std::move(a0)}); }
 
-    static IO bind(crane::shared_child_slot<IO> a,
-                   crane::fn<IO(crane::obj)> b) {
-      return IO(Bind{a.take(), std::move(b)});
+    static IO bind(crane::shared_child_slot<IO> a0,
+                   crane::fn<IO(crane::obj)> a1) {
+      return IO(Bind{a0.take(), std::move(a1)});
     }
 
     static IO get_line() { return IO(Get_line{}); }
@@ -64,9 +64,9 @@ struct FreeMonad {
       // so a deep value cannot overflow the stack.
       auto _next = [&](variant_t &_v) -> std::shared_ptr<IO> {
         if (auto *_alt = std::get_if<Bind>(&_v)) {
-          if (_alt->a && _alt->a.use_count() == 1) {
+          if (_alt->a0 && _alt->a0.use_count() == 1) {
             std::atomic_thread_fence(std::memory_order_acquire);
-            return std::move(_alt->a);
+            return std::move(_alt->a0);
           }
         }
         return nullptr;

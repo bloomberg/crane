@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets monad_generic_at_itree.cpp monad_generic_at_itree.h)
+ (deps MonadGenericAtItree.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} monad_generic_at_itree.cpp monad_generic_at_itree.h)))
+(rule
+ (targets monad_generic_at_itree.t.exe)
+ (deps monad_generic_at_itree.t.cpp monad_generic_at_itree.cpp monad_generic_at_itree.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} monad_generic_at_itree.t.exe monad_generic_at_itree.t.cpp monad_generic_at_itree.cpp)))
+(rule
+ (alias runtest)
+ (deps monad_generic_at_itree.t.exe)
+ (action (run ./monad_generic_at_itree.t.exe)))
+(rule
+ (alias runtest)
+ (deps MonadGenericAtItree.vo)
+ (action (progn)))

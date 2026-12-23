@@ -114,7 +114,7 @@ public:
 
 struct RetComputedUnitInClosure {
   template <typename F>
-    requires std::is_invocable_r_v<void, F &, const uint64_t &>
+    requires std::is_invocable_r_v<std::monostate, F &, const uint64_t &>
   static void each(F &&f, const List<uint64_t> &l) {
     if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
       return;

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets unit_method_call_in_branch.cpp unit_method_call_in_branch.h)
+ (deps UnitMethodCallInBranch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} unit_method_call_in_branch.cpp unit_method_call_in_branch.h)))
+(rule
+ (targets unit_method_call_in_branch.t.exe)
+ (deps unit_method_call_in_branch.t.cpp unit_method_call_in_branch.cpp unit_method_call_in_branch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unit_method_call_in_branch.t.exe unit_method_call_in_branch.t.cpp unit_method_call_in_branch.cpp)))
+(rule
+ (alias runtest)
+ (deps unit_method_call_in_branch.t.exe)
+ (action (run ./unit_method_call_in_branch.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnitMethodCallInBranch.vo)
+ (action (progn)))

@@ -142,29 +142,46 @@ let is_void_ified_ref (r : GlobRef.t) : bool =
 let wrap_void_call_as_value (call_expr : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t =
   Cpp_ir.Build.iife None [Expression call_expr; Return (Some (mk_tt_expr ()))]
 
+(** Whether a call of the global [r] returns [void]: it is a definition whose
+    result is [unit], a class's method included, which is a definition of its
+    instance.  A record's field is a function value, which answers its
+    [unit]. *)
+let global_is_void r =
+  if Base.Type_util.projects_stored_field r then false
+  else if Base.Table.is_projection r then
+    (try core_type_is_void_call (Base.Table.find_type r) with Not_found -> false)
+  else is_void_ified_ref r
+
 (** Check whether a Core function expression [f] in [Core.Expr.Apply(f, args)] would
     produce a void-returning call in C++.  Handles:
     - [Core.Expr.Global(r, _)]  — named function, look up type in extraction table
     - [Core.Expr.Bound_variable(i)]       — variable (e.g. callback), look up type in env
     - [Core.Expr.Coerce]/[Core.Expr.Boxed_value]/[Core.Expr.Lambda_group_barrier] — transparent wrapper, recurse *)
-let rec core_callee_is_void cx = function
-  (* A record field of a [unit]-returning function type is stored as a
-     [std::function<void(...)>]: [globals_object.(globals_set) gs]. *)
-  | Core.Expr.Global {callee = r; _} when Base.Table.is_projection r -> (
-    try core_type_is_void_call (Base.Table.find_type r) with Not_found -> false )
-  | Core.Expr.Global {callee = r; _} -> is_void_ified_ref r
+let rec core_callee_is_void = function
+  | Core.Expr.Global {callee = r; _} -> global_is_void r
   | Core.Expr.Coerce {value = inner; _}
   | Core.Expr.Boxed_value {value = inner; _}
   | Core.Expr.Lambda_group_barrier {value = inner; _} ->
-    core_callee_is_void cx inner
-  | Core.Expr.Bound_variable {index = i; _} -> ( try core_type_is_void_call (get_env_type cx i) with _ -> false )
+    core_callee_is_void inner
+  (* A variable holds a function value. *)
+  | _ -> false
+
+(** Whether [e] performs a mapped event that yields [unit], alone or under
+    the operations that inject it ([trigger], [embed]): its C++ is the
+    event's, a statement. *)
+let rec performs_unit_event (e : Core.Expr.t) =
+  match Core.Expr.strip_crossings e with
+  | Construct {constructor; _} -> Base.Mapping_operation.event_yields_unit constructor
+  | Apply {callee = Global {callee; _}; arguments} when Base.Mapping_operation.passes_through callee ->
+    List.exists performs_unit_event arguments
   | _ -> false
 
 (** Whether the C++ for a Core expression is a statement rather than a value:
     a call to something void-ified, applied or not. *)
 let core_expr_is_void_call cx = function
-  | Core.Expr.Apply {callee = f; _} -> core_callee_is_void cx f
-  | e -> core_callee_is_void cx e
+  | Core.Expr.Apply _ as e when performs_unit_event e -> true
+  | Core.Expr.Apply {callee = f; _} -> core_callee_is_void f
+  | e -> core_callee_is_void e
 
 (** Whether a Core expression in a value position may compile to a [void] call,
     and so has to be wrapped by {!wrap_void_call_as_value}: a call to something
@@ -172,12 +189,19 @@ let core_expr_is_void_call cx = function
     extraction writes [r.(f) x] as, applying a field binder of a
     [unit]-returning function type, stored as [std::function<void(...)>]. *)
 let rec core_value_is_void_call cx = function
-  | Core.Expr.Apply {callee = f; _} -> core_callee_is_void cx f
+  (* An event alone is the argument its injection passes through. *)
+  | Core.Expr.Apply _ as e when performs_unit_event e -> true
+  | Core.Expr.Apply {callee = f; _} -> core_callee_is_void f
   | Core.Expr.Coerce {value = e; _}
   | Core.Expr.Boxed_value {value = e; _}
   | Core.Expr.Lambda_group_barrier {value = e; _} ->
     core_value_is_void_call cx e
-  | Core.Expr.Match {branches = pv; _} ->
+  | Core.Expr.Match {branches = pv; scrutinee_type; _} ->
+    let of_class =
+      match Base.Type_util.resolve_meta scrutinee_type with
+      | Core.Type.Global_app {head; _} -> Base.Table.is_typeclass head
+      | _ -> false
+    in
     Array.length pv > 0
     && Array.for_all
          (fun {Core.Match.Branch.binders = binds; body = body; _} ->
@@ -185,7 +209,7 @@ let rec core_value_is_void_call cx = function
              | Core.Expr.Apply {callee = Core.Expr.Bound_variable {index = k; _}; _} when k >= 1
                && k <= List.length binds -> (
                match List.nth_opt binds (List.length binds - k) with
-               | Some (_, ty) -> core_type_is_void_call ty
+               | Some (_, ty) -> of_class && core_type_is_void_call ty
                | None -> false )
              | e -> core_value_is_void_call cx e
            in

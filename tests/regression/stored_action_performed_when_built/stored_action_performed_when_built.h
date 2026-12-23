@@ -77,11 +77,11 @@ public:
 struct StoredActionPerformedWhenBuilt {
   static uint64_t of_option();
   static uint64_t of_pair();
-  static void perform(const List<crane::fn<std::monostate(std::monostate)>> &l);
+  static void perform(const List<crane::fn<std::monostate()>> &l);
   static uint64_t of_list();
 
   struct job {
-    crane::fn<void(std::monostate)> run_it;
+    crane::fn<std::monostate()> run_it;
     uint64_t size;
   };
 

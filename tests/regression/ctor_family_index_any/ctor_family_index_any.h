@@ -115,8 +115,8 @@ struct CtorFamilyIndexAny {
     };
 
     struct VisF {
-      E x;
-      crane::fn<T(crane::obj)> e;
+      E e;
+      crane::fn<T(crane::obj)> k;
     };
 
     using variant_t = std::variant<RetF, TauF, VisF>;
@@ -164,19 +164,19 @@ struct CtorFamilyIndexAny {
                 }
               }()};
             } else {
-              const auto &[x, e] =
+              const auto &[e, k] =
                   std::get<typename treeF<U0, U1, U2>::VisF>(_other.v());
               return VisF{
                   [&]() -> E {
                     if constexpr (crane_convertible<E, const U0 &>) {
-                      return crane_convert<E>(x);
+                      return crane_convert<E>(e);
                     } else {
                       throw std::logic_error("unreachable: inactive "
                                              "constructor field at this "
                                              "instantiation");
                     }
                   }(),
-                  crane_convert<crane::fn<T(crane::obj)>>(e)};
+                  crane_convert<crane::fn<T(crane::obj)>>(k)};
             }
           }()) {}
 
@@ -188,8 +188,8 @@ struct CtorFamilyIndexAny {
       return treeF<E, R, T>(TauF{std::move(t)});
     }
 
-    static treeF<E, R, T> visf(E x, crane::fn<T(crane::obj)> e) {
-      return treeF<E, R, T>(VisF{std::move(x), std::move(e)});
+    static treeF<E, R, T> visf(E e, crane::fn<T(crane::obj)> k) {
+      return treeF<E, R, T>(VisF{std::move(e), std::move(k)});
     }
 
     // MANIPULATORS

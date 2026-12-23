@@ -158,7 +158,7 @@ struct RecordWithTypeField {
 
   using ty = crane::obj;
   static inline const alg natalg = alg{
-      crane_erase_fn<crane::obj>(
+      crane_erase_fn<Nat>(
           [](const Nat &_x0, const Nat &_x1) { return _x0.add(_x1); }),
       Nat::o()};
   static ty fold3(const alg &a, ty x);

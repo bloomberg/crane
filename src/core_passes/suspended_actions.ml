@@ -54,23 +54,25 @@ and result : 'p. unit:'p T.at -> 'p T.at -> 'p T.at =
   | T.Boxed_quantifier q -> T.Boxed_quantifier {q with body = result ~unit q.body}
   | t -> t
 
-(* A type argument: a monad given as the constructor it is ([itree E _], the
-   carrier of a higher-kinded parameter), its answer the hole, is no
-   action. *)
-and argument : 'p. unit:'p T.at -> 'p T.at -> 'p T.at =
- fun ~unit ty ->
-  let carrier =
-    match resolve ty with
-    | T.Global_app {type_arguments = _ :: _ as l; _} -> (match resolve (CList.last l) with T.Unknown -> true | _ -> false)
-    | _ -> false
-  in
-  if carrier && is_action ty then ty else value ~unit ty
+(* A type argument.  A monad given as the constructor it is ([itree E _], the
+   carrier of a higher-kinded parameter), its answer the hole, is suspended
+   too: code written over any monad holds its actions as values, passes them
+   and performs them only by binding them. *)
+and argument : 'p. unit:'p T.at -> 'p T.at -> 'p T.at = fun ~unit ty -> value ~unit ty
+
+(* A monad given as the constructor it is. *)
+let is_carrier ty =
+  is_action ty
+  &&
+  match resolve ty with
+  | T.Global_app {type_arguments = _ :: _ as l; _} -> (match resolve (CList.last l) with T.Unknown -> true | _ -> false)
+  | _ -> false
 
 (* [ty], a declared type already read as above, with each variable [j]
    standing for [f j].  An action one is instantiated at is a value to the
    declaration, suspended wherever it has the variable's type, its functions'
    results included, unless [runs j]: the declaration holds no value of [j].
-   A constructor variable's application ([m A]) is the action itself. *)
+   A constructor variable's application ([m A]) is as the constructor is. *)
 let instantiate ~unit ?(runs = fun _ -> false) (f : int -> 'p T.at option) (ty : 'p T.at) : 'p T.at =
   let rec go t =
     match resolve t with
@@ -78,7 +80,9 @@ let instantiate ~unit ?(runs = fun _ -> false) (f : int -> 'p T.at option) (ty :
     | T.Variable_app {head = j; arguments} as t -> (
       let arguments = List.map go arguments in
       match (f j, t) with
-      | Some u, _ -> result ~unit (Base.Core_util.apply_core_type u arguments)
+      | Some u, _ ->
+        let applied = Base.Core_util.apply_core_type u arguments in
+        (if runs j then result else argument) ~unit applied
       | None, _ -> T.Variable_app {head = j; arguments} )
     | T.Arrow {parameter; result} -> T.Arrow {parameter = go parameter; result = go result}
     | T.Global_app g -> T.Global_app {g with type_arguments = List.map go g.type_arguments}
@@ -104,7 +108,7 @@ let rec next ty =
 let is_suspended ty =
   match arrow ty with
   | Some (p, r) -> (
-    is_action r && match resolve p with T.Global_app {head; _} -> Base.Table.is_unit_type head | _ -> false )
+    is_action r && match resolve p with T.Global_app {head; _} -> Base.Table.is_suspension_type head | _ -> false )
   | None -> false
 
 (* Whether a term of type [from] has to be rewritten to be one of type
@@ -159,7 +163,21 @@ let declared ~unit r ty =
       | ty -> ty
     in
     go ty
-  else if foreign r then ty
+  else if foreign r then
+    match Base.Mapping_operation.performed_arguments r with
+    | [] -> ty
+    | performed ->
+      (* The actions the text runs itself. *)
+      let rec go i ty =
+        match resolve ty with
+        | T.Arrow {parameter; result} when erased_type parameter -> T.Arrow {parameter; result = go i result}
+        | T.Arrow {parameter; result} ->
+          T.Arrow
+            { parameter = (if List.mem i performed then argument ~unit parameter else parameter);
+              result = go (i + 1) result }
+        | ty -> ty
+      in
+      go 0 ty
   else result ~unit ty
 
 (* What a use of a global instantiates its scheme's variables at. *)
@@ -197,17 +215,22 @@ let only_answered ty =
   List.filter (fun j -> occurrences j 0 ty = 1) (List.filter_map answered (ty :: functions))
 
 (* A use of a global, its variables instantiated as the uses of its type are,
-   and that type. *)
-let use ~unit (u : _ Core.Global_use.at) =
+   and that type.  [carriers] are the monads its dictionaries are of. *)
+let use ~unit ?(carriers = []) (u : _ Core.Global_use.at) =
+  let solutions u j = match List.assoc_opt j carriers with Some _ as m -> m | None -> solutions u j in
   match Base.Table.find_extracted_type u.callee with
   | ty ->
     let runs =
       if foreign u.callee then
         let l = only_answered ty in
-        fun j -> List.mem j l
+        (* The text of a mapping performs the actions of a monad it is given. *)
+        fun j -> List.mem j l || Option.cata is_carrier false (solutions u j)
       else fun _ -> false
     in
-    ( Core.Global_use.mapi_types (fun j -> (if runs j then result else argument) ~unit) u,
+    ( Core.Global_use.mapi_types
+        (fun j -> (if runs j then result else argument) ~unit)
+        (* A carrier the use leaves erased, a monad's record or dictionary says. *)
+        (if foreign u.callee then u else Core.Global_use.observe (fun j -> List.assoc_opt j carriers) u),
       instantiate ~unit ~runs (solutions u) (declared ~unit u.callee ty) )
   | exception Not_found -> (Core.Global_use.map_types (argument ~unit) u, T.Unknown)
 
@@ -229,13 +252,15 @@ let constructor_fields ~unit c ty n =
 
 (* {1 Terms} *)
 
+let known ty = match resolve ty with T.Unknown | T.Meta _ | T.Open _ | T.Hole _ -> false | _ -> true
+
 type context = {
   unit : T.extracted;
   tt : unit -> E.extracted;
 }
 
 let is_tt = function
-  | E.Construct {constructor; arguments = []; _} -> Base.Table.is_tt_constructor constructor
+  | E.Construct {constructor; arguments = []; _} -> Base.Table.is_perform_constructor constructor
   | _ -> false
 
 (* [a] suspended: [fun _ : unit => a], or [x] for [x tt]. *)
@@ -247,6 +272,13 @@ let suspend cx (a : E.extracted) : E.extracted =
       { parameter = Core.Binder_name.Generated (Id.of_string "u");
         parameter_type = cx.unit;
         body = Base.Core_util.ast_lift 1 a }
+
+(* [e], the body of a lambda: an action it answers is suspended by a lambda
+   of its own, not one more parameter. *)
+let own_group = function
+  | E.Lambda {parameter_type; _} as e when Base.Type_util.core_type_is_suspension parameter_type ->
+    E.Lambda_group_barrier {value = e; occurrence = Core.Occurrence.fresh ()}
+  | e -> e
 
 (* The suspended [a] performed. *)
 let perform cx (a : E.extracted) : E.extracted =
@@ -260,10 +292,19 @@ let apply1 f x =
   | E.Apply {callee; arguments} -> E.Apply {callee; arguments = arguments @ [x]}
   | f -> E.Apply {callee = f; arguments = [x]}
 
+let is_dictionary ty =
+  match resolve (Base.Type_util.core_codomain ty) with
+  | T.Global_app {head; _} -> Base.Table.is_typeclass head
+  | _ -> false
+
 (* [e], of type [from], as a term of type [into].  A function is
    eta-expanded where the two disagree on what it takes or gives. *)
 let rec convert cx from into (e : E.extracted) : E.extracted =
   if not (differs from into) then e
+  (* An instance the runtime supplies, of a class that is its method's type
+     ([MonadIter]), is a dictionary and no function of actions: its header
+     says how they are held. *)
+  else if (match e with E.Global u | E.Apply {callee = E.Global u; _} -> foreign u.callee && is_dictionary from | _ -> false) then e
   else if is_action from then suspend cx e
   else if is_action into then perform cx e
   else
@@ -275,7 +316,46 @@ let rec convert cx from into (e : E.extracted) : E.extracted =
           body = convert cx r r' (apply1 (Base.Core_util.ast_lift 1 e) (convert cx p' p (E.fresh_rel 1))) }
     | _ -> e
 
-let known ty = match resolve ty with T.Unknown | T.Meta _ | T.Open _ | T.Hole _ -> false | _ -> true
+(* The variable a mapped operation answers the action it is given at: [T] for
+   the first argument of [bind : M T -> (T -> M U) -> M U]. *)
+let answered_at ty =
+  match Base.Type_util.core_value_domains ty with
+  | d :: _ when is_action d -> (
+    match resolve d with
+    | T.Global_app {type_arguments = _ :: _ as l; _} -> (
+      match resolve (CList.last l) with T.Variable {variable; _} -> Some variable | _ -> None )
+    | _ -> None )
+  | _ -> None
+
+(* The monads the dictionaries among [arguments], passed to a definition of
+   type [ty], are of.  A use leaves the carrier of [prog : Mon M -> M A] open
+   ([M] is read off the dictionary), so the dictionary's own type says it. *)
+let rec carriers ty = function
+  | [] -> []
+  | a :: l when erased_arg a -> carriers ty l
+  | a :: l -> (
+    match next ty with
+    | None -> []
+    | Some (p, r) ->
+      let of_dictionary (d : T.extracted) =
+        match (resolve p, resolve d) with
+        | T.Global_app {head = c; type_arguments = formal; _}, T.Global_app {head = c'; type_arguments = given; _}
+          when GlobRef.CanOrd.equal c c' && List.compare_lengths formal given = 0 ->
+          List.concat
+            (List.map2
+               (fun f g -> match resolve f with T.Variable_app {head; _} when is_carrier g -> [(head, g)] | _ -> [])
+               formal given)
+        | _ -> []
+      in
+      let dictionary =
+        match a with
+        | E.Global u | E.Apply {callee = E.Global u; _} -> (
+          match Base.Table.find_extracted_type u.callee with
+          | t -> of_dictionary (Base.Type_util.core_codomain t)
+          | exception Not_found -> [] )
+        | _ -> []
+      in
+      dictionary @ carriers r l )
 
 let rec infer cx env (e : E.extracted) : E.extracted * T.extracted =
   let unit = cx.unit in
@@ -285,7 +365,19 @@ let rec infer cx env (e : E.extracted) : E.extracted * T.extracted =
     let u, ty = use ~unit u in
     (E.Global u, ty)
   | E.Apply {callee; arguments} ->
-    let callee, ty = infer cx env callee in
+    let callee, ty =
+      match callee with
+      | E.Global u ->
+        let carriers =
+          match Base.Table.find_extracted_type u.callee with
+          | ty when not (foreign u.callee) -> carriers ty arguments
+          | _ -> []
+          | exception Not_found -> []
+        in
+        let u, ty = use ~unit ~carriers (answering cx env u arguments) in
+        (E.Global u, ty)
+      | _ -> infer cx env callee
+    in
     let rec go ty = function
       | [] -> ([], ty)
       | a :: l when erased_arg a ->
@@ -307,6 +399,7 @@ let rec infer cx env (e : E.extracted) : E.extracted * T.extracted =
   | E.Lambda {parameter; parameter_type; body} ->
     let parameter_type = if erased_type parameter_type then parameter_type else value ~unit parameter_type in
     let body, r = infer cx (parameter_type :: env) body in
+    let body = own_group body in
     (E.Lambda {parameter; parameter_type; body}, T.Arrow {parameter = parameter_type; result = r})
   | E.Let l ->
     let binder_type, value = bound cx env l.binder_type l.value in
@@ -360,6 +453,34 @@ let rec infer cx env (e : E.extracted) : E.extracted * T.extracted =
   | ( E.Runtime_error _ | E.Erased_value _ | E.Axiom_value _ | E.UInt63 _ | E.Numeral _ | E.Float64 _ | E.String _ ) as e ->
     (e, T.Unknown)
 
+(* The use [u] of a mapped operation, applied to [arguments], instantiated at
+   what its action answers, where that is a function answering an action:
+   [bind (gen a) k], [gen : A -> M (nat -> A)] at [A := M B], answers one that
+   gives the action suspended, where the type [k] was written at,
+   [nat -> M B], reads as one that performs it.  A use inference left open is
+   instantiated so too. *)
+and answering cx env (u : _ Core.Global_use.at) arguments =
+  let rec last t = match next t with Some (_, r) -> last r | None -> t in
+  let written = solutions u in
+  match (try answered_at (Base.Table.find_extracted_type u.callee) with Not_found -> None) with
+  | Some j
+    when foreign u.callee
+         && ( match written j with
+            | Some t -> not (known t) || (Option.has_some (next t) && is_action (last t))
+            | None -> false ) -> (
+    match List.find_opt (fun a -> not (erased_arg a)) arguments with
+    | None -> u
+    | Some action -> (
+      match resolve (snd (infer cx env action)) with
+      | T.Global_app {type_arguments = _ :: _ as l; _} as t when is_action t ->
+        let found = CList.last l in
+        let written = Option.get (written j) in
+        if known found && ((not (known written)) || differs found (argument ~unit:cx.unit written)) then
+          Core.Global_use.mapi_types (fun i t -> if i = j then found else t) u
+        else u
+      | _ -> u ) )
+  | _ -> u
+
 (* [e] as a term of type [expected]. *)
 and check cx env expected (e : E.extracted) : E.extracted =
   let unit = cx.unit in
@@ -370,8 +491,8 @@ and check cx env expected (e : E.extracted) : E.extracted =
   | E.Lambda {parameter; parameter_type; body} -> (
     match next expected with
     | Some (p, r) ->
-      let parameter_type = like ~unit (value ~unit) p parameter_type in
-      E.Lambda {parameter; parameter_type; body = check cx (parameter_type :: env) r body}
+      let parameter_type = if known parameter_type then like ~unit (value ~unit) p parameter_type else p in
+      E.Lambda {parameter; parameter_type; body = own_group (check cx (parameter_type :: env) r body)}
     | None -> fst (infer cx env e) )
   (* A let or a match that is an action is suspended whole. *)
   | E.Let l when not (is_suspended expected) ->
@@ -466,8 +587,8 @@ let inductive ~unit kn (d : Core.Inductive.t) : Core.Inductive.t =
 let unit_type u = T.Global_app {head = u; type_arguments = []; index_arguments = []}
 
 let structure (s : Core.Program.extracted) : Core.Program.extracted =
-  match (Base.Table.resolve_unit_type (), Base.Table.resolve_tt_ctor ()) with
-  | Some u, Some tt_ref when Base.Table.runs_actions () ->
+  match Base.Table.suspension () with
+  | Some (u, tt_ref) when Base.Table.runs_actions () ->
     let unit = unit_type u and frozen_unit = unit_type u in
     let tt () =
       E.Construct {result_type = unit; constructor = tt_ref; arguments = []; occurrence = Core.Occurrence.fresh ()}

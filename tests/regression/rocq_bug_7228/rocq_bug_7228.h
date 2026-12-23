@@ -70,13 +70,13 @@ public:
 struct RocqBug7228 {
   struct data {
     // DATA
-    crane::obj t;
+    crane::obj a0;
 
     // ACCESSORS
-    data clone() const { return {t}; }
+    data clone() const { return {a0}; }
 
     // CREATORS
-    static data data0(crane::obj t) { return {std::move(t)}; }
+    static data data0(crane::obj a0) { return {std::move(a0)}; }
   };
 
   template <typename P, typename F>

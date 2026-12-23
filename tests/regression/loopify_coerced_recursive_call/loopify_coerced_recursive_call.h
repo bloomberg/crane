@@ -38,18 +38,18 @@ struct LoopifyCoercedRecursiveCall {
     };
 
     struct Ite {
-      std::shared_ptr<expr> a;
+      std::shared_ptr<expr> a0;
       std::shared_ptr<expr> a1;
       std::shared_ptr<expr> a2;
     };
 
     struct PairE {
-      std::shared_ptr<expr> a;
-      std::shared_ptr<expr> b;
+      std::shared_ptr<expr> a0;
+      std::shared_ptr<expr> a1;
     };
 
     struct FstE {
-      std::shared_ptr<expr> a;
+      std::shared_ptr<expr> a0;
     };
 
     using variant_t = std::variant<Lit, Bl, SuccE, Ite, PairE, FstE>;
@@ -82,19 +82,19 @@ struct LoopifyCoercedRecursiveCall {
       return expr(SuccE{a0.take()});
     }
 
-    static expr ite(crane::shared_child_slot<expr> a,
+    static expr ite(crane::shared_child_slot<expr> a0,
                     crane::shared_child_slot<expr> a1,
                     crane::shared_child_slot<expr> a2) {
-      return expr(Ite{a.take(), a1.take(), a2.take()});
+      return expr(Ite{a0.take(), a1.take(), a2.take()});
     }
 
-    static expr paire(crane::shared_child_slot<expr> a,
-                      crane::shared_child_slot<expr> b) {
-      return expr(PairE{a.take(), b.take()});
+    static expr paire(crane::shared_child_slot<expr> a0,
+                      crane::shared_child_slot<expr> a1) {
+      return expr(PairE{a0.take(), a1.take()});
     }
 
-    static expr fste(crane::shared_child_slot<expr> a) {
-      return expr(FstE{a.take()});
+    static expr fste(crane::shared_child_slot<expr> a0) {
+      return expr(FstE{a0.take()});
     }
 
     // MANIPULATORS
@@ -113,20 +113,20 @@ struct LoopifyCoercedRecursiveCall {
         }
       }
       if (auto *_alt = std::get_if<Ite>(&v_mut())) {
-        if (!((_alt->a && _alt->a.use_count() == 1) ||
+        if (!((_alt->a0 && _alt->a0.use_count() == 1) ||
               (_alt->a1 && _alt->a1.use_count() == 1) ||
               (_alt->a2 && _alt->a2.use_count() == 1))) {
           return;
         }
       }
       if (auto *_alt = std::get_if<PairE>(&v_mut())) {
-        if (!((_alt->a && _alt->a.use_count() == 1) ||
-              (_alt->b && _alt->b.use_count() == 1))) {
+        if (!((_alt->a0 && _alt->a0.use_count() == 1) ||
+              (_alt->a1 && _alt->a1.use_count() == 1))) {
           return;
         }
       }
       if (auto *_alt = std::get_if<FstE>(&v_mut())) {
-        if (!(_alt->a && _alt->a.use_count() == 1)) {
+        if (!(_alt->a0 && _alt->a0.use_count() == 1)) {
           return;
         }
       }
@@ -138,8 +138,8 @@ struct LoopifyCoercedRecursiveCall {
           }
         }
         if (auto *_alt = std::get_if<Ite>(&_v)) {
-          if (_alt->a && _alt->a.use_count() == 1) {
-            _stack.push_back(std::move(_alt->a));
+          if (_alt->a0 && _alt->a0.use_count() == 1) {
+            _stack.push_back(std::move(_alt->a0));
           }
           if (_alt->a1 && _alt->a1.use_count() == 1) {
             _stack.push_back(std::move(_alt->a1));
@@ -149,16 +149,16 @@ struct LoopifyCoercedRecursiveCall {
           }
         }
         if (auto *_alt = std::get_if<PairE>(&_v)) {
-          if (_alt->a && _alt->a.use_count() == 1) {
-            _stack.push_back(std::move(_alt->a));
+          if (_alt->a0 && _alt->a0.use_count() == 1) {
+            _stack.push_back(std::move(_alt->a0));
           }
-          if (_alt->b && _alt->b.use_count() == 1) {
-            _stack.push_back(std::move(_alt->b));
+          if (_alt->a1 && _alt->a1.use_count() == 1) {
+            _stack.push_back(std::move(_alt->a1));
           }
         }
         if (auto *_alt = std::get_if<FstE>(&_v)) {
-          if (_alt->a && _alt->a.use_count() == 1) {
-            _stack.push_back(std::move(_alt->a));
+          if (_alt->a0 && _alt->a0.use_count() == 1) {
+            _stack.push_back(std::move(_alt->a0));
           }
         }
       };

@@ -15,7 +15,7 @@
 
 struct Point {
   crane::fn<int64_t(std::monostate)> getX;
-  crane::fn<void(int64_t)> moveD;
+  crane::fn<std::monostate(int64_t)> moveD;
   crane::fn<int64_t(std::monostate)> offsetX;
 };
 

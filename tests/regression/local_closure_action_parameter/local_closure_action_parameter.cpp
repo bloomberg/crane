@@ -1,13 +1,12 @@
 #include "local_closure_action_parameter.h"
 
 uint64_t LocalClosureActionParameter::t() {
-  crane::fn<void(crane::fn<void(std::monostate)>)> w =
-      [](const crane::fn<void(std::monostate)> &m) {
-        m(std::monostate{});
-        m(std::monostate{});
-        return std::monostate{};
+  crane::fn<void(crane::fn<std::monostate()>)> w =
+      [](const crane::fn<std::monostate()> &m) {
+        m();
+        m();
       };
-  w([](std::monostate) {
+  w([]() {
     std::cout << "x";
     return std::monostate{};
   });

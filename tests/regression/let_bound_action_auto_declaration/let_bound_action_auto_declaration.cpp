@@ -57,13 +57,13 @@ uint64_t LetBoundActionAutoDeclaration::len(std::string_view s) {
 }
 
 uint64_t LetBoundActionAutoDeclaration::t() {
-  crane::fn<std::string(std::monostate)> act = [](std::monostate) {
+  crane::fn<std::string()> act = []() {
     std::string result;
     std::getline(std::cin, result);
     return result;
   };
-  std::string x = act(std::monostate{});
-  std::string y = act(std::monostate{});
+  std::string x = act();
+  std::string y = act();
   return len(std::string_view{x}) * 10 + len(std::string_view{y});
 }
 

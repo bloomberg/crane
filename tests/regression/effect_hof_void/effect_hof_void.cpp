@@ -4,7 +4,7 @@ std::string EffectHofVoid::concrete_use() {
   return apply_then_return(
       [](std::string _x0) {
         std::cout << _x0 << '\n';
-        return;
+        return std::monostate{};
       },
       "hello");
 }

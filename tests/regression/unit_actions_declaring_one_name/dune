@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets unit_actions_declaring_one_name.cpp unit_actions_declaring_one_name.h)
+ (deps UnitActionsDeclaringOneName.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} unit_actions_declaring_one_name.cpp unit_actions_declaring_one_name.h)))
+(rule
+ (targets unit_actions_declaring_one_name.t.exe)
+ (deps unit_actions_declaring_one_name.t.cpp unit_actions_declaring_one_name.cpp unit_actions_declaring_one_name.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unit_actions_declaring_one_name.t.exe unit_actions_declaring_one_name.t.cpp unit_actions_declaring_one_name.cpp)))
+(rule
+ (alias runtest)
+ (deps unit_actions_declaring_one_name.t.exe)
+ (action (run ./unit_actions_declaring_one_name.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnitActionsDeclaringOneName.vo)
+ (action (progn)))

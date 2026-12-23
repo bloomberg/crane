@@ -615,6 +615,10 @@ let branch_position position rty =
 let rec walk w ?(position = no_position) lex e =
   let go ?(position = no_position) lex e = walk w ~position lex e in
   match e with
+  (* Lowered as two calls ({!Base.Type_util.performed_answer}). *)
+  | Core.Expr.Apply {callee; arguments} when Base.Type_util.performed_answer arguments <> None ->
+    let given = Option.get (Base.Type_util.performed_answer arguments) in
+    walk w lex (Core.Expr.Apply {callee; arguments = given})
   | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = args} ->
     walk_use w lex use;
     let at = argument_positions ~position (record w ~position lex use args) in

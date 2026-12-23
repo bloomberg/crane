@@ -348,6 +348,12 @@ end
     effect operations ({!region}). *)
 val continue_moves : effects:Core_plan.Effects.t -> Control_ir.Term.loop -> (Core.Occurrence.t * Continue_move.t list) list
 
+(** [within ~enclosing p]: the plan [p] of a block that runs where it stands
+    in the region of [enclosing] ([run_par] of a bind), with the saves of the
+    machine that region is lowered as: a call in the block may be one it
+    resumes at.  Of a closure's body it is [p], for no such call is in one. *)
+val within : enclosing:t -> t -> t
+
 (** [save_moves p let_]: of the let at the occurrence [let_], a point a
     machine with a stack of frames resumes at ({!resumes}), the binders the
     frame saved for its call keeps that the save may move into the frame:

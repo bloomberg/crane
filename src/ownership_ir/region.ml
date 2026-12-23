@@ -1690,6 +1690,10 @@ module Local_captures = struct
   let by_reference member = match lookup member with Some modes -> List.mem Capture.By_reference modes | None -> false
 end
 
+let within ~enclosing p =
+  if Option.has_some p.resumes then p
+  else {p with saves = p.saves @ enclosing.saves; saved_owned = p.saved_owned @ enclosing.saved_owned}
+
 let save_moves p let_ =
   match List.filter (fun s -> Core.Occurrence.equal s.save_at let_) p.saves with
   | [] -> None

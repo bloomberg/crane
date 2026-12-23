@@ -10,6 +10,18 @@
 
 open Base.Type_util
 
+(** What the position does with the answer of a function value whose codomain
+    is [unit], which says whether a definition returning [void] can be named
+    there.  [Of_type]: the type the position states says it -- a [crane::fn]
+    answering the [unit] and the box take the name, and answer it; a position
+    stating no type has to be given a callable that does.  [Read]: a callee's
+    deduced [F &&], whose body reads the answer.  [Unread]: a mapping's text,
+    which calls the function and keeps nothing. *)
+type unit_answer =
+  | Of_type
+  | Read
+  | Unread
+
 (** What the position a subterm occupies tells the generator about how to
     build it.  These properties travel together down every position whose
     value ends up in the same slot -- an argument, a coercion's operand, a
@@ -69,6 +81,8 @@ type slot = {
           mapping's parameter ([itree_ret(%a0)]), which nothing converts to
           the type [into] states.  Restated by every position, like
           [into]. *)
+  unit_answer : unit_answer;
+      (** Restated by every position, like [into]. *)
 }
 
 (** The slot properties of a position that constrains nothing. *)
@@ -82,7 +96,8 @@ let empty_slot =
     call_result = None;
     stated_core_ty = None;
     building_constant = false;
-    deduced = false }
+    deduced = false;
+    unit_answer = Of_type }
 
 (** Whether the value of [slot] is built inside a [std::any], at the
     canonical erased shape. *)
@@ -96,7 +111,7 @@ let into_box kind slot = if boxed slot then slot else { slot with repr = Boxed k
     [expected_ty] where it states a type, with [slot]'s other properties
     (none by default). *)
 let at ~ret ?expected_ty ?(slot = empty_slot) () : slot =
-  { slot with ret; into = (match expected_ty with Some t -> Exactly t | None -> Free); deduced = false }
+  { slot with ret; into = (match expected_ty with Some t -> Exactly t | None -> Free); deduced = false; unit_answer = Of_type }
 
 (** The type the position states, if any. *)
 let expected (s : slot) : Cpp_ir.Lowered.Type.t option = match s.into with Exactly t -> Some t | _ -> None

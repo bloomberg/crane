@@ -109,10 +109,15 @@ struct MonadicVoidEdge {
   static uint64_t mixed_binds();
 
   /// 13. Function that takes itree as argument and sequences
+  ///
+  /// @tparam F callable for parameter @p e1
+  /// @tparam G callable for parameter @p e2
   template <typename F, typename G>
+    requires std::is_invocable_r_v<void, F &> &&
+             std::is_invocable_r_v<void, G &>
   static void sequence_effects(F &&e1, G &&e2) {
-    e1(std::monostate{});
-    e2(std::monostate{});
+    e1();
+    e2();
   }
 
   static void test_sequence();

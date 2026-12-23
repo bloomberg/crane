@@ -81,13 +81,11 @@ struct EffectModels {
                : std::optional<std::string>();
     setenv(name.c_str(), value.c_str(), 1);
     A a = act(std::monostate{});
-    {
-      if (before.has_value()) {
-        const std::string &v = *before;
-        setenv(name.c_str(), v.c_str(), 1);
-      } else {
-        unsetenv(name.c_str());
-      }
+    if (before.has_value()) {
+      const std::string &v = *before;
+      setenv(name.c_str(), v.c_str(), 1);
+    } else {
+      unsetenv(name.c_str());
     }
     return a;
   }

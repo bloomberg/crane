@@ -319,9 +319,14 @@ let gen_typeclass_cpp cx name fields =
            template) *)
         let args =
           List.filter (fun t ->
-            not (Base.Table.is_typeclass_type t) && not (erased_by_extraction t)) args
+            not (Base.Table.is_typeclass_type t)
+            && not (erased_by_extraction t)
+            && not (Base.Type_util.declaration_drops_binder t)) args
         in
-        let ret_cpp = converted ret in
+        (* An instance declares its methods as definitions are declared. *)
+        let ret_cpp : Cpp_ir.Lowered.Type.t =
+          if Base.Type_util.core_type_is_unit ret || Monadic.core_type_is_void_call ret then Void else converted ret
+        in
         (* Emit each argument inline as [std::declval<ArgType>()] rather than
            binding it to a shared [requires(...)] parameter.  A requires-
            expression has a single parameter list shared across all its

@@ -494,10 +494,8 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
          thing that can say what the body returns.
          When the slot declares no signature at all -- a deduced [F0 &&]
          callback parameter, say -- there is nothing better to say, so the
-         context is left alone.  A [void] codomain says nothing either: a
-         unit-returning lambda spells its result [std::monostate] or nothing
-         at all depending on what consumes it, which is a decision for the
-         body's own generation. *)
+         context is left alone, but that a lambda is a value and answers its
+         [unit]: the [void] of the enclosing definition is no result of it. *)
       (* Every binder is a type or a proof: no lambda is emitted, the body is
          the value the slot takes, and it returns the slot's type itself --
          an absurd case under [fun (e : p = q) => ...] passed where a [nat]
@@ -560,6 +558,8 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
         | _ ->
           let own_result =
             match (infer_core_body_type a, expected_ty) with
+            | Some t, _ when core_type_is_unit t || Monadic.core_type_is_void_call t && not (is_function_type t) ->
+              Some (Types.cpp_of_core cx env (Monadic.core_result_type t))
             | Some t, Some stated
               when (not (Base.Type_util.core_type_contains_tvar t))
                    && not (core_type_contains_erased ~in_arrows:true t) ->
@@ -575,7 +575,9 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
               else None
             | _ -> None
           in
-          f (match own_result with Some _ -> own_result | None -> ret) (Destination.Return Join)
+          f
+            (match (own_result, ret) with Some _, _ -> own_result | None, Some Void -> None | None, _ -> ret)
+            (Destination.Return Join)
       in
       let body_stmts, returned =
         with_returns cx @@ fun () ->
@@ -800,32 +802,17 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
         match Option.map Binders.strip_param_wrappers declared with
         | Some t when t <> Auto -> Typed t
         | _ -> Binders.read_value_type cx env index )
-      | _, Lambda _ ->
-        (* An action answering [unit] is run for nothing: [void], as every
-           function type spells it. *)
-        if Option.cata Monadic.core_type_is_void_call false (Lazy.force body_core) then Typed Void
-        else Lazy.force answered
+      | _, Lambda _ -> Lazy.force answered
       | _ -> Deduced Unannotated )
   in
   let body_result = Lazy.force body_result in
-  (* Read with the binders in scope, as [body_result] is. *)
-  (match body_result with Typed Void -> ignore (Lazy.force answered) | _ -> ());
   restore_env_types cx saved_env_types;
   (* The lambda built is a closure over its parameters, returning what C++
      deduces from its [return]s, or failing that, the body's own type. *)
   let typed (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Typed.t =
     match (Cpp_ir.Typed.carried e, e, f) with
     | None, Lambda l, Lambda l' when l.params == l'.params -> (
-      (* An action answering [unit] that fills a slot keeping the answer --
-         a type argument's function type, {!Types.cpp_ir_of_core_type}'s
-         [held] -- and returns [tt] answers [std::monostate]. *)
-      let body_result =
-        match (body_result, Option.map strip_cpp_ref_const expected_ty) with
-        | Typed Void, Some (Function (_, cod)) when cod <> Void && Match_types.returned_values l.body <> [] ->
-          Lazy.force answered
-        | r, _ -> r
-      in
-      match body_result with
+       match body_result with
       | Typed result -> Cpp_ir.Typed.v ~ty:(Closure {groups = [List.map fst l.params]; result}) e
       | Closure a | Function_name (_, a) ->
         Cpp_ir.Typed.v ~ty:(Closure {groups = [List.map fst l.params]; result = Cpp_ir.Arrows.to_type a}) e

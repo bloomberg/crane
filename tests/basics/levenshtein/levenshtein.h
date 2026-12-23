@@ -240,7 +240,7 @@ struct Levenshtein {
     struct Update {
       Ascii a;
       Ascii a_1;
-      String neq;
+      String s;
     };
 
     using variant_t = std::variant<Insertion, Deletion, Update>;
@@ -267,8 +267,8 @@ struct Levenshtein {
       return edit(Deletion{std::move(a), std::move(s)});
     }
 
-    static edit update(Ascii a, Ascii a_1, String neq) {
-      return edit(Update{std::move(a), std::move(a_1), std::move(neq)});
+    static edit update(Ascii a, Ascii a_1, String s) {
+      return edit(Update{std::move(a), std::move(a_1), std::move(s)});
     }
 
     // MANIPULATORS

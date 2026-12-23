@@ -102,7 +102,7 @@ struct HktRecordDict {
           return std::optional<X>();
         }
       }};
-  static inline const std::optional<Nat> ex = fmd<std::optional>(
+  static inline const std::optional<Nat> ex = fmd<std::optional, Nat>(
       optd,
       [](const Nat &x) { return Nat::s(x); },
       std::make_optional<Nat>(Nat::s(Nat::o())));

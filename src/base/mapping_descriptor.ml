@@ -263,6 +263,7 @@ type input_use =
   | Take
   | Replace
   | Opaque_use
+  | Perform
 
 type argument_spec = { argument_name : string; argument_use : input_use }
 

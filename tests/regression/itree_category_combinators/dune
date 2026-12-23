@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_category_combinators.cpp itree_category_combinators.h)
+ (deps ItreeCategoryCombinators.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_category_combinators.cpp itree_category_combinators.h)))
+(rule
+ (targets itree_category_combinators.t.exe)
+ (deps itree_category_combinators.t.cpp itree_category_combinators.cpp itree_category_combinators.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_category_combinators.t.exe itree_category_combinators.t.cpp itree_category_combinators.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_category_combinators.t.exe)
+ (action (run ./itree_category_combinators.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeCategoryCombinators.vo)
+ (action (progn)))

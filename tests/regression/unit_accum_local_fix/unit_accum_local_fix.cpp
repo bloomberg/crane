@@ -5,7 +5,7 @@ uint64_t UnitAccumLocalFix::fill(uint64_t n) {
       std::make_shared<std::vector<uint64_t>>(n, 0);
   {
     const List<uint64_t> &xs = ListDef::seq(0, n);
-    const crane::fn<void(std::monostate, uint64_t)> &f =
+    const crane::fn<std::monostate(std::monostate, uint64_t)> &f =
         [=](std::monostate, uint64_t i) {
           (*a)[i] = i * 2;
           return std::monostate{};
@@ -62,23 +62,15 @@ UnitAccumLocalFix::walk_pair(const List<uint64_t> &l) {
 
 std::pair<std::monostate, std::monostate>
 UnitAccumLocalFix::walk_twice(const List<uint64_t> &l) {
-  auto go = [&](const List<uint64_t> &xs, std::monostate) -> void {
+  auto go = [&](const List<uint64_t> &xs, std::monostate) -> std::monostate {
     const List<uint64_t> *cur_xs = &xs;
     while (const auto *c = std::get_if<List<uint64_t>::Cons>(&cur_xs->v())) {
       const auto &[_, t] = *c;
       cur_xs = t.get();
     }
-    return;
+    return std::monostate{};
   };
-  return std::make_pair(
-      [&]() {
-        go(l, std::monostate{});
-        return std::monostate{};
-      }(),
-      [&]() {
-        go(l.rev(), std::monostate{});
-        return std::monostate{};
-      }());
+  return std::make_pair(go(l, std::monostate{}), go(l.rev(), std::monostate{}));
 }
 
 uint64_t UnitAccumLocalFix::sum_with_unit(const List<uint64_t> &l) {

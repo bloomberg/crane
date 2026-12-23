@@ -8,14 +8,13 @@
 #include "fn.h"
 #include <cstdint>
 #include <iostream>
-#include <variant>
 
 struct LetBoundActionPerformedOnce {
   static uint64_t twice();
 
   template <typename F> static uint64_t choose(F &&m, bool b) {
     if (b) {
-      return m(std::monostate{});
+      return m();
     }
     return 0;
   }

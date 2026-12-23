@@ -567,8 +567,8 @@ Statements
 `Var "x"` names a local. Each local of a body has a name of its own, which
 Crane replaces where the function around it uses that name. A `Return` is
 the last statement of its path and is not in a loop, and every path ends in
-a `Return` or a `Throw`, except where the operation yields `unit` and no
-path returns.
+a `Return`, a `Throw` or a `While (BoolLit true)`, except where the operation
+yields `unit` and no path returns.
 
 The statements are written where the operation's value goes: `line <-
 get_line` is `std::string line; std::getline(std::cin, line);`, a result is
@@ -600,6 +600,7 @@ mentions it.
 | `Take` | owned by the operation | the value (moved at its last use, else copied) |
 | `Replace` | may replace or reseat the caller's value | `T&` |
 | `OpaqueUse` | unknown | conservative |
+| `Perform` | an action the text runs itself, as often as it likes | a callable of no arguments, run by `Invoke (Arg "t") []` |
 
 A view is given only to an argument whose binder's type is a mapped type
 declaring one: an argument typed by a type variable (`d : A`) receives the

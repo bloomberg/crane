@@ -569,6 +569,15 @@ val remove_n_lams : int -> 'p Core.Expr.at -> 'p Core.Expr.at
 (** Count the number of lambda abstractions at the head of a term. *)
 val nb_lams : 'p Core.Expr.at -> int
 
+(** The binders and body of a term ({!collect_lams}) under as many more
+    lambdas as the signature has entries, the body applied to those that are
+    kept at run time; [types] are theirs, one per entry. *)
+val eta_expansion_sign :
+  ?types:Core.Type.extracted list ->
+  Core.Signature.Argument.t list ->
+  (Core.Binder_name.t * Core.Type.extracted) list * Core.Expr.extracted ->
+  (Core.Binder_name.t * Core.Type.extracted) list * Core.Expr.extracted
+
 (** Wrap a term in lambda abstractions with the given identifiers and types:
     the converse of {!collect_lams}.
     @param ids list of [(identifier, type)] pairs, innermost binder first

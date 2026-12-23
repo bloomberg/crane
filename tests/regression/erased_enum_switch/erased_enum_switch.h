@@ -99,15 +99,15 @@ public:
 struct ErasedEnumSwitch {
   struct dep {
     // DATA
-    crane::obj a;
+    crane::obj a0;
     crane::fn<Nat(crane::obj)> a1;
 
     // ACCESSORS
-    dep clone() const { return {a, a1}; }
+    dep clone() const { return {a0, a1}; }
 
     // CREATORS
-    static dep d(crane::obj a, crane::fn<Nat(crane::obj)> a1) {
-      return {std::move(a), std::move(a1)};
+    static dep d(crane::obj a0, crane::fn<Nat(crane::obj)> a1) {
+      return {std::move(a0), std::move(a1)};
     }
   };
 

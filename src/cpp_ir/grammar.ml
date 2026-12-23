@@ -327,7 +327,9 @@ and Deduction : sig
   (** Why only C++ knows the type of an expression: a closed list of honest
       admissions. *)
   type t =
-    | Foreign_text  (** C++ text from a user template *)
+    | Foreign_text
+        (** C++ text from a user template, or performing an action of an
+            abstract carrier, whose instance says what it answers *)
     | Runtime_helper of Crane_rt.helper  (** a runtime helper, named *)
     | Generic_lambda  (** a polymorphic function object *)
     | Requirement  (** a requires expression's subject or constraint *)

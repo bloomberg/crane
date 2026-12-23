@@ -144,8 +144,8 @@ before freezing; proof display freezes its term as extracted.
   value stored where C++ cannot make it polymorphic, boxed explicitly as a
   `Core.Type.Boxed_quantifier`), `suspended_actions` (an action held as a
   value -- a parameter, a let, a field, a type argument -- in a monad run
-  where it is evaluated is `unit -> M A`, performed where the program runs
-  it), `modutil` (beta/iota, inlining,
+  where it is evaluated is `suspension -> M A`, performed where the program
+  runs it), `modutil` (beta/iota, inlining,
   pruning; a use of a definition at type arguments that change its
   result's mapping calls a definition of its own at them,
   `array_of_list_bool`), `instance_fields` (an instance written inline in
@@ -582,7 +582,9 @@ passes, in order:
    statements: `return [&]() { ... }();` its body, `T x = [&]() { ...
    }();` its body with `x` declared at its one `return`, or declared first
    and assigned on each path; one a larger expression evaluates first, if
-   it has one `return`, stands ahead of the statement), `flat_exits` (an `else` after an exit, or a match's
+   it has one `return`, stands ahead of the statement), `unread_answers` (a
+   local lambda every use of which is the statement `f(..);` returns
+   `void`), `flat_exits` (an `else` after an exit, or a match's
    second branch after an exiting first, follows in the enclosing block), `return_choices` (`if (c) return a; return b;`
    written `return c ? a : b;` for two small prvalues of one type, and
    `return c;` for `true` and `false`),

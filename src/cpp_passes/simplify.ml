@@ -337,7 +337,16 @@ and expr (e : expr) : expr =
     Call (sg, Runtime Cpp_ir.Crane_rt.Apply2, [k; a; b])
   (* A lambda that only returns another lambda hands it back unboxed: the
      [fn] it converts into still boxes it where it is kept, and
-     [crane::apply2] runs it where it is applied at once. *)
+     [crane::apply2] runs it where it is applied at once.  Not one a mapping
+     is given: C++ may deduce what the mapping builds from what the lambda
+     answers ([std::async]'s future). *)
+  | Call (sg, (Entity (_, _, Some {inline = Some _; _}) as f), args) ->
+    let argument : expr -> expr = function
+      | Lambda ({return_type = Some t; body = [Return (Some (Lambda _))]; _} as l) when is_function_type t ->
+        Cpp_ir.Map.expr (children ()) (Lambda l)
+      | a -> expr a
+    in
+    Call (sg, f, List.map argument args)
   | Lambda ({return_type = Some t; body = [Return (Some (Lambda _))]; _} as l) when is_function_type t ->
     Cpp_ir.Map.expr (children ()) (Lambda {l with return_type = None})
   | _ -> Cpp_ir.Map.expr (children ()) e

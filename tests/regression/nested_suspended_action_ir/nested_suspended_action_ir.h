@@ -7,14 +7,17 @@
 #include "fn.h"
 #include <cstdint>
 #include <iostream>
+#include <type_traits>
 #include <variant>
 
 struct NestedSuspendedActionIr {
-  template <typename F> static void twice(F &&m) {
-    m(std::monostate{});
-    m(std::monostate{});
+  template <typename F>
+    requires std::is_invocable_r_v<void, F &>
+  static void twice(F &&m) {
+    m();
+    m();
   }
 
-  static void four(const crane::fn<void(std::monostate)> &m);
+  static void four(const crane::fn<std::monostate()> &m);
   static uint64_t t();
 };

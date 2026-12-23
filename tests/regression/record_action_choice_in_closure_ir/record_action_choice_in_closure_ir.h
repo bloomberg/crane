@@ -15,7 +15,7 @@
 
 struct RecordActionChoiceInClosureIr {
   struct job {
-    crane::fn<void(std::monostate)> act;
+    crane::fn<std::monostate()> act;
     uint64_t other;
   };
 

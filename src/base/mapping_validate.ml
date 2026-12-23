@@ -531,7 +531,7 @@ let operation_mapping env ~instance ~(source : declaration) cx (m : operation_ma
           | Some {type_access = Explicit_access {explicit_replace = None; _}; _} ->
             failf "argument %s is replaced, but its type's ExplicitAccess has no replace form" x
           | _ -> () )
-        | Ignore | Read | Read_canonical | Take | Opaque_use -> ())
+        | Ignore | Read | Read_canonical | Take | Opaque_use | Perform -> ())
       args;
     (match result with
     | Return_value | Return_opaque -> ()

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets unit_erased_where_crane_decides.cpp unit_erased_where_crane_decides.h)
+ (deps UnitErasedWhereCraneDecides.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} unit_erased_where_crane_decides.cpp unit_erased_where_crane_decides.h)))
+(rule
+ (targets unit_erased_where_crane_decides.t.exe)
+ (deps unit_erased_where_crane_decides.t.cpp unit_erased_where_crane_decides.cpp unit_erased_where_crane_decides.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} unit_erased_where_crane_decides.t.exe unit_erased_where_crane_decides.t.cpp unit_erased_where_crane_decides.cpp)))
+(rule
+ (alias runtest)
+ (deps unit_erased_where_crane_decides.t.exe)
+ (action (run ./unit_erased_where_crane_decides.t.exe)))
+(rule
+ (alias runtest)
+ (deps UnitErasedWhereCraneDecides.vo)
+ (action (progn)))

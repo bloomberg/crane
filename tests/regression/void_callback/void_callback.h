@@ -87,7 +87,7 @@ struct VoidCallback {
 
   /// 2. Monadic for-each: callback returns itree ioE unit
   template <typename F>
-    requires std::is_invocable_r_v<void, F &, const uint64_t &>
+    requires std::is_invocable_r_v<std::monostate, F &, const uint64_t &>
   static void for_each_m(F &&f, const List<uint64_t> &xs) {
     if (std::holds_alternative<List<uint64_t>::Nil>(xs.v())) {
       return;
@@ -122,7 +122,12 @@ struct VoidCallback {
   }
 
   static inline const std::monostate test_apply_twice = []() {
-    apply_twice(print_nat, 42);
+    apply_twice(
+        [](const uint64_t &_wa0) {
+          print_nat(_wa0);
+          return std::monostate{};
+        },
+        42);
     return std::monostate{};
   }();
 

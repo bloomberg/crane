@@ -108,6 +108,10 @@ type t = {
 (** Whether an [OperationMapping] instance names [g]. *)
 val is_operation_head : Names.GlobRef.t -> bool
 
+(** The positions, among its value arguments, of the actions the text of the
+    operation [g] runs itself ([Perform]). *)
+val performed_arguments : Names.GlobRef.t -> int list
+
 (** Every plan this extraction has compiled. *)
 val compiled : unit -> t list
 
@@ -119,6 +123,14 @@ val find : Names.GlobRef.t -> t
 (** The statements the mapped operation, or event constructor, [g] is
     performed by; [None] where it is mapped otherwise or not at all. *)
 val statements : Names.GlobRef.t -> Mapping_term.stmt list option
+
+(** Whether performing the event constructor [g] yields [unit], so that its
+    C++ is a statement. *)
+val event_yields_unit : Names.GlobRef.t -> bool
+
+(** Whether the C++ of the mapped operation [g] is one of its arguments and
+    nothing more: an injection, [trigger], [embed]. *)
+val passes_through : Names.GlobRef.t -> bool
 
 (** What performing the event constructor [g], of a family [E], yields: the
     [T] of the [E T] it builds.  [None] for [unit], and for a [T] that is

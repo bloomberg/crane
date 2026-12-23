@@ -1220,6 +1220,10 @@ let flatten_exits (d : settled) : settled = Branch_tails.flatten_exits d
     ({!Invoked_lambdas}). *)
 let place_invoked (d : settled) : settled = Invoked_lambdas.transform_decl d
 
+(** A local lambda whose answer nothing reads answers nothing
+    ({!Unread_answers}). *)
+let drop_unread_answers (d : settled) : settled = Unread_answers.transform_decl d
+
 (** A match of two constructors tests the one that exits, or else the one
     that binds nothing ({!Branch_tails.order_branches}). *)
 let order_branches (d : settled) : settled = Branch_tails.order_branches d
@@ -2132,7 +2136,14 @@ let chosen_values (l : phase Lambda.t) : (expr * expr * expr) option =
    either branch is one.  A branch that already is that function value is
    left alone. *)
 let at_join_type ~proxies (ret : ty option) (e : expr) : expr =
-  let rec bare (t : ty) = match t with Const t | Reference (_, t) -> bare t | t -> t in
+  let rec bare (t : ty) =
+    match t with
+    | Const t | Reference (_, t) -> bare t
+    (* An action answering another, named by its answer. *)
+    | Entity_application (g, xs, _) -> (
+      match Option.bind (Base.Type_util.spelled_as_argument g) (List.nth_opt xs) with Some t -> bare t | None -> t )
+    | t -> t
+  in
   match (Option.map bare ret, e) with
   | Some (Function _ as ft), Converting_construct (ft', [_]) when ft' = ft -> e
   | Some (Function _ as ft), _ -> Converting_construct (ft, [e])

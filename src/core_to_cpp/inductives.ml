@@ -405,7 +405,6 @@ let method_scope cx name vars (func_ref, body, ty, this_pos) =
       (fun (id, (cpp_ty : Cpp_ir.Lowered.Type.t), i, _, generalised) ->
         match cpp_ty with
         | Function (dom, cod) when generalised ->
-          let cod = if is_cpp_unit_type cod then (Void : Cpp_ir.Lowered.Type.t) else cod in
           Some (id, (Callable_declared (dom, cod) : Core_plan.Callable_abi.kind), fun_tparam_id i)
         | _ -> None )
       params_with_idx

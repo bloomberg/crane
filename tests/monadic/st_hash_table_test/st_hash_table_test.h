@@ -282,8 +282,9 @@ struct STHashTable {
                 const B &z, const t<K, A> &tbl);
   /// Run @p f on every entry, in an unspecified order.
   template <typename K, typename A>
-  static void iter(const std::type_identity_t<crane::fn<void(K, A)>> &f,
-                   const t<K, A> &tbl);
+  static void
+  iter(const std::type_identity_t<crane::fn<std::monostate(K, A)>> &f,
+       const t<K, A> &tbl);
   /// The entries, in an unspecified order.
   template <typename K, typename A>
   static List<std::pair<K, A>> to_list(const t<K, A> &tbl);
@@ -533,13 +534,11 @@ B STHashTable::fold(const std::type_identity_t<crane::fn<B(B, K, A)>> &f,
 }
 
 template <typename K, typename A>
-void STHashTable::iter(const std::type_identity_t<crane::fn<void(K, A)>> &f,
-                       const t<K, A> &tbl) {
+void STHashTable::iter(
+    const std::type_identity_t<crane::fn<std::monostate(K, A)>> &f,
+    const t<K, A> &tbl) {
   fold<K, A, std::monostate>(
-      [=, f = f](std::monostate, const K &x, const A &x0) {
-        f(x, x0);
-        return std::monostate{};
-      },
+      [=, f = f](std::monostate, const K &x, const A &x0) { return f(x, x0); },
       std::monostate{},
       tbl);
 }

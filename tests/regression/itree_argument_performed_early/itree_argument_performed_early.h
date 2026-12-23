@@ -12,6 +12,7 @@
 #include <atomic>
 #include <memory>
 #include <probe_itree_argument_performed_early.h>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -77,18 +78,20 @@ public:
 struct ItreeArgumentPerformedEarly {
   template <typename F> static void when(bool b, F &&t) {
     if (b) {
-      t(std::monostate{});
+      t();
     }
   }
 
   static void prog(bool b);
 
-  template <typename F> static void rep(const Nat &n, F &&t) {
+  template <typename F>
+    requires std::is_invocable_r_v<std::monostate, F &>
+  static void rep(const Nat &n, F &&t) {
     if (std::holds_alternative<Nat::O>(n.v())) {
       return;
     }
     const auto &[n0] = std::get<Nat::S>(n.v());
-    t(std::monostate{});
+    t();
     rep(*n0, t);
   }
 

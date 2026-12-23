@@ -228,6 +228,10 @@ val flatten_exits : settled -> settled
     stands is its statements ({!Invoked_lambdas}). *)
 val place_invoked : settled -> settled
 
+(** [drop_unread_answers decl]: a local lambda of [decl] whose answer nothing
+    reads returns [void] ({!Unread_answers}). *)
+val drop_unread_answers : settled -> settled
+
 (** [choose_returns decl]: a choice between two returned values in [decl]
     returns the choice ({!Branch_tails.choose_returns}). *)
 val choose_returns : settled -> settled

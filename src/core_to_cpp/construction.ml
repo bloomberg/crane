@@ -1516,6 +1516,19 @@ let gen_construction cx (slot : Slot.slot) env ~ty ~r ~ts (construction : Core.E
       let field_types_rec = record_field_types r in
       let tvars = get_current_type_vars cx in
       let declared_field_cpp_ty = record_declared_field_cpp_ty cx env ty in
+      (* The result a function field has at the record's own arguments, where
+         the declaration leaves it to a parameter -- the [M A] of [mret :
+         forall A, A -> M A], which at [option] is an [optional] of a box and
+         no box. *)
+      let at_arguments ft (declared : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
+        match (declared, ty) with
+        | Function (dom, _), Core.Type.Global_app {type_arguments; _} -> (
+          match Types.cpp_of_core cx env (Base.Core_util.type_subst_list type_arguments ft) with
+          | Function (dom', cod') when List.compare_lengths dom dom' = 0 && not (Cpp_ir.Types.prints_as_any cod') ->
+            Function (dom, cod')
+          | _ -> declared )
+        | _ -> declared
+      in
       let base_args =
         List.mapi
           (fun i e ->
@@ -1555,7 +1568,7 @@ let gen_construction cx (slot : Slot.slot) env ~ty ~r ~ts (construction : Core.E
               let declared_ty = declared_field_cpp_ty ft in
               let expr =
                 if erased_domain_fun_ty declared_ty then
-                  Coerce.coerce cx ?term:(List.nth_opt ts i) ~value ~into:declared_ty expr
+                  Coerce.coerce cx ?term:(List.nth_opt ts i) ~value ~into:(at_arguments ft declared_ty) expr
                 else if Cpp_ir.Types.prints_as_any (Types.unfold_cpp_typedef cx env declared_ty) then
                   match List.nth_opt ts i with
                   | Some e ->

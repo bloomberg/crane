@@ -24,22 +24,20 @@ void ITreeEffects::timed_greeting() {
 
 void ITreeEffects::echo_loop(uint64_t n) {
   [](uint64_t _crane_n, auto _crane_f, auto _crane_seed) {
-    crane::fn<void(std::monostate)> _crane_acc = std::move(_crane_seed);
+    crane::fn<std::monostate()> _crane_acc = std::move(_crane_seed);
     for (uint64_t _crane_i = 0; _crane_i < _crane_n; _crane_i++) {
       _crane_acc = _crane_f(std::move(_crane_acc));
     }
     return _crane_acc;
   }(
       n,
-      [](crane::fn<void(std::monostate)> acc) {
-        return [=, acc = std::move(acc)](std::monostate) {
+      [](crane::fn<std::monostate()> acc) -> crane::fn<std::monostate()> {
+        return [=, acc = std::move(acc)]() {
           std::string line;
           std::getline(std::cin, line);
           std::cout << line << '\n';
-          acc(std::monostate{});
-          return std::monostate{};
+          return acc();
         };
       },
-      crane::fn<std::monostate(std::monostate)>(
-          [](std::monostate) { return std::monostate{}; }))(std::monostate{});
+      crane::fn<std::monostate()>([]() { return std::monostate{}; }))();
 }

@@ -121,15 +121,15 @@ struct ExistentialErasedApplyBadCpp {
   /// through as the expected type there.
   struct dyn {
     // DATA
-    crane::obj a;
+    crane::obj a0;
     crane::fn<uint64_t(crane::obj)> a1;
 
     // ACCESSORS
-    dyn clone() const { return {a, a1}; }
+    dyn clone() const { return {a0, a1}; }
 
     // CREATORS
-    static dyn dyn0(crane::obj a, crane::fn<uint64_t(crane::obj)> a1) {
-      return {std::move(a), std::move(a1)};
+    static dyn dyn0(crane::obj a0, crane::fn<uint64_t(crane::obj)> a1) {
+      return {std::move(a0), std::move(a1)};
     }
   };
 
