@@ -1,11 +1,8 @@
-(** Crane bug: compile error, "no matching function for call to 'pick'".  A
-    polymorphic function is given actions that answer a function.  Each is
-    erased, where the parameter is a [crane::fn] whose type is written out:
-      pick<crane::fn<crane::fn<uint64_t(uint64_t)>(std::monostate)>>(true,
-          crane::obj(crane_erase_fn([](std::monostate) { .. })), ..)
-    Actions answering a [nat] compile.
-    Found by cranefuzz round 58 (FZ_EFFX).
-    Expected: compiles; [t] prints "a" and answers 4. *)
+(** A polymorphic function given actions that answer a function: [pick] at
+    [A := itree ioE (nat -> nat)].  The call writes [A], and the event type
+    [ioE], opaque but not written by the mapping, is in no type C++ deduces
+    from, so neither argument is boxed: each thunk reaches [pick] as the
+    [crane::fn] [A] is.  [t] prints "a" and answers 4. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 From Crane Require Extraction.

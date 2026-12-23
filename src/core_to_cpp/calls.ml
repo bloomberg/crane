@@ -2350,11 +2350,17 @@ let argument_position cx ~ret ~local_callable env id plan i core_arg =
       | Core.Type.Meta {contents = Some t} -> mentions j t
       | _ -> false
     in
+    (* Erased where the C++ type writes it: a type argument a mapping does
+       not write ([itree ioE A] is [crane::fn<A(std::monostate)>], whatever
+       [ioE] erases to) is in no type C++ deduces from. *)
+    let erased_as_written t =
+      Base.Type_util.has_erased_type_in_type
+        (Base.Type_util.prune_unwritten_args (Types.unfold_cpp_typedef cx env t))
+    in
     let tvar_arg_erased j =
       match Base.Core_util.Var_types.find_tvar tys j with
       | Some t ->
-        Base.Type_util.has_erased_type_in_type
-          (Types.unfold_cpp_typedef cx env (Types.cpp_of_core cx env t))
+        erased_as_written (Types.cpp_of_core cx env t)
       | None -> false
     in
     match Core_plan.Param_pos.nth fn_param_core_tys_orig this with
@@ -2364,9 +2370,7 @@ let argument_position cx ~ret ~local_callable env id plan i core_arg =
           (not (Core_plan.Param_pos.equal k this))
           && param_states_type_args id orig
           && mentions j orig
-          && Base.Type_util.has_erased_type_in_type
-               (Types.unfold_cpp_typedef cx env
-                  (Types.cpp_of_core cx env (Base.Core_util.Var_types.apply tys orig))))
+          && erased_as_written (Types.cpp_of_core cx env (Base.Core_util.Var_types.apply tys orig)))
         (Core_plan.Param_pos.positioned fn_param_core_tys_orig)
     | _ -> false
   in
