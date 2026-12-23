@@ -387,9 +387,9 @@ and gen_stmts_scoped cx (slot : Slot.slot) env (k : Destination.t) ast : Cpp_ir.
     and funs = Core.Recursion.Group.bodies rec_group
     and occ = rec_group.occurrence in
     Local_functions.gen_standalone_fix cx (Slot.at ~ret ()) env k ~x ~ids ~funs ~occ ~fix_term
-  | Core.Expr.Apply {callee = Core.Expr.Global ({callee = r; _} as use);
+  | Core.Expr.Apply {callee = Core.Expr.Global use;
                      arguments = a1 :: a2 :: l} when Monadic.is_effect cx Core_plan.Effects.Bind use ->
-    Effects.gen_bind_stmts cx (Slot.at ~ret ~slot ()) env k ast ~r ~use ~a1 ~a2 ~l
+    Effects.gen_bind_stmts cx (Slot.at ~ret ~slot ()) env k ast ~use ~a1 ~a2 ~l
   | Core.Expr.Apply {callee = Core.Expr.Global use; arguments = a1 :: l}
     when Monadic.is_effect cx Core_plan.Effects.Return use ->
     Effects.gen_return_stmts cx (Slot.at ~ret ~slot ()) env k ast ~use ~a1 ~l

@@ -1,9 +1,9 @@
-(** Crane bug: under [CRANE_CHECK_IR=1] extraction stops in the check of
-    coercion positions.  An action taken from an option that is itself chosen by
-    a match is run in a [bind]; for [None], [orelse] at [get_line] is run
-    instead.  Neither the [bind] nor [orelse] alone is enough, and
-    [Ret] is the ITree library's notation.  The C++ is
-    right with the check off.
+(** The action of a [bind] is a match whose branches are actions: one taken
+    from an option that is itself chosen by a match, the other [orelse] at
+    [get_line].  The action is generated under its own result type
+    ([string]), not the enclosing function's ([option string]), and the
+    position plan plans its coercions under the same type, so the
+    [CRANE_CHECK_IR] check of coercion positions agrees.
     Found by cranefuzz round 58 (FZ_EFFX, FZ_SEP).
     Expected: extracts; [t] prints nothing and answers 1. *)
 From Corelib Require Import PrimString.

@@ -58,43 +58,50 @@ let gen_bind_expr cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Lowered.E
   with_escape_analysis cx ~ret (fun ret -> with_region cx ~ret a (fun () ->
     Match_types.value_iife cx env (Core_plan.Query.infer_core_body_type a) (fun into -> gen_stmts cx (Slot.at ~ret ()) env (Destination.Return into) a) ) )
 
-(** [bind] of an effect monad, the global [use] (at [r]) applied to
+(** [bind_action_result_ty use] -- the result type of the action of the
+    [bind] [use]: the argument written for the variable the continuation
+    takes, [A] in [bind : forall A B, M A -> (A -> M B) -> M B].  One
+    extraction could not read ({!Rocq_to_core.Extraction.observe_type_arg}:
+    a type constructor such as an HKT carrier) says nothing. *)
+let bind_action_result_ty (use : Core.Global_use.t) =
+  let r = use.callee in
+  let bind_tys = Base.Core_util.written_type_args use in
+  match List.rev (Base.Type_util.core_value_domains (find_type r)) with
+  | Core.Type.Arrow {parameter = Core.Type.Variable {variable = j; _}; _} :: _ -> (
+    match Base.Core_util.Var_types.find_tvar bind_tys j with
+    | Some t when not (Base.Core_util.is_erased_type t) -> Some t
+    | _ -> None )
+  | _ -> None
+
+(** [bind_action_ret cx env ~ret use] -- the return type the action of the
+    sequential [bind] [use] is generated under, [ret] the one in force: the
+    action's [ret]s return its result, not the enclosing body's (a
+    conditional of two actions is a lambda invoked in place returning it,
+    though the body may return nothing).  {!Position_plan} plans the
+    action's coercions under the same type. *)
+let bind_action_ret cx env ~ret use =
+  match bind_action_result_ty use with
+  | Some t when not (core_type_is_unit t) -> (
+    match Types.cpp_of_core cx env t with
+    | c when Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any c -> ret
+    | c -> Some c )
+  | _ -> ret
+
+(** [bind] of an effect monad, the global [use] applied to
     [a1 :: a2 :: l], in statement position ending in [k]: the action's
     statements, its result bound for the continuation in sequential mode, the
     [bind] call as an expression in reified mode. *)
-let gen_bind_stmts cx (slot : Slot.slot) env (k : Destination.t) (ast : Core.Expr.t) ~r ~use ~a1 ~a2
+let gen_bind_stmts cx (slot : Slot.slot) env (k : Destination.t) (ast : Core.Expr.t) ~use ~a1 ~a2
   ~l : Cpp_ir.Lowered.Stmt.t list =
   let ret = slot.Slot.ret in
-  let bind_tys = Base.Core_util.written_type_args use in
-  (* The action's result type: the argument written for the variable the
-     continuation takes, [A] in [bind : forall A B, M A -> (A -> M B) -> M
-     B].  One extraction could not read ({!Rocq_to_core.Extraction.observe_type_arg}: a
-     type constructor such as an HKT carrier) says nothing. *)
-  let action_result_ty =
-    match List.rev (Base.Type_util.core_value_domains (find_type r)) with
-    | Core.Type.Arrow {parameter = Core.Type.Variable {variable = j; _}; _} :: _ -> (
-      match Base.Core_util.Var_types.find_tvar bind_tys j with
-      | Some t when not (Base.Core_util.is_erased_type t) -> Some t
-      | _ -> None )
-    | _ -> None
-  in
   (* Reified mode: bind is a real function call, not desugared. *)
   if not (Monadic.is_sequential_effect cx Core_plan.Effects.Bind use) then
     Destination.finish_inlined cx k (Knot.gen_expr_typed cx (Slot.at ~ret ~slot ()) env ast)
   else begin
     (* Sequential mode: desugar bind into sequential statements. *)
     let a_core, f = Base.Common.last_two (a1 :: a2 :: l) in
-    (* The action's [ret]s return its result, not the enclosing body's: a
-       conditional of two actions is a lambda invoked in place returning
-       it, though the body may return nothing. *)
-    let action_ret =
-      match action_result_ty with
-      | Some t when not (core_type_is_unit t) -> (
-        match Types.cpp_of_core cx env t with
-        | c when Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any c -> ret
-        | c -> Some c )
-      | _ -> ret
-    in
+    let action_result_ty = bind_action_result_ty use in
+    let action_ret = bind_action_ret cx env ~ret use in
     let action = Knot.gen_expr_typed cx (Slot.at ~ret:action_ret ()) env a_core in
     (* Run in place, the action yields its result: the monad's last type
        argument. *)

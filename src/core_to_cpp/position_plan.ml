@@ -233,13 +233,14 @@ let region cx ~ret ~outer ~reads body =
       let fs = Core.Recursion.Group.functions rec_group and defs = Core.Recursion.Group.bodies rec_group in
       let lex = push (List.rev_map (fun (f, ty) -> (Core.Binder_name.Source f, ty)) (Array.to_list fs)) lex in
       Array.iter (expr ~pos:None ~ret lex) defs
-    (* A sequential bind is its action, generated at no position, then its
+    (* A sequential bind is its action, generated at no position under the
+       return type {!Effects.bind_action_ret} gives it, then its
        continuation's body as statements under the same return type. *)
     | Core.Expr.Apply {callee = Core.Expr.Global use;
                        arguments = (_ :: _ :: _ as args)} when Monadic.is_effect cx Core_plan.Effects.Bind use ->
       if Monadic.is_sequential_effect cx Core_plan.Effects.Bind use then (
         let a, f = Base.Common.last_two args in
-        expr ~pos:None ~ret lex a;
+        expr ~pos:None ~ret:(Effects.bind_action_ret cx (named_env lex) ~ret use) lex a;
         let ids, body = Base.Core_util.collect_lams f in
         stmts ~ret ~slot (push ids lex) body )
       else expr ~pos:None ~ret lex e
