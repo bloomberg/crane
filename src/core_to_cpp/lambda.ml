@@ -781,6 +781,15 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
      by {!Binders.read_value_type} once the declaration's scope is closed,
      flattens it -- anything else at its Core type.  Parameters folded in
      from a fixpoint the body is take their arrows off it. *)
+  let body_core =
+    lazy
+      ( match f with
+      | Lambda l ->
+        let folded = List.length l.params - List.length filtered_args in
+        Option.bind (Typed_checks.core_type_of cx a) (Base.Type_util.strip_arrows_n folded)
+      | _ -> None )
+  in
+  let answered = lazy (Typed_checks.core_value_type cx env (Lazy.force body_core)) in
   let body_result : Cpp_ir.Lowered.Value_type.t Lazy.t =
     lazy
       ( match (a, f) with
@@ -791,22 +800,31 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
         match Option.map Binders.strip_param_wrappers declared with
         | Some t when t <> Auto -> Typed t
         | _ -> Binders.read_value_type cx env index )
-      | _, Lambda l ->
-        let folded = List.length l.params - List.length filtered_args in
-        let core = Option.bind (Typed_checks.core_type_of cx a) (Base.Type_util.strip_arrows_n folded) in
+      | _, Lambda _ ->
         (* An action answering [unit] is run for nothing: [void], as every
            function type spells it. *)
-        if Option.cata Monadic.core_type_is_void_call false core then Typed Void
-        else Typed_checks.core_value_type cx env core
+        if Option.cata Monadic.core_type_is_void_call false (Lazy.force body_core) then Typed Void
+        else Lazy.force answered
       | _ -> Deduced Unannotated )
   in
   let body_result = Lazy.force body_result in
+  (* Read with the binders in scope, as [body_result] is. *)
+  (match body_result with Typed Void -> ignore (Lazy.force answered) | _ -> ());
   restore_env_types cx saved_env_types;
   (* The lambda built is a closure over its parameters, returning what C++
      deduces from its [return]s, or failing that, the body's own type. *)
   let typed (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Typed.t =
     match (Cpp_ir.Typed.carried e, e, f) with
     | None, Lambda l, Lambda l' when l.params == l'.params -> (
+      (* An action answering [unit] that fills a slot keeping the answer --
+         a type argument's function type, {!Types.cpp_ir_of_core_type}'s
+         [held] -- and returns [tt] answers [std::monostate]. *)
+      let body_result =
+        match (body_result, Option.map strip_cpp_ref_const expected_ty) with
+        | Typed Void, Some (Function (_, cod)) when cod <> Void && Match_types.returned_values l.body <> [] ->
+          Lazy.force answered
+        | r, _ -> r
+      in
       match body_result with
       | Typed result -> Cpp_ir.Typed.v ~ty:(Closure {groups = [List.map fst l.params]; result}) e
       | Closure a | Function_name (_, a) ->

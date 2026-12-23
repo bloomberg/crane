@@ -120,7 +120,7 @@ struct EffectPoly {
   static void test_unless();
   /// 5. Monadic sequence of list of actions
   static void
-  sequence_void(const List<crane::fn<void(std::monostate)>> &actions);
+  sequence_void(const List<crane::fn<std::monostate(std::monostate)>> &actions);
   static void test_sequence_void();
 
   /// 6. Polymorphic fold over itree results

@@ -966,7 +966,9 @@ and pp_cpp_expr ctx env args (t : expr) =
         str "typename "
       | _ -> mt ()
     in
-    prefix ++ pp_cpp_expr ctx env args f ++ str "(" ++ args_s ++ str ")"
+    (* A call is a postfix operator: a callee read out of a mapping's
+       prefix operator ([*o] of an [optional]) is parenthesised. *)
+    prefix ++ pp_object ctx env args f ++ str "(" ++ args_s ++ str ")"
   (* A box is the converting constructor [std::any(e)], so it prints as one. *)
   | Box (ty, e) -> pp_cpp_expr ctx env args (Converting_construct (ty, [ e ]))
   | Converting_construct (ty, ts) ->

@@ -129,12 +129,21 @@ let sequential_answer g ts =
 (** [cpp_ir_of_core_type env ~ns tvars t] is the C++ type of the Core type [t],
     a variable named as [tvars] names it; [ns] are the inductives whose
     recursive occurrences, at a constructor's storage, are held behind a
-    pointer. *)
+    pointer.
+
+    [held]: [t] is a type argument.  A type variable a declaration writes
+    [fn<A(..)>] with is instantiated in C++ by substitution, so a function
+    answering an action keeps its answer there: [unit -> itree E unit] given
+    for [A] in [list (unit -> itree E A)] is [fn<std::monostate(..)>], as the
+    declaration at [A := unit] spells it, not the [void] a function type's
+    codomain is elsewhere. *)
 let rec cpp_ir_of_core_type cx
     env
     ?(ns : Core.Ref.User.Set.t = Core.Ref.User.Set.empty)
+    ?(held = false)
     (tvars : Id.t list)
     (core_t : Core.Type.t) : Cpp_ir.Lowered.Type.t =
+  let argument = cpp_ir_of_core_type cx env ~held:true in
   (* [ns] is the only source of recursive-storage wrapping.  Most callers
      omit it (defaulting to empty), so types like [List<tree>] stay value
      shaped in function signatures.  Struct-field storage conversion passes the
@@ -152,7 +161,7 @@ let rec cpp_ir_of_core_type cx
     (* Reify monadic domain types: itree E R in parameter position becomes
        shared_ptr<ITree<R>> so the tree can be passed as a value. *)
     let t1c = Monadic.reify_monadic_param_type cx t1 t1c in
-    let t2c = cpp_ir_of_core_type cx env tvars t2 in
+    let t2c = cpp_ir_of_core_type cx env ~held tvars t2 in
     (* Skip erased params: is_erased_type catches direct Core.Type.Erased, is_cpp_dummy_type
        catches Core.Type.Erased wrapped in Core.Type.Meta (e.g.,
        Core.Type.Meta{contents=Some(Core.Type.Erased Core.Erasure_reason.Proof)}
@@ -167,8 +176,9 @@ let rec cpp_ir_of_core_type cx
          or via monadic wrapper like [itree E unit]) should map to [void]
          to match void-ified function definitions. Check the Core type [t2]
          since the C++ type may still be a monad Core.Type.Global_app, not bare unit. *)
+      let keeps_answer = held && is_monadic_core_type (core_codomain t2) in
       let voidify_cod (c : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
-        if result_is_void t2 c then Void else c
+        if result_is_void t2 c && not keeps_answer then Void else c
       in
       (* A result the arguments only pin down as a type index is not something
          a template parameter can stand for; erase it. *)
@@ -238,7 +248,7 @@ let rec cpp_ir_of_core_type cx
   | Core.Type.Global_app {head = g; type_arguments = ts; index_arguments = args} when is_custom g ->
     Entity_application
       ( g,
-        List.map (cpp_ir_of_core_type cx env ~ns tvars) ts,
+        List.map (argument ~ns tvars) ts,
         (* A typed mapping spells its type from the type arguments alone
            ({!Base.Mapping_plan.cpp_type}): the term arguments, among them
            the erased one holding each type argument's place, are none of
@@ -280,7 +290,7 @@ let rec cpp_ir_of_core_type cx
       if Core.Ref.User.Set.mem g ns then ns else Core.Ref.User.Set.empty
     in
     let converted_ts =
-      List.map (cpp_ir_of_core_type cx env ~ns:ns_for_args tvars) filtered_ts
+      List.map (argument ~ns:ns_for_args tvars) filtered_ts
     in
     let converted_ts =
       match g with
@@ -393,8 +403,8 @@ let rec cpp_ir_of_core_type cx
      instance's associated type, leaving [Tapply] to render the application. *)
   | Core.Type.Variable_app {head = i; arguments = args} ->
     let head : Cpp_ir.Lowered.Type.t = Variable (Index (i, Tvars.tvar_name_at tvars i)) in
-    Apply (head, List.map (cpp_ir_of_core_type cx env ~ns tvars) args)
-  | Core.Type.Meta {contents = Some t} -> cpp_ir_of_core_type cx env ~ns tvars t
+    Apply (head, List.map (argument ~ns tvars) args)
+  | Core.Type.Meta {contents = Some t} -> cpp_ir_of_core_type cx env ~ns ~held tvars t
   | Core.Type.Meta {contents = None} | Core.Type.Open _ ->
     (* Unresolved meta - use std::any for type erasure. This happens for
        existential type variables in indexed inductives. *)
@@ -502,6 +512,10 @@ let slot_repr_of_cpp_type cx t =
     passing the wrong scope. *)
 let cpp_of_core cx env t = cpp_ir_of_core_type cx env (get_current_type_vars cx) t
 
+(** [t] as a type argument: what a declaration's type variable is
+    substituted by ({!cpp_ir_of_core_type}'s [held]). *)
+let cpp_of_core_argument cx env t = cpp_ir_of_core_type cx env ~held:true (get_current_type_vars cx) t
+
 (** [is_closed_core_type env t]: [t] names no type variable and erases
     nothing, so the C++ type it converts to is the one place it is spelled.
     A field or parameter declared at such a type holds that type whatever
@@ -575,7 +589,7 @@ let template_arg_of_core_type cx ~site env tvars ty =
   (* Template params emitted at expression/function-call sites are public API
      types. Recursive storage wrapping is introduced only when converting
      constructor fields with an explicit storage namespace. *)
-  Cpp_ir.Types.spell_arrows site (cpp_ir_of_core_type cx env ~ns:Core.Ref.User.Set.empty tvars (type_simpl ty))
+  Cpp_ir.Types.spell_arrows site (cpp_ir_of_core_type cx env ~ns:Core.Ref.User.Set.empty ~held:true tvars (type_simpl ty))
 
 let build_template_params cx ~site env tvars tys =
   List.map

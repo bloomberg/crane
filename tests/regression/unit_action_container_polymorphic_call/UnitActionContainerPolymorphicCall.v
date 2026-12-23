@@ -1,16 +1,10 @@
-(** Crane bug: compile error, "no matching function for call to 'seqM'".  A
-    list, an option or a pair holding an action that answers [unit] is passed
-    to a polymorphic function.  The caller builds a [crane::fn<void(..)>], and
-    the function, at [A := std::monostate], takes a
-    [crane::fn<std::monostate(..)>]:
-      run<std::monostate>(std::make_optional<
-          crane::fn<void(std::monostate)>>(..), ..)
-    At [nat] it compiles, and so does an action passed by itself.
-    These compiled at 8d302b410, before actions held as values were suspended;
-    an option of a function [A -> itree ioE A] did not.
-    Found by cranefuzz round 58 (FZ_EFFX).
-    Expected: compiles; [t] prints "ab" and answers 2, [t_option]
-    prints "a" and answers 1. *)
+(** A list or an option holding actions that answer [unit], passed to a
+    function polymorphic in the answer: the container's element is spelled
+    [crane::fn<std::monostate(std::monostate)>], what the function's
+    [fn<A(std::monostate)>] is at [A := unit], not [fn<void(..)>].  An
+    action read out of the option is dereferenced before it is called.
+    Expected: [t] prints "ab" and answers 2, [t_option] prints "a" and
+    answers 1. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 From Crane Require Extraction.

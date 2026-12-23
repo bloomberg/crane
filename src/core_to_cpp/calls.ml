@@ -2293,10 +2293,17 @@ let argument_position cx ~ret ~local_callable env id plan i core_arg =
       | Some t when not (erased_by_extraction t) -> Some t
       | _ -> None )
   in
+  (* A parameter the callee declares at one of its variables is the type
+     argument the call gives it, spelled as one. *)
+  let at_variable =
+    match Option.map resolve_meta (Core_plan.Param_pos.nth fn_param_core_tys_orig param_index) with
+    | Some (Core.Type.Variable _) -> true
+    | _ -> false
+  in
   let param_expected_at params pos =
     match Core_plan.Param_pos.nth params pos with
     | Some core_ty ->
-      let cpp_ty = Types.cpp_of_core cx env core_ty in
+      let cpp_ty = (if at_variable then Types.cpp_of_core_argument else Types.cpp_of_core) cx env core_ty in
       if Cpp_ir.Types.prints_as_any cpp_ty then None else Some cpp_ty
     | None -> None
   in

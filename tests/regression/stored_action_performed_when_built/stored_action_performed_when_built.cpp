@@ -1,15 +1,15 @@
 #include "stored_action_performed_when_built.h"
 
 uint64_t StoredActionPerformedWhenBuilt::of_option() {
-  std::optional<crane::fn<void(std::monostate)>> o =
-      std::make_optional<crane::fn<void(std::monostate)>>(
+  std::optional<crane::fn<std::monostate(std::monostate)>> o =
+      std::make_optional<crane::fn<std::monostate(std::monostate)>>(
           crane::fn([](std::monostate) {
             std::cout << "x";
             return std::monostate{};
           }));
   {
     if (o.has_value()) {
-      const crane::fn<void(std::monostate)> &m = *o;
+      const crane::fn<std::monostate(std::monostate)> &m = *o;
       m(std::monostate{});
       m(std::monostate{});
     }
@@ -18,8 +18,8 @@ uint64_t StoredActionPerformedWhenBuilt::of_option() {
 }
 
 uint64_t StoredActionPerformedWhenBuilt::of_pair() {
-  std::pair<crane::fn<void(std::monostate)>,
-            crane::fn<void(std::monostate)>> q =
+  std::pair<crane::fn<std::monostate(std::monostate)>,
+            crane::fn<std::monostate(std::monostate)>> q =
       std::make_pair(
           crane::fn([](std::monostate) {
             std::cout << "x";
@@ -36,29 +36,30 @@ uint64_t StoredActionPerformedWhenBuilt::of_pair() {
 }
 
 void StoredActionPerformedWhenBuilt::perform(
-    const List<crane::fn<void(std::monostate)>> &l) {
-  if (std::holds_alternative<List<crane::fn<void(std::monostate)>>::Nil>(l.v())) {
+    const List<crane::fn<std::monostate(std::monostate)>> &l) {
+  if (std::holds_alternative<
+          List<crane::fn<std::monostate(std::monostate)>>::Nil>(l.v())) {
     return;
   }
   const auto &[m, r] =
-      std::get<List<crane::fn<void(std::monostate)>>::Cons>(l.v());
+      std::get<List<crane::fn<std::monostate(std::monostate)>>::Cons>(l.v());
   m(std::monostate{});
   perform(*r);
 }
 
 uint64_t StoredActionPerformedWhenBuilt::of_list() {
-  List<crane::fn<void(std::monostate)>> l =
-      List<crane::fn<void(std::monostate)>>::cons(
+  List<crane::fn<std::monostate(std::monostate)>> l =
+      List<crane::fn<std::monostate(std::monostate)>>::cons(
           [](std::monostate) {
             std::cout << "x";
             return std::monostate{};
           },
-          List<crane::fn<void(std::monostate)>>::cons(
+          List<crane::fn<std::monostate(std::monostate)>>::cons(
               [](std::monostate) {
                 std::cout << "y";
                 return std::monostate{};
               },
-              List<crane::fn<void(std::monostate)>>::nil()));
+              List<crane::fn<std::monostate(std::monostate)>>::nil()));
   perform(l);
   perform(l);
   return 3;
