@@ -148,6 +148,13 @@ let depth = Base.Pipeline_trace.pass "depth" Erasure.flatten_depth
 let trailing_returns = Base.Pipeline_trace.pass "trailing_returns" Erasure.drop_trailing_returns
 let common_suffixes = Base.Pipeline_trace.pass "common_suffixes" Erasure.hoist_common_suffixes
 
+(** A store the variable of which is read no more once {!trailing_returns}
+    drops a conditional whose branches were left empty, its condition the
+    read, is not kept ({!Erasure.drop_dead_stores}): after
+    {!common_suffixes}, before {!unused_bindings} and the printer, which
+    leave unnamed a parameter its body does not read. *)
+let exit_dead_stores = Base.Pipeline_trace.pass "exit_dead_stores" Erasure.drop_dead_stores
+
 (** An [else] branch after a [then] branch that never falls through follows
     the [if]: after {!common_suffixes}, which may leave an [if] with no
     [else]. *)
@@ -319,7 +326,7 @@ let settled_passes u : Erasure.settled Base.Pipeline_trace.pass list =
     struct bare.  [u] is
     the unit the declaration is of. *)
 let instantiation_passes preparations u =
-  [scrutinee_bindings; foreign preparations; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; list_literals; depth; loop_shape; trailing_returns; common_suffixes; branch_order; mapping_statements preparations; invoked_lambdas; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
+  [scrutinee_bindings; foreign preparations; local_derefs; dead_stores; counted_sums; copies; single_uses; lent_moves u; borrowed_reads; list_literals; depth; loop_shape; trailing_returns; common_suffixes; exit_dead_stores; branch_order; mapping_statements preparations; invoked_lambdas; flat_exits; return_choices; contextual_spelling u; qualifiers; pointer_slots u; unused_bindings; scrutinees; capture_scrutinees; narrow_captures; captures; initialisers; increments; template_names; own_members u; injected_names]
 
 let pass_names =
   let preparations = Structured_operation.create_preparations () in

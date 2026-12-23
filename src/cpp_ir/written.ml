@@ -114,6 +114,8 @@ and stmt : type p. p Stmt.t -> Id.t list =
   types
   @
   match s with
+  (* [x = e;] spells [x]: a parameter assigned keeps its name. *)
+  | Bind_variable (x, Existing, e) -> x :: expr e
   | Return (Some e) | Throw_value e | Expression e | Bind_variable (_, _, e) | Structured_binding (_, _, e) -> expr e
   | Return None -> []
   | Assign (l, r) -> expr l @ expr r
