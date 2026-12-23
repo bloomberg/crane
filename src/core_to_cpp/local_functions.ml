@@ -827,7 +827,12 @@ let gen_let_lambda cx (slot : Slot.slot) env (k : Destination.t) ~x ~t ~a ~b ~le
   (* A type the binding leaves open is the binding's own, minted before
      the program was frozen past the enclosing declaration's variables,
      which [Core.Type.Variable 1] .. [Core.Type.Variable n_outer] already name. *)
-  Core_passes.Local_types.check_let_lambda ~outer:n_outer t a;
+  let minted_past =
+    match cx.ctx.lexical.lifted_let_head with
+    | Some (head, past) when head == outer_tvars -> past
+    | _ -> n_outer
+  in
+  Core_passes.Local_types.check_let_lambda ~outer:minted_past t a;
   (* Collect all Core.Type.Variable indices from the let-binding type *)
   let tvar_indices = collect_tvars [] t in
   (* Also collect Tvars from the lambda body *)
@@ -1098,7 +1103,7 @@ let gen_let_lambda cx (slot : Slot.slot) env (k : Destination.t) ~x ~t ~a ~b ~le
        scope, which numbers the body's Tvars the way the lifted
        function's signature will. *)
     let free_var_params, lam_param_ids, lam_env, compiled_body =
-      with_type_vars cx extended_tvar_names (fun () ->
+      with_lifted_let_head cx extended_tvar_names ~minted_past (fun () ->
           (* Push lambda params into env for body compilation *)
           let param_ids =
             List.map

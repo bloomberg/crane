@@ -1,12 +1,10 @@
-(** Crane bug: under [CRANE_CHECK_IR=1] extraction stops in the check of the
-    frozen program.  An action named by a [let] itself names an action by a
-    [let] and uses it.  A local function answering an action in the body of
-    another one does the same ([t_fun]).  With the inner [let] in an argument,
-    or in a pure program, it is accepted.  The C++ is right with the check
-    off.
-    Found by cranefuzz round 58 (FZ_EFF).
-    Expected: extracts; [t] prints "bbbb" and answers 1, [t_fun]
-    prints "4353" and answers 3. *)
+(** An action named by a [let] that itself names an action by a [let] and
+    uses it ([t]), and a local function answering an action that binds
+    another one in its body ([t_fun]).  The outer binding is lifted to a
+    helper whose template head names the type variables minted for it and
+    for everything inside it, the inner binding's included; the inner one is
+    lowered under that head and passes the IR check.  [t] prints "bbbb" and
+    answers 1, [t_fun] prints "4353" and answers 3. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 From Crane Require Extraction.

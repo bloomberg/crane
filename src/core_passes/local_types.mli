@@ -42,7 +42,9 @@ val check_minted : (Names.Id.t * Core.Type.t) array -> unit
 
 (** [check_let_lambda ~outer t a] -- under [CRANE_CHECK_IR], the lambda [a]
     bound at [t], about to be lowered under a head of [outer] variables, is
-    a violation if a type of it is still open, or if its variables were
+    a violation (inside a lifted let-bound lambda's helper, [outer] is what
+    that lambda was lowered under: the helper's head names the variables
+    minted with it, the nested lambda's included) if a type of it is still open, or if its variables were
     minted past some other number than [outer], so that they would collide
     with the head's or leave a gap.  The second is checked where the minted
     cells are still found in [t] or [a]'s annotations. *)

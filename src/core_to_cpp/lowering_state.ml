@@ -253,6 +253,13 @@ type lexical = {
   (* Template type variables for the function currently being translated:
       lexical because a lifted helper or polymorphic lambda has its own. *)
   current_type_vars : Id.t list;
+  (** The head of the lifted let-bound lambda being lowered, with the number
+      its variables were minted past ({!Core_passes.Local_types}): a
+      let-bound lambda inside it had its variables minted with the
+      enclosing one's, past that number, and the head names them.  Read only
+      while {!current_type_vars} is that head, physically: a scope with a
+      head of its own numbers its variables otherwise. *)
+  lifted_let_head : (Id.t list * int) option;
   (** The values returned so far in the body a join is decided for
       ({!with_returns}), each with the type lowering synthesised for it;
       [None] outside such a body.  Lexical: a nested body that decides its
@@ -421,6 +428,7 @@ let create ~pp_cpp_type () =
           finished_program = None };
       lexical =
         { current_type_vars = [];
+          lifted_let_head = None;
           returned = None;
           env_types = Core.Lexenv.empty;
           cpp_binder_types = IntMap.empty;
@@ -549,6 +557,15 @@ let with_hkt_resolutions cx r f =
     against the wrong function. *)
 let with_type_vars cx (tvars : Id.t list) (f : unit -> 'a) : 'a =
   with_field cx (fun c -> c.lexical.current_type_vars) (set_current_type_vars cx) tvars f
+
+(** [with_type_vars cx head f] for the lifted let-bound lambda whose
+    variables were minted past [minted_past] ({!lexical.lifted_let_head}). *)
+let with_lifted_let_head cx (head : Id.t list) ~minted_past (f : unit -> 'a) : 'a =
+  with_field cx
+    (fun c -> c.lexical.lifted_let_head)
+    (fun v -> set_lexical cx (fun l -> {l with lifted_let_head = v}))
+    (Some (head, minted_past))
+    (fun () -> with_type_vars cx head f)
 
 (** [with_returns f] runs [f] collecting the values returned in the body it
     lowers ({!record_return}), and gives them back with its result: what a
