@@ -29,6 +29,7 @@ type argument = {
   in_place : bool;
   view : view_conversions option;
   integer : Cpp_ir.Integer_type.t option;
+  machine_integer : (GlobRef.t * string) option;
 }
 
 type call_slot = Argument of argument | Instance of int
@@ -221,6 +222,12 @@ let compile g =
   (* The integer type of a value of type [t], where its mapped type's
      canonical type is written [Int t]. *)
   let integer_of t = Option.bind (mapped_head t) (fun g -> Mapping_plan.integer (Mapping_plan.find g)) in
+  (* How a value of type [t] is read as a C++ integer, where its mapped type
+     says ([MachineInteger]). *)
+  let machine_integer_of t =
+    Option.bind (mapped_head t) (fun g ->
+        Option.map (fun text -> (g, text)) (Mapping_plan.find g).machine_integer )
+  in
   let in_place use t =
     match mapped_head t with
     | Some _ when Option.has_some (view_of use t) -> false
@@ -244,14 +251,15 @@ let compile g =
             binder = k;
             in_place = in_place s.argument_use b.binder_type;
             view = None;
-            integer = integer_of b.binder_type })
+            integer = integer_of b.binder_type;
+            machine_integer = machine_integer_of b.binder_type })
         specs runtime
     | None ->
       List.map
         (fun ((b : Mapping_discovery.operation_binder), k, pos) ->
           let name = match b.binder_name with Name id -> Id.to_string id | Anonymous -> "" in
           {name; use = Opaque_use; position = pos; binder = k; in_place = false; view = None;
-           integer = integer_of b.binder_type})
+           integer = integer_of b.binder_type; machine_integer = machine_integer_of b.binder_type})
         runtime
   in
   let arg x =

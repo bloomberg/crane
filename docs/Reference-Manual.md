@@ -423,6 +423,22 @@ instances (`Mapping.Cpp`'s `shared_array_constructions`) spell them
 `std::make_shared<std::valarray<bool>>(def, n)`, whose constructor takes the
 value first.
 
+#### Machine integers
+
+```coq
+Class MachineInteger (T : Type) := {
+  machine_integer : string   (* %value: a value of T's canonical type *)
+}.
+```
+
+A mapped number whose C++ type is no integer type (GMP's `mpz_class`) says
+here how it is read as one, unsigned and of at most 64 bits:
+`Mapping.NatGMP` and `Mapping.NGMP` give `%value.get_ui()`. An operation's
+structured body reads such an argument so where C++ takes an integer: under a
+`Convert` to an integer type, and as the index of an `Index`; `Expr` text
+does not. ST arrays take their sizes and indices so. A value the integer does
+not hold is out of the operation's range, as with an `Exact` conversion.
+
 #### Constructors and matches
 
 ```coq

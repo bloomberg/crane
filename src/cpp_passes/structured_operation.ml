@@ -120,6 +120,32 @@ let lower_folded r ?(local = fun x -> CErrors.anomaly Pp.(str "a structured oper
   let string_operand (e : T.t) (v : expr) =
     (not (Option.has_some (T.type_of ~arg_type e))) && match v with Literal (Characters _ | String _) -> false | _ -> true
   in
+  (* The argument [i] where C++ takes an integer, of type [t] where one is
+     stated: a number of no C++ integer type is read as its mapping says
+     ([MachineInteger]), out of a value of the type and not an expression
+     template of one; a literal is one of [t], or of a size. *)
+  let machine_read ?(t = Cpp_ir.Integer_type.Size) i : expr option =
+    let argument = Option.bind op (fun op -> List.nth_opt op.arguments i) in
+    match Option.bind argument (fun (a : Base.Mapping_operation.argument) -> a.machine_integer) with
+    | Some (g, text) when i < Array.length values -> (
+      match literal_value values.(i) with
+      | Some v when Cpp_ir.Integer_type.fits t v -> Some (Literal (Integer (t, v)))
+      | _ ->
+        let v = match values.(i) with Move v -> v | v -> v in
+        let v : expr =
+          if Base.Table.may_be_proxy v then Converting_construct (Base.Mapping_plan.(cpp_type (find g)) [], [v]) else v
+        in
+        let pieces =
+          List.map
+            (function
+              | Cpp_ir.Foreign_template.Text s -> Cpp_ir.Foreign.Text s
+              | Arg i -> Value i
+              | _ -> CErrors.anomaly Pp.(str "a MachineInteger names a hole other than %value: " ++ GlobRef.print g))
+            (Cpp_ir.Foreign_template.term_template text)
+        in
+        Some (Foreign (Call, {custom = g; types = []; values = [v]; yields = None; pieces})) )
+    | _ -> None
+  in
   let rec go (e : T.t) : expr =
     match e with
     | Arg i -> (
@@ -162,6 +188,11 @@ let lower_folded r ?(local = fun x -> CErrors.anomaly Pp.(str "a structured oper
       let at = match T.type_of ~arg_type e with Some t -> [(External (Cpp_ir.Integer_type.spelling t, []) : ty)] | None -> [] in
       Named_call (T.saturating_callee o, at, [go a; go b])
     | Cond (c, a, b) -> Conditional (go c, go a, go b)
+    | Convert (k, (Plan (Int t) as target), Arg i) -> (
+      match machine_read ~t i with
+      | Some (Literal _ as v) -> v
+      | Some v -> Integer_conversion (k, cpp_type target, v)
+      | None -> Integer_conversion (k, cpp_type target, go (Arg i)) )
     | Convert (k, t, a) -> Integer_conversion (k, cpp_type t, go a)
     | Call (f, ts, args) -> Named_call (f, List.map cpp_type ts, List.map go args)
     (* A member read of a moved object moves the member, as
@@ -178,7 +209,9 @@ let lower_folded r ?(local = fun x -> CErrors.anomaly Pp.(str "a structured oper
       match go o with
       | Move o -> Move (Access (Dot, o, Id.of_string_soft f))
       | o -> Access (Dot, o, Id.of_string_soft f) )
-    | Index (o, i) -> ( match go o with Move o -> Index (o, go i) | o -> Index (o, go i) )
+    | Index (o, i) ->
+      let index = match i with Arg n -> Stdlib.Option.value (machine_read n) ~default:(go i) | _ -> go i in
+      ( match go o with Move o -> Index (o, index) | o -> Index (o, index) )
     | Build (t, args) -> Converting_construct (cpp_type t, List.map go args)
     | Enum_value (t, x) -> Type_member (cpp_type t, Id.of_string_soft x)
     | Verbatim s -> Foreign_text s

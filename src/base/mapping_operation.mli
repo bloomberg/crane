@@ -68,6 +68,9 @@ type argument = {
   integer : Cpp_ir.Integer_type.t option;
       (** the integer type of the argument, where its mapped type's
           canonical type is written [Int t] *)
+  machine_integer : (Names.GlobRef.t * string) option;
+      (** the mapped type of the argument and its
+          {!Mapping_plan.t.machine_integer}, where it has one *)
 }
 
 (** What a call in Core passes at one of its arguments: a retained runtime

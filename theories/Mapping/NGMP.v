@@ -91,6 +91,11 @@ Local Open Scope pstring_scope.
                numeral_emitter := IntegerToken "(" "_mpz)";
                numeral_converters := [Ref N.of_num_uint] |} |}.
 
+(** Where C++ takes an integer -- an array's size or index -- a [N] is
+    read by [mpz_class::get_ui]. *)
+#[export] Instance gmp_n_machine_integer : MachineInteger N :=
+  {| machine_integer := "%value.get_ui()" |}.
+
 (* Pos operations *)
 (** [Pos.add] is exact [mpz_class] [+]. *)
 #[export] Instance gmp_pos_add_mapping : OperationMapping (Ref Pos.add) :=

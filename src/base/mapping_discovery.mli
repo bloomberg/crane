@@ -57,6 +57,10 @@ val has_type_mapping : Names.GlobRef.t -> bool
     {!resolve_type_mapping}. *)
 val resolve_local_storage : Environ.env -> Evd.evar_map -> EConstr.types -> local_storage option
 
+(** The [MachineInteger] instance for a source type, chosen as
+    {!resolve_local_storage} chooses. *)
+val resolve_machine_integer : Environ.env -> Evd.evar_map -> EConstr.types -> machine_integer option
+
 (** The [CanonicalConstructions] instance for a source type, chosen as
     {!resolve_local_storage} chooses. *)
 val resolve_canonical_constructions :

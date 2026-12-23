@@ -530,6 +530,12 @@ let local_storage env sigma c =
     {local_cpp; local_view; local_constructions = list cx operation_initialiser cs}
   | _ -> fail cx ~what:"a LocalStorage" c
 
+let machine_integer env sigma c =
+  let cx = {env; sigma} in
+  match constructor_of cx "MachineInteger" c with
+  | 1, [s] -> {machine_integer = string cx s}
+  | _ -> fail cx ~what:"a MachineInteger" c
+
 let canonical_constructions env sigma c =
   let cx = {env; sigma} in
   match constructor_of cx "CanonicalConstructions" c with

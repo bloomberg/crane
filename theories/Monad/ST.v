@@ -516,7 +516,7 @@ Crane Loopify read_below write_from.
     borrows of the old element, not views of the array. *)
 #[global] Instance write_array_mapping : OperationMapping (Ref (@write_array)) :=
   {| operation_headers := ["span"];
-     operation_cpp := Expr "%arg(arr)[%arg(i)] = %arg(v)";
+     operation_cpp := Statements [Assign (Index (Arg "arr") (Arg "i")) (Arg "v")];
      operation_contract :=
        EffectfulOperation
          [{| argument_name := "arr"; argument_use := Write |};

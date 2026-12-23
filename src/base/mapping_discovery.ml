@@ -37,6 +37,9 @@ let local_heads : GlobRef.t list Core.Ref.Can.Map.t ref = State.cell State.Extra
 (* The [CanonicalConstructions] instances of each head with some. *)
 let construction_heads : GlobRef.t list Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
 
+(* The [MachineInteger] instances of each head with some. *)
+let machine_heads : GlobRef.t list Core.Ref.Can.Map.t ref = State.cell State.Extraction Core.Ref.Can.Map.empty
+
 module Constr_table = Hashtbl.Make (struct
   type t = Constr.t
 
@@ -147,6 +150,7 @@ let discover () =
   operation_heads := collect env sigma ~operation:true "OperationMapping";
   local_heads := collect env sigma ~operation:false "LocalStorage";
   construction_heads := collect env sigma ~operation:false "CanonicalConstructions";
+  machine_heads := collect env sigma ~operation:false "MachineInteger";
   if tracing () then
     List.iter
       (fun (what, heads) ->
@@ -358,9 +362,11 @@ let resolve_local_storage = resolve_for_type local_heads "LocalStorage" Mapping_
 let resolve_canonical_constructions =
   resolve_for_type construction_heads "CanonicalConstructions" Mapping_decode.canonical_constructions
 
+let resolve_machine_integer = resolve_for_type machine_heads "MachineInteger" Mapping_decode.machine_integer
+
 (** Whether a constant of type [ty] is a mapping instance: its type is a
-    [TypeMapping], [OperationMapping], [LocalStorage] or
-    [CanonicalConstructions].  An instance
+    [TypeMapping], [OperationMapping], [LocalStorage],
+    [CanonicalConstructions] or [MachineInteger].  An instance
     is configuration, not program: extracting a module declaring one writes
     nothing for it. *)
 let is_mapping_instance_type ty =
@@ -372,7 +378,7 @@ let is_mapping_instance_type ty =
         match Mapping_decode.registered name with
         | Some (GlobRef.IndRef i) -> Ind.CanOrd.equal i ind
         | _ -> false)
-      ["TypeMapping"; "OperationMapping"; "LocalStorage"; "CanonicalConstructions"]
+      ["TypeMapping"; "OperationMapping"; "LocalStorage"; "CanonicalConstructions"; "MachineInteger"]
   | _ -> false
 
 (** {1 Operation binders} *)

@@ -146,6 +146,9 @@ type t = {
   constructions : initialisers;
       (** the canonical value built by each operation whose body is
           [ConstructResult], from the [CanonicalConstructions] instance *)
+  machine_integer : string option;
+      (** the term template of [%a0], a canonical value, reading it as a C++
+          integer, where the head declares [MachineInteger] *)
 }
 
 (** A [TypeMapping] instance for particular type arguments of a head with a

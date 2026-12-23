@@ -568,6 +568,18 @@ Class CanonicalConstructions (T : Type) : Type := {
   canonical_constructions : list OperationInitialiser
 }.
 
+(** How a value of a mapped type that is a number, but no C++ integer type
+    (GMP's [mpz_class]), is read as one: [machine_integer] is the C++ of an
+    unsigned integer of 64 bits or fewer with the value of [%value], an
+    lvalue or a temporary of the canonical type.  An operation's structured
+    body reads such an argument through it where C++ takes an integer: under
+    a [Convert] to an integer type, and as the index of an [Index].  A value
+    the integer does not hold is out of the operation's range, as one
+    converted [Exact] is. *)
+Class MachineInteger (T : Type) : Type := {
+  machine_integer : string
+}.
+
 (** The plugin finds these inductives by the names below and reads
     constructors by their position, so the constructor order above is part of
     its interface. *)
@@ -610,6 +622,7 @@ Register TypeMapping as crane.mapping.TypeMapping.
 Register LocalStorage as crane.mapping.LocalStorage.
 Register OperationInitialiser as crane.mapping.OperationInitialiser.
 Register CanonicalConstructions as crane.mapping.CanonicalConstructions.
+Register MachineInteger as crane.mapping.MachineInteger.
 Register InputUse as crane.mapping.InputUse.
 Register ArgumentSpec as crane.mapping.ArgumentSpec.
 Register ComponentPath as crane.mapping.ComponentPath.

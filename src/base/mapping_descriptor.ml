@@ -318,5 +318,8 @@ type local_storage = {
   local_constructions : operation_initialiser list;
 }
 
+(** [MachineInteger T]. *)
+type machine_integer = { machine_integer : string }
+
 (** [CanonicalConstructions T]. *)
 type canonical_constructions = { canonical_constructions : operation_initialiser list }

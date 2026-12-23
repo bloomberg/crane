@@ -84,6 +84,7 @@ type t = {
   numerals : numerals option;
   local : local option;  (** where the head declares [LocalStorage] *)
   constructions : initialisers;
+  machine_integer : string option;
 }
 
 and specialisation = { conditions : (int * type_expr) list; plan : t }
@@ -474,6 +475,10 @@ let compile ?(fixed = []) env sigma (r : Mapping_discovery.resolved_type_mapping
     numerals;
     local;
     constructions;
+    machine_integer =
+      Option.map
+        (fun (m : Mapping_descriptor.machine_integer) -> construction ~hole:"%value" (Expr m.machine_integer))
+        (Mapping_discovery.resolve_machine_integer env sigma source);
     head;
     canonical = type_expr m.type_cpp;
     type_arity = List.length (List.filter Fun.id kinds);

@@ -49,6 +49,11 @@ Local Open Scope pstring_scope.
                numeral_emitter := IntegerToken "(" "_mpz)";
                numeral_converters := [Ref Nat.of_num_uint] |} |}.
 
+(** Where C++ takes an integer -- an array's size or index -- a [nat] is
+    read by [mpz_class::get_ui]. *)
+#[export] Instance gmp_nat_machine_integer : MachineInteger nat :=
+  {| machine_integer := "%value.get_ui()" |}.
+
 (** [Nat.add] is exact [mpz_class] [+]. *)
 #[export] Instance gmp_nat_add_mapping : OperationMapping (Ref Nat.add) :=
   {| operation_headers := [];

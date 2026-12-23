@@ -1,10 +1,8 @@
-(** Crane bug: under [Mapping.NatGMP], [ST.new_array n x] writes its size
-    as [static_cast<std::size_t>(n)], with [n] an [mpz_class], which has
-    no conversion operator: "cannot convert 'mpz_class' to 'std::size_t'
-    without a conversion operator".  The ST array operations assume
-    [nat] is a machine integer, which the documentation does not say
-    (NatGMP is listed as an independent choice of [nat]'s mapping); the
-    index of [ST.read_array]/[ST.write_array] is the same.
+(** Under [Mapping.NatGMP], the size [ST.new_array] takes and the index
+    [ST.read_array] takes are [mpz_class]es, which C++ does not convert to
+    integers: each is read as its [MachineInteger] says, or is a literal of
+    [std::size_t].
+    Next to [st_array_index_gmp].
     Found by cranefuzz (round 46, FZ_GMP FZ_ST mode, seed 46006).
     Expected: compiles; [t = 8]. *)
 
