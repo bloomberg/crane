@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets function_instance_hd_argument_curried.cpp function_instance_hd_argument_curried.h)
+ (deps FunctionInstanceHdArgumentCurried.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} function_instance_hd_argument_curried.cpp function_instance_hd_argument_curried.h)))
+(rule
+ (targets function_instance_hd_argument_curried.t.exe)
+ (deps function_instance_hd_argument_curried.t.cpp function_instance_hd_argument_curried.cpp function_instance_hd_argument_curried.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} function_instance_hd_argument_curried.t.exe function_instance_hd_argument_curried.t.cpp function_instance_hd_argument_curried.cpp)))
+(rule
+ (alias runtest)
+ (deps function_instance_hd_argument_curried.t.exe)
+ (action (run ./function_instance_hd_argument_curried.t.exe)))
+(rule
+ (alias runtest)
+ (deps FunctionInstanceHdArgumentCurried.vo)
+ (action (progn)))
