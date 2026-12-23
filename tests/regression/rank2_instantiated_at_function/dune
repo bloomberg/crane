@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets rank2_instantiated_at_function.cpp rank2_instantiated_at_function.h)
+ (deps Rank2InstantiatedAtFunction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} rank2_instantiated_at_function.cpp rank2_instantiated_at_function.h)))
+(rule
+ (targets rank2_instantiated_at_function.t.exe)
+ (deps rank2_instantiated_at_function.t.cpp rank2_instantiated_at_function.cpp rank2_instantiated_at_function.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} rank2_instantiated_at_function.t.exe rank2_instantiated_at_function.t.cpp rank2_instantiated_at_function.cpp)))
+(rule
+ (alias runtest)
+ (deps rank2_instantiated_at_function.t.exe)
+ (action (run ./rank2_instantiated_at_function.t.exe)))
+(rule
+ (alias runtest)
+ (deps Rank2InstantiatedAtFunction.vo)
+ (action (progn)))

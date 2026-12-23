@@ -36,10 +36,12 @@ struct Rank1PolymorphicDefinition {
   static inline const uint64_t total =
       to_nat([]<typename A>(std::type_identity<A>,
                             const std::type_identity_t<crane::fn<A(A)>> &x,
-                            const A &x0) -> A { return three<A>(x, x0); }) +
+                            const std::type_identity_t<A> &x0) -> A {
+        return three<A>(x, x0);
+      }) +
       (to_bool([]<typename A>(std::type_identity<A>,
                               const std::type_identity_t<crane::fn<A(A)>> &x,
-                              const A &x0) -> A {
+                              const std::type_identity_t<A> &x0) -> A {
          return three<A>(x, x0);
        }) ? UINT64_C(10) : UINT64_C(20));
 };

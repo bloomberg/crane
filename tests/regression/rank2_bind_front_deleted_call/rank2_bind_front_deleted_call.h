@@ -1,8 +1,9 @@
 #pragma once
 /// @file
-/// Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
-/// Expected: compiles. Actual: clang: call to deleted function call operator of
-/// a std::bind_front of a generic lambda with a std::type_identity tag.
+/// Church exponentiation, `c_exp a b := fun X => b (X -> X) (a X)`: a
+/// quantified value instantiated at a function type and given a partial
+/// instantiation (see rank2_instantiated_at_function). Found by Ephyra
+/// (FZ_RANK2). Expected: compiles; `t_5 = 0`.
 
 #include "crane_fn.h"
 #include "lazy.h"
@@ -1542,18 +1543,30 @@ struct Rank2BindFrontDeletedCall {
 
   template <typename X, typename F, typename G, typename H>
   static X c_exp(F &&a, G &&b, H &&x, const X &x0) {
-    return std::bind_front(b, std::type_identity<crane::fn<X(X)>>{},
-                           std::bind_front(a, std::type_identity<X>{}))(x, x0);
+    return b(
+        std::type_identity<crane::fn<X(X)>>{},
+        [&]() {
+          crane::fn<X(crane::fn<X(X)>, X)> _rg =
+              std::bind_front(a, std::type_identity<X>{});
+          return [=, _rg = std::move(_rg)](crane::fn<X(X)> _rg0_0) {
+            return [=, _rg = _rg](X _rg1_0) { return _rg(_rg0_0, _rg1_0); };
+          };
+        }(),
+        x)(x0);
   }
 
   template <typename X, typename F> static X cn31(F &&x, const X &x0) {
     return c_exp<X>(
-        []<typename X>(std::type_identity<X>,
-                       const std::type_identity_t<crane::fn<X(X)>> &x1,
-                       const X &x2) -> X { return c_of<X>(3, x1, x2); },
-        []<typename X>(std::type_identity<X>,
-                       const std::type_identity_t<crane::fn<X(X)>> &x1,
-                       const X &x2) -> X { return c_of<X>(2, x1, x2); },
+        []<typename X0>(std::type_identity<X0>,
+                        const std::type_identity_t<crane::fn<X0(X0)>> &x1,
+                        const std::type_identity_t<X0> &x2) -> X0 {
+          return c_of<X0>(3, x1, x2);
+        },
+        []<typename X0>(std::type_identity<X0>,
+                        const std::type_identity_t<crane::fn<X0(X0)>> &x1,
+                        const std::type_identity_t<X0> &x2) -> X0 {
+          return c_of<X0>(2, x1, x2);
+        },
         x,
         x0);
   }
@@ -1562,7 +1575,7 @@ struct Rank2BindFrontDeletedCall {
       (b2n(cn31<bool>([](bool _x0) -> bool { return !_x0; }, true)) +
        c_nat([]<typename X>(std::type_identity<X>,
                             const std::type_identity_t<crane::fn<X(X)>> &x,
-                            X x0) -> X {
+                            std::type_identity_t<X> x0) -> X {
          return c_zero<X>(x, std::move(x0));
        })) %
       10007;

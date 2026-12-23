@@ -2161,14 +2161,15 @@ let branch_type_applied n ty =
   match go n ty with Some r -> r | None -> ty
 
 (* [canonical_app f args], [f] canonical: the application, its head read
-   through.  A global applied twice is applied once to both argument lists; a
+   through.  A global, or a quantified value instantiated, applied twice is
+   applied once to both argument lists; a
    coercion at the head is dropped; a single-branch match at the head takes
    the arguments into its branch, past the branch's binders; an absurd head
    -- an erased value, or the throw standing for a branch the indices rule
    out -- is the whole application, which never evaluates its arguments. *)
 let rec canonical_app f args =
   match f with
-  | Core.Expr.Apply {callee = (Core.Expr.Global _ as g); arguments = inner} ->
+  | Core.Expr.Apply {callee = ((Core.Expr.Global _ | Core.Expr.Instantiate _) as g); arguments = inner} ->
     Core.Expr.Apply {callee = g; arguments = inner @ args}
   | Core.Expr.Coerce {source_type; target_type; value = f; _}
     when args <> [] && exists_core_type (function Core.Type.Bound _ | Core.Type.Skolem _ -> true | _ -> false) target_type ->

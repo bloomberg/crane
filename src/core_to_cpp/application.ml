@@ -2771,22 +2771,51 @@ let gen_instantiated cx (slot : Slot.slot) env ~(value : Core.Expr.t) ~(type_arg
   let value, type_arguments = chain value [type_argument] in
   let callee = gen_expr_typed cx (Slot.at ~ret ()) env value in
   let cpp t = Types.cpp_ir_of_core_type cx env (get_current_type_vars cx) t in
-  (* The type each instantiation opens, and the tag each one passes. *)
-  let rec open_all ty leading = function
-    | [] -> Some (ty, List.rev leading)
+  (* The type each instantiation opens, and the tag each one passes; and
+     the C++ type of the call, [value]'s own with the types instantiated at
+     put for its variables: the generic lambda is written once, and groups
+     its arguments the same whatever it is instantiated at.  At a function
+     type, [X := nat -> nat], a value answering [X] takes the arguments of
+     that function in another call, and one taking [X -> X] takes a function
+     answering a function. *)
+  let placeholder k = Id.of_string (Printf.sprintf "_Inst%d" k) in
+  let rec open_all ty own leading k = function
+    | [] ->
+      let types = List.mapi (fun i t -> (placeholder i, cpp t)) type_arguments in
+      let instantiate =
+        Cpp_ir.Types.rewrite (function
+          | Cpp_ir.Type.Variable (Named x) -> List.assoc_opt x types
+          | _ -> None )
+      in
+      Some (ty, instantiate (cpp own), List.rev leading)
     | t :: ts -> (
-      match Base.Core_util.core_resolve ty with
-      | Core.Type.Forall {instantiation; _} as q ->
+      match (Base.Core_util.core_resolve ty, Base.Core_util.core_resolve own) with
+      | (Core.Type.Forall {instantiation; _} as q), (Core.Type.Forall _ as own) ->
         let tag () = Cpp_ir.Build.type_tag_value (cpp t) in
         let leading = Core_plan.Callable_abi.Generic_group.(arguments (make instantiation ~tag [])) @ leading in
-        open_all (Option.get (Base.Type_util.open_forall t q)) leading ts
+        open_all
+          (Option.get (Base.Type_util.open_forall t q))
+          (Option.get (Base.Type_util.open_forall (Core.Type.Skolem (placeholder k)) own))
+          leading (k + 1) ts
       | _ -> None )
   in
-  match Option.bind (Typed_checks.core_type_of cx value) (fun ty -> open_all ty [] type_arguments) with
-  | Some (opened, leading) -> (
+  match Option.bind (Typed_checks.core_type_of cx value) (fun ty -> open_all ty ty [] 0 type_arguments) with
+  | Some (opened, called_at, leading) -> (
     let args = List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args in
-    let doms, cod = match cpp opened with Function (d, c) -> (d, c) | t -> ([], t) in
-    let lower ?expected_ty a = (gen_expr_typed cx (Slot.at ~ret ?expected_ty ()) env a).expr in
+    let doms, cod = match called_at with Function (d, c) -> (d, c) | t -> ([], t) in
+    let into_position (x : Typed.t) =
+      (* What is left of the function, grouped as the position takes it. *)
+      match (x.ty, Slot.expected slot) with
+      | Typed (Function _), (Some (Cpp_ir.Type.Function _) as t) ->
+        Typed_checks.adapted ~before:x t (Coerce.into_slot ~origin:Rg x (Coerce.slot_of_expected t))
+      | _ -> x
+    in
+    (* An argument is no tail position: what it returns to is its
+       parameter's type, not the enclosing function's result. *)
+    let lower ?expected_ty a =
+      let ret = if Option.has_some expected_ty then expected_ty else ret in
+      (gen_expr_typed cx (Slot.at ~ret ?expected_ty ()) env a).expr
+    in
     let k = List.length doms in
     let group = List.filteri (fun i _ -> i < k) args and rest = List.filteri (fun i _ -> i >= k) args in
     let lowered = List.map2 (fun expected_ty a -> lower ~expected_ty a) (List.filteri (fun i _ -> i < List.length group) doms) group in
@@ -2799,30 +2828,28 @@ let gen_instantiated cx (slot : Slot.slot) env ~(value : Core.Expr.t) ~(type_arg
         (Cpp_ir.Build.call (Runtime Cpp_ir.Crane_rt.Bind_front) (callee.expr :: leading))
     | _ when List.length args < k ->
       let missing = List.filteri (fun i _ -> i >= List.length args) doms in
-      Typed.v ~ty:(Typed (Function (missing, cod)))
-        (Cpp_ir.Build.call (Runtime Cpp_ir.Crane_rt.Bind_front) ((callee.expr :: leading) @ lowered))
+      into_position
+        (Typed.v ~ty:(Typed (Function (missing, cod)))
+           (Cpp_ir.Build.call (Runtime Cpp_ir.Crane_rt.Bind_front) ((callee.expr :: leading) @ lowered)))
     | _ ->
       let called = Cpp_ir.Build.call callee.expr (leading @ lowered) in
-      (* What the group returns, applied to the arguments past it, one call
-         each at the Core type that remains. *)
-      let rec past n ty =
-        match Base.Core_util.core_resolve ty with
-        | Core.Type.Arrow {parameter; result} when Base.Core_util.is_erased_type (Base.Core_util.core_resolve parameter) ->
-          past n result
-        | Core.Type.Arrow {result; _} when n > 0 -> past (n - 1) result
-        | t -> t
-      in
-      let rec apply (acc : Typed.t) ty = function
+      (* What the group returns, applied to the arguments past it as its
+         own type groups them. *)
+      let rec apply (acc : Typed.t) = function
         | [] -> acc
-        | a :: rest -> (
-          match Base.Core_util.core_resolve (past 0 ty) with
-          | Core.Type.Arrow {parameter; result} ->
-            let at = Typed_checks.core_value_type cx env (Some result) in
-            apply (Typed.v ~ty:at (Cpp_ir.Build.call acc.expr [lower ~expected_ty:(cpp parameter) a])) result rest
-          | _ -> apply (Typed.v ~ty:Typed.unannotated (Cpp_ir.Build.call acc.expr [lower a])) ty rest )
+        | rest -> (
+          let ty = match acc.ty with Typed t -> Types.unfold_cpp_typedef cx env (strip_cpp_ref_const t) | _ -> Auto in
+          match ty with
+          | Function ((_ :: _ as ds), _) ->
+            let n = List.length ds in
+            let now = List.filteri (fun i _ -> i < n) rest and later = List.filteri (fun i _ -> i >= n) rest in
+            let now = List.mapi (fun i a -> lower ~expected_ty:(List.nth ds i) a) now in
+            apply (Typed.apply (Typed.v ~ty:(Typed ty) acc.expr) now) later
+          | _ ->
+            let now, later = (List.hd rest, List.tl rest) in
+            apply (Typed.v ~ty:Typed.unannotated (Cpp_ir.Build.call acc.expr [lower now])) later )
       in
-      let result = past k opened in
-      apply (Typed.v ~ty:(Typed_checks.core_value_type cx env (Some result)) called) result rest )
+      into_position (apply (Typed.v ~ty:(Typed cod) called) rest) )
   | _ ->
     Base.Probe.violation "instantiation" Pp.(str "the value instantiated has no quantified type");
     callee

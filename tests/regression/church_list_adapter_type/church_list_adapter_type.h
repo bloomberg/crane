@@ -140,7 +140,9 @@ struct ChurchListAdapterType {
             return c_succ(
                 []<typename X>(std::type_identity<X>,
                                const std::type_identity_t<crane::fn<X(X)>> &x,
-                               const X &x0) -> X { return cn<X>(x, x0); },
+                               const std::type_identity_t<X> &x0) -> X {
+                  return cn<X>(x, x0);
+                },
                 std::move(_x0),
                 _x1);
           };
@@ -151,7 +153,7 @@ struct ChurchListAdapterType {
                      c_nat([=, c = c]<typename X>(
                          std::type_identity<X>,
                          const std::type_identity_t<crane::fn<X(X)>> &x,
-                         const X &x0) -> X {
+                         const std::type_identity_t<X> &x0) -> X {
                        return crane_any_cast<X>(
                            c(crane_erase_fn<crane::obj>(x), crane::obj(x0)));
                      });

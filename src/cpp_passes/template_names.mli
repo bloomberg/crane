@@ -11,7 +11,9 @@
     as [U0], in any template head, a polymorphic lambda's included.  Each
     name is clear of the declaration's other parameters and of those of the
     scopes around it, and an invented or callable one also of every name the
-    declaration writes.  A struct's own variables are left as they are, since
+    declaration writes.  A polymorphic lambda's parameter spelled as one of
+    the templates around it is renamed too, [X] as [X0]: C++ lets none hide
+    another.  A struct's own variables are left as they are, since
     its member functions declare theirs beside them, and so are those of a
     function emitted into an inductive's struct, whose variables this pass
     does not see.  Every occurrence in

@@ -1,5 +1,7 @@
-(** Crane bug (Ephyra round 33, FZ_RANK2, pre-existing, not minimised):
-    Expected: compiles.  Actual: clang: call to deleted function call operator of a std::bind_front of a generic lambda with a std::type_identity tag. *)
+(** Church exponentiation, [c_exp a b := fun X => b (X -> X) (a X)]: a
+    quantified value instantiated at a function type and given a partial
+    instantiation (see rank2_instantiated_at_function).  Found by Ephyra
+    (FZ_RANK2).  Expected: compiles; [t_5 = 0]. *)
 From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List ZArith NArith Ascii Strings.String Sumbool Compare_dec.

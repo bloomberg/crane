@@ -1104,7 +1104,8 @@ let gen_type_lambda cx (slot : Slot.slot) env ~(quantifier : Core.Quantifier.fro
      callable parameter that spells [x] elsewhere, written as a [crane::fn]
      or as an abbreviation of one ([rd<X>], [rd X := nat -> X]), is kept out
      of it, since a lambda argument never has the type it is written at, and
-     would match nothing. *)
+     would match nothing.  Nor does a parameter of type [x] itself where the
+     tag gives [x]: the argument may be a closure, [S] at [x := nat -> nat]. *)
   let rec shield (t : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
     match t with
     | Const t -> Const (shield t)
@@ -1113,6 +1114,7 @@ let gen_type_lambda cx (slot : Slot.slot) env ~(quantifier : Core.Quantifier.fro
       when Cpp_ir.Types.exists (function Variable (Named y) -> Id.equal x y | _ -> false) t
            && (match Types.unfold_cpp_typedef cx env t with Function _ -> true | _ -> false) ->
       Non_deduced t
+    | Variable (Named y) when Id.equal x y && instantiation = Tagged -> Non_deduced t
     | t -> t
   in
   let shielded = List.map (fun (t, d) -> (shield t, d)) in

@@ -301,7 +301,7 @@ struct Rank2StoredFunctionCalled {
     return (0 + u_church([]<typename X>(
                     std::type_identity<X>,
                     const std::type_identity_t<crane::fn<X(X)>> &g,
-                    const X &x) -> X {
+                    const std::type_identity_t<X> &x) -> X {
                   return crane_any_cast<X>([&]() {
                     auto x0 = crane::obj(x);
                     return f_church(crane_erase_fn<crane::obj>(g),
@@ -312,7 +312,7 @@ struct Rank2StoredFunctionCalled {
            u_church(
                []<typename X>(std::type_identity<X>,
                               const std::type_identity_t<crane::fn<X(X)>> &x,
-                              const X &x0) -> X {
+                              const std::type_identity_t<X> &x0) -> X {
                  return crane_any_cast<X>(
                      f_church(crane_erase_fn<crane::obj>(x), crane::obj(x0)));
                });

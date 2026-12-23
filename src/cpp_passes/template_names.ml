@@ -195,11 +195,30 @@ let invented ~written taken xs =
       | None -> None )
     xs
 
+(* The polymorphic lambdas of [d], through [map], with each parameter
+   [taken] declares around them renamed clear of it: C++ lets no template
+   parameter hide another. *)
+let unshadowed map ~written taken d =
+  let rec expr (e : Cpp_ir.Lowered.Expr.t) : Cpp_ir.Lowered.Expr.t =
+    match Cpp_ir.Map.expr (Lazy.force m) e with
+    | Lambda l when List.exists (fun x -> Id.Set.mem x taken) l.type_params ->
+      let ren =
+        List.filter_map
+          (fun x -> if Id.Set.mem x taken then Some (x, Base.Common.rename_id x (Id.Set.union taken written)) else None)
+          l.type_params
+      in
+      let l = rename Cpp_ir.Map.lambda ren l in
+      Lambda {l with type_params = List.map (fun x -> Option.default x (List.assoc_opt x ren)) l.type_params}
+    | e -> e
+  and m = lazy (Cpp_ir.Map.make ~expr ~stmt:(fun s -> Cpp_ir.Map.stmt (Lazy.force m) s) ~type_:Fun.id ()) in
+  map (Lazy.force m) d
+
 (* A member function, inside a scope declaring [taken]. *)
 let method_ ~written taken (f : Cpp_ir.Lowered.phase Cpp_ir.Field.Method.t) =
   let ren = renaming ~written f.globref taken f.type_params in
   let f = rename Cpp_ir.Map.method_ ren f in
-  {f with type_params = rename_params ren f.type_params}
+  let type_params = rename_params ren f.type_params in
+  unshadowed Cpp_ir.Map.method_ ~written (Id.Set.union taken (names type_params)) {f with type_params}
 
 let rec member ~written taken ((f, v, s) : Cpp_ir.Lowered.phase Cpp_ir.Field.member) : Cpp_ir.Lowered.phase Cpp_ir.Field.member =
   let in_member ren f = match rename Cpp_ir.Map.member ren (f, v, s) with f, _, _ -> f in
@@ -244,7 +263,13 @@ let rec decl ~written taken (d : decl) : decl =
     (match rename Cpp_ir.Map.decl ren d with
      | Template (ps, c, inner) ->
        let ps = rename_params ren ps in
-       Template (ps, c, decl ~written (Id.Set.union taken (names ps)) inner)
+       let taken = Id.Set.union taken (names ps) in
+       let inner =
+         match inner with
+         | Function _ | Variable _ -> unshadowed Cpp_ir.Map.decl ~written taken inner
+         | _ -> inner
+       in
+       Template (ps, c, decl ~written taken inner)
      | d -> d)
   | Namespace (w, ds) -> Namespace (w, List.map (decl ~written taken) ds)
   | Struct s -> Struct (struct_ ~written taken s)

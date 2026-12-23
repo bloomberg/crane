@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets match_branches_boxed_and_fixpoint_closure.cpp match_branches_boxed_and_fixpoint_closure.h)
+ (deps MatchBranchesBoxedAndFixpointClosure.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} match_branches_boxed_and_fixpoint_closure.cpp match_branches_boxed_and_fixpoint_closure.h)))
+(rule
+ (targets match_branches_boxed_and_fixpoint_closure.t.exe)
+ (deps match_branches_boxed_and_fixpoint_closure.t.cpp match_branches_boxed_and_fixpoint_closure.cpp match_branches_boxed_and_fixpoint_closure.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} match_branches_boxed_and_fixpoint_closure.t.exe match_branches_boxed_and_fixpoint_closure.t.cpp match_branches_boxed_and_fixpoint_closure.cpp)))
+(rule
+ (alias runtest)
+ (deps match_branches_boxed_and_fixpoint_closure.t.exe)
+ (action (run ./match_branches_boxed_and_fixpoint_closure.t.exe)))
+(rule
+ (alias runtest)
+ (deps MatchBranchesBoxedAndFixpointClosure.vo)
+ (action (progn)))

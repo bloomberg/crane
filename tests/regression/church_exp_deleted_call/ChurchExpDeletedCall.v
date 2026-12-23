@@ -2,11 +2,9 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
 (** Church exponentiation, [c_exp a b := fun X => b (X -> X) (a X)]: a
-    quantified value instantiated at a function type, [b (X -> X)], and
-    applied to a partial instantiation [a X].  Expected: 8.  Actual: "call
-    to deleted function call operator in type __bind_front_t<...>".  Fails
-    on main 365a475ea too (differently).  Found by Ephyra round 32
-    (FZ_RANK2). *)
+    quantified value instantiated at a function type and given a partial
+    instantiation (see rank2_instantiated_at_function).  Found by Ephyra
+    (FZ_RANK2).  Expected: compiles; [t_1 = 8]. *)
 
 From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.

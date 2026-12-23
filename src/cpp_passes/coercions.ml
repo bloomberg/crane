@@ -68,25 +68,29 @@ let erased_fn_instantiation ?(box = Cpp_ir.Type.Any) : Cpp_ir.Lowered.Expr.t -> 
     ({!adapter_param_moves}), rather than evaluating it on every call. *)
 let regroup_curried ~(from : Cpp_ir.Lowered.Type.t) ~(into : Cpp_ir.Lowered.Type.t) (expr : Cpp_ir.Lowered.Expr.t) :
     Cpp_ir.Lowered.Expr.t =
-  (* [f] applied to [args] group by group as its type [t] takes them;
-     [None] where a group would straddle the end of [args]. *)
-  let rec apply f (t : Cpp_ir.Lowered.Type.t) args =
-    match (strip_cpp_ref_const t, args) with
-    | t, [] -> Some (f, t)
-    | Function (d, c), _ when List.compare_length_with args (List.length d) >= 0 ->
-      let now = List.filteri (fun i _ -> i < List.length d) args
-      and rest = List.filteri (fun i _ -> i >= List.length d) args in
-      apply (Cpp_ir.Build.call f now) c rest
-    | _ -> None
-  in
   (* The adapter for the slot [into] at depth [depth], the arguments of
-     the levels above it ([pending]) not yet a whole group of [from]'s. *)
+     the levels above it ([pending]), each with its type, not yet a whole
+     group of [from]'s. *)
   let rec go depth pending (from : Cpp_ir.Lowered.Type.t) (into : Cpp_ir.Lowered.Type.t) (expr : Cpp_ir.Lowered.Expr.t) =
+    (* [f] applied to [args] group by group as its type [t] takes them;
+       [None] where a group would straddle the end of [args].  An argument
+       that is itself a function the two types group otherwise is regrouped
+       in turn, from the slot's grouping to [from]'s. *)
+    let rec apply f (t : Cpp_ir.Lowered.Type.t) args =
+      match (strip_cpp_ref_const t, args) with
+      | t, [] -> Some (f, t)
+      | Function (d, c), _ when List.compare_length_with args (List.length d) >= 0 ->
+        let now = List.filteri (fun i _ -> i < List.length d) args
+        and rest = List.filteri (fun i _ -> i >= List.length d) args in
+        let now = List.map2 (fun (a, given) wanted -> go (depth + 1) [] given wanted a) now d in
+        apply (Cpp_ir.Build.call f now) c rest
+      | _ -> None
+    in
     let from = strip_cpp_ref_const from and into = strip_cpp_ref_const into in
     match into with
     | Function (dom', cod') when pending <> [] || (from <> into && Cpp_ir.Types.same_arrows from into) -> (
       let params = adapter_params ~prefix:(Printf.sprintf "_rg%d_" depth) dom' in
-      let args = pending @ List.map adapter_arg params in
+      let args = pending @ List.map2 (fun p t -> (adapter_arg p, t)) params dom' in
       let body =
         match apply expr from args with
         | Some (body, rest) -> Some (go (depth + 1) [] rest cod' body)
