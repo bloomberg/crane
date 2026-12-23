@@ -23,6 +23,12 @@ let is_action ty =
 let performed ind =
   match Base.Table.find_custom_opt ind with Some text -> String.trim text = "" | None -> false
 
+(* [a] and [b] are both the type of a performed inductive, the same one. *)
+let same_performed a b =
+  match (resolve a, resolve b) with
+  | T.Global_app {head = h; _}, T.Global_app {head = h'; _} -> GlobRef.CanOrd.equal h h' && performed h
+  | _ -> false
+
 (* {1 The two readings of a type}
 
    Both are idempotent, so a type read from a table a former pass over
@@ -373,6 +379,13 @@ and check cx env expected (e : E.extracted) : E.extracted =
     E.Let {l with binder_type; value; body = check cx (binder_type :: env) expected l.body}
   | E.Match _ when not (is_suspended expected) -> matched cx env expected e
   | E.Lambda_group_barrier b -> E.Lambda_group_barrier {b with value = check cx env expected b.value}
+  (* A constructor performed where it is written ([RetF], [TauF]) is read at
+     the type of the slot that holds it: its own type cannot say which of
+     its arguments is an answer, held as a value, and which a tree, performed
+     ([itreeF E R T]: [R] the one, [T] the other). *)
+  | E.Construct c when same_performed c.result_type expected ->
+    let e, ty = infer cx env (E.Construct {c with result_type = expected}) in
+    convert cx ty expected e
   | E.Runtime_error _ | E.Erased_value _ | E.Axiom_value _ -> e
   | e ->
     let e, ty = infer cx env e in

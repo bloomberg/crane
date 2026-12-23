@@ -1,16 +1,8 @@
-(** Crane bug: compile error, "no viable conversion from returned value of type
-    'uint64_t' to function return type 'crane::fn<uint64_t (std::monostate)>'".
-    An action answers another action, and [Ret] is the notation of the ITree
-    library, [go (RetF m)], as in every file that imports [ITree] last.  [m]
-    is performed on the spot where its type is a suspended action:
-      crane::fn<uint64_t(std::monostate)> mk(uint64_t n) { return n; }
-    With the [Ret] of [Crane.Monad.ITree] it is right, and so is an answer
-    that holds the action, [Ret (Some m)].
-    At 8d302b410, before actions held as values were suspended, [t] compiled
-    but performed the inner action at the wrong time.
-    Found by cranefuzz round 58 (FZ_EFFX).
-    Expected: compiles; [t] prints "maa" and answers 6, [t_both]
-    prints "z" and answers 6. *)
+(** An action answers another action through [Ret] as the ITree library
+    defines it, [go (RetF m)]: [RetF] is read at the type of the slot that
+    holds it, so [m] is held suspended, not performed where it is built.
+    [t] runs the answered action twice and prints "maa", answering 6;
+    [t_both] gets an action back inside a pair and prints "z", answering 6. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 From Crane Require Extraction.
