@@ -84,6 +84,7 @@ let rename_ids f stmts =
       | Declare_value_initialized (x, t) -> Declare_value_initialized (f x, t)
       | Structured_binding (u, xs, e) -> Structured_binding (u, List.map f xs, e)
       | If_declaration i -> If_declaration {i with name = f i.name}
+      | While_declaration w -> While_declaration {w with name = f w.name}
       | For_range (x, e, ss) -> For_range (f x, e, ss)
       | Foreign_block b -> Foreign_block {b with result = f b.result}
       | Match (sc, branches, default) ->
