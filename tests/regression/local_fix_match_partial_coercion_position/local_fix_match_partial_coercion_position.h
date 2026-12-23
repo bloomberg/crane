@@ -295,11 +295,11 @@ struct LocalFixMatchPartialCoercionPosition {
             }
             return "";
           };
-          return [=, go = std::move(go)](std::string _pa0) {
+          return [=](std::string _pa0) {
             return go(
                 List<bool>::cons(true,
                                  List<bool>::cons(false, List<bool>::nil())),
-                [](std::string) { return std::string("a"); },
+                [](const std::string &) { return std::string("a"); },
                 _pa0);
           };
         }(),

@@ -4,15 +4,14 @@
 /// its own: a plain function, no specialization of a template, whose `void`
 /// body returns no value. Expected: `t` prints "xxy".
 
+#include "fn.h"
 #include <cstdint>
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <variant>
 
 struct LocalEffectFunctionSpecialization {
   static std::string ys(uint64_t n);
-
-  static void t_crane_act(const uint64_t n) { std::cout << ys(n); }
-
   static uint64_t t();
 };

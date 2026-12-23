@@ -9,7 +9,11 @@ std::string LocalEffectFunctionSpecialization::ys(uint64_t n) {
 }
 
 uint64_t LocalEffectFunctionSpecialization::t() {
-  t_crane_act(UINT64_C(0));
-  t_crane_act(UINT64_C(1));
+  crane::fn<void(uint64_t)> act = [](uint64_t n) {
+    std::cout << ys(n);
+    return std::monostate{};
+  };
+  act(UINT64_C(0));
+  act(UINT64_C(1));
   return 1;
 }

@@ -30,30 +30,20 @@ struct DequeFoldStateFixTypedFit {
       for (auto _it = _l.rbegin(); _it != _l.rend(); ++_it) _a = _f(*_it, _a);
       return _a;
     }(
-        [](uint64_t, st<uint64_t> a) {
-          crane::fn<st<uint64_t>(std::deque<std::string>,
-                                 crane::fn<st<uint64_t>(uint64_t)>,
-                                 uint64_t)> go =
-              [=](const std::deque<std::string> &l,
-                  const crane::fn<st<uint64_t>(uint64_t)> &acc, uint64_t x) {
-                return [&]() -> crane::fn<st<uint64_t>(uint64_t)> {
-                  if (l.empty()) {
-                    return [=, a = a](uint64_t) { return a; };
-                  } else {
-                    const std::string &_x0 = l.front();
-                    std::deque<std::string> _x1 =
-                        std::deque<std::string>(l.begin() + 1, l.end());
-                    return acc;
-                  }
-                }()(x);
-              };
-          return go(
-              [](auto _a0, auto _a1) {
-                _a1.push_front(_a0);
-                return _a1;
-              }(std::string("x"), std::deque<std::string>{}),
-              [=, a = std::move(a)](uint64_t) { return a; },
-              UINT64_C(0));
+        [](uint64_t, st<uint64_t> a) -> st<uint64_t> {
+          std::deque<std::string> l = [](auto _a0, auto _a1) {
+            _a1.push_front(_a0);
+            return _a1;
+          }(std::string("x"), std::deque<std::string>{});
+          crane::fn<st<uint64_t>(uint64_t)> acc = [=](uint64_t) { return a; };
+          if (l.empty()) {
+            return a;
+          } else {
+            const std::string &_x0 = l.front();
+            std::deque<std::string> _x1 =
+                std::deque<std::string>(l.begin() + 1, l.end());
+            return acc(UINT64_C(0));
+          }
         },
         sret<uint64_t>(2),
         [](auto _a0, auto _a1) {

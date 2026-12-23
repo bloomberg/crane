@@ -4,7 +4,6 @@
 /// Exercises: void callback detection, unit parameter erasure, template
 /// parameter void wrapping, and recursive HOF with effects.
 
-#include "fn.h"
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>

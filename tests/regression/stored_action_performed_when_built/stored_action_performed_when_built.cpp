@@ -3,7 +3,7 @@
 uint64_t StoredActionPerformedWhenBuilt::of_option() {
   std::optional<crane::fn<std::monostate(std::monostate)>> o =
       std::make_optional<crane::fn<std::monostate(std::monostate)>>(
-          crane::fn([](std::monostate) {
+          crane::fn<std::monostate(std::monostate)>([](std::monostate) {
             std::cout << "x";
             return std::monostate{};
           }));
@@ -19,16 +19,15 @@ uint64_t StoredActionPerformedWhenBuilt::of_option() {
 
 uint64_t StoredActionPerformedWhenBuilt::of_pair() {
   std::pair<crane::fn<std::monostate(std::monostate)>,
-            crane::fn<std::monostate(std::monostate)>> q =
-      std::make_pair(
-          crane::fn([](std::monostate) {
-            std::cout << "x";
-            return std::monostate{};
-          }),
-          crane::fn([](std::monostate) {
-            std::cout << "y";
-            return std::monostate{};
-          }));
+            crane::fn<std::monostate(std::monostate)>> q = std::make_pair(
+      crane::fn<std::monostate(std::monostate)>([](std::monostate) {
+        std::cout << "x";
+        return std::monostate{};
+      }),
+      crane::fn<std::monostate(std::monostate)>([](std::monostate) {
+        std::cout << "y";
+        return std::monostate{};
+      }));
   q.second(std::monostate{});
   q.first(std::monostate{});
   q.first(std::monostate{});

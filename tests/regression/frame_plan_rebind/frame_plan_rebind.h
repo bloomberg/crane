@@ -185,22 +185,13 @@ struct FramePlanRebind {
             _result = true;
           } else {
             const auto &[l, _, _] = std::get<Node>(_self->v());
-            auto go = [&](const List<std::string> &m, bool) -> bool {
-              const List<std::string> *cur_m = &m;
-              while (const auto *c =
-                         std::get_if<List<std::string>::Cons>(&cur_m->v())) {
-                const auto &[_, rest] = *c;
-                cur_m = rest.get();
-              }
-              return true;
-            };
             _stack.emplace_back(_after_g2{l});
             _stack.emplace_back(_call{l.get()});
           }
         } else {
           auto [l] = std::move(std::get<_after_g2>(_popped));
           _stack.pop_back();
-          auto go = [&](const List<std::string> &m, bool) -> bool {
+          auto go = [&](const List<std::string> &m) -> bool {
             const List<std::string> *cur_m = &m;
             while (const auto *c =
                        std::get_if<List<std::string>::Cons>(&cur_m->v())) {
@@ -209,10 +200,8 @@ struct FramePlanRebind {
             }
             return true;
           };
-          _result =
-              go(List<std::string>::cons(
-                  "a", List<std::string>::cons("b", List<std::string>::nil())),
-                 _result);
+          _result = go(List<std::string>::cons(
+              "a", List<std::string>::cons("b", List<std::string>::nil())));
         }
       }
       return _result;

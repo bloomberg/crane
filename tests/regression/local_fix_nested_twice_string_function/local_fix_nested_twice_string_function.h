@@ -90,80 +90,38 @@ struct LocalFixNestedTwiceStringFunction {
 
   static inline const std::string s = []() {
     return twice<std::string>(
-        []() {
-          crane::fn<std::string(
-              List<uint64_t>, crane::fn<std::string(std::string)>,
-              std::string)> go =
-              [](const List<uint64_t> &l, crane::fn<std::string(std::string)>,
-                 const std::string &x) {
-                return (std::holds_alternative<List<uint64_t>::Nil>(l.v())
-                            ? crane::fn<std::string(std::string)>(
-                                  [](std::string) { return std::string(""); })
-                            : crane::fn<std::string(std::string)>(twice<
-                                  crane::fn<std::string(std::string)>>(
-                                  []() {
-                                    crane::fn<std::string(
-                                        List<uint64_t>,
-                                        crane::fn<std::string(
-                                            crane::fn<std::string(std::string)>,
-                                            std::string)>,
-                                        crane::fn<std::string(std::string)>,
-                                        std::string)> go2 = [](
-                                        const List<uint64_t> &l0,
-                                        const crane::fn<std::string(
-                                            crane::fn<std::string(std::string)>,
-                                            std::string)> &acc2,
-                                        const crane::fn<
-                                            std::string(std::string)> &x0,
-                                        const std::string &x1) {
-                                      return (
-                                          std::holds_alternative<
-                                              List<uint64_t>::Nil>(l0.v())
-                                              ? crane::fn<std::string(
-                                                    crane::fn<std::string(
-                                                        std::string)>,
-                                                    std::string)>(acc2)
-                                              : crane::fn<std::string(
-                                                    crane::fn<std::string(
-                                                        std::string)>,
-                                                    std::string)>(
-                                                    [](
-                                                        const crane::fn<
-                                                            std::string(
-                                                                std::string)> &f,
-                                                        const std::string &x2)
-                                                        -> std::string {
-                                                      return (f(x2) +
-                                                              "a")
-                                                          .substr(0, 16777211);
-                                                    }))(x0, x1);
-                                    };
-                                    return [=](crane::fn<
-                                        std::string(std::string)> _pa0) {
-                                      return [=, go2 = go2](std::string _pa1) {
-                                        return go2(
-                                            List<uint64_t>::cons(
-                                                1,
-                                                List<uint64_t>::cons(
-                                                    2, List<uint64_t>::nil())),
-                                            [](crane::fn<
-                                                std::string(std::string)>,
-                                               std::string) {
-                                              return std::string("q");
-                                            },
-                                            _pa0,
-                                            _pa1);
-                                      };
-                                    };
-                                  }(),
-                                  [](std::string x0) { return x0; })))(x);
-              };
-          return [=, go = std::move(go)](std::string _pa0) {
-            return go(
-                List<uint64_t>::cons(4, List<uint64_t>::nil()),
-                [](std::string) { return std::string("z"); },
-                _pa0);
-          };
+        []() -> crane::fn<std::string(std::string)> {
+          List<uint64_t> l = List<uint64_t>::cons(4, List<uint64_t>::nil());
+          if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
+            return [](std::string) { return std::string(""); };
+          } else {
+            return twice<crane::fn<std::string(std::string)>>(
+                []()
+                    -> crane::fn<crane::fn<std::string(std::string)>(crane::fn<std::string(std::string)>)> {
+                  List<uint64_t> l0 = List<uint64_t>::cons(
+                      1, List<uint64_t>::cons(2, List<uint64_t>::nil()));
+                  crane::fn<std::string(crane::fn<std::string(std::string)>,
+                                        std::string)> acc2 =
+                      [](crane::fn<std::string(std::string)>, std::string) {
+                        return std::string("q");
+                      };
+                  if (std::holds_alternative<List<uint64_t>::Nil>(l0.v())) {
+                    return [=, acc2 = std::move(acc2)](
+                        crane::fn<std::string(std::string)> _ec0) {
+                      return [=, acc2 = acc2, _ec0 = std::move(_ec0)](
+                          std::string _ec1) { return acc2(_ec0, _ec1); };
+                    };
+                  } else {
+                    return [](crane::fn<std::string(std::string)> f) {
+                      return [=, f = std::move(f)](const std::string &x)
+                          -> std::string {
+                        return (f(x) + "a").substr(0, 16777211);
+                      };
+                    };
+                  }
+                }(),
+                [](std::string x) { return x; });
+          }
         }(),
         "");
   }();

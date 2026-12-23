@@ -17,7 +17,6 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -84,7 +83,7 @@ public:
 };
 
 struct CaseOfCaseCoercion {
-  static std::string k1(const List<uint64_t> &l);
+  static std::string k1(const List<uint64_t> &_x);
   static inline const bool ok = static_cast<int64_t>(
       std::string_view{k1(List<uint64_t>::nil())}.size()) ==
                                 INT64_C(2);

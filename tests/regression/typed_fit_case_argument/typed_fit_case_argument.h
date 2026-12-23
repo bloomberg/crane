@@ -227,22 +227,12 @@ struct TypedFitCaseArgument {
   static uint64_t via_record_len(const List<bool> &l);
   static inline const uint64_t via_eta = []() {
     crane::fn<uint64_t(uint64_t)> cf;
-    crane::fn<
-        uint64_t(List<std::string>, crane::fn<uint64_t(uint64_t)>,
-                 uint64_t)> go =
-        [](const List<std::string> &l, const crane::fn<uint64_t(uint64_t)> &acc,
-           uint64_t x) {
-          return (std::holds_alternative<List<std::string>::Nil>(l.v())
-                      ? crane::fn<uint64_t(uint64_t)>(
-                            [](uint64_t) { return UINT64_C(0); })
-                      : crane::fn<uint64_t(uint64_t)>(acc))(x);
-        };
-    cf = [=, go = std::move(go)](uint64_t _pa0) {
-      return go(
-          List<std::string>::cons("a", List<std::string>::nil()),
-          [](uint64_t x) { return x; },
-          _pa0);
-    };
+    List<std::string> l =
+        List<std::string>::cons("a", List<std::string>::nil());
+    crane::fn<uint64_t(uint64_t)> acc = [](uint64_t x) { return x; };
+    cf = std::holds_alternative<List<std::string>::Nil>(l.v())
+        ? crane::fn<uint64_t(uint64_t)>([](uint64_t) { return UINT64_C(0); })
+        : crane::fn<uint64_t(uint64_t)>(std::move(acc));
     return cf(UINT64_C(1)) + cf(UINT64_C(2));
   }();
   static uint64_t plain_f(const tree &t);

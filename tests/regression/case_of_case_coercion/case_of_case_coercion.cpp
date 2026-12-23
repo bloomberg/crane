@@ -1,15 +1,3 @@
 #include "case_of_case_coercion.h"
 
-std::string CaseOfCaseCoercion::k1(const List<uint64_t> &l) {
-  auto _cs = [&]() {
-    if (std::holds_alternative<List<uint64_t>::Nil>(l.v())) {
-      std::optional<std::string> h = std::optional<std::string>();
-      return h;
-    }
-    return std::optional<std::string>();
-  }();
-  if (_cs.has_value()) {
-    return "yes";
-  }
-  return "no";
-}
+std::string CaseOfCaseCoercion::k1(const List<uint64_t> &) { return "no"; }

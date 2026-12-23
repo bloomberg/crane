@@ -1619,7 +1619,7 @@ struct Rank2ObjMemberNt5 {
 
   static inline const uint64_t t_3 = []() {
     return []() {
-      auto r = ntbox<crane::obj, crane::obj>{
+      auto r = ntbox<two<crane::obj>, box<crane::obj>>{
           [](const auto &_x) { return _x.nt5(); }};
       return use_two_box([=, r = std::move(r)]<typename X>(const two<X> &x)
                              -> box<X> {

@@ -16,15 +16,6 @@
 #include <variant>
 
 struct NestedActionLetOccurrenceIr {
-  static void t_crane_a(const std::monostate) {
-    crane::fn<void(std::monostate)> b = [](std::monostate) {
-      std::cout << "b";
-      return std::monostate{};
-    };
-    b(std::monostate{});
-    b(std::monostate{});
-  }
-
   static uint64_t t();
   static void show(uint64_t n);
   static uint64_t t_fun();

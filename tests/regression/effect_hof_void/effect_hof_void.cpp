@@ -13,10 +13,4 @@ void EffectHofVoid::set_wrapper(const std::string &v, const std::string &k) {
   setenv(k.c_str(), v.c_str(), 1);
 }
 
-void EffectHofVoid::concrete_set() {
-  crane::fn<void(std::string)> f = [](std::string _x0) {
-    set_wrapper("myval", _x0);
-    return;
-  };
-  f("mykey");
-}
+void EffectHofVoid::concrete_set() { set_wrapper("myval", "mykey"); }

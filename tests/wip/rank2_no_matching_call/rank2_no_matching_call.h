@@ -1592,7 +1592,7 @@ struct Rank2NoMatchingCall {
 
   static inline const uint64_t t_1 = []() {
     return []() {
-      auto r = ntbox<crane::obj, crane::obj>{
+      auto r = ntbox<List<crane::obj>, ptree<crane::obj>>{
           [](auto &&a0)
                -> decltype(auto) {
                 return nt6<crane::obj>(std::forward<decltype(a0)>(a0));

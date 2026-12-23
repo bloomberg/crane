@@ -52,17 +52,8 @@ Z IntDef::succ_double(const Z &x) {
   }
 }
 
-int64_t LocalFixConditionalCatCoercionPosition::f(bool b) {
-  return static_cast<int64_t>(std::string_view{[&]() {
-    crane::fn<std::string(List<bool>, std::string)> go =
-        [](List<bool>, std::string) { return std::string(""); };
-    return go(List<bool>::nil(), [&]() -> std::string {
-      if (b) {
-        return "";
-      }
-      return (std::string("a") + std::string("b")).substr(0, 16777211);
-    }());
-  }()}.size());
+int64_t LocalFixConditionalCatCoercionPosition::f(bool) {
+  return static_cast<int64_t>(std::string_view("").size());
 }
 
 bool Uint63Axioms::is_zero(int64_t i) { return i == INT64_C(0); }

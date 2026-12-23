@@ -1,13 +1,12 @@
 #pragma once
 /// @file
-/// Regression: a local function called twice runs an action chosen by a
-/// polymorphic `pick`, stored in a record and projected out again. The action,
-/// held suspended, is called past `pick`'s own arguments; that call runs an
-/// action answering `unit`, so it yields `void`, as the function type it is
-/// returned from spells it. It used to be recorded as yielding `unit`, and the
-/// closure, typed `(nat)->unit`, was rejected by its
-/// `crane::fn<void(uint64_t)>` destination under `CRANE_CHECK_IR=1`. Expected:
-/// extracts; `t` prints "aa" and answers 1.
+/// Crane bug: under `CRANE_CHECK_IR=1` extraction stops in the typed fit check:
+/// a closure put in a slot of a function type (destination, unrelated). In a
+/// local function called twice, an action is chosen by a polymorphic `pick`,
+/// stored in a record and projected out again. Without the record, or without
+/// the local function, the check accepts. The C++ is right with the check off.
+/// Found by cranefuzz round 58 (FZ_EFFX). Expected: extracts; `t` prints "aa"
+/// and answers 1.
 
 #include "fn.h"
 #include <cstdint>

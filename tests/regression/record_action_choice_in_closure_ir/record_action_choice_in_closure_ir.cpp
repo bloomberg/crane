@@ -4,7 +4,7 @@ uint64_t RecordActionChoiceInClosureIr::t() {
   // Built on the first call and immortal: every thread reads it without
   // touching its counts.
   static const auto pick_1 =
-      crane::immortal(pick<crane::fn<void(std::monostate)>>(
+      crane::immortal(pick<crane::fn<std::monostate(std::monostate)>>(
           true,
           [](std::monostate) {
             std::cout << "a";

@@ -40,6 +40,6 @@ void ITreeEffects::echo_loop(uint64_t n) {
           return std::monostate{};
         };
       },
-      crane::fn<void(std::monostate)>(
+      crane::fn<std::monostate(std::monostate)>(
           [](std::monostate) { return std::monostate{}; }))(std::monostate{});
 }
