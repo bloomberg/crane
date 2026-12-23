@@ -205,7 +205,7 @@ let rec infer_core_body_type (a : Core.Expr.t) : Core.Type.t option =
                (List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args) )
             ty
       in
-      strip_arrows_n (count_real_core_args args) ty
+      strip_arrows_through_aliases (count_real_core_args args) ty
     | None -> None )
   | Core.Expr.Construct {result_type = ty; _} -> Some (resolve_meta ty)
   | Core.Expr.Match {branches = pv; _} when Array.length pv > 0 ->

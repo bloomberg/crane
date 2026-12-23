@@ -1,11 +1,9 @@
-(** Crane bug: under [CRANE_CHECK_IR=1] extraction stops in the check that
-    binders agree.  A polymorphic function's result type is an abbreviation of
-    a state monad over actions, [st A := nat -> itree ioE (A * nat)].  With
-    [nat] in place of [A], with [itree ioE A], or in a pure program, the check
-    accepts.  The C++ is right with the check off.
-    Next to [effect_type_abbreviation_undeclared], which is not polymorphic.
-    Found by cranefuzz round 58 (FZ_EFFX).
-    Expected: extracts; [t] prints nothing and answers 4. *)
+(** An action that is a polymorphic function over-applied through a type
+    abbreviation: [sret 1 3], where [sret : A -> st A] and
+    [st A := nat -> itree ioE (A * nat)].  The type of the call is read
+    through the abbreviation at the instantiated [A], so the bound pair is
+    [nat * nat], not one at [sret]'s own type variable, and the binder check
+    under [CRANE_CHECK_IR] accepts it.  [t] prints nothing and answers 4. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 From Crane Require Extraction.
