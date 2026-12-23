@@ -1,11 +1,9 @@
-(** Crane bug: extraction stops with 'Anomaly "a type mapped to nothing reached
-    the printer: Crane.Effect.IO.ioE"'.  In a function argument, a local function named by
-    a [let] answers an action answering a function, and is called twice.
-    Called once, or in the body of a definition instead of a function argument,
-    it is extracted.
-    Found by cranefuzz round 58 (FZ_EFFX).
-    Expected: extracts and compiles; [t] prints nothing and
-    answers 9. *)
+(** A local function named by a [let], annotated with an event family
+    ([itree ioE (nat -> nat)]), in a function argument and called twice: the
+    annotation fixes the family, read at its eta-expansion ([ioE _]) as every
+    declared type spells it, so the binding's type is closed and no type
+    parameter of the binding's own is left for the lifted helper to take
+    [ioE] at.  [t] prints nothing and answers 9. *)
 From Corelib Require Import PrimString.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt Monad.ITree Mapping.Std.IO.
 From Crane Require Extraction.

@@ -2096,13 +2096,36 @@ and erased_fix_types env sg ~entries i (fi, ti, ci) =
     with the [list] a match on it expects, and the match would open a box
     that was never made. *)
 and seed_binder_type ?(late = false) env sg ~is_fix t1 a =
+  (* The arity of the type constructor [r]'s parameter [i] takes, [itree]'s
+     event family's 1; [None] for a plain type. *)
+  let family_arity r i =
+    match Typeops.type_of_global_in_context env r with
+    | ty, _ -> List.assoc_opt i (hkt_keep_positions env sg (EConstr.of_constr ty))
+    | exception Not_found -> None
+  in
   let rec informative_type = function
     | Core.Type.Unknown | Core.Type.Axiom | Core.Type.Erased _ -> false
     | Core.Type.Meta {contents = Some t} -> informative_type t
-    | Core.Type.Global_app {type_arguments = l; _} -> List.for_all informative_type l
+    | Core.Type.Global_app {head; type_arguments = l; _} ->
+      List.for_all Fun.id (List.mapi (fun i t -> informative_type t || family head i t) l)
     | Core.Type.Arrow {parameter = a; result = b} -> informative_type a && informative_type b
     | Core.Type.Variable_app {arguments = l; _} -> List.for_all informative_type l
     | _ -> true
+  (* A family given where [r] takes a type constructor is read at its
+     eta-expansion ([ioE] in [itree ioE nat] is [ioE _]), as every declared
+     type spells it: the [Unknown]s in its last [k] arguments are the
+     binders of that expansion, not something the annotation does not say. *)
+  and family r i t =
+    match t with
+    | Core.Type.Meta {contents = Some t} -> family r i t
+    | Core.Type.Global_app {type_arguments = l; _} -> (
+      match family_arity r i with
+      | Some k ->
+        let n = List.length l in
+        List.for_all Fun.id
+          (List.mapi (fun j t -> informative_type t || (j >= n - k && t = Core.Type.Unknown)) l)
+      | None -> false )
+    | _ -> false
   in
   (* An abbreviation whose body says less than its name -- a type family
      computed by a [match], [sem_ty t], whose body extracts to
