@@ -92,6 +92,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cctype>
 #include <cinttypes>
@@ -105,6 +106,7 @@
 #include <functional>
 #include <limits>
 #include <memory>
+#include <new>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -170,6 +172,63 @@ template <class A> struct is_persistent_array<::persistent_array<A>> : std::true
 // A handle to one value of another type, written in place: what it points
 // to, and whether it shares that value by identity ([counted]), which
 // reading then keeps, rather than by the value's own node sharing.
+// Where reading allocates the blocks of a value's [std::shared_ptr]s: from
+// chunks it takes and never returns, since the value is immortal (the
+// constant holds it until exit, and the blocks of a value read at static
+// initialisation would be freed only then).  A block freed while the
+// program runs, of a node a program dropped, is not reused.  One block per
+// node from [malloc] was a third of reading's time.
+class arena {
+  static constexpr std::size_t chunk = std::size_t(1) << 20;
+  char *cur_ = nullptr, *end_ = nullptr;
+
+public:
+  void *take(std::size_t n, std::size_t align) {
+    if (n > chunk / 4) return ::operator new(n, std::align_val_t(align));
+    auto p = reinterpret_cast<std::uintptr_t>(cur_);
+    std::uintptr_t q = (p + align - 1) & ~(std::uintptr_t(align) - 1);
+    if (!cur_ || q + n > reinterpret_cast<std::uintptr_t>(end_)) {
+      cur_ = static_cast<char *>(::operator new(chunk, std::align_val_t(alignof(std::max_align_t))));
+      end_ = cur_ + chunk;
+      q = reinterpret_cast<std::uintptr_t>(cur_);
+    }
+    cur_ = reinterpret_cast<char *>(q + n);
+    return reinterpret_cast<void *>(q);
+  }
+};
+// The arena of the read in progress on this thread.  An allocator of a
+// [std::shared_ptr] block is kept in the block, so it holds no state: it
+// finds the arena here, and only reading allocates with it.
+inline arena *&current_arena() noexcept {
+  thread_local arena *a = nullptr;
+  return a;
+}
+template <class T> struct arena_allocator {
+  using value_type = T;
+  arena_allocator() noexcept = default;
+  template <class U> arena_allocator(const arena_allocator<U> &) noexcept {}
+  T *allocate(std::size_t n) {
+    arena *a = current_arena();
+    if (!a) std::abort();
+    return static_cast<T *>(a->take(n * sizeof(T), alignof(T)));
+  }
+  void deallocate(T *, std::size_t) noexcept {}
+  template <class U> bool operator==(const arena_allocator<U> &) const noexcept { return true; }
+};
+
+// A number per C++ type, from 0, for a reader's per-type tables: indexing a
+// vector, not hashing a [std::type_index] on every node read.  A function's
+// static, not a variable template, which another unit's static
+// initialisation could read before it is initialised.
+inline std::size_t next_type_slot() noexcept {
+  static std::atomic<std::size_t> n{0};
+  return n.fetch_add(1, std::memory_order_relaxed);
+}
+template <class T> std::size_t type_slot() noexcept {
+  static const std::size_t s = next_type_slot();
+  return s;
+}
+
 template <class P> struct handle : std::false_type {};
 // A shared pointer: [std::shared_ptr], or another library's with its
 // interface ([bsl::shared_ptr]), which takes ownership of a new element.
@@ -186,7 +245,7 @@ struct handle<P> : std::true_type {
   static constexpr bool counted = true;
   static P make(element &&a) {
     if constexpr (std::is_same_v<P, std::shared_ptr<element>>)
-      return std::make_shared<element>(std::move(a));
+      return std::allocate_shared<element>(arena_allocator<element>{}, std::move(a));
     else
       return P(new element(std::move(a)));
   }
@@ -1237,14 +1296,25 @@ class reader {
       return true;
     }
   } types_;
-  // Every node read, by number: the table holding it and its index there.
-  std::vector<std::pair<const void *, std::size_t>> nodes_;
-  // Per type: the nodes read, the counted pointers made to them (by node
-  // number), the arrays read.
-  std::unordered_map<std::type_index, std::shared_ptr<void>> tables_;
+  // Every node read, by number: the table holding it and its index there,
+  // and, once a counted pointer was made by moving it out of the table
+  // ([get_handle]), where it is now.
+  struct node_ref {
+    const void *table;
+    std::size_t index;
+    const void *moved = nullptr;
+  };
+  std::vector<node_ref> nodes_;
+  // Per type, by [detail::type_slot]: the nodes read, the counted pointers
+  // made to them (by node number), the arrays read.
+  std::vector<std::shared_ptr<void>> tables_;
+  detail::arena arena_;
+  detail::arena *outer_arena_;
 
   template <class T> std::vector<T> &table() {
-    auto &p = tables_[typeid(T)];
+    std::size_t slot = detail::type_slot<T>();
+    if (slot >= tables_.size()) tables_.resize(slot + 1);
+    auto &p = tables_[slot];
     if (!p) p = std::make_shared<std::vector<T>>();
     return *static_cast<std::vector<T> *>(p.get());
   }
@@ -1289,12 +1359,14 @@ class reader {
     std::uint64_t k = word();
     if (k >= nodes_.size()) corrupt("a node not yet read");
     auto &tab = table<T>();
-    if (nodes_[k].first != &tab) corrupt("a node of another type");
+    const node_ref &e = nodes_[k];
+    if (e.table != &tab) corrupt("a node of another type");
     if (number) *number = k;
-    return tab[nodes_[k].second];
+    if (e.moved) return *static_cast<const T *>(e.moved);
+    return tab[e.index];
   }
 
-  void add_node(const void *tab, std::size_t index) { nodes_.emplace_back(tab, index); }
+  void add_node(const void *tab, std::size_t index) { nodes_.push_back({tab, index}); }
 
   // A run of [n] rows of the node type [T].  The table grows as a vector
   // does, not to the run's end: where node types alternate a run is one row
@@ -1333,14 +1405,34 @@ class reader {
       const U &u = node<U>(&k);
       auto &ptrs = table<std::optional<P>>();
       if (ptrs.size() <= k) ptrs.resize(nodes_.size());
-      if (!ptrs[k]) ptrs[k] = detail::handle<P>::make(U(u));
+      if (!ptrs[k]) {
+        // The first pointer to a node takes it from its table, which it
+        // is read from afterwards ([node]); a copy would count every
+        // pointer it holds once more.
+        node_ref &e = nodes_[k];
+        if constexpr (requires(const P &p) {
+                        { std::addressof(*p) } -> std::convertible_to<const U *>;
+                      }) {
+          if (!e.moved) {
+            ptrs[k] = detail::handle<P>::make(std::move(table<U>()[e.index]));
+            e.moved = std::addressof(**ptrs[k]);
+            return *ptrs[k];
+          }
+        }
+        ptrs[k] = detail::handle<P>::make(U(u));
+      }
       return *ptrs[k];
     } else
       return detail::handle<P>::make(get<U>());
   }
 
 public:
-  explicit reader(const image &img) : img_(img) {}
+  explicit reader(const image &img) : img_(img), outer_arena_(detail::current_arena()) {
+    detail::current_arena() = &arena_;
+  }
+  ~reader() { detail::current_arena() = outer_arena_; }
+  reader(const reader &) = delete;
+  reader &operator=(const reader &) = delete;
   bool done() const { return pos_ == img_.size && chunk_ == img_.text_chunks; }
 
   // The value of type [T]: its nodes, then it.
@@ -1361,6 +1453,19 @@ public:
     if constexpr (std::is_enum_v<T> || std::is_arithmetic_v<T>) {
       return of_word<T>(word());
     } else if constexpr (string_like<T>) {
+      // One allocation where one chunk holds the string, not two.
+      if (pos_ >= img_.size) corrupt("too short");
+      std::size_t n = img_.words[pos_];
+      if (n > 0 && chunk_ < img_.text_chunks && img_.text[chunk_].size() - chunk_pos_ >= n) {
+        ++pos_;
+        T s(img_.text[chunk_].data() + chunk_pos_, n);
+        chunk_pos_ += n;
+        if (chunk_pos_ == img_.text[chunk_].size()) {
+          ++chunk_;
+          chunk_pos_ = 0;
+        }
+        return s;
+      }
       std::string s = get_text();
       return T(s.data(), s.size());
     } else if constexpr (pair_like<T>) {
