@@ -191,11 +191,11 @@ enum class BE { B0 };
 template <typename X> using Eff = Sum1<AE, BE, X>;
 
 template <typename T> std::shared_ptr<ITree<T>> e_trigger(AE e) {
-  return itree_trigger(e);
+  return itree_trigger(sum1_inl(e));
 }
 
 template <typename T> std::shared_ptr<ITree<T>> b_trigger(BE e) {
-  return itree_trigger(e);
+  return itree_trigger(sum1_inr(e));
 }
 
 template <typename T> std::shared_ptr<ITree<T>> h(Sum1<AE, BE, T> x) {

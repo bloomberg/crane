@@ -1,9 +1,10 @@
 #pragma once
 /// @file
-/// Crane bug: a reified tree interpreted by two handlers joined by `case_`.
-/// Expected: `t = 5`. Actual: compiles, and aborts at run time with
-/// `std::bad_any_cast`. See interp_state_of_interp_reified and
-/// shared_event_subevent, which also abort and also use `case_`. Found by
+/// A reified tree interpreted by two handlers joined by `case_`: `trigger Rd`
+/// at `cntE +' logE` is `trigger (subevent Rd)` at `ReSum_inl`, so the tree
+/// must hold the event as `inl1 Rd`, and `t = 5`. The injection was read as the
+/// identity, the tree held a bare `CntE`, and the interpreter, reading its
+/// event at `Sum1<CntE, logE, _>`, aborted with `std::bad_any_cast`. Found by
 /// Ephyra (FZ_RANK2).
 
 #include <concepts>
@@ -224,7 +225,7 @@ struct InterpCaseHandlerBadAnyCast {
                      Sum1<CntE, logE, T> x) -> std::shared_ptr<ITree<T>> {
         return hp<T>(std::move(x));
       },
-      itree_bind(itree_trigger(CntE::RD),
+      itree_bind(itree_trigger(sum1_inl(CntE::RD)),
                  [](uint64_t x) { return itree_ret(x + 1); })));
 };
 

@@ -1125,6 +1125,42 @@ let unfolded_at_kind env sg kn args =
       in
       if unfolds then Some (beta_applist sg (body, args)) else None
 
+(** [injection_at_known_subevent env sg kn args]: [subevent e] (or [resum e])
+    at a [ReSum] instance written out in full, unfolded to the injections the
+    instance stands for -- [inl1 e] at [ReSum_inl _ _ _ ReSum_id], a match at
+    [ReSum_sum].  A reified tree keeps its event as data, and a handler over
+    [E +' F] reads which side it was injected at, so the injection is part of
+    the event; the mapping that reads [subevent] as the identity is right only
+    for a dictionary Crane has no value of ([h : E -< F], a parameter, whose
+    class it skips).  The event is abstracted while the instance is unfolded,
+    so nothing of the event itself is reduced. *)
+let injection_at_known_subevent env sg kn args =
+  let named s = try Some (Nametab.locate (Libnames.qualid_of_string s)) with Not_found -> None in
+  let is_ref s = match named s with Some r -> GlobRef.CanOrd.equal r (GlobRef.ConstRef kn) | None -> false in
+  let reified () =
+    match named "ITree.Core.ITreeDefinition.itree" with Some r -> Base.Table.is_monad_reified r | None -> false
+  in
+  match List.rev args with
+  | [] -> None
+  | e :: rev_firsts ->
+    if not (Base.Table.is_custom (GlobRef.ConstRef kn)) then None
+    else if not (is_ref "ITree.Core.Subevent.subevent" || is_ref "ITree.Basics.CategoryOps.resum") then None
+    else if not (reified ()) then None
+    else
+      let firsts = List.rev rev_firsts in
+      let dictionaries = List.filter (fun a -> class_head sg (Retyping.get_type_of env sg a)) firsts in
+      if List.is_empty dictionaries || not (List.for_all (EConstr.Vars.closed0 sg) dictionaries) then None
+      else
+        let f = applistc (EConstr.UnsafeMonomorphic.mkConst kn) firsts in
+        match EConstr.kind sg (whd_all env sg (Retyping.get_type_of env sg f)) with
+        | Prod (x, dom, _) -> (
+          let env' = push_rel_assum (x, dom) env in
+          let c = whd_all env' sg (EConstr.mkApp (EConstr.Vars.lift 1 f, [| EConstr.mkRel 1 |])) in
+          match EConstr.kind sg (fst (EConstr.decompose_app sg c)) with
+          | Const (c', _) when Constant.CanOrd.equal c' kn -> None
+          | _ -> Some (EConstr.Vars.subst1 e c) )
+        | _ -> None
+
 (** Extracts a Rocq type into a Core type. The [db] context translates [Rel]
     to [Core.Type.Variable], and [j] is the next type var.
     @param env Rocq environment for reduction and sort checking
@@ -3000,6 +3036,9 @@ and extract_cst_app ~session env sg type_env extracted_ty kn args =
     extract_term ~session env sg type_env extracted_ty (answer env (Retyping.get_type_of env sg applied)) []
   else
   let unfolded =
+    match injection_at_known_subevent env sg kn args with
+    | Some _ as c -> c
+    | None ->
     match unfolded_at_kind env sg kn args with
     | Some _ as c -> c
     | None -> method_of_supplied_instance env sg kn args
