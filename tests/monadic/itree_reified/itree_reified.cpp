@@ -8,7 +8,7 @@ ITreeReified::run_tree(std::shared_ptr<ITree<std::monostate>> t) {
 std::shared_ptr<ITree<std::monostate>>
 ITreeReified::sequence_trees(std::shared_ptr<ITree<std::monostate>> t1,
                              const std::shared_ptr<ITree<std::monostate>> &t2) {
-  return itree_bind(std::move(t1), [=, t2 = t2](std::monostate) { return t2; });
+  return itree_bind(std::move(t1), [=](std::monostate) { return t2; });
 }
 
 std::shared_ptr<ITree<std::monostate>> ITreeReified::test_direct() {

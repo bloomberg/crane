@@ -239,9 +239,15 @@ let extract_itree_result_core (core_ty : Core.Type.t) : Core.Type.t =
   | Core.Type.Global_app {type_arguments = _ :: r :: _; _} -> r
   | _ -> Core.Type.Unknown
 
-(** Build the C++ type [std::shared_ptr<ITree<r_cpp>>]. *)
+(** Build the C++ type [std::shared_ptr<ITree<r_cpp>>].
+
+    Not a [Shared_pointer]: that is the unit's smart pointer, which
+    [Crane NonAtomicRc] respells [crane::rc], while a tree is always held in
+    the [std::shared_ptr] its runtime ([crane_itree.h]) and its mapping
+    ({!Cpp_ir.Crane_rt.itree_pointer}) write.  Every tree type Crane builds
+    itself goes through here. *)
 let mk_itree_type (r_cpp : Cpp_ir.Lowered.Type.t) : Cpp_ir.Lowered.Type.t =
-  Shared_pointer (External (Cpp_ir.Crane_rt.itree, [r_cpp]))
+  External (Cpp_ir.Crane_rt.itree_pointer, [External (Cpp_ir.Crane_rt.itree, [r_cpp])])
 
 (** Build a call of [ITree<R>::ret(...)].
     When [r_cpp] is [void], generates [ITree<void>::ret()]. *)
@@ -273,7 +279,7 @@ let reify_monadic_param_type cx core_ty (cpp_ty : Cpp_ir.Lowered.Type.t) : Cpp_i
       | Entity_application (_, _ :: r :: _, _) -> r
       | t -> t
     in
-    Shared_pointer (External (Cpp_ir.Crane_rt.itree, [r_ty]))
+    mk_itree_type r_ty
   end
   else cpp_ty
 

@@ -190,6 +190,10 @@ let cpp_lent_by_reference (cpp_ty : Cpp_ir.Lowered.Type.t) =
     let plan, argument = Option.get (Option.bind (Base.Table.lookup_typedef_unchecked kn) (abbreviated_mapping args)) in
     not (Base.Mapping_plan.read_by_value plan ~argument)
   | Shared_pointer _ -> true
+  (* A reified tree's pointer, the [std::shared_ptr] whatever the unit's
+     smart pointer is ({!Monadic.mk_itree_type}). *)
+  | External (p, [External (t, _)]) when String.equal p Cpp_ir.Crane_rt.itree_pointer && String.equal t Cpp_ir.Crane_rt.itree
+    -> true
   | _ when shared_block cpp_ty -> true
   | _ when names_value_inductive cpp_ty -> true
   | Variable _ | Member _ -> true

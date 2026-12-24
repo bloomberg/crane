@@ -112,6 +112,12 @@ val erasure_header : string
 
 val itree : string  (** [ITree<R>], a reified interaction tree. *)
 
+val itree_pointer : string
+(** [std::shared_ptr], the pointer a reified tree is held in.  [crane_itree.h]
+    builds, links and returns trees through it whatever the unit's smart
+    pointer is ([crane::rc] under [Crane NonAtomicRc], the counting one under
+    [CRANE_COUNT_RC]), and the [itree] mapping spells it so too. *)
+
 val itree_header : string  (** [crane_itree.h] -- {!itree}. *)
 
 val arguments_header : string  (** [crane_args.h] -- {!record_arguments}. *)
