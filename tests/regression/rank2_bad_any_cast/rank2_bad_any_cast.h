@@ -1561,7 +1561,7 @@ struct Rank2BadAnyCast {
   static List<crane::rebind_t<G, X>>
   lift_list(H &&h, const List<crane::rebind_t<F, X>> &l) {
     return l.template map<crane::rebind_t<G, X>>(
-        std::bind_front(h, std::type_identity<X>{}));
+        crane::bind_front(h, std::type_identity<X>{}));
   }
 
   template <typename F, typename G> struct ntbox {
@@ -1599,7 +1599,8 @@ struct Rank2BadAnyCast {
                     std::optional<List<uint64_t>>(),
                     List<std::optional<List<uint64_t>>>::nil()))
                 .template map<std::optional<List<uint64_t>>>(
-                    std::bind_front(h, std::type_identity<List<uint64_t>>{}))) *
+                    crane::bind_front(h,
+                                      std::type_identity<List<uint64_t>>{}))) *
         3 +
         ob_option<uint64_t>(
             [](uint64_t n) { return n; },

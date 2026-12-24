@@ -1504,7 +1504,7 @@ struct Rank2BindFrontDeletedCall {
   static List<crane::rebind_t<G, X>>
   lift_list(H &&h, const List<crane::rebind_t<F, X>> &l) {
     return l.template map<crane::rebind_t<G, X>>(
-        std::bind_front(h, std::type_identity<X>{}));
+        crane::bind_front(h, std::type_identity<X>{}));
   }
 
   template <typename F, typename G> struct ntbox {
@@ -1547,7 +1547,7 @@ struct Rank2BindFrontDeletedCall {
         std::type_identity<crane::fn<X(X)>>{},
         [&]() {
           crane::fn<X(crane::fn<X(X)>, X)> _rg =
-              std::bind_front(a, std::type_identity<X>{});
+              crane::bind_front(a, std::type_identity<X>{});
           return [=, _rg = std::move(_rg)](crane::fn<X(X)> _rg0_0) {
             return [=, _rg = _rg](X _rg1_0) { return _rg(_rg0_0, _rg1_0); };
           };

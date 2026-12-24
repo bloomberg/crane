@@ -32,7 +32,7 @@ struct ChurchExpDeletedCall {
         std::type_identity<crane::fn<X(X)>>{},
         [&]() {
           crane::fn<X(crane::fn<X(X)>, X)> _rg =
-              std::bind_front(a, std::type_identity<X>{});
+              crane::bind_front(a, std::type_identity<X>{});
           return [=, _rg = std::move(_rg)](crane::fn<X(X)> _rg0_0) {
             return [=, _rg = _rg](X _rg1_0) { return _rg(_rg0_0, _rg1_0); };
           };

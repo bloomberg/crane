@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <functional>
 #include <new>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -450,6 +451,34 @@ template <class Into, class F> Into regroup(F &&f) {
   using P = fn_detail::fn_parts<Into>;
   return Into(fn_detail::regrouped<std::decay_t<F>, typename P::result, typename P::args>{
       std::forward<F>(f)});
+}
+
+// [std::bind_front], for a generic lambda's leading arguments.  Not the
+// standard one: libstdc++ 14.2 computes its call operator's result through
+// [std::forward_like], whose deduced return type clang cannot use there, so
+// it is callable with nothing and converts to no [fn].  Called through a
+// [const] reference, as [fn] calls what it holds, and only with what [F]
+// takes, so that [fn_detail::answers] can ask.
+namespace fn_detail {
+template <class F, class... B> struct bound_front {
+  F f;
+  std::tuple<B...> b;
+  template <class... A>
+    requires std::is_invocable_v<const F &, const B &..., A...>
+  std::invoke_result_t<const F &, const B &..., A...> operator()(A &&...a) const {
+    return std::apply(
+        [&](const B &...bs) -> std::invoke_result_t<const F &, const B &..., A...> {
+          return std::invoke(f, bs..., std::forward<A>(a)...);
+        },
+        b);
+  }
+};
+} // namespace fn_detail
+
+template <class F, class... B>
+fn_detail::bound_front<std::decay_t<F>, std::decay_t<B>...> bind_front(F &&f,
+                                                                      B &&...b) {
+  return {std::forward<F>(f), {std::forward<B>(b)...}};
 }
 
 template <class R, class... A> fn(R (*)(A...)) -> fn<R(A...)>;

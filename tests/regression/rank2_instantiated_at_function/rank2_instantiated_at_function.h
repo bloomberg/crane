@@ -231,7 +231,7 @@ struct Rank2InstantiatedAtFunction {
         std::type_identity<crane::fn<X(X)>>{},
         [&]() {
           crane::fn<X(crane::fn<X(X)>, X)> _rg =
-              std::bind_front(a, std::type_identity<X>{});
+              crane::bind_front(a, std::type_identity<X>{});
           return [=, _rg = std::move(_rg)](crane::fn<X(X)> _rg0_0) {
             return [=, _rg = _rg](X _rg1_0) { return _rg(_rg0_0, _rg1_0); };
           };
@@ -246,7 +246,7 @@ struct Rank2InstantiatedAtFunction {
         [&]() {
           crane::fn<crane::fn<X(X)>(crane::fn<crane::fn<X(X)>(crane::fn<X(X)>)>,
                                     crane::fn<X(X)>)> _rg =
-              std::bind_front(b, std::type_identity<crane::fn<X(X)>>{});
+              crane::bind_front(b, std::type_identity<crane::fn<X(X)>>{});
           return [=, _rg = std::move(_rg)](
               crane::fn<X(crane::fn<X(X)>, X)> _rg0_0) {
             return [=, _rg = _rg](crane::fn<X(X)> _rg1_0, X _rg1_1) {
@@ -260,7 +260,7 @@ struct Rank2InstantiatedAtFunction {
             };
           };
         }(),
-        std::bind_front(a, std::type_identity<X>{}))(x, x0);
+        crane::bind_front(a, std::type_identity<X>{}))(x, x0);
   }
 
   template <typename X, typename F, typename G, typename H>
@@ -270,7 +270,7 @@ struct Rank2InstantiatedAtFunction {
         c
             ? crane::fn<crane::fn<X(X)>(crane::fn<X(X)>)>([&]() {
               crane::fn<X(crane::fn<X(X)>, X)> _rg =
-                  std::bind_front(a, std::type_identity<X>{});
+                  crane::bind_front(a, std::type_identity<X>{});
               return [=, _rg = std::move(_rg)](crane::fn<X(X)> _rg0_0) {
                 return [=, _rg = _rg](X _rg1_0) { return _rg(_rg0_0, _rg1_0); };
               };
@@ -357,8 +357,8 @@ struct Rank2InstantiatedAtFunction {
         std::type_identity<uint64_t>{},
         [](uint64_t x) { return x + 1; },
         UINT64_C(9))(UINT64_C(3)) +
-           app(std::bind_front(h, std::type_identity<uint64_t>{},
-                               std::type_identity<uint64_t>{}, UINT64_C(5)));
+           app(crane::bind_front(h, std::type_identity<uint64_t>{},
+                                 std::type_identity<uint64_t>{}, UINT64_C(5)));
   }
 
   static inline const uint64_t t11 =

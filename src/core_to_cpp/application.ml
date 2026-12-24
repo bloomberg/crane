@@ -2769,7 +2769,7 @@ let gen_application cx (slot : Slot.slot) env (f : Core.Expr.t) (args : Core.Exp
     {!Core_plan.Callable_abi.Generic_group}, [h(std::type_identity<T>{}, e)]
     at a [Tagged] quantifier, and applies what it returns to any arguments
     past it.  Short of the group, the arguments given are bound in
-    front ([std::bind_front]); with none at a [Deduced] quantifier the value
+    front ([crane::bind_front]); with none at a [Deduced] quantifier the value
     is passed as it is. *)
 let gen_instantiated cx (slot : Slot.slot) env ~(value : Core.Expr.t) ~(type_argument : Core.Type.t)
     (args : Core.Expr.t list) : Typed.t =

@@ -1586,7 +1586,7 @@ struct Rank2ObjMemberNt5 {
   static List<crane::rebind_t<G, X>>
   lift_list(H &&h, const List<crane::rebind_t<F, X>> &l) {
     return l.template map<crane::rebind_t<G, X>>(
-        std::bind_front(h, std::type_identity<X>{}));
+        crane::bind_front(h, std::type_identity<X>{}));
   }
 
   template <typename F, typename G> struct ntbox {
