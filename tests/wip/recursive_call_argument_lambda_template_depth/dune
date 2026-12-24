@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets recursive_call_argument_lambda_template_depth.cpp recursive_call_argument_lambda_template_depth.h)
+ (deps RecursiveCallArgumentLambdaTemplateDepth.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} recursive_call_argument_lambda_template_depth.cpp recursive_call_argument_lambda_template_depth.h)))
+(rule
+ (targets recursive_call_argument_lambda_template_depth.t.exe)
+ (deps recursive_call_argument_lambda_template_depth.t.cpp recursive_call_argument_lambda_template_depth.cpp recursive_call_argument_lambda_template_depth.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} recursive_call_argument_lambda_template_depth.t.exe recursive_call_argument_lambda_template_depth.t.cpp recursive_call_argument_lambda_template_depth.cpp)))
+(rule
+ (alias runtest)
+ (deps recursive_call_argument_lambda_template_depth.t.exe)
+ (action (run ./recursive_call_argument_lambda_template_depth.t.exe)))
+(rule
+ (alias runtest)
+ (deps RecursiveCallArgumentLambdaTemplateDepth.vo)
+ (action (progn)))

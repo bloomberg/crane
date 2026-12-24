@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets interp_case_handler_bad_any_cast.cpp interp_case_handler_bad_any_cast.h)
+ (deps InterpCaseHandlerBadAnyCast.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} interp_case_handler_bad_any_cast.cpp interp_case_handler_bad_any_cast.h)))
+(rule
+ (targets interp_case_handler_bad_any_cast.t.exe)
+ (deps interp_case_handler_bad_any_cast.t.cpp interp_case_handler_bad_any_cast.cpp interp_case_handler_bad_any_cast.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} interp_case_handler_bad_any_cast.t.exe interp_case_handler_bad_any_cast.t.cpp interp_case_handler_bad_any_cast.cpp)))
+(rule
+ (alias runtest)
+ (deps interp_case_handler_bad_any_cast.t.exe)
+ (action (run ./interp_case_handler_bad_any_cast.t.exe)))
+(rule
+ (alias runtest)
+ (deps InterpCaseHandlerBadAnyCast.vo)
+ (action (progn)))

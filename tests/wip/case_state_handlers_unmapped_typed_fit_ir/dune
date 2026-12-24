@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets case_state_handlers_unmapped_typed_fit_ir.cpp case_state_handlers_unmapped_typed_fit_ir.h)
+ (deps CaseStateHandlersUnmappedTypedFitIr.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} case_state_handlers_unmapped_typed_fit_ir.cpp case_state_handlers_unmapped_typed_fit_ir.h)))
+(rule
+ (targets case_state_handlers_unmapped_typed_fit_ir.t.exe)
+ (deps case_state_handlers_unmapped_typed_fit_ir.t.cpp case_state_handlers_unmapped_typed_fit_ir.cpp case_state_handlers_unmapped_typed_fit_ir.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} case_state_handlers_unmapped_typed_fit_ir.t.exe case_state_handlers_unmapped_typed_fit_ir.t.cpp case_state_handlers_unmapped_typed_fit_ir.cpp)))
+(rule
+ (alias runtest)
+ (deps case_state_handlers_unmapped_typed_fit_ir.t.exe)
+ (action (run ./case_state_handlers_unmapped_typed_fit_ir.t.exe)))
+(rule
+ (alias runtest)
+ (deps CaseStateHandlersUnmappedTypedFitIr.vo)
+ (action (progn)))

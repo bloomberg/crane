@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets case_state_handlers_unapplied_template.cpp case_state_handlers_unapplied_template.h)
+ (deps CaseStateHandlersUnappliedTemplate.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} case_state_handlers_unapplied_template.cpp case_state_handlers_unapplied_template.h)))
+(rule
+ (targets case_state_handlers_unapplied_template.t.exe)
+ (deps case_state_handlers_unapplied_template.t.cpp case_state_handlers_unapplied_template.cpp case_state_handlers_unapplied_template.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} case_state_handlers_unapplied_template.t.exe case_state_handlers_unapplied_template.t.cpp case_state_handlers_unapplied_template.cpp)))
+(rule
+ (alias runtest)
+ (deps case_state_handlers_unapplied_template.t.exe)
+ (action (run ./case_state_handlers_unapplied_template.t.exe)))
+(rule
+ (alias runtest)
+ (deps CaseStateHandlersUnappliedTemplate.vo)
+ (action (progn)))
