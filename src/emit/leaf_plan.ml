@@ -277,7 +277,10 @@ let rec map_type f (t : ty) : ty =
   | Member (t, id) -> Member (go t, id)
   | Apply (h, ts) -> (
     let rec applied_head (h : ty) =
-      match h with Entity_application (_, _ :: _, _) -> true | In_namespace (_, h) -> applied_head h | _ -> false
+      match h with
+      | Entity_application (_, _ :: _, _) -> true
+      | In_namespace (_, h) -> applied_head h
+      | h -> Cpp_ir.Types.is_identity_family h
     in
     match go h with
     | h when (match h with Type_constructor h' -> Cpp_ir.Types.prints_as_any h' | h' -> Cpp_ir.Types.prints_as_any h') -> Any
@@ -297,6 +300,7 @@ let rec map_type f (t : ty) : ty =
    [args]. *)
 and rebind_applied_head (h : ty) (args : ty list) : ty =
   match args with
+  | [a] when Cpp_ir.Types.is_identity_family h -> a
   | [a] when not (Cpp_ir.Types.prints_as_any a) -> (
     let family = Cpp_ir.Tparam_kinds.has_family in
     let rec sub (t : ty) : ty =

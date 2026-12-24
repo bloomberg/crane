@@ -2835,6 +2835,17 @@ and make_args ~session env sg e s args typs =
   in
   f (args, typs, s)
 
+(* Whether the type constructor [a] is the identity: applied to a
+   variable, it reduces to that variable. *)
+and identity_family env sg a =
+  match EConstr.kind sg (whd_all env sg (type_of env sg a)) with
+  | Prod (x, t, _) when is_info_scheme env sg t -> (
+    let env' = push_rel_assum (x, t) env in
+    let applied = EConstr.mkApp (EConstr.Vars.lift 1 a, [|EConstr.mkRel 1|]) in
+    match EConstr.kind sg (whd_all env' sg applied) with Rel 1 -> true | _ -> false )
+  | _ -> false
+  | exception e when CErrors.noncritical e -> false
+
 (** What the Rocq argument [a], written at a binder that is one of the
     callee's scheme variables, says the variable's type is -- the source
     evidence an instantiation slot records; [None] where it says nothing
@@ -2854,9 +2865,10 @@ and make_args ~session env sg e s args typs =
        [F : Type -> Type]) and numbers as one of its variables.}}
     A type constructor that answers a function type, [rd] with [rd X := nat
     -> X], says what it is at the box, [rd _]: applied, the [_] is the
-    argument ({!Base.Core_util.apply_core_type}).  Not where the callee
-    takes a class's dictionary ([~dictionary]), which says what its
-    constructor is.  Anything else -- a proof or value [Rel], an application,
+    argument ({!Base.Core_util.apply_core_type}); the identity, [idm] with
+    [idm X := X], is the bare [_].  Neither where the callee takes a
+    class's dictionary ([~dictionary]), which says what its constructor is.
+    Anything else -- a proof or value [Rel], an application,
     a lambda -- says nothing. *)
 and observe_type_arg ~dictionary env sg db a =
   let function_family () =
@@ -2874,7 +2886,10 @@ and observe_type_arg ~dictionary env sg db a =
     | exception e when CErrors.noncritical e -> None
   in
   let extracted =
-    try extract_family_type env sg db a with e when CErrors.noncritical e -> None
+    (* The identity is the bare hole, as extraction writes it -- unless a
+       dictionary states the constructor, as it does a function family. *)
+    if (not dictionary) && identity_family env sg a then Some Core.Type.Unknown
+    else try extract_family_type env sg db a with e when CErrors.noncritical e -> None
   in
   match extracted with
   | Some (Core.Type.Erased _) -> None
@@ -3079,6 +3094,21 @@ and extract_cst_app ~session env sg type_env extracted_ty kn args =
   let written_at v =
     Option.flatten (List.find_map (fun (v', o) -> if Core.Scheme.Var.equal v v' then Some o else None) observations)
   in
+  (* The variables the call instantiates at the identity type constructor
+     ([idm X := X]): extraction writes it as the bare hole, which applied is
+     its argument ({!Base.Core_util.apply_core_type}), and no value
+     argument can say it, an [idm X] being an [X].  A dictionary states it
+     where the callee takes one. *)
+  let at_identity v =
+    (not dictionary)
+    &&
+    match Core.Schema.origin schema v with
+    | Some b -> (
+      match List.nth_opt args (Core.Scheme.Binder.position b.Core.Schema.binder) with
+      | Some a -> identity_family env sg a
+      | None -> false )
+    | None -> false
+  in
   (* The type arguments the Rocq term passes are a statement about the
      scheme's type variables, and the value arguments need not repeat it: a
      monad's [bind] erases its carrier, so [m A] pins nothing, and [A] reaches
@@ -3113,6 +3143,7 @@ and extract_cst_app ~session env sg type_env extracted_ty kn args =
          (fun v ->
            match written_at v with
            | Some (Some t) when lang () == Cpp && informative t -> Some t
+           | _ when lang () == Cpp && at_identity v -> Some Core.Type.Unknown
            | _ -> None )
          (Core.Schema.vars schema) )
   in

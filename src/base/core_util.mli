@@ -117,6 +117,12 @@ val apply_core_type : 'p Core.Type.at -> 'p Core.Type.at list -> 'p Core.Type.at
     is not known to be one, and nothing is minted to find out. *)
 val ignores_argument : 'p Core.Type.at -> bool
 
+(** Whether [c], a type written where a type constructor goes, is the
+    identity: applied to an argument it is that argument, through the type
+    aliases it unfolds to ([idm X := X], which extraction leaves as the
+    bare hole). *)
+val is_identity_carrier : Core.Type.t -> bool
+
 (** Substitute type variables using a list of types.
     @param l replacement types for [Core.Type.Variable 1], [Core.Type.Variable 2], ... in order
     @param t the Core type to substitute into *)

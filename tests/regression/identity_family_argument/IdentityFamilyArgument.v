@@ -2,13 +2,12 @@
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
 (** The identity constructor, [idm X := X], given where a function takes any
-    type constructor: C++ is told [F] is the box, so a value of type [F X]
-    is passed boxed to a function that takes an [X].
-    Expected: compiles; [t1 = 7].  Actual: "a apply lowered without a type" under
-    [CRANE_CHECK_IR]; without it, "no matching function for call to object of
-    type '(lambda)'", with 'X' deduced as both [uint64_t] and [crane::obj].
+    type constructor.  Written at the erased element it would be the bare
+    box, which [crane::rebind_t] keeps erased, so the call passes the tag
+    [crane::identity_family], which read at [X] is [X]: as the argument's
+    constructor ([t1]), as the result's ([t2]), and as both ([t3]).
     See function_type_family_argument, the same with a function type.
-    Found by cranefuzz (FZ_RANK2). *)
+    Expected: extracts under [CRANE_CHECK_IR]; [t1 = 7], [t2 = 9], [t3 = 5]. *)
 From Crane Require Import Mapping.Std.NatInt Mapping.Std.
 From Crane Require Extraction.
 From Stdlib Require Import List.
@@ -23,8 +22,12 @@ Definition idm (A : Type) : Type := A.
 Definition rd (A : Type) : Type := nat -> A.
 Definition const : forall X, idm X -> rd X := fun X x _ => x.
 Definition later : forall X, rd X -> rd X := fun X r s => r (s + 2).
+Definition back : forall X, rd X -> idm X := fun X r => r 0.
+Definition idf : forall X, idm X -> idm X := fun X x => x.
 
 Definition t1 : nat := compose const later nat 7 1.
+Definition t2 : nat := compose const back nat 9.
+Definition t3 : nat := compose idf idf nat 5.
 
 End IdentityFamilyArgument.
 

@@ -495,6 +495,20 @@ let type_subst_fun f t =
 let type_subst_list l t =
   type_subst_fun (fun j -> if j >= 1 then List.nth_opt l (j - 1) else None) t
 
+(* See [core_util.mli]. *)
+let is_identity_carrier (c : Core.Type.t) =
+  let x = Core.Type.Variable {rigidity = Core.Type.Rigidity.Schematic; variable = max_int} in
+  let rec unfold (t : Core.Type.t) =
+    match t with
+    | Core.Type.Meta {contents = Some u} -> unfold u
+    | Core.Type.Global_app {head = GlobRef.ConstRef kn; type_arguments = l; _} -> (
+      match Table.lookup_typedef_unchecked kn with Some body -> unfold (type_subst_list l body) | None -> t )
+    | t -> t
+  in
+  match unfold c with
+  | Core.Type.Erased _ | Core.Type.Open _ | Core.Type.Meta {contents = None} -> false
+  | _ -> ( match unfold (apply_core_type c [x]) with Core.Type.Variable {variable; _} -> variable = max_int | _ -> false )
+
 (** Simultaneously substitutes [[|Core.Type.Variable 1; ...; Core.Type.Variable n|]] by the types in
     array [v] within Core type [t]. Type vars with indices > n are left unchanged
     (per-constructor existential type variables). *)

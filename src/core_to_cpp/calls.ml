@@ -1186,6 +1186,11 @@ let call_type_args cx ~ret ~caller ~lex ?(expected_ty : Cpp_ir.Lowered.Type.t op
               the constant carrier, not the head of the type it returns. *)
            let t =
              if constant_at_higher_kind i ty then carrier_template cx env tvars ty
+             (* The identity, at a carrier the declaration writes plain: at
+                the erased element it is the bare box, which [rebind_t]
+                keeps erased, so it is given as its own tag. *)
+             else if IntSet.mem i plain_applied && Base.Core_util.is_identity_carrier ty then
+               External (Cpp_ir.Crane_rt.identity_family, [])
              else Types.template_arg_of_core_type cx ~site:Cpp_ir.Types.Declared env tvars ty
            in
            (* A higher-kinded variable of the caller's reaching such a

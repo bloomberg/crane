@@ -337,6 +337,12 @@ struct rebind<Tm<A...>, X> {
 };
 template <class F, class X> using rebind_t = typename rebind<F, X>::type;
 
+// identity_family: the carrier of the identity type constructor [fun A => A].
+// Written at the erased element it would be the bare box, which [rebind_t]
+// keeps erased; this tag is the identity instead: read at X it is X.
+struct identity_family {};
+template <class X> struct rebind<identity_family, X> { using type = X; };
+
 // constant_tc<T>::c: the type function that ignores its argument -- the
 // carrier [fun _ => T], which has no template of its own to name.
 template <class T> struct constant_tc {

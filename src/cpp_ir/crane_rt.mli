@@ -128,6 +128,10 @@ val record_arguments : string
 
 val rebind : string  (** [crane::rebind_t], a plain carrier read at an element *)
 
+val identity_family : string
+(** [crane::identity_family], the carrier of the identity type constructor:
+    [crane::rebind_t] reads it at [X] as [X]. *)
+
 val constant_tc : string
 (** [crane::constant_tc<T>::template c], the type function ignoring its
     argument: the carrier [fun _ => T]. *)

@@ -55,6 +55,12 @@ let rec rewrite : type p. (p Type.t -> p Type.t option) -> p Type.t -> p Type.t 
     | Erased _ | Obligation _ ->
       t )
 
+(** Whether [t] is the identity type constructor's carrier,
+    [crane::identity_family]: read at [X] it is [X]. *)
+let is_identity_family : type p. p Type.t -> bool = function
+  | External (n, []) -> String.equal n Crane_rt.identity_family
+  | _ -> false
+
 (** [rebind_applied_head h args] is [h], an instantiated carrier standing
     for a family written applied, read at [args]: each erased leaf inside it
     is the one argument, unless that argument is erased itself or there is
@@ -62,6 +68,7 @@ let rec rewrite : type p. (p Type.t -> p Type.t option) -> p Type.t -> p Type.t 
 let rebind_applied_head : type p. p Type.t -> p Type.t list -> p Type.t =
  fun h args ->
   match args with
+  | [a] when is_identity_family h -> a
   | [a] when not (prints_as_any a) -> (
     let family = Tparam_kinds.has_family in
     let rec sub (t : p Type.t) : p Type.t =
@@ -114,7 +121,10 @@ let rec map : type p. (p Type.t -> p Type.t) -> p Type.t -> p Type.t =
   | Member (t, id) -> Member (go t, id)
   | Apply (h, ts) -> (
     let rec applied_head (h : p Type.t) =
-      match h with Entity_application (_, _ :: _, _) | Function _ -> true | In_namespace (_, h) -> applied_head h | _ -> false
+      match h with
+      | Entity_application (_, _ :: _, _) | Function _ -> true
+      | In_namespace (_, h) -> applied_head h
+      | h -> is_identity_family h
     in
     match go h with
     | h when match h with Type_constructor h' -> prints_as_any h' | h' -> prints_as_any h' -> Any
@@ -122,7 +132,10 @@ let rec map : type p. (p Type.t -> p Type.t) -> p Type.t -> p Type.t =
     | h -> Apply (h, List.map go ts) )
   | Decay t -> Decay (go t)
   | Non_deduced t -> Non_deduced (go t)
-  | Rebind (h, x) -> Rebind (go h, go x)
+  | Rebind (h, x) -> (
+    match go h with
+    | h when is_identity_family h -> go x
+    | h -> Rebind (h, go x) )
   | Polymorphic_callable ts -> Polymorphic_callable (List.map go ts)
   | Type_of _ | Decltype_auto | Type_constructor _ | Variable _ | Instance _ | Promoted_member _ | Void | Any | Auto
   | Carrier_parameter | Erased _ | Obligation _ ->
@@ -136,7 +149,10 @@ let rec map : type p. (p Type.t -> p Type.t) -> p Type.t -> p Type.t =
 let apply : type p. p Type.t -> p Type.t list -> p Type.t =
  fun h args ->
   let rec applied_head (h : p Type.t) =
-    match h with Entity_application (_, _ :: _, _) | Function _ -> true | In_namespace (_, h) -> applied_head h | _ -> false
+    match h with
+    | Entity_application (_, _ :: _, _) | Function _ -> true
+    | In_namespace (_, h) -> applied_head h
+    | h -> is_identity_family h
   in
   let erased_head = match h with Type_constructor h' -> prints_as_any h' | h' -> prints_as_any h' in
   match (h, args) with
