@@ -14,7 +14,7 @@ jobs:
         ocaml-compiler:
           - "ocaml-variants.5.4.1+options,ocaml-option-flambda"
         rocq-version:
-          - "9.3.0"
+          - "9.3.1"
 
     runs-on: ${{ matrix.os }}
 
