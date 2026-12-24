@@ -40,7 +40,10 @@ let detect_non_forwarded_params_generic ~is_self_call n_params body =
         (fun i arg ->
           if i < n_params && not (is_forwarded depth i arg) then
             Hashtbl.replace non_fwd i true )
-        args
+        args;
+      (* An argument may hold another recursive call, as [f l g (f r h a)]
+         does; that one counts as well. *)
+      List.iter (walk depth) args
     | Core.Expr.Apply {callee = f; arguments = args} ->
       walk depth f;
       List.iter (walk depth) args

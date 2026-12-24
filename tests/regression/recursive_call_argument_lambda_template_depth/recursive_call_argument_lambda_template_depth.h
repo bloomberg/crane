@@ -1,12 +1,10 @@
 #pragma once
 /// @file
-/// Crane bug: `f` passes its function parameter on in one recursive call and a
-/// new lambda in another, which is an argument of the first. The parameter is a
-/// template parameter, `F &&`, so each instantiation makes a closure type that
-/// needs another. With the lambda in a call that is no such argument, the
-/// parameter is a `crane::fn`. Expected: compiles; `t = 23`. Actual: "recursive
-/// template instantiation exceeded maximum depth of 1024". Found by Ephyra
-/// (FZ_ADT).
+/// `f` passes its function parameter on in one recursive call and a new lambda
+/// in another, which is an argument of the first. Each lambda has its own
+/// closure type, so an `F &&` parameter would instantiate a new specialisation
+/// at every level; the parameter is a `crane::fn` wherever the recursive call
+/// that passes the lambda is nested. `t = 23`.
 
 #include "crane_fn.h"
 #include "small_vector.h"
@@ -115,15 +113,7 @@ struct RecursiveCallArgumentLambdaTemplateDepth {
   }
 
   static uint64_t sum(const tree &t0);
-
-  template <typename F> static tree f(const tree &t0, F &&g, const tree &a) {
-    if (std::holds_alternative<tree::Leaf>(t0.v())) {
-      return tree::node(g(true), a);
-    }
-    const auto &[l, r] = std::get<tree::Node>(t0.v());
-    return f(*l, g, f(*r, [=, t0 = t0](bool) { return t0; }, a));
-  }
-
+  static tree f(const tree &t0, const crane::fn<tree(bool)> &g, const tree &a);
   static inline const uint64_t t = sum(f(
       tree::node(tree::leaf(1), tree::node(tree::leaf(2), tree::leaf(3))),
       [](bool) { return tree::leaf(5); },
