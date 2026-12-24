@@ -1298,6 +1298,7 @@ Read by the plugin when it runs:
 | Variable | Effect |
 | --- | --- |
 | `CRANE_BAKE_FLAGS` | extra `clang++` flags for `Crane Bake`, recorded with the image |
+| `CRANE_BAKE_CACHE` | directory `Crane Bake` caches images in (default `$XDG_CACHE_HOME/crane-bake`, else `~/.cache/crane-bake`); `off` disables it |
 | `CRANE_LOOPIFY_DIAGNOSTICS=1` | as `Set Crane Loopify Diagnostics` |
 | `CRANE_TRACE_MAPPINGS=1` | report discovered typed-mapping heads and resolved descriptors |
 | `CRANE_TRACE_ACCESS=1` | print the parameter access summaries |

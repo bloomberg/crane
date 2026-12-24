@@ -690,6 +690,15 @@ stale image at use, and `theories/RuntimeHeaders.v`
 runtime headers' digest in a definition's name, so every file that requires
 `Crane.Extraction` is rebuilt when a header changes.
 
+`Driver.Bake_cache` keeps images by what determines them: a digest of the
+files the bake's extraction wrote (the unit and the driver), the compiler
+flags, `clang++ --version`, `CRANE_BAKE_FLAGS`, the standard-library mode and
+the image symbol. A bake with an entry under its key whose recorded inputs
+are unchanged takes the image without compiling or running anything. The
+cache is `CRANE_BAKE_CACHE`, else `$XDG_CACHE_HOME/crane-bake`, else
+`~/.cache/crane-bake`, used only when it is the user's own and writable by
+no one else (an image is C++ the extraction emits); nothing is evicted.
+
 ## 10. Checking, tracing and layering
 
 Every switch below is an environment variable read by the plugin, except
@@ -710,6 +719,7 @@ where noted.
 | `CRANE_LOOPIFY_DIAGNOSTICS=1` | Same as `Set Crane Loopify Diagnostics`. |
 | `CRANE_LOOPIFY_CENSUS=<file>` or `=write:<file>` | Loopify on everywhere, violations logged instead of fatal (`scripts/loopify-census.sh`). dune tracks it through `theories/LoopifyCensus.v`, which carries its digest in a definition's name, so every file that requires `Crane.Extraction` is rebuilt when it changes. |
 | `CRANE_BAKE_FLAGS="<flags>"` | Extra `clang++` flags for `Crane Bake`, after `Set Crane Bake Flags`; recorded with the image. |
+| `CRANE_BAKE_CACHE=<dir>` or `=off` | Where `Crane Bake` caches images (default `$XDG_CACHE_HOME/crane-bake` or `~/.cache/crane-bake`); `off` bakes every time. |
 | `CRANE_COUNT_RC=1` | Uses the counting shared pointer of `count_rc.h` (measurement; not with `NonAtomicRc`). |
 | `CRANE_STAMP=1` | Writes a digest of the plugin binary as a comment at the top of every generated file. |
 | `CRANE_DBG_DROPPED_ARGS`, `CRANE_DBG_UNSPELLABLE`, `CRANE_DBG_LIFTED` | Diagnostics for dropped call arguments, unspellable types and lifted-helper placement. |
