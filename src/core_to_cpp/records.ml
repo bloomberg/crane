@@ -61,17 +61,19 @@ let gen_record_cpp cx name fields (ind : Core.Inductive.Packet.t) =
       Types.cpp_ir_of_core_type cx (empty_env ()) ~ns:(Core.Ref.User.Set.singleton name)
         spelling t
     in
-        let ct = Cpp_ir.Types.map replace_promoted ct in
-        (* A record's parameters are plain [typename]s, so one of them cannot
-           be applied: where the field type applies a higher-kinded parameter
-           ([F A]), the parameter stands for the carrier already applied at
-           the erased element -- [FnD<std::optional<std::any>>] -- and the
-           application is the parameter itself.  Only a class demotes such a
-           parameter to an associated type it can apply. *)
+    let ct = Cpp_ir.Types.map replace_promoted ct in
+    (* A record's parameters are plain [typename]s, so one of them cannot
+       be applied: a higher-kinded parameter ([F A]) is given as the carrier
+       at the erased element -- [FnD<std::optional<crane::obj>>] -- and its
+       application is that carrier read at the argument,
+       [crane::rebind_t<F, A>], as an inductive's payload reads it
+       ({!Core_plan.Head_relaxation.rebind_plain_var_lowered}).  Only a class
+       demotes such a parameter to an associated type it can apply. *)
     Cpp_ir.Types.map
       (function
-        | Apply ((Variable (Index (_, Some v) | Named v) as head), _)
-          when List.exists (fun x -> Id.equal x v) spelling -> head
+        | Apply ((Variable (Index (_, Some v) | Named v) as head), args)
+          when List.exists (fun x -> Id.equal x v) spelling ->
+          Core_plan.Head_relaxation.rebind_plain_var_lowered ~in_scope:spelling head args
         | ty -> ty )
       ct
   in

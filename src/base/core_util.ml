@@ -297,7 +297,10 @@ let rec drop_placeholders rpre n =
    type constructor, handed over eta-expanded like any other -- [stateT bool
    (itree noE)] arrives as [stateT(bool, itree(noE, _), _)] -- so a hole
    inside the argument there is that constructor's own placeholder, not the
-   binder of a type-level lambda.  A generated inductive's higher-kinded
+   binder of a type-level lambda.  So is a record's: its struct is given
+   the carrier at the erased element ([stateT S m] arrives as [stateT(S,
+   m _, _)], the field reading [m] at its element through
+   [crane::rebind_t]).  Another generated inductive's higher-kinded
    parameter is different: it holds the carrier already applied at the
    element, the binder in it. *)
 let constructor_params = function
@@ -310,7 +313,8 @@ let constructor_params = function
           | _ -> acc)
         [] body
     | None -> [] )
-  | GlobRef.IndRef _ | GlobRef.ConstructRef _ | GlobRef.VarRef _ -> []
+  | GlobRef.IndRef _ as r -> Table.get_record_constructor_params r
+  | GlobRef.ConstructRef _ | GlobRef.VarRef _ -> []
 
 (* See [core_util.mli]. *)
 let writes_binder ?(generated = true) ?(constructors = []) args =
@@ -338,8 +342,8 @@ let writes_binder ?(generated = true) ?(constructors = []) args =
     take.
 
     That reading of a non-trailing hole belongs to a {e generated} head, whose
-    higher-kinded parameters hold the carrier already applied at the element
-    (see {!Core_to_cpp.Records.gen_record_cpp}).  A custom mapping takes a family at a
+    higher-kinded parameters hold the carrier already applied at the element,
+    except a type alias's and a record's ({!constructor_params}).  A custom mapping takes a family at a
     plain [typename], its index erased -- [sum1 => "Sum1"] -- so a hole
     inside such an argument is that family's own placeholder, and filling it
     would apply the family a second time when it is applied for real:
@@ -352,10 +356,8 @@ let fill_placeholders ?(generated = true) ?(constructors = []) pre args =
   let kept = List.rev (drop_placeholders (List.rev pre) (List.length args)) in
   (* The trailing run of placeholders is the eta-expansion, whichever part of
      it these arguments reach; a hole anywhere else is a binder the lambda
-     body writes.  [stateT S m] arrives as [stateT(S, m _, _)] -- the record's
-     monad parameter is applied to the element, so the binder is written
-     twice, and dropping the trailing occurrence would leave the other
-     unfilled and the glob an argument short.  Where such a hole survives, the
+     body writes, as in [fun T => holder T (box T)], arriving as [holder(_,
+     box(_))].  Where such a hole survives, the
      application is a fill of every occurrence at once, and one argument is
      all such a spelling can say where to put. *)
   match args with

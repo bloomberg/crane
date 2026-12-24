@@ -757,6 +757,17 @@ let get_ind_hkt_params_arities r =
     | Some s -> s.hkt
     | None -> ( try Core.Ref.User.Map.find r !hkt_params_table with Not_found -> [] )
 
+(** Positions (0-based among the [Core.Signature.Argument.Runtime] type parameters) of a plain
+    record's parameters that are type constructors.  Its struct declares
+    each a plain [typename], given the carrier at the erased element and
+    read at an element through [crane::rebind_t]
+    ({!Core_to_cpp.Records.gen_record_cpp}). *)
+let get_record_constructor_params r =
+  match inductive_kind_of r with
+  | Some (Core.Inductive.Kind.Record _) ->
+    List.map fst (try Core.Ref.User.Map.find r !hkt_params_table with Not_found -> [])
+  | _ -> []
+
 (** Positions (0-based among the [Core.Signature.Argument.Runtime] type parameters) of [r]'s parameters
     that are type constructors. Empty for everything else. *)
 let get_ind_hkt_params r = List.map fst (get_ind_hkt_params_arities r)

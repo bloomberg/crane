@@ -379,6 +379,11 @@ val add_ind_hkt_params : GlobRef.t -> (int * int) list -> unit
     parameters of [r]. *)
 val get_ind_hkt_params : GlobRef.t -> int list
 
+(** Positions (0-based among the [Core.Signature.Argument.Runtime] parameters) of a plain record's
+    type-constructor parameters, each given the carrier at the erased
+    element.  Empty for everything else. *)
+val get_record_constructor_params : GlobRef.t -> int list
+
 (** Arity of [r]'s type-constructor parameter at position [i], [0] when that
     parameter is an ordinary type. *)
 val get_ind_hkt_arity : GlobRef.t -> int -> int
