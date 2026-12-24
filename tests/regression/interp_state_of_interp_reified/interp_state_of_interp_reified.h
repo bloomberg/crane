@@ -2,9 +2,11 @@
 /// @file
 /// In reified ITree mode, `interp_state` of a stateful handler over the tree
 /// another `interp` returns: `interp_state hl_st (interp hf_sum prog16) 5`,
-/// `hf_sum := case_ hc_tolog hl_fwd`. Expected: the value vm_compute gives.
-/// Actual: the C++ aborts at run time, `std::bad_any_cast`. Fails on main
-/// 365a475ea too. Found by Ephyra round 32 (FZ_RANK2).
+/// `hf_sum := case_ hc_tolog hl_fwd`. Expected: the value vm_compute gives,
+/// 1526. `prog16`'s `trigger Tick` reached the tree as a bare `CntE` rather
+/// than `inl1 Tick`, and `hc_tolog`'s trigger, which `interp` instantiates at
+/// `crane::obj`, read its response as a box held inside the box; both aborted
+/// with `std::bad_any_cast`. Found by Ephyra round 32 (FZ_RANK2).
 
 #include <concepts>
 #include <crane_itree.h>

@@ -375,6 +375,10 @@ struct MonadIter_itree {
 // of its own and the tree cannot be named where the trigger is written.  The
 // conversion operator lets the use site name it instead, which the enclosing
 // signature always does.
+//
+// A use site may name it as [crane::obj]: a handler [interp] instantiates at
+// the erased index, as [interp] does every handler.  The response is then the
+// box the continuation is given, not a box held inside it.
 struct itree_trigger_t {
     crane::fn<crane::obj()> effect;
 
@@ -383,7 +387,10 @@ struct itree_trigger_t {
         return ITree<R>::vis(effect,
             crane::fn<std::shared_ptr<ITree<R>>(crane::obj)>(
                 [](crane::obj x) {
-                    return ITree<R>::ret(crane::any_cast<R>(std::move(x)));
+                    if constexpr (std::is_same_v<R, crane::obj>)
+                        return ITree<R>::ret(std::move(x));
+                    else
+                        return ITree<R>::ret(crane::any_cast<R>(std::move(x)));
                 }));
     }
 };

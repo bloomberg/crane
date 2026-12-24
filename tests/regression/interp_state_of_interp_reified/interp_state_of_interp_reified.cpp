@@ -13,8 +13,8 @@ uint64_t InterpStateOfInterpReified::obv2(
 }
 
 std::shared_ptr<ITree<uint64_t>> InterpStateOfInterpReified::prog16() {
-  return itree_bind(itree_trigger(CntE::TICK), [](std::monostate) {
-    return itree_bind(itree_trigger(CntE::TICK),
+  return itree_bind(itree_trigger(sum1_inl(CntE::TICK)), [](std::monostate) {
+    return itree_bind(itree_trigger(sum1_inl(CntE::TICK)),
                       [](std::monostate) { return itree_ret(UINT64_C(7)); });
   });
 }
