@@ -313,6 +313,10 @@ let apply_hkt_tyctors cx g (temps : Cpp_ir.Lowered.Type.t list) : Cpp_ir.Lowered
     (* A qualification is spelling: an external carrier ([ITree]'s [itree])
        arrives wrapped, and is abstracted inside the wrapper. *)
     | In_namespace (ns, inner) -> In_namespace (ns, abstract_leading_arg inner)
+    (* An action held suspended, [unit -> itree E _] where the monad is run
+       as it is evaluated: a function type with no argument list, varying in
+       the answer it returns, the hole eta-expansion appended. *)
+    | Function (dom, (Obligation Opaque_type | Any)) -> Function (dom, Carrier_parameter)
     | t ->
     let args =
       match t with
