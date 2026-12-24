@@ -247,7 +247,11 @@ let gen_call_args cx (slot : Slot.slot) ~written_by_var ?(filled = []) ?direct e
     let arg_expected_core_ty =
       match param_core_ty with
       | Some core_ty when not (core_type_contains_erased core_ty) -> Some core_ty
-      | _ -> slot.Slot.expected_core_ty
+      (* Not the call's own expected type: that is the result's, and an
+         argument read at it -- a handler [case_] combines, at the [stateT]
+         the combined handler answers -- is eta-expanded against the
+         result's arrows. *)
+      | _ -> None
     in
     (* The slot the argument fills: the parameter at the call's
        instantiation, a forwarding reference for a deduced callable, a

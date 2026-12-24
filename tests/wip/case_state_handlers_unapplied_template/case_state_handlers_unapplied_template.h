@@ -336,8 +336,14 @@ struct CaseStateHandlersUnappliedTemplate {
   hs(Sum1<CntE, logE, T1> x) {
     return [=, x = std::move(x)](uint64_t x0) {
       return itree_case(
-          [](uint64_t) { return hc; },
-          [](uint64_t) { return hl; })(x, x0);
+          [](const CntE &a0)
+              -> Monads::stateT<uint64_t, crane_carrier_tc_609e8855cd7ad294, crane::obj> {
+            return hc<crane::obj>(crane_convert<CntE>(a0));
+          },
+          [](const logE &a0)
+              -> Monads::stateT<uint64_t, crane_carrier_tc_609e8855cd7ad294, crane::obj> {
+            return hl<crane::obj>(crane_convert<logE>(a0));
+          })(x, x0);
     };
   }
 

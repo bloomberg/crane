@@ -463,13 +463,29 @@ struct Sum1 {
 // event, and only a value can be both.  The sum is taken generically: what
 // arrives is whatever Crane generated for [E +' F] at the use site, read
 // through the shape every variant has.
+//
+// A handler answering a function -- [E ~> stateT S M], whose answer takes the
+// state -- is applied to the event and the state.  Crane writes the two in
+// one call where the type it reads is the arrows [stateT] stands for, and a
+// handler declared at [stateT] takes the event alone and returns a callable:
+// [itree_case_apply] passes the rest of the arguments in whichever grouping
+// the handler takes.
+template<typename H, typename E, typename... Rest>
+decltype(auto) itree_case_apply(const H &h, const E &e, Rest &&...rest) {
+    if constexpr (std::is_invocable_v<const H &, const E &, Rest...>)
+        return h(e, std::forward<Rest>(rest)...);
+    else
+        return h(e)(std::forward<Rest>(rest)...);
+}
+
 template<typename F, typename G>
 auto itree_case(F f, G g) {
-    return [f, g](const auto &ab) {
+    return [f, g](const auto &ab, auto &&...rest) {
         using Sum = std::decay_t<decltype(ab)>;
         if (auto *l = std::get_if<typename Sum::Inl1>(&ab.v()))
-            return f(l->a0);
-        return g(std::get<typename Sum::Inr1>(ab.v()).a0);
+            return itree_case_apply(f, l->a0, std::forward<decltype(rest)>(rest)...);
+        return itree_case_apply(g, std::get<typename Sum::Inr1>(ab.v()).a0,
+                                std::forward<decltype(rest)>(rest)...);
     };
 }
 
