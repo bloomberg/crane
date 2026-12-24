@@ -50,8 +50,8 @@ let match_ t fields body : stmt =
           body } ],
       None )
 
-let check name body expected =
-  let found = List.map Id.to_string (Ownership_ir.Move_check.moved_reads body) in
+let check ?counted name body expected =
+  let found = List.map Id.to_string (Ownership_ir.Move_check.moved_reads ?counted body) in
   if found <> expected then (
     Printf.eprintf "move_check: %s: found [%s]\n" name (String.concat "; " found);
     exit 1 )
@@ -138,6 +138,29 @@ let () =
   check "each component taken out of a pair through its instantiated projection"
     [Expression (push [projection "first" (Move (v "p")); projection "second" (Move (v "p"))])]
     []
+
+(* A shared variant's field lies in its counted block, which a frame the
+   value is moved into keeps: a later element of that frame may read it, but
+   not a call beside the move, nor anything after. *)
+let () =
+  let check name = check ~counted:(fun _ -> true) name in
+  let frame args = mk_call (Access (Dot, v "_stack", id "push_back"))
+    [Local_aggregate {struct_ = id "_call_f"; type_args = []; values = args}] in
+  check "a shared variant's field read by the frame its value is moved into"
+    [match_ "t" ["a0"] [Expression (frame [Move (v "t"); v "a0"])]]
+    [];
+  check "a shared variant's field moved twice into a frame"
+    [match_ "t" ["a0"] [Expression (frame [Move (v "a0"); v "a0"])]]
+    ["t"];
+  check "a shared variant read whole by the frame it is moved into"
+    [match_ "t" ["a0"] [Expression (frame [Move (v "t"); v "t"])]]
+    ["t"];
+  check "a shared variant's field read by a call beside a move of its value"
+    [match_ "t" ["a0"] [Expression (mk_call (v "f") [Move (v "t"); v "a0"])]]
+    ["t"];
+  check "a shared variant's field read after the frame its value is moved into"
+    [match_ "t" ["a0"] [Expression (frame [Move (v "t")]); Return (Some (v "a0"))]]
+    ["t"]
 
 (* A callable's parameters and body against the convention its plan
    states: [f] owns [a] and lends [b]. *)

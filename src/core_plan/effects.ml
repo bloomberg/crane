@@ -14,14 +14,6 @@ type effect_ = {operation : operation; mode : mode}
 
 let mode_of_monad m = if Base.Table.is_monad_reified m then Reified else Sequential
 
-(* The mode a declaration of type [ty] is generated in: its codomain's
-   monad's, and [Sequential], the mode a generation starts in, for a
-   codomain that is no monad. *)
-let declaration_mode ty =
-  match Base.Type_util.codomain_monad ty with
-  | Some m -> mode_of_monad m
-  | None -> Sequential
-
 let operation_of r =
   if Base.Table.is_bind r then Some Bind else if Base.Table.is_ret r then Some Return else None
 
@@ -31,25 +23,31 @@ type t = entry list Core.Ref.User.Map.t
 
 let empty = Core.Ref.User.Map.empty
 
+let effect_of_global r =
+  Option.map
+    (fun operation ->
+      {operation; mode = Option.cata mode_of_monad Sequential (Base.Table.monad_of_operation r)} )
+    (operation_of r)
+
 let analyze struc =
   let found = ref empty in
-  let record mode (use : Core.Global_use.t) =
-    match operation_of use.callee with
+  let record (use : Core.Global_use.t) =
+    match effect_of_global use.callee with
     | None -> ()
-    | Some operation ->
-      let e = {occurrence = Core.Global_use.occurrence use; effect_ = {operation; mode}} in
+    | Some effect_ ->
+      let e = {occurrence = Core.Global_use.occurrence use; effect_} in
       found :=
         Core.Ref.User.Map.update use.callee
           (fun l -> Some (e :: Option.default [] l))
           !found
   in
-  let rec body mode = function
-    | Core.Expr.Global use -> record mode use
-    | a -> Base.Core_util.ast_iter (body mode) a
+  let rec body = function
+    | Core.Expr.Global use -> record use
+    | a -> Base.Core_util.ast_iter body a
   in
   Core_passes.Modutil.struct_iter
     (fun d ->
-      List.iter (fun (fd : Core.Recursion.Definition.t) -> body (declaration_mode fd.type_) fd.body)
+      List.iter (fun (fd : Core.Recursion.Definition.t) -> body fd.body)
         (Base.Core_util.term_defs d))
     (fun _ -> ())
     (fun _ -> ())

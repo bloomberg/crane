@@ -162,7 +162,7 @@ let iife_unit_return cx env typ pv : Cpp_ir.Lowered.Type.t option =
   in
   let r = Types.cpp_of_core cx env branch_rty in
   if is_cpp_unit_type r then Some r
-  else if Monadic.core_type_is_void_call branch_rty then
+  else if Monadic.core_type_is_void_action branch_rty then
     Some (Types.cpp_of_core cx env (Monadic.core_result_type branch_rty))
   else None
 

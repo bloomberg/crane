@@ -4,9 +4,8 @@
 (** In reified ITree mode, [interp_state] of a stateful handler over the
     tree another [interp] returns: [interp_state hl_st (interp hf_sum
     prog16) 5], [hf_sum := case_ hc_tolog hl_fwd].  Expected: the value
-    vm_compute gives.  Actual: "Crane IR check (typed fit): a value of type
-    erased put in a slot of type itree<app(logE)<opaque>, nat> (argument,
-    unbox)"; without the check the C++ aborts at run time.  Fails on main
+    vm_compute gives.  Actual: the C++ aborts at run
+    time, [std::bad_any_cast].  Fails on main
     365a475ea too.  Found by Ephyra round 32 (FZ_RANK2). *)
 
 From Crane Require Import Mapping.Std.NatInt.

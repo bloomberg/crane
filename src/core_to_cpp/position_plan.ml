@@ -99,7 +99,7 @@ let region cx ~ret ~outer ~reads body =
         let r = Types.cpp_of_core cx env rty in
         let ret =
           if is_cpp_unit_type r then Some r
-          else if Monadic.core_type_is_void_call rty then
+          else if Monadic.core_type_is_void_action rty then
             Some (Types.cpp_of_core cx env (Monadic.core_result_type rty))
           else ret
         in
@@ -124,7 +124,7 @@ let region cx ~ret ~outer ~reads body =
   (* A local function's arguments ({!Application.eta_fun}): one of no
      special form is generated under the parameter the binder's type
      states, where it states one C++ writes, rather than the return type
-     in force, and a match there at that parameter. *)
+     in force, and a match or a let there at that parameter. *)
   and local_call ~ret lex f args =
     let env = named_env lex in
     let params =
@@ -160,7 +160,7 @@ let region cx ~ret ~outer ~reads body =
             | _ -> None
           in
           let ret = if Option.has_some dom then dom else ret in
-          let pos = match a with Core.Expr.Match _ -> dom | _ -> None in
+          let pos = match a with Core.Expr.Match _ | Core.Expr.Let _ -> dom | _ -> None in
           expr ~pos ~ret lex a )
       args
   (* A match's scrutinee, generated at no position, under the match's own

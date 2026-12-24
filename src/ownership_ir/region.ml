@@ -1535,11 +1535,19 @@ let continue_moves ~effects (l : Control_ir.Term.loop) =
     in
     List.rev (turns 0 [] l.body)
 
+(* Whether [t] reads a class's field through an instance: a call of the
+   instance's method, answering a value of its own. *)
+let class_field = function
+  | Core.Expr.Apply {callee = Core.Expr.Global {callee = r; _}; arguments = [_]} ->
+    Base.Table.is_projection r && not (Base.Type_util.projects_stored_field r)
+  | Core.Expr.Match {scrutinee_type; _} -> Base.Table.is_typeclass_type scrutinee_type
+  | _ -> false
+
 let rec takes_record ~throws p t =
   match t with
   | Core.Expr.Bound_variable {occurrence = o; _} -> moves p o
   | Core.Expr.Global {callee = r; _} -> Base.Table.is_cofixpoint r || throws r
-  | t -> ( match field_of t with Some r -> takes_record ~throws p r | None -> true )
+  | t -> ( match field_of t with Some r when not (class_field t) -> takes_record ~throws p r | _ -> true )
 
 let owns_scrutinee p = Binding.owns_scrutinee ~owned:(owned p) ~fate:(fate ~whole:true p)
 

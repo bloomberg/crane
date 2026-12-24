@@ -648,12 +648,12 @@ let resumes_of ~effects ~entered ~origin ~targets lex body =
   in
   (* A local the frames of consecutive points keep is kept alike in all of
      them, each handler passing it to the next frame as it holds it: what
-     follows a point passes it on as what follows the outermost of them,
-     [enclosing], does too.  What the term the point stands in is the
-     right-hand side of reads once it is done ([awaited]) the frame keeps as
-     well: the handler runs that too, and pushes the frame of a point there,
-     which holds it as that point's continuation does -- passed on by
-     pointer only if that passes it so ([inherited]). *)
+     follows a point passes it on as what follows the outermost of them does
+     too ([enclosing], what those pass on).  What the term the point stands
+     in is the right-hand side of reads once it is done ([awaited]) the frame
+     keeps as well: the handler runs that too, and pushes the frame of a
+     point there, which holds it as that point's continuation does -- passed
+     on by pointer only if that passes it so ([inherited]). *)
   let resume ~heads ~fixpoints ~captures ~targets ~enclosing ~awaited ~sites ~site ~after ~arguments_read ~recipes depth rest =
     let live =
       List.filter
@@ -668,9 +668,7 @@ let resumes_of ~effects ~entered ~origin ~targets lex body =
       List.map (fun l -> Core.Binder.make ~origin ~level:l ?site:(List.assoc_opt l sites) ()) live
     in
     let inherited =
-      List.concat_map
-        (fun r -> List.filter (fun q -> List.exists (Core.Binder.equal q.passed) live_binders) r.passes)
-        enclosing
+      List.filter (fun q -> List.exists (Core.Binder.equal q.passed) live_binders) enclosing
     in
     let r =
       { binder = Core.Binder.make ~origin ~level:depth ~site:(Binding site) ();
@@ -801,10 +799,11 @@ let resumes_of ~effects ~entered ~origin ~targets lex body =
       walk ~targets ~heads ~fixpoints ~enclosing ~awaited ~closures ~fields ~captures ~sites (depth + List.length ids) b
     in
     (* [e] at [depth] with what [k], standing under [n] binders more, reads
-       of the binders outside it awaited too: a point in [e] resumes into
-       [k]. *)
-    let go_then depth e n k =
+       of the binders outside it awaited too, and with what [k] passes on
+       of them: a point in [e] resumes into [k]. *)
+    let go_then ~enclosing depth e n k =
       let outside = List.filter (fun l -> l < depth) (reads ~heads ~fixpoints ~captures (depth + n) k) in
+      let enclosing = dedup_passings (enclosing @ passings ~fixpoints ~captures ~targets ~live:outside (depth + n) k) in
       walk ~targets ~heads ~fixpoints ~enclosing ~awaited:(outside @ awaited) ~closures ~fields ~captures ~sites depth e
     in
     (* The binders in scope whose value makes no call, outermost first,
@@ -821,13 +820,15 @@ let resumes_of ~effects ~entered ~origin ~targets lex body =
       match after with
       | [] -> enclosing
       | after ->
-        resume ~heads ~fixpoints ~captures ~targets ~enclosing ~awaited ~sites ~site ~after ~arguments_read ~recipes depth rest
-        :: enclosing
+        let r =
+          resume ~heads ~fixpoints ~captures ~targets ~enclosing ~awaited ~sites ~site ~after ~arguments_read ~recipes depth rest
+        in
+        dedup_passings (r.passes @ enclosing)
     in
     match e with
     | Core.Expr.Let {value = a; body = b; occurrence = site; _} ->
       let enclosing = resuming ~site ~after:(ending depth a) ~arguments_read:(arguments_read depth a) depth b in
-      go_then depth a 1 b;
+      go_then ~enclosing depth a 1 b;
       let rec closure = function
         | Core.Expr.Lambda _ | Core.Expr.Fixpoint _ | Core.Expr.Cofixpoint _ -> true
         | Core.Expr.Coerce {value = e; _}
@@ -867,7 +868,7 @@ let resumes_of ~effects ~entered ~origin ~targets lex body =
         let after = targets ~depth action in
         let arguments_read = if after = [] then [] else calls_read depth after (arguments action) in
         let enclosing = resuming ~site:(Core.Global_use.occurrence use) ~after ~arguments_read depth k in
-        go_then depth action 1 k;
+        go_then ~enclosing depth action 1 k;
         List.iter (go depth) rest;
         let sites = (depth, Core.Binder.Binding (Core.Global_use.occurrence use)) :: sites in
         walk ~targets ~heads ~fixpoints ~enclosing ~awaited ~closures ~fields ~captures ~sites (depth + 1) k

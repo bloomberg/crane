@@ -90,7 +90,18 @@ and carried : Lowered.Expr.t -> Lowered.Value_type.t option = fun e ->
   | Lambda l -> Option.map (fun a -> Value_type_.Closure a) (closure_arrows l)
   | _ -> None
 
-let of_node ~fallback expr = {expr; ty = Option.default fallback (carried expr)}
+(** A lambda whose node does not say what it returns is still a closure, of
+    the grouping of the function type its position gives it: two of them are
+    of two types. *)
+let of_node ~(fallback : Lowered.Value_type.t) expr =
+  let ty =
+    match (carried expr, head expr, fallback) with
+    | Some ty, _, _ -> ty
+    | None, Lambda _, Typed t -> (
+      match Arrows_.of_type t with Some a -> Closure a | None -> fallback )
+    | None, _, _ -> fallback
+  in
+  {expr; ty}
 let rewrap f x = {x with expr = f x.expr}
 
 (** The type left once [groups] of a callable returning [result] are still

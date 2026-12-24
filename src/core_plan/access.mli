@@ -58,11 +58,10 @@ val of_use :
     for the summary of the generated function [g] (innermost first; [None]
     for a global no summary covers).  A use under a closure -- a lambda, a
     local fixpoint -- is a [Canonical] read at most: the closure holds a
-    copy, which may outlive the call.  Where [sequential] (a declaration
-    generated in a sequential monad, {!Effects.declaration_mode}), the
-    continuation of a bind is the rest of the statements, run in place, and
-    is no closure. *)
-val read_off : ?sequential:bool -> settled:(Names.GlobRef.t -> requirement list option) -> int -> Core.Expr.t -> requirement list
+    copy, which may outlive the call.  The
+    continuation of a sequential monad's bind
+    ({!Base.Table.is_sequential_bind}) runs in place, and holds nothing. *)
+val read_off : settled:(Names.GlobRef.t -> requirement list option) -> int -> Core.Expr.t -> requirement list
 
 (** The settled summaries, and the pinned functions. *)
 type t = {

@@ -487,14 +487,13 @@ let lifted_definition ~binders ~modes ~effectful ~ret r params body tparams : Cp
 (** What the body of a local function of type [ty] binding [n] parameters
     returns: its own codomain, a [unit] included, since it is a function
     value; and [enclosing], the enclosing body's result, where the codomain is
-    a box or unknown. *)
+    written with a box or unknown. *)
 let own_result cx env ~enclosing n ty =
   match core_codomain_after n ty with
   | None -> enclosing
   | Some cod ->
     let t = Types.cpp_of_core cx env cod in
-    if not (Cpp_ir.Types.exists Cpp_ir.Types.prints_as_any t) then Some t
-    else enclosing
+    if Base.Type_util.has_tany_written t then enclosing else Some t
 
 (** Lower the body of member [fix_idx] of a fixpoint group, the member
     [(n, ty)] with lambda [f], under the group's names [all_fix_ids] (array

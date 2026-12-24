@@ -9,7 +9,7 @@ LoopifyConditionalCallFrameSave::f(const LoopifyConditionalCallFrameSave::d &t0,
   };
 
   struct _after_first_f {
-    std::shared_ptr<LoopifyConditionalCallFrameSave::d> x;
+    const LoopifyConditionalCallFrameSave::d *x;
     std::shared_ptr<List<LoopifyConditionalCallFrameSave::d>> y;
   };
 
@@ -40,7 +40,7 @@ LoopifyConditionalCallFrameSave::f(const LoopifyConditionalCallFrameSave::d &t0,
             std::get<LoopifyConditionalCallFrameSave::d::L>(t0.v());
         List<LoopifyConditionalCallFrameSave::d> _tmp3;
         if (Nat::even(n)) {
-          _stack.emplace_back(_after_first_f{x, y});
+          _stack.emplace_back(_after_first_f{x.get(), y});
           _stack.emplace_back(_call{z.get()});
         } else {
           _tmp3 = List<LoopifyConditionalCallFrameSave::d>::nil();
@@ -49,10 +49,12 @@ LoopifyConditionalCallFrameSave::f(const LoopifyConditionalCallFrameSave::d &t0,
         }
       }
     } else if (std::holds_alternative<_after_first_f>(_popped)) {
-      auto [x, y] = std::move(std::get<_after_first_f>(_popped));
+      const LoopifyConditionalCallFrameSave::d &x =
+          *std::get<_after_first_f>(_popped).x;
+      auto [_, y] = std::move(std::get<_after_first_f>(_popped));
       _stack.pop_back();
       _stack.emplace_back(_after_second_f{y, _result.app(*y)});
-      _stack.emplace_back(_call{crane_raw(x)});
+      _stack.emplace_back(_call{&x});
     } else if (std::holds_alternative<_after_second_f>(_popped)) {
       auto [y, _tmp3_saved] = std::move(std::get<_after_second_f>(_popped));
       _stack.pop_back();

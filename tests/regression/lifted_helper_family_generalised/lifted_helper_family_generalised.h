@@ -372,8 +372,8 @@ template <typename E, typename R, typename itree> struct ItreeF {
   };
 
   struct VisF {
-    E x;
-    crane::fn<itree(crane::obj)> e;
+    E e;
+    crane::fn<itree(crane::obj)> k;
   };
 
   using variant_t = std::variant<RetF, TauF, VisF>;
@@ -421,18 +421,18 @@ public:
               }
             }()};
           } else {
-            const auto &[x, e] =
+            const auto &[e, k] =
                 std::get<typename ItreeF<U0, U1, U2>::VisF>(_other.v());
             return VisF{
                 [&]() -> E {
                   if constexpr (crane_convertible<E, const U0 &>) {
-                    return crane_convert<E>(x);
+                    return crane_convert<E>(e);
                   } else {
                     throw std::logic_error("unreachable: inactive constructor "
                                            "field at this instantiation");
                   }
                 }(),
-                crane_convert<crane::fn<itree(crane::obj)>>(e)};
+                crane_convert<crane::fn<itree(crane::obj)>>(k)};
           }
         }()) {}
 
@@ -444,8 +444,8 @@ public:
     return ItreeF<E, R, itree>(TauF{std::move(t)});
   }
 
-  static ItreeF<E, R, itree> visf(E x, crane::fn<itree(crane::obj)> e) {
-    return ItreeF<E, R, itree>(VisF{std::move(x), std::move(e)});
+  static ItreeF<E, R, itree> visf(E e, crane::fn<itree(crane::obj)> k) {
+    return ItreeF<E, R, itree>(VisF{std::move(e), std::move(k)});
   }
 
   // MANIPULATORS
@@ -706,8 +706,8 @@ struct LiftedHelperFamilyGeneralised {
   template <typename ptr>
   using function_denotation = crane::fn<top<ptr, Sum<Nat, Nat>>(List<Nat>)>;
 
-  template <Params ParamsI>
-  static function_denotation<typename ParamsI::ptr> puts() {
+  template <Params ParamsI, typename T1>
+  static Itree<T1, Nat> puts_crane_body(const Nat u) {
     // Built on the first call and immortal: every thread reads it without
     // touching its counts.
     static const auto resum_inr = crane::immortal(CategoryOps::ReSum_inr<
@@ -732,52 +732,44 @@ struct LiftedHelperFamilyGeneralised {
               return crane_erase_global<Function::Id_IFun, crane::obj>();
             },
             crane::obj())));
-    crane::fn<top<typename ParamsI::ptr, Nat>(Nat)> body =
-        [=](const Nat &u) -> top<typename ParamsI::ptr, Nat> {
-          if (std::holds_alternative<Nat::O>(u.v())) {
-            return raiseUB<AllE<typename ParamsI::ptr, crane::obj>, Nat>(
-                resum_inr, Nat::o());
-          } else {
-            const auto &[k] = std::get<Nat::S>(u.v());
-            return ITree::iter<AllE<typename ParamsI::ptr, crane::obj>, Nat,
-                               std::pair<Nat, Nat>>(
-                [](std::pair<Nat,
-                             Nat> pat)
-                    -> Itree<AllE<typename ParamsI::ptr, crane::obj>, Sum<std::pair<Nat, Nat>, Nat>> {
-                  auto [c0, off] = std::move(pat);
-                  return c0.eqb(Nat::o())
-                      ? Monad_itree<AllE<typename ParamsI::ptr,
-                                         crane::obj>>::template ret<
-                            Sum<std::pair<Nat, Nat>, Nat>>(
-                            Sum<std::pair<Nat, Nat>, Nat>::inr(std::move(off)))
-                      : Monad_itree<AllE<typename ParamsI::ptr,
-                                         crane::obj>>::template ret<
-                            Sum<std::pair<Nat, Nat>, Nat>>(
-                            Sum<std::pair<Nat, Nat>, Nat>::inl(std::make_pair(
-                                c0.pred(), Nat::s(std::move(off)))));
-                },
-                std::make_pair(*k, Nat::o()));
-          }
-        };
-    return [=, body = std::move(body)](const List<Nat> &args)
+    if (std::holds_alternative<Nat::O>(u.v())) {
+      return raiseUB<crane::obj, Nat>(resum_inr, Nat::o());
+    }
+    const auto &[k] = std::get<Nat::S>(u.v());
+    return ITree::iter<crane::obj, Nat, std::pair<Nat, Nat>>(
+        [](std::pair<Nat,
+                     Nat> pat) -> Itree<T1, Sum<std::pair<Nat, Nat>, Nat>> {
+          auto [c0, off] = std::move(pat);
+          return c0.eqb(Nat::o())
+              ? Monad_itree<T1>::template ret<Sum<std::pair<Nat, Nat>, Nat>>(
+                    Sum<std::pair<Nat, Nat>, Nat>::inr(std::move(off)))
+              : Monad_itree<T1>::template ret<Sum<std::pair<Nat, Nat>, Nat>>(
+                    Sum<std::pair<Nat, Nat>, Nat>::inl(
+                        std::make_pair(c0.pred(), Nat::s(std::move(off)))));
+        },
+        std::make_pair(*k, Nat::o()));
+  }
+
+  template <Params ParamsI>
+  static function_denotation<typename ParamsI::ptr> puts() {
+    return [](const List<Nat> &args)
         -> top<typename ParamsI::ptr, Sum<Nat, Nat>> {
       if (std::holds_alternative<List<Nat>::Nil>(args.v())) {
         return Monad_itree<AllE<typename ParamsI::ptr,
                                 crane::obj>>::template ret<Sum<Nat, Nat>>(
             Sum<Nat, Nat>::inl(Nat::o()));
-      } else {
-        const auto &[x, l] = std::get<List<Nat>::Cons>(args.v());
-        if (std::holds_alternative<List<Nat>::Nil>(l->v())) {
-          return Functor_itree<AllE<typename ParamsI::ptr,
-                                    crane::obj>>::template fmap<Nat,
-                                                                Sum<Nat, Nat>>(
-              [](const Nat &x0) { return Sum<Nat, Nat>::inr(x0); },
-              body(x));
-        }
-        return Monad_itree<AllE<typename ParamsI::ptr,
-                                crane::obj>>::template ret<Sum<Nat, Nat>>(
-            Sum<Nat, Nat>::inl(Nat::o()));
       }
+      const auto &[x, l] = std::get<List<Nat>::Cons>(args.v());
+      if (std::holds_alternative<List<Nat>::Nil>(l->v())) {
+        return Functor_itree<AllE<typename ParamsI::ptr,
+                                  crane::obj>>::template fmap<Nat,
+                                                              Sum<Nat, Nat>>(
+            [](const Nat &x0) { return Sum<Nat, Nat>::inr(x0); },
+            puts_crane_body<ParamsI,
+                            function_denotation<typename ParamsI::ptr>>(x));
+      }
+      return Monad_itree<AllE<typename ParamsI::ptr, crane::obj>>::template ret<
+          Sum<Nat, Nat>>(Sum<Nat, Nat>::inl(Nat::o()));
     };
   }
 

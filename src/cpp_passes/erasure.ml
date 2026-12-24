@@ -1440,8 +1440,7 @@ let is_named_object : expr -> bool = function Local _ | This | Dereference This 
    the scrutinee reading that local.  A variant read through a computed object
    ([e->v()], [e.v()]) binds the object, by forwarding reference so that a
    temporary lives across the branches; any other computed scrutinee is bound
-   whole by [const] reference.  A match of one constructor, exhaustive, that
-   binds nothing never reads its scrutinee, and holds nothing. *)
+   whole by [const] reference. *)
 let held_scrutinee ~avoid (scrut : phase Match.scrutinee) (branches : phase Match.branch list) default :
     (stmt * expr) option =
   let local () =
@@ -1456,7 +1455,6 @@ let held_scrutinee ~avoid (scrut : phase Match.scrutinee) (branches : phase Matc
   let is_v v = Id.to_string v = "v" in
   let forwarding : ty = Reference (Forwarding, Auto) in
   match (branches, default, scrut.expr) with
-  | [{field_bindings = []; var = None; _}], None, _ -> None
   | _, _, Access_call (Arrow, obj, v, []) when is_v v && not (is_named_object obj) ->
     let x = local () in
     Some (Cpp_ir.Typed.bind (x) (forwarding) (obj), Access_call (Arrow, Local x, v, []))
@@ -1486,7 +1484,10 @@ let rec declared_in_scope (s : stmt) : Id.t list =
 (* The name a match holds its scrutinee under is fresh for the names declared
    in its scope before it and for those the match itself declares there: a
    match in the branch of a match of one constructor -- named first, inside
-   out -- shares its scope. *)
+   out -- shares its scope.  A match of one constructor, exhaustive, that
+   binds nothing never reads its scrutinee: it is its branch's statements,
+   so that nothing after takes the scrutinee for read, a lambda's captures
+   among them. *)
 let name_scrutinees (d : settled) : settled =
   let rec stmts ss =
     let _, outs =
@@ -1499,6 +1500,7 @@ let name_scrutinees (d : settled) : settled =
     List.concat (List.rev outs)
   and stmt ~names (s : stmt) : stmt list =
     match Map.stmt (rw ()) s with
+    | Match (_, [{field_bindings = []; var = None; body; _}], None) -> body
     | Match (scrut, branches, default) -> (
       let scrut = Cpp_ir.Stmt.Match.through_pointer scrut in
       let s : stmt = Match (scrut, branches, default) in

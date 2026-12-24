@@ -3757,6 +3757,10 @@ let is_monad_reified m =
     let rec at i = i + k <= n && (String.sub t i k = "ITree" || at (i + 1)) in
     at 0
 
+let monad_of_operation r =
+  let of_ operations = Option.map (fun (m, _, _) -> m) (Core.Ref.Can.Map.find_opt r operations) in
+  match of_ !binds with Some _ as m -> m | None -> of_ !rets
+
 let is_sequential_bind b =
   match Core.Ref.Can.Map.find_opt b !binds with Some (m, _, _) -> not (is_monad_reified m) | None -> false
 

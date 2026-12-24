@@ -15,12 +15,13 @@ type phase = Cpp_ir.Lowered.phase
    storage of a local, which a reuse arm hands its constructor as the token,
    to be rebuilt in place; or, through a reference bound into a local, the
    part of it the reference names, which is not known to be any one member,
-   or a member of that part. *)
+   or a member of that part -- [counted] where the part lies in the counted
+   block a shared variant's value names, which whoever takes the value keeps. *)
 type place =
   | Whole of Id.t
   | Member of Id.t * string
   | Storage of Id.t
-  | Through of {alias : Id.t; base : Id.t; member : string option}
+  | Through of {alias : Id.t; base : Id.t; counted : bool; member : string option}
 
 let var = function Whole x | Member (x, _) | Storage x | Through {base = x; _} -> x
 
@@ -39,12 +40,18 @@ let conflict p q =
   | (Whole _ | Member _ | Through _), Storage _ | Member _, Through _ | Through _, Member _ -> false
   | _ -> true
 
-(* The references in scope, each to the local it was bound into. *)
-type aliases = Id.t Id.Map.t
+(* A reference's base: the local it was bound into, and whether what it names
+   lies in the counted block of a shared variant. *)
+type bound = {into : Id.t; counted : bool}
+
+(* The references in scope. *)
+type aliases = bound Id.Map.t
 
 (* What a read of the local [x] reaches. *)
 let local (aliases : aliases) x =
-  match Id.Map.find_opt x aliases with Some base -> Through {alias = x; base; member = None} | None -> Whole x
+  match Id.Map.find_opt x aliases with
+  | Some {into = base; counted} -> Through {alias = x; base; counted; member = None}
+  | None -> Whole x
 
 (* What evaluating an expression reads and moves, as a later or a concurrent
    evaluation sees it. *)
@@ -61,8 +68,14 @@ type jumps = {continue_ : place list; break_ : place list}
 
 (* The variables found read after a move, in the body being checked; the
    references, each with the local it was bound into, found read after that
-   local is given a new value; the locals the body declares as pointers. *)
-type report = {mutable found : Id.t list; mutable stale : (Id.t * Id.t) list; pointers : Id.t list}
+   local is given a new value; the locals the body declares as pointers;
+   whether an alternative of a type is held in a counted block. *)
+type report = {
+  mutable found : Id.t list;
+  mutable stale : (Id.t * Id.t) list;
+  pointers : Id.t list;
+  counted : ty -> bool;
+}
 
 (* A move in [a] read by [b], [b] running after [a] or beside it. *)
 let check_after report a b =
@@ -80,20 +93,31 @@ let variant_of : expr -> expr option = function
    field of that.  Through a pointer, what is named is not the local's. *)
 let rec reaches aliases (e : expr) =
   match e with
-  | Local x -> Some (match Id.Map.find_opt x aliases with Some base -> base | None -> x)
+  | Local x -> Some (match Id.Map.find_opt x aliases with Some b -> b.into | None -> x)
   | Access (Dot, e, _) | Member (e, _) | Project (e, _, _) | Projection {record = e; args = []; _} | Variant_get (_, Some e) ->
     reaches aliases e
   | Call (_, Access (Dot, e, _), []) | Access_call (Dot, e, _, []) -> reaches aliases e
   | _ -> None
 
+(* Whether an alternative of the type [t] is held in a counted block, being a
+   shared variant's. *)
+let counted_alternative (t : ty) =
+  let rec inductive : ty -> _ = function
+    | Entity_application (r, _, _) -> Some r
+    | Member (t, _) | In_namespace (_, t) -> inductive t
+    | _ -> None
+  in
+  Option.cata Base.Table.is_shared_variant false (inductive t)
+
 (* [aliases] with each of [xs] a local of its own. *)
 let own (aliases : aliases) xs = List.fold_left (fun m x -> Id.Map.remove x m) aliases xs
 
 (* [aliases] with each of [xs] a reference into what [e] reaches, if it
-   reaches a local, or else a local of its own. *)
-let bind_into aliases xs e =
+   reaches a local, or else a local of its own; [counted], into the block a
+   shared variant's value names. *)
+let bind_into ?(counted = false) aliases xs e =
   match reaches aliases e with
-  | Some base -> List.fold_left (fun m x -> Id.Map.add x base m) aliases xs
+  | Some into -> List.fold_left (fun m x -> Id.Map.add x {into; counted} m) aliases xs
   | None -> own aliases xs
 
 let rec is_reference : ty -> bool = function Reference _ -> true | In_namespace (_, t) -> is_reference t | _ -> false
@@ -165,12 +189,21 @@ let rec expr report aliases (e : expr) : effect_ =
     let l = expr l and r = expr r in
     check_after report r l;
     union l r
-  (* A braced initialiser evaluates its elements in order. *)
+  (* A braced initialiser evaluates its elements in order.  A frame holds
+     what is moved into it: a part of a shared variant's block is still
+     there, kept by the value the frame has taken, as the elements after it
+     are evaluated. *)
   | _, (Aggregate {values = es; _} | Local_aggregate {values = es; _} | Braced es | List_literal (_, _, _, es)) ->
+    let framed = match e with Local_aggregate _ -> true | _ -> false in
+    let kept before = function
+      | Through {counted = true; alias; _} ->
+        framed && not (List.exists (function Through {alias = a; _} -> Id.equal a alias | _ -> false) before.moves)
+      | _ -> false
+    in
     List.fold_left
       (fun before e ->
         let e = expr e in
-        check_after report before e;
+        check_after report before {e with reads = List.filter (fun p -> not (kept before p)) e.reads};
         union before e )
       none es
   (* A closure reads what it closes over where it is made, and takes there
@@ -261,11 +294,12 @@ and stmt report jumps aliases live (s : stmt) =
   | Match (scrut, branches, els) ->
     let branch (b : phase Match.branch) =
       let fields = List.map (fun (fb : phase Match.field_binding) -> fb.name) b.field_bindings in
+      let counted = report.counted b.ctor_type in
       let aliases, bound =
         match (fields, b.var) with
         | [], Some x when scrut.owned -> (own aliases [x], [x])
-        | [], Some x -> (bind_into aliases [x] scrut.expr, [x])
-        | _, _ -> (bind_into aliases fields scrut.expr, fields)
+        | [], Some x -> (bind_into ~counted aliases [x] scrut.expr, [x])
+        | _, _ -> (bind_into ~counted aliases fields scrut.expr, fields)
       in
       let l = kill_all bound (walk report jumps aliases live b.body) in
       List.fold_right (fun c l -> at report aliases l c) b.extra_conditions l
@@ -298,7 +332,7 @@ and stmt report jumps aliases live (s : stmt) =
    assignment destroyed or replaced.  A pointer given a new value leaves
    what it pointed at as it was. *)
 and reassigned report aliases x live =
-  let base = match Id.Map.find_opt x aliases with Some b -> b | None -> x in
+  let base = match Id.Map.find_opt x aliases with Some b -> b.into | None -> x in
   if not (List.exists (Id.equal base) report.pointers) then
     List.iter
       (function
@@ -347,16 +381,17 @@ let pointers ss =
 
 (* Walk the body [ss] from an empty set of references, collecting what it
    reads after a move and the references it reads stale. *)
-let walk_body ss =
+let walk_body ?(counted = counted_alternative) ss =
   (* A frame machine's final path moves loop invariants this walk would see
      read again round the loop; {!Final_path} decides from the machine's
      handlers that none is. *)
   let ss = Final_path.erase_final_moves ss in
-  let report = {found = []; stale = []; pointers = pointers ss} in
+  let report = {found = []; stale = []; pointers = pointers ss; counted} in
   body report Id.Map.empty ss;
   report
 
-let moved_reads ss = List.sort_uniq Id.compare (List.filter (fun x -> not (backend x)) (walk_body ss).found)
+let moved_reads ?counted ss =
+  List.sort_uniq Id.compare (List.filter (fun x -> not (backend x)) (walk_body ?counted ss).found)
 
 let stale_references ss = List.sort_uniq compare (walk_body ss).stale
 

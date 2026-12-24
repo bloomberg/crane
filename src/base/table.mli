@@ -1228,6 +1228,9 @@ val is_ghost : GlobRef.t -> bool
 (** Check if reference is Rocq's [unit] type. *)
 val is_unit_type : GlobRef.t -> bool
 
+(** The registered monad whose [bind] or [ret] the global is, if it is one. *)
+val monad_of_operation : GlobRef.t -> GlobRef.t option
+
 (** Whether [b] is the bind of a monad run where it is evaluated
     ({!runs_actions}). *)
 val is_sequential_bind : GlobRef.t -> bool

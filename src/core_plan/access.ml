@@ -55,7 +55,7 @@ let rec direct = function
     direct a
   | _ -> None
 
-let read_off ?(sequential = false) ~settled n body =
+let read_off ~settled n body =
   let reqs = Array.make n least in
   (* Under a closure -- a lambda, a local fixpoint -- a parameter is a copy
      the closure holds, which a write or a replacement there does not
@@ -107,7 +107,7 @@ let read_off ?(sequential = false) ~settled n body =
     (* In a sequential monad a bind's continuation is the rest of the
        statements, run in place: no closure holds what it names. *)
     | Core.Expr.Apply {callee = Core.Expr.Global {callee = g; _}; arguments = args}
-      when sequential && Base.Table.is_bind g ->
+      when Base.Table.is_sequential_bind g ->
       List.iter
         (function Core.Expr.Lambda {body = b; _} -> walk (None :: env) b | a -> walk env a)
         args
@@ -245,8 +245,7 @@ let summarize ?(receiver = fun _ -> None) struc =
     List.iter
       (fun (r, b, ty, _) ->
         let params, body = Base.Type_util.declared_parameters ty b in
-        let sequential = Effects.declaration_mode ty = Effects.Sequential in
-        let reqs = Base.Table.with_decl_ref r (fun () -> read_off ~sequential ~settled (List.length params) body) in
+        let reqs = Base.Table.with_decl_ref r (fun () -> read_off ~settled (List.length params) body) in
         if not (Option.equal (List.equal equal) (Core.Ref.User.Map.find_opt r !summaries) (Some reqs)) then (
           changed := true;
           summaries := Core.Ref.User.Map.add r reqs !summaries ) )

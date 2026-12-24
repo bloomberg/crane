@@ -38,16 +38,12 @@ let is_monad_reified = Base.Table.is_monad_reified
     from the unit's facts, set before anything is planned
     ({!Lowering_state.unit_facts}).  One the analysis did not reach heads
     none.  Under [CRANE_CHECK_IR] both are checked against what the global's
-    registration and the mode of the generation translating it would say. *)
+    registration says. *)
 let effect_of cx (use : Core.Global_use.t) =
   let found = Core_plan.Effects.lookup cx.ctx.input.unit.effects use in
   if Option.has_some found then Core_plan.Effects.tally ();
   if Base.Probe.checking () then begin
-    let here =
-      Option.map
-        (fun operation -> {Core_plan.Effects.operation; mode = cx.ctx.input.itree_mode})
-        (Core_plan.Effects.operation_of use.callee)
-    in
+    let here = Core_plan.Effects.effect_of_global use.callee in
     match (found, here) with
     | Some e, here when here <> Some e ->
       Base.Probe.violation "effect operations"
@@ -118,6 +114,12 @@ let core_type_is_void_call (ty : Core.Type.t) : bool =
   | _ -> false)
   && core_type_is_unit (core_result_type ty)
   && not (codomain_is_reified_monad ty)
+
+(** Whether a value of type [ty] is an action run where it stands, its C++
+    call returning [void]: {!core_type_is_void_call} of a value that is no
+    function -- a function answering such an action is a value. *)
+let core_type_is_void_action (ty : Core.Type.t) : bool =
+  core_type_is_void_call ty && not (Base.Type_util.is_function_type ty)
 
 (** Whether a global reference [r] has been void-ified.
 

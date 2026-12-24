@@ -2331,7 +2331,8 @@ let eta_fun cx (slot : Slot.slot) env f args :
              declaration states the parameter, that, not the enclosing
              function's result, is the return type in force while it is
              generated, and a match there, an immediately invoked lambda,
-             returns to it ({!Calls.argument_position}). *)
+             returns to it ({!Calls.argument_position}), as does a let,
+             whose lambda takes its parameters as the callee's does. *)
           let dom =
             match declared_type with
             | Some t when not (core_type_contains_erased t) -> (
@@ -2341,7 +2342,7 @@ let eta_fun cx (slot : Slot.slot) env f args :
             | _ -> None
           in
           let ret = if Option.has_some dom then dom else ret in
-          let expected_ty = match x with Core.Expr.Match _ -> dom | _ -> None in
+          let expected_ty = match x with Core.Expr.Match _ | Core.Expr.Let _ -> dom | _ -> None in
           let value =
             gen_expr_typed cx
               (Slot.at ~ret ?expected_ty ~slot:{arg_slot with Slot.expected_core_ty = declared_core_dom} ())
@@ -2734,7 +2735,19 @@ let gen_application cx (slot : Slot.slot) env (f : Core.Expr.t) (args : Core.Exp
     | _ -> call
   in
   let built : Cpp_ir.Lowered.Expr.t =
-    let written = match (call.ty, recovered == result) with Typed t, true -> Some t | _ -> None in
+    let written =
+      match (call.ty, recovered == result, f, callee_ty_inst) with
+      | Typed t, true, _, _ -> Some t
+      (* A result in a type constructor the call left to its dictionary is
+         what that, a named instance, says of it: of [interp h t], and of
+         [interp_state h t s], whose own codomain is the alias [stateT]. *)
+      | _, true, Core.Expr.Global use, Some ty
+        when match Base.Type_util.(strip_arrows_through_aliases (count_real_core_args args) ty) with
+             | Some t -> Base.Core_util.is_erased_type (resolve_meta t)
+             | None -> false ->
+        Option.map (Types.cpp_of_core cx env) (result_at_instance use args)
+      | _ -> None
+    in
     let declared_arity = Option.map count_core_value_arrows callee_ty in
     match Calls.record_call_sig ?written ?declared_arity cx env callee_ty_inst recovered with
     (* A cast, or a coercion expanding to one, records the call it reads. *)

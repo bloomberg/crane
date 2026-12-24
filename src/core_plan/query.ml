@@ -876,6 +876,49 @@ let dict_carrier_core_type_with ~find ~lex ~caller id args =
 let dict_carrier_core_type ~lex ~caller id args =
   dict_carrier_core_type_with ~find:find_type_opt ~lex ~caller id args
 
+(** [result_at_instance use args]: what the call of [use] on [args] yields
+    where its type answers [M X] for a type constructor [M] the call
+    recorded nothing for, and one of its dictionaries is a named instance of
+    a class over [M]: the instance's constructor applied to [X] --
+    [itree E nat] for [interp h t] given [Functor_itree : Functor (itree
+    E)].  [None] where nothing says, or what does leaves a part erased. *)
+let result_at_instance (use : Core.Phase.frozen Core.Global_use.at) args =
+  let ( let* ) = Option.bind in
+  let values = List.filter (function Core.Expr.Erased_value _ -> false | _ -> true) args in
+  let* ty = find_type_opt use.callee in
+  let* codomain = strip_arrows_through_aliases (List.length values) ty in
+  match resolve_meta codomain with
+  | Core.Type.Variable_app {head = m; arguments} ->
+    let over_m t =
+      match resolve_meta t with
+      | Core.Type.Global_app {head; type_arguments = [a]; _} when Base.Table.is_typeclass_type t -> (
+        match resolve_meta a with Core.Type.Variable_app {head = j; _} when Int.equal j m -> Some head | _ -> None )
+      | _ -> None
+    in
+    let instance cls dictionary =
+      let* inst =
+        match strip_dictionary dictionary with
+        | Core.Expr.Global i | Core.Expr.Apply {callee = Core.Expr.Global i; _} -> Some i
+        | _ -> None
+      in
+      let* inst_ty = find_type_opt inst.callee in
+      match
+        resolve_meta (core_return_type (Base.Core_util.instantiate_written ~reader:"result_at_instance" inst inst_ty))
+      with
+      | Core.Type.Global_app {head; type_arguments = [constructor]; _} when Base.Common.globref_equal head cls ->
+        let at_call = Base.Core_util.instantiate_written ~reader:"result_at_instance" use in
+        let t = Base.Core_util.apply_core_type (resolve_meta constructor) (List.map at_call arguments) in
+        if core_type_contains_erased t || Base.Core_util.exists_core_type (( = ) Core.Type.Unknown) t then None else Some t
+      | _ -> None
+    in
+    List.find_map
+      (fun (i, d) ->
+        let* cls = over_m d in
+        let* dictionary = List.nth_opt values i in
+        instance cls dictionary )
+      (List.mapi (fun i d -> (i, d)) (List.filter (fun d -> not (Base.Core_util.is_erased_type (resolve_meta d))) (core_domains ty)))
+  | _ -> None
+
 (** {!with_dict_carrier} reading the types of globals with [find]: the
     extracted program reads them before they are frozen. *)
 let with_dict_carrier_with ~find ~lex ~caller id value_args ty =

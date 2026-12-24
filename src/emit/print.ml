@@ -1917,8 +1917,8 @@ and pp_cpp_stmt ctx env args (stmt : stmt) =
     let unnamed () =
       CErrors.anomaly (Pp.str "pp_cpp_stmt: a match reads a scrutinee no local holds (Cpp_passes.Erasure.name_scrutinees)")
     in
-    (* Forced only where it is written: a match of one constructor that
-       binds nothing writes no scrutinee, and none was named for it. *)
+    (* Forced only where it is written: a match that binds nothing and tests
+       nothing writes no scrutinee. *)
     let scrut_var_pp =
       lazy
       ( match scrut_obj_opt with

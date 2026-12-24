@@ -4,8 +4,10 @@
 
     All test executables are compiled in a single [dune build] invocation,
     which lets dune's own scheduler maximise parallelism across Rocq
-    extraction, C++ compilation, and linking.  Tests that fail to compile
-    are detected by checking whether their [.t.exe] exists afterwards.
+    extraction, C++ compilation, and linking.  A test that fails to extract
+    or to compile is one dune reports an error in; that its [.t.exe] exists
+    says nothing, since dune leaves the one an earlier build made.  The
+    others are built again, and run only once dune has built them all.
 
     {2 Phase 2: Run}
 
@@ -72,8 +74,8 @@ let run_executable test_dir exe_name =
     in
     (passed, Buffer.contents buffer, end_time -. start_time) )
 
-(** [build_batch targets] runs [dune build <targets>] in a forked child with
-    stdout/stderr suppressed.  Returns [true] on exit code 0.
+(** [build_batch targets] runs [dune build <targets>]: whether it exited
+    with code 0, and what it printed on stderr.
 
     Note that dune keeps going past a failing target by default — the opposite
     behaviour is the opt-in [--stop-on-first-error].  That matters here: were
@@ -81,34 +83,86 @@ let run_executable test_dir exe_name =
     would be reported as a compilation failure for every target dune had not
     yet reached. *)
 let build_batch targets =
-  let args = "build" :: targets in
-  let pid = Unix.fork () in
-  if pid = 0 then (
-    let dev_null = Unix.openfile "/dev/null" [Unix.O_WRONLY] 0 in
-    Unix.dup2 dev_null Unix.stdout;
-    Unix.dup2 dev_null Unix.stderr;
-    Unix.close dev_null;
-    try Unix.execvp "dune" (Array.of_list ("dune" :: args)) with _ -> exit 127 )
-  else
-    let _, status = Unix.waitpid [] pid in
-    match status with
-    | Unix.WEXITED 0 -> true
-    | _ -> false
+  let log = Filename.temp_file "crane_test_build" ".log" in
+  Fun.protect
+    ~finally:(fun () -> try Sys.remove log with Sys_error _ -> ())
+    (fun () ->
+      let pid = Unix.fork () in
+      if pid = 0 then (
+        let dev_null = Unix.openfile "/dev/null" [Unix.O_WRONLY] 0 in
+        let err = Unix.openfile log [Unix.O_WRONLY; Unix.O_TRUNC] 0o600 in
+        Unix.dup2 dev_null Unix.stdout;
+        Unix.dup2 err Unix.stderr;
+        Unix.close dev_null;
+        Unix.close err;
+        try Unix.execvp "dune" (Array.of_list ("dune" :: "build" :: targets)) with _ -> exit 127 )
+      else
+        let _, status = Unix.waitpid [] pid in
+        (status = Unix.WEXITED 0, In_channel.with_open_bin log In_channel.input_all))
 
-(** [build_all_tests config tests] compiles every test executable in a
-    single [dune build] call.  Returns the list of tests whose [.t.exe]
-    was not produced (i.e. compilation failures). *)
-let build_all_tests config tests =
-  let target_of t =
-    Printf.sprintf "tests/%s/%s/%s.t.exe" t.category t.name t.name
+let has_prefix prefix s = String.length s >= String.length prefix && String.sub s 0 (String.length prefix) = prefix
+
+(** The test a line [File "tests/<category>/<name>/...", line ...] of dune's
+    output names, if it is one. *)
+let test_of_location line =
+  if not (has_prefix "File \"" line) then None
+  else
+    match String.split_on_char '"' line with
+    | _ :: path :: _ -> (
+      match List.filter (fun d -> d <> ".") (String.split_on_char '/' path) with
+      | "tests" :: category :: name :: _ :: _ -> Some {category; name}
+      | _ -> None )
+    | _ -> None
+
+(** [reported_errors output]: the tests dune's [output] reports an error in,
+    each with the report -- the lines from one [File ...] to the next, where
+    one of them is an error.  A report of warnings alone is no failure. *)
+let reported_errors output =
+  let is_error line =
+    has_prefix "Error" line
+    || (let marker = "error:" in
+        let n = String.length marker in
+        let rec at i = i + n <= String.length line && (String.sub line i n = marker || at (i + 1)) in
+        at 0)
   in
-  let targets = List.map target_of tests in
-  if targets <> [] then ignore (build_batch targets);
-  let exe_path_of t =
-    Printf.sprintf "%s/_build/default/tests/%s/%s/%s.t.exe" config.project_root
-      t.category t.name t.name
+  let close current reports =
+    match current with
+    | Some (test, lines) when List.exists is_error lines -> (test, String.concat "\n" (List.rev lines)) :: reports
+    | _ -> reports
   in
-  List.filter (fun t -> not (Sys.file_exists (exe_path_of t))) tests
+  let current, reports =
+    List.fold_left
+      (fun (current, reports) line ->
+        if has_prefix "File \"" line then
+          (Option.map (fun t -> (t, [line])) (test_of_location line), close current reports)
+        else (Option.map (fun (t, lines) -> (t, line :: lines)) current, reports))
+      (None, []) (String.split_on_char '\n' output)
+  in
+  List.rev (close current reports)
+
+(** [build_all_tests tests] builds every test executable: the tests that
+    failed, each with what dune said of it.  Every other test is then one
+    of a [dune build] that succeeded, so its executable is what its sources
+    make now.  A failure dune's output places in no test is found by
+    building the halves of the list. *)
+let rec build_all_tests tests =
+  let target_of t = Printf.sprintf "tests/%s/%s/%s.t.exe" t.category t.name t.name in
+  if tests = [] then []
+  else
+    let built, output = build_batch (List.map target_of tests) in
+    if built then []
+    else
+      let reports = List.filter (fun (t, _) -> List.mem t tests) (reported_errors output) in
+      let failed =
+        List.fold_left (fun acc (t, report) -> if List.mem_assoc t acc then acc else (t, report) :: acc) [] reports
+      in
+      match (failed, tests) with
+      | _ :: _, _ -> failed @ build_all_tests (List.filter (fun t -> not (List.mem_assoc t failed)) tests)
+      | [], [t] -> [(t, output)]
+      | [], _ ->
+        let half = List.length tests / 2 in
+        build_all_tests (List.filteri (fun i _ -> i < half) tests)
+        @ build_all_tests (List.filteri (fun i _ -> i >= half) tests)
 
 (** [run_test config test] executes a single already-compiled test binary
     from [_build/default/tests/<category>/<name>/]. *)
@@ -234,22 +288,21 @@ let partition_greedy n lst timing_cache =
 (** [run_tests_parallel config tests] builds and runs all [tests],
     returning a list of {!test_result} sorted by {!compare_test_id}.
 
-    Phase 1 compiles every test in one [dune build] call.  Phase 2
+    Phase 1 compiles every test ({!build_all_tests}).  Phase 2
     distributes runnable executables across [config.jobs] forked workers
     using {!partition_greedy} for load balancing.  Each worker writes its
     results to a temp file; the parent collects and merges them.
 
-    Tests that fail to compile are included in the results with
-    [passed = false] and [output = "Compilation failed"]. *)
+    Tests that fail to extract or to compile are included in the results
+    with [passed = false], [output] what dune said. *)
 let run_tests_parallel config tests =
   if tests = [] then
     []
   else
-    (* Phase 1: Build all tests in one dune call *)
-    let compile_failures = build_all_tests config tests in
+    let compile_failures = build_all_tests tests in
     let compile_fail_set = Hashtbl.create 16 in
     List.iter
-      (fun t -> Hashtbl.replace compile_fail_set (t.category ^ "/" ^ t.name) true)
+      (fun (t, _) -> Hashtbl.replace compile_fail_set (t.category ^ "/" ^ t.name) true)
       compile_failures;
     let runnable =
       List.filter
@@ -258,10 +311,10 @@ let run_tests_parallel config tests =
     in
     let compile_fail_results =
       List.map
-        (fun t ->
+        (fun (t, report) ->
           { test = t;
             passed = false;
-            output = "Compilation failed";
+            output = "Build failed\n" ^ report;
             duration = 0.0
           })
         compile_failures

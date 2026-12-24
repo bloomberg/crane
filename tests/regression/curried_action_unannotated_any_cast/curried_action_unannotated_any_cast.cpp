@@ -39,7 +39,6 @@ Nat CurriedActionUnannotatedAnyCast::run(const SigT<
                                                Unit::TT)));
       }
       return Nat::o();
-      break;
     }
     case Sym::TBOOL: {
       return Nat::o();

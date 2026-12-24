@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets itree_reified_bind_in_pure_function.cpp itree_reified_bind_in_pure_function.h)
+ (deps ItreeReifiedBindInPureFunction.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} itree_reified_bind_in_pure_function.cpp itree_reified_bind_in_pure_function.h)))
+(rule
+ (targets itree_reified_bind_in_pure_function.t.exe)
+ (deps itree_reified_bind_in_pure_function.t.cpp itree_reified_bind_in_pure_function.cpp itree_reified_bind_in_pure_function.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} itree_reified_bind_in_pure_function.t.exe itree_reified_bind_in_pure_function.t.cpp itree_reified_bind_in_pure_function.cpp)))
+(rule
+ (alias runtest)
+ (deps itree_reified_bind_in_pure_function.t.exe)
+ (action (run ./itree_reified_bind_in_pure_function.t.exe)))
+(rule
+ (alias runtest)
+ (deps ItreeReifiedBindInPureFunction.vo)
+ (action (progn)))

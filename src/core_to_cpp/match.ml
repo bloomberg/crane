@@ -1606,7 +1606,7 @@ let gen_custom_match_expr cx (slot : Slot.slot) env ~typ ~t ~pv ~case_occ : Cpp_
     let branch_rty = Constructors.refined_by_slot slot branch_rty in
     let r = Types.cpp_of_core cx env branch_rty in
     if is_cpp_unit_type r then r
-    else if Monadic.core_type_is_void_call branch_rty then
+    else if Monadic.core_type_is_void_action branch_rty then
       Types.cpp_of_core cx env (Monadic.core_result_type branch_rty)
     else
       (* The branches are written under the return type in force: where

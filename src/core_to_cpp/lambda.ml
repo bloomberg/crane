@@ -558,7 +558,7 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
         | _ ->
           let own_result =
             match (infer_core_body_type a, expected_ty) with
-            | Some t, _ when core_type_is_unit t || Monadic.core_type_is_void_call t && not (is_function_type t) ->
+            | Some t, _ when core_type_is_unit t || Monadic.core_type_is_void_action t ->
               Some (Types.cpp_of_core cx env (Monadic.core_result_type t))
             | Some t, Some stated
               when (not (Base.Type_util.core_type_contains_tvar t))

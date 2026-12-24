@@ -311,10 +311,12 @@ let unrelated cx (from : Cpp_ir.Lowered.Value_type.t) (into : Cpp_ir.Lowered.Slo
   let undecided (t : Cpp_ir.Lowered.Type.t) =
     has_obligation t || Cpp_ir.Types.prints_as_any t || al.boxed_source t || t = Auto
     ||
-    (* The carrier of an instance the runtime supplies ([Monad_itree]'s [m]):
-       its header says what it is. *)
+    (* An instance standing where a type does is its carrier: of one the
+       runtime supplies ([Monad_itree]'s [m]), its header says what that is;
+       of one Crane generates ([Functor_itree]), its struct. *)
     match t with
-    | Entity_application ((GlobRef.ConstRef _ as r), _, _) -> Base.Mapping_operation.is_operation_head r
+    | Entity_application ((GlobRef.ConstRef _ as r), _, _) ->
+      Base.Mapping_operation.is_operation_head r || Base.Table.builds_instance r
     | _ -> false
   in
   (* Equal where both decide: an erased or undecided part on either side

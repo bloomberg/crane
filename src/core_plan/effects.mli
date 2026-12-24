@@ -6,21 +6,21 @@
     registered monad's [bind] or [ret] ([Crane Extract Monad]), and how each is
     generated.
 
-    How is the declaration's: one whose codomain is a monad the extraction
-    keeps as a tree is generated in {!Reified} mode, where [bind] and [ret]
-    are calls building it; every other one in {!Sequential} mode, where the
-    tree is erased, [bind m k] is [m] run and then [k]'s body continuing
-    where the bind stands -- its tail position the enclosing one -- and
-    [ret v] is [v].
+    How is the monad's: the operations of one the extraction keeps as a tree
+    are generated in {!Reified} mode, calls building the tree, wherever they
+    are written -- the tree a function answering a number observes is one
+    like any other; those of every other in {!Sequential} mode, where the
+    computation is erased, [bind m k] is [m] run and then [k]'s body
+    continuing where the bind stands -- its tail position the enclosing one --
+    and [ret v] is [v].
 
     Transitional.  The operations are analysed for the unit, by the
     occurrence of the use naming the operation ({!Core.Occurrence}), and
     translation, handed them with the unit, takes an application's from
     there; under [CRANE_CHECK_IR]
-    each is checked against the global's registration and the mode the
-    generation translating it is in. *)
+    each is checked against the global's registration. *)
 
-(** How a declaration's effect operations are generated. *)
+(** How a monad's operations are generated. *)
 type mode =
   | Sequential  (** the monad erased: [bind] is sequencing, [ret] its value *)
   | Reified  (** the monad kept as a tree: [bind] and [ret] build it *)
@@ -37,12 +37,12 @@ type effect_ = {operation : operation; mode : mode}
     extracted as a tree ({!Base.Table.is_monad_reified}). *)
 val mode_of_monad : Names.GlobRef.t -> mode
 
-(** The mode a declaration of type [ty] is generated in: its codomain's
-    monad's, and {!Sequential} for a codomain that is no monad. *)
-val declaration_mode : Core.Type.t -> mode
-
 (** The operation the global is registered as, if it is one. *)
 val operation_of : Names.GlobRef.t -> operation option
+
+(** The operation the global is registered as, if it is one, in the mode of
+    the monad it is registered for. *)
+val effect_of_global : Names.GlobRef.t -> effect_ option
 
 (** A unit's effect operations. *)
 type t
@@ -51,7 +51,7 @@ type t
 val empty : t
 
 (** [analyze s] -- every use of a [bind] or [ret] in [s]'s declarations'
-    bodies, each with the mode of the declaration it is written in. *)
+    bodies, each with the mode of its monad. *)
 val analyze : Core.Program.t -> t
 
 (** Whether two analyses found the same operations, at the same
