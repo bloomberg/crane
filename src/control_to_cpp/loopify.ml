@@ -381,12 +381,15 @@ let member_plan ~unit ~frames ~modes member params =
                       fixpoint as it is
     @param tparams    Type parameters of the enclosing function
     @param outer_env  The parameters of the enclosing function, which a
-                      local fixpoint captures
+                      local fixpoint captures; what else is in scope where it
+                      is bound is added on the way there
     @param body       The statement list to scan and transform
     @return The statement list with all recursive local fixpoints loopified *)
 let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) body =
-  (* What the enclosing scope binds, which a local fixpoint captures. *)
-  let outer_env = collect_type_env body @ outer_env in
+  (* [env] with a lambda's parameters. *)
+  let lambda_env env (l : lambda) =
+    List.filter_map (fun (ty, id) -> Option.map (fun id -> (id, ty)) id) l.params @ env
+  in
   (* Y-combinator idiom emitted by {!Core_to_cpp.Local_functions.gen_local_fix_by_ref} for
      local fixpoints:
      {v
@@ -408,7 +411,7 @@ let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) 
      (non-mutual) fixpoints are handled; a mutual group's lambda (one
      self-parameter per member) is left unchanged, and so is every non-tail
      one when [tail_only]. *)
-  let try_loopify_ycomb ~fixpoint ~binders ~modes lparams ret_ty_opt lbody =
+  let try_loopify_ycomb ~outer_env ~fixpoint ~binders ~modes lparams ret_ty_opt lbody =
     match (fixpoint, fixpoint_self fixpoint lparams) with
     | None, _ | _, None -> None
     | Some {name; member; _}, Some self_id -> (
@@ -480,13 +483,15 @@ let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) 
            [-Wunused-parameter]. *)
         | body' -> if classify check body' = No_recursion then Some (lparams, body') else None )
   in
-  let rec process_stmts stmts =
+  (* [env] types what is in scope at the statement, which a local fixpoint
+     bound there captures. *)
+  let rec process_stmts env stmts =
     match stmts with
     | [] -> []
     (* A Y-combinator local fixpoint from {!gen_local_fix_by_ref}:
        [Bind_variable(id, Declare Auto, Lambda(...))] whose first param is
        the single self-reference its encoding recorded. *)
-    | Bind_variable
+    | (Bind_variable
         ( id,
           (Declare_deduced _ as tgt),
           Lambda
@@ -498,7 +503,7 @@ let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) 
               binders = binders;
               modes = modes;
               moved = moved;
-              _ } as l) )
+              _ } as l) ) as stmt)
       :: rest
       when Option.has_some (fixpoint_self fixpoint lparams) ->
       (* The loop is made where the impl was, or just after it where the
@@ -507,7 +512,8 @@ let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) 
       let keep_moves l =
         Lambda {l with moved = List.filter (fun x -> List.mem x (free_vars_expr (Lambda l))) moved}
       in
-      ( match try_loopify_ycomb ~fixpoint ~binders:(lambda_binders l) ~modes lparams ret_ty_opt lbody with
+      let inner_env = lambda_env env l in
+      ( match try_loopify_ycomb ~outer_env:env ~fixpoint ~binders:(lambda_binders l) ~modes lparams ret_ty_opt lbody with
       | Some (lparams', lbody') -> (
         (* The loop no longer recurses, so the self-parameter and the wrapper
            that supplied it are scaffolding: the wrapper [go] becomes the loop
@@ -515,9 +521,9 @@ let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) 
            wrapper ({!wraps}) and nothing after it names [go_impl].  The local
            fixpoints in the loop are lowered too, as in any other body. *)
         let self = fixpoint_self fixpoint lparams in
-        let lbody' = process_stmts lbody' in
+        let lbody' = process_stmts inner_env lbody' in
         match rest with
-        | Bind_variable (wid, (Declare_deduced _ as wtgt), Lambda w) :: rest'
+        | (Bind_variable (wid, (Declare_deduced _ as wtgt), Lambda w) as wrapper) :: rest'
           when wraps fixpoint w && not (List.exists (Id.equal id) (free_vars_body rest')) ->
           Bind_variable
             ( wid,
@@ -532,7 +538,7 @@ let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) 
                   return_type = ret_ty_opt;
                   body = lbody';
                   capture = cap } )
-          :: process_stmts rest'
+          :: process_stmts (List.fold_left env_after env [stmt; wrapper]) rest'
         | _ ->
           Bind_variable
             (id, tgt, keep_moves
@@ -545,9 +551,9 @@ let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) 
                 return_type = ret_ty_opt;
                 body = lbody';
                 capture = cap })
-          :: process_stmts rest )
+          :: process_stmts (env_after env stmt) rest )
       | None ->
-        let lbody' = process_stmts lbody in
+        let lbody' = process_stmts inner_env lbody in
         Bind_variable (id, tgt, keep_moves
           { params = lparams;
           type_params = [];
@@ -558,46 +564,49 @@ let loopify_inner_lambdas ~unit ?(tail_only = false) ~tparams ?(outer_env = []) 
             return_type = ret_ty_opt;
             body = lbody';
             capture = cap })
-        :: process_stmts rest )
-    | stmt :: rest -> process_stmt stmt :: process_stmts rest
-  and process_lambda (l : lambda) = {l with body = process_stmts l.body}
-  and process_expr expr =
+        :: process_stmts (env_after env stmt) rest )
+    | stmt :: rest -> process_stmt env stmt :: process_stmts (env_after env stmt) rest
+  and process_lambda env (l : lambda) = {l with body = process_stmts (lambda_env env l) l.body}
+  and process_expr env expr =
     match expr with
-    | Lambda l -> Lambda (process_lambda l)
+    | Lambda l -> Lambda (process_lambda env l)
     | Call (res, f, args) ->
-      Call (res, process_expr f, map_args process_expr args)
-    | _ -> map_expr process_expr process_stmt Fun.id expr
-  and process_stmt = function
+      Call (res, process_expr env f, map_args (process_expr env) args)
+    | _ ->
+      let each env stmt = (env_after env stmt, process_stmt env stmt) in
+      map_expr ~fl:(fun ss -> snd (List.fold_left_map each env ss)) (process_expr env) (process_stmt env) Fun.id expr
+  and process_stmt env = function
     | If {condition = cond; then_ = then_br; else_ = else_br} ->
-      If {condition = process_expr cond; then_ = process_stmts then_br; else_ = process_stmts else_br}
-    | Block ss -> Block (process_stmts ss)
+      If {condition = process_expr env cond; then_ = process_stmts env then_br; else_ = process_stmts env else_br}
+    | Block ss -> Block (process_stmts env ss)
     | Custom_match m ->
-      let branches = List.map (fun (b : custom_branch) -> {b with body = process_stmts b.body}) m.branches in
-      let scrutinee = process_expr m.scrutinee in
+      let branches = List.map (fun (b : custom_branch) -> {b with body = process_stmts (custom_branch_env env b) b.body}) m.branches in
+      let scrutinee = process_expr env m.scrutinee in
       Custom_match {m with scrutinee; branches}
     | Switch {scrutinee = scrut; enum = r; branches = branches; default = default} ->
-      Switch {scrutinee = process_expr scrut;
+      Switch {scrutinee = process_expr env scrut;
               enum = r;
-              branches = List.map (fun (id, body) -> (id, process_stmts body)) branches;
-              default = Option.map process_stmts default}
+              branches = List.map (fun (id, body) -> (id, process_stmts env body)) branches;
+              default = Option.map (process_stmts env) default}
     | Match (scrut, branches, default) ->
       Match
-        ( { scrut with expr = process_expr scrut.expr },
+        ( { scrut with expr = process_expr env scrut.expr },
           List.map
             (fun (br : branch) ->
+              let env = branch_env env br in
               { br with
-                extra_conditions = List.map process_expr br.extra_conditions;
-                body = process_stmts br.body })
+                extra_conditions = List.map (process_expr env) br.extra_conditions;
+                body = process_stmts env br.body })
             branches,
-          Option.map process_stmts default )
-    | While (cond, body) -> While (process_expr cond, process_stmts body)
-    | Expression e -> Expression (process_expr e)
-    | Bind_variable (id, ty, e) -> Bind_variable (id, ty, process_expr e)
-    | Assign (lhs, e) -> Assign (process_expr lhs, process_expr e)
-    | Return (Some e) -> Return (Some (process_expr e))
+          Option.map (process_stmts env) default )
+    | While (cond, body) -> While (process_expr env cond, process_stmts env body)
+    | Expression e -> Expression (process_expr env e)
+    | Bind_variable (id, ty, e) -> Bind_variable (id, ty, process_expr env e)
+    | Assign (lhs, e) -> Assign (process_expr env lhs, process_expr env e)
+    | Return (Some e) -> Return (Some (process_expr env e))
     | s -> s
   in
-  process_stmts body
+  process_stmts outer_env body
 
 (** {2:cofixpoints Cofixpoints}
 

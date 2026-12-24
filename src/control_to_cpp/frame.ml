@@ -106,56 +106,37 @@ let deduced_local_type (v : Cpp_ir.Lowered.Value_type.t) : ty =
   | Closure {groups = [ps]; result} -> Function (List.map strip_ref_and_const_type ps, result)
   | _ -> Auto
 
-(** Collect type bindings from a list of statements. Handles
-    [Bind_variable (id, Declare (ty, _), _)], [Declare (id, ty, _)] and a
-    [Foreign_block]'s result.  Also recurses into [Custom_match] branches,
-    [If], [Match] and [Block] to pick up pattern-bound variables. *)
-let rec collect_type_env (stmts : stmt list) : (Id.t * ty) list =
-  List.concat_map
-    (fun s ->
-      match s with
-      | Bind_variable (id, Declare_deduced (v, _), _) -> [(id, deduced_local_type v)]
-      | Bind_variable (id, Declare (ty, _), _) -> [(id, ty)]
-      | Declare (id, ty, _) | Foreign_block {custom = _;
-                                             template = _;
-                                             result = id;
-                                             result_type = ty;
-                                             values = _;
-                                             type_args = _;
-                                             binder = _} ->
-        [(id, ty)]
-      | Custom_match {branches; _} ->
-        List.concat_map
-          (fun (b : custom_branch) ->
-            List.map (fun (p : custom_param) -> (p.name, p.type_)) b.params @ collect_type_env b.body)
-          branches
-      | If {condition = _; then_ = then_br; else_ = else_br} ->
-        collect_type_env then_br @ collect_type_env else_br
-      | Match (scrut, branches, default) ->
-        List.concat_map
-          (fun (br : branch) ->
-            (* Register structured-binding field types so that a frame
-               saving one knows its type. *)
-            let field_type_bindings =
-              List.map
-                (fun (fb : field_binding) -> (fb.name, fb.type_))
-                br.field_bindings
-            in
-            (* Also register the aggregate binding for frame-dispatch
-               branches (which use [var] without structured bindings). *)
-            let var_binding =
-              match br.var with
-              | Some id when br.field_bindings = [] ->
-                [(id, Const (br.ctor_type))]
-              | _ -> []
-            in
-            field_type_bindings @ var_binding
-            @ collect_type_env br.body )
-          branches
-        @ (match default with Some ss -> collect_type_env ss | None -> [])
-      | Block ss -> collect_type_env ss
-      | _ -> [] )
-    stmts
+(** [env] with what the statement binds for those after it, at its type.
+    An environment is lexical, the innermost binding of a name first: the
+    branches of a match may bind one name at two types. *)
+let env_after (env : (Id.t * ty) list) (stmt : stmt) : (Id.t * ty) list =
+  match stmt with
+  | Bind_variable (id, Declare_deduced (v, _), _) -> (id, deduced_local_type v) :: env
+  | Bind_variable (id, Declare (ty, _), _) -> (id, ty) :: env
+  | Declare (id, ty, _) | Foreign_block {custom = _;
+                                         template = _;
+                                         result = id;
+                                         result_type = ty;
+                                         values = _;
+                                         type_args = _;
+                                         binder = _} ->
+    (id, ty) :: env
+  | _ -> env
+
+(** [env] with what the pattern of a mapped match's branch binds. *)
+let custom_branch_env (env : (Id.t * ty) list) (b : custom_branch) =
+  List.map (fun (p : custom_param) -> (p.name, p.type_)) b.params @ env
+
+(** [env] with what the pattern of a match's branch binds: its fields, or the
+    aggregate where a branch dispatching on a frame names no field. *)
+let branch_env (env : (Id.t * ty) list) (br : branch) =
+  let fields = List.map (fun (fb : field_binding) -> (fb.name, fb.type_)) br.field_bindings in
+  let aggregate =
+    match br.var with
+    | Some id when br.field_bindings = [] -> [(id, Const br.ctor_type)]
+    | _ -> []
+  in
+  fields @ aggregate @ env
 
 (** Look up a variable's type in the environment. *)
 let lookup_var_type env id = List.assoc_opt id env
@@ -528,6 +509,39 @@ let find_in_flow ~on_stmt stmts =
   List.iter (fun s -> ignore (visit s)) stmts;
   !found
 
+(** The type environment in scope where the statement [at] holds of runs, among
+    the statements {!find_in_flow} searches, [env] being in scope at the first
+    of [stmts]; [None] where there is no such statement. *)
+let env_in_flow ~at (env : (Id.t * ty) list) stmts =
+  let exception Found of (Id.t * ty) list in
+  let rec visit_stmts env stmts =
+    ignore
+      (List.fold_left
+         (fun env stmt ->
+           visit env stmt;
+           env_after env stmt )
+         env stmts)
+  and visit env stmt =
+    if at stmt then raise (Found env);
+    match stmt with
+    | Custom_match {scrutinee; branches; _} ->
+      visit_expr env scrutinee;
+      List.iter (fun (b : custom_branch) -> visit_stmts (custom_branch_env env b) b.body) branches
+    | Match (scrut, branches, default) ->
+      visit_expr env scrut.expr;
+      List.iter
+        (fun (br : branch) ->
+          let env = branch_env env br in
+          List.iter (visit_expr env) br.extra_conditions;
+          visit_stmts env br.body )
+        branches;
+      Option.iter (visit_stmts env) default
+    | _ -> iter_stmt_children ~on_expr:(visit_expr env) ~on_stmts:(visit_stmts env) stmt
+  and visit_expr env e = List.iter (visit_stmts env) (invoked_bodies_expr e) in
+  match visit_stmts env stmts with
+  | () -> None
+  | exception Found env -> Some env
+
 (** Drop the bindings [dropped] holds of wherever they occur in [stmts].
 
     Once a local fixpoint becomes an entry point of the enclosing machine, the
@@ -619,6 +633,7 @@ module Adopted = struct
             correct. *)
     what : string;  (** The body, named concretely enough to act on *)
     fixpoint : Core.Occurrence.t;  (** The occurrence of the Core fixpoint the body is *)
+    binding : stmt -> bool;  (** Whether a statement of the enclosing body binds the body adopted *)
   }
 end
 
@@ -776,7 +791,8 @@ let adopt_local_fix ~unit ~stmts ~planned = function
             body = install_calls body;
             install = install;
             what = "the local fixpoint " ^ name;
-            fixpoint = fst fixpoint.member } )
+            fixpoint = fst fixpoint.member;
+            binding = binds_fixpoint ~knot:false fixpoint } )
   | _ -> None
 
 (** The body this machine should adopt, if any: a local fixpoint, the shape
@@ -1200,7 +1216,7 @@ let rec rewrite_enter_lambda_return ctx stmt =
           List.mapi
             (fun i (b : custom_branch) ->
               let ps = b.params in
-              let lenv = List.map (fun (p : custom_param) -> (p.name, p.type_)) ps @ env in
+              let lenv = custom_branch_env env b in
               (* Branch [i] is the inductive's constructor [i]. *)
               let br_ctx =
                 match m.inductive with
@@ -1236,20 +1252,6 @@ let rec rewrite_enter_lambda_return ctx stmt =
     (* Augment the env with each branch's binding variable types so that
        {!saved_local_types} resolves field types correctly per-branch. *)
     let rw_branch (br : branch) =
-      let branch_env =
-        (* Register structured-binding field types. *)
-        let fb_env =
-          List.map (fun (fb : field_binding) -> (fb.name, fb.type_)) br.field_bindings
-        in
-        (* Also register aggregate binding for frame-dispatch branches. *)
-        let var_env =
-          match br.var with
-          | Some id when br.field_bindings = [] ->
-            [(id, Const (br.ctor_type))]
-          | _ -> []
-        in
-        fb_env @ var_env @ env
-      in
       let branch_binders =
         List.map (fun (fb : field_binding) -> (fb.name, fb.binder)) br.field_bindings
         @ (match br.var with Some id -> [(id, None)] | None -> [])
@@ -1267,7 +1269,7 @@ let rec rewrite_enter_lambda_return ctx stmt =
           (Option.List.cons br.var (List.map (fun (fb : field_binding) -> fb.name) br.field_bindings))
         @ ctx.borrows
       in
-      let rw = rewrite_enter_stmts { ctx with env = branch_env;
+      let rw = rewrite_enter_stmts { ctx with env = branch_env env br;
                                               binders = branch_binders;
                                               branch_ctx = br_ctx;
                                               borrows = branch_borrows;
@@ -1649,20 +1651,6 @@ and rewrite_enter_stmts ctx stmts =
        that a frame saving it in [rest] knows its type.
        This is important when a local [std::function] (e.g. from [let fix])
        is defined here and then used as the callee in a continuation. *)
-    let updated_env =
-      match stmt with
-      | Bind_variable (id, Declare_deduced (v, _), _) -> (id, deduced_local_type v) :: ctx.env
-      | Bind_variable (id, Declare (ty, _), _) -> (id, ty) :: ctx.env
-      | Declare (id, ty, _) | Foreign_block {custom = _;
-                                             template = _;
-                                             result = id;
-                                             result_type = ty;
-                                             values = _;
-                                             type_args = _;
-                                             binder = _} ->
-        (id, ty) :: ctx.env
-      | _ -> ctx.env
-    in
     let here =
       match stmt, rest with
       | Declare (id, _, _), Bind_variable (id', Existing, e) :: _ when Id.equal id id'
@@ -1677,7 +1665,7 @@ and rewrite_enter_stmts ctx stmts =
     @ rewrite_enter_stmts
         { ctx with
           bound = bound_after ctx.bound stmt;
-          env = updated_env;
+          env = env_after ctx.env stmt;
           binders = declared_binders ctx.binders stmt;
           borrows = borrows_after ctx.borrows stmt;
           aliased = aliased_after ctx.aliased stmt }
@@ -2421,7 +2409,9 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
             (fun (_, ty) -> strip_ref_and_const_type ty = Auto)
             ad.params
         in
-        let env = collect_type_env body @ params in
+        (* A capture is what its name means where the fixpoint is bound, not
+           what a sibling branch binds under that name. *)
+        let env = Option.default params (env_in_flow ~at:ad.binding params body) in
         let capture_params =
           List.filter_map
             (fun id -> Option.map (fun ty -> (id, ty)) (List.assoc_opt id env))
@@ -2640,7 +2630,7 @@ let transform_nontail ?(fn_name : string option) ?loop ~unit ~varying ?adopted ?
       let ctx1 =
         { ctx with
           handler_entry = 1;
-          env = bound_params ~pointer_safe:adopted_pointers en (env @ en.params);
+          env = bound_params ~pointer_safe:adopted_pointers en (en.params @ env);
           binders =
             List.map (fun (id, _) -> (id, List.assoc_opt id ad.binders)) en.params @ ctx.binders;
           invariant_params = Id.Set.empty;

@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets loopify_capture_sibling_branch.cpp loopify_capture_sibling_branch.h)
+ (deps LoopifyCaptureSiblingBranch.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} loopify_capture_sibling_branch.cpp loopify_capture_sibling_branch.h)))
+(rule
+ (targets loopify_capture_sibling_branch.t.exe)
+ (deps loopify_capture_sibling_branch.t.cpp loopify_capture_sibling_branch.cpp loopify_capture_sibling_branch.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} loopify_capture_sibling_branch.t.exe loopify_capture_sibling_branch.t.cpp loopify_capture_sibling_branch.cpp)))
+(rule
+ (alias runtest)
+ (deps loopify_capture_sibling_branch.t.exe)
+ (action (run ./loopify_capture_sibling_branch.t.exe)))
+(rule
+ (alias runtest)
+ (deps LoopifyCaptureSiblingBranch.vo)
+ (action (progn)))
