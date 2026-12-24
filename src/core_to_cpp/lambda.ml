@@ -360,7 +360,24 @@ let gen_lambda cx (slot : Slot.slot) env (a : Core.Expr.t) : Cpp_ir.Typed.t =
      assignment is made in the scope [f] is built in, and is gone once it
      closes, where {!body_result} still reads them. *)
   let declared_binders = ref [] in
+  (* A binderless lambda over a template function's name is the forwarding
+     lambda written below, not its body: the body is not lowered, so that
+     the name is not put, unadapted, in the slot the forwarding lambda fills
+     -- a handler [case_] combines, in its erased morphism's slot. *)
+  let forwards_template =
+    binderless
+    && match a with
+       | Core.Expr.Global {callee = r; _} ->
+         let core_ty = Option.default Core.Type.Unknown (callee_core_type cx r) in
+         let non_dummy = core_value_domains core_ty in
+         (match core_domains core_ty with d :: _ -> erased_by_extraction d | [] -> false)
+         && non_dummy <> []
+         && not (List.length non_dummy = 1 && Lambda_params.is_methodified r)
+       | _ -> false
+  in
   let f =
+    if forwards_template then Cpp_passes.Erasure.empty_box
+    else
     with_escape_analysis cx ~ret (fun ret ->
       let tvars = get_current_type_vars cx in
       (* What the slot this lambda flows into declares its parameters to be,

@@ -1,13 +1,13 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Crane bug, under [CRANE_CHECK_IR] only: two handlers answering [stateT nat
-    (itree voidE)] joined by [case_], with no Crane monad module imported, so
-    [itree] is extracted as any coinductive type is.  Expected: extracts; [t = 96].
-    Actual: "Crane IR check (typed fit)", the name of the handler [hc] put in
-    a slot of type [fn(opaque)->opaque] (destination, erase) in [hs].
-    Without the check the C++ computes the right value.
-    Found by Ephyra (FZ_RANK2). *)
+(** Two handlers answering [stateT nat (itree voidE)] joined by [case_],
+    with no Crane monad module imported, so [itree] is extracted as any
+    coinductive type is, under [CRANE_CHECK_IR].  Each handler reaches
+    [case_]'s erased morphism slot as a forwarding lambda boxed by
+    [crane_erase_fn]; the handler's bare name, which the forwarding lambda
+    replaces, is not lowered into that slot first.  [t = 96], as Rocq
+    computes it.  Found by Ephyra (FZ_RANK2). *)
 From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.
