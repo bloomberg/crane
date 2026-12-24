@@ -1043,6 +1043,18 @@ fixpoint or a spliced partner the machine cannot enter (lift the local
 fixpoint to a top-level function); a recursive call passing a value-type
 receiver.
 
+Loopify does not cover continuation-passing recursion: a function that calls
+itself inside a continuation it builds and passes down (`go q1 (fun a =>
+go q2 (fun c => k (a + c)))`) stays recursive, and under `Strict` its
+extraction is an error (`tests/regression/loopify_cps_consumer`). The
+calls of a continuation chain are not loopified either: a tail-recursive
+function that builds a chain of closures loops, but invoking the chain runs
+one closure per element, each tail-calling the next, and C++ does not
+guarantee those tail calls are eliminated. A chain of 100,000 closures
+overflows the default 8 MB stack at `-O0` and runs at `-O1` and above, so
+compile programs that build deep continuation chains with optimisation
+(`tests/regression/cps_continuation_copy` is compiled at `-O1`).
+
 ### `Set Crane Reuse` / `Crane Reuse`
 
 ```coq

@@ -1,12 +1,10 @@
-(** Loopify decline, found extracting qedb with [Set Crane Loopify]
-    after the [loopify_result_bind] fix: its compiler's
-    [compile_collection] ([Backend/Collection.v]) is continuation-passing:
-    a product compiles its left side with a consumer that compiles its
-    right side, so self-calls sit inside the consumers it builds and
-    passes down.  It declines: [loopify: cannot linearise go (a self-call
-    survived the transform)], an error here under [Set Crane Loopify
-    Strict].  Expected: [go] loopifies, and [m = Some 3].  Present at
-    90f453d2a. *)
+(** Loopify's limit on continuation-passing recursion (the shape of qedb's
+    [compile_collection], [Backend/Collection.v]): [go] calls itself inside
+    the consumers it builds and passes down, so the call runs whenever a
+    consumer is invoked, not where [go] could push a frame.  Loopify does
+    not cover such calls (docs/Reference-Manual.md, [Set Crane Loopify]):
+    under [Set Crane Loopify Strict] the extraction is an error, and without
+    [Strict] [go] stays recursive and computes [m = Some 3]. *)
 From Crane Require Extraction.
 From Crane Require Import Mapping.Std Mapping.Std.NatInt.
 From Stdlib Require Import List.
@@ -31,4 +29,6 @@ End LoopifyCpsConsumer.
 
 Set Crane Loopify.
 Set Crane Loopify Strict.
+Fail Crane Extraction "loopify_cps_consumer_strict" LoopifyCpsConsumer.
+Unset Crane Loopify Strict.
 Crane Extraction "loopify_cps_consumer" LoopifyCpsConsumer.

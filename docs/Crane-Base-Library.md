@@ -154,8 +154,12 @@ one literal (`UINT64_C(3)` for `nat` under `NatInt`). Operations:
   `of_nat`, `to_nat`, `of_N`, `to_N`, `abs_N`.
 
 The machine-integer mappings are bounded where Rocq's numbers are not:
-arithmetic wraps and conversions truncate past the C++ type's range. Use them
-only where values provably fit, or use the GMP files (link with
+arithmetic wraps and conversions truncate past the C++ type's range. The
+wrap is two's complement modulo 2^64 for `Z` and never undefined behaviour:
+`Z.abs (-2^63)`, `Z.opp (-2^63)` and `Z.div (-2^63) (-1)` are `-2^63`, and
+`3100000000 * 3100000000` is negative (`tests/regression/z_abs_min`,
+`z_div_min`, `z_arith_overflow`). Use them only where values provably fit,
+or use the GMP files (link with
 `-lgmpxx -lgmp`). An exact mapping of `nat` to
 `boost::multiprecision::cpp_int` is an example in
 `tests/regression/typed_mapping_exact_numbers/`, not a shipped file.
