@@ -1,12 +1,15 @@
 (* Copyright 2026 Bloomberg Finance L.P. *)
 (* Distributed under the terms of the GNU LGPL v2.1 license. *)
 
-(** Crane bug: two handlers answering [stateT nat (itree voidE)] joined by
-    [case_], in reified mode.  A branch is written [[](uint64_t) { return hc;
-    }], [hc] a function template given neither its type argument nor the
-    event.  Expected: compiles; [t = 129].  Actual: "cannot deduce return type
-    'auto' from returned value of type '<overloaded function type>'".
-    Found by Ephyra (FZ_RANK2). *)
+(** Two handlers answering [stateT nat (itree voidE)] joined by [case_], in
+    reified mode, interpreted by [interp_state] over a tree triggering [Rd]
+    in the sum.  Each handler is passed to [itree_case] as a forwarding
+    lambda instantiated at the box, not eta-expanded against the state the
+    combined handler takes; the combined handler is applied to the event and
+    the state, which [itree_case] hands to a handler declared at [stateT] in
+    two calls; and the event triggered in [cntE +' logE] is held injected on
+    the left side of the sum.  [t = 129], as Rocq computes it.  Found by Ephyra
+    (FZ_RANK2). *)
 From Crane Require Import Mapping.Std.NatInt.
 From Crane Require Extraction.
 From Stdlib Require Import List.

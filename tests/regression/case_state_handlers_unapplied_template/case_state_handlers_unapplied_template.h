@@ -1,11 +1,13 @@
 #pragma once
 /// @file
-/// Crane bug: two handlers answering `stateT nat (itree voidE)` joined by
-/// `case_`, in reified mode. A branch is written `[](uint64_t) { return hc; }`,
-/// `hc` a function template given neither its type argument nor the event.
-/// Expected: compiles; `t = 129`. Actual: "cannot deduce return type 'auto'
-/// from returned value of type '\<overloaded function type\>'". Found by Ephyra
-/// (FZ_RANK2).
+/// Two handlers answering `stateT nat (itree voidE)` joined by `case_`, in
+/// reified mode, interpreted by `interp_state` over a tree triggering `Rd` in
+/// the sum. Each handler is passed to `itree_case` as a forwarding lambda
+/// instantiated at the box, not eta-expanded against the state the combined
+/// handler takes; the combined handler is applied to the event and the state,
+/// which `itree_case` hands to a handler declared at `stateT` in two calls; and
+/// the event triggered in `cntE +' logE` is held injected on the left side of
+/// the sum. `t = 129`, as Rocq computes it. Found by Ephyra (FZ_RANK2).
 
 #include <concepts>
 #include <crane_itree.h>
@@ -353,7 +355,7 @@ struct CaseStateHandlersUnappliedTemplate {
       []<typename T>(std::type_identity<T>, Sum1<CntE, logE, T> x) {
         return hs<T>(std::move(x));
       },
-      itree_bind(itree_trigger(CntE::RD),
+      itree_bind(itree_trigger(sum1_inl(CntE::RD)),
                  [](uint64_t x) { return itree_ret(x + 1); }))(UINT64_C(4)));
 };
 
