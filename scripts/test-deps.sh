@@ -25,6 +25,22 @@ test_dep_table() {
         sed -E 's|^.*/([^/]+)/dune:compile-(.*)\.sh$|\1:\2|'
 }
 
+# test_env <test-dune> <test-name>: one VAR=value line per variable that the
+# rule building <test-name>.t.exe sets around its compile script
+# (CRANE_CPP_OPTIMIZATION, CRANE_CPP_SANITIZE), for a caller that runs the
+# script itself rather than through dune.  Nothing for a test without a rule.
+test_env() {
+    [ -f "$1" ] || return 0
+    awk -v exe="(targets $2.t.exe)" '
+        index($0, exe) { found = 1 }
+        found && match($0, /\(setenv [A-Z_]+ [A-Za-z0-9_,]+/) {
+            split(substr($0, RSTART, RLENGTH), word, " ")
+            print word[2] "=" word[3]
+        }
+        found && /\(run / { exit }
+    ' "$1"
+}
+
 _dep_disabled() {
     case " ${CRANE_WITHOUT:-} " in *" $1 "*) return 0 ;; esac
     return 1

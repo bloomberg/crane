@@ -72,7 +72,7 @@ jobs:
           curl -fsSL https://apt.llvm.org/llvm.sh -o /tmp/llvm.sh
           chmod +x /tmp/llvm.sh
           sudo /tmp/llvm.sh 22
-          sudo apt-get install -y libc++-22-dev libc++abi-22-dev libgmp-dev libboost-dev
+          sudo apt-get install -y libc++-22-dev libc++abi-22-dev libclang-rt-22-dev libgmp-dev libboost-dev
           echo "CXX=clang++-22" >> "$GITHUB_ENV"
           clang++-22 --version
 
@@ -152,18 +152,26 @@ jobs:
                 done
               fi
 
+              # The optimization level and sanitizers the test's rule asks for.
+              test_vars=()
+              while IFS= read -r var; do
+                test_vars+=("$var")
+              done < <(test_env "$test_dune" "$test_name")
+
               # Compile the test
               if (
                 cd "$test_dir"
-                "$GITHUB_WORKSPACE/$compile_script" "$GITHUB_WORKSPACE" "$test_name.t.exe" \
+                env "${test_vars[@]}" "$GITHUB_WORKSPACE/$compile_script" "$GITHUB_WORKSPACE" "$test_name.t.exe" \
                   "${cpp_sources[@]}" "$test_name.t.cpp"
               ) 2>&1; then
                 # Run the test from its directory (tests may read files by
                 # relative path).  One that hangs is stopped, and fails (status
                 # 124, or 137 if it had to be killed), rather than hold the job
-                # until GitHub cancels it.
+                # until GitHub cancels it.  LeakSanitizer, which only Linux
+                # turns on by default, is off: a thread's block pool is not
+                # returned when the thread ends (theories/cpp/pool.h).
                 status=0
-                (cd "$test_dir" && timeout -k 10 600 "./$test_name.t.exe") || status=$?
+                (cd "$test_dir" && ASAN_OPTIONS=detect_leaks=0 timeout -k 10 600 "./$test_name.t.exe") || status=$?
                 if [ $status -eq 0 ]; then
                   echo "✓ PASSED: $test_name"
                   passed=$((passed + 1))
