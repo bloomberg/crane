@@ -1,25 +1,16 @@
 #pragma once
 /// @file
 /// Events of a nested sum as shared variants, injected through the erased
-/// `ReSum` instances and dispatched by a `case_` of handlers: each event is
-/// boxed into `crane::obj` on the way into the erased instance and read back at
-/// its own type, or at the all-`crane::obj` instantiation the erased `case_`
-/// reads it at, on the way out.
-///
-/// Fixed 2026-11-24: `interp`'s dictionaries were written as the bare
-/// `MonadIter_itree` (the event argument `void1` erased dropped the whole
-/// list), which no template accepts; they are `MonadIter_itree<crane::obj>`.
-///
-/// Open (diagnosed 2026-11-24): the program now compiles and throws
-/// `std::bad_any_cast` at run time. The candidates are the casts of the
-/// dispatch: `Case_sum1_Handler` reads its event with
-/// `crane::any_cast<Sum1<crane::obj, crane::obj, crane::obj>>`, and each
-/// `case_` step reads its handler with
-/// `crane::any_cast<Handler<crane::obj, crane::obj>>`; under
-/// `Set Crane SharedVariant` an event is boxed as itself (a counted word,
-/// `crane::obj::viewed_as`), so a box of `Sum1<AE, Sum1<BE, CE, _>, _>` read at
-/// the all-`crane::obj` instantiation is the likely mismatch. Not narrowed
-/// further: lldb does not run here.
+/// `ReSum` instances and dispatched by a `case_` of handlers. `interp` is given
+/// `case_ h_a (case_ ...)` eta-expanded, and hands the expansion's `auto`
+/// parameter the event at its own type, `Sum1<AE, Sum1<BE, CE, _>, _>`;
+/// `Case_sum1_Handler`, at the erased families, reads it at
+/// `Sum1<crane::obj, crane::obj, crane::obj>`. The event went into the box as
+/// it was, and the read threw `std::bad_any_cast`; it is boxed by
+/// `crane_convert`, at the all-`obj` instantiation, and `ok` holds. The
+/// handlers `case_` is given still reach its erased slots with no conversion
+/// recorded, which the typed-fit check lets through
+/// (unit_tests/typed_fit_allowlist.txt).
 
 #include "crane_fn.h"
 #include "crane_variant.h"
@@ -961,7 +952,7 @@ struct SharedEventSubevent {
                       return _x0.template h_c<crane::obj>(_pa0);
                     };
                   }()))));
-          return case_1(x);
+          return case_1(crane_convert<crane::obj>(x));
         },
         prog));
   }();

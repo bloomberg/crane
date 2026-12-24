@@ -1141,6 +1141,12 @@ let eta_fun cx (slot : Slot.slot) env f args :
                   when (not (Base.Table.is_custom g))
                        && not (List.for_all is_any args) ->
                   Cpp_passes.Erasure.converting_ctor (Entity_application (g, List.map (fun _ -> Cpp_ir.Type.Any) args, ns)) [e]
+                (* A binder whose type only C++ deduces -- a generic lambda's
+                   [auto] parameter, the event an eta-expanded handler is
+                   given -- is boxed by [crane_convert], which reads the
+                   type where it is known: a generated inductive goes in at
+                   the all-[std::any] instantiation, a box as itself. *)
+                | Some t when (match strip_cpp_ref_const t with Auto -> true | _ -> false) -> Convert (Any, e)
                 | _ -> e )
               | _ -> e )
             excess
