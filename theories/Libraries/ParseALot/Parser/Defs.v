@@ -1400,9 +1400,8 @@ Module DefsFn (Export Ty : SymbolTypes).
     List.concat (List.map snd (NM.elements rm)).
 
   (** Inserts a production's RHS into the [rhs_map] under its LHS nonterminal, creating the list if needed. *)
-  Definition add_production
+  Definition add_rhs
              (p : production)
-             (e : grammar_entry)
              (rm : rhs_map) : rhs_map :=
     match p with
     | (x, ys) =>
@@ -1412,9 +1411,24 @@ Module DefsFn (Export Ty : SymbolTypes).
       end
     end.
 
+  Definition add_production (p : production) (_ : grammar_entry) (rm : rhs_map) : rhs_map :=
+    add_rhs p rm.
+
+  (** Use [productions g] to retain the order of [g]'s entries. *)
+  Definition mk_rhs_map_from_productions (ps : list production) : rhs_map :=
+    fold_left (fun rm p => add_rhs p rm) ps (NM.empty (list (list symbol))).
+
   (** Builds an [rhs_map] from a grammar by folding [add_production] over all its entries. *)
   Definition mk_rhs_map (g : grammar) : rhs_map :=
     PM.fold add_production g (NM.empty (list (list symbol))).
+
+  Lemma mk_rhs_map_from_productions_eq : forall g,
+    mk_rhs_map_from_productions (productions g) = mk_rhs_map g.
+  Proof.
+    intros g. unfold mk_rhs_map_from_productions, productions, mk_rhs_map.
+    rewrite PM.fold_1. generalize (NM.empty (list (list symbol))).
+    induction (PM.elements g) as [| [p e] ps IH]; intros rm; simpl; auto.
+  Qed.
 
   (* Soundness of keys in the result of mk_rhs_map w.r.t. the input grammar *)
 
