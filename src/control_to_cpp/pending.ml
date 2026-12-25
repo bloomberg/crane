@@ -135,6 +135,7 @@ let counted check ret_ty ((x, k) as continuation) body =
     Accumulate the prefixes on descent, then append the base case. Only
     move literals and primitive character construction across a call. *)
 let string_loop ~tail check ret_ty body =
+  (* The byte cap used by the standard and BDE PrimString.cat mappings. *)
   let bound = 16777211 in
   let int n = Literal (Int n) in
   let integer n e =
@@ -190,12 +191,13 @@ let string_loop ~tail check ret_ty body =
        | _ -> None)
     | _ -> None
   in
+  let limit = Id.of_string "PRIM_STRING_MAX_LENGTH" in
   let accumulator = Id.of_string "_string_accumulator" in
   let result = Local accumulator in
   let method_ receiver name args = Access_call (Dot, receiver, Id.of_string name, args) in
   let append e =
     Expression (method_ result "append"
-      [Converting_construct (ret_ty, [e]); int 0; Binary (Subtract, int bound, method_ result "size" [])])
+      [Converting_construct (ret_ty, [e]); int 0; Binary (Subtract, Local limit, method_ result "size" [])])
   in
   let calls ss = collect_stmts check ~in_visitor:false ss <> [] in
   let found = ref false in
@@ -231,7 +233,13 @@ let string_loop ~tail check ret_ty body =
   if supported then
     (try
        let body = flow body in
-       if !found then Some (Cpp_ir.Typed.bind accumulator ret_ty (Braced []) :: tail body) else None
+       if !found then
+         let size = External (Cpp_ir.Integer_type.spelling Size, []) in
+         Some
+           (Cpp_ir.Typed.bind limit (Const size) (int bound)
+           :: Cpp_ir.Typed.bind accumulator ret_ty (Braced [])
+           :: tail body)
+       else None
      with Exit -> None)
   else None
 

@@ -389,6 +389,7 @@ LoopifyStrings::run_length_encode(const List<uint64_t> &l) {
 }
 
 std::string LoopifyStrings::string_of_bytes(const List<int64_t> &xs) {
+  const std::size_t PRIM_STRING_MAX_LENGTH = 16777211;
   std::string _string_accumulator = {};
   const List<int64_t> *cur_xs = &xs;
   while (const auto *c = std::get_if<List<int64_t>::Cons>(&cur_xs->v())) {
@@ -397,22 +398,23 @@ std::string LoopifyStrings::string_of_bytes(const List<int64_t> &xs) {
         std::string(std::string(
             static_cast<std::size_t>(std::min<int64_t>(INT64_C(1), 16777211)),
             static_cast<char>(x))),
-        0, 16777211 - _string_accumulator.size());
+        0, PRIM_STRING_MAX_LENGTH - _string_accumulator.size());
     cur_xs = tl.get();
   }
-  _string_accumulator.append(std::string(""), 0,
-                             16777211 - _string_accumulator.size());
+  _string_accumulator.append(std::string(""), 0, PRIM_STRING_MAX_LENGTH -
+                                                 _string_accumulator.size());
   return _string_accumulator;
 }
 
 std::string LoopifyStrings::spaces(uint64_t n) {
+  const std::size_t PRIM_STRING_MAX_LENGTH = 16777211;
   std::string _string_accumulator = {};
   while (n != 0) {
-    _string_accumulator.append(std::string(" "), 0,
-                               16777211 - _string_accumulator.size());
+    _string_accumulator.append(std::string(" "), 0, PRIM_STRING_MAX_LENGTH -
+                                                    _string_accumulator.size());
     --n;
   }
-  _string_accumulator.append(std::string(""), 0,
-                             16777211 - _string_accumulator.size());
+  _string_accumulator.append(std::string(""), 0, PRIM_STRING_MAX_LENGTH -
+                                                 _string_accumulator.size());
   return _string_accumulator;
 }
