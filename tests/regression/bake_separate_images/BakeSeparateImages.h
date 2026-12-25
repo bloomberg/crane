@@ -7,17 +7,17 @@
 #include <shared_array.h>
 
 #include "crane_bake.h"
-namespace crane_bake_e01d69122c7c {
+namespace baked_data::CraneTestsRegression::bake_separate_images::BakeSeparateImages {
 extern const crane::bake::image baked_answer;
 }
-namespace crane_bake_7c5720e9282f {
+namespace baked_data::CraneTestsRegression::bake_separate_images::BakeSeparateImages {
 extern const crane::bake::image baked_table;
 }
 
 namespace BakeSeparateImages {
-[[gnu::used]] inline const crane::shared_array<uint64_t> table =
-    crane::bake::read<crane::shared_array<uint64_t>>(
-        ::crane_bake_7c5720e9282f::baked_table);
+[[gnu::used]] inline const crane::shared_array<uint64_t> table = crane::bake::read<
+    crane::shared_array<uint64_t>>(
+    ::baked_data::CraneTestsRegression::bake_separate_images::BakeSeparateImages::baked_table);
 uint64_t head(const crane::shared_array<uint64_t> &v);
 extern const uint64_t answer;
 } // namespace BakeSeparateImages

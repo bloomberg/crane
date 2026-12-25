@@ -9,6 +9,6 @@ uint64_t head(const crane::shared_array<uint64_t> &v) {
   return x;
 }
 
-const uint64_t answer =
-    crane::bake::read<uint64_t>(::crane_bake_e01d69122c7c::baked_answer);
+const uint64_t answer = crane::bake::read<uint64_t>(
+    ::baked_data::CraneTestsRegression::bake_separate_images::BakeSeparateImages::baked_answer);
 } // namespace BakeSeparateImages

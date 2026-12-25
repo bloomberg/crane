@@ -4299,14 +4299,34 @@ let {Goptions.get = bake_flags} =
    the identity of the serialized image and qualify its emitted descriptor. *)
 let separate_bake_images = ref false
 
-let baked_descriptor (b : baked) =
-  let suffix = String.rindex b.symbol '_' in
-  ( "crane_bake_" ^ String.sub b.symbol (suffix + 1) (String.length b.symbol - suffix - 1),
-    String.sub b.symbol 6 (suffix - 6) )
+let baked_descriptor ~reserved = function
+  | GlobRef.ConstRef c ->
+    (* Escape the entire component when needed. Reserve the escape prefix
+       too, so two Rocq names cannot turn into the same C++ identifier. *)
+    let escaped name =
+      let letter = function 'a' .. 'z' | 'A' .. 'Z' -> true | _ -> false in
+      let identifier_char = function '0' .. '9' | '_' -> true | ch -> letter ch in
+      let rec double_underscore i =
+        i + 1 < String.length name
+        && ((name.[i] = '_' && name.[i + 1] = '_') || double_underscore (i + 1))
+      in
+      if name <> "" && letter name.[0] && String.for_all identifier_char name
+         && not (double_underscore 0 || String.starts_with ~prefix:"encoded_" name
+                 || String.starts_with ~prefix:"baked_" name || reserved name)
+         && name.[String.length name - 1] <> '_' then name
+      else
+        "encoded_" ^ String.concat "" (List.init (String.length name) (fun i -> Printf.sprintf "%02x" (Char.code name.[i])))
+    in
+    let path = String.split_on_char '.' (KerName.to_string (Constant.canonical c)) in
+    (match List.rev path with
+     | label :: modules ->
+       (String.concat "::" ("baked_data" :: List.rev_map escaped modules), "baked_" ^ escaped label)
+     | [] -> assert false)
+  | _ -> assert false
 
-let baked_cpp_name (b : baked) =
+let baked_cpp_name ~reserved r (b : baked) =
   if !separate_bake_images then
-    let scope, name = baked_descriptor b in
+    let scope, name = baked_descriptor ~reserved r in
     "::" ^ scope ^ "::" ^ name
   else b.symbol
 

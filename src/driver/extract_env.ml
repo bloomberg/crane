@@ -1697,9 +1697,9 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
      [CRANE_BAKE_FLAGS] than these is refused, not emitted. *)
   Bake_inputs.check baked_here;
 
-  let image_declaration (b : Base.Table.baked) =
+  let image_declaration (r, (b : Base.Table.baked)) =
     if separate_images then
-      let scope, name = Base.Table.baked_descriptor b in
+      let scope, name = Base.Table.baked_descriptor ~reserved:Base.Common.is_reserved_cpp_name r in
       "namespace " ^ scope ^ " { extern const crane::bake::image " ^ name ^ "; }"
     else "extern const crane::bake::image " ^ b.symbol ^ ";"
   in
@@ -1708,7 +1708,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
     | [] -> mt ()
     | l ->
       str "#include \"crane_bake.h\"" ++ fnl ()
-      ++ prlist (fun (_, b) -> str (image_declaration b) ++ fnl ()) l
+      ++ prlist (fun entry -> str (image_declaration entry) ++ fnl ()) l
       ++ fnl ()
   in
   let opened = List.filter !opened_filter (opened_libraries ()) in
@@ -1862,7 +1862,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
                   @ [ "#include \"crane_bake.h\"";
                       "";
                       "// Export the descriptor for the generated code that reads this image.";
-                      image_declaration b;
+                      image_declaration (r, b);
                       "";
                       "" ])
               in
@@ -1871,7 +1871,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
                  leaving the cached payload and its private names intact. *)
               let brace = String.rindex b.image '{' in
               let start = String.rindex_from b.image brace '\n' + 1 in
-              let scope, descriptor = Base.Table.baked_descriptor b in
+              let scope, descriptor = Base.Table.baked_descriptor ~reserved:Base.Common.is_reserved_cpp_name r in
               let image =
                 String.sub b.image 0 start
                 ^ "\nnamespace " ^ scope ^ " {\n"

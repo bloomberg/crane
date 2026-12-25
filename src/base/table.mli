@@ -1519,8 +1519,8 @@ val separate_bake_images : bool ref
 
 
 (** The enclosing C++ namespace and local name of a separate image descriptor. *)
-val baked_descriptor : baked -> string * string
-val baked_cpp_name : baked -> string
+val baked_descriptor : reserved:(string -> bool) -> GlobRef.t -> string * string
+val baked_cpp_name : reserved:(string -> bool) -> GlobRef.t -> baked -> string
 
 val baked_constants : unit -> (GlobRef.t * baked) list
 
