@@ -484,6 +484,136 @@ void test_unwrap_none() {
     ASSERT_TRUE(caught);
 }
 
+// ==================== Consistency tests (not in the Rust suite) ====================
+
+/// Commit `value` to `var` from another thread, and wait for it. Safe to call
+/// while a transaction is running on this thread.
+static void write_elsewhere(TVar<int> var, int value) {
+    std::thread([var, value]() {
+        atomically([&](Transaction& tx) { var.write(tx, value); return 0; });
+    }).join();
+}
+
+/// Both branches retry, and the second wrote what only the first read. The
+/// transaction must still wait on that variable.
+void test_or_wakes_on_var_written_by_second() {
+    TVar<int> var(0);
+    auto result = run_async<int>(2000,
+        [var]() {
+            return atomically([&](Transaction& tx) {
+                return tx.or_<int>(
+                    [&](Transaction& t) -> int {
+                        int x = var.read(t);
+                        guard(x != 0);
+                        return x;
+                    },
+                    [&](Transaction& t) -> int { var.write(t, 7); retry<int>(); });
+            });
+        },
+        [var]() {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            write_elsewhere(var, 42);
+        });
+    ASSERT_EQ(result, std::optional<int>(42));
+}
+
+/// The second branch may write what the first read, and its write is kept.
+void test_or_second_overwrites_var_read_by_first() {
+    TVar<int> var(0);
+    int x = atomically([&](Transaction& tx) {
+        return tx.or_<int>(
+            [&](Transaction& t) -> int { guard(var.read(t) != 0); return 1; },
+            [&](Transaction& t) -> int { var.write(t, 7); return 2; });
+    });
+    ASSERT_EQ(x, 2);
+    ASSERT_EQ(var.read_atomic(), 7);
+}
+
+/// The first branch becomes able to run while the second is running. The
+/// second must not commit, whatever it does with the same variable.
+static void or_rechecks_first(std::function<void(Transaction&, const TVar<int>&)> use) {
+    TVar<int> var(0);
+    int fallbacks = 0;
+    int x = atomically([&](Transaction& tx) {
+        return tx.or_<int>(
+            [&](Transaction& t) -> int { guard(var.read(t) != 0); return 1; },
+            [&](Transaction& t) -> int {
+                if (fallbacks++ == 0) write_elsewhere(var, 42);
+                use(t, var);
+                return 2;
+            });
+    });
+    ASSERT_EQ(x, 1);
+    ASSERT_EQ(fallbacks, 1);
+    ASSERT_EQ(var.read_atomic(), 42);
+}
+void test_or_rechecks_first() {
+    or_rechecks_first([](Transaction&, const TVar<int>&) {});
+}
+void test_or_rechecks_first_when_second_writes() {
+    or_rechecks_first([](Transaction& t, const TVar<int>& v) { v.write(t, 7); });
+}
+void test_or_rechecks_first_when_second_reads() {
+    or_rechecks_first([](Transaction& t, const TVar<int>& v) { v.read(t); });
+}
+void test_or_rechecks_first_when_second_throws() {
+    or_rechecks_first([](Transaction&, const TVar<int>&) {
+        throw std::runtime_error("the first branch could have run");
+    });
+}
+
+/// An exception caused by seeing half of another commit reruns the transaction.
+void test_exception_from_inconsistent_read_reruns() {
+    TVar<int> a(0), b(0);
+    int runs = 0;
+    int x = atomically([&](Transaction& tx) {
+        int first = a.read(tx);
+        if (runs++ == 0) {
+            std::thread([&]() {
+                atomically([&](Transaction& t) { a.write(t, 1); b.write(t, 1); return 0; });
+            }).join();
+        }
+        if (first != b.read(tx)) throw std::runtime_error("a != b");
+        return first;
+    });
+    ASSERT_EQ(x, 1);
+    ASSERT_EQ(runs, 2);
+}
+
+/// Any other exception reaches the caller at once, and nothing is committed.
+void test_exception_from_consistent_read_escapes() {
+    TVar<int> a(0), b(0);
+    int runs = 0;
+    bool caught = false;
+    try {
+        atomically([&](Transaction& tx) -> int {
+            ++runs;
+            b.write(tx, a.read(tx) + 1);
+            throw std::runtime_error("user error");
+        });
+    } catch (const std::runtime_error&) {
+        caught = true;
+    }
+    ASSERT_TRUE(caught);
+    ASSERT_EQ(runs, 1);
+    ASSERT_EQ(b.read_atomic(), 0);
+}
+
+/// Abort is honoured only for a retry that consistent reads led to.
+void test_abort_from_inconsistent_read_reruns() {
+    TVar<int> var(0);
+    int runs = 0;
+    auto x = Transaction::with_control<int>(
+        [](StmError) { return TransactionControl::Abort; },
+        [&](Transaction& tx) -> int {
+            int v = var.read(tx);
+            if (runs++ == 0) write_elsewhere(var, 42);
+            guard(v != 0);
+            return v;
+        });
+    ASSERT_EQ(x, std::optional<int>(42));
+}
+
 // ==================== Main ====================
 
 int main() {
@@ -527,6 +657,17 @@ int main() {
     RUN_TEST(test_optionally_fail);
     RUN_TEST(test_unwrap_some);
     RUN_TEST(test_unwrap_none);
+
+    std::cout << "\n--- Consistency tests ---" << std::endl;
+    RUN_TEST(test_or_wakes_on_var_written_by_second);
+    RUN_TEST(test_or_second_overwrites_var_read_by_first);
+    RUN_TEST(test_or_rechecks_first);
+    RUN_TEST(test_or_rechecks_first_when_second_writes);
+    RUN_TEST(test_or_rechecks_first_when_second_reads);
+    RUN_TEST(test_or_rechecks_first_when_second_throws);
+    RUN_TEST(test_exception_from_inconsistent_read_reruns);
+    RUN_TEST(test_exception_from_consistent_read_escapes);
+    RUN_TEST(test_abort_from_inconsistent_read_reruns);
 
     std::cout << "\n==============================" << std::endl;
     std::cout << tests_run << " tests run, "

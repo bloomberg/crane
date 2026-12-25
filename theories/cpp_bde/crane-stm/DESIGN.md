@@ -112,9 +112,17 @@ crane-stm/
 
 9. **Header-only library** — The Rust crate is compiled as a library. The C++ port is header-only since all types are templates or small enough to inline. This is a packaging difference, not a semantic one.
 
+## Deliberate Differences from rust-stm
+
+1. **A failed `or` branch's reads are checked at commit.** Rust keeps them only to block on, so the second branch can commit after the first has become able to run, which fits no serial order.
+
+2. **`combine` keeps a failed branch's read of a variable the other branch wrote.** Rust drops it, so if both branches retry, the transaction does not wait on that variable and may never wake.
+
+3. **An exception escapes `atomically` only if the transaction's reads are still consistent.** A running transaction can see half of another's commit. If that makes user code throw, the transaction runs again. The same check applies before `with_control` aborts. Reads are not checked while the user function runs, so code that would crash or loop forever on inconsistent values still can.
+
 ## Test Coverage
 
-All 29 Rust tests have been ported and pass:
+All 29 Rust tests have been ported and pass. The "Consistency tests" in `tests/test_main.cpp` cover the differences above.
 
 | Category | Tests |
 |---|---|
