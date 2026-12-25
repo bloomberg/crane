@@ -1696,14 +1696,14 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
   (* An image computed from other runtime headers, another compiler or other
      [CRANE_BAKE_FLAGS] than these is refused, not emitted. *)
   Bake_inputs.check baked_here;
-  let baked_here = List.map snd baked_here in
+
   let image_declaration (b : Base.Table.baked) = "extern const crane::bake::image " ^ b.symbol ^ ";" in
   let bake_decls =
     match baked_here with
     | [] -> mt ()
     | l ->
       str "#include \"crane_bake.h\"" ++ fnl ()
-      ++ prlist (fun b -> str (image_declaration b) ++ fnl ()) l
+      ++ prlist (fun (_, b) -> str (image_declaration b) ++ fnl ()) l
       ++ fnl ()
   in
   let opened = List.filter !opened_filter (opened_libraries ()) in
@@ -1816,10 +1816,32 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
            Its declaration gives the writer's const definition external
            linkage, and constinit makes it available to other units'
            initializers. The dot cannot be part of a Rocq library basename. *)
-        if separate_images then
+        if separate_images then begin
+          let label = function
+            | GlobRef.ConstRef c ->
+              String.map
+                (function ('a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_') as ch -> ch | _ -> '_')
+                (Id.to_string (Constant.label c))
+            | _ -> assert false
+          in
+          (* Compare case-insensitively for filesystems that fold case.
+             A dot separates the suffix so it cannot be part of a label. *)
+          let counts = Hashtbl.create (List.length baked_here) in
           List.iter
-            (fun (b : Base.Table.baked) ->
-              let file = Filename.chop_extension f ^ "." ^ b.symbol ^ ".cpp" in
+            (fun (r, _) ->
+              let key = String.lowercase_ascii (label r) in
+              Hashtbl.replace counts key (1 + Option.default 0 (Hashtbl.find_opt counts key)))
+            baked_here;
+          List.iter
+            (fun (r, (b : Base.Table.baked)) ->
+              let name = label r in
+              let suffix =
+                if Hashtbl.find counts (String.lowercase_ascii name) = 1 then name
+                else
+                  let start = String.rindex b.symbol '_' + 1 in
+                  name ^ "." ^ String.sub b.symbol start (String.length b.symbol - start)
+              in
+              let file = Filename.chop_extension f ^ ".baked." ^ suffix ^ ".cpp" in
               let preamble =
                 String.concat "\n"
                   (runtime_defines plan.config
@@ -1828,10 +1850,10 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
               write_bake_image file preamble b.image;
               info_file file)
             baked_here
-        else if baked_here <> [] then begin
+        end else if baked_here <> [] then begin
           let oc = open_out_gen [Open_wronly; Open_append; Open_binary] 0o644 f in
           Fun.protect ~finally:(fun () -> close_out oc) @@ fun () ->
-          List.iter (fun (b : Base.Table.baked) -> output_string oc ("\n" ^ b.image)) baked_here
+          List.iter (fun (_, (b : Base.Table.baked)) -> output_string oc ("\n" ^ b.image)) baked_here
         end;
         info_file f )
       fn;

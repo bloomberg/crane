@@ -958,7 +958,8 @@ Crane Extraction "squares" Squares.
 it.
 
 With `Crane Separate Extraction`, each baked image goes in its own
-`<library>.crane_baked_<constant>_<digest>.cpp`. The declaring library's
+`<library>.baked.<constant>.cpp`. Crane adds a digest suffix if two
+constants in the same library would yield the same filename. The declaring library's
 header still declares the image. Compile and link the extra files along
 with the library's ordinary `.cpp`. Each image file includes only the
 Bake runtime header, so it can be compiled and cached independently of
