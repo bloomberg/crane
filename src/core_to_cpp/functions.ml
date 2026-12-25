@@ -1873,8 +1873,8 @@ let baked_initialiser n (ty : Cpp_ir.Lowered.Type.t) (init : Cpp_ir.Lowered.Expr
     (* Read at the declared type: copy-initialised from the
        [crane::bake::value] proxy, a type with a converting constructor from
        anything ([std::optional]) would take the proxy as its payload. *)
-    | Some b, Auto -> Foreign_text ("crane::bake::value{" ^ b.symbol ^ "}")
-    | Some b, ty -> Baked_value (ty, b.symbol)
+    | Some b, Auto -> Foreign_text ("crane::bake::value{" ^ Base.Table.baked_cpp_name b ^ "}")
+    | Some b, ty -> Baked_value (ty, Base.Table.baked_cpp_name b)
 
 (** The constant [n] of C++ type [ty], initialised with [init], the value
     translation generated. *)

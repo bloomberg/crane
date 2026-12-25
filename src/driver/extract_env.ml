@@ -1697,7 +1697,12 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
      [CRANE_BAKE_FLAGS] than these is refused, not emitted. *)
   Bake_inputs.check baked_here;
 
-  let image_declaration (b : Base.Table.baked) = "extern const crane::bake::image " ^ b.symbol ^ ";" in
+  let image_declaration (b : Base.Table.baked) =
+    if separate_images then
+      let scope, name = Base.Table.baked_descriptor b in
+      "namespace " ^ scope ^ " { extern const crane::bake::image " ^ name ^ "; }"
+    else "extern const crane::bake::image " ^ b.symbol ^ ";"
+  in
   let bake_decls =
     match baked_here with
     | [] -> mt ()
@@ -1861,7 +1866,20 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
                       "";
                       "" ])
               in
-              write_bake_image file preamble b.image;
+              (* The writer always ends the image with the descriptor's
+                 aggregate initializer. Rename that declaration alone,
+                 leaving the cached payload and its private names intact. *)
+              let brace = String.rindex b.image '{' in
+              let start = String.rindex_from b.image brace '\n' + 1 in
+              let scope, descriptor = Base.Table.baked_descriptor b in
+              let image =
+                String.sub b.image 0 start
+                ^ "\nnamespace " ^ scope ^ " {\n"
+                ^ "constinit const crane::bake::image " ^ descriptor
+                ^ String.sub b.image brace (String.length b.image - brace)
+                ^ "} // namespace " ^ scope ^ "\n"
+              in
+              write_bake_image file preamble image;
               info_file file)
             baked_here
         end else if baked_here <> [] then begin
@@ -2442,6 +2460,9 @@ let separate_extraction ~opaque_access lr =
         user_err
           (str "Separate Extraction from inside a module is not supported.") )
     (Core_passes.Phase.modules core);
+  let previous = !Base.Table.separate_bake_images in
+  Base.Table.separate_bake_images := true;
+  Fun.protect ~finally:(fun () -> Base.Table.separate_bake_images := previous) @@ fun () ->
   freeze cx core (print_per_library cx ~whole_program:true ~dry:(fun _ -> false))
 
 (** {2 Simple extraction in the Rocq toplevel. The vernacular command is

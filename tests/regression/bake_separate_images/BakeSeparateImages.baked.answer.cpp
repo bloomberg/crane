@@ -10,7 +10,7 @@
 #include "crane_bake.h"
 
 // Export the descriptor for the generated code that reads this image.
-extern const crane::bake::image crane_baked_answer_e01d69122c7c;
+namespace crane_bake_e01d69122c7c { extern const crane::bake::image baked_answer; }
 
 // Baked by crane::bake: the value of crane_baked_answer_e01d69122c7c.
 static_assert(crane::bake::data_model == 0x80408080402u,
@@ -19,5 +19,8 @@ constinit const std::uint64_t crane_baked_answer_e01d69122c7c_words[] = {
     0,   // no nodes
     42,  // the value: 42
 };
-constinit const crane::bake::image crane_baked_answer_e01d69122c7c{
+
+namespace crane_bake_e01d69122c7c {
+constinit const crane::bake::image baked_answer{
     crane_baked_answer_e01d69122c7c_words, 2, nullptr, 0, nullptr, 0};
+} // namespace crane_bake_e01d69122c7c

@@ -10,5 +10,5 @@ uint64_t head(const crane::shared_array<uint64_t> &v) {
 }
 
 const uint64_t answer =
-    crane::bake::read<uint64_t>(crane_baked_answer_e01d69122c7c);
+    crane::bake::read<uint64_t>(::crane_bake_e01d69122c7c::baked_answer);
 } // namespace BakeSeparateImages
