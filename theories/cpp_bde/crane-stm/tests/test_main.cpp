@@ -160,8 +160,8 @@ void test_write_obsolete_ignore() {
 /// Port of `blocked` — ControlBlock::wait should not terminate without set_changed.
 void test_control_block_blocked() {
     auto ctrl = bsl::make_shared<detail::ControlBlock>();
-    auto raw = ctrl.get();
-    ASSERT_FALSE(terminates(100, [raw]() { raw->wait(); }));
+    // The thread waits forever, so it must keep the control block alive.
+    ASSERT_FALSE(terminates(100, [ctrl]() { ctrl->wait(); }));
 }
 
 /// Port of `wait_after_change` — should return immediately after set_changed.
