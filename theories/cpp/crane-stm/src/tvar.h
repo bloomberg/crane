@@ -2,6 +2,7 @@
 
 // Port of stm-core/src/tvar.rs
 
+#include <algorithm>
 #include <atomic>
 #include <cassert>
 #include <cstddef>

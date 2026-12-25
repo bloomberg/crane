@@ -22,7 +22,7 @@ namespace detail {
 ///   Write(new_value)
 ///   ReadWrite(original, new_value)
 ///   ReadObsolete(original)           — read on a failed `or` branch
-///   ReadObsoleteWrite(original, new_value) — read+write on a failed `or` branch
+///   ReadObsoleteWrite(original, new_value) — read on a failed `or` branch, then written
 
 struct Read {
     ArcAny value;
@@ -119,6 +119,39 @@ public:
             return LogVar(ReadObsolete{std::move(*read_val)});
         }
         return std::nullopt;
+    }
+
+    /// The value first read from the variable, or null for write-only entries.
+    const ArcAny* original() const {
+        return std::visit([](const auto& v) -> const ArcAny* {
+            using V = std::decay_t<decltype(v)>;
+            if constexpr (std::is_same_v<V, stm::detail::Read> ||
+                          std::is_same_v<V, ReadObsolete>) {
+                return &v.value;
+            } else if constexpr (std::is_same_v<V, stm::detail::Write>) {
+                return nullptr;
+            } else {
+                return &v.original;
+            }
+        }, var_);
+    }
+
+    /// Add what a failed `or` branch read from the same variable. If this
+    /// entry read a different value, the variable changed in between. Keeping
+    /// the older value then makes every later check fail, as it should: a
+    /// replaced value never becomes current again.
+    void merge_failed_read(const ArcAny& failed) {
+        std::visit([&](auto& v) {
+            using V = std::decay_t<decltype(v)>;
+            if constexpr (std::is_same_v<V, stm::detail::Write>) {
+                var_ = ReadObsoleteWrite{failed, ArcAny(v.value)};
+            } else if constexpr (std::is_same_v<V, stm::detail::Read> ||
+                                 std::is_same_v<V, ReadObsolete>) {
+                v.value = failed;
+            } else {
+                v.original = failed;
+            }
+        }, var_);
     }
 
     /// Extract the original read value, ignoring writes.

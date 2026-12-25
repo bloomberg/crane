@@ -58,18 +58,20 @@ public:
         while (true) {
             try {
                 if constexpr (std::is_void_v<T>) {
-                    f(transaction);
+                    transaction.run(f);
                     if (transaction.commit()) {
                         return true;
                     }
                 } else {
-                    T result = f(transaction);
+                    T result = transaction.run(f);
                     if (transaction.commit()) {
                         return result;
                     }
                 }
             } catch (StmError e) {
-                if (control(e) == TransactionControl::Abort) {
+                // An inconsistent run says nothing about whether to abort.
+                if (control(e) == TransactionControl::Abort &&
+                    transaction.is_consistent()) {
                     if constexpr (std::is_void_v<T>) {
                         return false;
                     } else {
@@ -124,7 +126,9 @@ public:
 
     /// Combine two computations. If the first retries, run the second.
     /// If both retry, wait on TVars from both.
-    /// Mirrors Rust's `Transaction::or`.
+    /// The second branch counts only if the first would still retry, so what
+    /// the first read is checked at commit like any other read. Rust's
+    /// `Transaction::or` does not check it.
     template <typename T, typename F1, typename F2>
     T or_(F1&& first, F2&& second) {
         // Backup the current log.
@@ -140,14 +144,11 @@ public:
 
                 try {
                     T result = second(*this);
-                    // Merge the failed branch's reads for blocking purposes.
                     combine(bsl::move(failed_vars));
                     return result;
-                } catch (StmError e2) {
-                    if (e2 == StmError::Failure) {
-                        throw; // Propagate failure.
-                    }
-                    // Both retried — merge reads and propagate retry.
+                } catch (...) {
+                    // The second branch ran only because of what the first
+                    // read, so its retry or exception depends on it too.
                     combine(bsl::move(failed_vars));
                     throw;
                 }
@@ -163,18 +164,56 @@ private:
 
     Transaction() = default;
 
+    /// Run the user function. A running transaction can see half of another's
+    /// commit, so an exception counts only if everything read still holds.
+    /// Otherwise it becomes a failure, and the transaction runs again.
+    template <typename F>
+    decltype(auto) run(F& f) {
+        try {
+            return f(*this);
+        } catch (StmError) {
+            throw;
+        } catch (...) {
+            if (is_consistent()) {
+                throw;
+            }
+        }
+        throw StmError::Failure;
+    }
+
+    /// Whether every variable read still has the value that was read. Holds
+    /// all the locks at once, taken in the same order as `commit`.
+    bool is_consistent() const {
+        bsl::vector<bsl::shared_lock<bsl::shared_mutex>> locks;
+        for (const auto& [var, log_var] : vars_) {
+            if (const ArcAny* original = log_var.original()) {
+                locks.emplace_back(var->value_mutex_);
+                if (var->value_.get() != original->get()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /// Clear the transaction log before retrying.
     void clear() {
         vars_.clear();
     }
 
-    /// Merge reads from a failed `or` branch for blocking purposes.
-    /// Mirrors Rust's `Transaction::combine`.
+    /// Merge reads from a failed `or` branch, to block on and to check at
+    /// commit. Rust's `Transaction::combine` drops a read of a variable that
+    /// the other branch wrote, so a blocked transaction may never wake.
     void combine(VarMap other) {
         for (auto& [var, value] : other) {
             auto obsolete = bsl::move(value).obsolete();
-            if (obsolete && vars_.find(var) == vars_.end()) {
+            if (!obsolete) continue;
+
+            auto it = vars_.find(var);
+            if (it == vars_.end()) {
                 vars_.emplace(var, bsl::move(*obsolete));
+            } else {
+                it->second.merge_failed_read(*obsolete->original());
             }
         }
     }
@@ -250,6 +289,10 @@ private:
 
             } else if (auto* row = bsl::get_if<detail::ReadObsoleteWrite>(&v)) {
                 bsl::unique_lock<bsl::shared_mutex> lock(var->value_mutex_);
+                // Check consistency: the failed branch must still retry.
+                if (var->value_.get() != row->original.get()) {
+                    return false;
+                }
                 size_t idx = write_locks.size();
                 write_locks.push_back(bsl::move(lock));
                 writes.push_back({row->value, idx});
@@ -266,8 +309,13 @@ private:
                 writes.push_back({rw->value, idx});
                 written_vars.push_back(var);
 
-            } else if (bsl::holds_alternative<detail::ReadObsolete>(v)) {
-                // Nothing to do — only needed for blocking, not consistency.
+            } else if (auto* ro = bsl::get_if<detail::ReadObsolete>(&v)) {
+                bsl::shared_lock<bsl::shared_mutex> lock(var->value_mutex_);
+                // Check consistency: the failed branch must still retry.
+                if (var->value_.get() != ro->value.get()) {
+                    return false;
+                }
+                read_locks.push_back(bsl::move(lock));
 
             } else if (auto* r = bsl::get_if<detail::Read>(&v)) {
                 bsl::shared_lock<bsl::shared_mutex> lock(var->value_mutex_);
