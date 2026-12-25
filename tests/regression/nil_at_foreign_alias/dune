@@ -1,0 +1,22 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets Datatypes.cpp Datatypes.h NilAliasLib.cpp NilAliasLib.h NilAtForeignAlias.cpp NilAtForeignAlias.h NilOutcomeLib.cpp NilOutcomeLib.h)
+ (deps NilAliasLib.vo NilAtForeignAlias.vo NilOutcomeLib.vo
+  %{project_root}/scripts/collect-extracted.sh)
+ (action
+  (run %{project_root}/scripts/collect-extracted.sh %{project_root} Datatypes.cpp Datatypes.h NilAliasLib.cpp NilAliasLib.h NilAtForeignAlias.cpp NilAtForeignAlias.h NilOutcomeLib.cpp NilOutcomeLib.h)))
+(rule
+ (targets nil_at_foreign_alias.t.exe)
+ (deps nil_at_foreign_alias.t.cpp Datatypes.cpp Datatypes.h NilAliasLib.cpp NilAliasLib.h NilAtForeignAlias.cpp NilAtForeignAlias.h NilOutcomeLib.cpp NilOutcomeLib.h (source_tree .)
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde) %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} nil_at_foreign_alias.t.exe nil_at_foreign_alias.t.cpp NilAtForeignAlias.cpp Datatypes.cpp NilAliasLib.cpp NilOutcomeLib.cpp)))
+(rule
+ (alias runtest)
+ (deps nil_at_foreign_alias.t.exe)
+ (action (run ./nil_at_foreign_alias.t.exe)))
+(rule
+ (alias runtest)
+ (deps NilAliasLib.vo NilAtForeignAlias.vo NilOutcomeLib.vo)
+ (action (progn)))

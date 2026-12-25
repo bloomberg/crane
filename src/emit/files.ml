@@ -2400,6 +2400,10 @@ let plan_referenced_names s =
       Option.iter ty (try Some (Base.Table.find_type callee) with Not_found -> None)
     | Core.Expr.Construct {result_type = t; constructor = r; _} ->
       name Cons r;
+      (* An argument is written at the constructor's argument type, which
+         may name what neither the argument nor the result type does: an
+         empty list at an alias of another library. *)
+      Option.iter (List.iter ty) (Base.Table.get_ctor_ip_types_opt r);
       ty t
     | Core.Expr.Match {scrutinee_type = t; branches = brs; _} ->
       ty t;
