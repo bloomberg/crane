@@ -58,6 +58,15 @@ int main() {
   // [(1,2), (2,3), (3,1)]
   using PairList = List<std::pair<uint64_t, uint64_t>>;
 
+  using Bytes = List<int64_t>;
+  ASSERT(LoopifyStrings::string_of_bytes(Bytes::nil()).empty());
+  ASSERT(LoopifyStrings::string_of_bytes(Bytes::cons(65, Bytes::cons(0, Bytes::cons(511, Bytes::cons(66, Bytes::nil()))))) ==
+         std::string("A\0\xff" "B", 4));
+  ASSERT(LoopifyStrings::spaces(0).empty());
+  ASSERT(LoopifyStrings::spaces(1048576) == std::string(1048576, ' '));
+  const auto capped = LoopifyStrings::spaces(16777212);
+  ASSERT(capped.size() == 16777211 && capped.find_first_not_of(' ') == std::string::npos);
+
   if (testStatus > 0) {
     std::cerr << "Error: " << testStatus << " test(s) failed." << std::endl;
     return testStatus;

@@ -131,13 +131,120 @@ let counted check ret_ty ((x, k) as continuation) body =
   in
   flow body
 
+(** Capped concatenation retains the same prefix when reassociated.
+    Accumulate the prefixes on descent, then append the base case. Only
+    move literals and primitive character construction across a call. *)
+let string_loop ~tail check ret_ty body =
+  let bound = 16777211 in
+  let int n = Literal (Int n) in
+  let integer n e =
+    match Cpp_ir.Typed.head e with
+    | Literal (Int k) -> k = n
+    | Literal (Uint63 k) -> Uint63.equal k (Uint63.of_int n)
+    | Literal (Integer (_, k)) -> Z.equal k (Z.of_int n)
+    | _ -> false
+  in
+  let rec local x e =
+    match Cpp_ir.Typed.head e with
+    | Local y -> Id.equal x y
+    | Move e -> local x e
+    | _ -> false
+  in
+  let primitive name r =
+    String.equal (Base.Table.kername_of_global r) ("Corelib.Strings.PrimString." ^ name)
+  in
+  let lower r values =
+    if Base.Mapping_operation.is_operation_head r then begin
+      let op = Base.Mapping_operation.find r in
+      match (op.purity, op.body) with
+      | Pure, Structured _ ->
+        Some (Cpp_passes.Structured_operation.lower r ~instantiate:Fun.id ~types:[]
+                ~result:(Some ret_ty) ~yields:(Some ret_ty) ~values)
+      | _ -> None
+    end else None
+  in
+  let native_string = function
+    | External (("std::string" | "bsl::string"), []) -> true
+    | _ -> false
+  in
+  let prefix x e =
+    match Cpp_ir.Typed.head e with
+    | Literal (String _ | Characters _) -> true
+    | Call (_, Entity (r, [], _), [count; byte]) when primitive "make" r ->
+      integer 1 count && Cpp_ir.Variables.pure byte
+      && not (List.exists (Id.equal x) (free_vars_expr byte))
+      && (match lower r [count; byte] with
+          | Some (Mapped_operation (_, Converting_construct (t, [_; _]))) -> native_string t
+          | _ -> false)
+    | _ -> false
+  in
+  let cat x e =
+    match Cpp_ir.Typed.head e with
+    | Call (_, Entity (r, [], _), [a; b])
+      when primitive "cat" r && local x b && prefix x a ->
+      let lhs = Id.of_string "_prefix" in
+      (match lower r [Local lhs; Local x] with
+       | Some (Mapped_operation (_, Access_call (Dot, Binary (Add, a', b'), m, [zero; cap])))
+         when Id.to_string m = "substr" && local lhs a' && local x b'
+              && integer 0 zero && integer bound cap -> Some a
+       | _ -> None)
+    | _ -> None
+  in
+  let accumulator = Id.of_string "_string_accumulator" in
+  let result = Local accumulator in
+  let method_ receiver name args = Access_call (Dot, receiver, Id.of_string name, args) in
+  let append e =
+    Expression (method_ result "append"
+      [Converting_construct (ret_ty, [e]); int 0; Binary (Subtract, int bound, method_ result "size" [])])
+  in
+  let calls ss = collect_stmts check ~in_visitor:false ss <> [] in
+  let found = ref false in
+  let rec flow = function
+    | [] -> []
+    | [Bind_variable (x, (Declare _ | Declare_deduced _), e); Return (Some k)]
+      when Option.has_some (check e) && List.length (collect_expr check e) = 1 ->
+      (match cat x k with
+       | Some a -> found := true; [append a; Return (Some e)]
+       | None -> raise Exit)
+    | [Return (Some e)] when Option.has_some (check e) && List.length (collect_expr check e) = 1 ->
+      [Return (Some e)]
+    | [Return (Some e)] when not (calls [Return (Some e)]) ->
+      [append e; Return (Some result)]
+    | [If i] when collect_expr check i.condition = [] ->
+      [If {i with then_ = flow i.then_; else_ = flow i.else_}]
+    | [Block ss] -> [Block (flow ss)]
+    | [Match (scrut, branches, default)]
+      when collect_expr check scrut.expr = []
+           && List.for_all (fun (b : branch) -> List.for_all (fun e -> collect_expr check e = []) b.extra_conditions) branches ->
+      [Match (scrut, List.map (fun (b : branch) -> {b with body = flow b.body}) branches, Option.map flow default)]
+    | [Custom_match m] when collect_expr check m.scrutinee = [] ->
+      [Custom_match {m with branches = List.map (fun (b : custom_branch) -> {b with body = flow b.body}) m.branches}]
+    | ((Bind_variable _ | Declare _) as s) :: rest when not (calls [s]) -> s :: flow rest
+    | _ -> raise Exit
+  in
+  let supported =
+    native_string ret_ty
+    || match Cpp_passes.Structured_operation.plan_of_type ret_ty with
+       | Some plan -> native_string (Base.Mapping_plan.cpp_type plan [])
+       | None -> false
+  in
+  if supported then
+    (try
+       let body = flow body in
+       if !found then Some (Cpp_ir.Typed.bind accumulator ret_ty (Braced []) :: tail body) else None
+     with Exit -> None)
+  else None
+
 (** The counted loop of [body] ({!Tail.transform_tail} of {!counted}), or
     [None] where [body] is not of the shape ({!continuation}).  [tail] makes
     the tail loop of a body. *)
 let loop ~tail check ret_ty body =
-  Option.map
-    (fun c ->
-      let body = tail (counted check ret_ty c body) in
-      if is_identity c then body
-      else Cpp_ir.Typed.bind id_pending (External (Cpp_ir.Integer_type.spelling Size, [])) (Literal (Int 0)) :: body )
-    (continuation check ret_ty body)
+  match string_loop ~tail check ret_ty body with
+  | Some _ as made -> made
+  | None ->
+    Option.map
+      (fun c ->
+        let body = tail (counted check ret_ty c body) in
+        if is_identity c then body
+        else Cpp_ir.Typed.bind id_pending (External (Cpp_ir.Integer_type.spelling Size, [])) (Literal (Int 0)) :: body )
+      (continuation check ret_ty body)

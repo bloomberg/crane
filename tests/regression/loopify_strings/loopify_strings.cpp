@@ -387,3 +387,32 @@ LoopifyStrings::run_length_encode(const List<uint64_t> &l) {
   const auto &[x, xs] = std::get<List<uint64_t>::Cons>(l.v());
   return run_length_aux(x, 1, *xs);
 }
+
+std::string LoopifyStrings::string_of_bytes(const List<int64_t> &xs) {
+  std::string _string_accumulator = {};
+  const List<int64_t> *cur_xs = &xs;
+  while (const auto *c = std::get_if<List<int64_t>::Cons>(&cur_xs->v())) {
+    const auto &[x, tl] = *c;
+    _string_accumulator.append(
+        std::string(std::string(
+            static_cast<std::size_t>(std::min<int64_t>(INT64_C(1), 16777211)),
+            static_cast<char>(x))),
+        0, 16777211 - _string_accumulator.size());
+    cur_xs = tl.get();
+  }
+  _string_accumulator.append(std::string(""), 0,
+                             16777211 - _string_accumulator.size());
+  return _string_accumulator;
+}
+
+std::string LoopifyStrings::spaces(uint64_t n) {
+  std::string _string_accumulator = {};
+  while (n != 0) {
+    _string_accumulator.append(std::string(" "), 0,
+                               16777211 - _string_accumulator.size());
+    --n;
+  }
+  _string_accumulator.append(std::string(""), 0,
+                             16777211 - _string_accumulator.size());
+  return _string_accumulator;
+}

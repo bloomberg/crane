@@ -1,3 +1,7 @@
+From Corelib Require Import PrimString PrimInt63.
+From Crane Require Import Mapping.Std.
+Local Open Scope pstring_scope.
+
 From Stdlib Require Import List.
 From Stdlib Require Import Nat.
 Import ListNotations.
@@ -109,6 +113,18 @@ Definition run_length_encode (l : list nat) : list (nat * nat) :=
   match l with
   | [] => []
   | x :: xs => run_length_aux x 1 xs
+  end.
+
+Fixpoint string_of_bytes (xs : list char63) : PrimString.string :=
+  match xs with
+  | [] => ""
+  | x :: tl => PrimString.cat (PrimString.make 1%uint63 x) (string_of_bytes tl)
+  end.
+
+Fixpoint spaces (n : nat) : PrimString.string :=
+  match n with
+  | O => ""
+  | S k => PrimString.cat " " (spaces k)
   end.
 
 End LoopifyStrings.
