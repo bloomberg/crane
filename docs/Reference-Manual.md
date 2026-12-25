@@ -957,6 +957,14 @@ Crane Extraction "squares" Squares.
 `squares.cpp` ends with the image, one node per row with a comment naming
 it.
 
+With `Crane Separate Extraction`, each baked image goes in its own
+`<library>.crane_baked_<constant>_<digest>.cpp`. The declaring library's
+header still declares the image. Compile and link the extra files along
+with the library's ordinary `.cpp`. Each image file includes only the
+Bake runtime header, so it can be compiled and cached independently of
+the library's code and generated headers. Re-extraction preserves an
+image file's timestamp when its contents are unchanged.
+
 * The constant must be transparent, outside any functor, module type or
   functor application, and its type must hold only data. Crane refuses a
   function, a type, a proof, a coinductive (lazy or effectful) value, or an
