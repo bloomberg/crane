@@ -721,6 +721,15 @@ let header ?(own = []) fn () =
   else
     self_include ++ prlist (fun h -> mk_include h ++ fnl ()) own ++ fnl2 ()
 
+(** Runtime policies must be set before any include, including an import
+    from a mapping that pulls in a runtime header indirectly. *)
+let runtime_defines (config : Base.Table.unit_config) =
+  List.filter_map
+    (fun (enabled, name) -> if enabled then Some ("#define " ^ name ^ " 1") else None)
+    [ (Base.Table.arena_enabled (), "CRANE_ARENA");
+      (config.non_atomic_rc, "CRANE_NON_ATOMIC_RC");
+      (config.single_threaded, "CRANE_SINGLE_THREADED") ]
+
 (** Generates the header file preamble: [#pragma once], includes, and BDE
     concept boilerplate (if applicable). *)
 let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.unit_config) ~headers ~imports si () =
@@ -752,39 +761,7 @@ let spec_header ?(unit_includes = []) ?(file_doc = mt ()) ~(config : Base.Table.
     | Some _ -> str "#pragma once" ++ fnl () ++ file_doc ++ fnl ()
     | None -> mt ()
   in
-  (* The switches of the runtime headers, ahead of every include: a mapping's
-     import ([included]) may be a runtime header, or include one, and the
-     first one reached fixes the policy for the unit. *)
-  let h = mt () in
-  (* [Set Crane Arena] master switch.  Defined before the runtime headers
-     (arena.h / rc.h) are pulled in below so rc.h's arena-backed control-block
-     fields and its [arena.h] include are compiled in.  When the switch is off
-     this line is absent and rc.h compiles with no arena machinery at all,
-     keeping the runtime minimal for programs that never use an arena. *)
-  let h =
-    if Base.Table.arena_enabled () then
-      h ++ str "#define CRANE_ARENA 1" ++ fnl ()
-    else
-      h
-  in
-  (* [crane::fn], the closure representation, counts its references
-     non-atomically under the same policy as [crane::rc].  The macro comes
-     before any runtime header, since lazy.h and crane_fn.h include fn.h
-     themselves. *)
-  let h =
-    if config.non_atomic_rc then
-      h ++ str "#define CRANE_NON_ATOMIC_RC 1" ++ fnl ()
-    else
-      h
-  in
-  (* [Crane SingleThreaded]: the block heap is one global (pool.h), likewise
-     ahead of every runtime header. *)
-  let h =
-    if config.single_threaded then
-      h ++ str "#define CRANE_SINGLE_THREADED 1" ++ fnl ()
-    else
-      h
-  in
+  let h = prlist (fun define -> str define ++ fnl ()) (runtime_defines config) in
   let h =
     List.fold_left
       (fun p s -> p ++ mk_include s ++ fnl ())
@@ -1243,6 +1220,22 @@ let write_laid_out file b =
   let text = laid_out ~file (Buffer.contents b) in
   Out_channel.with_open_bin file (fun oc -> Out_channel.output_string oc text)
 
+(** Keep the image's timestamp on re-extraction when its bytes agree,
+    so a build using file dependencies can keep the object too. *)
+let write_bake_image file preamble image =
+  let unchanged =
+    try
+      In_channel.with_open_bin file (fun ic ->
+          In_channel.length ic = Int64.of_int (String.length preamble + String.length image)
+          && In_channel.really_input_string ic (String.length preamble) = Some preamble
+          && String.equal (In_channel.input_all ic) image )
+    with Sys_error _ -> false
+  in
+  if not unchanged then
+    Out_channel.with_open_bin file (fun oc ->
+        Out_channel.output_string oc preamble;
+        Out_channel.output_string oc image )
+
 (** Filter applied to [opened_libraries ()] in [print_structure_to_file] to
     prune back-edges in the inter-module include graph during separate
     extraction.  A back-edge exists when module X includes module Y but Y is
@@ -1560,7 +1553,7 @@ let unit_library core =
     the plan, then writes and formats them.  Returns what the next unit of
     a separate extraction starts from ({!Accumulated_plan.for_next_unit}). *)
 let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(prunable = fun _ -> false)
-    ?(report_unused = ignore) ?(read_files = fun _ -> None)
+    ?(report_unused = ignore) ?(read_files = fun _ -> None) ?(separate_images = false)
   ?(earlier = Accumulated_plan.start ~accessors:Unit_plan.Cpp_state.no_accessors)
     (fn, si, mo) dry (loops : Core_to_control.Loop_facts.t) (core : Core_plan.Normal_form.t) =
   Base.Table.with_header_observations @@ fun observed_headers ->
@@ -1693,8 +1686,7 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
     Base.Pipeline_trace.event "emit" (Core_plan.Callable_abi.report_foreign u.callables)
   end;
   (* The images of the baked constants the unit declares ([Crane Bake]):
-     declared in the header, ahead of the namespace, and defined at the end
-     of the implementation file, as the bake driver wrote them. *)
+     declared in the header ahead of the namespace. *)
   let baked_here =
     let declared = declares struc in
     List.filter
@@ -1704,13 +1696,19 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
   (* An image computed from other runtime headers, another compiler or other
      [CRANE_BAKE_FLAGS] than these is refused, not emitted. *)
   Bake_inputs.check baked_here;
-  let baked_here = List.map snd baked_here in
+
+  let image_declaration (b : Base.Table.baked) =
+    if separate_images then
+      let scope, name = Base.Table.baked_descriptor b in
+      "namespace " ^ scope ^ " { extern const crane::bake::image " ^ name ^ "; }"
+    else "extern const crane::bake::image " ^ b.symbol ^ ";"
+  in
   let bake_decls =
     match baked_here with
     | [] -> mt ()
     | l ->
       str "#include \"crane_bake.h\"" ++ fnl ()
-      ++ prlist (fun (b : Base.Table.baked) -> str ("extern const crane::bake::image " ^ b.symbol ^ ";") ++ fnl ()) l
+      ++ prlist (fun (_, b) -> str (image_declaration b) ++ fnl ()) l
       ++ fnl ()
   in
   let opened = List.filter !opened_filter (opened_libraries ()) in
@@ -1818,13 +1816,76 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
     Option.iter
       (fun f ->
         write_laid_out f impl;
-        (* Appended as the bake driver wrote and laid it out
-           (theories/cpp/crane_bake.h, [writer::declaration]): the layout
-           would give each word of a long stream a line. *)
-        if baked_here <> [] then begin
+        (* Keep the writer's layout, which packs the words of long streams.
+           A separate image needs the runtime types but no generated header.
+           Its declaration gives the writer's const definition external
+           linkage, and constinit makes it available to other units'
+           initializers. The dot cannot be part of a Rocq library basename. *)
+        if separate_images then begin
+          let label = function
+            | GlobRef.ConstRef c ->
+              String.map
+                (function ('a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_') as ch -> ch | _ -> '_')
+                (Id.to_string (Constant.label c))
+            | _ -> assert false
+          in
+          (* Compare case-insensitively for filesystems that fold case.
+             A dot separates the suffix so it cannot be part of a label. *)
+          let counts = Hashtbl.create (List.length baked_here) in
+          List.iter
+            (fun (r, _) ->
+              let key = String.lowercase_ascii (label r) in
+              Hashtbl.replace counts key (1 + Option.default 0 (Hashtbl.find_opt counts key)))
+            baked_here;
+          List.iter
+            (fun (r, (b : Base.Table.baked)) ->
+              let name = label r in
+              let suffix =
+                if Hashtbl.find counts (String.lowercase_ascii name) = 1 then name
+                else
+                  let start = String.rindex b.symbol '_' + 1 in
+                  name ^ "." ^ String.sub b.symbol start (String.length b.symbol - start)
+              in
+              let file = Filename.chop_extension f ^ ".baked." ^ suffix ^ ".cpp" in
+              let preamble =
+                String.concat "\n"
+                  ([ "// Baked Rocq constant: " ^ Base.Table.kername_of_global r;
+                     "// Crane generated this file. Re-run Crane Bake to change the data.";
+                     "";
+                     "// The reader reconstructs the value from the 64-bit word stream.";
+                     "// When present, text chunks hold string bytes and static blocks";
+                     "// hold arrays that the reader can use directly.";
+                     "// The descriptor at the end gives the pointer and count for each";
+                     "// section, in this order: words, static blocks, text chunks.";
+                     "" ]
+                  @ runtime_defines plan.config
+                  @ [ "#include \"crane_bake.h\"";
+                      "";
+                      "// Export the descriptor for the generated code that reads this image.";
+                      image_declaration b;
+                      "";
+                      "" ])
+              in
+              (* The writer always ends the image with the descriptor's
+                 aggregate initializer. Rename that declaration alone,
+                 leaving the cached payload and its private names intact. *)
+              let brace = String.rindex b.image '{' in
+              let start = String.rindex_from b.image brace '\n' + 1 in
+              let scope, descriptor = Base.Table.baked_descriptor b in
+              let image =
+                String.sub b.image 0 start
+                ^ "\nnamespace " ^ scope ^ " {\n"
+                ^ "constinit const crane::bake::image " ^ descriptor
+                ^ String.sub b.image brace (String.length b.image - brace)
+                ^ "} // namespace " ^ scope ^ "\n"
+              in
+              write_bake_image file preamble image;
+              info_file file)
+            baked_here
+        end else if baked_here <> [] then begin
           let oc = open_out_gen [Open_wronly; Open_append; Open_binary] 0o644 f in
           Fun.protect ~finally:(fun () -> close_out oc) @@ fun () ->
-          List.iter (fun (b : Base.Table.baked) -> output_string oc ("\n" ^ b.image)) baked_here
+          List.iter (fun (_, (b : Base.Table.baked)) -> output_string oc ("\n" ^ b.image)) baked_here
         end;
         info_file f )
       fn;
@@ -2314,7 +2375,8 @@ let print_per_library cx ~whole_program ~dry loops (core : Core_plan.Normal_form
             | Some j -> j < current_idx
             | None -> true);
         Fun.protect ~finally:(fun () -> opened_filter := fun _ -> true) @@ fun () ->
-        print_structure_to_file cx ~read_files ~namespace:(Some ns) ~earlier (module_filename mp) (dry mp) loops unit
+        print_structure_to_file cx ~read_files ~separate_images:whole_program ~namespace:(Some ns) ~earlier
+          (module_filename mp) (dry mp) loops unit
       end
     | _ -> assert false
   in
@@ -2398,6 +2460,9 @@ let separate_extraction ~opaque_access lr =
         user_err
           (str "Separate Extraction from inside a module is not supported.") )
     (Core_passes.Phase.modules core);
+  let previous = !Base.Table.separate_bake_images in
+  Base.Table.separate_bake_images := true;
+  Fun.protect ~finally:(fun () -> Base.Table.separate_bake_images := previous) @@ fun () ->
   freeze cx core (print_per_library cx ~whole_program:true ~dry:(fun _ -> false))
 
 (** {2 Simple extraction in the Rocq toplevel. The vernacular command is

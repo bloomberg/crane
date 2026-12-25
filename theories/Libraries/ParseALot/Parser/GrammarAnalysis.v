@@ -401,9 +401,11 @@ Module GrammarAnalysisFn (Import D : Defs.T).
   Qed.
   
   (** The complete set of single-step frame transitions (all push, return, and final-return edges). *)
+  Definition epsilon_edges_from_productions (ps : list production) : list edge :=
+    initial_push_edges ps ++ push_edges ps ++ return_edges ps ++ final_return_edges ps.
+
   Definition epsilon_edges (g : grammar) : list edge :=
-    let ps := productions g
-    in  initial_push_edges ps ++ push_edges ps ++ return_edges ps ++ final_return_edges ps.
+    epsilon_edges_from_productions (productions g).
 
   (** epsilon_edges is sound: every listed edge is a valid single-step frame transition. *)
   Lemma epsilon_edges__step_edges_sound :
@@ -424,7 +426,7 @@ Module GrammarAnalysisFn (Import D : Defs.T).
     forall g,
       step_edges_complete g (epsilon_edges g).
   Proof.
-    intros g s d hs; unfold epsilon_edges; inv hs.
+    intros g s d hs; unfold epsilon_edges, epsilon_edges_from_productions; inv hs.
     - do 3 (apply in_or_app; right).
       eapply final_return_edges_complete; eauto.
     - do 2 (apply in_or_app; right); apply in_or_app; left.
@@ -812,6 +814,13 @@ Module GrammarAnalysisFn (Import D : Defs.T).
   (** Builds the closure map for a grammar: transitive closure of all epsilon edges, retaining only stable destinations. *)
   Definition mk_closure_map (g : grammar) : closure_map :=
     keep_stable_edges (trans_clos (epsilon_edges g)).
+
+  Definition mk_closure_map_from_productions (ps : list production) : closure_map :=
+    keep_stable_edges (trans_clos (epsilon_edges_from_productions ps)).
+
+  Lemma mk_closure_map_from_productions_eq : forall g,
+    mk_closure_map_from_productions (productions g) = mk_closure_map g.
+  Proof. reflexivity. Qed.
 
   (** Looks up the stable epsilon-closure destinations for a given frame in the closure map. *)
   Definition dest_frames (fr : sll_frame) (cm : closure_map) : list sll_frame :=

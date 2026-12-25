@@ -4295,4 +4295,19 @@ let is_bake_root r = match !bake_root with Some c -> Core.Ref.Can.equal c r | No
 let {Goptions.get = bake_flags} =
   declare_string_option_and_ref ~key:["Crane"; "Bake"; "Flags"] ~value:"" ()
 
+(* Separate extraction has one file per image. Keep the cache symbol as
+   the identity of the serialized image and qualify its emitted descriptor. *)
+let separate_bake_images = ref false
+
+let baked_descriptor (b : baked) =
+  let suffix = String.rindex b.symbol '_' in
+  ( "crane_bake_" ^ String.sub b.symbol (suffix + 1) (String.length b.symbol - suffix - 1),
+    String.sub b.symbol 6 (suffix - 6) )
+
+let baked_cpp_name (b : baked) =
+  if !separate_bake_images then
+    let scope, name = baked_descriptor b in
+    "::" ^ scope ^ "::" ^ name
+  else b.symbol
+
 let baked_constants () = Core.Ref.Can.Map.bindings !bake_table

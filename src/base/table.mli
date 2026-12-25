@@ -1515,6 +1515,13 @@ type baked = {symbol : string; image : string; inputs : bake_input list; compile
 val record_baked : GlobRef.t -> baked -> unit
 
 val baked_image : GlobRef.t -> baked option
+val separate_bake_images : bool ref
+
+
+(** The enclosing C++ namespace and local name of a separate image descriptor. *)
+val baked_descriptor : baked -> string * string
+val baked_cpp_name : baked -> string
+
 val baked_constants : unit -> (GlobRef.t * baked) list
 
 (** The constant the extraction driving a bake is for, while it runs. *)

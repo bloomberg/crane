@@ -1,0 +1,26 @@
+(rule
+ (alias extracted)
+ (mode promote)
+ (targets BakeSeparateImages.cpp BakeSeparateImages.h
+  BakeSeparateImages.baked.answer.cpp
+  BakeSeparateImages.baked.table.cpp)
+ (deps BakeSeparateImages.vo %{project_root}/scripts/collect-extracted.sh)
+ (action (run %{project_root}/scripts/collect-extracted.sh %{project_root} %{targets})))
+
+(rule
+ (targets bake_separate_images.t.exe)
+ (deps bake_separate_images.t.cpp BakeSeparateImages.h BakeSeparateImages.cpp
+  BakeSeparateImages.baked.answer.cpp
+  BakeSeparateImages.baked.table.cpp
+  (source_tree %{project_root}/theories/cpp) (source_tree %{project_root}/theories/cpp_bde)
+  %{project_root}/scripts/compile-std.sh)
+ (action
+  (run %{project_root}/scripts/compile-std.sh %{project_root} %{targets}
+   bake_separate_images.t.cpp BakeSeparateImages.cpp
+   BakeSeparateImages.baked.answer.cpp
+   BakeSeparateImages.baked.table.cpp)))
+
+(rule
+ (alias runtest)
+ (deps bake_separate_images.t.exe)
+ (action (run ./bake_separate_images.t.exe)))
