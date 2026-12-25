@@ -1,5 +1,15 @@
+// Baked Rocq constant: CraneTestsRegression.bake_separate_images.BakeSeparateImages.answer
+// Crane generated this file. Re-run Crane Bake to change the data.
+
+// The reader reconstructs the value from the 64-bit word stream.
+// When present, text chunks hold string bytes and static blocks
+// hold arrays that the reader can use directly.
+// The descriptor at the end gives the pointer and count for each
+// section, in this order: words, static blocks, text chunks.
+
 #include "crane_bake.h"
 
+// Export the descriptor for the generated code that reads this image.
 extern const crane::bake::image crane_baked_answer_e01d69122c7c;
 
 // Baked by crane::bake: the value of crane_baked_answer_e01d69122c7c.

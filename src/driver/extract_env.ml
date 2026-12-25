@@ -1844,8 +1844,22 @@ let print_structure_to_file cx ?(namespace = None) ?(unit_includes = []) ?(pruna
               let file = Filename.chop_extension f ^ ".baked." ^ suffix ^ ".cpp" in
               let preamble =
                 String.concat "\n"
-                  (runtime_defines plan.config
-                  @ ["#include \"crane_bake.h\""; ""; image_declaration b; ""; ""])
+                  ([ "// Baked Rocq constant: " ^ Base.Table.kername_of_global r;
+                     "// Crane generated this file. Re-run Crane Bake to change the data.";
+                     "";
+                     "// The reader reconstructs the value from the 64-bit word stream.";
+                     "// When present, text chunks hold string bytes and static blocks";
+                     "// hold arrays that the reader can use directly.";
+                     "// The descriptor at the end gives the pointer and count for each";
+                     "// section, in this order: words, static blocks, text chunks.";
+                     "" ]
+                  @ runtime_defines plan.config
+                  @ [ "#include \"crane_bake.h\"";
+                      "";
+                      "// Export the descriptor for the generated code that reads this image.";
+                      image_declaration b;
+                      "";
+                      "" ])
               in
               write_bake_image file preamble b.image;
               info_file file)
