@@ -997,7 +997,8 @@ The image is portable across byte orders but not across data models: it
 asserts that the target has the widths of `short`, `int`, `long`,
 `long long`, `wchar_t` and `size_t` it was baked with, so cross-compiling a
 baked unit is unsupported. Baking costs a compile at `-O1` of the
-constant's unit per baked constant, at extraction time. Inductive nodes and
+units the constant depends on, at extraction time; units an earlier bake
+compiled are reused from the bake cache. Inductive nodes and
 list cells are rebuilt (once, at static initialisation) rather than
 constant-initialised; only arrays of scalars are static. The image format is
 described in `theories/cpp/crane_bake.h`.
@@ -1328,6 +1329,7 @@ Read by the plugin when it runs:
 | --- | --- |
 | `CRANE_BAKE_FLAGS` | extra `clang++` flags for `Crane Bake`, recorded with the image |
 | `CRANE_BAKE_CACHE` | directory `Crane Bake` caches images in (default `$XDG_CACHE_HOME/crane-bake`, else `~/.cache/crane-bake`); `off` disables it |
+| `CRANE_BAKE_JOBS` | how many compilers a `Crane Bake` runs at once (default: the number of processors, at most 8); bakes running at the same time share the limit, beyond one compiler each, through the cache directory |
 | `CRANE_LOOPIFY_DIAGNOSTICS=1` | as `Set Crane Loopify Diagnostics` |
 | `CRANE_TRACE_MAPPINGS=1` | report discovered typed-mapping heads and resolved descriptors |
 | `CRANE_TRACE_ACCESS=1` | print the parameter access summaries |

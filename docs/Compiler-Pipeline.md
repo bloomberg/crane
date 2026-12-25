@@ -707,7 +707,19 @@ the image symbol. A bake with an entry under its key whose recorded inputs
 are unchanged takes the image without compiling or running anything. The
 cache is `CRANE_BAKE_CACHE`, else `$XDG_CACHE_HOME/crane-bake`, else
 `~/.cache/crane-bake`, used only when it is the user's own and writable by
-no one else (an image is C++ the extraction emits); nothing is evicted.
+no one else (an image is C++ the extraction emits); images are never evicted.
+
+A bake that misses compiles its units through `Driver.Bake_objects`, which
+keeps each object in the cache's `objects` directory under a digest of the
+source, the generated headers it includes at any depth, and what else decides
+the compilation (`Bake_cache.compilation`); the headers outside the bake are
+recorded and checked as an image's are. The bakes of one program compile
+mostly the same units, so the second compiles only what differs. The least
+recently used objects go when they pass 2 GB. `Subprocess.run_pool` compiles
+the rest at once: one compiler a bake runs freely, and each further one takes
+one of `CRANE_BAKE_JOBS - 1` slots, lock files in the cache that every bake
+of the user shares, so concurrent builds do not multiply their compilers. A
+lock also makes concurrent bakes of one image compute it once.
 
 ## 10. Checking, tracing and layering
 
@@ -730,6 +742,7 @@ where noted.
 | `CRANE_LOOPIFY_CENSUS=<file>` or `=write:<file>` | Loopify on everywhere, violations logged instead of fatal (`scripts/loopify-census.sh`). dune tracks it through `theories/LoopifyCensus.v`, which carries its digest in a definition's name, so every file that requires `Crane.Extraction` is rebuilt when it changes. |
 | `CRANE_BAKE_FLAGS="<flags>"` | Extra `clang++` flags for `Crane Bake`, after `Set Crane Bake Flags`; recorded with the image. |
 | `CRANE_BAKE_CACHE=<dir>` or `=off` | Where `Crane Bake` caches images (default `$XDG_CACHE_HOME/crane-bake` or `~/.cache/crane-bake`); `off` bakes every time. |
+| `CRANE_BAKE_JOBS=<n>` | How many compilers `Crane Bake` runs at once (default: the processors, at most 8). |
 | `CRANE_COUNT_RC=1` | Uses the counting shared pointer of `count_rc.h` (measurement; not with `NonAtomicRc`). |
 | `CRANE_STAMP=1` | Writes a digest of the plugin binary as a comment at the top of every generated file. |
 | `CRANE_DBG_DROPPED_ARGS`, `CRANE_DBG_UNSPELLABLE`, `CRANE_DBG_LIFTED` | Diagnostics for dropped call arguments, unspellable types and lifted-helper placement. |

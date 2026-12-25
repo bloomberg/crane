@@ -111,14 +111,25 @@ let parse_depfile text =
   flush ();
   List.rev !paths
 
+(** A digest of files that reads each once, for inputs that share headers. *)
+let digests () =
+  let known = Hashtbl.create 64 in
+  fun p ->
+    match Hashtbl.find_opt known p with
+    | Some d -> d
+    | None ->
+      let d = Digest.file p in
+      Hashtbl.add known p d;
+      d
+
 let has_prefix ~dir path =
   let dir = if String.ends_with ~suffix:Filename.dir_sep dir then dir else dir ^ Filename.dir_sep in
   String.starts_with ~prefix:dir path
 
 (** The inputs the dependency files [depfiles] list, but the files under
     [generated] (the extracted unit and the driver, which the Rocq document
-    determines): each digested now. *)
-let record ~generated depfiles =
+    determines): each digested now, by [digest] ({!digests}). *)
+let record ?(digest = Digest.file) ~generated depfiles =
   let root = runtime_root () in
   let absolute p = if Filename.is_relative p then Filename.concat (Sys.getcwd ()) p else p in
   let paths =
@@ -129,7 +140,7 @@ let record ~generated depfiles =
   in
   List.map
     (fun p ->
-      let digest = Digest.file p in
+      let digest = digest p in
       match root with
       | Some root when has_prefix ~dir:root p ->
         let file = String.sub p (String.length root + 1) (String.length p - String.length root - 1) in
@@ -156,15 +167,7 @@ let changed_input ?(digest = Digest.file) ~runtime_root inputs =
     whose inputs are not what they were when it was baked. *)
 let check (baked : (GlobRef.t * Base.Table.baked) list) =
   if baked <> [] then begin
-    let digests = Hashtbl.create 64 in
-    let digest p =
-      match Hashtbl.find_opt digests p with
-      | Some d -> d
-      | None ->
-        let d = Digest.file p in
-        Hashtbl.add digests p d;
-        d
-    in
+    let digest = digests () in
     let runtime_root = runtime_root () in
     let compiler = lazy (compiler ()) in
     List.iter

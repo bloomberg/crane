@@ -245,37 +245,54 @@ let bake_one ~opaque_access qualid =
      computed from, which are recorded with it ({!Bake_inputs}). *)
   let flags = ["-O1"; "-w"; "-include"; "crane_bake.h"; "-MD"] @ user_flags in
   let includes = include_dirs @ runtime in
-  let compile ?shouldlink ?(extra = []) ?outfile source =
-    try Toolchain.compile_cpp ?shouldlink ~includes ~flags:(flags @ extra) ?outfile source with
+  let reporting compile =
+    try compile () with
     | Toolchain.NoClangFound -> fail_with dir Pp.(str "clang++ is not available.")
     | Toolchain.ClangError (_, errors) ->
       fail_with dir Pp.(str "the bake driver failed to compile:" ++ fnl () ++ str (errors_of errors))
   in
+  let headers = files_under dir ".h" in
+  let compilation = Bake_cache.compilation ~flags ~user_flags in
   (* What the driver is compiled from: an image baked from the same is
      taken from {!Bake_cache}, which checks the headers it read. *)
   let cache_key =
-    Bake_cache.key ~generated:dir ~files:(driver :: sources @ files_under dir ".h") ~symbol ~flags
+    Bake_cache.key ~generated:dir ~files:(driver :: sources @ headers) ~symbol ~compilation
   in
   let image, inputs =
+    (* Looked for again under the lock: a bake of the same image that held
+       it has stored it. *)
     match Bake_cache.find cache_key with
     | Some cached -> cached
     | None ->
-      List.iter (fun source -> compile source) sources;
-      let objects = List.map (fun source -> Filename.chop_suffix source ".cpp" ^ ".o") sources in
-      compile ~shouldlink:true ~extra:objects ~outfile:exe driver;
-      let depfiles = List.map (fun source -> Filename.chop_suffix source ".cpp" ^ ".d") sources @ [exe ^ ".d"] in
-      let inputs = Bake_inputs.record ~generated:dir (List.filter Sys.file_exists depfiles) in
-      let out = Filename.concat dir "image.inc" in
-      let result = Subprocess.capture exe [out; symbol; symbol ^ "_"] in
-      ( match result.status with
-      | Unix.WEXITED 0 -> ()
-      | status ->
-        fail_with dir
-          Pp.(str ("the bake driver failed (exit code " ^ string_of_int (Subprocess.exit_code status) ^ "):")
-              ++ fnl () ++ str result.stderr) );
-      let image = In_channel.with_open_bin out In_channel.input_all in
-      Bake_cache.store cache_key ~image inputs;
-      (image, inputs)
+      Bake_cache.exclusively cache_key (fun () ->
+        match Bake_cache.find cache_key with
+        | Some cached -> cached
+        | None ->
+        let digest = Bake_inputs.digests () in
+        let unit_inputs =
+          Bake_objects.compile ~digest ~generated:dir ~headers ~include_dirs ~compilation sources
+            ~compile:(fun sources ->
+              reporting (fun () ->
+                  Toolchain.compile_all ~slot:(Bake_cache.slot ()) ~includes ~flags sources ) )
+        in
+        let objects = List.map Bake_objects.object_of sources in
+        reporting (fun () ->
+            Toolchain.compile_cpp ~shouldlink:true ~includes ~flags:(flags @ objects) ~outfile:exe driver );
+        let driver_inputs =
+          Bake_inputs.record ~digest ~generated:dir (List.filter Sys.file_exists [exe ^ ".d"])
+        in
+        let inputs = List.sort_uniq Stdlib.compare (unit_inputs @ driver_inputs) in
+        let out = Filename.concat dir "image.inc" in
+        let result = Subprocess.capture exe [out; symbol; symbol ^ "_"] in
+        ( match result.status with
+        | Unix.WEXITED 0 -> ()
+        | status ->
+          fail_with dir
+            Pp.(str ("the bake driver failed (exit code " ^ string_of_int (Subprocess.exit_code status) ^ "):")
+                ++ fnl () ++ str result.stderr) );
+        let image = In_channel.with_open_bin out In_channel.input_all in
+        Bake_cache.store cache_key ~image inputs;
+        (image, inputs) )
   in
   remove_tree dir;
   Base.Table.record_baked r

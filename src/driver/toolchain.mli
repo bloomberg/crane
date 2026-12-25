@@ -44,6 +44,20 @@ val compile_cpp :
   string ->
   unit
 
+(** [compile_all ~slot ?includes ?flags infiles] compiles each of [infiles] to
+    the object next to it, as {!compile_cpp} does, several at a time:
+    [slot] admits each compiler beyond the first ({!Subprocess.run_pool}).
+
+    @raise NoClangFound when [clang++] is unavailable
+    @raise ClangError for the first of [infiles] that failed, after which no
+      other is started *)
+val compile_all :
+  slot:(unit -> (unit -> unit) option) ->
+  ?includes:string list ->
+  ?flags:string list ->
+  string list ->
+  unit
+
 (** [compile_ocaml ?shouldlink ?includes ?flags ?outfile ?errfile infile]
     compiles [infile] through [ocamlfind ocamlopt]. By default it performs
     compilation only; [shouldlink = true] links an executable with the Rocq

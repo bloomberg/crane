@@ -150,31 +150,17 @@ let crane_runtime_include () =
     if (not (Sys.file_exists source)) && Sys.file_exists installed then Some installed
     else Some source )
 
-(** Compile or link one C++ source file with [clang++].
+(** The file [infile] compiles to when no other is named. *)
+let default_outfile ~shouldlink infile = Filename.chop_suffix infile ".cpp" ^ if shouldlink then "" else ".o"
+
+(** The arguments [clang++] compiles or links one C++ source file with.
 
     Include directories and user flags are kept as distinct argv entries. BDE
     mode selects C++20 and the configured BDE headers/libraries; standard mode
     selects C++26 ([-std=c++2c]). *)
-let compile_cpp
-    ?(shouldlink = false)
-    ?(includes = [])
-    ?(flags = [])
-    ?outfile
-    ?errfile
-    infile =
-  if not (Subprocess.executable_available "clang++") then raise NoClangFound;
-  let errfile =
-    match errfile with
-    | Some filename -> filename
-    | None -> make_error_file "cpp_" infile
-  in
-  let outfile =
-    match outfile with
-    | Some filename -> filename
-    | None ->
-      Filename.chop_suffix infile ".cpp" ^ if shouldlink then "" else ".o"
-  in
-  let args =
+let cpp_arguments ~shouldlink ~includes ~flags ~outfile infile =
+  sysroot_args ()
+  @
     if is_bde () then
       let bde_dir = normalize_bde_dir () in
       prepend_to_all "-I" includes
@@ -208,11 +194,48 @@ let compile_cpp
       @ ["-std=c++2c"]
       @ flags
       @ [infile; "-o"; outfile]
+
+(** Compile or link one C++ source file with [clang++]. *)
+let compile_cpp
+    ?(shouldlink = false)
+    ?(includes = [])
+    ?(flags = [])
+    ?outfile
+    ?errfile
+    infile =
+  if not (Subprocess.executable_available "clang++") then raise NoClangFound;
+  let errfile =
+    match errfile with
+    | Some filename -> filename
+    | None -> make_error_file "cpp_" infile
   in
-  match compiler_output errfile "clang++" (sysroot_args () @ args) with
+  let outfile = Option.default (default_outfile ~shouldlink infile) outfile in
+  match compiler_output errfile "clang++" (cpp_arguments ~shouldlink ~includes ~flags ~outfile infile) with
   | Unix.WEXITED 0, _ -> ()
   | status, errors ->
     raise (ClangError (Subprocess.exit_code status, errors))
+
+let compile_all ~slot ?(includes = []) ?(flags = []) infiles =
+  if not (Subprocess.executable_available "clang++") then raise NoClangFound;
+  let commands =
+    List.map
+      (fun infile ->
+        let outfile = default_outfile ~shouldlink:false infile in
+        ( "clang++",
+          cpp_arguments ~shouldlink:false ~includes ~flags ~outfile infile,
+          make_error_file "cpp_" infile ) )
+      infiles
+  in
+  let errfiles = List.map (fun (_, _, errfile) -> errfile) commands in
+  Fun.protect
+    ~finally:(fun () -> List.iter remove_if_exists errfiles)
+    (fun () ->
+      List.iter2
+        (fun errfile -> function
+          | None | Some (Unix.WEXITED 0) -> ()
+          | Some status -> raise (ClangError (Subprocess.exit_code status, read_file errfile)) )
+        errfiles
+        (Subprocess.run_pool ~slot commands) )
 
 (** Compile or link one OCaml source file through [ocamlfind ocamlopt].
 

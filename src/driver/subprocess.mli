@@ -44,6 +44,20 @@ val run :
     @return the child's status and captured streams *)
 val capture : string -> string list -> captured_output
 
+(** [run_pool ~slot commands] runs the [(program, arguments, stderr_file)]
+    [commands], several at a time, each one's standard error written to its
+    file. One child runs without asking; each beyond it runs only while it
+    holds what [slot ()] returned, a function giving the slot back, and waits
+    for a child to end or a slot to come free while that is [None]. After a
+    failure no more are started, and those running are waited for. An
+    exception (an interrupt) stops those running first.
+
+    @return each command's status, in order; [None] if it was not started *)
+val run_pool :
+  slot:(unit -> (unit -> unit) option) ->
+  (string * string list * string) list ->
+  Unix.process_status option list
+
 (** [exit_code status] converts [status] to a conventional integer exit code.
     Normal exits retain their code; signals and stopped states use [128 + n]. *)
 val exit_code : Unix.process_status -> int

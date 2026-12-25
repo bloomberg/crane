@@ -23,11 +23,24 @@
     appends to the unit it writes, so the directory is used only if it is the
     user's own and no one else can write to it.  An entry is written to a
     temporary file and renamed into place, so bakes running at once never
-    read a partial entry.  Nothing is evicted. *)
+    read a partial entry.  Images are never evicted.
+
+    Its subdirectories hold what lets a bake that misses do less:
+    [objects], the compiled units ({!Bake_objects}), evicted when they pass
+    a size; and [locks], through which bakes in several processes share one
+    image ({!exclusively}) and one budget of compilers ({!slot}).  The locks
+    are the system's ([lockf]), so a process that dies holds none. *)
 
 let format = "crane-bake-cache 1"
 
-let warn msg = Feedback.msg_warning Pp.(str "Crane Bake: " ++ strbrk msg)
+(* Once each: a bake asks for the cache for every unit it compiles. *)
+let warn =
+  let given = Hashtbl.create 4 in
+  fun msg ->
+    if not (Hashtbl.mem given msg) then begin
+      Hashtbl.add given msg ();
+      Feedback.msg_warning Pp.(str "Crane Bake: " ++ strbrk msg)
+    end
 
 let configured_dir () =
   match Sys.getenv_opt "CRANE_BAKE_CACHE" with
@@ -68,35 +81,77 @@ let dir () =
       None
     | _ -> Some d )
 
-(** The key of a bake whose extraction wrote the [files] under [generated],
-    compiled with [flags]. *)
-let key ~generated ~files ~symbol ~flags =
+(* The subdirectory [name] of the cache, created if missing. *)
+let subdir name =
+  Option.bind (dir ()) (fun d ->
+      let d = Filename.concat d name in
+      match mkdir_p 0o700 d with () -> Some d | exception Unix.Unix_error _ -> None )
+
+(** The address of [parts]: a digest of them, each with its length. *)
+let address parts =
   let b = Buffer.create 1024 in
-  let add s =
-    Buffer.add_string b (string_of_int (String.length s));
-    Buffer.add_char b ':';
-    Buffer.add_string b s
-  in
-  let n = String.length generated in
-  let relative p =
-    if String.starts_with ~prefix:generated p then String.sub p n (String.length p - n) else p
-  in
-  add format;
-  add symbol;
-  add (Bake_inputs.compiler ());
-  add (Bake_inputs.env_flags ());
-  add (string_of_bool (Toolchain.is_bde ()));
-  add (string_of_int (List.length flags));
-  List.iter add flags;
   List.iter
-    (fun p ->
-      add (relative p);
-      add (Digest.file p) )
-    (List.sort String.compare files);
+    (fun s ->
+      Buffer.add_string b (string_of_int (String.length s));
+      Buffer.add_char b ':';
+      Buffer.add_string b s )
+    parts;
   Digest.BLAKE256.to_hex (Digest.BLAKE256.string (Buffer.contents b))
 
+(* Whether one of the compiler [flags] names a path relative to the working
+   directory, which another bake may run in another of. *)
+let names_relative_path flags =
+  let joined = ["-I"; "-L"; "-F"; "-isystem"; "-iquote"; "-idirafter"; "-include"; "-imacros"] in
+  List.exists
+    (fun f ->
+      if not (String.starts_with ~prefix:"-" f) then Filename.is_relative f
+      else
+        List.exists
+          (fun p ->
+            let n = String.length p in
+            String.starts_with ~prefix:p f
+            && String.length f > n
+            && Filename.is_relative (String.sub f n (String.length f - n)) )
+          joined )
+    flags
+
+(* The variables that change what [clang++] compiles, beyond its flags. *)
+let compiler_variables =
+  ["SDKROOT"; "MACOSX_DEPLOYMENT_TARGET"; "CPATH"; "CPLUS_INCLUDE_PATH"; "CCC_OVERRIDE_OPTIONS"]
+
+(** What compiles a bake's units, but their text: the compiler, its flags
+    ([user_flags] the user's among them) and the environment it reads. *)
+let compilation ~flags ~user_flags =
+  [ Bake_inputs.compiler ();
+    Bake_inputs.env_flags ();
+    (if Toolchain.is_bde () then "BDE " ^ Base.Table.bde_dir () else "");
+    (if names_relative_path user_flags then Sys.getcwd () else "");
+    string_of_int (List.length flags) ]
+  @ flags
+  @ List.map (fun v -> Option.default "" (Sys.getenv_opt v)) compiler_variables
+
+(** [path], [generated] or a path under it, relative to it: the directory's
+    own name is another in each bake. *)
+let relative ~generated path =
+  if String.equal path generated then "."
+  else if Bake_inputs.has_prefix ~dir:generated path then
+    let n = String.length generated + 1 in
+    String.sub path n (String.length path - n)
+  else path
+
+(** The key of a bake whose extraction wrote the [files] under [generated],
+    compiled as [compilation] says. *)
+let key ~generated ~files ~symbol ~compilation =
+  address
+    ( format :: symbol
+      :: compilation
+    @ List.concat_map
+        (fun p -> [relative ~generated p; Digest.file p])
+        (List.sort String.compare files) )
+
 (* An entry: the format line, then each field as its length on a line and
-   its bytes. *)
+   its bytes.  [image] is the bytes of what is stored, an image or an
+   object. *)
 let encode ~image (inputs : Base.Table.bake_input list) =
   let b = Buffer.create (String.length image + 4096) in
   let field s =
@@ -148,10 +203,11 @@ let decode text =
   if !pos <> String.length text then raise Malformed;
   (image, inputs)
 
-(** The image and inputs stored under [key], if there is an entry and none of
-    its inputs has changed since. *)
-let find key =
-  match dir () with
+(** The image and inputs stored under [key] in the cache's directory [d], if
+    there is an entry and none of its inputs has changed since; [digest]
+    digests a file. *)
+let find_in ?digest d key =
+  match d with
   | None -> None
   | Some d -> (
     let path = Filename.concat d key in
@@ -161,14 +217,14 @@ let find key =
       match decode text with
       | exception Malformed -> None
       | image, inputs -> (
-        match Bake_inputs.changed_input ~runtime_root:(Bake_inputs.runtime_root ()) inputs with
+        match Bake_inputs.changed_input ?digest ~runtime_root:(Bake_inputs.runtime_root ()) inputs with
         | None -> Some (image, inputs)
         | Some _ -> None ) ) )
 
-(** Stores [image] and [inputs] under [key]; a cache that cannot be written
-    is only warned of. *)
-let store key ~image inputs =
-  match dir () with
+(** Stores [image] and [inputs] under [key] in the cache's directory [d]; a
+    cache that cannot be written is only warned of. *)
+let store_in d key ~image inputs =
+  match d with
   | None -> ()
   | Some d -> (
     try
@@ -179,4 +235,83 @@ let store key ~image inputs =
         with e ->
           (try Sys.remove tmp with Sys_error _ -> ());
           raise e )
-    with Sys_error m | Unix.Unix_error (_, _, m) -> warn ("the image could not be cached (" ^ m ^ ").") )
+    with Sys_error m | Unix.Unix_error (_, _, m) -> warn ("the cache could not be written (" ^ m ^ ").") )
+
+let find key = find_in (dir ()) key
+let store key ~image inputs = store_in (dir ()) key ~image inputs
+
+(* The lock file [name], open; [None] without a cache. *)
+let lock_file name =
+  Option.bind (subdir "locks") (fun d ->
+      match Unix.openfile (Filename.concat d name) [Unix.O_RDWR; Unix.O_CREAT; Unix.O_CLOEXEC] 0o600 with
+      | fd -> Some fd
+      | exception Unix.Unix_error _ -> None )
+
+(** [f ()], while no other process is in [exclusively key]: of the bakes of
+    one image that run at once, one computes it and the others find it.  The
+    lock files are a fixed few, so two images may share one. *)
+let exclusively key f =
+  match lock_file ("image-" ^ String.sub key 0 2) with
+  | None -> f ()
+  | Some fd ->
+    let rec lock () =
+      try Unix.lockf fd Unix.F_LOCK 0 with
+      | Unix.Unix_error (Unix.EINTR, _, _) -> lock ()
+      (* A file system without locks. *)
+      | Unix.Unix_error _ -> ()
+    in
+    Fun.protect
+      ~finally:(fun () -> Unix.close fd)
+      (fun () ->
+        lock ();
+        f () )
+
+(** How many compilers a bake runs at once: [CRANE_BAKE_JOBS], else the
+    processors there are, but no more than 8, for each may take a gigabyte. *)
+let jobs () =
+  let default = min 8 ((Domain.recommended_domain_count [@alert "-unstable"]) ()) in
+  match Sys.getenv_opt "CRANE_BAKE_JOBS" with
+  | None | Some "" -> default
+  | Some s -> (
+    match int_of_string_opt s with
+    | Some n when n >= 1 -> n
+    | _ ->
+      warn ("CRANE_BAKE_JOBS is not a positive number; using " ^ string_of_int default ^ ".");
+      default )
+
+(** What admits each compiler of a bake beyond its first
+    ({!Subprocess.run_pool}): one of [jobs () - 1] slots, which every bake
+    using this cache shares, so that several builds at once run no more than
+    that many between them, and one more each.  Without a cache the slots are
+    this bake's own. *)
+let slot () =
+  let n = jobs () - 1 in
+  (* A process's locks do not exclude itself: the slots it holds are kept
+     here, and no other descriptor of a held one is opened, for closing it
+     would release the lock. *)
+  let held = Array.make (max n 0) false in
+  let take i =
+    if held.(i) then None
+    else
+      let taken release =
+        held.(i) <- true;
+        Some
+          (fun () ->
+            held.(i) <- false;
+            release () )
+      in
+      match lock_file ("slot-" ^ string_of_int (i + 1)) with
+      | None -> taken ignore
+      | Some fd -> (
+        match Unix.lockf fd Unix.F_TLOCK 0 with
+        | () -> taken (fun () -> Unix.close fd)
+        | exception Unix.Unix_error ((Unix.EAGAIN | Unix.EACCES | Unix.EINTR), _, _) ->
+          Unix.close fd;
+          None
+        | exception Unix.Unix_error _ ->
+          Unix.close fd;
+          taken ignore )
+  in
+  fun () ->
+    let rec first i = if i >= n then None else match take i with None -> first (i + 1) | slot -> slot in
+    first 0

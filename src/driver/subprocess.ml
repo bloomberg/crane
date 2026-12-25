@@ -92,6 +92,82 @@ let capture program args =
         stderr = read_file stderr_file;
       } )
 
+(* How often a pool looks for a child that has ended, or a slot that has
+   come free, in seconds. *)
+let poll_interval = 0.01
+
+let run_pool ~slot commands =
+  let commands = Array.of_list commands in
+  let count = Array.length commands in
+  let statuses = Array.make count None in
+  let failed = ref false in
+  (* One child at a time needs no slot, so a pool always advances. *)
+  let own_free = ref true in
+  let admit () =
+    if !own_free then begin
+      own_free := false;
+      Some (fun () -> own_free := true)
+    end
+    else slot ()
+  in
+  let start i release =
+    let program, args, stderr_file = commands.(i) in
+    try
+      let stderr_fd =
+        Unix.openfile stderr_file [Unix.O_WRONLY; Unix.O_CREAT; Unix.O_TRUNC; Unix.O_CLOEXEC] 0o600
+      in
+      Fun.protect
+        ~finally:(fun () -> Unix.close stderr_fd)
+        (fun () ->
+          let argv = Array.of_list (program :: args) in
+          (Unix.create_process program argv Unix.stdin Unix.stdout stderr_fd, i, release) )
+    with e ->
+      release ();
+      raise e
+  in
+  let running = ref [] and next = ref 0 in
+  let rec fill () =
+    if !next < count && not !failed then
+      match admit () with
+      | None -> ()
+      | Some release ->
+        running := start !next release :: !running;
+        incr next;
+        fill ()
+  in
+  (* Whether the child has ended; its slot is released if so. *)
+  let ended (pid, i, release) =
+    match Unix.waitpid [Unix.WNOHANG] pid with
+    | exception Unix.Unix_error (Unix.EINTR, _, _) -> false
+    | 0, _ -> false
+    | _, status ->
+      statuses.(i) <- Some status;
+      if status <> Unix.WEXITED 0 then failed := true;
+      release ();
+      true
+  in
+  let stop (pid, _, release) =
+    (try Unix.kill pid Sys.sigterm with Unix.Unix_error _ -> ());
+    (try ignore (CUnix.waitpid_non_intr pid) with Unix.Unix_error _ -> ());
+    release ()
+  in
+  let rec loop () =
+    fill ();
+    if !running <> [] then begin
+      let before = List.length !running in
+      (* One at a time, so that an exception leaves [running] to be the
+         children not yet waited for. *)
+      List.iter
+        (fun child -> if ended child then running := List.filter (fun c -> c != child) !running)
+        !running;
+      if List.length !running = before then
+        (try Unix.sleepf poll_interval with Unix.Unix_error (Unix.EINTR, _, _) -> ());
+      loop ()
+    end
+  in
+  Fun.protect ~finally:(fun () -> List.iter stop !running) loop;
+  Array.to_list statuses
+
 (** Convert Unix termination states to conventional integer exit codes. *)
 let exit_code = function
   | Unix.WEXITED n -> n
